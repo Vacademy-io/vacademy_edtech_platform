@@ -91,8 +91,13 @@ public class ContactVerificationService {
     @Value("${contact.verification.vacademy-whatsapp.institute-id:ca3c4734-7913-48a8-b116-f8f7e0c60eba}")
     private String vacademyWhatsAppInstituteId;
 
-    /** Its approved AUTHENTICATION template: {{1}} in the body, and a copy-code button. */
-    @Value("${contact.verification.vacademy-whatsapp.template-name:otp_ll}")
+    /**
+     * Its approved AUTHENTICATION template on Meta: {{1}} in the body, and a copy-code
+     * button. Created 2026-12-09 (Meta id 1106342365752061). Our notification_template
+     * table still lists an otp_ll that no longer exists on Meta, so check Meta, not that
+     * table, before changing this.
+     */
+    @Value("${contact.verification.vacademy-whatsapp.template-name:vacademy_lead_otp}")
     private String vacademyWhatsAppTemplate;
 
     @Value("${contact.verification.vacademy-whatsapp.language-code:en}")
@@ -243,8 +248,9 @@ public class ContactVerificationService {
     /**
      * "Vacademy's WhatsApp" is the account linked on the Vacademy Admin institute, sent
      * with its approved authentication template. The platform-default credentials belong
-     * to a differently named business number, so they are only the last resort for an
-     * environment where that institute has no WhatsApp linked.
+     * to a differently named business number, so they are only the last resort: when that
+     * institute has no WhatsApp linked (another environment), or Meta refuses the send
+     * (template removed, number blocked). A lead must never be left without a code.
      */
     private void sendFromVacademy(String number) {
         if (StringUtils.hasText(vacademyWhatsAppInstituteId)
@@ -255,11 +261,17 @@ public class ContactVerificationService {
             request.put("template_name", vacademyWhatsAppTemplate);
             request.put("language_code", vacademyWhatsAppLanguage);
             request.put("setting_json", templateParameters(1, true, vacademyWhatsAppLanguage));
-            postWhatsApp(SEND_WHATSAPP_OTP, request);
-            return;
+            try {
+                postWhatsApp(SEND_WHATSAPP_OTP, request);
+                return;
+            } catch (VacademyException e) {
+                log.error("Vacademy WhatsApp send with template {} failed; falling back to the platform-default sender",
+                        vacademyWhatsAppTemplate);
+            }
+        } else {
+            log.warn("Vacademy WhatsApp institute {} has no usable WhatsApp; using the platform-default sender",
+                    vacademyWhatsAppInstituteId);
         }
-        log.warn("Vacademy WhatsApp institute {} has no usable WhatsApp; using the platform-default sender",
-                vacademyWhatsAppInstituteId);
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("phone_number", number);
         postWhatsApp(SEND_VACADEMY_WHATSAPP_OTP, request);

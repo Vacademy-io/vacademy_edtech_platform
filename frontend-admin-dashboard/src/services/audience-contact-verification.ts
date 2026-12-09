@@ -178,13 +178,14 @@ export const whatsAppTemplateHasCodeButton = (
     });
 
 /**
- * The code message from Vacademy's WhatsApp: the approved `otp_ll` template on the
- * Vacademy Admin institute (body and copy-code button as approved by Meta).
+ * The code message from Vacademy's WhatsApp: the approved `vacademy_lead_otp`
+ * template on the Vacademy Admin institute, word for word as Meta approved it.
  */
 export const VACADEMY_WHATSAPP_PREVIEW = {
     name: 'Vacademy verification code',
     headerType: 'NONE',
     bodyText: '*{{otp}}* is your verification code. For your security, do not share this code.',
+    footerText: 'Expires in 10 minutes.',
     buttons: [{ type: 'URL', text: 'Copy code' }],
 };
 
