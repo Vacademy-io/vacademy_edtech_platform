@@ -42,6 +42,13 @@ public final class ProviderType {
      * AI_CALLING_SETTING.provider.
      */
     public static final String VACADEMY_AI = "VACADEMY_AI";
+    /**
+     * MCUBE 2.0 (mcube.com) — click-to-call bridge (agent first, then customer) plus
+     * an account-level On Call / On Hangup push. Inbound is routed natively by MCUBE's
+     * own groups; we only observe and log it. Per-counsellor agent numbers live in
+     * telephony_counsellor_endpoint.extension.
+     */
+    public static final String MCUBE = "MCUBE";
     // Future: TWILIO, KNOWLARITY, KALEYRA, …
 
     private ProviderType() {}

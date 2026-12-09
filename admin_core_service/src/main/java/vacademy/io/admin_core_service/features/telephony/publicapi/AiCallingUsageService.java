@@ -221,7 +221,7 @@ public class AiCallingUsageService {
                      WHERE l.institute_id = :i
                        AND l.created_at >= :start AND l.created_at < :end
                        AND l.direction = 'OUTBOUND' AND l.counsellor_user_id IS NOT NULL
-                       AND l.provider_type IN ('PLIVO', 'EXOTEL', 'AIRTEL')
+                       AND l.provider_type IN ('PLIVO', 'EXOTEL', 'AIRTEL', 'MCUBE')
                        AND (:apiOnly = FALSE OR EXISTS (SELECT 1 FROM human_call_api_call h WHERE h.call_log_id = l.id))
                 ), cost AS (
                     SELECT logs.id AS log_id, SUM(ABS(t.amount)) AS credits

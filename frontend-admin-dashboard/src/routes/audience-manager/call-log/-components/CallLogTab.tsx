@@ -163,6 +163,7 @@ function buildProviderOptions(t: TFunction): ReadonlyArray<{
         { value: 'MOCK', label: t('providers.mock'), group: 'AI', filterable: false },
         { value: 'PLIVO', label: t('providers.plivo'), group: 'HUMAN', filterable: true },
         { value: 'AIRTEL', label: t('providers.airtel'), group: 'HUMAN', filterable: true },
+        { value: 'MCUBE', label: t('providers.mcube'), group: 'HUMAN', filterable: true },
         { value: 'EXOTEL', label: t('providers.exotel'), group: 'HUMAN', filterable: true },
         { value: 'MANUAL', label: t('providers.manual'), group: 'HUMAN', filterable: true },
     ];
