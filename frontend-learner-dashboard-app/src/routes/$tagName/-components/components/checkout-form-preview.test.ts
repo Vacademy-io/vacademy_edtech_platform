@@ -28,6 +28,8 @@ vi.mock("react-phone-input-2", async () => {
   };
 });
 vi.mock("react-phone-input-2/lib/bootstrap.css", () => ({}));
+// No tax on top of the price: the setting is read from the institute, which is not under test.
+vi.mock("@/components/common/checkout-tax/use-checkout-tax", () => ({ useCheckoutTax: () => ({ components: [] }) }));
 vi.mock("@/lib/phone-validation", () => ({ isValidPhoneValue: () => true }));
 vi.mock("@/hooks/use-preferred-phone-countries", () => ({
   phoneFieldHasInput: () => false,
