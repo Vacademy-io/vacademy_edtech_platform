@@ -197,6 +197,7 @@ class CallDiagnostics:
     stt_rescue_empty: int = 0     # rescues that found no words
     orphan_false_reasks: int = 0        # a real final landed right after: we heard it
     orphan_reasks_cancelled: int = 0    # the words arrived while confirming: nothing said
+    orphan_reasks_as_question: int = 0  # after the opening: the question put back instead (12-08)
     nudges: int = 0
     idle_hangup: bool = False
     voicemail_hangup: bool = False   # hung up the moment a recorder was certain
@@ -1169,6 +1170,7 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "sttRescueEmpty": d.stt_rescue_empty,
                 "orphanFalseReasks": d.orphan_false_reasks,
                 "orphanReasksCancelled": d.orphan_reasks_cancelled,
+                "orphanReasksAsQuestion": d.orphan_reasks_as_question,
                 "nudges": d.nudges,
                 "idleHangup": d.idle_hangup, "capFarewell": d.cap_farewell,
                 "voicemailHangup": d.voicemail_hangup,

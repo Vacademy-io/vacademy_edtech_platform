@@ -926,6 +926,22 @@ def presence_cue(question: str) -> str:
             "different words (not word for word): \"" + question + "\" Nothing else.]")
 
 
+def unheard_opening_cue(question: str) -> str:
+    """The orphan re-ask when the unheard words came right after our OPENING.
+
+    12-08 review (3,399 calls): 128 times the canned "माफ़ कीजिए, आवाज़ कट गई — क्या
+    आप दोबारा बोल सकते हैं?" followed the opening, and in 40 of them the caller's
+    next words were "Hello?" / "क्या?" / "बोलिए" — they were checking the line,
+    not answering, so "say it again" asked them for something they never said.
+    A person puts their own question back on the line instead, which also serves
+    the caller whose "हाँ" was lost: they simply answer it again."""
+    return ("[The caller said something but the line garbled it — not one word came "
+            "through, most likely \"Hello?\" or a short answer. Do NOT mention the line "
+            "and do NOT ask them to repeat. Reply in ONE breath: a two-word "
+            "acknowledgement, then ask this same question again, shorter and in "
+            "different words (not word for word): \"" + question + "\" Nothing else.]")
+
+
 # How many words may follow the bot's last "?" for an acknowledgement over them
 # to still be the ANSWER to that question. Two reasons for the slack, one
 # number: text reaches the played transcript per word, so by the time a "yes"
