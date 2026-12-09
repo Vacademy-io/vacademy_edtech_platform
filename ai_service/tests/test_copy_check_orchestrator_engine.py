@@ -539,7 +539,7 @@ def test_language_highlight_lists_errors_without_touching_marks(env, monkeypatch
 def test_language_check_is_off_unless_asked(env, monkeypatch):
     calls = _language_env(env, monkeypatch)
     _run(_payload(exam_context={"subject": "English"}))
-    _run(_payload(exam_context={"language_feedback": "HIGHLIGHT", "answer_language": "Kannada"}))
+    _run(_payload(exam_context={"language_feedback": "HIGHLIGHT", "answer_language": "Santali"}))
     assert calls == []
     assert all("Language" not in p["feedback"] for p in _posts(env, "question"))
 
@@ -588,10 +588,10 @@ def test_partner_copy_is_drawn_as_before_under_internal_choice(env):
 
 
 def test_a_copy_declared_in_an_unreadable_language_is_refused_unbilled(env):
-    _run(_payload(exam_context={"answer_language": "pa"}))
+    _run(_payload(exam_context={"answer_language": "sat"}))
     failed = _posts(env, "failed")
     assert failed and failed[0]["error_code"] == "language_not_supported"
-    assert "Punjabi" in failed[0]["error_message"]
+    assert "Santali" in failed[0]["error_message"]
     assert env["graded"] == [] and _posts(env, "question") == [] and env["billed"] == []
 
 

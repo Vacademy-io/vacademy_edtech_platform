@@ -26,6 +26,7 @@ import logging
 import math
 import os
 import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from typing import Any, Optional
@@ -275,8 +276,9 @@ def _pen(page: Any) -> tuple[str, float, Optional[Any]]:
 def _text_width(text: str, fontname: str, size: float, font: Optional[Any]) -> float:
     """Width of drawn text. Measured from the pen alphabet, not the TTF, so
     placement matches what actually gets inked. A line in another script
-    (Hindi) is set by the shaper (_pen_text), so it is measured as set."""
-    if _DEVANAGARI.search(text or ""):
+    (Hindi, Tamil, Urdu...) is set by the shaper (_pen_text), so it is
+    measured as set."""
+    if _other_script(text):
         return _deva_width(text, size, scale=_PEN_SHAPED_SCALE)
     from . import penfont
     return penfont.text_width(text, size)
@@ -381,6 +383,25 @@ def _needs_shaping(text: str) -> bool:
     return bool(_SHAPED.search(text or ""))
 
 
+def _other_script(text: str) -> bool:
+    """A remark written in an Indian, Arabic or CJK script. Any Devanagari
+    counts, as before; for other scripts at least a quarter of the letters, so
+    an English remark with one stray foreign letter or a punctuation mark of
+    one stays with the Latin pen."""
+    import unicodedata
+
+    from .answer_language import is_latin
+
+    text = text or ""
+    if _DEVANAGARI.search(text):
+        return True
+    if is_latin(text):
+        return False
+    letters = [ch for ch in text if unicodedata.category(ch).startswith("L")]
+    foreign = sum(1 for ch in letters if not is_latin(ch))
+    return foreign * 4 >= len(letters)
+
+
 def _script_safe(text: str) -> str:
     """_latin1 for Latin text; text in another script keeps that script (and
     the joiners conjuncts use) as well as its Latin-1."""
@@ -481,7 +502,7 @@ def _write_shaped_line(page: Any, origin: Any, text: str, size: float, colour) -
 def _note_text(note: str) -> str:
     """A pen remark as the pen will get it: a Hindi remark keeps its
     Devanagari (_pen_text shapes it); any other remark is _latin1 as always."""
-    return _script_safe(note) if _DEVANAGARI.search(note or "") else _latin1(note)
+    return _script_safe(note) if _other_script(note) else _latin1(note)
 
 _NOTE_FONTSIZE = 8.5
 
@@ -945,9 +966,8 @@ def _pen_text(page: Any, origin: Any, text: str, size: float, colour, rng,
     import fitz
     from . import penfont
 
-    if _DEVANAGARI.search(text or ""):
-        # Hindi: the pen alphabet has no such letters. Only Devanagari - any other
-        # character outside Latin-1 is blanked by _latin1 before it gets here.
+    if _other_script(text):
+        # The pen alphabet has no letters of Indian or Arabic scripts.
         if _write_shaped_line(page, origin, text, size, colour):
             return
         # The shaper refused it: its Latin part still goes down, never blanks.
@@ -3981,7 +4001,10 @@ _PANEL_TEXT = (0.20, 0.20, 0.20)
 _PANEL_RULE = (0.80, 0.80, 0.80)
 # The longest stretch of a verdict's feedback used when the grader wrote no
 # remark for that answer - the panel is a margin, not the review screen.
-_PANEL_FEEDBACK_CHARS = 180
+_PANEL_FEEDBACK_CHARS = 420
+# A question worth this much or more has its feedback typed beside it even when
+# it also carries a remark: on short objective questions the remark is enough.
+_PANEL_FEEDBACK_MIN_MARKS = 3.0
 
 
 # Where language_feedback.py starts the "Language:" paragraph of a feedback
@@ -4009,29 +4032,99 @@ _PANEL_WORDS = {
            "language": "भाषा:", "Correct": "सही", "Partial": "आंशिक", "Incorrect": "गलत",
            "Needs review": "जाँच आवश्यक", "no_answer": "कॉपी में इस प्रश्न का उत्तर नहीं मिला।",
            "skipped": "उत्तर नहीं लिखा", "each": "प्रत्येक"},
+    "mr": {"title": "शिक्षकांचा अभिप्राय", "total": "एकूण गुण", "q": "प्रश्न ", "contd": "(पुढे)",
+           "language": "भाषा:", "Correct": "बरोबर", "Partial": "अंशतः", "Incorrect": "चूक",
+           "Needs review": "तपासणी आवश्यक", "no_answer": "या प्रश्नाचे उत्तर आढळले नाही.",
+           "skipped": "सोडवले नाही", "each": "प्रत्येकी"},
+    "bn": {"title": "শিক্ষকের মন্তব্য", "total": "মোট নম্বর", "q": "প্রশ্ন ", "contd": "(ক্রমশ)",
+           "language": "ভাষা:", "Correct": "সঠিক", "Partial": "আংশিক", "Incorrect": "ভুল",
+           "Needs review": "যাচাই প্রয়োজন", "no_answer": "এই প্রশ্নের উত্তর পাওয়া যায়নি।",
+           "skipped": "উত্তর দেওয়া হয়নি", "each": "প্রতিটি"},
+    "as": {"title": "শিক্ষকৰ মন্তব্য", "total": "মুঠ নম্বৰ", "q": "প্ৰশ্ন ", "contd": "(আগলৈ)",
+           "language": "ভাষা:", "Correct": "শুদ্ধ", "Partial": "আংশিক", "Incorrect": "ভুল",
+           "Needs review": "পুনৰীক্ষণ প্ৰয়োজন", "no_answer": "এই প্ৰশ্নৰ উত্তৰ পোৱা নগ'ল।",
+           "skipped": "উত্তৰ দিয়া হোৱা নাই", "each": "প্ৰতিটো"},
+    "ta": {"title": "ஆசிரியர் கருத்துகள்", "total": "மொத்தம்", "q": "கேள்வி ", "contd": "(தொடர்ச்சி)",
+           "language": "மொழி:", "Correct": "சரி", "Partial": "பகுதி", "Incorrect": "தவறு",
+           "Needs review": "மறுபார்வை தேவை", "no_answer": "இந்தக் கேள்விக்கு விடை காணப்படவில்லை.",
+           "skipped": "விடையளிக்கவில்லை", "each": "ஒவ்வொன்றும்"},
+    "te": {"title": "ఉపాధ్యాయుల వ్యాఖ్యలు", "total": "మొత్తం", "q": "ప్రశ్న ", "contd": "(కొనసాగింపు)",
+           "language": "భాష:", "Correct": "సరైనది", "Partial": "పాక్షికం", "Incorrect": "తప్పు",
+           "Needs review": "సమీక్ష అవసరం", "no_answer": "ఈ ప్రశ్నకు సమాధానం కనిపించలేదు.",
+           "skipped": "ప్రయత్నించలేదు", "each": "ఒక్కొక్కటి"},
+    "kn": {"title": "ಶಿಕ್ಷಕರ ಟಿಪ್ಪಣಿಗಳು", "total": "ಒಟ್ಟು", "q": "ಪ್ರಶ್ನೆ ", "contd": "(ಮುಂದುವರಿದಿದೆ)",
+           "language": "ಭಾಷೆ:", "Correct": "ಸರಿ", "Partial": "ಭಾಗಶಃ", "Incorrect": "ತಪ್ಪು",
+           "Needs review": "ಪರಿಶೀಲನೆ ಅಗತ್ಯ", "no_answer": "ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ ಕಂಡುಬಂದಿಲ್ಲ.",
+           "skipped": "ಉತ್ತರಿಸಿಲ್ಲ", "each": "ಪ್ರತಿಯೊಂದು"},
+    "ml": {"title": "അധ്യാപകന്റെ അഭിപ്രായങ്ങൾ", "total": "ആകെ", "q": "ചോദ്യം ", "contd": "(തുടർച്ച)",
+           "language": "ഭാഷ:", "Correct": "ശരി", "Partial": "ഭാഗികം", "Incorrect": "തെറ്റ്",
+           "Needs review": "പരിശോധന ആവശ്യം", "no_answer": "ഈ ചോദ്യത്തിന് ഉത്തരം കണ്ടില്ല.",
+           "skipped": "ഉത്തരം എഴുതിയില്ല", "each": "ഓരോന്നും"},
+    "gu": {"title": "શિક્ષકની ટિપ્પણી", "total": "કુલ ગુણ", "q": "પ્રશ્ન ", "contd": "(ચાલુ)",
+           "language": "ભાષા:", "Correct": "સાચું", "Partial": "આંશિક", "Incorrect": "ખોટું",
+           "Needs review": "તપાસ જરૂરી", "no_answer": "આ પ્રશ્નનો જવાબ મળ્યો નથી.",
+           "skipped": "જવાબ લખ્યો નથી", "each": "દરેક"},
+    "pa": {"title": "ਅਧਿਆਪਕ ਦੀਆਂ ਟਿੱਪਣੀਆਂ", "total": "ਕੁੱਲ ਅੰਕ", "q": "ਪ੍ਰਸ਼ਨ ", "contd": "(ਜਾਰੀ)",
+           "language": "ਭਾਸ਼ਾ:", "Correct": "ਸਹੀ", "Partial": "ਅੰਸ਼ਕ", "Incorrect": "ਗਲਤ",
+           "Needs review": "ਜਾਂਚ ਲੋੜੀਂਦੀ", "no_answer": "ਇਸ ਪ੍ਰਸ਼ਨ ਦਾ ਉੱਤਰ ਨਹੀਂ ਮਿਲਿਆ।",
+           "skipped": "ਉੱਤਰ ਨਹੀਂ ਲਿਖਿਆ", "each": "ਹਰੇਕ"},
+    "or": {"title": "ଶିକ୍ଷକଙ୍କ ମନ୍ତବ୍ୟ", "total": "ମୋଟ ନମ୍ବର", "q": "ପ୍ରଶ୍ନ ", "contd": "(ଆଗକୁ)",
+           "language": "ଭାଷା:", "Correct": "ଠିକ୍", "Partial": "ଆଂଶିକ", "Incorrect": "ଭୁଲ୍",
+           "Needs review": "ଯାଞ୍ଚ ଆବଶ୍ୟକ", "no_answer": "ଏହି ପ୍ରଶ୍ନର ଉତ୍ତର ମିଳିଲା ନାହିଁ।",
+           "skipped": "ଉତ୍ତର ଲେଖା ହୋଇନାହିଁ", "each": "ପ୍ରତ୍ୟେକ"},
+    "ur": {"title": "استاد کی رائے", "total": "کل نمبر", "q": "سوال ", "contd": "(جاری)",
+           "language": "زبان:", "Correct": "درست", "Partial": "جزوی", "Incorrect": "غلط",
+           "Needs review": "نظرثانی درکار", "no_answer": "اس سوال کا جواب نہیں ملا۔",
+           "skipped": "حل نہیں کیا", "each": "ہر ایک"},
 }
 _DEVA_LETTER = re.compile("[ऀ-ॿ]")
 _LATIN_LETTER = re.compile("[A-Za-z]")
 
 
+# Letter ranges of the scripts the panel has its own words for.
+_PANEL_SCRIPTS = (("deva", 0x0900, 0x097F), ("bn", 0x0980, 0x09FF), ("pa", 0x0A00, 0x0A7F),
+                  ("gu", 0x0A80, 0x0AFF), ("or", 0x0B00, 0x0B7F), ("ta", 0x0B80, 0x0BFF),
+                  ("te", 0x0C00, 0x0C7F), ("kn", 0x0C80, 0x0CFF), ("ml", 0x0D00, 0x0D7F),
+                  ("ur", 0x0600, 0x06FF))
+# Words Marathi remarks use and Hindi ones do not.
+_MARATHI_WORDS = re.compile(r"(?:आहे|आहेत|नाही\b|केले|दिलेले|उत्तरात|मध्ये|आणि)")
+
+
 def _panel_language(verdicts: list[dict[str, Any]]) -> str:
-    """"hi" when the remarks on this copy are mostly Hindi, else "en". Read from
-    the remarks themselves - the feedback and every cut's reason, without the
+    """The language the remarks on this copy are mostly in. Read from the
+    remarks themselves - the feedback and every cut's reason, without the
     English "1 mark deducted because" lead - so a re-drawn copy gets the same
     panel as the first one."""
     from .remarks import reason_text
 
-    deva = latin = 0
+    counts: dict[str, int] = {}
+    latin = 0
+    said = []
     for v in verdicts:
         texts = [_before_language(str(v.get("feedback") or ""))]
         texts += [reason_text(str(i.get("reason") or ""))
                   for i in v.get("criteria_breakdown") or [] if isinstance(i, dict)]
         for t in texts:
-            deva += len(_DEVA_LETTER.findall(t))
+            said.append(t)
             latin += len(_LATIN_LETTER.findall(t))
-    # A Devanagari letter carries about half an English letter's worth of a
-    # word (vowel signs are letters of their own), hence the 2x.
-    return "hi" if deva > 2 * latin else "en"
+            for ch in t:
+                cp = ord(ch)
+                for name, lo, hi in _PANEL_SCRIPTS:
+                    if lo <= cp <= hi:
+                        counts[name] = counts.get(name, 0) + 1
+                        break
+    if not counts:
+        return "en"
+    script, letters = max(counts.items(), key=lambda kv: kv[1])
+    # An Indian letter carries about half an English letter's worth of a word
+    # (vowel signs are letters of their own), hence the 2x.
+    if letters <= 2 * latin:
+        return "en"
+    if script == "deva":
+        return "mr" if len(_MARATHI_WORDS.findall(" ".join(said))) >= 3 else "hi"
+    if script == "bn" and re.search("[\u09f0\u09f1]", " ".join(said)):
+        return "as"
+    return script
 
 
 def _panel_status(verdict: dict[str, Any]) -> str:
@@ -4114,9 +4207,10 @@ def _panel_deductions(verdict: dict[str, Any]) -> list[str]:
 def _same_remark(a: str, b: str) -> bool:
     """A deduction's remark on the copy usually repeats its criterion's reason.
     A short remark ("Good") that merely occurs inside a reason is not a repeat."""
-    # Devanagari kept: a Hindi remark that repeats its cut's reason is a repeat too.
-    na = re.sub(r"[^0-9a-zऀ-ॿ]+", " ", a.lower()).strip()
-    nb = re.sub(r"[^0-9a-zऀ-ॿ]+", " ", b.lower()).strip()
+    # Letters, vowel signs and digits of every script: comparing only English and
+    # Devanagari left a Bengali or Tamil remark typed twice.
+    na, nb = (" ".join("".join(c if unicodedata.category(c)[0] in "LMN" else " "
+                               for c in t.lower()).split()) for t in (a, b))
     short, long_ = sorted((na, nb), key=len)
     return len(short) >= 20 and short in long_
 
@@ -4206,6 +4300,9 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
     for (pno, v_idx) in sorted(anchors):
         first_page.setdefault(v_idx, pno)
 
+    # Feedback typed in addition to a remark: the first to go when a page's
+    # panel cannot hold everything.
+    added: set[str] = set()
     for pno, panel in panels.items():
         entries = []
         for (p, v_idx), y in anchors.items():
@@ -4221,6 +4318,12 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
                 # The grader's own words; the language list is typed below.
                 said = [_short_feedback(_before_language(str(verdict["feedback"])))]
             cuts = _panel_deductions(verdict) if first else []
+            if (first and said and verdict.get("feedback")
+                    and float(verdict.get("max_marks") or 0) >= _PANEL_FEEDBACK_MIN_MARKS):
+                feedback = _short_feedback(_before_language(str(verdict["feedback"])))
+                if feedback and not any(_same_remark(feedback, x) for x in said):
+                    said = list(said) + [feedback]
+                    added.add(_script_safe(feedback))
             if cuts:
                 # The remark written at a deduction usually repeats its reason:
                 # typed once, on the "-1" line that says what it cost.
@@ -4231,7 +4334,7 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
                 said = list(said) + [f"{words['language']} " + "; ".join(fixes)]
             label = _panel_label(verdict, labels, lang)
             heading = _panel_heading(verdict, label, lang) if first else f"{label} {words['contd']}"
-            heading = _script_safe(heading) if lang == "hi" else _latin1(heading)
+            heading = _script_safe(heading) if lang != "en" else _latin1(heading)
             entries.append((y, v_idx, heading, [_script_safe(s) for s in said if s]))
         if pno == min(panels):
             # A question with nothing marked on any page (no answer found)
@@ -4278,11 +4381,11 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
             continue
         entries.sort(key=lambda e: (e[0], e[1]))
 
-        def layout(scale: float, anchored: bool):
+        def layout(scale: float, anchored: bool, extras: bool = True):
             label_size, body_size = 11.0 * k * scale, 10.0 * k * scale
             placed, y = [], first_y
             for anchor, _v, heading, said in entries:
-                body = [ln for s in said
+                body = [ln for s in said if extras or s not in added
                         for ln in _wrap_plain(s, "helv", body_size, x1 - x0)]
                 height = label_size * 1.35 + len(body) * body_size * 1.3 + label_size * 0.9
                 if anchored:
@@ -4301,7 +4404,15 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
             if plan is not None:
                 break
         if plan is None:
-            plan, _ = layout(0.6, False)
+            # Marks and reasons before extra feedback: past the foot of the
+            # panel a question's heading, and with it its mark, is lost.
+            for scale in (1.0, 0.8, 0.7, 0.6):
+                placed, end = layout(scale, False, extras=False)
+                if end <= bottom:
+                    plan = placed
+                    break
+        if plan is None:
+            plan, _ = layout(0.6, False, extras=False)
 
         for y, heading, body, label_size, body_size in plan:
             if y + label_size > bottom:
@@ -5379,6 +5490,12 @@ def _write_unwritten_reasons(doc: Any, unwritten: list, order: dict, paper: dict
 CHECKED_COPY_KEYWORD = "checked-answer-copy"
 
 
+# Share of the total's box that may be writing before clear paper is looked for:
+# the same as the placement above takes for clear. The box is mostly empty ring,
+# so even a little here is a word under it.
+_TOTAL_MAX_INK = 0.005
+
+
 def build_annotated_pdf(
     pdf_bytes: bytes,
     layout_map: dict[str, Any],
@@ -5899,6 +6016,22 @@ def build_annotated_pdf(
                     break
             if best_ink is not None and best_ink <= 0.005:
                 break
+        if best_ink is not None and best_ink > _TOTAL_MAX_INK:
+            # Every usual spot covers writing: take clear paper near the top.
+            try:
+                lp0 = next((p for p in layout_map.get("pages") or [] if p.get("page_id") == first_id), {})
+                space = _blank_page(first, content.get(0, first.rect), sheet0, lp0, dims.get(first_id),
+                                    paper_rows.get(first_id))
+                for k in (1.0, 0.85, 0.72, 0.6):
+                    l, r, u, d = _grand_total_reach(first, text, line_h * k)
+                    spot = space.find(l + r + 4.0, u + d + 4.0, space.sheet.y0,
+                                      first.rect.height * 0.13, x_weight=0.5)
+                    if spot is not None:
+                        best_x, best_y, line_h = spot.x0 + 2.0 + l, spot.y0 + 2.0 + u, line_h * k
+                        _CLIP[0] = space.sheet
+                        break
+            except Exception:
+                logger.debug("no clear paper looked for the total", exc_info=True)
         ring = _draw_grand_total(first, fitz.Point(best_x, best_y), total, out_of, line_h)
         if ring is not None and first_id is not None:
             occupied.setdefault(first_id + ":notes", []).append(ring)
@@ -6568,8 +6701,10 @@ _RENDER_POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="copy-check-
 # the page's width: room for a remark of three or four words a line.
 _MARGIN_RATIO = 0.32
 # A page counts as written to the edge when its rows end within this fraction of
-# the sheet's width from the right edge (nine rows in ten).
-_EDGE_FREE = 0.20
+# the sheet's width from the right edge (nine rows in ten). At 0.20 a ruled
+# sheet leaving exactly a fifth free was placed the older way, with its total
+# and scores across the writing.
+_EDGE_FREE = 0.30
 
 
 def _written_to_the_edge(layout_map: dict[str, Any]) -> bool:

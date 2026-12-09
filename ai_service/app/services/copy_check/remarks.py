@@ -36,7 +36,7 @@ _ROW_REF = re.compile(
     re.I)
 _MARKS_LEAD = re.compile(
     r"^\s*(?:re-?checked against the handwriting\s*:\s*)?"
-    r"(?:\d+(?:\.\d+)?\s*marks?(?:\(s\))?\s+(?:deducted|lost|cut)\s*(?:because|as|since|for)?\s*[:\-–]?\s*"
+    r"(?:(?:\d+(?:\.\d+)?|\bx)\s*marks?(?:\(s\))?\s+(?:deducted|lost|cut)\s*(?:because|as|since|for)?\s*[:\-–]?\s*"
     r"|(?:no marks?|half marks?|partial(?: marks| credit)?|marks? deducted(?: because)?|deducted(?: because)?)"
     r"\s*[:\-–]?\s*"
     # "0 deducted because" + a Hindi reason: a grader on a Hindi copy dropped
