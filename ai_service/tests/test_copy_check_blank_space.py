@@ -207,3 +207,31 @@ def test_a_lone_short_flat_stroke_is_writing_not_ruling():
     for x, y in ((115, 200), (315, 420), (465, 640)):
         assert space.used[int(y / space.cell), int(x / space.cell)]
 
+
+def test_a_reason_a_full_page_cannot_hold_is_written_on_the_next_page(monkeypatch):
+    doc = fitz.open()
+    full = doc.new_page(width=W, height=H)                   # no blank paper anywhere
+    for y in range(14, int(H) - 4, 12):
+        full.insert_text((10, y), "the answer runs the full width of this line " * 3, fontsize=11)
+    _page(doc, written_to=200.0)
+    layout = {"pages": [
+        {"page_id": "p1", "width": W, "height": H, "vision_ocr": True,
+         "lines": [{"line_id": f"p1_r{i}", "box": [20.0, 20.0 + 60 * i, W - 40, 40.0], "text": "x"} for i in range(12)]},
+        {"page_id": "p2", "width": W, "height": H, "vision_ocr": True,
+         "lines": [{"line_id": "p2_r1", "box": [40.0, 90.0, 400.0, 16.0], "text": "the answer"}]}]}
+    verdicts = [{"question_id": "q1", "question_number": 3, "status": "COMPLETED", "marks_awarded": 1.0, "max_marks": 2.0,
+                 "criteria_breakdown": [], "annotations": [
+                     {"style": "deduction_reason", "target": "p1_r4", "text": "Section 4 not stated (-1)"}]}]
+    placed = []
+    real = A._lay_out_elsewhere
+
+    def spy(d, blank, from_page, note, q_no):
+        got = real(d, blank, from_page, note, q_no)
+        placed.append((from_page, note, got and got[0]))
+        return got
+
+    monkeypatch.setattr(A, "_lay_out_elsewhere", spy)
+    out = fitz.open(stream=A.build_annotated_pdf(doc.tobytes(), layout, verdicts, margin_ratio=A._MARGIN_RATIO,
+                                                 strip_pages=set()), filetype="pdf")
+    assert [p.rect.width for p in out] == [W, W]             # nothing widened
+    assert placed == [(0, "Section 4 not stated (-1)", 1)]   # page 1 had no room: written on page 2
