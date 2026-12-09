@@ -14,6 +14,7 @@
  */
 
 export type WhatsAppSender = 'INSTITUTE' | 'VACADEMY';
+export type WhatsAppProvider = '' | 'META' | 'WATI';
 
 export interface EmailVerificationSetting {
     enabled: boolean;
@@ -31,8 +32,13 @@ export interface PhoneVerificationSetting {
     enabled: boolean;
     onForm: boolean;
     onStaffEntry: boolean;
-    /** INSTITUTE = their linked WhatsApp (Vacademy's when none is linked). */
+    /**
+     * Legacy choice. The institute's own WhatsApp is always used when it has one; Vacademy's
+     * only when it has none.
+     */
     sender: WhatsAppSender;
+    /** Which linked account sends when the institute has more than one; '' = its active one. */
+    provider: WhatsAppProvider;
     /** Approved WhatsApp template; '' = the institute's standard OTP template. */
     templateName: string;
     languageCode: string;
@@ -62,6 +68,7 @@ export const DEFAULT_CONTACT_VERIFICATION: ContactVerificationSetting = {
         onForm: true,
         onStaffEntry: false,
         sender: 'INSTITUTE',
+        provider: '',
         templateName: '',
         languageCode: '',
         bodyVariableCount: 1,
@@ -108,6 +115,7 @@ export const normalizeContactVerification = (raw: unknown): ContactVerificationS
             onForm: bool(p.onForm, d.phone.onForm),
             onStaffEntry: bool(p.onStaffEntry, d.phone.onStaffEntry),
             sender: p.sender === 'VACADEMY' ? 'VACADEMY' : 'INSTITUTE',
+            provider: p.provider === 'META' || p.provider === 'WATI' ? p.provider : '',
             templateName: str(p.templateName),
             languageCode: str(p.languageCode),
             bodyVariableCount: Number.isFinite(count) && count >= 0 ? count : 1,
