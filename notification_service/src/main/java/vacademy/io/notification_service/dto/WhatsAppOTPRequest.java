@@ -20,4 +20,9 @@ public class WhatsAppOTPRequest {
     private String templateName;
     private String languageCode;
     private String settingJson; // Template configuration JSON with parameters
+    /**
+     * Optional META or WATI: send from that linked account when the institute has more
+     * than one. Blank keeps the institute's active provider, as every existing caller does.
+     */
+    private String provider;
 }
