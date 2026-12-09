@@ -1,5 +1,5 @@
 {
-    "heading": "Website & Forms Performance",
+    "heading": "Website & Forms Analytics",
     "subtitle_one": "Invite links, product pages & forms · last {{count}} day",
     "subtitle_other": "Invite links, product pages & forms · last {{count}} days",
     "rangeGroup": "Time range",
@@ -61,7 +61,7 @@
     },
     "filter": {
         "group": "Page type",
-        "pick": "Pick a link or form",
+        "pick": "Pick links or forms",
         "search": "Search by name or code…",
         "none": "Nothing with activity in this period",
         "types": {
@@ -75,6 +75,12 @@
             "invite": "All invite links",
             "audience_form": "All forms",
             "product_page": "All product pages"
-        }
+        },
+        "selected_one": "{{count}} selected",
+        "selected_other": "{{count}} selected",
+        "clear": "Clear filters",
+        "clearSelection": "Clear selection",
+        "remove": "Remove {{name}}",
+        "pickedList": "Picked links and forms"
     }
 }
