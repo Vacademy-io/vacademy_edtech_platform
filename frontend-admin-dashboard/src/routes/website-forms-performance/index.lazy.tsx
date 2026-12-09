@@ -10,7 +10,7 @@ export const Route = createLazyFileRoute('/website-forms-performance/')({
 });
 
 /**
- * Website & Forms Performance: visits, the funnel and enrolments of the
+ * Website & Forms Analytics: visits, the funnel and enrolments of the
  * institute's invite links, product pages and audience forms. Its own CRM
  * sidebar tab, so Display Settings can show, hide or lock it per role.
  */

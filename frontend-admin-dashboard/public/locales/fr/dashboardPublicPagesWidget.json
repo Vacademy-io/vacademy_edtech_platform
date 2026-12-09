@@ -1,5 +1,5 @@
 {
-    "heading": "Performance du site et des formulaires",
+    "heading": "Analytique du site et des formulaires",
     "subtitle_one": "Liens d’invitation, pages produit et formulaires · dernier {{count}} jour",
     "subtitle_other": "Liens d’invitation, pages produit et formulaires · {{count}} derniers jours",
     "rangeGroup": "Période",
@@ -61,7 +61,7 @@
     },
     "filter": {
         "group": "Type de page",
-        "pick": "Choisir un lien ou un formulaire",
+        "pick": "Choisir des liens ou formulaires",
         "search": "Rechercher par nom ou code…",
         "none": "Aucune activité sur cette période",
         "types": {
@@ -75,6 +75,12 @@
             "invite": "Tous les liens d’invitation",
             "audience_form": "Tous les formulaires",
             "product_page": "Toutes les pages produit"
-        }
+        },
+        "selected_one": "{{count}} sélectionné",
+        "selected_other": "{{count}} sélectionnés",
+        "clear": "Effacer les filtres",
+        "clearSelection": "Effacer la sélection",
+        "remove": "Retirer {{name}}",
+        "pickedList": "Liens et formulaires choisis"
     }
 }
