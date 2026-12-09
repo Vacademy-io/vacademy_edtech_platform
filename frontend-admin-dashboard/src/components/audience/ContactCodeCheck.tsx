@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle, PaperPlaneTilt, ShieldCheck } from '@phosphor-icons/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { CheckCircle, PaperPlaneTilt } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { cn } from '@/lib/utils';
@@ -17,8 +17,12 @@ interface ContactCodeCheckProps {
     audienceId: string;
     channel: VerificationChannel;
     entry: VerificationEntry;
+    /** The Email / Phone input itself. "Send code" sits on the same line. */
+    field: ReactNode;
     /** The email / phone currently typed in the field. */
     value: string;
+    /** The lead's full name, for {{fullName}} in the email. */
+    name?: string;
     /** The value that has been verified, if any. Editing the field un-verifies it. */
     verifiedValue: string | null;
     onVerified: (value: string) => void;
@@ -26,16 +30,18 @@ interface ContactCodeCheckProps {
 }
 
 /**
- * "Send code → type code → Verified" strip under an Email or Phone field. Used by the
- * front desk's Add lead screen; the copy talks to the staff member, who reads the
- * code off the lead.
+ * An Email or Phone input with its one-time-code step: [ input ][ Send code ], then the
+ * code row under it. Used by the front desk's Add lead screen; the copy talks to the
+ * staff member, who reads the code off the lead.
  */
 export const ContactCodeCheck = ({
     instituteId,
     audienceId,
     channel,
     entry,
+    field,
     value,
+    name,
     verifiedValue,
     onVerified,
     disabled,
@@ -48,6 +54,7 @@ export const ContactCodeCheck = ({
     const [error, setError] = useState<string | null>(null);
     const [info, setInfo] = useState<string | null>(null);
     const [cooldown, setCooldown] = useState(0);
+    const codeSent = !!sentTo && sentTo === trimmed;
 
     // A code sent to an older value no longer applies.
     useEffect(() => {
@@ -65,8 +72,6 @@ export const ContactCodeCheck = ({
         return () => clearTimeout(timer);
     }, [cooldown]);
 
-    const what = channel === 'EMAIL' ? 'email' : 'WhatsApp number';
-
     const send = async () => {
         setBusy('send');
         setError(null);
@@ -77,6 +82,7 @@ export const ContactCodeCheck = ({
                 channel,
                 entry,
                 value: trimmed,
+                name: name?.trim() || undefined,
             });
             setSentTo(trimmed);
             setCode('');
@@ -117,22 +123,42 @@ export const ContactCodeCheck = ({
         }
     };
 
-    if (isVerified) {
-        return (
-            <p className="flex items-center gap-1.5 text-caption font-medium text-success-700">
-                <CheckCircle size={16} weight="fill" /> Verified
-            </p>
-        );
-    }
-
     return (
-        <div className="flex flex-col gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-            <span className="flex items-center gap-1.5 text-caption text-neutral-600">
-                <ShieldCheck size={14} className="text-primary-500" />
-                This list asks for a one-time code on this {what}.
-            </span>
-            {sentTo ? (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2">
+            <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">{field}</div>
+                {isVerified ? (
+                    <span
+                        className="flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-success-50 px-3 text-caption font-medium text-success-700"
+                        role="status"
+                    >
+                        <CheckCircle size={16} weight="fill" /> Verified
+                    </span>
+                ) : (
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="medium"
+                        className="h-10 shrink-0 sm:min-w-0"
+                        disable={
+                            disabled || busy !== null || !trimmed || (codeSent && cooldown > 0)
+                        }
+                        onClick={send}
+                    >
+                        <PaperPlaneTilt size={16} />
+                        {busy === 'send'
+                            ? 'Sending…'
+                            : codeSent
+                              ? cooldown > 0
+                                  ? `Resend in ${cooldown}s`
+                                  : 'Resend'
+                              : 'Send code'}
+                    </MyButton>
+                )}
+            </div>
+
+            {codeSent && !isVerified && (
+                <div className="flex flex-wrap items-center gap-2">
                     <MyInput
                         inputType="text"
                         inputPlaceholder="6-digit code"
@@ -140,41 +166,23 @@ export const ContactCodeCheck = ({
                         onChangeFunction={(e) =>
                             setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                         }
-                        size="medium"
-                        className="w-full sm:w-40"
+                        size="large"
+                        className="w-36"
                     />
                     <MyButton
                         type="button"
                         buttonType="primary"
                         scale="medium"
+                        className="h-10 sm:min-w-0"
                         disable={disabled || busy !== null || code.trim().length < 6}
                         onClick={check}
                     >
                         {busy === 'check' ? 'Checking…' : 'Verify'}
                     </MyButton>
-                    <MyButton
-                        type="button"
-                        buttonType="text"
-                        scale="medium"
-                        disable={disabled || busy !== null || cooldown > 0}
-                        onClick={send}
-                    >
-                        {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-                    </MyButton>
                 </div>
-            ) : (
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="medium"
-                    className="w-fit"
-                    disable={disabled || busy !== null || !trimmed}
-                    onClick={send}
-                >
-                    <PaperPlaneTilt size={16} /> {busy === 'send' ? 'Sending…' : 'Send code'}
-                </MyButton>
             )}
-            {(error || info) && (
+
+            {(error || (info && !isVerified)) && (
                 <span
                     className={cn('text-caption', error ? 'text-danger-600' : 'text-neutral-600')}
                 >
