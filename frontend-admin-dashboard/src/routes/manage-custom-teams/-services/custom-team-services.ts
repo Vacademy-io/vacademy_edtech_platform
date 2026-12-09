@@ -455,14 +455,15 @@ export const updateSubOrgConfiguration = async (
 };
 
 /**
- * Save a sub-org's city / state / pincode. These live on the sub-org's own
- * institute row, which the sub-org configuration route does not touch, so this
- * goes through the institute update route with the sub-org's id. That route
- * only changes the fields present in the body ('' clears a field).
+ * Save a sub-org's name and / or city / state / pincode. These live on the
+ * sub-org's own institute row, which the sub-org configuration route does not
+ * touch, so this goes through the institute update route with the sub-org's id.
+ * That route only changes the fields present in the body ('' clears a field,
+ * except the name, which the form never sends blank).
  */
 export const updateSubOrgLocation = async (
     subOrgId: string,
-    location: SubOrgLocationPayload
+    location: SubOrgLocationPayload & { institute_name?: string }
 ): Promise<void> => {
     await authenticatedAxiosInstance({
         method: 'POST',
