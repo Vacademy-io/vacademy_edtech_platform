@@ -62,6 +62,7 @@ When Category is set to INVOICE or INVOICE_EMAIL, these merge tags appear in the
 | `{{hsn_code}}` | HSN/SAC code (SAC for services such as courses) |
 | `{{tax_components}}` | HTML table of tax components (label, rate %, computed amount). Computed **per line item by package type** and summed across the invoice — see "Per-package-type tax" below |
 | `{{tax_component_1_label}}` / `{{tax_component_1_rate}}` / `{{tax_component_1_amount}}` | One tax component on its own (also `_2_` and `_3_`), in configured order — e.g. CGST and SGST in separate columns. Receipts from payment logs use the per-line split; other invoices divide the tax total across the configured components by rate (last one takes the rounding remainder). Blank when there is no tax or no components |
+| `{{gst_item_rows}}` | Table rows, one per line item, in 9 columns: # \| Item \| Description (payment mode and reference) \| HSN/SAC \| Qty \| Rate \| tax 1 \| tax 2 \| Amount. The invoice tax is divided over the lines by amount; blank tax cells when the lines carry different rates |
 | `{{invoice_logo_url}}` | URL of the invoice logo: `INVOICE_SETTING.invoiceLogoFileId` (Settings → Invoice → Invoice logo) when set, else the institute logo. Bare URL for `<img src>`, so the template sets the size; empty when neither exists |
 | `{{institute_legal_name}}` | Registered (legal) business name, `INVOICE_SETTING.legalName` (Settings → Invoice → Country & Tax). Empty when not set |
 | `{{institute_website}}` | Institute website (`institutes.website_url`) |
@@ -70,6 +71,10 @@ When Category is set to INVOICE or INVOICE_EMAIL, these merge tags appear in the
 | `{{tax_rate}}` | Default tax rate % from settings |
 
 > These country/tax values are configured in **Settings → Invoice Settings → Country & Tax Details** and resolved in `InvoiceService.replaceTemplatePlaceholders`.
+
+**Hindi / Marathi text.** The PDF renderer cannot shape Devanagari, so `PdfDevanagariText` draws those
+words as shaped outlines (bundled Noto Sans Devanagari) in the surrounding colour, size and weight.
+Documents without Devanagari are not touched.
 
 **GST tax invoice layout.** Settings → Invoice → PDF templates → **GST tax invoice** creates a ready-made
 HTML template (`gst-tax-invoice-layout.ts`) whose every value is a placeholder: invoice logo

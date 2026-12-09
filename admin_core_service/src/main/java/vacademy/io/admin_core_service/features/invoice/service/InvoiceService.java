@@ -1,6 +1,8 @@
 package vacademy.io.admin_core_service.features.invoice.service;
 
 import vacademy.io.admin_core_service.features.invoice.util.InvoiceDefaultTemplatePicker;
+import vacademy.io.admin_core_service.features.invoice.util.GstItemRows;
+import vacademy.io.admin_core_service.features.invoice.util.PdfDevanagariText;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itextpdf.styledxmlparser.jsoup.Jsoup;
 import com.itextpdf.styledxmlparser.jsoup.nodes.Document;
@@ -3121,6 +3123,19 @@ public class InvoiceService {
         // A separate token rather than a change to {{line_items}}, whose 4-cell shape every
         // existing custom template depends on (see buildLineItemsHtml).
         filled = filled.replace("{{session_rows}}", buildSessionRowsHtml(invoiceData.getLineItems(), currencySymbol));
+        // Every line with its own tax cells, for a table with a column per tax component.
+        if (filled.contains("{{gst_item_rows}}")) {
+            String mode = escapeHtml(nz(invoicePaymentMode(invoiceData.getPaymentLog(), invoiceData.getPaymentMethod())));
+            String reference = escapeHtml(nz(invoiceData.getTransactionId()));
+            final String symbol = currencySymbol;
+            filled = filled.replace("{{gst_item_rows}}", GstItemRows.build(
+                    invoiceData.getLineItems(),
+                    taxShares.stream().map(share -> new GstItemRows.Tax(share.rate(), share.amount())).toList(),
+                    reference.isEmpty() ? mode : mode + "<br/>" + reference,
+                    ov.apply("hsn_code", hsnSacCode),
+                    value -> symbol + money(value),
+                    InvoiceService::escapeHtml));
+        }
 
         // The whole sum, in one conditional block — see buildTotalsRowsHtml.
         filled = filled.replace("{{totals_rows}}", buildTotalsRowsHtml(invoiceData, currencySymbol));
@@ -4133,6 +4148,9 @@ public class InvoiceService {
 
             String processedHtml = processImagesForPdf(htmlWithCss);
             String sanitized = sanitizeToXhtml(processedHtml);
+            // Hindi/Marathi needs shaping the renderer cannot do; no-op for any other document.
+            // Runs after the XHTML pass, which re-indents and would put spaces around its elements.
+            sanitized = PdfDevanagariText.apply(sanitized, builder);
             // Defensive last-mile fixup: openhtmltopdf parses input strictly as XML, so any
             // remaining bare '&' (typical sources: URLs inside <style>/CDATA blocks that
             // Jsoup serializes verbatim, custom institute templates that hand-wrote a URL
