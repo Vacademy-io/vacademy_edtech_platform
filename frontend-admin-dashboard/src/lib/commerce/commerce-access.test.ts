@@ -27,6 +27,7 @@ import {
     filterAssignableRoles,
     filterCommerceSidebar,
     resolveCommerceAccess,
+    roleCardGrantsShop,
 } from './commerce-access';
 
 const staticItems = getSidebarItemsData();
@@ -319,5 +320,70 @@ describe('Teams role picker', () => {
         { isAdmin: false, moduleOn: false },
     ])('hidden for %o', (viewer) => {
         expect(names(viewer)).toEqual(['ADMIN', 'TEACHER', 'Counsellor']);
+    });
+});
+
+describe('a custom role whose Display Settings switch on a Store tab', () => {
+    const ids = (access: ReturnType<typeof resolveCommerceAccess>) =>
+        filterCommerceSidebar(staticItems, access)
+            .filter((i) => i.category === 'COMMERCE')
+            .map((i) => i.id);
+    const allCommerceIds = commerceItems.map((i) => i.id);
+
+    it('is offered the whole shop like a store manager when the grant is on', () => {
+        const access = resolveCommerceAccess({
+            roles: ['Super Admin'],
+            isFeatureOn: allOn,
+            customRoleGrant: true,
+        });
+        expect(access.commerceRoles).toEqual([COMMERCE_ROLE.STORE_MANAGER]);
+        expect(access.isManager).toBe(true);
+        expect(access.isCommerceOnlyStaff).toBe(false);
+        expect(ids(access)).toEqual(allCommerceIds);
+    });
+
+    it('sees nothing of the shop without the grant, as before', () => {
+        const access = resolveCommerceAccess({ roles: ['Super Admin'], isFeatureOn: allOn });
+        expect(ids(access)).toEqual([]);
+    });
+
+    it('the grant never turns the shop on: module off stays off', () => {
+        const access = resolveCommerceAccess({
+            roles: ['Super Admin'],
+            isFeatureOn: allOff,
+            customRoleGrant: true,
+        });
+        expect(ids(access)).toEqual([]);
+    });
+
+    it('leaves an ADMIN and a shop-role holder exactly as they were', () => {
+        const admin = resolveCommerceAccess({
+            roles: ['ADMIN'],
+            isFeatureOn: allOn,
+            customRoleGrant: true,
+        });
+        expect(admin.isAdmin).toBe(true);
+        expect(admin.commerceRoles).toEqual([]);
+        const cashier = resolveCommerceAccess({
+            roles: [COMMERCE_ROLE.POS_CASHIER],
+            isFeatureOn: allOn,
+            customRoleGrant: true,
+        });
+        expect(cashier.commerceRoles).toEqual([COMMERCE_ROLE.POS_CASHIER]);
+        expect(cashier.isCommerceOnlyStaff).toBe(true);
+    });
+
+    it('a person with no roles stays shut out', () => {
+        const access = resolveCommerceAccess({ roles: [], isFeatureOn: allOn, customRoleGrant: true });
+        expect(ids(access)).toEqual([]);
+    });
+
+    it('roleCardGrantsShop: any visible commerce tab, nothing else', () => {
+        expect(roleCardGrantsShop({ sidebar: [{ id: 'commerce-orders', visible: true }] })).toBe(true);
+        expect(roleCardGrantsShop({ sidebar: [{ id: 'commerce-orders', visible: false }] })).toBe(false);
+        expect(roleCardGrantsShop({ sidebar: [{ id: 'courses', visible: true }] })).toBe(false);
+        expect(roleCardGrantsShop({ sidebar: [{ id: 'commerce-orders' }] })).toBe(false);
+        expect(roleCardGrantsShop(null)).toBe(false);
+        expect(roleCardGrantsShop({})).toBe(false);
     });
 });

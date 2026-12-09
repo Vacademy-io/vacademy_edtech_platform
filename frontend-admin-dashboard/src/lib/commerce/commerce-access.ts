@@ -207,13 +207,30 @@ export interface ResolveCommerceAccessArgs {
     roles: readonly string[];
     /** Fail-closed feature reader (`useCapabilities().can`). */
     isFeatureOn: (featureKey: string) => boolean;
+    /**
+     * The person's custom role has a Store tab switched on in Display Settings. The server
+     * reads the same switch (CommerceCustomRoleGrant) and treats them as a store manager, so
+     * the app does too. Ignored for an ADMIN or anyone who already holds a shop role.
+     */
+    customRoleGrant?: boolean;
+}
+
+/** True when a role's Display Settings card has any Store (`commerce-*`) tab switched on. */
+export function roleCardGrantsShop(
+    card: { sidebar?: ReadonlyArray<{ id: string; visible?: boolean }> } | null | undefined
+): boolean {
+    return !!card?.sidebar?.some((t) => t.id.startsWith('commerce-') && t.visible === true);
 }
 
 export function resolveCommerceAccess({
     roles,
     isFeatureOn,
+    customRoleGrant = false,
 }: ResolveCommerceAccessArgs): CommerceAccess {
-    const upper = roles.map((role) => (role || '').toUpperCase()).filter(Boolean);
+    const held = roles.map((role) => (role || '').toUpperCase()).filter(Boolean);
+    const alreadyShopStaff = held.some((role) => role === ROLE_ADMIN || isCommerceRoleName(role));
+    const upper =
+        customRoleGrant && held.length > 0 && !alreadyShopStaff ? [...held, STORE_MANAGER] : held;
     const isAdmin = upper.includes(ROLE_ADMIN);
     const commerceRoles = COMMERCE_ROLE_NAMES.filter((role) => upper.includes(role));
     const featureOn = (feature: CommerceFeatureKey) => isFeatureOn(feature);
