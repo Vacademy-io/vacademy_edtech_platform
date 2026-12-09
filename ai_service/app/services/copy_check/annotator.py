@@ -3211,8 +3211,7 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     about. `items` are (rect of the line, remark, marks were lost, question
     number). The reasons for lost marks go first and keep the order of their
     lines; praise takes what is left. A reason with no room near its line goes
-    wherever its page has room, under its question number, rather than have the
-    page widened. Returns the box of each, or None where the page had no blank
+    wherever its page has room, under its question number. Returns the box of each, or None where the page had no blank
     paper to hold it whole.
     """
     import fitz
@@ -3228,9 +3227,9 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
 
     def fit(note: str, rect: Any, y_min: Optional[float], reach: float) -> Optional[tuple]:
         size = min(base_size, 15.0 * scale)
-        while size >= 10.0 * scale - 0.01:
+        while size >= 7.5 * scale - 0.01:
             best = None
-            for share in (0.45, 0.34, 0.62, 0.27, 0.80, 0.19):
+            for share in (0.45, 0.34, 0.62, 0.27, 0.80, 0.19, 0.14):
                 block = _strip_block(note, size, space.sheet.width * share, fontname, measure_font)
                 if block is None or len(block["lines"]) > 6:
                     continue
@@ -3268,11 +3267,30 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     return out
 
 
+def _lay_out_elsewhere(doc: Any, blank: dict, from_page: int, note: str, q_no: Any) -> Optional[Any]:
+    """A reason its own page cannot hold, written whole in blank paper on the
+    nearest page that can, under its question number. Returns (page, box), or
+    None when no page has the room."""
+    import fitz
+
+    named = f"Q{q_no}: {note}" if q_no is not None else note
+    for pno in sorted((n for n in blank if n != from_page),
+                      key=lambda n: (abs(n - from_page), n < from_page)):
+        page = doc[pno]
+        _CLIP[0] = blank[pno].sheet
+        _PAPER[0] = None
+        top = fitz.Rect(0.0, blank[pno].sheet.y0, 1.0, blank[pno].sheet.y0 + 1.0)
+        box = _lay_out_blank(page, [(top, named, True, None)], blank[pno])[0]
+        if box is not None:
+            return pno, box
+    return None
+
+
 def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, awarded: float,
                     out_of: Optional[float], radius: float, ring_reach: tuple) -> Optional[Any]:
     """Circle "Qn 6/10" in blank paper near where the answer ends (`y`). A page
-    short of room gets the mark smaller, then without its "Qn", before it is
-    called full: one circled figure is no reason to widen a page."""
+    short of room gets the mark smaller, then without its "Qn". None when no
+    blank paper holds it."""
     import fitz
 
     r_l, r_r, r_u, r_d = ring_reach
@@ -4926,8 +4944,7 @@ def _place_question_scores(doc: Any, placements: dict[int, tuple],
                            rings: Optional[dict[int, list]] = None,
                            strips: Optional[dict[int, float]] = None,
                            masks: Optional[dict[str, Any]] = None,
-                           blank: Optional[dict[int, Any]] = None,
-                           full: Optional[set] = None) -> set:
+                           blank: Optional[dict[int, Any]] = None) -> set:
     """Circle each question's mark in the right margin beside its answer.
     Returns the question numbers it circled.
 
@@ -5019,10 +5036,7 @@ def _place_question_scores(doc: Any, placements: dict[int, tuple],
         if space is not None:
             ring = _score_in_blank(page, space, q_no, page_no, y, awarded, out_of,
                                    radius, (r_l, r_r, r_u, r_d))
-            if ring is None:
-                if full is not None:
-                    full.add(page_no)
-                continue
+        if space is not None and ring is not None:
             circled.add(q_no)
             pid_here = page_id_for(order, page_no)
             if occupied is not None and pid_here is not None:
@@ -5507,14 +5521,13 @@ def build_annotated_pdf(
     question_labels: Optional[dict[str, str]] = None,
     total_ring: bool = True,
     strip_pages: Optional[set] = None,
-    full_pages: Optional[set] = None,
 ) -> bytes:
     """Draw every verdict's annotations onto the student's copy.
 
     With `margin_ratio`, `strip_pages` names the only pages to widen with a
     marking strip (None = every page). On the others the total, scores and
-    remarks are written into blank paper on the page itself (blank_space), and
-    a page that cannot hold one is added to `full_pages`.
+    remarks are written into blank paper on the page itself (blank_space).
+    A copy is checked with `strip_pages=set()`: no page is widened.
 
     `comment_placement` OUTSIDE is the "Teacher comments" template: the marks
     (ticks, crosses, rules) stay on the scan, but every written remark, every
@@ -5632,8 +5645,6 @@ def build_annotated_pdf(
                 if margin_ratio > 0.0 else set())
     inside = (set(content) - stripped
               if margin_ratio > 0.0 and strip_pages is not None else set())
-    if full_pages is None:
-        full_pages = set()
 
     targets = _target_index(layout_map)
     layout_pages = {lp.get("page_id"): lp for lp in (layout_map.get("pages") or [])}
@@ -5942,26 +5953,35 @@ def build_annotated_pdf(
         space = blank.get(0)
         if space is not None:
             # Nearest the top right that covers nothing; written a little
-            # smaller before the page is given up as full. It stays in the top
-            # of the page, where a total is looked for.
+            # smaller when room is short. It stays in the top of the page, where
+            # a total is looked for.
             _CLIP[0] = space.sheet
-            for k in (1.0, 0.85, 0.72, 0.6):
-                l, r, u, d = _grand_total_reach(first, text, line_h * k)
-                spot = space.find(l + r + 4.0, u + d + 4.0, space.sheet.y0,
-                                  first.rect.height * 0.13, x_weight=0.5)
+            top, anywhere = first.rect.height * 0.13, first.rect.height
+            # Anywhere on the page beats the top of it over the handwriting.
+            # Sizes 14 and 11 are the smallest that still read as the total.
+            for size, reach in ((line_h, top), (line_h * 0.85, top), (line_h * 0.72, top),
+                                (line_h * 0.6, top), (line_h * 0.85, anywhere),
+                                (line_h * 0.6, anywhere), (14.0, anywhere), (11.0, anywhere),
+                                (11.0, None)):
+                l, r, u, d = _grand_total_reach(first, text, size)
+                if reach is None:
+                    # No blank paper at all: small, where it hides the least.
+                    spot = space.least_covered(l + r + 4.0, u + d + 4.0)
+                    _PAPER[0] = None
+                else:
+                    spot = space.find(l + r + 4.0, u + d + 4.0, space.sheet.y0, reach,
+                                      x_weight=0.5)
                 if spot is None:
                     continue
                 ring = _draw_grand_total(first, fitz.Point(spot.x0 + 2.0 + l, spot.y0 + 2.0 + u),
-                                         total, out_of, line_h * k)
+                                         total, out_of, size)
                 space.take(spot)
                 if ring is not None and first_id is not None:
                     occupied.setdefault(first_id + ":notes", []).append(ring)
-                break
-            else:
-                full_pages.add(0)
-            _CLIP[0] = None
-            _PAPER[0] = None
-            return
+                _CLIP[0] = None
+                _PAPER[0] = None
+                return
+            _CLIP[0] = sheet0
         if strip_pages is not None and 0 in stripped:
             # Page one has a strip: the total goes wholly inside it. Placed by
             # the sheet's edge it straddled the strip and crossed the answer.
@@ -6072,7 +6092,7 @@ def build_annotated_pdf(
         scores_written |= _place_question_scores(
             doc, _answer_ends(ordered, targets, order, dims, content, doc.page_count),
             verdicts, paper, order, occupied, drawn_rules, written=set(scores_written),
-            rings=score_rings, strips=strips, masks=paper_rows, blank=blank, full=full_pages)
+            rings=score_rings, strips=strips, masks=paper_rows, blank=blank)
 
     def use_page(pid: str, pno: int) -> None:
         _CLIP[0] = paper.get(pid)
@@ -6111,6 +6131,9 @@ def build_annotated_pdf(
             lost = float(verdict.get("marks_awarded") or 0) < float(verdict.get("max_marks") or 0)
             queue.setdefault(spot[0], []).append(
                 (spot[2], _pen_remark(_note_text(note).strip()), verdict, spot[1], lost, ann))
+        # Reasons their own page has no room for, placed once every page has
+        # written its own: (page, item).
+        moved: list = []
         for pno, items in sorted(queue.items()):
             pid = items[0][3]
             use_page(pid, pno)
@@ -6119,8 +6142,6 @@ def build_annotated_pdf(
                 boxes = _lay_out_blank(
                     doc[pno], [(it[0], it[1], it[4], it[2].get("question_number")) for it in items],
                     blank[pno])
-                if any(box is None and it[4] for it, box in zip(items, boxes)):
-                    full_pages.add(pno)
             else:
                 boxes = _lay_out_strip(doc[pno], [(it[0], it[1]) for it in items], paper[pid],
                                        strips[pno], list(occupied.get(pid + ":notes", [])))
@@ -6130,8 +6151,21 @@ def build_annotated_pdf(
                     occupied.setdefault(pid + ":notes", []).append(box)
                     occupied.setdefault(pid, []).append(box)
                     drawn += 1
+                elif lost and pno in blank:
+                    moved.append((pno, rect, note, verdict))
                 elif lost:
                     unwritten.append((verdict, note, pno, rect))
+        page_ids = {n: p for p, n in order.items()}
+        for pno, rect, note, verdict in moved:
+            placed = _lay_out_elsewhere(doc, blank, pno, note, verdict.get("question_number"))
+            if placed is None:
+                unwritten.append((verdict, note, pno, rect))
+                continue
+            # Held on the page it went to, so no later mark is drawn over it.
+            other, box = placed
+            occupied.setdefault(page_ids[other] + ":notes", []).append(box)
+            occupied.setdefault(page_ids[other], []).append(box)
+            drawn += 1
 
     for verdict, ann in ordered:
         q_no = verdict.get("question_number")
@@ -6422,7 +6456,7 @@ def build_annotated_pdf(
         # Comments outside: every mark is given in the panel, none on the copy.
         _place_question_scores(doc, placements, verdicts, paper, order, occupied, drawn_rules,
                                written=scores_written, rings=score_rings, strips=strips,
-                               masks=paper_rows, blank=blank, full=full_pages)
+                               masks=paper_rows, blank=blank)
 
     if unwritten:
         drawn += _write_unwritten_reasons(doc, unwritten, order, paper, content,
@@ -6738,33 +6772,17 @@ def _written_to_the_edge(layout_map: dict[str, Any]) -> bool:
 
 def _render_crowded(pdf_bytes: bytes, layout_map: dict[str, Any],
                     verdicts: list[dict[str, Any]]) -> bytes:
-    """A copy written close to the edge: drawn once with every remark in blank
-    paper, then again with a strip beside only the pages that turned out full.
-    Anything going wrong with that costs the tidiness, never the checked copy:
-    it is then drawn with a strip beside every page."""
+    """A copy written close to the edge: every mark and remark goes into blank
+    paper on the copy itself. No page is widened: a column added beside it made
+    "inside the copy" read as outside. Anything going wrong costs the tidiness,
+    never the checked copy."""
     try:
-        _ROWS_CACHE[0] = {}
-        strips: set = set()
-        # The pen varies a mark's size from one drawing to the next, so a page
-        # that held everything the first time is checked again.
-        for _ in range(3):
-            full: set = set()
-            out = build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts),
-                                      margin_ratio=_MARGIN_RATIO, strip_pages=set(strips),
-                                      full_pages=full)
-            if not full - strips:
-                return out
-            strips |= full
-            logger.info("copy-check annotator: marking strip beside %d full page(s)", len(strips))
-        raise RuntimeError("pages kept turning out full")
-    except Exception:
-        logger.warning("copy-check annotator: blank-paper layout failed; using the marking strip",
-                       exc_info=True)
-        _ROWS_CACHE[0] = None
         return build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts),
-                                   margin_ratio=_MARGIN_RATIO)
-    finally:
-        _ROWS_CACHE[0] = None
+                                   margin_ratio=_MARGIN_RATIO, strip_pages=set())
+    except Exception:
+        logger.warning("copy-check annotator: blank-paper layout failed; drawing the usual copy",
+                       exc_info=True)
+        return build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts))
 
 
 def _render_sync(pdf_bytes: bytes, layout_map: dict[str, Any], verdicts: list[dict[str, Any]],
@@ -6809,8 +6827,7 @@ def _render_with_pen(pdf_bytes: bytes, layout_map: dict[str, Any], verdicts: lis
         if isinstance(v, dict):
             remarks.add_cut_remarks(v, rows)
     # Those remarks need somewhere to go. On a copy written close to the edge
-    # they are written into each page's blank paper, and only a page with no
-    # room for them gets a marking strip beside it. Not with the paper's
+    # they are written into each page's blank paper. Not with the paper's
     # printed evaluation table: that is filled by the page's geometry. A copy
     # with room of its own is drawn exactly as before.
     crowded = not evaluation_table and _written_to_the_edge(layout_map)

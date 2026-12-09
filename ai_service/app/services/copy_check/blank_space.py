@@ -1,9 +1,8 @@
 """Where a page of a scanned answer copy is really blank.
 
-Used for copies whose writing comes close to the right edge: before a page is
-widened with a marking strip, its total, scores and remarks are written into
-blank paper on the page itself, and only a page with no room for them gets the
-strip. A spot returned here covers no writing - neither the dark pixels on the
+Used for copies whose writing comes close to the right edge: their total,
+scores and remarks are written into blank paper on the page itself, never into
+a column added beside it. A spot returned here covers no writing - neither the dark pixels on the
 page nor the rows the layout read there - and nothing already written by the
 checker.
 """
@@ -62,10 +61,12 @@ class BlankPage:
         # Ruled lines are not writing: a teacher writes across them.
         rules = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((1, 61), np.uint8))
         ink = cv2.subtract(ink, rules)
-        # Specks of paper grain are not writing either.
+        # Specks of paper grain are not writing either, nor are the flat dashes
+        # of a dashed or dotted ruling.
         count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
         if count > 1:
-            keep = stats[:, cv2.CC_STAT_AREA] >= 6
+            wide, tall = stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]
+            keep = (stats[:, cv2.CC_STAT_AREA] >= 6) & ~((tall <= 3) & (wide >= 3 * tall))
             keep[0] = False
             ink = keep[labels].astype(np.uint8)
         shrunk = cv2.resize(ink * 255, (self.cols, self.rows), interpolation=cv2.INTER_AREA)
@@ -123,6 +124,30 @@ class BlankPage:
         x0, y0, x1, y1 = self._cells(rect)
         self.used[y0:y1, x0:x1] = True
 
+    def _covered(self, cw: int, ch: int) -> Any:
+        """Used cells under a `cw` x `ch` box, for every place it can go."""
+        import numpy as np
+
+        total = np.zeros((self.rows + 1, self.cols + 1), np.int32)
+        total[1:, 1:] = self.used.astype(np.int32).cumsum(axis=0).cumsum(axis=1)
+        return total[ch:, cw:] - total[:-ch, cw:] - total[ch:, :-cw] + total[:-ch, :-cw]
+
+    def least_covered(self, width: float, height: float) -> Optional[Any]:
+        """The `width` x `height` box with the least under it, upper right first
+        among equals - for a mark that must be written even on a page with no
+        blank paper. None only when the box is bigger than the page."""
+        import fitz
+        import numpy as np
+
+        cw, ch = int(width / self.cell) + 1, int(height / self.cell) + 1
+        if cw >= self.cols or ch >= self.rows:
+            return None
+        covered = self._covered(cw, ch)
+        rows, cols = np.nonzero(covered == covered.min())
+        best = np.lexsort((-cols, rows))[0]
+        x, y = cols[best] * self.cell, rows[best] * self.cell
+        return fitz.Rect(x, y, x + width, y + height)
+
     def find(self, width: float, height: float, near_y: float, max_dy: float,
              y_min: Optional[float] = None, x_weight: float = 0.12) -> Optional[Any]:
         """The blank `width` x `height` box nearest `near_y` (its top), or None.
@@ -138,10 +163,7 @@ class BlankPage:
         cw, ch = int(width / self.cell) + 1, int(height / self.cell) + 1
         if cw >= self.cols or ch >= self.rows:
             return None
-        total = np.zeros((self.rows + 1, self.cols + 1), np.int32)
-        total[1:, 1:] = self.used.astype(np.int32).cumsum(axis=0).cumsum(axis=1)
-        covered = total[ch:, cw:] - total[:-ch, cw:] - total[ch:, :-cw] + total[:-ch, :-cw]
-        free = covered == 0
+        free = self._covered(cw, ch) == 0
         if not free.any():
             return None
         ys = np.arange(free.shape[0]) * self.cell
