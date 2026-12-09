@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.invoice.service;
 
 import vacademy.io.admin_core_service.features.invoice.util.InvoiceDefaultTemplatePicker;
 import vacademy.io.admin_core_service.features.invoice.util.GstItemRows;
+import vacademy.io.admin_core_service.features.invoice.util.PdfDevanagariText;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itextpdf.styledxmlparser.jsoup.Jsoup;
 import com.itextpdf.styledxmlparser.jsoup.nodes.Document;
@@ -4147,6 +4148,9 @@ public class InvoiceService {
 
             String processedHtml = processImagesForPdf(htmlWithCss);
             String sanitized = sanitizeToXhtml(processedHtml);
+            // Hindi/Marathi needs shaping the renderer cannot do; no-op for any other document.
+            // Runs after the XHTML pass, which re-indents and would put spaces around its elements.
+            sanitized = PdfDevanagariText.apply(sanitized, builder);
             // Defensive last-mile fixup: openhtmltopdf parses input strictly as XML, so any
             // remaining bare '&' (typical sources: URLs inside <style>/CDATA blocks that
             // Jsoup serializes verbatim, custom institute templates that hand-wrote a URL
