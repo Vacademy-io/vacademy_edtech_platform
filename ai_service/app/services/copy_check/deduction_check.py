@@ -331,6 +331,7 @@ def apply_check(verdict: dict[str, Any], result: dict[str, Any]) -> bool:
     # Re-spread the breakdown so it sums to the new mark.
     why = dict(lines)
     gap = new - old
+    still_missing = str(result.get("note") or "").strip()
     for i in targets:
         cmax = _ceiling(items[i])
         if gap <= 1e-9 or cmax is None:
@@ -340,6 +341,10 @@ def apply_check(verdict: dict[str, Any], result: dict[str, Any]) -> bool:
             items[i]["marks"] = float(items[i].get("marks") or 0) + give
             items[i]["reason"] = "Re-checked against the handwriting: " + (
                 why.get(i) or misread[0].get("why") or "the cut came from a misreading.")
+            if float(items[i]["marks"]) < float(cmax) - 1e-9 and _margin_fragment(still_missing):
+                # The line still loses marks: its reason is what is still
+                # missing, not why some were given back.
+                items[i]["reason"] = still_missing
             gap -= give
     if gap > 1e-6 and open_line is not None:
         # A line without a stated maximum takes the rest, so the breakdown
