@@ -5,12 +5,17 @@
     },
     "toasts": {
         "addressUpdated": "мекенжай жаңартылды",
+        "nameUpdated": "атау жаңартылды",
         "noChanges": "Сақтайтын өзгерістер жоқ",
         "saved": "Сақталды: {{bits}}",
         "linkedCourses_one": "{{count}} курс байланыстырылды",
         "linkedCourses_other": "{{count}} курс байланыстырылды",
         "updatedFields": "{{fields}} жаңартылды",
         "updateFailed": "{{term}} жаңарту мүмкін болмады"
+    },
+    "name": {
+        "label": "Атауы",
+        "placeholder": "Атауды енгізіңіз"
     },
     "location": {
         "heading": "Мекенжай",
@@ -20,6 +25,7 @@
         "unavailable": "Сақталған мекенжайды жүктеу мүмкін болмады, сондықтан оны қазір өңдеуге болмайды."
     },
     "validation": {
+        "nameRequired": "Атау бос болмауы керек",
         "seatCapPositive": "Орын шегі оң сан болуы керек",
         "validityPositive": "Жарамдылық мерзімі оң сан болуы керек"
     },

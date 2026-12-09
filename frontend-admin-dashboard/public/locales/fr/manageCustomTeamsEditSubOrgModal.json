@@ -5,6 +5,7 @@
     },
     "toasts": {
         "addressUpdated": "adresse mise à jour",
+        "nameUpdated": "nom mis à jour",
         "noChanges": "Aucune modification à enregistrer",
         "saved": "Enregistré : {{bits}}",
         "linkedCourses_one": "{{count}} cours lié",
@@ -12,6 +13,10 @@
         "linkedCourses_other": "{{count}} cours liés",
         "updatedFields": "{{fields}} mis à jour",
         "updateFailed": "Échec de la mise à jour de {{term}}"
+    },
+    "name": {
+        "label": "Nom",
+        "placeholder": "Saisissez un nom"
     },
     "location": {
         "heading": "Adresse",
@@ -21,6 +26,7 @@
         "unavailable": "L'adresse enregistrée n'a pas pu être chargée ; elle ne peut pas être modifiée pour le moment."
     },
     "validation": {
+        "nameRequired": "Le nom ne peut pas être vide",
         "seatCapPositive": "Le plafond de places doit être un nombre positif",
         "validityPositive": "La validité doit être un nombre positif"
     },
