@@ -134,3 +134,10 @@ def test_stored_rubrics_still_win_and_a_new_resolver_retries_generation():
     llm = _LLM(dict(GOOD))
     assert asyncio.run(RubricResolver(RubricSnapshot(), llm).resolve(_q()))["rubric"][0]["criteria_name"] == "Definition"
     assert len(llm.prompts) == 1
+
+
+def test_either_or_questions_are_not_split_between_the_alternatives():
+    from app.services.copy_check.prompt_builder import build_criteria_prompt
+
+    prompt = build_criteria_prompt("Physics", "LONG_ANSWER", 5.0, "(a) Define current. OR (b) Define emf.")
+    assert "Never give an alternative criteria of its own" in " ".join(prompt.split())
