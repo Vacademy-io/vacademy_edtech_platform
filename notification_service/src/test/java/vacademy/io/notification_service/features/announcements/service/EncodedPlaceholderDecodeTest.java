@@ -30,6 +30,27 @@ class EncodedPlaceholderDecodeTest {
     }
 
     @Test
+    void foldsPasswordAliasesIntoThePasswordTag() {
+        String html = "<p>{{user_password}} {{ password }} {{Your_Password}} {{password}}</p>";
+
+        assertThat(AnnouncementDeliveryService.decodeEncodedPlaceholders(html))
+                .isEqualTo("<p>{{password}} {{password}} {{password}} {{password}}</p>");
+    }
+
+    @Test
+    void foldsAnEncodedPasswordAliasToo() {
+        assertThat(AnnouncementDeliveryService.decodeEncodedPlaceholders("?p=%7B%7Buser_password%7D%7D"))
+                .isEqualTo("?p={{password}}");
+    }
+
+    @Test
+    void leavesResetPasswordLinkAlone() {
+        String html = "<a href=\"{{reset_password_link}}\">Reset</a>";
+
+        assertThat(AnnouncementDeliveryService.decodeEncodedPlaceholders(html)).isEqualTo(html);
+    }
+
+    @Test
     void handlesNull() {
         assertThat(AnnouncementDeliveryService.decodeEncodedPlaceholders(null)).isNull();
     }
