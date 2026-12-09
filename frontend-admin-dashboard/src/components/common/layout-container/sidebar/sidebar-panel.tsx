@@ -76,7 +76,13 @@ import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
 import type { CategoryId } from './category-rail';
-import { itemsForGroup, railSectionLabelKey, sectionsForGroup } from '@/lib/capabilities/rail-groups';
+import {
+    itemsForGroup,
+    RAIL_GROUP_PRODUCT,
+    railSectionLabelKey,
+    sectionsForGroup,
+} from '@/lib/capabilities/rail-groups';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import {
@@ -134,6 +140,9 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     const currentRoute = router.state.location.pathname;
     const isMobile = useIsMobile();
     const { t: tRail } = useTranslation('categoryRail');
+    const groupLabel = useRailGroupLabel();
+    const groupProduct =
+        RAIL_GROUP_PRODUCT[activeCategory as keyof typeof RAIL_GROUP_PRODUCT] ?? null;
 
     // Filter items by active category
     const filteredItems =
@@ -312,6 +321,18 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
             <div className="px-3 pb-1 pt-2">
                 <TopBarSearch variant="panel" />
             </div>
+
+            {/* Group name, with the product it is as a bubble (Learning · LMS, Sales · CRM) */}
+            {groupProduct && !sidebarComponent && (
+                <div className="flex items-center gap-2 px-4 pt-2">
+                    <span className="truncate text-sm font-semibold text-neutral-700">
+                        {groupLabel(activeCategory)}
+                    </span>
+                    <span className="rounded-full bg-primary-50 px-2 py-0.5 text-2xs font-semibold tracking-wide text-primary-600">
+                        {groupProduct}
+                    </span>
+                </div>
+            )}
 
             {/* Menu Items */}
             <div className="sidebar-content flex-1 overflow-y-auto px-1.5 py-2">
