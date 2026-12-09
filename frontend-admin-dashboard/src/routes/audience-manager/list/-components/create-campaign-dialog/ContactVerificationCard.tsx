@@ -319,7 +319,7 @@ const EmailSettings = ({
                 type: 'EMAIL',
                 subject: STARTER_VERIFICATION_EMAIL.subject,
                 content: STARTER_VERIFICATION_EMAIL.content,
-                variables: ['otp', 'institute_name', 'name'],
+                variables: ['otp', 'institute_name', 'fullName'],
                 templateType: 'transactional',
             });
             await queryClient.invalidateQueries({ queryKey: EMAIL_TEMPLATES_KEY });
@@ -437,7 +437,7 @@ const EmailSettings = ({
                     </Hint>
                 )}
                 <Hint>
-                    In your own template, {'{{otp}}'} becomes the code, {'{{name}}'} the lead’s name
+                    In your own template, {'{{otp}}'} becomes the code, {'{{fullName}}'} the lead’s full name
                     and {'{{institute_name}}'} your institute’s name.
                 </Hint>
             </section>
