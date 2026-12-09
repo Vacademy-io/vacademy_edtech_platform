@@ -7,6 +7,8 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
 
+from .constants.model_defaults import NON_GLM_FALLBACK
+
 
 def _load_env_file() -> None:
     """
@@ -105,7 +107,7 @@ class Settings(BaseSettings):
     # Failover model when the chosen model fails (ChatLLMClient, call
     # intelligence). Deliberately a DIFFERENT vendor than the GLM default, so a
     # GLM outage never fails over GLM -> GLM (NON_GLM_FALLBACK).
-    llm_fallback_model: str = os.getenv("LLM_FALLBACK_MODEL", "google/gemini-2.5-flash")
+    llm_fallback_model: str = os.getenv("LLM_FALLBACK_MODEL", NON_GLM_FALLBACK)
     # CRM Call Intelligence (call_intelligence_service). Founder decision
     # 2026-09-11: on by default for every AI-agent call at no extra charge, so
     # the per-call cost has to be near zero. Measured on OpenRouter against a

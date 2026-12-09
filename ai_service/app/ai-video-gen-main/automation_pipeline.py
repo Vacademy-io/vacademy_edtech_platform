@@ -364,7 +364,7 @@ except ImportError:
         from app.constants.model_defaults import GLM_DEFAULT, NON_GLM_FALLBACK  # type: ignore
     except ImportError:  # pragma: no cover - no ai_service package (render worker)
         GLM_DEFAULT = "z-ai/glm-5.3-flash"
-        NON_GLM_FALLBACK = "google/gemini-2.5-flash"
+        NON_GLM_FALLBACK = "google/gemini-3.5-flash-lite"
 
 _ROUTER_IMPORT_WARNED = False
 

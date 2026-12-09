@@ -105,7 +105,7 @@ jobs:
               RUNPOD_ENDPOINT_ID=${{ secrets.RUNPOD_ENDPOINT_ID }} \
               FAL_API_KEY=${{ secrets.FAL_API_KEY }} \
               LLM_DEFAULT_MODEL=z-ai/glm-5.3-flash \
-              LLM_FALLBACK_MODEL=google/gemini-2.5-flash \
+              LLM_FALLBACK_MODEL=google/gemini-3.5-flash-lite \
               COPY_CHECK_SCAN_STATION=1 \
               DB_USERNAME=${{ secrets.DB_USERNAME }} \
               DB_PASSWORD=${{ secrets.DB_PASSWORD }} \

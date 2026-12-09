@@ -177,7 +177,7 @@
         "model": {
             "platformDefault": "Platform default (GLM 5.3 Flash)",
             "gemini20Flash": "Gemini 2.0 Flash (fast)",
-            "gemini25Flash": "Gemini 2.5 Flash",
+            "gemini35FlashLite": "Gemini 3.5 Flash Lite",
             "gemini25Pro": "Gemini 2.5 Pro",
             "claude35Sonnet": "Claude 3.5 Sonnet",
             "gpt4oMini": "GPT-4o Mini",

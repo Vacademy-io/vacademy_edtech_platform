@@ -820,7 +820,7 @@ function AiResponseConfig({ config, onChange }: { config: Record<string, unknown
             <select value={(config.modelId as string) || ''} onChange={(e) => onChange('modelId', e.target.value || undefined)} className="w-full px-2 py-1.5 text-sm border rounded">
                 <option value="">{t('aiResponse.model.platformDefault')}</option>
                 <option value="google/gemini-2.0-flash">{t('aiResponse.model.gemini20Flash')}</option>
-                <option value="google/gemini-2.5-flash">{t('aiResponse.model.gemini25Flash')}</option>
+                <option value="google/gemini-3.5-flash-lite">{t('aiResponse.model.gemini35FlashLite')}</option>
                 <option value="google/gemini-2.5-pro">{t('aiResponse.model.gemini25Pro')}</option>
                 <option value="anthropic/claude-3.5-sonnet">{t('aiResponse.model.claude35Sonnet')}</option>
                 <option value="openai/gpt-4o-mini">{t('aiResponse.model.gpt4oMini')}</option>
