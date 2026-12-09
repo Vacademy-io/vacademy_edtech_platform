@@ -99,6 +99,39 @@ public class BranchScope {
         }
     }
 
+    /**
+     * Holds {@code role} in ANY institute: the principal's authorities, or any institute in the
+     * token. A cheap test for "could this caller be restricted somewhere", so most callers can be
+     * passed over before a row is read.
+     */
+    @SuppressWarnings("unchecked")
+    public boolean holdsRoleInAnyInstitute(CustomUserDetails user, String role) {
+        if (user == null || role == null) {
+            return false;
+        }
+        if (user.getAuthorities() != null && user.getAuthorities().stream()
+                .anyMatch(a -> a != null && role.equalsIgnoreCase(a.getAuthority()))) {
+            return true;
+        }
+        try {
+            HttpServletRequest request = currentRequest();
+            String header = request == null ? null : request.getHeader("Authorization");
+            if (header == null || !header.startsWith("Bearer ")) {
+                return false;
+            }
+            Map<String, Object> authorities = jwtService.extractClaim(header.substring(7),
+                    claims -> (Map<String, Object>) claims.get("authorities"));
+            if (authorities == null) {
+                return false;
+            }
+            return authorities.values().stream().anyMatch(value -> value instanceof Map<?, ?> forInstitute
+                    && forInstitute.get("roles") instanceof List<?> roles
+                    && roles.stream().anyMatch(r -> r instanceof String name && role.equalsIgnoreCase(name)));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** The batches of the institute the caller's active faculty mappings name; never null. */
     public List<String> grantedBatchIds(CustomUserDetails user, String instituteId) {
         List<String> allowed = facultyMappingRepository

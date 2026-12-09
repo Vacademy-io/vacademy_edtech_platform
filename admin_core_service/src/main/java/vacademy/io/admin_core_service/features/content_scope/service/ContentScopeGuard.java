@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestAttributes;
@@ -89,6 +90,13 @@ public class ContentScopeGuard {
     private final BranchScope branchScope;
     private final ObjectProvider<InstituteSettingService> instituteSettingService;
     private final ObjectMapper objectMapper;
+
+    /**
+     * What a TEACHER (not ADMIN) may change; see {@link TeacherEditPolicy}. Optional so a guard
+     * built by hand (tests, tooling) behaves exactly as before.
+     */
+    @Autowired(required = false)
+    private TeacherEditPolicy teacherEditPolicy;
 
     /**
      * The setting service is looked up on use: it sits upstream of services this guard is
@@ -231,8 +239,40 @@ public class ContentScopeGuard {
      * row id the client names, because the save paths write whatever ids they are given.
      */
     public void requireSlideWrite(CustomUserDetails user, String chapterId, String slideId, String... sourceIds) {
+        slideWrite(user, chapterId, slideId, sourceIds, false);
+    }
+
+    /** {@link #requireSlideWrite} for the typed slide endpoints: every content row id in the body. */
+    public void requireSlideWrite(CustomUserDetails user, String chapterId, SlideDTO slide) {
+        if (!hasPrincipal(user) || slide == null) {
+            return;
+        }
+        slideWrite(user, chapterId, slide.getId(), sourceIdsOf(slide), false);
+    }
+
+    /**
+     * {@link #requireSlideWrite}, plus the rule for a TEACHER who is not an ADMIN (see
+     * {@link TeacherEditPolicy}). Only for the routes where a user edits a slide's content in the
+     * course editor. Callers that touch a slide for another reason (renaming or removing a live
+     * class link, a drip rule, deleting an assessment) stay on {@link #requireSlideWrite}.
+     */
+    public void requireSlideEdit(CustomUserDetails user, String chapterId, String slideId, String... sourceIds) {
+        slideWrite(user, chapterId, slideId, sourceIds, true);
+    }
+
+    /** {@link #requireSlideEdit} for the typed slide endpoints: every content row id in the body. */
+    public void requireSlideEdit(CustomUserDetails user, String chapterId, SlideDTO slide) {
+        if (!hasPrincipal(user) || slide == null) {
+            return;
+        }
+        slideWrite(user, chapterId, slide.getId(), sourceIdsOf(slide), true);
+    }
+
+    private void slideWrite(CustomUserDetails user, String chapterId, String slideId, String[] sourceIds,
+            boolean teacherRule) {
         Map<String, Scope> restricted = restrictedScopes(user);
-        if (restricted.isEmpty()) {
+        boolean teacherCheck = teacherRule && teacherEditPolicy != null && teacherEditPolicy.mayBeTeacher(user);
+        if (restricted.isEmpty() && !teacherCheck) {
             return;
         }
         Set<String> chapterIds = new LinkedHashSet<>();
@@ -246,14 +286,15 @@ public class ContentScopeGuard {
         if (!sources.isEmpty()) {
             chapterIds.addAll(repository.findChapterIdsBySourceIds(sources));
         }
-        requireChaptersOwn(restricted, chapterIds);
+        if (teacherCheck) {
+            teacherEditPolicy.requireSlideEdit(user, chapterIds);
+        }
+        if (!restricted.isEmpty()) {
+            requireChaptersOwn(restricted, chapterIds);
+        }
     }
 
-    /** {@link #requireSlideWrite} for the typed slide endpoints: every content row id in the body. */
-    public void requireSlideWrite(CustomUserDetails user, String chapterId, SlideDTO slide) {
-        if (!hasPrincipal(user) || slide == null) {
-            return;
-        }
+    private static String[] sourceIdsOf(SlideDTO slide) {
         List<String> sources = new ArrayList<>();
         sources.add(slide.getSourceId());
         sources.add(slide.getVideoSlide() == null ? null : slide.getVideoSlide().getId());
@@ -265,7 +306,7 @@ public class ContentScopeGuard {
         sources.add(slide.getAudioSlide() == null ? null : slide.getAudioSlide().getId());
         sources.add(slide.getScormSlide() == null ? null : slide.getScormSlide().getId());
         sources.add(slide.getAssessmentSlide() == null ? null : slide.getAssessmentSlide().getId());
-        requireSlideWrite(user, chapterId, slide.getId(), sources.toArray(new String[0]));
+        return sources.toArray(new String[0]);
     }
 
     /** Rule 3 for calls that name only slides: each is judged by every chapter it sits in. */

@@ -1,9 +1,11 @@
 package vacademy.io.admin_core_service.features.learner.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.content_scope.service.TeacherEditPolicy;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -48,6 +50,13 @@ public class LearnerProfileEditGuard {
 
     private final AuthService authService;
 
+    /**
+     * The per-role Display Settings rule for teachers; see {@link TeacherEditPolicy}. Optional so a
+     * guard built by hand (tests, tooling) behaves exactly as before.
+     */
+    @Autowired(required = false)
+    private TeacherEditPolicy teacherEditPolicy;
+
     public LearnerProfileEditGuard(AuthService authService) {
         this.authService = authService;
     }
@@ -72,6 +81,16 @@ public class LearnerProfileEditGuard {
         boolean adminWhereTargetIsStaff = target.staff.stream().allMatch(callerRoles::isAdmin);
         if (!staffWhereTargetBelongs || !adminWhereTargetIsStaff) {
             throw forbidden("You can only edit your own profile, or that of a learner of an institute you are staff of");
+        }
+        if (teacherEditPolicy != null) {
+            // A TEACHER (not ADMIN) edits a learner only where an admin switched "Allow editing
+            // learner details" on for their role. Anyone else is not affected by this check.
+            boolean roleAllows = target.belongs.stream().anyMatch(i -> callerRoles.isStaff(i)
+                    && teacherEditPolicy.mayEditLearnerDetails(caller.getUserId(), i,
+                            callerRoles.activeRoleNames.getOrDefault(i, Set.of())));
+            if (!roleAllows) {
+                throw forbidden(TeacherEditPolicy.LEARNER_EDIT_REFUSED);
+            }
         }
         if (changesLoginIdentity(targetUserId, requested)) {
             boolean allowed = target.belongs.stream()
