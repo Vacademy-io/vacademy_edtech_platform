@@ -102,6 +102,15 @@ public interface AudienceRepository extends JpaRepository<Audience, String> {
     Optional<Audience> findByIdAndInstituteId(String id, String instituteId);
 
     /**
+     * Name of the lead list a lead row belongs to, for the AI call context. One column
+     * only: it is read on the call setup path, after the lead has picked up.
+     */
+    @Query(value = "SELECT a.campaign_name FROM audience a "
+            + "JOIN audience_response r ON r.audience_id = a.id WHERE r.id = :responseId",
+            nativeQuery = true)
+    Optional<String> findCampaignNameByResponseId(@Param("responseId") String responseId);
+
+    /**
      * Find campaign by institute ID and session ID (for manual applications)
      */
     Optional<Audience> findByInstituteIdAndSessionId(String instituteId, String sessionId);

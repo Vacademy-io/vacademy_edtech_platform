@@ -64,6 +64,9 @@ public class VoiceBotInternalController {
     @Autowired private vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository
             audienceResponseRepo;
 
+    @Autowired private vacademy.io.admin_core_service.features.audience.repository.AudienceRepository
+            audienceRepo;
+
     // A lead with at least IMPORT_MIN_ROWS campaign-mates stamped within IMPORT_WINDOW_MINUTES
     // either side arrived in a bulk import, so its submitted_at is the import time. Real form
     // traffic peaked at 11 a minute across all institutes (2026-10-10); imports at 100-470.
@@ -239,6 +242,11 @@ public class VoiceBotInternalController {
         // with the real date instead of a stock line repeated three times (call 6313b454).
         Map<String, Object> leadEnquiry = leadEnquiry(row.getResponseId());
         if (leadEnquiry != null) out.put("leadEnquiry", leadEnquiry);
+        // The lead list this lead belongs to, so the agent knows where they came from.
+        // Absent when there is no lead row (test call, API call, unknown inbound caller).
+        String campaignName = campaignName(demo != null && row.getResponseId() == null
+                ? demo.leadId() : row.getResponseId());
+        if (campaignName != null) out.put("campaignName", campaignName);
         // A demo call was attributed to its lead inside bindInbound, after this row was read.
         out.put("responseId", demo != null && row.getResponseId() == null ? demo.leadId() : row.getResponseId());
         out.put("userId", demo != null && row.getResponseId() == null && demo.userId() != null
@@ -270,6 +278,19 @@ public class VoiceBotInternalController {
      * (the enquiry happened on or before it). Null when there is no lead row. Never fails
      * the call context: an error only drops this block.
      */
+    private String campaignName(String responseId) {
+        if (responseId == null || responseId.isBlank()) return null;
+        try {
+            return audienceRepo.findCampaignNameByResponseId(responseId)
+                    .map(String::trim)
+                    .filter(n -> !n.isEmpty())
+                    .orElse(null);
+        } catch (Exception e) {
+            log.warn("call-context: lead list name lookup failed for {}: {}", responseId, e.getMessage());
+            return null;
+        }
+    }
+
     private Map<String, Object> leadEnquiry(String responseId) {
         if (responseId == null || responseId.isBlank()) return null;
         try {
