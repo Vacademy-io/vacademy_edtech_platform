@@ -18,6 +18,18 @@ public final class CheckoutTax {
 
     public static final String SETTING_KEY = "addTaxAtCheckout";
 
+    /**
+     * Written on the gateway payment log of a multi-item cart order whose lines were charged with
+     * tax on top, so the invoice reads each line's own payment amount instead of pricing it from
+     * the plan.
+     */
+    public static final String ORDER_MARK = "checkoutTaxAdded";
+
+    /** True when {@code paymentSpecificData} (JSON) carries {@link #ORDER_MARK}. */
+    public static boolean isMarked(String paymentSpecificData) {
+        return paymentSpecificData != null && paymentSpecificData.contains("\"" + ORDER_MARK + "\":true");
+    }
+
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private CheckoutTax() {
