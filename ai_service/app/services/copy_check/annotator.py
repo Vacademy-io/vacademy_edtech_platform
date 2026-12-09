@@ -5822,6 +5822,9 @@ def build_annotated_pdf(
         every = [(v, a) for v in verdicts for a in v.get("annotations") or []]
         wanted |= {end[0] for end in _answer_ends(every, targets, order, dims, content,
                                                   doc.page_count).values()}
+        # A reason its own page has no room for goes to a page beside it, even one
+        # with nothing else to write.
+        wanted |= {n + d for n in wanted for d in (-1, 1) if 0 <= n + d < doc.page_count}
     blank: dict[int, Any] = {}
     for pid, page_no in (order or {}).items():
         if page_no in inside and page_no in wanted and 0 <= page_no < doc.page_count:
