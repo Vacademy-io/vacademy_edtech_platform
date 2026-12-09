@@ -21,6 +21,8 @@ import { getSubjectName } from '@/utils/helpers/study-library-helpers.ts/get-nam
 import { useNavigate } from '@tanstack/react-router';
 import { CaretLeft, CaretRight, Eye, UserGear, Lock } from '@phosphor-icons/react';
 import React, { useEffect, useRef, useState, useMemo, useCallback, Suspense } from 'react';
+import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
 import { SaveDraftProvider } from '../-context/saveDraftContext';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { useModulesWithChaptersStore } from '@/stores/study-library/use-modules-with-chapters-store';
@@ -33,7 +35,7 @@ import { SendForApprovalButton } from '@/components/study-library/approval-workf
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PreviewChangesButton } from '@/components/study-library/course-comparison/PreviewChangesButton';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
-import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { getActiveRoleDisplaySettingsKey, getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useTranslation } from 'react-i18next';
 import { useLectureScope } from '@/services/content-scope';
 import {
@@ -81,7 +83,24 @@ export function NonAdminSlidesView({
     const courseData = studyLibraryData?.find((item) => item.course.id === courseId);
     const courseStatus = courseData?.course?.status;
     const originalCourseId = courseData?.course?.originalCourseId || null;
-    const isDraftCourse = courseStatus === 'DRAFT';
+    // A TEACHER (not an admin) can edit a draft here only if they created it. Without
+    // this a teacher could edit the slides of ANY draft course, including one an admin
+    // made. A draft with no recorded creator stays open, as in the structure view
+    // (course-structure-details.tsx canEditStructureBase). Other non-admin roles
+    // (Content Creator, custom roles) keep editing any draft, as before. The server
+    // enforces the same rule (TeacherEditPolicy).
+    const draftCreatorId = courseData?.course?.createdByUserId;
+    const tokenData = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
+    const currentUserId = tokenData?.user;
+    const rolesHere: string[] =
+        tokenData?.authorities?.[courseData?.course?.institute_id ?? getCurrentInstituteId() ?? '']
+            ?.roles ?? [];
+    const isTeacherOnly =
+        rolesHere.some((r) => r.toUpperCase() === 'TEACHER') &&
+        !rolesHere.some((r) => r.toUpperCase() === 'ADMIN');
+    const isDraftCourse =
+        courseStatus === 'DRAFT' &&
+        (!isTeacherOnly || !draftCreatorId || draftCreatorId === currentUserId);
 
     // When the role's display settings allow direct edit of published courses,
     // bypass the read-only lock and surface the manual Publish/Unpublish UI by
