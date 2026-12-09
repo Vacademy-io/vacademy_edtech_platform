@@ -114,4 +114,36 @@ class LLMAssessmentCopyCheckSaveTest {
         assertThat(saved().getStatus()).isEqualTo("raw");
         verify(logs, never()).supersedeOlderAssessmentLogs(anyString(), anyString(), anyString());
     }
+
+    @Test
+    void aSubmitWithTheAiReportSwitchedOffWaitsForAnAdminAndKeepsTheSwitchOutOfTheStoredJson() {
+        Map<String, Object> data = payload(null);
+        data.put("ai_report_enabled", false);
+
+        service.saveAssessmentRawData(data);
+
+        ActivityLog row = saved();
+        assertThat(row.getStatus()).isEqualTo("ai_report_off");
+        assertThat(row.getRawJson()).doesNotContain("ai_report_enabled");
+        verify(logs, never()).supersedeOlderAssessmentLogs(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void aCopyCheckOfATestWithTheSwitchOffIsNotQueuedEvenForALearnerWhoSubmittedThemselves() {
+        when(logs.countSubmissionAssessmentLogs("u1", "as1")).thenReturn(1L);
+        when(logs.countProcessedAssessmentLogs("u1", "as1")).thenReturn(0L);
+        Map<String, Object> data = payload("copy_check");
+        data.put("ai_report_enabled", false);
+
+        service.saveAssessmentRawData(data);
+
+        assertThat(saved().getStatus()).isEqualTo("ai_report_off");
+    }
+
+    @Test
+    void aSubmitWithoutTheSwitchIsQueuedAsBefore() {
+        service.saveAssessmentRawData(payload(null));
+
+        assertThat(saved().getStatus()).isEqualTo("raw");
+    }
 }

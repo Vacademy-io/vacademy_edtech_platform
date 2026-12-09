@@ -816,6 +816,14 @@ public class LLMActivityAnalyticsService {
          * 'failed', and process-on-demand analyses any row that is not yet processed.
          */
         static final String STATUS_ON_DEMAND = "on_demand";
+        /** Envelope key assessment_service sends (false) when the test's "AI report" switch is off. */
+        static final String AI_REPORT_ENABLED_KEY = "ai_report_enabled";
+        /**
+         * The test's AI report switch is off: nothing is made on its own, and a learner opening
+         * the report does not make it either. Only an admin (the internal process-on-demand,
+         * bulk check or bulk generation) makes it.
+         */
+        public static final String STATUS_AI_REPORT_OFF = "ai_report_off";
 
         /**
          * Save raw activity log specifically for assessment (no original activity log
@@ -827,7 +835,15 @@ public class LLMActivityAnalyticsService {
                         Map<String, Object> rawJson,
                         Map<String, Object> assessmentData) {
                 try {
-                        String jsonString = objectMapper.writeValueAsString(rawJson);
+                        // The switch is an instruction for this save, not data for the model:
+                        // read it here and keep it out of the stored raw_json.
+                        boolean aiReportOff = Boolean.FALSE.equals(rawJson.get(AI_REPORT_ENABLED_KEY));
+                        Map<String, Object> storedJson = rawJson;
+                        if (rawJson.containsKey(AI_REPORT_ENABLED_KEY)) {
+                                storedJson = new java.util.LinkedHashMap<>(rawJson);
+                                storedJson.remove(AI_REPORT_ENABLED_KEY);
+                        }
+                        String jsonString = objectMapper.writeValueAsString(storedJson);
 
                         // Extract data from enriched structure
                         String userId = extractUserId(assessmentData);
@@ -859,6 +875,11 @@ public class LLMActivityAnalyticsService {
                                 boolean analysed = activityLogRepository
                                                 .countProcessedAssessmentLogs(userId, assessmentId) > 0;
                                 status = submitted && !analysed ? "raw" : STATUS_ON_DEMAND;
+                        }
+                        // AI report switched off for this test: whichever way the row arrived, it
+                        // waits for an admin instead of being queued for the scheduler.
+                        if (aiReportOff) {
+                                status = STATUS_AI_REPORT_OFF;
                         }
                         llmActivityLog.setStatus(status);
                         llmActivityLog.setRawJson(jsonString);

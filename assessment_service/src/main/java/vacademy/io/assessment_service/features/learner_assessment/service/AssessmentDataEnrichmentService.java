@@ -11,6 +11,7 @@ import vacademy.io.assessment_service.features.assessment.entity.Section;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
 import vacademy.io.assessment_service.features.assessment.service.HtmlBuilderService;
+import vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions;
 import vacademy.io.assessment_service.features.learner_assessment.dto.SectionComparisonDto;
 import vacademy.io.assessment_service.features.learner_assessment.dto.StudentComparisonDto;
 import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
@@ -31,6 +32,9 @@ import java.util.*;
 @RequiredArgsConstructor
 @Slf4j
 public class AssessmentDataEnrichmentService {
+
+    /** Envelope key admin_core reads (and strips) to file the row as {@code ai_report_off}. */
+    public static final String AI_REPORT_ENABLED_KEY = "ai_report_enabled";
 
     private final QuestionRepository questionRepository;
     private final OptionRepository optionRepository;
@@ -73,6 +77,15 @@ public class AssessmentDataEnrichmentService {
             enrichedData.put("assessmentId", assessmentId);
             enrichedData.put("attemptId", studentAttempt.getId());
             enrichedData.put("instituteId", instituteId);
+
+            // This test's own "AI report" choice (report_options.ai_report, on unless set false).
+            // admin_core then files the row for an admin to generate on demand instead of
+            // queueing it for the scheduler. Sent only when off, so every other payload is as before.
+            if (studentAttempt.getRegistration() != null && studentAttempt.getRegistration().getAssessment() != null
+                    && !ReportOptions.aiReportEnabled(
+                            studentAttempt.getRegistration().getAssessment().getReportOptions())) {
+                enrichedData.put(AI_REPORT_ENABLED_KEY, false);
+            }
 
             // Assessment metadata. `id` is what admin_core_service's primary extractor
             // (assessment.id) reads to set activity_log.source_id; the root-level

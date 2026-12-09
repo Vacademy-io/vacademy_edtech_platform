@@ -96,4 +96,25 @@ class ActivityLogUsageLimitTest {
         verify(repo).updateProcessedData("l-4", null, "skipped_no_credits");
         verify(credits, never()).authorize(any(), any(), any(), any(), any());
     }
+
+    @Test
+    void aLearnerOpeningTheReportDoesNotMakeItWhenTheTestsAiReportIsOffButAnAdminDoes() {
+        vacademy.io.admin_core_service.features.learner_tracking.entity.ActivityLog row =
+                new vacademy.io.admin_core_service.features.learner_tracking.entity.ActivityLog();
+        row.setId("off-1");
+        row.setUserId("learner-1");
+        row.setSourceId("as-1");
+        row.setSourceType("llm_assessment");
+        row.setStatus("ai_report_off");
+        row.setRawJson("{\"instituteId\":\"inst-1\",\"score\":3}");
+        when(repo.findByUserIdAndSourceIdOrderByCreatedAtDesc("learner-1", "as-1")).thenReturn(java.util.List.of(row));
+        when(repo.findById("off-1")).thenReturn(java.util.Optional.of(row));
+
+        service.processOnDemand("learner-1", "as-1");
+        verify(repo, never()).updateProcessedData(anyString(), any(), anyString());
+        verify(llm, never()).generateStudentInsights(anyString(), any(), any(), any());
+
+        service.processOnDemand("learner-1", "as-1", true);
+        verify(repo).updateProcessedData(eq("off-1"), anyString(), eq("processed"));
+    }
 }
