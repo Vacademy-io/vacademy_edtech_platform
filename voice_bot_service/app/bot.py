@@ -5842,9 +5842,15 @@ def _lead_fields_line(context: Dict[str, Any]) -> str:
     what it already knows (company, role, …) instead of re-asking. Capped so a lead with
     many fields can't blow up the prompt. Empty for unknown callers."""
     fields = context.get("leadFields") or {}
-    if not isinstance(fields, dict) or not fields:
-        return ""
+    if not isinstance(fields, dict):
+        fields = {}
     pairs = [f"{k}: {v}" for k, v in fields.items() if v and str(v).strip()][:15]
+    # The lead list they are in (call-context campaignName). An admin's internal label as
+    # often as a real course or event name, so it is marked as such for the model.
+    list_name = str(context.get("campaignName") or "").strip()
+    if list_name:
+        pairs.append(f"lead list they are in (an internal label; mention it only if it reads "
+                     f"like a real course, event or campaign name): {list_name}")
     if not pairs:
         return ""
     return ("What you ALREADY KNOW about this person (from the form they filled — use it to "
