@@ -23,6 +23,7 @@ import {
     SplitViewLayout,
 } from './components';
 import { useCourseGeneration } from './hooks/useCourseGeneration';
+import { describeSkillLevel } from '../../shared/utils/courseLevel';
 import { useSlideHandlers } from './hooks/useSlideHandlers';
 import { useSessionHandlers } from './hooks/useSessionHandlers';
 import { useMetadataHandlers } from './hooks/useMetadataHandlers';
@@ -668,8 +669,12 @@ export function RouteComponent() {
                 if (courseConfig.learnerProfile?.ageRange) {
                     requirements.push(`target age range ${courseConfig.learnerProfile.ageRange}`);
                 }
-                if (courseConfig.learnerProfile?.skillLevel) {
-                    requirements.push(`skill level ${courseConfig.learnerProfile.skillLevel}`);
+                const skillLevel = describeSkillLevel(
+                    courseConfig.learnerProfile?.skillLevel,
+                    useInstituteDetailsStore.getState().instituteDetails?.levels ?? []
+                );
+                if (skillLevel) {
+                    requirements.push(`skill level ${skillLevel}`);
                 }
 
                 // Add course depth options (check both courseDepthOptions and courseDepth for compatibility)
