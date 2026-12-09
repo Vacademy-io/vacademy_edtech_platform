@@ -251,6 +251,7 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     allowSendResetPasswordMail: true,
     showApprovalToggle: false,
     allowEditCredentials: false,
+    allowEditStudentDetails: false,
     // Permanent delete of payments & invoices — OFF by default for every role.
     allowDeletePayments: false,
     // Admin discounts on enroll, bulk assign and invoices — opt-in for non-admin roles.
@@ -280,6 +281,11 @@ const buildLearnerManagementOptions = (
         key: 'allowEditCredentials',
         label: t('learnerManagement.allowEditCredentials'),
         defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditCredentials ?? false,
+    },
+    {
+        key: 'allowEditStudentDetails',
+        label: t('learnerManagement.allowEditStudentDetails'),
+        defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditStudentDetails ?? false,
     },
     {
         key: 'allowSendResetPasswordMail',

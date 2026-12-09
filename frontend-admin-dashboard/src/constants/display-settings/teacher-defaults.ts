@@ -359,6 +359,7 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         showApprovalToggle: false,
         // Opt-in: changing credentials signs the learner out of their session.
         allowEditCredentials: false,
+        allowEditStudentDetails: false,
         allowDeletePayments: false,
         canApplyDiscounts: false,
     },
