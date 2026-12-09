@@ -119,9 +119,22 @@ public class UploadDocxService {
             question.setQuestionResponseType(QuestionResponseTypes.OPTION.name());
 
             // Multi-line question stem: append paragraphs until any known marker is reached.
-            while (i + 1 < paragraphs.size() && !isBoundaryLine(paragraphs.get(i + 1).text().trim())) {
+            // A table (e.g. "match the following") is kept whole: its cells are paragraphs too, and labels
+            // like "(A)" or "(1)" inside it must not be mistaken for option / question markers.
+            Element questionTable = outermostTable(paragraphs.get(i));
+            while (i + 1 < paragraphs.size()) {
+                Element next = paragraphs.get(i + 1);
+                Element table = outermostTable(next);
+                if (table != null && table != questionTable) {
+                    i = lastParagraphInside(paragraphs, i + 1, table);
+                    question.appendQuestionHtml(tableHtml(table));
+                    continue;
+                }
+                if (isBoundaryLine(next.text().trim())) {
+                    break;
+                }
                 i++;
-                question.appendQuestionHtml(cleanHtmlTags(paragraphs.get(i).outerHtml(), QUESTION_STRIP_REGEX));
+                question.appendQuestionHtml(cleanHtmlTags(next.outerHtml(), QUESTION_STRIP_REGEX));
             }
 
             // Tags may sit right after the stem, before the options (e.g. "Tag: Graph Theory").
@@ -176,6 +189,12 @@ public class UploadDocxService {
                 while (i + 1 < paragraphs.size()
                         && !isTagLine(paragraphs.get(i + 1).text().trim())
                         && !isQuestionLine(paragraphs.get(i + 1).text().trim())) {
+                    Element table = outermostTable(paragraphs.get(i + 1));
+                    if (table != null) {
+                        i = lastParagraphInside(paragraphs, i + 1, table);
+                        question.appendExplanationHtml(tableHtml(table));
+                        continue;
+                    }
                     i++;
                     String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "").trim();
                     question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
@@ -189,6 +208,35 @@ public class UploadDocxService {
         }
 
         return questions;
+    }
+
+    // Outermost table that contains this paragraph, or null when the paragraph is not inside a table.
+    private Element outermostTable(Element paragraph) {
+        Element found = null;
+        for (Element parent : paragraph.parents()) {
+            if ("table".equalsIgnoreCase(parent.tagName())) {
+                found = parent;
+            }
+        }
+        return found;
+    }
+
+    // Index of the last paragraph (from "from" onwards) that still sits inside the given table.
+    private int lastParagraphInside(Elements paragraphs, int from, Element table) {
+        int last = from;
+        while (last + 1 < paragraphs.size() && paragraphs.get(last + 1).parents().contains(table)) {
+            last++;
+        }
+        return last;
+    }
+
+    // Table markup with visible borders, since the converted HTML carries no styling of its own.
+    private String tableHtml(Element table) {
+        Element copy = table.clone();
+        copy.attr("border", "1");
+        copy.attr("cellpadding", "6");
+        copy.attr("style", "border-collapse:collapse");
+        return copy.outerHtml();
     }
 
     private int extractQuestionNumber(String text) {
