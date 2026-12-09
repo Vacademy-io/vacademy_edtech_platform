@@ -87,6 +87,12 @@ public class MultiPackageLearnerEnrollService {
     @Autowired
     private PaymentLogRepository paymentLogRepository;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.CheckoutTaxService checkoutTaxService;
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.commerce.common.CommercePlans commercePlans;
+
     /** Regional price of a whole order: its total and each item's unit price, keyed by package session. */
     private record RegionalOrderPrice(double total, Map<String, Double> unitPriceByPackageSessionId) {
     }
@@ -272,6 +278,23 @@ public class MultiPackageLearnerEnrollService {
                     packageTypeByPackageSessionId, request.getUser());
         }
 
+        // 0.6 Tax on top of the listed prices, for an institute that switched that on (Settings >
+        // Invoice > Add tax at checkout). Worked out after the client's amount was verified against
+        // the listed prices above, line by line (a course and a delivery charge can carry different
+        // rates). The gateway is then charged the lines plus tax, and each line records its own
+        // share. Null = nothing added: the setting is off, the order is free or an admin's.
+        Map<String, Double> taxedLineByPackageSessionId = isManual ? null
+                : taxedLines(orderInstituteId, items, lineAmountByPackageSessionId, packageTypeByPackageSessionId,
+                        paymentInit.getAmount());
+        if (taxedLineByPackageSessionId != null) {
+            paymentInit.setAmount(roundToPaisa(
+                    taxedLineByPackageSessionId.values().stream().mapToDouble(Double::doubleValue).sum()));
+        }
+        // What each line is worth to the learner's account and records on its payment log.
+        Map<String, Double> payableLineByPackageSessionId = taxedLineByPackageSessionId != null
+                ? taxedLineByPackageSessionId
+                : lineAmountByPackageSessionId;
+
         // 1. Ensure a consistent OrderId for the entire multi-package transaction
         if (!StringUtils.hasText(paymentInit.getOrderId())) {
             // Generate Order ID that fits PhonePe's 38-character limit
@@ -292,7 +315,7 @@ public class MultiPackageLearnerEnrollService {
 
         // 2. Process Main Package (First Item) - This initiates the Payment
         LearnerPackageSessionEnrollmentItemDTO mainItem = items.get(0);
-        double mainLineAmount = lineAmountByPackageSessionId.getOrDefault(mainItem.getPackageSessionId(), 0.0);
+        double mainLineAmount = payableLineByPackageSessionId.getOrDefault(mainItem.getPackageSessionId(), 0.0);
 
         LearnerEnrollRequestDTO mainRequestDTO = mapToLegacyDTO(request, mainItem, mainLineAmount);
         // Override amount to TOTAL amount for the main transaction's gateway charge; its own
@@ -370,7 +393,7 @@ public class MultiPackageLearnerEnrollService {
             log.info("Enrolling in child package session: {}", item.getPackageSessionId());
 
             LearnerEnrollRequestDTO childRequestDTO = mapToLegacyDTO(request, item,
-                    lineAmountByPackageSessionId.getOrDefault(item.getPackageSessionId(), 0.0));
+                    payableLineByPackageSessionId.getOrDefault(item.getPackageSessionId(), 0.0));
             childRequestDTO.setUser(enrolledUser); // Ensure same user
 
             Map<String, Object> childExtraData = new HashMap<>();
@@ -399,6 +422,10 @@ public class MultiPackageLearnerEnrollService {
 
             if (childResponse.getPaymentResponse() != null) {
                 childPaymentLogIds.add(childResponse.getPaymentResponse().getOrderId());
+                if (taxedLineByPackageSessionId != null) {
+                    stampLineShare(childResponse.getPaymentResponse().getOrderId(),
+                            taxedLineByPackageSessionId.get(item.getPackageSessionId()));
+                }
             }
             attachToOrder(holdsByPackageSessionId.get(item.getPackageSessionId()), mainPaymentLogId);
         }
@@ -411,7 +438,11 @@ public class MultiPackageLearnerEnrollService {
 
         // 3.1 The gateway log records only the main item's own line from now on; the order
         // total it charges moves to payment_specific_data.order_total.
-        if (items.size() > 1 && !isSkipPayment) {
+        if (taxedLineByPackageSessionId != null) {
+            if (items.size() > 1) {
+                recordTaxedGatewayLogShare(mainPaymentLogId, mainLineAmount, paymentInit.getAmount());
+            }
+        } else if (items.size() > 1 && !isSkipPayment) {
             recordGatewayLogShare(mainPaymentLogId, mainLineAmount, paymentInit.getAmount());
         }
 
@@ -765,6 +796,92 @@ public class MultiPackageLearnerEnrollService {
         paymentLogRepository.save(mainLog);
         log.info("Gateway log {} now records its own line {} of order total {}",
                 mainPaymentLogId, mainLineAmount, chargedTotal);
+    }
+
+    /**
+     * Each line's price with its tax added, keyed by package session, or null when no tax is added:
+     * the setting is off, nothing is charged, or the order holds a shop line (shop orders keep their
+     * own pricing and are never taxed here).
+     */
+    private Map<String, Double> taxedLines(String instituteId, List<LearnerPackageSessionEnrollmentItemDTO> items,
+                                           Map<String, Double> lineAmounts,
+                                           Map<String, String> packageTypeByPackageSessionId,
+                                           Double orderAmount) {
+        if (orderAmount == null || orderAmount <= 0 || lineAmounts.isEmpty()) {
+            return null;
+        }
+        List<String> sessionIds = new ArrayList<>(lineAmounts.keySet());
+        List<String> types = new ArrayList<>();
+        List<Double> nets = new ArrayList<>();
+        for (String sessionId : sessionIds) {
+            types.add(packageTypeByPackageSessionId.get(sessionId));
+            nets.add(lineAmounts.get(sessionId));
+        }
+        List<Double> grossLines = checkoutTaxService.addTaxToLines(instituteId, types, nets);
+        boolean taxAdded = false;
+        for (int i = 0; i < nets.size(); i++) {
+            if (grossLines.get(i) != null && Double.compare(grossLines.get(i), nets.get(i)) != 0) {
+                taxAdded = true;
+                break;
+            }
+        }
+        if (!taxAdded) {
+            return null;
+        }
+        for (LearnerPackageSessionEnrollmentItemDTO item : items) {
+            if (commercePlans.isCommerceInviteId(item.getEnrollInviteId())) {
+                return null;
+            }
+        }
+        Map<String, Double> taxed = new LinkedHashMap<>();
+        for (int i = 0; i < sessionIds.size(); i++) {
+            taxed.put(sessionIds.get(i), grossLines.get(i));
+        }
+        return taxed;
+    }
+
+    private static double roundToPaisa(double amount) {
+        return java.math.BigDecimal.valueOf(amount).setScale(2, java.math.RoundingMode.HALF_UP).doubleValue();
+    }
+
+    /** Sets a line's payment log to the amount charged for that line, tax included. */
+    private void stampLineShare(String paymentLogId, Double share) {
+        if (paymentLogId == null || share == null) {
+            return;
+        }
+        paymentLogRepository.findById(paymentLogId).ifPresent(line -> {
+            line.setPaymentAmount(share);
+            paymentLogRepository.save(line);
+        });
+    }
+
+    /**
+     * The gateway log of a taxed multi-item order: its own line (tax included) as its amount, the
+     * charged total as {@code order_total}, and a mark that the lines on this order carry what they
+     * were charged. The invoice otherwise prices a cart's lines from the plan, which would leave the
+     * tax out. Done whether or not the log is already PAID, because the invoice sums every line.
+     */
+    @SuppressWarnings("unchecked")
+    private void recordTaxedGatewayLogShare(String mainPaymentLogId, double mainLineAmount, Double orderTotal) {
+        PaymentLog mainLog = paymentLogRepository.findById(mainPaymentLogId).orElse(null);
+        if (mainLog == null || orderTotal == null) {
+            return;
+        }
+        Map<String, Object> data = new HashMap<>();
+        if (StringUtils.hasText(mainLog.getPaymentSpecificData())) {
+            Map<String, Object> existing = JsonUtil.fromJson(mainLog.getPaymentSpecificData(), Map.class);
+            if (existing == null) {
+                log.warn("Payment log {} has unreadable payment_specific_data; its tax mark was not written",
+                        mainPaymentLogId);
+                return;
+            }
+            data.putAll(existing);
+        }
+        data.put("order_total", orderTotal);
+        data.put(vacademy.io.admin_core_service.features.invoice.util.CheckoutTax.ORDER_MARK, true);
+        mainLog.setPaymentSpecificData(JsonUtil.toJson(data));
+        mainLog.setPaymentAmount(mainLineAmount);
+        paymentLogRepository.save(mainLog);
     }
 
     static UserDTO userForNextLines(UserDTO enrolledUser, UserDTO firstLineUser) {
