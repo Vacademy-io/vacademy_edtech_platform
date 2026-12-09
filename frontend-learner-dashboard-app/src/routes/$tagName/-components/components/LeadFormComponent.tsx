@@ -185,6 +185,36 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
     };
   }, [campaign?.setting_json, fields]);
 
+  // The lead's full name as typed so far, for {{fullName}} in the verification email.
+  const codeRecipientName = useMemo(() => {
+    const formValues: Record<string, { value: string; id: string }> = {};
+    fields.forEach((f) => {
+      formValues[f.key] = { value: values[f.key] || "", id: f.id };
+    });
+    return extractRespondentIdentity(formValues).name;
+  }, [fields, values]);
+
+  /** The list's Email / Phone input with "Send code" on the same line. */
+  const withListCode = (f: (typeof fields)[number], control: React.ReactNode) => {
+    const isListCodeField = f.key === listCodeKeys.email || f.key === listCodeKeys.phone;
+    if (!isListCodeField || !instituteId || !audienceId || isPreviewMode) return control;
+    return (
+      <ContactCodeCheck
+        instituteId={instituteId}
+        audienceId={audienceId}
+        channel={f.key === listCodeKeys.email ? "EMAIL" : "PHONE"}
+        field={control}
+        value={values[f.key] || ""}
+        name={codeRecipientName}
+        verifiedValue={verifiedValues[f.key] ?? null}
+        onVerified={(verifiedValue) => {
+          setVerifiedValues((prev) => ({ ...prev, [f.key]: verifiedValue }));
+          setError("");
+        }}
+      />
+    );
+  };
+
   // Post-submit behaviour (thank-you copy, CTA, redirect) is authored once per
   // campaign in Audience Manager and applies to every placement of its form —
   // this inline/modal one included. The builder's own `successMessage` prop
@@ -535,7 +565,8 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
                 );
               })}
             </div>
-          ) : (
+          ) : withListCode(
+          f,
           <CustomFieldRenderer
             type={renderType}
             // A checkbox prints `name` as its visible label; every other type
@@ -557,25 +588,6 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
             }
           />
           )}
-          {/* The list's own OTP setting (Audience Manager → "Verify email & phone"). */}
-          {(f.key === listCodeKeys.email || f.key === listCodeKeys.phone) &&
-            instituteId &&
-            audienceId &&
-            !isPreviewMode && (
-              <div className="mt-2">
-                <ContactCodeCheck
-                  instituteId={instituteId}
-                  audienceId={audienceId}
-                  channel={f.key === listCodeKeys.email ? "EMAIL" : "PHONE"}
-                  value={values[f.key] || ""}
-                  verifiedValue={verifiedValues[f.key] ?? null}
-                  onVerified={(verifiedValue) => {
-                    setVerifiedValues((prev) => ({ ...prev, [f.key]: verifiedValue }));
-                    setError("");
-                  }}
-                />
-              </div>
-            )}
           {/* Same gate the product-page checkout uses, driven by the same
               per-field config — so a form built here can ask a visitor to prove
               they own the number before the lead is accepted. */}

@@ -155,7 +155,7 @@ export const fillEmailPreview = (text: string, instituteName: string, sampleCode
     text
         .replace(/\{\{\s*otp\s*\}\}/gi, sampleCode)
         .replace(/\{\{\s*institute_name\s*\}\}/gi, instituteName)
-        .replace(/\{\{\s*name\s*\}\}/gi, 'Aarav');
+        .replace(/\{\{\s*(name|fullName|full_name)\s*\}\}/gi, 'Aarav Sharma');
 
 /** Distinct `{{1}}` / `{{name}}` placeholders in a WhatsApp template body. */
 export const countWhatsAppBodyVariables = (bodyText?: string | null): number => {
@@ -178,9 +178,8 @@ export const whatsAppTemplateHasCodeButton = (
     });
 
 /**
- * Preview of the code message from Vacademy's own WhatsApp: Meta's standard
- * authentication-template wording. Keep in step with the platform template
- * (otp_ll) if its wording changes.
+ * The code message from Vacademy's WhatsApp: the approved `otp_ll` template on the
+ * Vacademy Admin institute (body and copy-code button as approved by Meta).
  */
 export const VACADEMY_WHATSAPP_PREVIEW = {
     name: 'Vacademy verification code',
@@ -198,7 +197,7 @@ export const STARTER_VERIFICATION_EMAIL = {
     subject: '{{otp}} is your verification code for {{institute_name}}',
     content: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937">
   <h2 style="margin:0 0 12px;font-size:20px">Confirm your email</h2>
-  <p style="margin:0 0 16px;font-size:14px;line-height:20px">Hi {{name}}, use this code to confirm your email address with {{institute_name}}.</p>
+  <p style="margin:0 0 16px;font-size:14px;line-height:20px">Hi {{fullName}}, use this code to confirm your email address with {{institute_name}}.</p>
   <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;text-align:center;background:#f3f4f6;border-radius:8px">{{otp}}</div>
   <p style="margin:16px 0 0;font-size:12px;line-height:18px;color:#6b7280">This code expires in 10 minutes. If you did not ask for it, you can ignore this email.</p>
 </div>`,

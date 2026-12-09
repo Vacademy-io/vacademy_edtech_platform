@@ -87,6 +87,17 @@ public class ContactVerificationService {
     @Value("${notification.server.baseurl}")
     private String notificationServerBaseUrl;
 
+    /** Institute whose linked WhatsApp is "Vacademy's WhatsApp" (Vacademy Admin on prod). */
+    @Value("${contact.verification.vacademy-whatsapp.institute-id:ca3c4734-7913-48a8-b116-f8f7e0c60eba}")
+    private String vacademyWhatsAppInstituteId;
+
+    /** Its approved AUTHENTICATION template: {{1}} in the body, and a copy-code button. */
+    @Value("${contact.verification.vacademy-whatsapp.template-name:otp_ll}")
+    private String vacademyWhatsAppTemplate;
+
+    @Value("${contact.verification.vacademy-whatsapp.language-code:en}")
+    private String vacademyWhatsAppLanguage;
+
     public SendResponse send(SendRequest request, String clientIp) {
         Audience audience = requireAudience(request.getInstituteId(), request.getAudienceId());
         Channel channel = requireChannel(request.getChannel());
@@ -224,11 +235,34 @@ public class ContactVerificationService {
             log.info("Institute {} has WhatsApp but no OTP template; sending list {} code from Vacademy",
                     audience.getInstituteId(), audience.getId());
         }
+        sendFromVacademy(number);
+        return SendResponse.builder().sent(true).sentFrom("VACADEMY")
+                .message("Code sent on WhatsApp to " + number).build();
+    }
+
+    /**
+     * "Vacademy's WhatsApp" is the account linked on the Vacademy Admin institute, sent
+     * with its approved authentication template. The platform-default credentials belong
+     * to a differently named business number, so they are only the last resort for an
+     * environment where that institute has no WhatsApp linked.
+     */
+    private void sendFromVacademy(String number) {
+        if (StringUtils.hasText(vacademyWhatsAppInstituteId)
+                && hasUsableInstituteWhatsApp(vacademyWhatsAppInstituteId)) {
+            Map<String, Object> request = new LinkedHashMap<>();
+            request.put("phone_number", number);
+            request.put("institute_id", vacademyWhatsAppInstituteId);
+            request.put("template_name", vacademyWhatsAppTemplate);
+            request.put("language_code", vacademyWhatsAppLanguage);
+            request.put("setting_json", templateParameters(1, true, vacademyWhatsAppLanguage));
+            postWhatsApp(SEND_WHATSAPP_OTP, request);
+            return;
+        }
+        log.warn("Vacademy WhatsApp institute {} has no usable WhatsApp; using the platform-default sender",
+                vacademyWhatsAppInstituteId);
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("phone_number", number);
         postWhatsApp(SEND_VACADEMY_WHATSAPP_OTP, request);
-        return SendResponse.builder().sent(true).sentFrom("VACADEMY")
-                .message("Code sent on WhatsApp to " + number).build();
     }
 
     /**

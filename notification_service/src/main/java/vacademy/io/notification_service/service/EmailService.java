@@ -867,7 +867,8 @@ public class EmailService {
                 .replaceAll("\\{\\{\\s*otp\\s*\\}\\}", java.util.regex.Matcher.quoteReplacement(otp))
                 .replaceAll("\\{\\{\\s*institute_name\\s*\\}\\}",
                         java.util.regex.Matcher.quoteReplacement(instituteName == null ? "" : instituteName))
-                .replaceAll("\\{\\{\\s*name\\s*\\}\\}", java.util.regex.Matcher.quoteReplacement(safeName));
+                .replaceAll("\\{\\{\\s*(name|fullName|full_name)\\s*\\}\\}",
+                        java.util.regex.Matcher.quoteReplacement(safeName));
     }
 
     public void sendHtmlEmail(String to, String subject, String service, String body, String instituteId) {

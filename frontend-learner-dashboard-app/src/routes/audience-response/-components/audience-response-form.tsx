@@ -219,6 +219,8 @@ const AudienceResponseForm = ({
   );
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
   const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
+  /** Field key → "verify first" message, set by a submit that was missing a code. */
+  const [codeBlocked, setCodeBlocked] = useState<Record<string, string>>({});
 
   // Create dynamic schema. A dependent dropdown (e.g. Course → Query) is only
   // required when its parent's value offers it options, which a static schema
@@ -268,6 +270,15 @@ const AudienceResponseForm = ({
   const watchedFormValues = useWatch({
     control: form.control,
   });
+
+  // The lead's full name as typed so far, for {{fullName}} in the verification email.
+  const codeRecipientName = useMemo(
+    () =>
+      extractRespondentIdentity(
+        (watchedFormValues ?? {}) as Record<string, { value: string; id: string }>
+      ).name,
+    [watchedFormValues]
+  );
 
   // Analytics: the funnel of a lead form is viewed → started → submitted.
   // "Started" is the first field the visitor fills, so the gap between the two
@@ -441,23 +452,21 @@ const AudienceResponseForm = ({
     }
     // A typed email / phone must carry its code when the list asks for one.
     // An empty optional field has nothing to verify.
-    const unverified = (
+    // Shown under the field by ContactCodeCheck, not via form.setError, so the
+    // field's own error line never pushes the field out of line with "Send code".
+    const blocked: Record<string, string> = {};
+    (
       [
         [verifyEmailKey, verifiedEmail, "Please verify your email with the code we sent."],
         [verifyPhoneKey, verifiedPhone, "Please verify your phone number with the code we sent."],
       ] as const
-    ).find(([key, verified]) => {
-      if (!key) return false;
+    ).forEach(([key, verified, message]) => {
+      if (!key) return;
       const typed = String(current[key]?.value ?? "").trim();
-      return !!typed && verified !== typed;
+      if (typed && verified !== typed) blocked[key] = message;
     });
-    if (unverified) {
-      form.setError(`${unverified[0]}.value` as never, {
-        type: "verification",
-        message: unverified[2],
-      });
-      return;
-    }
+    setCodeBlocked(blocked);
+    if (Object.keys(blocked).length > 0) return;
     setLoading(true);
     try {
       // Build the payload using the helper function
@@ -634,6 +643,7 @@ const AudienceResponseForm = ({
       form.reset(defaultValues);
       setVerifiedEmail(null);
       setVerifiedPhone(null);
+      setCodeBlocked({});
       setRespondent({});
       setIsSubmitted(false);
     };
@@ -927,23 +937,31 @@ const AudienceResponseForm = ({
                       )
                     : "";
 
-                // OTP strip under the list's Email / Phone field, when it asks for one.
+                // The list's Email / Phone field gets "Send code" on its own line.
                 const codeChannel =
                   key === verifyEmailKey ? "EMAIL" : key === verifyPhoneKey ? "PHONE" : null;
                 const withCodeCheck = (node: ReactNode) =>
                   codeChannel ? (
-                    <div key={key} className="flex flex-col gap-2">
-                      {node}
-                      <ContactCodeCheck
-                        instituteId={instituteId}
-                        audienceId={audienceId}
-                        channel={codeChannel}
-                        value={String(value?.value ?? "")}
-                        verifiedValue={codeChannel === "EMAIL" ? verifiedEmail : verifiedPhone}
-                        onVerified={codeChannel === "EMAIL" ? setVerifiedEmail : setVerifiedPhone}
-                        disabled={loading}
-                      />
-                    </div>
+                    <ContactCodeCheck
+                      key={key}
+                      instituteId={instituteId}
+                      audienceId={audienceId}
+                      channel={codeChannel}
+                      field={node}
+                      value={String(value?.value ?? "")}
+                      name={codeRecipientName}
+                      verifiedValue={codeChannel === "EMAIL" ? verifiedEmail : verifiedPhone}
+                      onVerified={(verified) => {
+                        (codeChannel === "EMAIL" ? setVerifiedEmail : setVerifiedPhone)(verified);
+                        setCodeBlocked((prev) => {
+                          const next = { ...prev };
+                          delete next[key];
+                          return next;
+                        });
+                      }}
+                      blockedMessage={codeBlocked[key]}
+                      disabled={loading}
+                    />
                   ) : (
                     node
                   );
