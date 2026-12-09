@@ -21,6 +21,8 @@ import type {
     ProductPageSettings,
 } from '../-types/product-page-types';
 import { resolveLearnerIdentity } from '../-utils/learner-identity';
+import { useCheckoutTax } from '@/components/common/checkout-tax/use-checkout-tax';
+import { taxBreakup } from '@/components/common/checkout-tax/checkout-tax';
 import {
     clearPurchasedFromSiteCart,
     notePendingSiteCartPurchase,
@@ -84,6 +86,12 @@ export const CombinedPaymentStep = ({
 
     const currency = (pageData.currency || pageData.mappings[0]?.payment_plan?.currency || 'INR') as string;
     const amount = finalPrice();
+    // Tax on top of the price, for an institute that switched that on: the server charges the
+    // price plus tax, so this is what the learner is shown and what the payment widget is
+    // opened for. Nothing changes with the setting off (payable === amount).
+    const checkoutTax = useCheckoutTax();
+    const taxed = taxBreakup(amount, checkoutTax);
+    const payable = taxed ? taxed.total : amount;
 
     // These three prefill the payment vendor's contact block, so they must be
     // the same values the enrolment is created under. Shared resolver: a label
@@ -124,7 +132,7 @@ export const CombinedPaymentStep = ({
         const details: RazorpayOrderDetails = {
             razorpayKeyId: order.keyId,
             razorpayOrderId: order.orderId,
-            amount: amount * 100,
+            amount: payable * 100,
             currency,
             contact: userPhone,
             email: userEmail,
@@ -226,7 +234,7 @@ export const CombinedPaymentStep = ({
         }
 
         setLoginCode(result.login_code ?? null);
-        pushCombinedEnrollmentSuccess(amount, selectedPsOptionIds.length, utmParams, currency, {
+        pushCombinedEnrollmentSuccess(payable, selectedPsOptionIds.length, utmParams, currency, {
             paid: outcome.paid,
             transactionId: result.payment_log_id || undefined,
         });
@@ -237,7 +245,7 @@ export const CombinedPaymentStep = ({
         setIsProcessing(true);
         setPaymentError(null);
         try {
-            pushCombinedPaymentInitiated(amount, selectedPsOptionIds.length, vendor, utmParams, currency);
+            pushCombinedPaymentInitiated(payable, selectedPsOptionIds.length, vendor, utmParams, currency);
             const result = await enrollForProductPage({
                 coursePageCode: pageData.code,
                 instituteId: pageData.institute_id,
@@ -263,7 +271,7 @@ export const CombinedPaymentStep = ({
     }) => {
         await doEnroll({
             vendor: 'RAZORPAY',
-            amount,
+            amount: payable,
             currency,
             razorpay_request: razorpayData,
         });
@@ -292,7 +300,7 @@ export const CombinedPaymentStep = ({
         // its own must not pop up over it.
         pendingRazorpayOrderRef.current = null;
         try {
-            pushCombinedPaymentInitiated(amount, selectedPsOptionIds.length, vendor, utmParams, currency);
+            pushCombinedPaymentInitiated(payable, selectedPsOptionIds.length, vendor, utmParams, currency);
             const result = await enrollForProductPage({
                 coursePageCode: pageData.code,
                 instituteId: pageData.institute_id,
@@ -302,7 +310,7 @@ export const CombinedPaymentStep = ({
                 registrationData,
                 paymentInitiationRequest: {
                     vendor: 'RAZORPAY',
-                    amount,
+                    amount: payable,
                     currency,
                     razorpay_request: {},
                 },
@@ -336,7 +344,7 @@ export const CombinedPaymentStep = ({
                         {' · '}
                         {t('combinedPaymentStep.amountPayable', {
                             currency,
-                            amount: amount.toLocaleString(i18n.language),
+                            amount: payable.toLocaleString(i18n.language),
                         })}
                     </p>
 
@@ -373,7 +381,7 @@ export const CombinedPaymentStep = ({
                             <RazorpayCheckoutForm
                                 ref={attachRazorpayCheckout}
                                 error={paymentError}
-                                amount={amount}
+                                amount={payable}
                                 currency={currency}
                                 userName={userName}
                                 courseName={pageData.name}
@@ -395,7 +403,7 @@ export const CombinedPaymentStep = ({
                                 {isProcessing ? (
                                     <><SpinnerGap className="size-4 animate-spin" /> {t('combinedPaymentStep.openingPayment')}</>
                                 ) : (
-                                    t('common.pay', { currency, amount: amount.toLocaleString(i18n.language) })
+                                    t('common.pay', { currency, amount: payable.toLocaleString(i18n.language) })
                                 )}
                             </button>
                         </>
@@ -403,14 +411,14 @@ export const CombinedPaymentStep = ({
                         <button
                             type="button"
                             disabled={isProcessing}
-                            onClick={() => doEnroll({ vendor, amount, currency })}
+                            onClick={() => doEnroll({ vendor, amount: payable, currency })}
                             className="flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                             style={{ backgroundColor: primaryColor }}
                         >
                             {isProcessing ? (
                                 <><SpinnerGap className="size-4 animate-spin" /> {t('common.processing')}</>
                             ) : (
-                                t('common.pay', { currency, amount: amount.toLocaleString(i18n.language) })
+                                t('common.pay', { currency, amount: payable.toLocaleString(i18n.language) })
                             )}
                         </button>
                     )}

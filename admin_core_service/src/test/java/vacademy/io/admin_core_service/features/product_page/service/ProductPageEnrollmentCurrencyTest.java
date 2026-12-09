@@ -123,6 +123,8 @@ class ProductPageEnrollmentCurrencyTest {
     // Unstubbed: quote() is empty, so every cart stays on base prices.
     @Mock private RegionalPriceResolver regionalPriceResolver;
 
+    @Mock private vacademy.io.admin_core_service.features.invoice.service.CheckoutTaxService checkoutTaxService;
+
     @InjectMocks private ProductPageEnrollmentService service;
 
     private final List<ProductPageInviteMapping> pageMappings = new ArrayList<>();
@@ -131,6 +133,8 @@ class ProductPageEnrollmentCurrencyTest {
 
     @BeforeEach
     void setUp() {
+        // Institutes that add no tax at checkout: the amount is charged as priced.
+        when(checkoutTaxService.addTax(any(), any(), anyDouble())).thenAnswer(call -> call.getArgument(2));
         ProductPage page = new ProductPage();
         page.setId("page-1");
         page.setCode(CODE);
@@ -812,5 +816,81 @@ class ProductPageEnrollmentCurrencyTest {
         assertSame(inviteOf(later), ProductPageEnrollmentService.gatewayInvite(List.of(noPlan, free, later), byBridge));
         assertSame(inviteOf(noPlan), ProductPageEnrollmentService.gatewayInvite(List.of(noPlan, free), byBridge));
         assertSame(inviteOf(free), ProductPageEnrollmentService.gatewayInvite(List.of(free), byBridge));
+    }
+    /* ── tax on top of the price (Settings > Invoice > "Add tax at checkout") ─────────── */
+
+    private final Map<String, PaymentLog> childLogs = new HashMap<>();
+
+    /** Each course's enrolment answers with its own payment log, as the real flow does. */
+    private void childLogsPerCourse(String... ids) {
+        for (String id : ids) {
+            PaymentLog childLog = new PaymentLog();
+            childLog.setId("child-" + id);
+            childLog.setPaymentAmount(plans.get("plan-" + id).getActualPrice()); // the plan's listed price, as today
+            childLogs.put(id, childLog);
+            when(paymentLogRepository.findById("child-" + id)).thenReturn(Optional.of(childLog));
+        }
+        when(oneTimePaymentOptionOperation.enrollLearnerToBatch(any(), any(), anyString(), any(), any(), any(), any(), any()))
+                .thenAnswer(call -> {
+                    String planId = ((vacademy.io.common.auth.dto.learner.LearnerPackageSessionsEnrollDTO) call.getArgument(1))
+                            .getPlanId();
+                    PaymentResponseDTO paymentResponse = new PaymentResponseDTO();
+                    paymentResponse.setOrderId("child-" + planId.substring("plan-".length()));
+                    LearnerEnrollResponseDTO response = new LearnerEnrollResponseDTO();
+                    response.setPaymentResponse(paymentResponse);
+                    return response;
+                });
+    }
+
+    @Test
+    @DisplayName("tax on: the gateway is asked for price + 18%, and each course's log holds its share of that")
+    void taxOnTopIsChargedAndSharedAcrossTheCourses() {
+        course("x", 100, "STRIPE", "INR", "INR");
+        course("y", 300, "STRIPE", "INR", "INR");
+        childLogsPerCourse("x", "y");
+        when(checkoutTaxService.addTax(any(), any(), anyDouble())).thenAnswer(call ->
+                vacademy.io.admin_core_service.features.invoice.util.CheckoutTax.gross(
+                        call.<Double>getArgument(2), new java.math.BigDecimal("0.18")));
+
+        service.enrollForProductPage(checkout("STRIPE", "INR", "x", "y"));
+
+        assertEquals(472.0, charged().getAmount());          // 400 + 18%
+        assertEquals(118.0, childLogs.get("x").getPaymentAmount());
+        assertEquals(354.0, childLogs.get("y").getPaymentAmount());
+        assertEquals(472.0, childLogs.get("x").getPaymentAmount() + childLogs.get("y").getPaymentAmount());
+    }
+
+    @Test
+    @DisplayName("tax on: the shares add up to the charge to the paisa, whatever the split rounds to")
+    void taxedSharesAlwaysAddUpToTheCharge() {
+        course("x", 99, "STRIPE", "INR", "INR");
+        course("y", 99, "STRIPE", "INR", "INR");
+        course("z", 99, "STRIPE", "INR", "INR");
+        childLogsPerCourse("x", "y", "z");
+        when(checkoutTaxService.addTax(any(), any(), anyDouble())).thenAnswer(call ->
+                vacademy.io.admin_core_service.features.invoice.util.CheckoutTax.gross(
+                        call.<Double>getArgument(2), new java.math.BigDecimal("0.18")));
+
+        service.enrollForProductPage(checkout("STRIPE", "INR", "x", "y", "z"));
+
+        double charge = charged().getAmount();
+        assertEquals(350.46, charge);                        // 297 x 1.18
+        double sum = childLogs.values().stream().mapToDouble(PaymentLog::getPaymentAmount).sum();
+        assertEquals(charge, Math.round(sum * 100) / 100.0);
+    }
+
+    @Test
+    @DisplayName("tax off (every institute today): the charge and the logs are exactly as before")
+    void taxOffChangesNothing() {
+        course("x", 100, "STRIPE", "INR", "INR");
+        course("y", 300, "STRIPE", "INR", "INR");
+        childLogsPerCourse("x", "y");
+
+        service.enrollForProductPage(checkout("STRIPE", "INR", "x", "y"));
+
+        assertEquals(400.0, charged().getAmount());
+        assertEquals(100.0, childLogs.get("x").getPaymentAmount());
+        assertEquals(300.0, childLogs.get("y").getPaymentAmount());
+        verify(paymentLogRepository, never()).save(any(PaymentLog.class));
     }
 }

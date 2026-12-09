@@ -149,6 +149,9 @@ public class ProductPageEnrollmentService {
     @Autowired
     private ProductPageAutoLoginService autoLoginService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.CheckoutTaxService checkoutTaxService;
+
     /**
      * Regional pricing for one product-page order. All or nothing: the basket is regionally
      * priced only when every paid course in it resolves to a regional price in the SAME
@@ -461,7 +464,19 @@ public class ProductPageEnrollmentService {
 
         double finalTotal = Math.max(0.0, afterOffer - discountAmount);
 
-        payReq.setAmount(finalTotal);
+        // Tax on top of the listed price, for an institute that switched that on (Settings >
+        // Invoice). The gateway is asked for the price plus tax; everything else about the
+        // order (offer, coupon, per-course split) is decided on the price before tax. With the
+        // setting off, or nothing to pay, chargeTotal is finalTotal and nothing below changes.
+        double chargeTotal = isRazorpayPhase2 ? finalTotal
+                : checkoutTaxService.addTax(request.getInstituteId(),
+                        selectedMappings.stream()
+                                .map(m -> m.getPsInvitePaymentOption().getPackageSession().getId())
+                                .collect(Collectors.toList()),
+                        finalTotal);
+        boolean taxAdded = Double.compare(chargeTotal, finalTotal) != 0;
+
+        payReq.setAmount(chargeTotal);
 
         // One order is charged in one currency, and the server decides which.
         // A cart whose courses are priced in different currencies used to add
@@ -502,6 +517,12 @@ public class ProductPageEnrollmentService {
         OrderAllocation allocation = allocateOrder(
                 request.getSelectedMappings(), selectedMappings, planByMappingId, regional,
                 basketPrice, pricingPage, finalTotal, payReq.getCurrency());
+        // With tax on top, each course's payment log carries its share of what was charged, so
+        // the logs add up to the payment and the invoice finds the tax inside them.
+        OrderAllocation taxedAllocation = taxAdded
+                ? allocateOrder(request.getSelectedMappings(), selectedMappings, planByMappingId, regional,
+                        basketPrice, pricingPage, chargeTotal, payReq.getCurrency())
+                : null;
 
         // Create / find user — use addLearnerRoute (same as learner/enroll) so the
         // STUDENT role is assigned in the auth-service user_role table.
@@ -549,7 +570,7 @@ public class ProductPageEnrollmentService {
 
             List<String> pendingEnrolledSessionIds = provisionPendingEnrollments(
                     request, selectedMappings, planByMappingId, regional, couponDiscount, discountAmount,
-                    offer, offerDiscount, basketPrice, allocation, user, payReq, paymentLogId);
+                    offer, offerDiscount, basketPrice, allocation, taxedAllocation, user, payReq, paymentLogId);
 
             String razorpayKeyId = null;
             String razorpayOrderId = null;
@@ -688,7 +709,7 @@ public class ProductPageEnrollmentService {
                 // confirms payment via applyOperationsOnFirstPayment().
                 List<String> redirectEnrolledSessionIds = provisionPendingEnrollments(
                         request, selectedMappings, planByMappingId, regional, couponDiscount, discountAmount,
-                        offer, offerDiscount, basketPrice, allocation, user, payReq,
+                        offer, offerDiscount, basketPrice, allocation, taxedAllocation, user, payReq,
                         parentPaymentLogId);
 
                 log.info("Redirect gateway: created {} enrollment entries, linked userPlan to paymentLog={}",
@@ -761,6 +782,10 @@ public class ProductPageEnrollmentService {
                     user.getId(), bridge.getPackageSession().getId(), invite.getId());
 
             if (enrollResp != null && enrollResp.getPaymentResponse() != null) {
+                if (taxedAllocation != null) {
+                    stampChargedShare(enrollResp.getPaymentResponse().getOrderId(),
+                            taxedAllocation.chargedFor(sel.getPsInvitePaymentOptionId(), charged));
+                }
                 recordBasketAdjustment(enrollResp.getPaymentResponse().getOrderId(),
                         regional.listPrice(sel.getPsInvitePaymentOptionId(), plan), charged,
                         allocation.ruleFor(sel.getPsInvitePaymentOptionId()));
@@ -931,6 +956,7 @@ public class ProductPageEnrollmentService {
             double offerDiscount,
             BasketPricingCalculator.BasketPrice basketPrice,
             OrderAllocation allocation,
+            OrderAllocation taxedAllocation,
             UserDTO user,
             PaymentInitiationRequestDTO payReq,
             String parentPaymentLogId) {
@@ -1001,6 +1027,10 @@ public class ProductPageEnrollmentService {
             if (enrollResp.getPaymentResponse() != null
                     && StringUtils.hasText(enrollResp.getPaymentResponse().getOrderId())) {
                 childPaymentLogIds.add(enrollResp.getPaymentResponse().getOrderId());
+                if (taxedAllocation != null) {
+                    stampChargedShare(enrollResp.getPaymentResponse().getOrderId(),
+                            taxedAllocation.chargedFor(sel.getPsInvitePaymentOptionId(), charged));
+                }
                 recordBasketAdjustment(enrollResp.getPaymentResponse().getOrderId(),
                         regional.listPrice(sel.getPsInvitePaymentOptionId(), plan), charged,
                         allocation.ruleFor(sel.getPsInvitePaymentOptionId()));
@@ -1825,6 +1855,21 @@ public class ProductPageEnrollmentService {
         // Negative is the canonical convention for this column (see
         // calculateDiscountAmount); the type must contain DISCOUNT to be listed.
         createLineItem(childPaymentLogId, "BASKET_DISCOUNT", priceRuleLabel, null, -reduction);
+    }
+
+    /**
+     * Sets what a course's payment log records to its share of the amount charged, tax included.
+     * Only used when the institute adds tax on top of the price: the invoice reads the tax out of
+     * the amount on these logs, so they have to hold the paid figure, not the listed one.
+     */
+    private void stampChargedShare(String childPaymentLogId, double share) {
+        if (childPaymentLogId == null) {
+            return;
+        }
+        paymentLogRepository.findById(childPaymentLogId).ifPresent(childLog -> {
+            childLog.setPaymentAmount(share);
+            paymentLogRepository.save(childLog);
+        });
     }
 
     private void appendUtmToPaymentLog(String paymentLogId, Map<String, String> utmParams) {
