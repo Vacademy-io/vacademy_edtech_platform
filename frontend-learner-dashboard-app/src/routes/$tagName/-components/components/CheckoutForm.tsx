@@ -27,6 +27,8 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { ContentTerms, RoleTerms, SystemTerms } from "@/types/naming-settings";
 import { getBooksPreferenceFieldId } from "../../-services/custom-fields-service";
 import { toast } from "sonner";
+import { useCheckoutTax } from "@/components/common/checkout-tax/use-checkout-tax";
+import { taxBreakup } from "@/components/common/checkout-tax/checkout-tax";
 import axios from "axios";
 import { performFullAuthCycle } from "@/services/auth-cycle-service";
 import { loginEnrolledUser } from "@/services/signup-api";
@@ -189,6 +191,12 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
     const summaryTotal = isRentV2 ? rentOrderAmount(summaryPlanPrice, additionalCharges) : totalAmount;
     const formatRupees = (amount: number) =>
         `₹${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+    // Tax on top of the listed prices, for an institute that switched that on. The server adds
+    // the same tax to every line (shipping included) and charges the total; this only shows it.
+    // With the setting off there is no breakup and the total is the cart's, exactly as before.
+    const checkoutTax = useCheckoutTax();
+    const orderTaxed = taxBreakup(summaryTotal, checkoutTax);
+    const payableTotal = orderTaxed ? orderTaxed.total : summaryTotal;
 
     // Add validation
     useEffect(() => {
@@ -771,7 +779,8 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                 let paymentSubmitted = false;
                 const options = {
                     key: razorpayKeyId,
-                    amount: response.data?.payment_response?.response_data?.amountDue || (orderAmount * 100),
+                    amount: response.data?.payment_response?.response_data?.amountDue
+                        || Math.round((taxBreakup(orderAmount, checkoutTax)?.total ?? orderAmount) * 100),
                     currency: response.data?.payment_response?.response_data?.currency || "INR",
                     name: t("checkoutForm.header.title"),
                     description: t("checkoutForm.razorpayDescription", {
@@ -1059,16 +1068,30 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                                                 <span className="font-medium">₹{charge.amount.toFixed(2)}</span>
                                             </div>
                                         ))}
+                                        {orderTaxed?.lines.map((line) => (
+                                            <div key={line.label} className="flex justify-between text-xs text-gray-700">
+                                                <span>{line.label} ({line.rate}%)</span>
+                                                <span className="font-medium">₹{line.amount.toFixed(2)}</span>
+                                            </div>
+                                        ))}
                                         <div className="flex justify-between items-center pt-1.5 border-t border-gray-200">
                                             <span className="text-caption text-gray-500 font-bold uppercase tracking-tight">{t("checkoutForm.summary.orderTotal")}</span>
-                                            <span className="text-base font-black text-primary-600">₹{summaryTotal.toFixed(2)}</span>
+                                            <span className="text-base font-black text-primary-600">₹{payableTotal.toFixed(2)}</span>
                                         </div>
                                     </div>
                                 ) : (
                                     <div className="bg-gray-50 rounded-catalogue-lg p-3 border border-gray-100 flex items-center justify-between">
                                         <div className="flex flex-col">
                                             <span className="text-caption text-gray-500 font-bold uppercase tracking-tight">{t("checkoutForm.summary.orderTotal")}</span>
-                                            <span className="text-base font-black text-primary-600">₹{summaryTotal.toFixed(0)}</span>
+                                            <span className="text-base font-black text-primary-600">
+                                                {orderTaxed ? `₹${payableTotal.toFixed(2)}` : `₹${summaryTotal.toFixed(0)}`}
+                                            </span>
+                                            {orderTaxed && (
+                                                <span className="text-caption text-gray-500">
+                                                    {t("checkoutForm.summary.beforeTax", "Before tax")} ₹{orderTaxed.net.toFixed(2)}
+                                                    {orderTaxed.lines.map((line) => ` · ${line.label} ₹${line.amount.toFixed(2)}`)}
+                                                </span>
+                                            )}
                                         </div>
                                         <div className="text-end">
                                             <span className="text-caption text-gray-400 font-medium block">{t("checkoutForm.summary.itemsCount", { count: itemCount })}</span>

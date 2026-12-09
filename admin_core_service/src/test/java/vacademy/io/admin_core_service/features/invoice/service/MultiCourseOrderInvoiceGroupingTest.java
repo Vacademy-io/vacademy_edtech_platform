@@ -178,6 +178,24 @@ class MultiCourseOrderInvoiceGroupingTest {
     }
 
     @Test
+    @DisplayName("a cart charged with tax on top marks its gateway log, and then each line carries its own amount")
+    void cartChargedWithTaxOnTopPricesLinesFromTheirLogs() {
+        String mpOrder = "MP" + "0123456789abcdef0123456789abcdef";
+        List<PaymentLog> mpLogs = new ArrayList<>();
+        for (int i = 1; i <= 2; i++) {
+            mpLogs.add(log("mp" + i, mpOrder, i == 1 ? 118d : 59d, true));
+        }
+        mpLogs.get(0).setPaymentSpecificData(
+                "{\"originalRequest\":{\"order_id\":\"" + mpOrder + "\"},\"order_total\":177.0,\"checkoutTaxAdded\":true}");
+
+        assertTrue(invoiceService.logsCarryTheirOwnAmount(mpLogs),
+                "the lines were charged with tax, so the plan price would leave it out");
+        // The same order without the mark is the legacy one and is priced from the plan.
+        mpLogs.get(0).setPaymentSpecificData("{\"originalRequest\":{\"order_id\":\"" + mpOrder + "\"}}");
+        assertFalse(invoiceService.logsCarryTheirOwnAmount(mpLogs));
+    }
+
+    @Test
     @DisplayName("an ordinary standalone payment is not a parent/child order")
     void plainOrderIsNotParentChild() {
         assertFalse(invoiceService.isParentChildOrderId(null));
