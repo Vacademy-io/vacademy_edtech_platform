@@ -21,6 +21,7 @@ import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtili
 import { TokenKey, type IAccessToken } from '@/constants/auth/tokens';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { markdownToHtml } from '../../../shared/utils/markdownToHtml';
+import { resolveLevelId } from '../../../shared/utils/courseLevel';
 
 interface CreateCourseParams {
     courseName: string;
@@ -181,6 +182,15 @@ export async function createCourseWithContent(
             ]
             : [];
 
+    // `levelId` is whatever the level picker held, which is not always a level:
+    // send it as one only when this institute really has it.
+    const instituteLevels = levelId
+        ? (useInstituteDetailsStore.getState().instituteDetails?.levels ??
+          (await fetchInstituteDetails())?.levels ??
+          [])
+        : [];
+    const existingLevelId = resolveLevelId(levelId, instituteLevels);
+
     const coursePayload = {
         id: '',
         new_course: true, // Required by backend - indicates this is a new course
@@ -192,7 +202,10 @@ export async function createCourseWithContent(
         course_name: courseName,
         // Only use UUID for thumbnail_file_id as it strictly expects a file ID
         thumbnail_file_id: isUuid(previewImage) ? previewImage : '',
-        contain_levels: !!levelId, // true when using existing level, false when creating DEFAULT
+        contain_levels: !!existingLevelId, // true when using existing level, false when creating DEFAULT
+        // With contain_levels false the backend ignores `sessions` and reads the
+        // instructor from here.
+        ...(existingLevelId ? {} : { add_faculty_to_course: addFacultyToCourse }),
         // Course metadata fields
         about_the_course_html: courseMetadata?.aboutCourse || '',
         why_learn_html: courseMetadata?.learningOutcome || '',
@@ -217,12 +230,12 @@ export async function createCourseWithContent(
                 session_name: 'DEFAULT',
                 status: 'ACTIVE',
                 start_date: '',
-                new_session: !levelId, // false when using existing level, true when creating new
+                new_session: !existingLevelId, // false when using existing level, true when creating new
                 levels: [
                     {
-                        id: levelId || 'DEFAULT',
-                        new_level: !levelId, // false when using existing level, true when creating DEFAULT
-                        level_name: levelId ? undefined : 'DEFAULT', // Only set level_name for new levels
+                        id: existingLevelId || 'DEFAULT',
+                        new_level: !existingLevelId, // false when using existing level, true when creating DEFAULT
+                        level_name: existingLevelId ? undefined : 'DEFAULT', // Only set level_name for new levels
                         duration_in_days: 0,
                         thumbnail_file_id: '',
                         package_id: '',
