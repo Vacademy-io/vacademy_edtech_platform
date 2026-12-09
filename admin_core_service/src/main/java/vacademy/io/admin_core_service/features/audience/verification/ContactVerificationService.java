@@ -31,7 +31,9 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -228,11 +230,24 @@ public class ContactVerificationService {
 
     // ── Phone (WhatsApp) ─────────────────────────────────────────────────
 
+    /**
+     * An institute with its own WhatsApp always sends from it: Vacademy's account is only
+     * for institutes with none linked (a list saved earlier with sender VACADEMY included).
+     * With more than one account linked, the one picked on the list is used; otherwise the
+     * institute's active one.
+     */
     private SendResponse sendPhone(Audience audience, ContactVerificationSettings.Phone phone, String number) {
-        boolean wantsInstitute = !ContactVerificationSettings.SENDER_VACADEMY.equalsIgnoreCase(phone.getSender());
-        if (wantsInstitute && hasUsableInstituteWhatsApp(audience.getInstituteId())) {
-            Map<String, Object> request = instituteOtpRequest(audience.getInstituteId(), phone, number);
+        String instituteId = audience.getInstituteId();
+        List<String> linked = linkedWhatsAppProviders(instituteId);
+        boolean activeUsable = hasUsableInstituteWhatsApp(instituteId);
+        if (activeUsable || !linked.isEmpty()) {
+            String picked = phone.getProvider() == null ? "" : phone.getProvider().toUpperCase();
+            String provider = linked.contains(picked) ? picked : activeUsable ? null : linked.get(0);
+            Map<String, Object> request = instituteOtpRequest(instituteId, phone, number);
             if (request != null) {
+                if (provider != null) {
+                    request.put("provider", provider);
+                }
                 postWhatsApp(SEND_WHATSAPP_OTP, request);
                 return SendResponse.builder().sent(true).sentFrom("INSTITUTE")
                         .message("Code sent on WhatsApp to " + number).build();
@@ -353,6 +368,43 @@ public class ContactVerificationService {
                 // Unreadable body is not proof of failure.
             }
         }
+    }
+
+    /**
+     * Every WhatsApp account the institute has linked that can send a code (META, WATI),
+     * whether or not it is the active one. Same credential keys as notification_service's
+     * WhatsAppProviderFactory.
+     */
+    List<String> linkedWhatsAppProviders(String instituteId) {
+        List<String> linked = new ArrayList<>();
+        Optional<Institute> institute = instituteRepository.findById(instituteId);
+        if (institute.isEmpty() || !StringUtils.hasText(institute.get().getSetting())) {
+            return linked;
+        }
+        try {
+            JsonNode root = objectMapper.readTree(institute.get().getSetting());
+            JsonNode settings = root.has("setting") ? root.get("setting") : root;
+            JsonNode data = settings.path("WHATSAPP_SETTING").path("data");
+            JsonNode utility = data.path("UTILITY_WHATSAPP");
+            JsonNode utilityMeta = data.path("UTILITY_META_WHATSAPP");
+
+            JsonNode metaSource = "META".equalsIgnoreCase(utilityMeta.path("provider").asText(""))
+                    ? utilityMeta : utility;
+            JsonNode meta = metaSource.has("meta") ? metaSource.get("meta") : metaSource;
+            String token = meta.path("accessToken").asText(meta.path("access_token").asText(""));
+            String phoneId = meta.path("appId").asText(
+                    meta.path("phone_number_id").asText(meta.path("phoneNumberId").asText("")));
+            if (StringUtils.hasText(token) && StringUtils.hasText(phoneId)) {
+                linked.add("META");
+            }
+            JsonNode wati = utility.path("wati");
+            if (StringUtils.hasText(wati.path("apiKey").asText(wati.path("api_key").asText("")))) {
+                linked.add("WATI");
+            }
+        } catch (Exception e) {
+            log.warn("Could not read WhatsApp settings of institute {}: {}", instituteId, e.getMessage());
+        }
+        return linked;
     }
 
     /**

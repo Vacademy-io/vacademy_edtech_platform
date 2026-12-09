@@ -13,7 +13,7 @@ import lombok.Value;
  * <pre>
  * "contactVerification": {
  *   "email": { "enabled", "onForm", "onStaffEntry", "emailType", "templateId" },
- *   "phone": { "enabled", "onForm", "onStaffEntry", "sender": "INSTITUTE"|"VACADEMY",
+ *   "phone": { "enabled", "onForm", "onStaffEntry", "sender": "INSTITUTE"|"VACADEMY", "provider": "META"|"WATI",
  *              "templateName", "languageCode", "bodyVariableCount", "hasCodeButton" }
  * }
  * </pre>
@@ -50,8 +50,13 @@ public class ContactVerificationSettings {
         boolean enabled;
         boolean onForm;
         boolean onStaffEntry;
-        /** INSTITUTE (their linked WhatsApp, Vacademy when none) or VACADEMY. */
+        /**
+         * Legacy INSTITUTE / VACADEMY choice. The institute's own WhatsApp is always used when
+         * it has one, so VACADEMY now only describes an institute with none linked.
+         */
         String sender;
+        /** META or WATI: which linked account sends, when the institute has more than one. */
+        String provider;
         /** Approved WhatsApp template; blank means the institute's OTP_REQUEST config. */
         String templateName;
         String languageCode;
@@ -91,6 +96,7 @@ public class ContactVerificationSettings {
                         .onForm(p.path("onForm").asBoolean(true))
                         .onStaffEntry(p.path("onStaffEntry").asBoolean(false))
                         .sender(text(p, "sender"))
+                        .provider(text(p, "provider"))
                         .templateName(text(p, "templateName"))
                         .languageCode(text(p, "languageCode"))
                         .bodyVariableCount(Math.max(0, p.path("bodyVariableCount").asInt(1)))

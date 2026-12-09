@@ -499,8 +499,17 @@ const StandardEmailPreview = ({ instituteName }: { instituteName: string }) => (
 
 // ── Phone (WhatsApp) ────────────────────────────────────────────────────────
 
-const USABLE_PROVIDERS = ['META', 'WATI'];
-const PROVIDER_LABEL: Record<string, string> = { META: 'Meta', WATI: 'WATI' };
+/** The one account codes go from, shown as a fixed line when there is nothing to choose. */
+const SenderLine = ({ label }: { label: string }) => (
+    <div className="flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 px-3 text-body text-neutral-700">
+        <ChatCircleText size={16} className="text-neutral-500" />
+        {label}
+    </div>
+);
+
+const USABLE_PROVIDERS = ['META', 'WATI'] as const;
+type UsableProvider = (typeof USABLE_PROVIDERS)[number];
+const PROVIDER_LABEL: Record<UsableProvider, string> = { META: 'Meta', WATI: 'WATI' };
 
 const PhoneSettings = ({
     value,
@@ -519,24 +528,36 @@ const PhoneSettings = ({
         staleTime: 5 * 60 * 1000,
         retry: false,
     });
-    // Only the provider name leaves this query; the response also carries credentials.
+    // Every WhatsApp account the institute has linked that can send a code, active one
+    // first. Only provider names leave this query; the response also carries credentials.
     // "Configured" is read the way the WhatsApp settings screen reads it: the Lombok
-    // `isConfigured` field is serialised as `configured`, so `isConfigured` is never
-    // set — non-empty credentials are the reliable signal.
-    const linkedProvider = useMemo(() => {
-        const active = status.data?.activeProvider?.toUpperCase();
-        const provider = status.data?.providers?.find((p) => p.name?.toUpperCase() === active);
-        const hasCredentials = Object.values(provider?.credentials ?? {}).some(
-            (v) => typeof v === 'string' && v.trim() !== ''
-        );
-        const configured =
-            provider?.isConfigured ||
-            (provider as { configured?: boolean } | undefined)?.configured ||
-            hasCredentials;
-        return active && USABLE_PROVIDERS.includes(active) && configured ? active : null;
+    // `isConfigured` field is serialised as `configured`, so non-empty credentials are
+    // the reliable signal.
+    const { accounts, activeProvider } = useMemo(() => {
+        const active = (status.data?.activeProvider ?? '').toUpperCase();
+        const linked = USABLE_PROVIDERS.filter((name) => {
+            const provider = status.data?.providers?.find((p) => p.name?.toUpperCase() === name);
+            if (!provider) return false;
+            const hasCredentials = Object.values(provider.credentials ?? {}).some(
+                (v) => typeof v === 'string' && v.trim() !== ''
+            );
+            return (
+                provider.isConfigured ||
+                (provider as { configured?: boolean }).configured ||
+                hasCredentials
+            );
+        });
+        const ordered = [...linked].sort((a, b) => Number(b === active) - Number(a === active));
+        return { accounts: ordered, activeProvider: active };
     }, [status.data]);
     const statusUnknown = status.isError;
-    const usesInstitute = value.sender === 'INSTITUTE' && (!!linkedProvider || statusUnknown);
+    // The institute's own WhatsApp is always used when it has one; Vacademy's only when not.
+    const usesInstitute = accounts.length > 0 || statusUnknown;
+    const sendingAccount: UsableProvider | undefined = accounts.includes(
+        value.provider as UsableProvider
+    )
+        ? (value.provider as UsableProvider)
+        : accounts[0];
 
     const templates = useQuery({
         queryKey: ['contact-verification', 'whatsapp-templates', instituteId],
@@ -575,19 +596,13 @@ const PhoneSettings = ({
         });
     };
 
-    const senderOptions = [
-        ...(linkedProvider || statusUnknown
-            ? [
-                  {
-                      value: 'INSTITUTE',
-                      label: linkedProvider
-                          ? `Your institute’s WhatsApp (${PROVIDER_LABEL[linkedProvider] ?? linkedProvider})`
-                          : 'Your institute’s WhatsApp',
-                  },
-              ]
-            : []),
-        { value: 'VACADEMY', label: 'Vacademy’s WhatsApp' },
-    ];
+    const accountLabel = (name: UsableProvider) => `Your WhatsApp (${PROVIDER_LABEL[name]})`;
+    const accountOptions = accounts.map((name) => ({
+        value: name,
+        label: accountLabel(name),
+        description:
+            name === activeProvider ? 'Your default account for WhatsApp messages' : undefined,
+    }));
 
     return (
         <>
@@ -595,21 +610,34 @@ const PhoneSettings = ({
                 <SectionLabel>Send from</SectionLabel>
                 {status.isLoading ? (
                     <Skeleton className="h-10 w-full" />
-                ) : (
+                ) : accounts.length > 1 ? (
                     <SearchableSelect
-                        options={senderOptions}
-                        value={usesInstitute ? 'INSTITUTE' : 'VACADEMY'}
+                        options={accountOptions}
+                        value={sendingAccount ?? ''}
                         onChange={(next) =>
-                            onChange({ sender: next === 'VACADEMY' ? 'VACADEMY' : 'INSTITUTE' })
+                            onChange({
+                                sender: 'INSTITUTE',
+                                provider: next === 'META' || next === 'WATI' ? next : '',
+                            })
                         }
                         placeholder="Choose a WhatsApp account"
                         modal
                     />
+                ) : (
+                    <SenderLine
+                        label={
+                            sendingAccount
+                                ? accountLabel(sendingAccount)
+                                : statusUnknown
+                                  ? 'Your institute’s WhatsApp'
+                                  : 'Vacademy’s WhatsApp'
+                        }
+                    />
                 )}
-                {!status.isLoading && !linkedProvider && !statusUnknown && (
-                    <Hint>
-                        Your institute hasn’t linked a WhatsApp account yet, so codes are sent from
-                        Vacademy’s WhatsApp. Once you link yours, you can switch here.
+                {!status.isLoading && accounts.length === 0 && !statusUnknown && (
+                    <Hint tone="warning">
+                        Your own WhatsApp isn’t set up yet, so codes are sent from Vacademy’s
+                        WhatsApp. Link your WhatsApp to send them from your own number.
                     </Hint>
                 )}
                 {statusUnknown && (
@@ -625,7 +653,7 @@ const PhoneSettings = ({
                     className="w-fit"
                     onClick={() => openInNewTab('/settings?selectedTab=whatsapp')}
                 >
-                    {linkedProvider ? 'WhatsApp settings' : 'Link your WhatsApp'}{' '}
+                    {accounts.length > 0 ? 'WhatsApp settings' : 'Link your WhatsApp'}{' '}
                     <ArrowSquareOut size={14} />
                 </MyButton>
             </section>

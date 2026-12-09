@@ -101,6 +101,50 @@ public class WhatsAppProviderFactory {
     }
 
     /**
+     * Like {@link #resolve(JsonNode)}, but sends from the named account (META or WATI)
+     * when the institute has that one linked as well as its active one. Blank, unknown,
+     * or an account without credentials falls back to the active provider.
+     */
+    public WhatsAppProviderContext resolve(JsonNode settingsRoot, String preferredProvider) {
+        String preferred = preferredProvider == null ? "" : preferredProvider.trim().toUpperCase();
+        if (preferred.isEmpty()) {
+            return resolve(settingsRoot);
+        }
+        JsonNode data = normalizeRoot(settingsRoot).path("WHATSAPP_SETTING").path("data");
+        JsonNode utilityWhatsapp = data.path("UTILITY_WHATSAPP");
+        JsonNode utilityMetaWhatsapp = data.path("UTILITY_META_WHATSAPP");
+
+        if ("WATI".equals(preferred) && utilityWhatsapp.has("wati")) {
+            JsonNode watiCredentials = extractWatiCredentials(utilityWhatsapp);
+            if (!watiCredentials.path("apiKey").asText("").isBlank()) {
+                log.info("Resolved WhatsApp provider: WATI (requested)");
+                return WhatsAppProviderContext.builder()
+                        .provider(new WatiWhatsAppServiceProvider(objectMapper, restTemplate))
+                        .credentials(watiCredentials)
+                        .providerType("WATI")
+                        .build();
+            }
+        }
+        if ("META".equals(preferred)) {
+            JsonNode source = "META".equalsIgnoreCase(utilityMetaWhatsapp.path("provider").asText(""))
+                    ? utilityMetaWhatsapp
+                    : utilityWhatsapp;
+            JsonNode metaCredentials = extractMetaCredentials(source);
+            if (!metaCredentials.path("accessToken").asText("").isBlank()
+                    && !metaCredentials.path("phoneNumberId").asText("").isBlank()) {
+                log.info("Resolved WhatsApp provider: META (requested)");
+                return WhatsAppProviderContext.builder()
+                        .provider(new MetaWhatsAppServiceProvider(objectMapper, restTemplate, metaApiBaseUrl))
+                        .credentials(metaCredentials)
+                        .providerType("META")
+                        .build();
+            }
+        }
+        log.info("Requested WhatsApp provider {} is not linked; using the active one", preferred);
+        return resolve(settingsRoot);
+    }
+
+    /**
      * Normalize the root node to handle different JSON structures.
      * Some institutes have { setting: { WHATSAPP_SETTING: ... } }
      * Others have { WHATSAPP_SETTING: ... } directly
