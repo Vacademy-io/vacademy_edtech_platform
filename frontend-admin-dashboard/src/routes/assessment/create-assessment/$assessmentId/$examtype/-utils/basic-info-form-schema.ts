@@ -94,6 +94,8 @@ export const BasicInfoFormSchema = z.object({
             showExplanation: z.boolean(),
             // Hide the question-wise items until the exam ends.
             solutionsAfterEnd: z.boolean().default(false),
+            // Make an AI report for every student after they submit (default on).
+            aiReport: z.boolean().default(true),
             // Registration fields printed under the student's name (this assessment only).
             studentFields: z.array(z.string()).default([]),
         })

@@ -26,7 +26,8 @@ const TOGGLES: { name: ToggleName; key: string; perQuestion: boolean }[] = [
  * the question-wise section itself, their answer, the correct answer and the
  * explanation. Saved per assessment as `report_options` (types/assessments/report-options.ts);
  * "Institute default" saves null so the institute's report settings apply.
- * "Show solutions after exam ends" works with either choice and is this assessment's own.
+ * "Show solutions after exam ends" and "AI report for every student" work with either choice and
+ * are this assessment's own.
  * Below that, the registration details printed under the student's name (student_fields)
  * and the extra pages before/after the report, both always this assessment's own choice.
  */
@@ -128,6 +129,29 @@ export const ReportOptionsSettingsCard = ({
                     </p>
                 </div>
             )}
+
+            <FormField
+                control={control}
+                name="reportOptions.aiReport"
+                render={({ field }) => (
+                    <FormItem className="flex items-center justify-between gap-4 space-y-0 border-t border-slate-100 pt-4">
+                        <div className="flex flex-col">
+                            <FormLabel className="text-sm text-slate-900">
+                                {t('reportOptions.aiReport.label')}
+                            </FormLabel>
+                            <span className="text-xs text-slate-500">
+                                {t('reportOptions.aiReport.description')}
+                            </span>
+                        </div>
+                        <FormControl>
+                            <Switch
+                                checked={field.value !== false}
+                                onCheckedChange={field.onChange}
+                            />
+                        </FormControl>
+                    </FormItem>
+                )}
+            />
 
             {hasEndTime && (
                 <FormField

@@ -227,6 +227,10 @@
             "label": "Explicación",
             "description": "La solución escrita para cada pregunta."
         },
+        "aiReport": {
+            "label": "Informe de IA para cada estudiante",
+            "description": "Se crea un informe de IA personalizado para cada estudiante tras enviar, y consume créditos. Desactívalo para omitirlo; aún puedes generar uno desde el envío de un estudiante."
+        },
         "solutionsAfterEnd": {
             "label": "Mostrar soluciones al terminar el examen",
             "description": "Hasta la hora de cierre, los estudiantes ven su puntuación, pero no las preguntas, respuestas ni explicaciones. Después aparecen solas, según los ajustes de arriba.",
