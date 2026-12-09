@@ -61,6 +61,46 @@ public class CheckoutTaxService {
         }
     }
 
+    /**
+     * Each cart line with its own tax added, by the line's package type (a course and a delivery
+     * charge may carry different rates). Same rules as {@link #addTax}: every amount comes back
+     * untouched when the setting is off, the settings cannot be read, or a line has no price.
+     *
+     * @param packageTypes the package type of each line, same order as {@code nets} (null = unknown)
+     * @param nets         each line's price before tax
+     * @return the amount to charge for each line, same order and size as {@code nets}
+     */
+    public List<Double> addTaxToLines(String instituteId, List<String> packageTypes, List<Double> nets) {
+        if (instituteId == null || nets == null || nets.isEmpty()) {
+            return nets;
+        }
+        try {
+            Institute institute = instituteRepository.findById(instituteId).orElse(null);
+            if (institute == null) {
+                return nets;
+            }
+            Object data = instituteSettingService.getSettingData(institute, "INVOICE_SETTING");
+            if (!(data instanceof Map<?, ?>)) {
+                return nets;
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> settings = (Map<String, Object>) data;
+            if (!Boolean.TRUE.equals(settings.get(CheckoutTax.SETTING_KEY))) {
+                return nets;
+            }
+            List<Double> grossLines = new java.util.ArrayList<>(nets.size());
+            for (int i = 0; i < nets.size(); i++) {
+                String type = packageTypes != null && i < packageTypes.size() ? packageTypes.get(i) : null;
+                Double net = nets.get(i);
+                grossLines.add(net == null ? null : CheckoutTax.gross(net, CheckoutTax.rateFraction(settings, type)));
+            }
+            return grossLines;
+        } catch (Exception e) {
+            log.warn("Could not add checkout tax to the lines for institute {}: {}", instituteId, e.getMessage());
+            return nets;
+        }
+    }
+
     private String packageType(List<String> packageSessionIds) {
         if (packageSessionIds == null) {
             return null;

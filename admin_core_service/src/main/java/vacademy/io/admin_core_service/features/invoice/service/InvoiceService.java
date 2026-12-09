@@ -981,6 +981,13 @@ public class InvoiceService {
         if (paymentLogs.size() <= 1) {
             return true;
         }
+        // A cart order charged with tax on top marks its gateway log: each line then records what it
+        // was charged, tax included, and pricing the lines from the plan would leave the tax out.
+        if (paymentLogs.stream().anyMatch(
+                l -> vacademy.io.admin_core_service.features.invoice.util.CheckoutTax.isMarked(
+                        l.getPaymentSpecificData()))) {
+            return true;
+        }
         String orderId = extractOrderIdFromPaymentLog(paymentLogs.get(0));
         // No order id at all: the payments were grouped by their caller (an admission package),
         // each for its own course's share, so each carries its own amount. Only the legacy
