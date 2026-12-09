@@ -25,10 +25,15 @@ const mocks = vi.hoisted(() => ({
     failed: vi.fn(),
     clearPurchased: vi.fn(async () => undefined),
     notePending: vi.fn(async () => undefined),
+    // The institute's "add tax at checkout" setting; none unless a test turns it on.
+    tax: { components: [] as Array<{ label: string; rate: number }> },
 }));
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+}));
+vi.mock('@/components/common/checkout-tax/use-checkout-tax', () => ({
+    useCheckoutTax: () => mocks.tax,
 }));
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
@@ -191,6 +196,7 @@ beforeEach(() => {
     mocks.opened.length = 0;
     mocks.lastFormProps = null;
     mocks.scriptLoads = true;
+    mocks.tax = { components: [] };
     window.location.hash = '';
 });
 afterEach(() => {
@@ -198,6 +204,34 @@ afterEach(() => {
     container?.remove();
     root = null;
     container = null;
+});
+
+describe('tax on top of the price', () => {
+    const GST = [
+        { label: 'CGST', rate: 9 },
+        { label: 'SGST', rate: 9 },
+    ];
+
+    it('shows the price plus tax, asks for it, and opens Razorpay for it', async () => {
+        mocks.tax = { components: GST };
+        mocks.enroll.mockResolvedValueOnce(RAZORPAY_ORDER);
+        await mount('STRIPE', ['opt-a']);
+        expect(text()).toContain('combinedPaymentStep.amountPayable');
+
+        await pay();
+
+        // 1000 + 18% = 1180, the amount the server charges; the widget is opened for the same.
+        expect(mocks.enroll.mock.calls[0][0].paymentInitiationRequest).toEqual({ vendor: 'STRIPE', amount: 1180, currency: 'INR' });
+        expect(mocks.opened).toEqual([expect.objectContaining({ razorpayOrderId: 'order_1', amount: 118000 })]);
+    });
+
+    it('a free basket stays free: no tax is added to nothing', async () => {
+        mocks.tax = { components: GST };
+        mocks.enroll.mockResolvedValueOnce(answer({}));
+        await mount('FREE', ['opt-free']);
+
+        expect(mocks.enroll.mock.calls[0][0].paymentInitiationRequest).toMatchObject({ vendor: 'FREE', amount: 0 });
+    });
 });
 
 describe('a Razorpay order on a page drawn for another gateway', () => {
