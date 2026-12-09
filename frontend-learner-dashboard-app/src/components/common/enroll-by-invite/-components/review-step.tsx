@@ -14,6 +14,8 @@ import { formatPlanDuration, safeJsonParse } from "../-utils/helper";
 import { ReferRequest } from "../-services/enroll-invite-services";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
+import { taxBreakup } from "@/components/common/checkout-tax/checkout-tax";
+import { useCheckoutTax } from "@/components/common/checkout-tax/use-checkout-tax";
 interface ReviewStepProps {
   courseData: {
     course: string;
@@ -241,6 +243,9 @@ const PaidPlanReview = ({
   const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const [couponVerified, setCouponVerified] = useState(false);
   const couponsEnabled = useCouponsEnabled();
+  // Institute-level "add tax at checkout": the listed price stays as it is and the tax is
+  // added here, at the amount to pay. The server adds the same tax to the charge.
+  const checkoutTax = useCheckoutTax();
   const couponCtx = useCheckoutCoupon({
     buildRequest: (code) => {
       // Mirror the pricing-display fallback chain (actual_price → amount → 0).
@@ -377,6 +382,21 @@ const PaidPlanReview = ({
   };
 
   const refereeDiscount: ReferralBenefit | null = getReferralBenefit();
+  // Price after referral and coupon discounts, before any checkout tax.
+  let netPayable =
+    typeof plan.actual_price === "number"
+      ? plan.actual_price
+      : typeof plan.amount === "number"
+      ? plan.amount
+      : 0;
+  if (couponVerified && refereeDiscount && isPricingBenefit(refereeDiscount)) {
+    netPayable -= getReferralDiscountAmount(refereeDiscount, netPayable);
+  }
+  if (couponCtx.state.appliedCode) {
+    netPayable -= couponCtx.state.discount;
+  }
+  netPayable = Math.max(0, netPayable);
+  const checkoutBreakup = taxBreakup(netPayable, checkoutTax);
 
   return (
     <div className="py-4 space-y-4">
@@ -488,38 +508,24 @@ const PaidPlanReview = ({
             </div>
           )}
 
+          {checkoutBreakup &&
+            checkoutBreakup.lines.map((line) => (
+              <div key={line.label} className="flex justify-between items-center">
+                <span className="text-gray-600">
+                  {line.label} ({line.rate}%)
+                </span>
+                <span className="text-gray-900 font-medium">
+                  {getCurrencySymbol(plan.currency || "")}
+                  {line.amount.toFixed(2)}
+                </span>
+              </div>
+            ))}
+
           <div className="flex justify-between items-center border-t pt-2">
             <span className="text-gray-600">{t("reviewStep.pricing.totalPrice")}</span>
             <span className="font-bold text-subtitle text-primary-600">
               {getCurrencySymbol(plan.currency || "")}
-              {(() => {
-                let finalPrice =
-                  typeof plan.actual_price === "number"
-                    ? plan.actual_price
-                    : typeof plan.amount === "number"
-                    ? plan.amount
-                    : 0;
-
-                // Apply referral discount if coupon is verified and it's a pricing benefit
-                if (
-                  couponVerified &&
-                  refereeDiscount &&
-                  isPricingBenefit(refereeDiscount)
-                ) {
-                  const discountAmount = getReferralDiscountAmount(
-                    refereeDiscount,
-                    finalPrice
-                  );
-                  finalPrice = finalPrice - discountAmount;
-                }
-
-                // Subtract applied coupon discount (BE-validated value).
-                if (couponCtx.state.appliedCode) {
-                  finalPrice = finalPrice - couponCtx.state.discount;
-                }
-
-                return Math.max(0, finalPrice).toFixed(2);
-              })()}
+              {(checkoutBreakup ? checkoutBreakup.total : netPayable).toFixed(2)}
             </span>
           </div>
         </div>
