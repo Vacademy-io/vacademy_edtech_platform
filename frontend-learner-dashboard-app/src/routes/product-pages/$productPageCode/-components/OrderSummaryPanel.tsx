@@ -9,6 +9,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { useCheckoutTax } from "@/components/common/checkout-tax/use-checkout-tax";
+import { taxBreakup } from "@/components/common/checkout-tax/checkout-tax";
 import { useProductPageStore } from "../-stores/product-page-store";
 import type {
   ProductPageData,
@@ -99,7 +101,12 @@ export const OrderSummaryPanel = ({
 
   const subtotal = totalPrice();
   const planSavings = Math.max(0, listTotal - subtotal);
-  const total = finalPrice();
+  const priceBeforeTax = finalPrice();
+  // Tax on top of the price, for an institute that switched that on. The server adds the
+  // same sum to the charge; with the setting off there is no breakup and nothing changes.
+  const checkoutTax = useCheckoutTax();
+  const taxed = taxBreakup(priceBeforeTax, checkoutTax);
+  const total = taxed ? taxed.total : priceBeforeTax;
 
   // A whole-basket price, on pages that sell "any 3 for ₹799" rather than
   // pricing each course. When present it replaces the item subtotal entirely —
@@ -117,7 +124,7 @@ export const OrderSummaryPanel = ({
   const itemTotal = quote ? quote.itemTotal : listTotal;
   const basketDiscount = quote ? Math.max(0, quote.itemTotal - quote.total) : 0;
   const basketPercent = quote ? savingsPercent(quote) : 0;
-  const totalSaved = Math.max(0, Math.round(itemTotal - total));
+  const totalSaved = Math.max(0, Math.round(itemTotal - priceBeforeTax));
   const totalPercent =
     itemTotal > 0 ? Math.round((totalSaved / itemTotal) * 100) : 0;
 
@@ -407,6 +414,23 @@ export const OrderSummaryPanel = ({
               </div>
             )}
 
+            {taxed && (
+              <>
+                <div className="flex justify-between border-t border-gray-100 pt-2 text-sm text-gray-700">
+                  <span>{t("cartStep.basket.amountBeforeTax", "Amount before tax")}</span>
+                  <span className="tabular-nums">{money(taxed.net)}</span>
+                </div>
+                {taxed.lines.map((line) => (
+                  <div key={line.label} className="flex justify-between text-sm text-gray-700">
+                    <span>
+                      {line.label} ({line.rate}%)
+                    </span>
+                    <span className="tabular-nums">{money(line.amount)}</span>
+                  </div>
+                ))}
+              </>
+            )}
+
             {variant === "full" && pricedPerGroup && (
               <p className="text-caption text-gray-500">
                 {t("cartStep.basket.pricedPerGroup", { courses: coursesTerm })}
@@ -431,9 +455,11 @@ export const OrderSummaryPanel = ({
                 <p className="text-sm font-bold text-gray-900">
                   {t("cartStep.basket.totalPayable")}
                 </p>
-                <p className="text-caption text-gray-500">
-                  {t("cartStep.basket.inclusiveTaxes")}
-                </p>
+                {!taxed && (
+                  <p className="text-caption text-gray-500">
+                    {t("cartStep.basket.inclusiveTaxes")}
+                  </p>
+                )}
               </div>
               <div className="text-right">
                 {/* The struck-through figure is what the SAME courses cost apart,
