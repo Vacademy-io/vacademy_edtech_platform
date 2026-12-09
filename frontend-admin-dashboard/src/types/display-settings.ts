@@ -341,6 +341,13 @@ export interface LearnerManagementSettings {
     // Only meaningful when allowViewPassword is on — the card it lives in is
     // hidden otherwise.
     allowEditCredentials?: boolean;
+    // Edit Details on a learner's (or lead's) profile side view: rewrites their name, email,
+    // phone, guardian and custom-field answers. Applies ONLY to users who hold the TEACHER
+    // role and not ADMIN (the server enforces the same rule): they get it when this is
+    // `true`; absent or false means no. Admins and every other role keep the button whatever
+    // this says, because custom roles read the teacher defaults on merge and would otherwise
+    // lose a button they have always had.
+    allowEditStudentDetails?: boolean;
     // Lets the role PERMANENTLY delete an offline/manual payment or an invoice from the learner's
     // payment tab and Manage Payments. OFF by default for every role, including admin — an institute
     // opts in here. Absent (every settings blob saved before this flag) means OFF, and the server
