@@ -76,6 +76,9 @@ const PDF_VARIABLES = [
     // One row per class (Session N | Date | Subject | Day | Fee) from line items written as
     // "date | subject". Goes inside a 5-column <table><tbody>, like {{line_items}}.
     '{{session_rows}}',
+    // One row per line item with its own tax cells: # | Item | Description | HSN/SAC | Qty |
+    // Rate | tax 1 | tax 2 | Amount. Goes inside a 9-column <table><tbody>.
+    '{{gst_item_rows}}',
     // Letterhead lines of their own, and each tax component on its own (e.g. CGST and SGST in
     // separate columns, in configured order). Blank when not set / not configured.
     '{{institute_website}}', '{{institute_pin_code}}', '{{institute_legal_name}}',
