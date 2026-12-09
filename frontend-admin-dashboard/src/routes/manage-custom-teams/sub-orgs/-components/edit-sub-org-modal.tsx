@@ -216,10 +216,13 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
     // Location is editable only once the saved values have loaded (baseline set),
     // so a Save can never blank out an address this dialog could not read.
     const [location, setLocation] = useState<SubOrgLocationValues>(EMPTY_SUB_ORG_LOCATION);
+    // The sub-org's display name, pre-filled from the page's current name.
+    const [name, setName] = useState(subOrgName);
     const [locationBaseline, setLocationBaseline] = useState<SubOrgLocationValues | null>(null);
 
     useEffect(() => {
         if (!open) {
+            setName(subOrgName);
             setLocationBaseline(null);
             setLocation(EMPTY_SUB_ORG_LOCATION);
             return;
@@ -230,7 +233,12 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
         const loaded = toSubOrgLocation(locationRow);
         setLocation(loaded);
         setLocationBaseline(loaded);
-    }, [open, locationRow, locationBaseline, isFetchingLocation]);
+    }, [open, locationRow, locationBaseline, isFetchingLocation, subOrgName]);
+
+    // Re-seed when the modal opens (or the page's name changed after a rename).
+    useEffect(() => {
+        if (open) setName(subOrgName);
+    }, [open, subOrgName]);
 
     const locationUnavailable =
         !isFetchingLocation && (isLocationError || (!!subOrgList && !locationRow));
@@ -282,7 +290,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
             locationChanges,
         }: {
             update: SubOrgConfigurationUpdate;
-            locationChanges: SubOrgLocationPayload;
+            locationChanges: SubOrgLocationPayload & { institute_name?: string };
         }) => {
             const hasLocation = Object.keys(locationChanges).length > 0;
             if (hasLocation) await updateSubOrgLocation(subOrgId, locationChanges);
@@ -290,7 +298,15 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                 Object.keys(update).length > 0
                     ? (await updateSubOrgConfiguration(subOrgId, update)).applied
                     : {};
-            return { applied, locationSaved: hasLocation };
+            return {
+                applied,
+                locationSaved: hasLocation,
+                nameSaved: locationChanges.institute_name !== undefined,
+                addressSaved:
+                    locationChanges.city !== undefined ||
+                    locationChanges.state !== undefined ||
+                    locationChanges.pin_code !== undefined,
+            };
         },
         onSuccess: (data) => {
             const applied = (data.applied || {}) as Record<string, unknown>;
@@ -304,7 +320,8 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                 toast.info(t('toasts.noChanges'));
             } else {
                 const bits: string[] = [];
-                if (data.locationSaved) bits.push(t('toasts.addressUpdated'));
+                if (data.nameSaved) bits.push(t('toasts.nameUpdated'));
+                if (data.addressSaved) bits.push(t('toasts.addressUpdated'));
                 if (addedCount > 0) {
                     bits.push(t('toasts.linkedCourses', { count: addedCount }));
                 }
@@ -318,6 +335,10 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
             queryClient.invalidateQueries({ queryKey: ['sub-org-subscription-status', subOrgId] });
             if (data.locationSaved) {
                 queryClient.invalidateQueries({ queryKey: ['sub-orgs-with-details', instituteId] });
+            }
+            if (data.nameSaved) {
+                // The page header and the sub-org list read the name from these.
+                queryClient.invalidateQueries({ queryKey: ['sub-orgs-list', instituteId] });
             }
             onOpenChange(false);
         },
@@ -367,9 +388,16 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
         if (paymentOptionId && paymentOptionId !== baseline.paymentOptionId) {
             update.payment_option_id = paymentOptionId;
         }
-        const locationChanges = locationBaseline
-            ? locationUpdatePayload(location, locationBaseline)
-            : {};
+        const locationChanges: SubOrgLocationPayload & { institute_name?: string } =
+            locationBaseline ? locationUpdatePayload(location, locationBaseline) : {};
+        const trimmedName = name.trim();
+        if (trimmedName !== subOrgName.trim()) {
+            if (!trimmedName) {
+                toast.error(t('validation.nameRequired', { term: subOrgTerm.toLowerCase() }));
+                return;
+            }
+            locationChanges.institute_name = trimmedName;
+        }
         if (Object.keys(update).length === 0 && Object.keys(locationChanges).length === 0) {
             toast.info(t('toasts.noChanges'));
             return;
@@ -449,6 +477,19 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                 ) : (
                     <div className="-mx-2 flex-1 overflow-y-auto px-2">
                         <div className="space-y-6 pb-2">
+                            <section className="space-y-2">
+                                <Label htmlFor="edit-sub-org-name" className="text-sm font-semibold">
+                                    {t('name.label', { term: subOrgTerm })}
+                                </Label>
+                                <Input
+                                    id="edit-sub-org-name"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder={t('name.placeholder')}
+                                    disabled={mutation.isPending}
+                                />
+                            </section>
+
                             {/* Linked courses — existing PSes shown locked (add-only;
                                 removing would orphan already-enrolled learners). The
                                 addable list below adds new PSLIPO rows on Save and runs
