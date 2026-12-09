@@ -73,6 +73,33 @@ class ReportOptionsTest {
     }
 
     @Test
+    void aiReportIsOnUnlessExplicitlyFalseAndStoredOnlyWhenOff() throws Exception {
+        assertThat(ReportOptions.aiReportEnabled((String) null)).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("")).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("not json")).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("{\"show_explanation\":false}")).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("{\"ai_report\":true}")).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("{\"ai_report\":\"no\"}")).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("{\"ai_report\":false}")).isFalse();
+
+        var off = OM.readTree("{\"ai_report\":false}");
+        ReportOptions.validate(off);
+        assertThat(ReportOptions.followsInstituteDefault(off)).isTrue();
+        assertThat(ReportOptions.normalise(off).toString()).isEqualTo("{\"ai_report\":false}");
+        // On is the default: nothing is stored for it.
+        assertThat(ReportOptions.normalise(OM.readTree("{\"ai_report\":true}"))).isNull();
+
+        var withSwitches = ReportOptions.normalise(OM.readTree("{\"show_explanation\":false,\"ai_report\":false}"));
+        assertThat(withSwitches.path("show_explanation").asBoolean()).isFalse();
+        assertThat(withSwitches.path("ai_report").asBoolean(true)).isFalse();
+        // The report switch never changes what the student's report shows per question.
+        assertThat(ReportOptions.fromJson(off)).isEqualTo(ReportOptions.ALL);
+
+        assertThatThrownBy(() -> ReportOptions.validate(OM.readTree("{\"ai_report\":\"yes\"}")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void solutionsAfterEndIsStoredOnItsOwnAndLeavesTheSwitchesToTheInstitute() throws Exception {
         var only = OM.readTree("{\"solutions_after_end\":true}");
         ReportOptions.validate(only);
