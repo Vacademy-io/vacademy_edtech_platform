@@ -81,3 +81,20 @@ async def test_a_repeated_course_question_leaves_no_orphan_tech():
     said = " ".join(rec.text)
     assert not re.search(r"(^|[।?!]\s*)Tech\?", said.strip()), said
     assert "ठीक है" in said
+
+
+def test_unheard_after_opening_puts_the_question_back_in_new_words():
+    from app.turntake import unheard_opening_cue
+    q = "क्या आप Bihar Student Credit Card Scheme से college में admission लेना चाहते हैं?"
+    cue = unheard_opening_cue(q)
+    assert q in cue and "different words" in cue
+    assert "do NOT ask them to repeat" in cue and "do NOT mention the line" in cue.replace("Do NOT", "do NOT")
+
+
+def test_orphan_reask_routes_the_opening_case_to_the_question():
+    import inspect
+    src = inspect.getsource(b)
+    i = src.index("unheard words after the opening")
+    block = src[i - 900:i + 400]
+    assert "_opening_question_unanswered()" in block and "orphan_reasks_as_question" in block
+    assert "unheard_opening_cue(_q)" in block and "run_llm=True" in block

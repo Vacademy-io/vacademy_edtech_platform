@@ -2581,6 +2581,7 @@ KASHI_OPENING = json.loads((FIXTURE_DIR / KASHI_CTX).read_text(encoding="utf-8")
 KASHI_Q2 = "बहुत अच्छा। आप कौन सा course करना चाहते हैं — BBA, BCA, Polytechnic या B.Tech?"
 KASHI_Q3 = "बढ़िया, BCA। आप किस शहर से बात कर रहे हैं?"
 KASHI_REASK = "आवाज़ कट गई"
+KASHI_OPEN_REASK = "जी, admission के लिए call किया था — क्या आपको college में admission लेना है?"
 
 
 def _db_scale(x: np.ndarray, db: float) -> np.ndarray:
@@ -2620,6 +2621,8 @@ def _kashi_reply(last_user: str) -> str:
         return KASHI_Q3
     if u.startswith("[While you were asking") or "हाँ" in u or "जी" in u or "लेना है" in u:
         return KASHI_Q2
+    if u.startswith("[The caller said something but the line garbled"):
+        return KASHI_OPEN_REASK
     if u.startswith("["):
         return "जी, क्या आप मुझे सुन पा रहे हैं?"
     return "जी, क्या आप college में admission लेना चाहते हैं?"
@@ -2719,7 +2722,9 @@ def chk_kashi_pickup_identity_answered(res):
 def chk_kashi_short_haan_reasked(res):
     f = []
     burst_end = res["caller"][0][1] if res["caller"] else None
-    reask = [t for t in res["tts_texts"] if KASHI_REASK in t]
+    # Either re-ask counts: after the opening the question is put back in new
+    # words (12-08, chk_kashi_unheard_after_opening); later, "आवाज़ कट गई".
+    reask = [t for t in res["tts_texts"] if KASHI_REASK in t or KASHI_OPEN_REASK in t]
     if not reask:
         f.append("the 0.18 s 'हाँ' got nothing: no re-ask, the caller sat in silence")
     if any("कौन सा course" in t for t in res["tts_texts"]) and not any(
@@ -2773,6 +2778,25 @@ def chk_kashi_haan_then_long_answer(res):
                  "ignored or answered twice")
     if q3 != 1:
         f.append(f"the full answer got {q3} replies (want exactly 1)")
+    return f
+
+
+def chk_kashi_unheard_after_opening(res):
+    """12-08: unheard words right after the opening (40 of 128 such callers then
+    said "Hello?") — the bot puts its question back in new words, never "आवाज़
+    कट गई — दोबारा बोल सकते हैं?", and does so within ~8 s."""
+    f = []
+    said = res["tts_texts"]
+    if any(KASHI_REASK in t for t in said):
+        f.append("asked the caller to repeat after the opening instead of re-asking the question")
+    if not any(KASHI_OPEN_REASK in t for t in said):
+        f.append(f"the opening question was not put back: {said!r}")
+    if not any("garbled" in p for p in res.get("llm_prompts", [])):
+        f.append("the model never got the unheard-after-opening cue")
+    if res["caller"]:
+        cend = res["caller"][0][1]
+        if not [iv for iv in res["bot"] if cend + 2.0 <= iv[0] <= cend + 9.0]:
+            f.append(f"no bot audio 2-9 s after the unheard turn (bot: {res['bot']})")
     return f
 
 
@@ -2851,6 +2875,12 @@ KASHI_SCENARIOS: List[Scenario] = [
            chk_kashi_haan_then_long_answer,
            "calls 23a3ffd9 / 8b8533fc: 'हाँ जी' and a long answer — the bot must not answer "
            "the 'हाँ जी' over the rest", max_secs=40),
+    _kashi("kashi_unheard_hello_after_opening",
+           [Say("हेलो, हेलो, कौन बोल रहा है?", 1.6, after_bot_stop=1, offset=0.8,
+                finals=[""], stt_latency=0.4)],
+           chk_kashi_unheard_after_opening,
+           "12-08: 'Hello?' after the opening that no STT heard — re-ask the question, "
+           "not 'आवाज़ कट गई'", max_secs=30),
     _kashi("kashi_haan_over_question",
            [Say("हाँ।", 0.39, clip="haan", after_bot_start=1,
                 offset=KASHI_Q_START + 0.6 * KASHI_Q_SECS, stt_latency=0.4)],

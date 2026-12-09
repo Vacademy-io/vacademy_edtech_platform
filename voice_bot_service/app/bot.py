@@ -105,7 +105,7 @@ from .turntake import (mid_reply_action, is_carrier_announcement,
                        is_audio_check, suppresses_opening, is_repeat,
                        caller_asked_to_repeat, caller_wants_to_end, is_farewell, normalize_spoken,
                        question_topic, strip_echo_opener, ABSORB, caller_checking_presence,
-                       presence_cue, last_question_in, is_fragment_continuation,
+                       presence_cue, last_question_in, is_fragment_continuation, unheard_opening_cue,
                        is_echo_of_answer, is_call_screener, is_call_connect, is_voicemail_prompt,
                        caller_asks_who,
                        caller_says_goodbye,
@@ -8715,6 +8715,15 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     async def _on_disconnected(_transport, _client):
         await task.cancel()
 
+    def _opening_question_unanswered() -> str:
+        """The opening's question when the opening is the ONLY thing the bot has
+        said and no caller words have come through since it; else ''."""
+        t = [e for e in outcome.transcript if e.get("role") in ("user", "assistant")]
+        bot = [i for i, e in enumerate(t) if e.get("role") == "assistant"]
+        if len(bot) != 1 or any(e.get("role") == "user" for e in t[bot[0] + 1:]):
+            return ""
+        return last_question_in(t[bot[0]].get("text") or "")
+
     async def _orphan_reask(decided_t: float, since_stop: float, failover: bool = True):
         """Say the orphan re-ask — unless the words arrive while we confirm.
 
@@ -8762,6 +8771,17 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             else:
                 logger.info("orphan: a yes with no voice behind it — asking them to say it "
                             "again corr=%s", corr)
+            _q = _opening_question_unanswered() if failover else ""
+            if _q:
+                # Right after the opening, nothing heard from them yet: put the
+                # question back instead of "say it again" (turntake.unheard_opening_cue).
+                diag.bump("orphan_reasks_as_question")
+                logger.info("orphan: unheard words after the opening — re-asking %r in new "
+                            "words corr=%s", _q[:40], corr)
+                await task.queue_frames([LLMMessagesAppendFrame(
+                    messages=[{"role": "user", "content": unheard_opening_cue(_q)}],
+                    run_llm=True)])
+                return
             await task.queue_frames([TTSSpeakFrame(orphan_text, append_to_context=True)])
         except asyncio.CancelledError:
             raise
