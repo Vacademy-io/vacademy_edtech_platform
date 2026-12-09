@@ -295,7 +295,14 @@ export function SpreadsheetSlideEditor({
                             setUserEdited(true);
                         }}
                     />
-                    <span className="text-body text-neutral-700">{t('editor.allowDownload')}</span>
+                    <span className="flex flex-col gap-0.5">
+                        <span className="text-body text-neutral-700">
+                            {t('editor.allowDownload')}
+                        </span>
+                        <span className="text-caption text-neutral-500">
+                            {t('editor.allowDownloadHint')}
+                        </span>
+                    </span>
                 </label>
             )}
 

@@ -35,6 +35,7 @@
         "download": "Download original",
         "downloadFailed": "Couldn’t get the original file. Please try again.",
         "allowDownload": "Let learners download the original file",
+        "allowDownloadHint": "Learners also need “Document (Docs) — Download” turned on for the Learner role in Settings → Content Protection.",
         "noFile": "The original file wasn’t kept, so learners only see the grid.",
         "invalid": "This spreadsheet slide has no readable data. Replace the file to fix it.",
         "emptyGrid": "This spreadsheet is empty.",
