@@ -14,4 +14,7 @@ so an outage of both GLM gateways doesn't take features down.
 from __future__ import annotations
 
 GLM_DEFAULT = "z-ai/glm-5.3-flash"
-NON_GLM_FALLBACK = "google/gemini-2.5-flash"
+NON_GLM_FALLBACK = "google/gemini-3.5-flash-lite"
+# Reads handwriting in Indian scripts for the copy check (2026-12-09: on real
+# pages as accurate as the fallback above, and lighter).
+INDIC_READER_MODEL = "google/gemini-3.1-flash-lite"

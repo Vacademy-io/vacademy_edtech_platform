@@ -112,7 +112,16 @@ def _written_copy(width=595.0, height=842.0):
     return doc.tobytes()
 
 
-def test_a_copy_written_to_the_edge_gets_its_remarks_in_a_strip():
+def test_a_copy_written_to_the_edge_gets_its_remarks_on_the_page(monkeypatch):
+    written = []
+    real = A._lay_out_blank
+
+    def lay_out(page, items, space):
+        boxes = real(page, items, space)
+        written.extend(note for (_, note, _, _), box in zip(items, boxes) if box is not None)
+        return boxes
+
+    monkeypatch.setattr(A, "_lay_out_blank", lay_out)
     layout = {"pages": [{"page_id": "p1", "width": 595.0, "height": 842.0, "vision_ocr": True,
                          "lines": [{"line_id": f"p1_r{i}", "box": [30.0, 80.0 + 50 * i, 555.0, 40.0],
                                     "text": "answer words"} for i in range(14)]}]}
@@ -123,11 +132,12 @@ def test_a_copy_written_to_the_edge_gets_its_remarks_in_a_strip():
     stored = [dict(v, annotations=list(v["annotations"])) for v in verdicts]
     out = fitz.open(stream=A._render_with_pen(_written_copy(), layout, verdicts), filetype="pdf")
     page = out[0]
-    assert page.rect.width > 700                     # the strip was added
-    strip = fitz.Rect(600, 0, page.rect.width, page.rect.height)
-    box = _red_box(page, clip=strip)
-    assert box is not None                           # remarks and the circled mark are in it
-    # Both remarks and the ring: red ink down a good part of the strip.
+    assert page.rect.width == 595.0                  # no column added beside it
+    box = _red_box(page)
+    assert box is not None
+    # The remarks and the circled mark: red ink down a good part of the page.
     assert box[3] - box[1] > 120
+    said = " ".join(written)
+    assert "Section 4" in said and "Section 6" in said
     # The stored verdicts are not touched.
     assert verdicts == stored

@@ -152,6 +152,10 @@ def build_criteria_prompt(
         "  ]\n"
         "}\n\n"
         f"The sum of rubric[].max_marks MUST equal {max_marks}. Generate 3-5 criteria.\n\n"
+        "If the question offers a choice (OR / अथवा / 'any one'), the student answers only one "
+        "alternative and can still earn full marks. Every criterion must be earnable by either "
+        "alternative, saying in its guidelines what it means for each. Never give an alternative "
+        "criteria of its own.\n\n"
         "`evaluation_guidelines` must be QUALITATIVE ONLY: describe what a full-credit, a "
         "partial and a no-credit answer look like, in words. Put NO mark figures in it - no "
         "'0.5 for citing the section', no 'award 1.0', no 'half marks'. Each criterion's "
@@ -350,11 +354,36 @@ FEEDBACK_LANGUAGE_HINDI = (
     "\n\nFEEDBACK LANGUAGE\n"
     "Write `feedback`, every criteria_breakdown `reason` and the text of every annotation "
     "(margin notes, corrections) in simple, correct Hindi in Devanagari script that a school "
-    "student can read - never in English. Keep the opening words the output format requires "
-    "(\"X mark(s) deducted because\") and the row ids as they are; write everything after them "
-    "in Hindi, saying exactly what is wrong or missing (a wrong word, a meaning left out, a "
-    "spelling or grammar mistake with its correct form)."
+    "student can read - never in English. Start each cut's reason straight with what is wrong or "
+    "missing - no English opening words and no count of marks - and keep row ids as they are. Say "
+    "exactly what is wrong or missing (a wrong word, a meaning left out, a spelling or grammar "
+    "mistake with its correct form)."
 )
+
+# The same for a copy answered in any other Indian language: the student reads
+# the remarks in the language they wrote in.
+FEEDBACK_IN_OWN_LANGUAGE = frozenset({"mr", "ne", "kok", "mai", "doi", "brx", "bn", "as", "ta",
+                                      "te", "kn", "ml", "or", "gu", "pa", "ur", "ks", "sd"})
+
+
+def feedback_language_block(code: str) -> str:
+    """The FEEDBACK LANGUAGE rule for `code`; "" for English or a language
+    whose remarks stay in English."""
+    from .answer_language import LANGUAGES
+
+    if code == "hi":
+        return FEEDBACK_LANGUAGE_HINDI
+    if code not in FEEDBACK_IN_OWN_LANGUAGE:
+        return ""
+    name = LANGUAGES[code].name
+    return (
+        "\n\nFEEDBACK LANGUAGE\n"
+        f"Write `feedback`, every criteria_breakdown `reason` and the text of every annotation "
+        f"(margin notes, corrections) in simple, correct {name}, in its own script, that a student "
+        f"can read - never in English. Start each cut's reason straight with what is wrong or "
+        "missing - no English opening words and no count of marks - and keep row ids, formulae and "
+        "technical terms the student wrote in English as they are."
+    )
 
 
 # A copy checked from the dashboard - with or without written instructions -
@@ -366,12 +395,16 @@ FULL_REMARKS = (
     "The teacher wants every answer to show that it was read:\n"
     "- Every attempted written answer (not an MCQ, true/false, fill-in-the-blank, one-word or "
     "short answer) gets exactly one `margin_note` below its last row.\n"
-    "- Marks lost: that note is the deduction reason, as above.\n"
+    "- Marks lost: that note is the deduction reason, as above, and says what to write instead.\n"
     "- Full marks: that note says what makes this answer right, specific to it (\"All three "
     "reasons given\", \"Diagram labelled, process correct\") - never a bare \"Good\" or "
     "\"Correct\". This replaces the \"one in three\" praise limit above.\n"
-    "- `feedback`: two or three sentences - what the answer did well, what it missed (if "
-    "anything) and how to improve it."
+    "- `feedback`: written to the student the way a good teacher writes it, three or four "
+    "sentences - first what they did well, naming it from their own answer; then exactly what "
+    "cost marks, if anything; then one concrete thing to do next time. Never a generic line that "
+    "would fit any answer.\n"
+    "These rules are about what you write, not about the marks: award marks exactly as the "
+    "marking rules above say."
 )
 
 
@@ -405,8 +438,7 @@ def examiner_instructions_block(exam_context: Any) -> str:
                     f"student's answer as {shown}; a correct answer in {shown} is never marked down "
                     "for not being in English.")
     # Set by the orchestrator on a dashboard check of a Hindi or Sanskrit copy.
-    if str(ctx.get("feedback_language") or "").strip().lower() == "hi":
-        language += FEEDBACK_LANGUAGE_HINDI
+    language += feedback_language_block(str(ctx.get("feedback_language") or "").strip().lower())
     # Set by the orchestrator on every dashboard check.
     if ctx.get("full_remarks") is True:
         language += FULL_REMARKS
@@ -726,7 +758,7 @@ def build_grading_prompt(
   "feedback": "<2 sentences grounded in the rubric>",
   "confidence": <0..1>,
   "criteria_breakdown": [
-    {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'X mark(s) deducted because ...' with a row id, or why full marks>"}}
+    {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'<number> mark(s) deducted because ...' - write the number itself, e.g. '0.5 mark deducted because ...' - with a row id, or why full marks>"}}
   ],
   "student_label": "<the label the student wrote above this answer, e.g. 'Q8', or null>",
   "answer_rows": ["<first row id of the answer>", "<last row id>"],
@@ -849,7 +881,7 @@ Objective/short answer: `tick` or `cross` on the answer row, plus ONE `score`. W
     "feedback": "<1-2 sentences grounded in the rubric>",
     "confidence": <0..1>,
     "criteria_breakdown": [
-      {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'X mark(s) deducted because ...' with a row id, or why full marks>"}}
+      {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'<number> mark(s) deducted because ...' - write the number itself, e.g. '0.5 mark deducted because ...' - with a row id, or why full marks>"}}
     ],
     "student_label": "<the label the student wrote above this answer, e.g. 'Q8', or null>",
     "answer_rows": ["<first row id of the answer>", "<last row id>"],

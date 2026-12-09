@@ -571,6 +571,7 @@ public class OpenQuestionService {
             } else {
                 option.getText().setContent(PlainText.escape(in.getText()));
             }
+            option.setOptionOrder(keep.size());
             keep.add(option);
             newIdByLabel.put(in.getLabel(), option.getId());
         }

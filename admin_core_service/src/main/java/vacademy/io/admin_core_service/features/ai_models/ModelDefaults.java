@@ -11,7 +11,7 @@ public final class ModelDefaults {
     public static final String GLM_DEFAULT = "z-ai/glm-5.3-flash";
 
     /** The one non-GLM model every chain ends on, so a GLM outage never leaves a feature dark. */
-    public static final String NON_GLM_FALLBACK = "google/gemini-2.5-flash";
+    public static final String NON_GLM_FALLBACK = "google/gemini-3.5-flash-lite";
 
     private ModelDefaults() {
     }

@@ -39,7 +39,8 @@ from .failure import (
     redact_urls,
 )
 from .grader import DEFAULT_MODEL, CopyCheckGrader, call_llm_for_criteria, evaluation_model, token_budget_for
-from .prompt_builder import FEEDBACK_IN_HINDI, paper_label_for, remarks_in_copy_language
+from .prompt_builder import (FEEDBACK_IN_HINDI, FEEDBACK_IN_OWN_LANGUAGE, paper_label_for,
+                             remarks_in_copy_language)
 from .mathpix_fallback import MathpixFallback
 from .render_client import CopyCheckRenderClient, OcrCancelled
 from .rubric import RubricGenerationFailed, RubricResolver, load_snapshot
@@ -940,13 +941,19 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # copy with one Hindi answer keeps English remarks. A declared one counts.
         # The institute can keep every copy's remarks in English (Evaluation
         # settings -> Remarks language: exam_context.remarks_language = ENGLISH).
-        hindi_notes = bool(getattr(grader, "grading_instructions", False)
-                           and remarks_in_copy_language(req.get("exam_context"))
-                           and answer_language.of(reading_ctx) in FEEDBACK_IN_HINDI
-                           and (answer_language.of(req.get("exam_context"))
-                                or (detected is not None and float(detected.share or 0) >= 0.5)))
-        if hindi_notes and isinstance(getattr(grader, "exam_context", None), dict):
-            grader.exam_context = {**grader.exam_context, "feedback_language": "hi"}
+        copy_language = answer_language.of(reading_ctx)
+        in_copy_language = bool(getattr(grader, "grading_instructions", False)
+                                and remarks_in_copy_language(req.get("exam_context"))
+                                and (answer_language.of(req.get("exam_context"))
+                                     or (detected is not None and float(detected.share or 0) >= 0.5)))
+        hindi_notes = in_copy_language and copy_language in FEEDBACK_IN_HINDI
+        # Other Indian languages: the grader writes in them; the Hindi-only
+        # spelling pass and labels stay with hindi_notes.
+        note_language = ("hi" if hindi_notes else
+                         copy_language if in_copy_language and copy_language in FEEDBACK_IN_OWN_LANGUAGE
+                         else "")
+        if note_language and isinstance(getattr(grader, "exam_context", None), dict):
+            grader.exam_context = {**grader.exam_context, "feedback_language": note_language}
         # A dashboard copy gets a remark on every attempted answer, written
         # instructions or none (prompt_builder FULL_REMARKS; enforce keeps them).
         if getattr(grader, "grading_instructions", False) and isinstance(getattr(grader, "exam_context", None), dict):
@@ -1093,7 +1100,18 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         language_model = (language_vision.indic_reader_model()
                           if answer_language.needs_strong_reader(reading_ctx)
                           else language_vision.language_model())
-        if language_feedback.enabled(req.get("exam_context")):
+        # The dashboard declares no language: the one detected on the copy decides
+        # too, or a Gujarati copy got unchecked "corrections", which a printed
+        # deduction scheme would even take marks for.
+        highlight = language_feedback.enabled(req.get("exam_context"))
+        highlight_language = answer_language.of(reading_ctx)
+        if highlight and language_feedback.unchecked_language(highlight_language):
+            if (answer_language.of(req.get("exam_context"))
+                    or (detected is not None and float(detected.share or 0) >= 0.5)):
+                highlight = False
+            else:
+                highlight_language = ""    # a mostly English copy is checked as before
+        if highlight:
             cancellation.check(job_id, process_id)
             if hasattr(grader, "token_budget"):
                 grader.token_budget += (TOKENS_PER_PAGE_ALLOWANCE * len(layout_map.get("pages") or [])
@@ -1109,7 +1127,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                     question_text=language_vision.paper_text(questions), allow_hindi=allow_hindi,
                     institute_id=institute_id, token_sink=token_ledger.sink(grader, "language_vision"),
                     cancellation_check=lambda: cancellation.is_cancelled(job_id, process_id),
-                    images=page_images, language=answer_language.of(reading_ctx), hindi_notes=hindi_notes,
+                    images=page_images, language=highlight_language, hindi_notes=hindi_notes,
                 ) if page_images else None
             if vision is not None:
                 language_errors, language_checked_pages = vision
@@ -1117,7 +1135,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 language_errors = await language_feedback.find_errors(
                     llm, layout_map, eval_model, institute_id=institute_id, token_sink=token_ledger.sink(grader, "language_feedback"),
                     cancellation_check=lambda: cancellation.is_cancelled(job_id, process_id),
-                    allow_hindi=allow_hindi, language=answer_language.of(reading_ctx),
+                    allow_hindi=allow_hindi, language=highlight_language,
                 )
                 if scheme:
                     language_feedback.classify(language_errors, scheme)

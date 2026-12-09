@@ -9,10 +9,10 @@ partner sends it with the exam. It decides three things:
     46%, Telugu 21% of the characters right and made up the rest. The
     language-check model read the same pages 96%, 96%, 98%, 94%, 83%. Those
     languages are read with it.
-  - which languages are refused: Punjabi (Gurmukhi) and Gujarati were not read
-    by either model (4% and 72% on PRINTED text; handwriting is harder), so a
-    copy declared in them fails as language_not_supported instead of being
-    graded on a made-up transcript.
+  - which languages are refused: Manipuri in Meetei Mayek and Santali in Ol
+    Chiki were read under 65% right even on PRINTED text (2026-12-09), so a
+    copy in them fails as language_not_supported instead of being graded on a
+    made-up transcript. Every other Indian language was read 97-100% right.
   - how its language is judged when errors are highlighted (language_feedback).
 
 Not set = the behaviour from before this field existed.
@@ -23,12 +23,14 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
+from ...constants.model_defaults import NON_GLM_FALLBACK
+
 
 @dataclass(frozen=True)
 class Language:
     code: str
     name: str
-    script: str             # latin | devanagari | arabic | bengali | tamil | telugu | han | gurmukhi | gujarati
+    script: str             # a key of _SCRIPT_RANGES, or latin
     supported: bool = True
     rtl: bool = False
 
@@ -42,13 +44,26 @@ _ALL = (
     Language("bn", "Bengali", "bengali"),
     Language("ta", "Tamil", "tamil"),
     Language("te", "Telugu", "telugu"),
+    Language("kn", "Kannada", "kannada"),
+    Language("ml", "Malayalam", "malayalam"),
+    Language("or", "Odia", "odia"),
+    Language("as", "Assamese", "bengali"),
+    Language("gu", "Gujarati", "gujarati"),
+    Language("pa", "Punjabi", "gurmukhi"),
+    Language("ne", "Nepali", "devanagari"),
+    Language("kok", "Konkani", "devanagari"),
+    Language("mai", "Maithili", "devanagari"),
+    Language("doi", "Dogri", "devanagari"),
+    Language("brx", "Bodo", "devanagari"),
+    Language("ks", "Kashmiri", "arabic", rtl=True),
+    Language("sd", "Sindhi", "arabic", rtl=True),
     Language("fr", "French", "latin"),
     Language("es", "Spanish", "latin"),
     Language("de", "German", "latin"),
     Language("ar", "Arabic", "arabic", rtl=True),
     Language("zh", "Chinese", "han"),
-    Language("pa", "Punjabi", "gurmukhi", supported=False),
-    Language("gu", "Gujarati", "gujarati", supported=False),
+    Language("mni", "Manipuri", "meetei", supported=False),
+    Language("sat", "Santali", "olchiki", supported=False),
 )
 LANGUAGES = {lang.code: lang for lang in _ALL}
 
@@ -56,6 +71,8 @@ _ALIASES = {
     "eng": "en", "hin": "hi", "san": "sa", "mar": "mr", "urd": "ur", "ben": "bn", "bangla": "bn",
     "tam": "ta", "tel": "te", "fra": "fr", "fre": "fr", "spa": "es", "deu": "de", "ger": "de",
     "ara": "ar", "zho": "zh", "chi": "zh", "mandarin": "zh", "pan": "pa", "guj": "gu",
+    "kan": "kn", "mal": "ml", "ori": "or", "oriya": "or", "asm": "as", "nep": "ne",
+    "kas": "ks", "snd": "sd", "meitei": "mni", "manipuri (meitei)": "mni",
 }
 for _lang in _ALL:
     _ALIASES[_lang.name.lower()] = _lang.code
@@ -115,6 +132,9 @@ def reading_model(exam_context: Any, default: str) -> str:
         return default
     # Its own model (copy_check_indic_reader): the language-check default could
     # not read Devanagari handwriting and returned an invented page.
+    if get(exam_context).script == "arabic":
+        # The fallback read Urdu, Sindhi and Kashmiri better than the reader.
+        return NON_GLM_FALLBACK
     from .language_vision import indic_reader_model
     return indic_reader_model() or default
 
@@ -127,6 +147,7 @@ def is_latin(text: Any) -> bool:
         cp = ord(ch)
         if (0x0600 <= cp <= 0x06FF or 0x0750 <= cp <= 0x077F or 0x0900 <= cp <= 0x0DFF
                 or 0xA8E0 <= cp <= 0xA8FF or 0x3000 <= cp <= 0x9FFF or 0xAC00 <= cp <= 0xD7AF
+                or 0xABC0 <= cp <= 0xABFF or 0x1C50 <= cp <= 0x1C7F
                 or 0xFB50 <= cp <= 0xFDFF or 0xFE70 <= cp <= 0xFEFF):
             if unicodedata.category(ch)[0] in "LM":
                 return False
@@ -307,13 +328,16 @@ PAPER_SCRIPT_MIN_LETTERS = 8
 _SCRIPT_RANGES = (
     ("devanagari", 0x0900, 0x097F), ("devanagari", 0xA8E0, 0xA8FF),
     ("bengali", 0x0980, 0x09FF), ("gurmukhi", 0x0A00, 0x0A7F), ("gujarati", 0x0A80, 0x0AFF),
-    ("tamil", 0x0B80, 0x0BFF), ("telugu", 0x0C00, 0x0C7F),
+    ("tamil", 0x0B80, 0x0BFF), ("telugu", 0x0C00, 0x0C7F), ("odia", 0x0B00, 0x0B7F),
+    ("kannada", 0x0C80, 0x0CFF), ("malayalam", 0x0D00, 0x0D7F),
+    ("meetei", 0xABC0, 0xABFF), ("olchiki", 0x1C50, 0x1C7F),
     ("arabic", 0x0600, 0x06FF), ("arabic", 0x0750, 0x077F), ("arabic", 0xFB50, 0xFDFF), ("arabic", 0xFE70, 0xFEFF),
     ("han", 0x3400, 0x9FFF),
 )
 _SCRIPT_NAMES = {"latin": "English", "devanagari": "Hindi", "arabic": "Urdu", "bengali": "Bengali",
                  "tamil": "Tamil", "telugu": "Telugu", "han": "Chinese", "gurmukhi": "Punjabi",
-                 "gujarati": "Gujarati"}
+                 "gujarati": "Gujarati", "odia": "Odia", "kannada": "Kannada",
+                 "malayalam": "Malayalam", "meetei": "Manipuri", "olchiki": "Santali"}
 
 
 def _script_of(ch: str) -> str:

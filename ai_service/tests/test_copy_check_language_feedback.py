@@ -24,7 +24,7 @@ def test_enabled_only_for_highlight_in_english_or_hindi():
     assert lf.enabled({"language_feedback": "highlight", "answer_language": "English"})
     assert lf.enabled({"language_feedback": "HIGHLIGHT", "answer_language": "Hindi"})
     assert lf.enabled({"language_feedback": "HIGHLIGHT", "answer_language": "hi"})
-    assert not lf.enabled({"language_feedback": "HIGHLIGHT", "answer_language": "Kannada"})
+    assert not lf.enabled({"language_feedback": "HIGHLIGHT", "answer_language": "Santali"})
     assert not lf.enabled({"language_feedback": "OFF"})
     assert not lf.enabled({})
     assert not lf.enabled(None)
