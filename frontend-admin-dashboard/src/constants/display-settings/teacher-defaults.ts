@@ -51,7 +51,10 @@ function mapSidebarToTeacherConfig(menu: SidebarItemsType[]): SidebarTabConfig[]
                 item.id !== 'website-forms-performance' &&
                 // ERP Finance (journal, P&L) left the hidden-by-default People group for
                 // Finance on 2026-12-07, so it is opted in per tab now.
-                item.id !== 'erp-finance'
+                item.id !== 'erp-finance' &&
+                // The shop tabs: a custom role runs the shop only when an admin switches a
+                // Store tab on (the server reads that switch), so none ships on.
+                !item.id.startsWith('commerce-')
                     ? true
                     : false,
             subTabs:
