@@ -87,6 +87,12 @@ public class AnnouncementDeliveryService {
      */
     private static final Pattern ENCODED_PLACEHOLDER =
             Pattern.compile("%7B%7B([A-Za-z0-9_.]+)%7D%7D", Pattern.CASE_INSENSITIVE);
+    /**
+     * Other spellings of the login-password tag. The learner-credentials template uses
+     * {{user_password}}, so a campaign built from it never had its password filled in.
+     */
+    private static final Pattern PASSWORD_ALIAS =
+            Pattern.compile("\\{\\{\\s*(?:password|user_password|your_password)\\s*}}", Pattern.CASE_INSENSITIVE);
     
     // Configuration for batch processing
     @Value("${notification.user.batch.size:100}")
@@ -491,6 +497,14 @@ public class AnnouncementDeliveryService {
         String emailType = determineEmailType((String) config.get("emailType"));
         String previewText = (String) config.get("previewText");
         String html = decodeEncodedPlaceholders(request.getContent().getContent());
+        // Referral tags resolve per member exactly as on delivery. Left alone, the email sender
+        // scrubs any unresolved tag, so the test would show a blank where the campaign has a link.
+        boolean needsReferral = html != null && REFERRAL_TOKENS.stream().anyMatch(html::contains);
+        String referralInviteId = (String) config.get("referral_enroll_invite_id");
+        // Billed like the campaign: classified from the content before {{password}} is filled in.
+        EmailBillingClass billingClass = EmailBillingClassifier.classify(
+                request.getInstituteId(), null, "announcement-service",
+                StringUtils.hasText(configuredSubject) ? configuredSubject : request.getTitle(), html);
 
         // Transient — only feeds processHtmlVariables, never saved.
         Announcement announcement = new Announcement();
@@ -525,6 +539,10 @@ public class AnnouncementDeliveryService {
             try {
                 String body = processHtmlVariables(html, message, announcement, Map.of(user.getId(), user),
                         Map.of(user.getId(), TEST_PASSWORD_PLACEHOLDER), instituteEmail);
+                if (needsReferral && matchedUser) {
+                    body = applyReferralTokens(body, adminCoreServiceClient.getReferralLinks(
+                            request.getInstituteId(), List.of(user.getId()), referralInviteId).get(user.getId()));
+                }
                 String testSubject = subject;
                 // Membership tags render with the matched member's own plan, as the real send will.
                 if (MembershipPlaceholders.usedIn(html, subject)) {
@@ -551,6 +569,7 @@ public class AnnouncementDeliveryService {
                                 .fromName(fromName)
                                 .previewText(previewText)
                                 .source("announcement-test-send")
+                                .billingClass(billingClass.name())
                                 .build())
                         .build());
                 UnifiedSendResponse.RecipientResult outcome = response != null && response.getResults() != null
@@ -1117,12 +1136,16 @@ public class AnnouncementDeliveryService {
         return values;
     }
 
-    /** Turns %7B%7Bname%7D%7D back into {{name}} so it is replaced like any other placeholder. */
+    /**
+     * Turns %7B%7Bname%7D%7D back into {{name}} so it is replaced like any other placeholder, and
+     * folds every password alias into {{password}}, the one tag the senders below resolve.
+     */
     static String decodeEncodedPlaceholders(String html) {
-        if (html == null || html.indexOf('%') < 0) {
-            return html;
+        if (html == null) {
+            return null;
         }
-        return ENCODED_PLACEHOLDER.matcher(html).replaceAll("{{$1}}");
+        String decoded = html.indexOf('%') < 0 ? html : ENCODED_PLACEHOLDER.matcher(html).replaceAll("{{$1}}");
+        return decoded.indexOf("{{") < 0 ? decoded : PASSWORD_ALIAS.matcher(decoded).replaceAll("{{password}}");
     }
 
     private static String nullToEmpty(String value) {
