@@ -23,8 +23,24 @@ describe('report options', () => {
             showCorrectAnswer: false,
             showExplanation: true,
             solutionsAfterEnd: false,
+            aiReport: true,
             studentFields: [],
         });
+    });
+
+    it('keeps the AI report on by default and stores it only when it is turned off', () => {
+        expect(DEFAULT_REPORT_OPTIONS_FORM.aiReport).toBe(true);
+        expect(reportOptionsFormFromWire({ ai_report: false })).toEqual({
+            ...DEFAULT_REPORT_OPTIONS_FORM,
+            aiReport: false,
+        });
+        expect(reportOptionsFormFromWire({ solutions_after_end: true }).aiReport).toBe(true);
+        expect(reportOptionsWireFromForm({ ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: false })).toEqual({
+            ai_report: false,
+        });
+        expect(reportOptionsWireFromForm({ ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: true })).toBeNull();
+        const custom = { ...DEFAULT_REPORT_OPTIONS_FORM, useInstituteDefault: false, showExplanation: false, aiReport: false };
+        expect(reportOptionsFormFromWire(reportOptionsWireFromForm(custom))).toEqual(custom);
     });
 
     it('saves and reads the solutions hold on its own, without pinning the switches', () => {

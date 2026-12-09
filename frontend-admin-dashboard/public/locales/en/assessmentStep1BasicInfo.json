@@ -227,6 +227,10 @@
             "label": "Explanation",
             "description": "The solution written for each question."
         },
+        "aiReport": {
+            "label": "AI report for every student",
+            "description": "A personalised AI report is made for each student after they submit, and uses credits. Turn off to skip it; you can still generate one from a student's submission."
+        },
         "solutionsAfterEnd": {
             "label": "Show solutions after exam ends",
             "description": "Until the end time, students see their marks but no questions, answers or explanations. These appear on their own afterwards, as set above.",

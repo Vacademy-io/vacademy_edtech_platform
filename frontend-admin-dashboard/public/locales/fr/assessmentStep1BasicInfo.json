@@ -219,6 +219,10 @@
             "label": "Explication",
             "description": "La solution rédigée pour chaque question."
         },
+        "aiReport": {
+            "label": "Rapport IA pour chaque élève",
+            "description": "Un rapport IA personnalisé est créé pour chaque élève après sa soumission et consomme des crédits. Désactivez-le pour l'éviter ; vous pouvez toujours en générer un depuis la soumission d'un élève."
+        },
         "solutionsAfterEnd": {
             "label": "Afficher les corrigés après la fin de l'examen",
             "description": "Jusqu'à l'heure de fin, les élèves voient leur note, mais ni les questions, ni les réponses, ni les explications. Elles apparaissent ensuite automatiquement, selon les réglages ci-dessus.",
