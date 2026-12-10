@@ -204,7 +204,7 @@ export const LearnerReportDocument = ({
 
 /**
  * "Generate report": pick the sections, preview the printable report and download it. Every
- * section starts ticked; the AI ones appear once "Include AI analysis" is on.
+ * section starts ticked, the AI ones too; turning "Include AI analysis" off hides those.
  */
 export const LearnerReportDialog = ({
     userId,
@@ -237,7 +237,7 @@ export const LearnerReportDialog = ({
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [sections, setSections] = useState<LearnerReportSection[]>([...LEARNER_REPORT_SECTIONS]);
-    const [aiOn, setAiOn] = useState(false);
+    const [aiOn, setAiOn] = useState(true);
     const [aiPicked, setAiPicked] = useState<AiReportSection[]>([...AI_REPORT_SECTIONS]);
     const ai = useLearnerAiReport(
         { userId, instituteId, batchId, range },
