@@ -226,8 +226,12 @@ public class UserController {
     @GetMapping("/autosuggest-users")
     public ResponseEntity<List<UserDTO>> autoSuggestUsers(@RequestParam("instituteId") String instituteId,
             @RequestParam(value = "roles", required = false) List<String> roles,
-            @RequestParam("query") String query) {
-        return ResponseEntity.ok(userService.autoSuggestUsers(instituteId, roles, query));
+            @RequestParam("query") String query,
+            @RequestAttribute("user") CustomUserDetails customUserDetails) {
+        userAccountAccessGuard.requireCanSearchUsers(customUserDetails, instituteId);
+        List<UserDTO> users = userService.autoSuggestUsers(instituteId, roles, query);
+        users.forEach(user -> user.setPassword(null)); // see /user/user-credentials/{userId}
+        return ResponseEntity.ok(users);
     }
 
     @PostMapping("/internal/users-with-children")
