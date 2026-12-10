@@ -188,7 +188,7 @@ export function ReviewItem({
                     {/* Review Content */}
                     {review.description && review.description !== "No review text provided" && (
                         <div className="mb-3">
-                            <p className="text-gray-700 leading-relaxed text-xs sm:text-sm">
+                            <p className="text-gray-700 leading-relaxed text-xs sm:text-sm whitespace-pre-line break-words">
                                 {review.description}
                             </p>
                         </div>
