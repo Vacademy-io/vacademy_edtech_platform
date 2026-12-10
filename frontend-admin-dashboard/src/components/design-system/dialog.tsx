@@ -68,7 +68,7 @@ export const MyDialog = ({
             )}
             <DialogContent
                 data-dialog-id={dialogId}
-                className={`${dialogWidth || 'max-w-2xl'} dialog-no-close-icon flex max-h-[85vh] w-full flex-col overflow-hidden rounded-xl border-0 bg-white p-0 shadow-2xl ${className || ''}`} // design-lint-ignore: pre-existing viewport cap shared by every MyDialog
+                className={`${dialogWidth || 'max-w-2xl'} dialog-no-close-icon flex max-h-[85vh] w-dialog-fit flex-col overflow-hidden rounded-xl border-0 bg-white p-0 shadow-2xl ${className || ''}`} // design-lint-ignore: pre-existing viewport cap shared by every MyDialog
                 onInteractOutside={(e) => {
                     if (isTour) e.preventDefault();
                 }}
