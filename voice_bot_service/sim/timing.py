@@ -2581,6 +2581,7 @@ KASHI_OPENING = json.loads((FIXTURE_DIR / KASHI_CTX).read_text(encoding="utf-8")
 KASHI_Q2 = "बहुत अच्छा। आप कौन सा course करना चाहते हैं — BBA, BCA, Polytechnic या B.Tech?"
 KASHI_Q3 = "बढ़िया, BCA। आप किस शहर से बात कर रहे हैं?"
 KASHI_REASK = "आवाज़ कट गई"
+KASHI_WHERE_REPLY = "वाराणसी से, Kashi Institute से। क्या admission लेना है?"
 KASHI_OPEN_REASK = "जी, admission के लिए call किया था — क्या आपको college में admission लेना है?"
 
 
@@ -2617,6 +2618,8 @@ KASHI_Q_START = KASHI_OPEN_SECS - KASHI_Q_SECS
 
 def _kashi_reply(last_user: str) -> str:
     u = last_user or ""
+    if u.strip().startswith("कहाँ से"):          # before the "हाँ" test: "कहाँ" contains it
+        return KASHI_WHERE_REPLY
     if "BCA" in u and not u.startswith("["):
         return KASHI_Q3
     if u.startswith("[While you were asking") or "हाँ" in u or "जी" in u or "लेना है" in u:
@@ -2734,6 +2737,50 @@ def chk_kashi_short_haan_reasked(res):
         after = [s for s, _ in res["bot"] if s > burst_end]
         if after and after[0] - burst_end > 8.0:
             f.append(f"{after[0] - burst_end:.1f}s of silence after the 'हाँ'")
+    return f
+
+
+def _first_bot_after_caller(res):
+    end = res["caller"][0][1] if res["caller"] else None
+    after = [s for s, _ in res["bot"] if end is not None and s > end]
+    return (after[0] - end) if after else None
+
+
+def chk_kashi_short_sound_words_answered(res):
+    """12-10: a short "कहाँ से?" the VAD missed, recovered by the second listen,
+    is ANSWERED — not met with silence and "आवाज़ कट गई"."""
+    f = []
+    if not any(KASHI_WHERE_REPLY[:12] in t for t in res["tts_texts"]):
+        f.append("the recovered 'कहाँ से?' was not answered")
+    if any(KASHI_REASK in t or KASHI_OPEN_REASK in t for t in res["tts_texts"]):
+        f.append("asked the caller to repeat words that had been recovered")
+    gap = _first_bot_after_caller(res)
+    if gap is None or gap > 4.0:
+        f.append(f"answered {gap}s after the short 'कहाँ से?' (want <= 4 s)")
+    return f
+
+
+def chk_kashi_short_sound_no_is_not_refusal(res):
+    """12-10: 23 of 123 short sounds heard as "नहीं" were not a no. Ask again;
+    never close the call on it."""
+    f = chk_kashi_short_haan_reasked(res)
+    if any(x[0] == "user" for x in _played(res)):
+        f.append("a 'नहीं' heard only by the second listen went in as the caller's answer")
+    gap = _first_bot_after_caller(res)
+    if gap is None or gap > 5.0:
+        f.append(f"asked again {gap}s after the sound (want <= 5 s; was 6.3 s)")
+    return f
+
+
+def chk_kashi_short_sound_yes_is_not_consent(res):
+    """12-10: the second listen writes "हाँ" for breaths and noise. It must never
+    move the call on — only bring the re-ask forward."""
+    f = chk_kashi_short_haan_reasked(res)
+    if any("कौन सा course" in t for t in res["tts_texts"]):
+        f.append("took a 'हाँ' heard only by the second listen as consent")
+    gap = _first_bot_after_caller(res)
+    if gap is None or gap > 5.0:
+        f.append(f"asked again {gap}s after the sound (want <= 5 s; was 6.3 s)")
     return f
 
 
@@ -2861,6 +2908,18 @@ KASHI_SCENARIOS: List[Scenario] = [
            chk_kashi_short_haan_reasked,
            "call cc6ab572: a 0.18 s 'हाँ' at full level made no VAD onset and no transcript; "
            "7 s of silence followed"),
+    _kashi("kashi_short_sound_words_recovered",
+           [Say("", 0.18, clip="kashi_short_haan", finals=[""], after_bot_stop=1, offset=0.6)],
+           chk_kashi_short_sound_words_answered, rescue_text="कहाँ से?",
+           note="12-10: a short question the VAD missed is answered"),
+    _kashi("kashi_short_sound_no_not_refusal",
+           [Say("", 0.18, clip="kashi_short_haan", finals=[""], after_bot_stop=1, offset=0.6)],
+           chk_kashi_short_sound_no_is_not_refusal, rescue_text="नहीं।",
+           note="12-10: 'नहीं' from the second listen alone is asked again"),
+    _kashi("kashi_short_sound_yes_not_consent",
+           [Say("", 0.18, clip="kashi_short_haan", finals=[""], after_bot_stop=1, offset=0.6)],
+           chk_kashi_short_sound_yes_is_not_consent, rescue_text="हाँ।",
+           note="12-10: the second listen hears 'हाँ' in noise — never consent"),
     _kashi("kashi_haan_haan_then_quiet",
            [Say("हाँ। हाँ।", 0.93, clip="kashi_haan_haan", finals=["हाँ।", "हाँ।"],
                 after_bot_stop=1, offset=0.6, stt_latency=0.3)],

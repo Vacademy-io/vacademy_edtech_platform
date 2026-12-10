@@ -95,6 +95,28 @@ def same_words(a: str, b: str) -> bool:
     return bool(na) and na == nb
 
 
+# A short sound only the second listen heard must never DECIDE anything. On
+# 2,321 such sounds from 2,000 recordings (2026-12-10): line noise and breaths
+# come back as "हाँ।" (18 of 20 non-speech clips), and of 123 heard as "नहीं"
+# only 100 were a no — 10 were a yes. "हेलो" was right 209 times in 213. So a
+# yes or a no in it means: ask again. Anything else is answered.
+_DECIDES = frozenset({
+    "हाँ", "हां", "हा", "हूँ", "हूं", "हं", "ह", "जी", "हम्म", "हम", "अच्छा", "ओके", "ठीक", "बिल्कुल", "सही",
+    "yes", "yeah", "yep", "ok", "okay", "hmm", "mhm", "uh", "um", "ah", "ji", "haan", "han", "ha",
+    "achha", "acha", "theek", "thik", "sure",
+    "नहीं", "नही", "नहि", "ना", "न", "मत", "नो", "no", "not", "nahi", "nahin", "na", "nope",
+    "लेना", "लेनी", "लेंगे", "करना", "करेंगे", "चाहते", "चाहती", "चाहिए",
+})
+_SOUNDS_ONLY = frozenset({"है", "हैं", "हो", "ए", "ओ", "आ", "तो", "hai"})
+
+
+def decides_yes_or_no(text: str) -> bool:
+    """Does it hold a yes or a no, or no real word at all? PURE. True = not to
+    be taken as the caller's words when nothing but the second listen heard it."""
+    words = [w for w in _PUNCT.split((text or "").casefold()) if w]
+    return all(w in _SOUNDS_ONLY for w in words) or any(w in _DECIDES for w in words)
+
+
 def rescue_language(stt_lang: Optional[str]) -> str:
     """Sarvam REST language_code for the agent's STT language ("hi-IN"…);
     "unknown" lets Sarvam detect it."""

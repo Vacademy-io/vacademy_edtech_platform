@@ -122,3 +122,51 @@ def test_hindi_closing_lines_are_devanagari():
                       "Ek moment, main aapko"):
         assert romanised not in src, romanised
     assert "ठीक है, धन्यवाद। आपका दिन शुभ हो!" in src
+
+
+# ── 12-10: short sounds the VAD misses are listened to again ────────────────
+@pytest.mark.parametrize("heard", ["", "...", "हाँ।", "हाँ, हाँ।", "जी।", "हम्म।", "ठीक है।", "Yes.", "Hmm", "है।",
+                                   "नहीं।", "जी नहीं।", "ना।", "No.", "लेना चाहते हैं।", "हाँ, BCA करना है।",
+                                   "हाँ बोलिए।", "कोई भी नहीं।"])
+def test_a_second_listen_never_decides_yes_or_no(heard):
+    from app.stt_rescue import decides_yes_or_no
+    assert decides_yes_or_no(heard), heard
+
+
+@pytest.mark.parametrize("heard", ["हेलो।", "Hello.", "कौन?", "कहाँ से?", "क्या?", "कौन सा कॉल है?", "बीटेक।", "बोलिए।"])
+def test_other_words_from_a_second_listen_are_answered(heard):
+    from app.stt_rescue import decides_yes_or_no
+    assert not decides_yes_or_no(heard), heard
+
+
+def _burst_state():
+    from app.callstate import CallState
+    s = CallState(t=1000.0)
+    s.bot_stopped_t, s.bot_asked_question = 1008.0, True
+    s.burst_started_t, s.burst_stopped_t = 1010.3, 1010.5
+    return s
+
+
+def _burst_cfg(**over):
+    from app.callstate import WatchdogConfig
+    return WatchdogConfig(**{**dict(connected_at=1000.0, cap_secs=600.0, idle_timeout_secs=1e9,
+                                    stall_recovery_enabled=False, graceful_stop_deadline_secs=25.0,
+                                    orphan_connect_grace_secs=0.0, orphan_window_secs=(3.5, 10.0),
+                                    burst_reask_enabled=True, orphan_checked_lo_secs=1.5), **over})
+
+
+def test_a_checked_short_sound_is_asked_again_without_the_long_wait():
+    from app.callstate import ORPHAN_ASK, watchdog_decide
+    s = _burst_state()
+    assert watchdog_decide(s, 1012.5, _burst_cfg()).kind != ORPHAN_ASK, "not listened to again yet"
+    s.burst_checked_t = s.burst_stopped_t
+    assert watchdog_decide(s, 1012.5, _burst_cfg()).kind == ORPHAN_ASK
+    assert watchdog_decide(s, 1011.6, _burst_cfg()).kind != ORPHAN_ASK, "a moment to go on speaking"
+
+
+def test_the_check_belongs_to_its_own_sound():
+    from app.callstate import ORPHAN_ASK, watchdog_decide
+    s = _burst_state()
+    s.burst_checked_t = 1009.0                       # an earlier sound
+    assert watchdog_decide(s, 1012.5, _burst_cfg()).kind != ORPHAN_ASK
+    assert watchdog_decide(s, 1014.2, _burst_cfg()).kind == ORPHAN_ASK

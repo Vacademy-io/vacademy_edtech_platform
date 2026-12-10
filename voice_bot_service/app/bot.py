@@ -8845,6 +8845,52 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         if pcm:
             asyncio.create_task(_run_rescue(started, pcm, sr))
 
+    async def _run_burst_rescue(start: float, end: float, pcm: bytes, sr: int):
+        """Listen again to a short sound the VAD never made a turn of. "हेलो",
+        "कौन?", "कहाँ से?" are answered; a yes, a no or nothing is not evidence
+        enough (stt_rescue.decides_yes_or_no) — that only lets the re-ask go out
+        now instead of 4-7 s later. Never raises."""
+        try:
+            from .providers import sarvam_keys as _sk
+            text = await _rescue.transcribe(
+                pcm, sr, api_key=(_sk() or [""])[0], model=settings.stt_rescue_model,
+                language=_rescue.rescue_language(stt_lang),
+                timeout=settings.stt_rescue_timeout_secs, session=aiohttp_session)
+            if (flags["burst_stopped_t"] != end or flags["transcript_t"] >= start
+                    or flags["user_started_t"] > start - 0.3 or flags["user_speaking"]
+                    or flags["bot_speaking"] or outcome.end_requested or _reply_pending()):
+                return                     # handled, or the line moved on
+            if _rescue.decides_yes_or_no(text):
+                flags["burst_checked_t"] = end
+                diag.bump("burst_rescue_unclear")
+                logger.info("stt-rescue: short sound heard again as %r — not taken as an answer, "
+                            "asking again corr=%s", text[:20], corr)
+                return
+            flags["burst_started_t"] = flags["burst_stopped_t"] = 0.0
+            rescue_dedup.note_rescued(text)
+            flags["transcript_t"] = time.time()
+            diag.bump("burst_rescues")
+            logger.info("stt-rescue: short sound recovered as %r — answering it corr=%s",
+                        text[:60], corr)
+            await task.queue_frames([_rescue.rescue_frame(text)])
+        except Exception:
+            logger.exception("stt-rescue: short-sound rescue failed corr=%s", corr)
+
+    def _maybe_burst_rescue(now: float):
+        """Once per burst, after STT_RESCUE_AFTER_SECS of quiet, in the same
+        situation the burst re-ask (callstate 2d) would act in."""
+        start, end = flags["burst_started_t"], flags["burst_stopped_t"]
+        if (not settings.burst_rescue_enabled or end <= 0 or _rescue_state.get("burst_t") == end
+                or not flags["bot_asked_question"] or flags["bot_speaking"]
+                or flags["user_speaking"] or outcome.end_requested or transcript.on_hold_for()
+                or start < flags["bot_stopped_t"] or flags["transcript_t"] >= start
+                or not (settings.stt_rescue_after_secs <= now - end <= 3.0)):
+            return
+        _rescue_state["burst_t"] = end
+        pcm, sr = caller_ring.slice(start - 0.35, end + 0.35)
+        if pcm:
+            asyncio.create_task(_run_burst_rescue(start, end, pcm, sr))
+
     async def watchdog():
         """1-second tick, SLIMMED for 1.4: spend cap, graceful-stop enforcement,
         end-grace, duck resume and unplayed confirmation. Idle/nudge/orphan/deaf
@@ -8867,6 +8913,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                                  and settings.short_burst_reask_enabled),
             orphan_window_secs=(settings.orphan_window_lo_secs,
                                 settings.orphan_window_hi_secs),
+            orphan_checked_lo_secs=settings.orphan_checked_lo_secs,
             orphan_bot_quiet_secs=settings.orphan_bot_quiet_secs,
             # Re-enabled 2026-09-15 with the STT finalize retry in place: three
             # of 81 caller turns that day got no transcript at all, and in every
@@ -8953,6 +9000,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             if caller_ring is not None:
                 try:
                     _maybe_rescue(now)
+                    _maybe_burst_rescue(now)
                 except Exception:
                     logger.exception("stt-rescue: trigger failed corr=%s", corr)
             d = watchdog_decide(flags, now, cfg)

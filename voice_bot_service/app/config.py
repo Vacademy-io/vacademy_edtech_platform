@@ -978,6 +978,15 @@ class Settings:
     # (2.26 s on 2026-09-15), so a late transcript is not mistaken for a lost one.
     orphan_window_lo_secs: float = field(
         default_factory=lambda: float(_env("ORPHAN_WINDOW_LO_SECS", "3.5")))
+    # A short sound the VAD missed is sent to the one-shot STT as well (12-10).
+    # 2,000 recordings: it was the larger half of the avoidable silences, 4-7 s
+    # each, and the sound was often a "हेलो" or a question. Those are answered; a
+    # yes, a no or nothing is asked again after ORPHAN_CHECKED_LO_SECS instead
+    # of the 3.5 s window. Needs STT_RESCUE_ENABLED. Kill switch: =false.
+    burst_rescue_enabled: bool = field(
+        default_factory=lambda: _env("BURST_RESCUE_ENABLED", "true").lower() == "true")
+    orphan_checked_lo_secs: float = field(
+        default_factory=lambda: float(_env("ORPHAN_CHECKED_LO_SECS", "1.5")))
     orphan_window_hi_secs: float = field(
         default_factory=lambda: float(_env("ORPHAN_WINDOW_HI_SECS", "10.0")))
     orphan_bot_quiet_secs: float = field(
