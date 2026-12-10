@@ -59,6 +59,9 @@ public class MembershipPlaceholderService {
     @Autowired
     private AuthService authService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.login_link.LoginLinkCodes loginLinkCodes;
+
     @Lazy
     @Autowired
     private LearnerPortalAccessService learnerPortalAccessService;
@@ -166,9 +169,9 @@ public class MembershipPlaceholderService {
             return "";
         }
         try {
-            return learnerPortalAccessService.resolvePortalBaseUrl(instituteId, user.getId())
+            return loginLinkCodes.onLink(learnerPortalAccessService.resolvePortalBaseUrl(instituteId, user.getId())
                     + "/subscriptions/"
-                    + URLEncoder.encode(user.getUsername(), StandardCharsets.UTF_8);
+                    + URLEncoder.encode(user.getUsername(), StandardCharsets.UTF_8), instituteId, user.getId());
         } catch (Exception e) {
             log.warn("Could not build subscription link for user {}: {}", user.getId(), e.getMessage());
             return "";

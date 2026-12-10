@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.auth_service.feature.login_link.dto.CreateLoginCodeRequest;
+import vacademy.io.auth_service.feature.login_link.dto.CreateLoginCodesRequest;
 import vacademy.io.auth_service.feature.login_link.entity.LearnerLoginCode;
 import vacademy.io.auth_service.feature.login_link.service.LoginCodeService;
 
@@ -35,5 +36,16 @@ public class LoginCodeInternalController {
         LoginCodeService.MintedCode minted = loginCodeService.mint(body.getInstituteId(), body.getUsername(),
                 body.getEmail(), body.getUserId(), body.getExpiresInDays(), LearnerLoginCode.VIA_INTERNAL, clientName);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(LoginCodeOpenController.view(minted));
+    }
+
+    /**
+     * One code per learner for a message going to many: {"institute_id", "user_ids": [...], "expires_in_days"}
+     * gives {"codes": {"<user id>": "<code>"}}. User ids that are not learners of the institute are left out.
+     */
+    @PostMapping("/bulk")
+    public ResponseEntity<Map<String, Object>> createMany(@RequestHeader(value = "clientName", required = false) String clientName,
+                                                          @RequestBody CreateLoginCodesRequest body) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("codes",
+                loginCodeService.mintMany(body.instituteId(), body.userIds(), body.expiresInDays(), clientName)));
     }
 }
