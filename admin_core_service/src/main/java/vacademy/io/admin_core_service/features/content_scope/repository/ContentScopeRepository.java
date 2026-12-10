@@ -27,6 +27,19 @@ public interface ContentScopeRepository extends Repository<Chapter, String> {
         String getInstituteId();
     }
 
+    /** One live link of a chapter, with the course it belongs to (status and creator). */
+    interface ChapterCourse {
+        String getChapterId();
+
+        String getCourseId();
+
+        String getCourseStatus();
+
+        String getCreatedByUserId();
+
+        String getInstituteId();
+    }
+
     /** A batch and the institute that owns it. */
     interface BatchInstitute {
         String getBatchId();
@@ -57,6 +70,23 @@ public interface ContentScopeRepository extends Repository<Chapter, String> {
               AND cpsm.status <> 'DELETED'
             """, nativeQuery = true)
     List<ChapterLink> findLiveChapterLinks(@Param("chapterIds") Collection<String> chapterIds);
+
+    /**
+     * The course (status, creator, institute) behind each live link of the chapters. Same live-link
+     * filter as {@link #findLiveChapterLinks}, so it is the same index lookup plus a primary-key
+     * join to the course.
+     */
+    @Query(value = """
+            SELECT cpsm.chapter_id AS chapterId, p.id AS courseId, p.status AS courseStatus,
+                   p.created_by_user_id AS createdByUserId, pi.institute_id AS instituteId
+            FROM chapter_package_session_mapping cpsm
+            JOIN package_session ps ON ps.id = cpsm.package_session_id
+            JOIN package p ON p.id = ps.package_id
+            JOIN package_institute pi ON pi.package_id = p.id
+            WHERE cpsm.chapter_id IN (:chapterIds)
+              AND cpsm.status <> 'DELETED'
+            """, nativeQuery = true)
+    List<ChapterCourse> findLiveChapterCourses(@Param("chapterIds") Collection<String> chapterIds);
 
     /** The chapters' deleted links: asked only for a chapter that has no live link left. */
     @Query(value = """

@@ -45,6 +45,7 @@
         "showDelete": "Can delete slide",
         "canEditCourseStructure": "Can edit subject / module / chapter",
         "canDeleteCourseStructure": "Can delete subject / module / chapter",
+        "canEditSlides": "Can edit slide content (when off: only in drafts they created)",
         "showBulkUpload": "Show Bulk Upload (ZIP) button",
         "canDeleteCourse": "Can delete course",
         "requireCourseApproval": "Require admin approval before publishing new courses (Submit for Review)"
@@ -157,6 +158,7 @@
         "allowPortalAccess": "Allow Learner Portal Access",
         "allowViewPassword": "Allow Viewing Learner Password",
         "allowEditCredentials": "Allow Editing Learner Username & Password",
+        "allowEditStudentDetails": "Allow editing learner details (name, email, phone, custom fields)",
         "allowSendResetPasswordMail": "Allow Sending Reset Password Mail",
         "showApprovalToggle": "Show Approval Requests toggle on Learners list",
         "allowDeletePayments": "Allow permanently deleting payments & invoices (cannot be undone)",

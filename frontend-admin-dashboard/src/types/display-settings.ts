@@ -341,6 +341,10 @@ export interface LearnerManagementSettings {
     // Only meaningful when allowViewPassword is on — the card it lives in is
     // hidden otherwise.
     allowEditCredentials?: boolean;
+    // Edit Details on a learner's profile side view: rewrites their name, email, phone, guardian
+    // and custom-field answers. ON when absent, which is how every institute works today; an
+    // admin switches it OFF per role. Admins always have it. The server enforces the same rule.
+    allowEditStudentDetails?: boolean;
     // Lets the role PERMANENTLY delete an offline/manual payment or an invoice from the learner's
     // payment tab and Manage Payments. OFF by default for every role, including admin — an institute
     // opts in here. Absent (every settings blob saved before this flag) means OFF, and the server
@@ -736,6 +740,10 @@ export interface DisplaySettingsData {
         // When true, Delete buttons on Subject / Module / Chapter rows are
         // visible regardless of course status.
         canDeleteCourseStructure?: boolean;
+        // Edit slide content in the course editor. ON when absent, which is how every institute
+        // works today. When an admin switches it OFF for a role, that role can write slides only
+        // in a draft course they created. Admins always can. The server enforces the same rule.
+        canEditSlides?: boolean;
         // When true, the Course Details header shows a "..." menu exposing
         // raw IDs (course / package session / session / level) with copy.
         // Off by default — intended for admins debugging configuration.

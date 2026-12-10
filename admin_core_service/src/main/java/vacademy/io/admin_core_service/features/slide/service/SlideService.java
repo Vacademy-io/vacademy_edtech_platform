@@ -81,7 +81,7 @@ public class SlideService {
             String instituteId,
             CustomUserDetails user) {
         // Branch lectures: a branch-scoped caller may write slides only in their own chapters.
-        contentScopeGuard.requireSlideWrite(user, chapterId, addDocumentSlideDTO.getId(),
+        contentScopeGuard.requireSlideEdit(user, chapterId, addDocumentSlideDTO.getId(),
                 addDocumentSlideDTO.getDocumentSlide() == null ? null
                         : addDocumentSlideDTO.getDocumentSlide().getId());
         String slideId = addDocumentSlideDTO.getId();
@@ -118,7 +118,7 @@ public class SlideService {
             String packageSessionId,
             String instituteId,
             CustomUserDetails user) {
-        contentScopeGuard.requireSlideWrite(user, chapterId, addVideoSlideDTO.getId(),
+        contentScopeGuard.requireSlideEdit(user, chapterId, addVideoSlideDTO.getId(),
                 addVideoSlideDTO.getVideoSlide() == null ? null : addVideoSlideDTO.getVideoSlide().getId());
         String slideId = addVideoSlideDTO.getId();
         if (addVideoSlideDTO.isNewSlide()) {
@@ -246,7 +246,7 @@ public class SlideService {
             String packageSessionId,
             String instituteId,
             CustomUserDetails user) {
-        contentScopeGuard.requireSlideWrite(user, chapterId, addScormSlideDTO.getId(),
+        contentScopeGuard.requireSlideEdit(user, chapterId, addScormSlideDTO.getId(),
                 addScormSlideDTO.getScormSlide() == null ? null : addScormSlideDTO.getScormSlide().getId());
         String slideId = addScormSlideDTO.getId();
         if (addScormSlideDTO.isNewSlide()) {
@@ -334,7 +334,7 @@ public class SlideService {
     /** Publish / unpublish / delete from an end user: the branch-lectures check, then the change. */
     public String updateSlideStatus(String instituteId, String chapterId, String slideId, String status,
             CustomUserDetails user) {
-        contentScopeGuard.requireSlideWrite(user, chapterId, slideId);
+        contentScopeGuard.requireSlideEdit(user, chapterId, slideId);
         return updateSlideStatus(instituteId, chapterId, slideId, status);
     }
 
@@ -614,7 +614,7 @@ public class SlideService {
             String position,
             CustomUserDetails user) {
         // Branch lectures: a move takes the slide out of one chapter and puts it in another, so both must be own.
-        contentScopeGuard.requireSlideWrite(user, oldChapterId, slideId);
+        contentScopeGuard.requireSlideEdit(user, oldChapterId, slideId);
         contentScopeGuard.requireChapterWrite(user, newChapterId);
         ChapterToSlides existingMapping = getChapterToSlides(oldChapterId, slideId);
         Chapter newChapter = getChapterById(newChapterId);

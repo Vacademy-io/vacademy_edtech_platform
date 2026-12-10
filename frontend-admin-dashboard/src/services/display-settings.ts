@@ -646,6 +646,7 @@ export function mergeDisplayWithDefaults(
         requireCourseApproval: true,
         canEditCourseStructure: false,
         canDeleteCourseStructure: false,
+        canEditSlides: true,
         showAdvancedCourseIds: false,
         showBulkUpload: false,
         showAddSubject: true,
@@ -683,6 +684,9 @@ export function mergeDisplayWithDefaults(
             incoming?.coursePage?.canDeleteCourseStructure ??
             defCoursePage.canDeleteCourseStructure ??
             false,
+        // Pass-through, or a saved value is dropped on every read.
+        canEditSlides:
+            incoming?.coursePage?.canEditSlides ?? defCoursePage.canEditSlides ?? true,
         showAdvancedCourseIds:
             incoming?.coursePage?.showAdvancedCourseIds ??
             defCoursePage.showAdvancedCourseIds ??
@@ -896,6 +900,11 @@ export function mergeDisplayWithDefaults(
         allowEditCredentials:
             incoming?.learnerManagement?.allowEditCredentials ??
             defLearnerManagement.allowEditCredentials,
+        // Same pass-through as above, or a saved value is dropped on read. ON unless an admin
+        // switched it OFF for the role.
+        allowEditStudentDetails:
+            incoming?.learnerManagement?.allowEditStudentDetails ??
+            defLearnerManagement.allowEditStudentDetails,
         // Explicit pass-through, or the flag is dropped on read and can never be switched on.
         // Anything but an explicit `true` is OFF.
         allowDeletePayments: incoming?.learnerManagement?.allowDeletePayments === true,
