@@ -20,6 +20,22 @@ vi.mock('../-services/utils', () => ({
     getSessionLearnerFields: vi.fn(async () => ({ custom_fields: {}, system_fields: {} })),
 }));
 
+// The Teacher remark column is off unless the institute's Live Session settings turn Tutor Feedback on.
+const feedbackSettings = vi.hoisted(() => ({ tutorFeedbackEnabled: false }));
+vi.mock('@/hooks/useLiveSessionSettings', () => ({
+    useLiveSessionSettings: () => ({ settings: feedbackSettings, isLoading: false }),
+}));
+vi.mock('@/lib/auth/instituteUtils', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/auth/instituteUtils')>()),
+    getCurrentInstituteId: () => 'inst1',
+}));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+    useQuery: () => ({ data: undefined }),
+    useMutation: () => ({ mutate: vi.fn(), isPending: false }),
+    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
+
 const learner = (over: Partial<LiveSessionReport> = {}): LiveSessionReport => ({
     fullName: 'Asha Learner',
     attendanceDetails: null,
@@ -97,6 +113,7 @@ const openManageColumns = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Manage Column' }));
 
 beforeEach(() => {
+    feedbackSettings.tutorFeedbackEnabled = false;
     localStorage.clear();
     vi.mocked(Papa.unparse).mockClear();
     vi.mocked(adminMarkAttendance).mockClear();
@@ -274,5 +291,24 @@ describe('AttendanceMarkingTable — Manage Column + CSV', () => {
         renderTable();
         await screen.findByText('Guest School');
         expect(getSessionLearnerFields).toHaveBeenCalledWith('s1', ['u1']);
+    });
+});
+
+describe('AttendanceMarkingTable — Teacher remark column', () => {
+    it('is not there while Tutor Feedback is off (the default)', async () => {
+        renderTable();
+        await screen.findByText('Guest School');
+        expect(headers().join('|')).not.toContain('columns.teacherRemark');
+    });
+
+    it('adds a remark cell for learners (not form guests) when Tutor Feedback is on', async () => {
+        feedbackSettings.tutorFeedbackEnabled = true;
+        renderTable();
+        await screen.findByText('Guest School');
+        expect(headers().join('|')).toContain('columns.teacherRemark');
+        const asha = screen.getByText('Asha Learner').closest('tr')!;
+        expect(within(asha).getByRole('button', { name: /Add remark/ })).toBeTruthy();
+        const gopal = screen.getByText('Gopal Guest').closest('tr')!;
+        expect(within(gopal).queryByRole('button', { name: /Add remark/ })).toBeNull();
     });
 });
