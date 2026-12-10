@@ -10,6 +10,8 @@ import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportSettingConfig;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchSummaryReportDTO;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchSummaryReportRequest;
+import vacademy.io.admin_core_service.features.learner_reports.service.BatchReportAiRunner;
+import vacademy.io.admin_core_service.features.learner_reports.service.BatchReportAiService;
 import vacademy.io.admin_core_service.features.learner_reports.service.BatchSummaryReportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -24,6 +26,8 @@ import java.util.Map;
  *   POST /preview   the generated report as HTML, rendered with the institute's template
  *   POST /pdf       the same document as a PDF
  *   POST /send      email it to the batch's teachers, or each parent their own child's copy
+ *   POST /ai        whether an AI analysis exists for this report
+ *   POST /ai/run    start one (uses AI credits); poll /ai until it is COMPLETED or FAILED
  *   GET  /setting   the template sections with defaults applied
  *
  * The institute comes from the clientId header and is checked against the principal; a given
@@ -36,6 +40,8 @@ import java.util.Map;
 public class BatchSummaryReportController {
 
     private final BatchSummaryReportService batchSummaryReportService;
+    private final BatchReportAiService batchReportAiService;
+    private final BatchReportAiRunner batchReportAiRunner;
     private final InstituteAccessValidator instituteAccessValidator;
 
     @PostMapping("/summary")
@@ -81,6 +87,26 @@ public class BatchSummaryReportController {
         String instituteId = requireInstitute(http);
         instituteAccessValidator.requireAdminAccess(user, instituteId);
         return ResponseEntity.ok(batchSummaryReportService.send(instituteId, request, user));
+    }
+
+    @PostMapping("/ai")
+    public ResponseEntity<Map<String, Object>> aiStatus(HttpServletRequest http,
+                                                        @RequestBody BatchSummaryReportRequest request,
+                                                        @RequestAttribute("user") CustomUserDetails user) {
+        String instituteId = staffInstitute(http, user);
+        batchSummaryReportService.validate(instituteId, request);
+        return ResponseEntity.ok(batchReportAiService.status(instituteId, request));
+    }
+
+    @PostMapping("/ai/run")
+    public ResponseEntity<Map<String, Object>> aiRun(HttpServletRequest http,
+                                                     @RequestBody BatchSummaryReportRequest request,
+                                                     @RequestAttribute("user") CustomUserDetails user) {
+        String instituteId = staffInstitute(http, user);
+        batchSummaryReportService.validate(instituteId, request);
+        batchReportAiService.begin(instituteId, request, user.getUserId())
+                .ifPresent(row -> batchReportAiRunner.run(row, request, user));
+        return ResponseEntity.ok(batchReportAiService.status(instituteId, request));
     }
 
     @GetMapping("/setting")

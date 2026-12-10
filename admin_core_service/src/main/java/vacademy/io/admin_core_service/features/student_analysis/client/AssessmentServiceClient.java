@@ -53,7 +53,7 @@ public class AssessmentServiceClient {
         return fetchStudentAssessmentHistory(userId, instituteId, startDate, endDate, null);
     }
 
-    /** As above, limited to the assessments assigned to {@code batchId} when it is given. */
+    /** As above; with {@code batchId}, assessments assigned only to other batches are left out. */
     public AssessmentHistoryResponse fetchStudentAssessmentHistory(
             String userId, String instituteId, String startDate, String endDate, String batchId) {
 
@@ -96,14 +96,17 @@ public class AssessmentServiceClient {
      * Latest ENDED attempt of each learner on each assessment in [startDate, endDate], for the
      * batch report. Users are sent in chunks of 500 (the endpoint limit). A failed chunk is
      * logged and skipped, so one bad call leaves the rest of the report intact.
+     *
+     * @param batchIds the batches reported on; assessments assigned only to other batches are
+     *                 left out, so a learner in two batches does not bring one's tests into the other
      */
     public List<CohortAttempt> fetchCohortAttempts(String instituteId, List<String> userIds,
-                                                   String startDate, String endDate) {
+                                                   String startDate, String endDate, List<String> batchIds) {
         List<CohortAttempt> out = new ArrayList<>();
         if (userIds == null || userIds.isEmpty()) return out;
         for (int i = 0; i < userIds.size(); i += COHORT_CHUNK) {
             List<String> chunk = userIds.subList(i, Math.min(userIds.size(), i + COHORT_CHUNK));
-            postCohort(instituteId, chunk, startDate, endDate, out);
+            postCohort(instituteId, chunk, startDate, endDate, batchIds, out);
         }
         return out;
     }
@@ -111,18 +114,19 @@ public class AssessmentServiceClient {
     /** Every learner of the institute: the cohort endpoint with no userIds (all-batches report). */
     public List<CohortAttempt> fetchInstituteAttempts(String instituteId, String startDate, String endDate) {
         List<CohortAttempt> out = new ArrayList<>();
-        postCohort(instituteId, List.of(), startDate, endDate, out);
+        postCohort(instituteId, List.of(), startDate, endDate, List.of(), out);
         return out;
     }
 
     private void postCohort(String instituteId, List<String> userIds, String startDate, String endDate,
-                            List<CohortAttempt> out) {
+                            List<String> batchIds, List<CohortAttempt> out) {
         try {
             java.util.Map<String, Object> body = java.util.Map.of(
                     "instituteId", instituteId,
                     "userIds", userIds,
                     "startDate", startDate,
-                    "endDate", endDate);
+                    "endDate", endDate,
+                    "batchIds", batchIds);
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
                     assessmentServiceBaseUrl, "/assessment-service/internal/student-analysis/assessment-history/cohort", body);
             if (response == null || response.getStatusCode() != HttpStatus.OK || response.getBody() == null) {

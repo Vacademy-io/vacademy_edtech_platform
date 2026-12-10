@@ -59,16 +59,14 @@ public interface AssessmentBatchRegistrationRepository extends JpaRepository<Ass
                                                       @Param("instituteId") String instituteId,
                                                       @Param("statuses") List<String> statuses);
 
-    /**
-     * Assessments assigned to one batch. Scopes the learner report to the picked batch.
-     */
-    @Query("SELECT DISTINCT abr.assessment.id FROM AssessmentBatchRegistration abr " +
-            "WHERE abr.batchId = :batchId " +
+    /** Assessment id and batch id of every assignment of these assessments, for batch reports. */
+    @Query("SELECT DISTINCT abr.assessment.id, abr.batchId FROM AssessmentBatchRegistration abr " +
+            "WHERE abr.assessment.id IN :assessmentIds " +
             "AND abr.instituteId = :instituteId " +
             "AND abr.status IN :statuses")
-    List<String> findAssessmentIdsByBatchAndInstitute(@Param("batchId") String batchId,
-                                                      @Param("instituteId") String instituteId,
-                                                      @Param("statuses") List<String> statuses);
+    List<Object[]> findBatchesOfAssessments(@Param("assessmentIds") java.util.Collection<String> assessmentIds,
+                                            @Param("instituteId") String instituteId,
+                                            @Param("statuses") List<String> statuses);
 
     boolean existsByInstituteIdAndAssessmentIdAndBatchId(String instituteId, String assessmentId, String batchId);
 }

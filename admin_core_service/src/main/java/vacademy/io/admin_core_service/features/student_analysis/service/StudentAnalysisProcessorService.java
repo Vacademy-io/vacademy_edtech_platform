@@ -139,7 +139,7 @@ public class StudentAnalysisProcessorService {
          * unreadable one does not block), plus, only for a known empty wallet, the institute's
          * LIVE AI plan.
          */
-        static boolean aiAffordable(CreditClient credits, String instituteId, String learnerUserId,
+        public static boolean aiAffordable(CreditClient credits, String instituteId, String learnerUserId,
                         String actorUserId) {
                 java.util.Optional<Double> balance = credits.readBalance(instituteId);
                 if (balance.isEmpty() || balance.get() > 0) {

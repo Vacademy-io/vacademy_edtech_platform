@@ -42,6 +42,6 @@ public class LmsReportNotificationController {
             vacademy.io.common.auth.model.CustomUserDetails user) {
         staffRouteGuard.staff("reportNotifications.monthly", user);
         staffRouteGuard.stagedSuperAdmin("reportNotifications.monthly", user);
-        return ResponseEntity.ok(lmsReportNotificationSchedulerService.sendWeeklyReport());
+        return ResponseEntity.ok(lmsReportNotificationSchedulerService.sendMonthly());
     }
 }

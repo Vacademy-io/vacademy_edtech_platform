@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
     ChalkboardTeacher,
     EnvelopeSimple,
     Eye,
     FilePdf,
+    Sparkle,
     UsersThree,
     WhatsappLogo,
 } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import {
     TemplateSearchableSelect,
@@ -20,14 +22,27 @@ import {
 import { listTemplates } from '@/routes/communication/whatsapp-templates/-services/template-api';
 import { getMessageTemplatesByType } from '@/services/message-template-service';
 import { getInstituteId } from '@/constants/helper';
+import { getEmailConfigurations } from '@/services/email-configuration-service';
+import {
+    getChannelMappings,
+    getWhatsAppProviderStatus,
+    type ChannelMapping,
+} from '@/services/whatsapp-provider-service';
+import { LearnerAiStatusCard } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-reports/LearnerAiReport';
+import { ReportSectionPicker } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-reports/report-pages';
 import { cn } from '@/lib/utils';
 import {
+    BATCH_AI_SECTIONS,
+    BATCH_AI_SECTION_META,
     BATCH_REPORT_SECTIONS,
     BATCH_REPORT_SECTION_META,
     downloadBatchReportPdf,
+    fetchBatchReportAiStatus,
     fetchBatchReportPreview,
     getBatchReportTemplateQuery,
+    runBatchReportAi,
     sendBatchReport,
+    type BatchAiSection,
     type BatchReportAudience,
     type BatchReportChannel,
     type BatchReportSection,
@@ -35,6 +50,68 @@ import {
 } from '@/services/batch-summary-report';
 
 const DEFAULT_EMAIL = '__default__';
+const DEFAULT_SENDER = 'UTILITY_EMAIL';
+
+/** The AI analysis of one report: reused when it was already run, started only by {@code run}. */
+const useBatchReportAi = (request: BatchSummaryRequest | null, enabled: boolean) => {
+    const queryClient = useQueryClient();
+    const queryKey = ['BATCH_REPORT_AI', request];
+    const status = useQuery({
+        queryKey,
+        queryFn: () => fetchBatchReportAiStatus(request as BatchSummaryRequest),
+        enabled: enabled && !!request,
+        refetchInterval: (query) => (query.state.data?.status === 'PROCESSING' ? 5000 : false),
+    });
+    const start = useMutation({
+        mutationFn: () => runBatchReportAi(request as BatchSummaryRequest),
+        onSuccess: (data) => queryClient.setQueryData(queryKey, data),
+    });
+    const state = status.data?.status;
+    return {
+        status:
+            start.isPending || state === 'PROCESSING'
+                ? ('RUNNING' as const)
+                : start.isError || status.isError || state === 'FAILED'
+                  ? ('FAILED' as const)
+                  : state === 'COMPLETED'
+                    ? ('READY' as const)
+                    : state === 'NONE'
+                      ? ('NONE' as const)
+                      : ('LOADING' as const),
+        generatedAt: status.data?.generated_at ?? undefined,
+        run: () => start.mutate(),
+    };
+};
+
+/** Who the message comes from: the institute email senders, or the one active WhatsApp number. */
+const useReportSenders = (channel: BatchReportChannel, enabled: boolean) => {
+    const emails = useQuery({
+        queryKey: ['EMAIL_CONFIGURATIONS', getInstituteId()],
+        queryFn: getEmailConfigurations,
+        enabled: enabled && channel === 'EMAIL',
+        staleTime: 5 * 60_000,
+    });
+    const whatsApp = useQuery({
+        queryKey: ['WHATSAPP_ACTIVE_SENDER', getInstituteId()],
+        queryFn: async () => {
+            const [status, mappings] = await Promise.all([
+                getWhatsAppProviderStatus(),
+                getChannelMappings().catch((): ChannelMapping[] => []),
+            ]);
+            const credentials: Record<string, string> =
+                status.providers.find((p) => p.name === status.activeProvider)?.credentials ?? {};
+            const channelId =
+                credentials.phoneNumberId ?? credentials.phone_number_id ?? credentials.whatsappNumber;
+            const number =
+                mappings.find((m) => m.channelId === channelId)?.displayChannelNumber ??
+                credentials.whatsappNumber;
+            return { provider: status.activeProvider, number };
+        },
+        enabled: enabled && channel === 'WHATSAPP',
+        staleTime: 5 * 60_000,
+    });
+    return { emails: emails.data ?? [], emailsLoaded: emails.isSuccess, whatsApp: whatsApp.data };
+};
 
 /**
  * Generate a batch report from the institute's template (Settings → Batch reports). The
@@ -56,6 +133,13 @@ export function GenerateBatchReportDialog({
     const [channel, setChannel] = useState<BatchReportChannel>('EMAIL');
     const [waTemplate, setWaTemplate] = useState<string | undefined>(undefined);
     const [emailTemplate, setEmailTemplate] = useState<string>(DEFAULT_EMAIL);
+    const [emailType, setEmailType] = useState(DEFAULT_SENDER);
+    const [aiOn, setAiOn] = useState(false);
+    const [aiSections, setAiSections] = useState<BatchAiSection[]>([...BATCH_AI_SECTIONS]);
+    const ai = useBatchReportAi(request, open && aiOn);
+    const aiReady = aiOn && ai.status === 'READY';
+    const senders = useReportSenders(channel, open && !!confirm);
+    const sender = senders.emails.find((s) => s.type === emailType);
     const template = useQuery({ ...getBatchReportTemplateQuery(), enabled: open });
     const instituteId = getInstituteId();
     const waTemplates = useQuery({
@@ -100,10 +184,28 @@ export function GenerateBatchReportDialog({
             setChannel('EMAIL');
             setWaTemplate(undefined);
             setEmailTemplate(DEFAULT_EMAIL);
+            setEmailType(DEFAULT_SENDER);
+            setAiOn(false);
+            setAiSections([...BATCH_AI_SECTIONS]);
         }
     }, [open]);
 
-    const body = (): BatchSummaryRequest | null => (request ? { ...request, sections } : null);
+    // The AI options open at the top of the section list, which may be scrolled away.
+    const aiRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (aiOn) aiRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [aiOn]);
+    // A preview made before the AI part changed no longer matches the report.
+    useEffect(() => setHtml(null), [aiReady, aiSections]);
+
+    const body = (): BatchSummaryRequest | null =>
+        request
+            ? {
+                  ...request,
+                  sections,
+                  ...(aiReady && aiSections.length > 0 ? { ai_sections: aiSections } : {}),
+              }
+            : null;
 
     const toggle = (key: BatchReportSection) => {
         setHtml(null);
@@ -161,10 +263,11 @@ export function GenerateBatchReportDialog({
                 ...(channel === 'EMAIL' && emailTemplate !== DEFAULT_EMAIL
                     ? { email_template_id: emailTemplate }
                     : {}),
+                ...(channel === 'EMAIL' ? { email_type: emailType } : {}),
             });
             const who = audience === 'TEACHERS' ? 'teacher' : 'parent';
             if (result.sent > 0) {
-                toast.success(`Sent to ${result.sent} ${who}${result.sent === 1 ? '' : 's'}`, {
+                toast.success(`${result.queued ? 'Sending' : 'Sent'} to ${result.sent} ${who}${result.sent === 1 ? '' : 's'}`, {
                     description: result.notes?.join(' ') || undefined,
                 });
             } else {
@@ -197,6 +300,18 @@ export function GenerateBatchReportDialog({
                 ) : (
                     <div className="flex flex-col gap-4 lg:flex-row">
                         <div className="flex flex-col gap-3 lg:w-72 lg:shrink-0">
+                            {aiOn && (
+                                <div ref={aiRef} className="flex flex-col gap-4 pb-2">
+                                    <LearnerAiStatusCard ai={ai} instituteId={instituteId ?? ''} />
+                                    <ReportSectionPicker
+                                        title="AI sections"
+                                        order={BATCH_AI_SECTIONS}
+                                        meta={BATCH_AI_SECTION_META}
+                                        selected={aiSections}
+                                        onChange={setAiSections}
+                                    />
+                                </div>
+                            )}
                             <div>
                                 <p className="text-sm font-semibold text-neutral-700">Sections</p>
                                 <p className="text-xs text-neutral-500">
@@ -281,6 +396,37 @@ export function GenerateBatchReportDialog({
                                 ))}
                             </div>
                         </div>
+                        {channel === 'EMAIL' && senders.emailsLoaded && (
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+                                <span className="font-medium">From</span>
+                                {senders.emails.length > 1 || (senders.emails.length === 1 && !sender) ? (
+                                    <select
+                                        value={sender ? emailType : ''}
+                                        onChange={(e) => setEmailType(e.target.value)}
+                                        className="h-8 rounded-md border border-neutral-200 bg-white px-2 text-xs"
+                                    >
+                                        {!sender && <option value="">Default sender</option>}
+                                        {senders.emails.map((s) => (
+                                            <option key={s.type} value={s.type}>
+                                                {s.name ? `${s.name} (${s.email})` : s.email}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <span>{sender?.email ?? 'Default sender'}</span>
+                                )}
+                            </div>
+                        )}
+                        {channel === 'WHATSAPP' && senders.whatsApp && (
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+                                <span className="font-medium">From</span>
+                                <span>
+                                    {[senders.whatsApp.number, senders.whatsApp.provider]
+                                        .filter(Boolean)
+                                        .join(' · ') || 'No WhatsApp account connected'}
+                                </span>
+                            </div>
+                        )}
                         {channel === 'EMAIL' && (
                             <div className="flex flex-col gap-1">
                                 <span className="text-xs font-medium text-neutral-600">
@@ -331,6 +477,9 @@ export function GenerateBatchReportDialog({
                                     : confirm === 'TEACHERS'
                                       ? 'Email this report to every teacher assigned to this batch?'
                                       : 'Email each parent their own child’s report? Learners without a parent email are skipped.'}
+                                {confirm === 'PARENTS' &&
+                                    aiReady &&
+                                    ' The AI part comes from each child’s own AI report, where one was run in the AI Analysis tab.'}
                             </p>
                             <div className="flex gap-2">
                                 <MyButton
@@ -353,7 +502,12 @@ export function GenerateBatchReportDialog({
                         </div>
                     </div>
                 ) : (
-                    <div className="flex w-full flex-wrap justify-end gap-2">
+                    <div className="flex w-full flex-wrap items-center justify-end gap-2">
+                        {aiOn && !aiReady && (
+                            <span className="mr-auto text-xs text-neutral-500">
+                                The AI sections are not in the report yet.
+                            </span>
+                        )}
                         <MyButton
                             buttonType="secondary"
                             onClick={preview}
@@ -362,6 +516,13 @@ export function GenerateBatchReportDialog({
                             <Eye className="size-4" />
                             Preview
                         </MyButton>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-primary-300 bg-primary-50 px-3 py-2">
+                            <Sparkle className="size-5 text-primary-500" weight="fill" />
+                            <span className="text-sm font-semibold text-neutral-800">
+                                Include AI analysis
+                            </span>
+                            <Switch checked={aiOn} onCheckedChange={setAiOn} />
+                        </label>
                         <MyButton
                             buttonType="secondary"
                             onClick={pdf}

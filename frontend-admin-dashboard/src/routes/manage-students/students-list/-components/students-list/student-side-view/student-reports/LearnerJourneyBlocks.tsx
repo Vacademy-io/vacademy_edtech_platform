@@ -2,12 +2,21 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Exam, Fire, Medal, Star, VideoCamera, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { ReportBlock, StatTile } from '@/components/common/report-visuals/blocks';
-import { REPORT_COLORS, pct, scoreColor } from '@/components/common/report-visuals/palette';
+import { DailyTimeChart } from '@/components/common/report-visuals/charts';
+import {
+    REPORT_COLORS,
+    minutesLabel,
+    pct,
+    scoreColor,
+} from '@/components/common/report-visuals/palette';
 import { BadgeVisual } from '@/routes/settings/-constants/badge-icon-map';
 import { getLearnerLiveSessionsQuery } from '@/services/learner-live-sessions';
 import { getStudentAwardedBadges } from '@/services/student-badges';
 import { getLearnerPointsSummaryQuery } from '@/services/student-gamification';
-import type { StudentReportSnapshot } from '@/services/student-report-snapshot';
+import {
+    getLearnerDailyTimeQuery,
+    type StudentReportSnapshot,
+} from '@/services/student-report-snapshot';
 
 interface JourneyRow {
     id: string;
@@ -129,6 +138,76 @@ export const LearnerJourneyBlock = ({
                         );
                     })}
                 </ol>
+            )}
+        </ReportBlock>
+    );
+};
+
+/** Minutes learning each day against the batch average. */
+export const LearnerDailyTimeBlock = ({
+    userId,
+    packageSessionIds,
+    brand,
+    range,
+    firstName,
+    animate,
+}: {
+    userId: string;
+    /** The picked batch, or all of the learner batches. */
+    packageSessionIds: string[];
+    brand: string;
+    range: { start: string; end: string };
+    firstName: string;
+    animate?: boolean;
+}) => {
+    const daily = useQuery(
+        getLearnerDailyTimeQuery({
+            userId,
+            packageSessionIds,
+            startDate: range.start,
+            endDate: range.end,
+        })
+    );
+    const points = useMemo(
+        () =>
+            (daily.data ?? []).map((d) => ({
+                date: String(d.activity_date).slice(0, 10),
+                minutes: (d.time_spent_by_user_millis ?? 0) / 60000,
+                compare:
+                    d.avg_time_spent_by_batch_millis != null
+                        ? d.avg_time_spent_by_batch_millis / 60000
+                        : null,
+            })),
+        [daily.data]
+    );
+    const studied = points.filter((p) => p.minutes > 0);
+    const average =
+        studied.length > 0 ? studied.reduce((s, p) => s + p.minutes, 0) / studied.length : null;
+
+    return (
+        <ReportBlock
+            brand={brand}
+            tag="Daily time spent"
+            title={
+                average != null
+                    ? `${minutesLabel(average)} on days of study, ${studied.length} day${studied.length === 1 ? '' : 's'}`
+                    : 'No learning time in these dates'
+            }
+            lede="Minutes learning each day; the line is the batch average."
+        >
+            {studied.length > 0 ? (
+                <DailyTimeChart
+                    data={points}
+                    brand={brand}
+                    valueLabel={firstName}
+                    compareLabel="Batch average"
+                    height={180}
+                    animate={animate}
+                />
+            ) : (
+                <p className="text-xs text-neutral-500">
+                    Time appears once the learner opens course content.
+                </p>
             )}
         </ReportBlock>
     );
