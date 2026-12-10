@@ -14,6 +14,7 @@ import {
   fetchChildAssessments,
   fetchChildInvoices,
   fetchChildBadges,
+  fetchChildClassFeedback,
   fetchChildPoints,
   fetchChildCertificates,
   fetchChildReports,
@@ -37,6 +38,7 @@ export const parentPortalQueryKeys = {
   points: (id: string) => [...parentPortalQueryKeys.child(id), "points"] as const,
   certificates: (id: string) => [...parentPortalQueryKeys.child(id), "certificates"] as const,
   reports: (id: string) => [...parentPortalQueryKeys.child(id), "reports"] as const,
+  classFeedback: (id: string) => [...parentPortalQueryKeys.child(id), "class-feedback"] as const,
 };
 
 export function useParentSettings() {
@@ -130,6 +132,14 @@ export function useChildReports(childId: string | undefined) {
   return useQuery({
     queryKey: parentPortalQueryKeys.reports(childId ?? ""),
     queryFn: () => fetchChildReports(childId!),
+    enabled: !!childId,
+  });
+}
+
+export function useChildClassFeedback(childId: string | undefined) {
+  return useQuery({
+    queryKey: parentPortalQueryKeys.classFeedback(childId ?? ""),
+    queryFn: () => fetchChildClassFeedback(childId!),
     enabled: !!childId,
   });
 }

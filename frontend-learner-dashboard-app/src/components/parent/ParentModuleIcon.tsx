@@ -12,6 +12,7 @@ import {
   FileText,
   Question,
   Bell,
+  ChatCircleText,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ export type ParentIconKey =
   | "rewards"
   | "certificates"
   | "reports"
+  | "classFeedback"
   | "help"
   | "attention";
 
@@ -84,6 +86,7 @@ const fallbackIcon: Record<ParentIconKey, Icon> = {
   rewards: Trophy,
   certificates: Certificate,
   reports: FileText,
+  classFeedback: ChatCircleText,
   help: Question,
   attention: Bell,
 };
