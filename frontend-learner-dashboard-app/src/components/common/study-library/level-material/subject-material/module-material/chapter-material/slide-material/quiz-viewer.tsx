@@ -357,6 +357,9 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   const answersRef = useRef(answers);
   useEffect(() => { answersRef.current = answers; }, [answers]);
   const [scoreCard, setScoreCard] = useState<ScoreCard | null>(null);
+  // The attempt submitted from this screen. Its review shows the learner's own answers until the
+  // refetched attempt list has it, so a slow refetch never shows an older attempt's result.
+  const [justSubmittedAttemptId, setJustSubmittedAttemptId] = useState<string | null>(null);
   // Spreadsheet & Written Response: marked by AI after the submit (POST .../quiz-slide/cbe/grade).
   const [cbeResults, setCbeResults] = useState<QuizCbeResults | null>(null);
   const [cbeChecking, setCbeChecking] = useState(false);
@@ -1103,6 +1106,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     // `{selectedOptions:[{id,name}]}` payload shapes.
     const backendAnswers: typeof answers = (() => {
       type LogWithSides = {
+        id?: string;
         end_time?: string | null;
         start_time?: string | null;
         quiz_sides?: Array<{
@@ -1117,7 +1121,13 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       const ts = (l: LogWithSides) =>
         new Date(l.end_time ?? l.start_time ?? 0).getTime();
       const sorted = [...logs].sort((a, b) => ts(b) - ts(a));
-      const candidate = sorted.find((l) => (l.quiz_sides?.length ?? 0) > 0)
+      // Just submitted: this attempt's own record, and until the refetched list has it the
+      // learner's own answers (an empty result here) - never the previous attempt's.
+      const own = justSubmittedAttemptId
+        ? logs.find((l) => l.id === justSubmittedAttemptId)
+        : undefined;
+      if (justSubmittedAttemptId && !own) return {};
+      const candidate = own ?? sorted.find((l) => (l.quiz_sides?.length ?? 0) > 0)
         ?? sorted[0];
       const sides = candidate?.quiz_sides;
       if (!sides || sides.length === 0) return {};
@@ -1176,6 +1186,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       maxAttempts={reAttemptCount}
       canReattempt={canReattempt}
       attemptLogs={displayedAttemptLogs}
+      freshAttemptId={justSubmittedAttemptId}
       cbeResults={cbeResults}
       cbeChecking={cbeChecking}
       onRetryCbe={() => {
@@ -1203,6 +1214,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         setCheckedIds([]);
         setFeedbackById({});
         setScoreCard(null);
+        setJustSubmittedAttemptId(null);
         setPassed(null);
         timerExpiredRef.current = false;
       }}
@@ -1296,6 +1308,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
 
       const card = computeScore(finalAnswers);
       setScoreCard(card);
+      setJustSubmittedAttemptId(payload.id);
       if (passPercentage != null && card.totalMarks > 0) {
         const pct = (card.earned / card.totalMarks) * 100;
         // Spreadsheet answers still to be marked could lift a fail: wait for them.
@@ -1614,6 +1627,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         }
         const card = computeScore(latestAnswers);
         setScoreCard(card);
+        setJustSubmittedAttemptId(payload.id);
         if (passPercentage != null && card.totalMarks > 0) {
           const pct = (card.earned / card.totalMarks) * 100;
           // Spreadsheet answers still to be marked could lift a fail: wait for them.
