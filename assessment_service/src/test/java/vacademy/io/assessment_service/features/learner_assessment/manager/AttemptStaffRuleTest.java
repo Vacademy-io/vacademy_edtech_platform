@@ -1,0 +1,54 @@
+package vacademy.io.assessment_service.features.learner_assessment.manager;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
+import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
+
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class AttemptStaffRuleTest {
+
+    private static CustomUserDetails user(String id, boolean root, String... roles) {
+        CustomUserDetails user = mock(CustomUserDetails.class);
+        when(user.getUserId()).thenReturn(id);
+        when(user.isRootUser()).thenReturn(root);
+        doReturn(Arrays.stream(roles).map(SimpleGrantedAuthority::new).collect(Collectors.toList()))
+                .when(user).getAuthorities();
+        return user;
+    }
+
+    private static void act(CustomUserDetails caller) {
+        AssessmentUserRegistration registration = mock(AssessmentUserRegistration.class);
+        when(registration.getUserId()).thenReturn("owner");
+        StudentAttempt attempt = mock(StudentAttempt.class);
+        when(attempt.getRegistration()).thenReturn(registration);
+        LearnerAssessmentAttemptStatusManager.assertOwnershipOrStaff(attempt, caller, "test");
+    }
+
+    @Test
+    void aLearnerWithTheRootFlagCannotActOnAnotherLearnersAttempt() {
+        assertThrows(ForbiddenException.class, () -> act(user("other", true, "STUDENT")));
+        assertThrows(ForbiddenException.class, () -> act(user("other", true)));
+        assertThrows(ForbiddenException.class, () -> act(user("other", true, "PARENT")));
+    }
+
+    @Test
+    void theOwnerAndInstituteStaffStillCan() {
+        assertDoesNotThrow(() -> act(user("owner", false, "STUDENT")));
+        for (String role : new String[]{"ADMIN", "TEACHER", "EVALUATOR", "CREATOR", "MENTOR", "Exam Coordinator"}) {
+            assertDoesNotThrow(() -> act(user("staff", true, role)), role);
+        }
+        assertDoesNotThrow(() -> act(user("staff", false, "STUDENT", "ADMIN")));
+    }
+}

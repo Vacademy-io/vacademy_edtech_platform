@@ -194,20 +194,6 @@ public class UserService {
         return user;
     }
 
-    public void removeRoleFromUser(UserRoleRequestDTO userRoleRequestDTO) {
-
-        String userId = userRoleRequestDTO.getUserId();
-        String roleId = userRoleRequestDTO.getRoleId();
-
-        if (userId == null || roleId == null) {
-            throw new InvalidRequestException("userId and RoleId are Required");
-        }
-        if (!ifRoleAndUserExist(userId, roleId)) {
-            throw new UserWithRoleNotFoundException("User with Id " + userId + " and role Id " + roleId + " not found");
-        }
-        userRepository.removeRoleFromUser(userId, roleId);
-    }
-
     public void removePermissionFromUser(UserPermissionRequestDTO userPermissionRequestDTO) {
 
         String userId = userPermissionRequestDTO.getUserId();
@@ -324,19 +310,6 @@ public class UserService {
         return userRoles;
     }
 
-    public List<UserWithRolesDTO> getUserDetailsByInstituteId(String instituteId, CustomUserDetails user) {
-        return userRepository.findUsersWithRolesByInstituteId(instituteId).stream().map(UserWithRolesDTO::new)
-                .collect(Collectors.toList());
-    }
-
-    public List<UserWithRolesDTO> getUserDetailsByInstituteId(String instituteId, List<String> roles,
-            CustomUserDetails user) {
-        return userRepository
-                .findUsersWithRolesByInstituteIdAndStatuses(instituteId, roles,
-                        List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.DISABLED.name()))
-                .stream().map(UserWithRolesDTO::new).collect(Collectors.toList());
-    }
-
     public UserCredentials getUserCredentials(String userId, CustomUserDetails user) {
         User userEntity = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User with Id " + userId + " not found"));
@@ -376,8 +349,7 @@ public class UserService {
     /**
      * Maps a User to {@link UserWithRolesDTO} and additionally copies the (plaintext) password.
      * Deliberately NOT folded into the shared {@code UserWithRolesDTO(User)} constructor: that
-     * constructor also feeds the UNAUTHENTICATED {@code /auth-service/public/v1/users-of-status}
-     * endpoint, so copying the password there would leak every user's credential with no auth.
+     * constructor also feeds listings that must not carry the password.
      * Only the authenticated, paged Teams listing uses this helper, so admins can surface the
      * credential in the Teams "Password" column.
      */

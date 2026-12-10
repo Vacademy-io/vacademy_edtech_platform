@@ -221,7 +221,7 @@ public class LeaderboardService {
         Map<String, Long> badgeCounts = new HashMap<>();
         Map<String, List<LeaderboardBadgeDTO>> badgesByUser = new HashMap<>();
         if (!userIds.isEmpty() && instituteId != null) {
-            for (Object[] r : learnerBadgeRepository.findActiveBadgesByUsers(instituteId, userIds)) {
+            for (Object[] r : learnerBadgeRepository.findActiveBadgesByUsersInSlices(instituteId, userIds)) {
                 String uid = (String) r[0];
                 badgeCounts.merge(uid, 1L, Long::sum);
                 List<LeaderboardBadgeDTO> list = badgesByUser.computeIfAbsent(uid, k -> new ArrayList<>());
@@ -394,7 +394,7 @@ public class LeaderboardService {
         Map<String, Long> badgeCounts = new HashMap<>();
         Map<String, List<LeaderboardBadgeDTO>> badgesByUser = new HashMap<>();
         if (!userIds.isEmpty() && instituteId != null) {
-            for (Object[] r : learnerBadgeRepository.findActiveBadgesByUsers(instituteId, userIds)) {
+            for (Object[] r : learnerBadgeRepository.findActiveBadgesByUsersInSlices(instituteId, userIds)) {
                 String uid = (String) r[0];
                 badgeCounts.merge(uid, 1L, Long::sum);
                 List<LeaderboardBadgeDTO> list = badgesByUser.computeIfAbsent(uid, k -> new ArrayList<>());

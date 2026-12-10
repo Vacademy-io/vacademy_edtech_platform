@@ -136,24 +136,4 @@ public class UserSessionService {
         return "jwt_session_" + Integer.toHexString(jwt.hashCode());
     }
 
-    /**
-     * Returns the list of active sessions for a user+institute.
-     * Used by GET /session/active to refresh the popup.
-     */
-    @Transactional(readOnly = true)
-    public List<ActiveSessionDTO> getActiveSessions(String userId, String instituteId) {
-        List<UserSession> sessions = (instituteId != null && !instituteId.isBlank())
-                ? sessionRepository.findActiveSessionsByUserIdAndInstituteId(userId, instituteId)
-                : sessionRepository.findActiveSessionsByUserId(userId);
-
-        return sessions.stream()
-                .map(s -> ActiveSessionDTO.builder()
-                        .sessionId(s.getId())
-                        .deviceType(s.getDeviceType())
-                        .ipAddress(s.getIpAddress())
-                        .loginTime(s.getLoginTime())
-                        .lastActivityTime(s.getLastActivityTime())
-                        .build())
-                .collect(Collectors.toList());
-    }
 }

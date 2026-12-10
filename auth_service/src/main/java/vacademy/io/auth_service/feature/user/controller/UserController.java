@@ -130,25 +130,6 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
-    // API to remove role from user
-    @DeleteMapping("/v1/user-role")
-    public ResponseEntity<String> removeRoleFromUser(@RequestBody UserRoleRequestDTO userRoleRequestDTO,
-            @RequestAttribute("user") CustomUserDetails user) {
-
-        // Extract userId from CustomUserDetails if needed for further business logic
-        String extractedUserId = user.getUserId();
-
-        userService.removeRoleFromUser(userRoleRequestDTO);
-        return ResponseEntity.ok("Role removed from user successfully.");
-    }
-
-    @PostMapping("/users-by-institute-id-and-roles")
-    public ResponseEntity<List<UserWithRolesDTO>> getUsersByInstituteId(@RequestParam("instituteId") String instituteId,
-            @RequestBody List<String> roles, @RequestAttribute("user") CustomUserDetails user) {
-        List<UserWithRolesDTO> users = userService.getUserDetailsByInstituteId(instituteId, roles, user);
-        return ResponseEntity.ok(users);
-    }
-
     @GetMapping("/user-credentials/{userId}")
     public ResponseEntity<UserCredentials> getUserCredentials(@PathVariable String userId,
             @RequestAttribute("user") CustomUserDetails customUserDetails) {
@@ -186,16 +167,6 @@ public class UserController {
     public ResponseEntity<UserTopLevelDto> getUserDetails(@RequestParam("userId") String userId,
             @RequestParam("instituteId") String instituteId) {
         return ResponseEntity.ok(userService.getUserTopLevelDetails(null, userId, instituteId));
-    }
-
-    @PostMapping("/get-users-of-roles-of-institute")
-    public ResponseEntity<List<UserDTO>> getUsersOfRolesOfInstitute(
-            @RequestBody List<String> roles,
-            @RequestParam("instituteId") String instituteId,
-            @RequestParam(name = "inactivityDays", defaultValue = "7") int inactivityDays) {
-
-        List<UserDTO> users = userService.findUsersOfRolesOfInstitute(roles, instituteId, inactivityDays);
-        return ResponseEntity.ok(users);
     }
 
     @PostMapping("/internal/create-multiple-users")
