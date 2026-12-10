@@ -410,12 +410,15 @@ function CallRecordingMeta({
     description,
     meta,
     userId,
+    audienceResponseId,
     linkedNotes,
 }: {
     title: string;
     description: string | null;
     meta: Record<string, unknown>;
     userId: string;
+    /** Lets the Add-activity dialog opened from this call schedule a follow-up. */
+    audienceResponseId?: string | null;
     /** Notes added from this specific call row — rendered inline below the
      *  recording so the counsellor sees "what was discussed" tied to "which
      *  call". Empty array means no linked notes. */
@@ -570,6 +573,7 @@ function CallRecordingMeta({
                     open={noteDialogOpen}
                     onOpenChange={setNoteDialogOpen}
                     userId={userId}
+                    audienceResponseId={audienceResponseId ?? undefined}
                     initialActionType="CALL_LOG"
                     initialCallActivity={initialCallActivity}
                     hideCallRecordingControls
@@ -696,10 +700,12 @@ function formatStatus(status: string, t: TFunction): string {
 function EventMeta({
     event,
     userId,
+    audienceResponseId,
     linkedNotes,
 }: {
     event: TimelineEvent;
     userId: string;
+    audienceResponseId?: string | null;
     linkedNotes: TimelineEvent[];
 }) {
     const meta = event.metadata ?? {};
@@ -733,6 +739,7 @@ function EventMeta({
                     description={event.description}
                     meta={meta}
                     userId={userId}
+                    audienceResponseId={audienceResponseId}
                     linkedNotes={linkedNotes}
                 />
             );
@@ -758,12 +765,14 @@ function EventRow({
     event,
     isLast,
     userId,
+    audienceResponseId,
     linkedNotes,
     actionConfig,
 }: {
     event: TimelineEvent;
     isLast: boolean;
     userId: string;
+    audienceResponseId?: string | null;
     /** For CALL_MADE rows: notes whose metadata.telephony_call_log_id matches
      *  this call's call_log_id — rendered inline under the recording so they
      *  travel with the call instead of as separate timeline rows. */
@@ -837,7 +846,12 @@ function EventRow({
                     </time>
                 </div>
 
-                <EventMeta event={event} userId={userId} linkedNotes={linkedNotes} />
+                <EventMeta
+                    event={event}
+                    userId={userId}
+                    audienceResponseId={audienceResponseId}
+                    linkedNotes={linkedNotes}
+                />
 
                 {/* Actor line: "by name" for admins, "System" badge for system events */}
                 <div className="mt-1.5 flex items-center gap-1.5">
@@ -1035,6 +1049,7 @@ export function LeadJourneyTimeline({ userId, responseId }: LeadJourneyTimelineP
                                             event={event}
                                             isLast={idx === visibleEvents.length - 1 && data.last}
                                             userId={userId ?? ''}
+                                            audienceResponseId={responseId}
                                             linkedNotes={
                                                 event.action_type === 'CALL_MADE' &&
                                                 typeof event.metadata?.call_log_id === 'string'
