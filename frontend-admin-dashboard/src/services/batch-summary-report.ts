@@ -213,6 +213,24 @@ export interface BatchSummaryRequest {
     sections?: BatchReportSection[];
     /** Limit the report to these assessments; omitted means all of them. */
     assessment_ids?: string[];
+    /** AI sections to add from the analysis already run for this report. */
+    ai_sections?: BatchAiSection[];
+}
+
+/** AI section keys (backend BatchReportAiContent). */
+export const BATCH_AI_SECTIONS = ['AI_SUMMARY', 'AI_INSIGHTS', 'AI_RETEACH', 'AI_NEXT_STEPS'] as const;
+export type BatchAiSection = (typeof BATCH_AI_SECTIONS)[number];
+
+export const BATCH_AI_SECTION_META: Record<BatchAiSection, { label: string; description: string }> = {
+    AI_SUMMARY: { label: 'AI summary', description: 'How the batch is doing, in plain words.' },
+    AI_INSIGHTS: { label: 'What we noticed', description: 'Patterns across scores, classes and study.' },
+    AI_RETEACH: { label: 'Topics to teach again', description: 'Weak topics and how to teach them.' },
+    AI_NEXT_STEPS: { label: 'Recommended next steps', description: 'What to do next, most important first.' },
+};
+
+export interface BatchReportAiStatus {
+    status: 'NONE' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+    generated_at: string | null;
 }
 
 export type BatchReportAudience = 'TEACHERS' | 'PARENTS';
@@ -222,6 +240,8 @@ export interface BatchReportSendResult {
     audience: BatchReportAudience;
     sent: number;
     skipped: number;
+    /** A large batch is still going out. */
+    queued?: boolean;
     notes: string[] | null;
 }
 
@@ -297,6 +317,8 @@ export const sendBatchReport = async (
         channel?: BatchReportChannel;
         /** Email: an institute email template; omitted means the default report email. */
         email_template_id?: string;
+        /** Email: the institute sender to use; omitted means the utility sender. */
+        email_type?: string;
         /** WhatsApp: an approved template; the report PDF is sent as its document header. */
         template_name?: string;
         language_code?: string;
@@ -304,6 +326,26 @@ export const sendBatchReport = async (
 ): Promise<BatchReportSendResult> => {
     const { data } = await authenticatedAxiosInstance.post<BatchReportSendResult>(
         `${BATCH_SUMMARY_REPORT_BASE}/send`,
+        body
+    );
+    return data;
+};
+
+/** Whether an AI analysis exists for exactly this report (batches, dates and assessments). */
+export const fetchBatchReportAiStatus = async (
+    body: BatchSummaryRequest
+): Promise<BatchReportAiStatus> => {
+    const { data } = await authenticatedAxiosInstance.post<BatchReportAiStatus>(
+        `${BATCH_SUMMARY_REPORT_BASE}/ai`,
+        body
+    );
+    return data;
+};
+
+/** Starts an AI analysis of this report, which uses AI credits. */
+export const runBatchReportAi = async (body: BatchSummaryRequest): Promise<BatchReportAiStatus> => {
+    const { data } = await authenticatedAxiosInstance.post<BatchReportAiStatus>(
+        `${BATCH_SUMMARY_REPORT_BASE}/ai/run`,
         body
     );
     return data;

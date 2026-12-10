@@ -105,8 +105,8 @@ public class StudentAnalysisInternalService {
     }
 
     /**
-     * As {@link #fetchAssessmentHistory(String, String, Date, Date)}, limited to the assessments
-     * assigned to {@code batchId} when it is given.
+     * As {@link #fetchAssessmentHistory(String, String, Date, Date)}. With {@code batchId},
+     * assessments assigned only to other batches are left out.
      */
     public StudentAssessmentHistoryResponse fetchAssessmentHistory(
             String userId, String instituteId, Date startDate, Date endDate, String batchId) {
@@ -124,9 +124,9 @@ public class StudentAnalysisInternalService {
                         userId, instituteId, startDate, inclusiveEnd,
                         PageRequest.of(0, scoped ? MAX_ROWS_BEFORE_BATCH_FILTER : MAX_ASSESSMENTS_PER_REPORT + 1));
         if (scoped) {
-            Set<String> batchAssessments = new java.util.HashSet<>(assessmentBatchRegistrationRepository
-                    .findAssessmentIdsByBatchAndInstitute(batchId, instituteId, List.of("ACTIVE")));
-            rows = rows.stream().filter(r -> batchAssessments.contains(r.getAssessmentId())).toList();
+            Set<String> elsewhere = assessmentsOfOtherBatchesOnly(instituteId, List.of(batchId),
+                    rows.stream().map(StudentAttemptHistoryProjection::getAssessmentId).toList());
+            rows = rows.stream().filter(r -> !elsewhere.contains(r.getAssessmentId())).toList();
         }
 
         boolean truncated = rows.size() > MAX_ASSESSMENTS_PER_REPORT;
@@ -264,6 +264,14 @@ public class StudentAnalysisInternalService {
                     request.getInstituteId(), new ArrayList<>(ids), from, to);
         }
 
+        List<String> batchIds = request.getBatchIds() == null ? List.of()
+                : request.getBatchIds().stream().filter(b -> b != null && !b.isBlank()).toList();
+        if (!batchIds.isEmpty()) {
+            Set<String> elsewhere = assessmentsOfOtherBatchesOnly(request.getInstituteId(), batchIds,
+                    rows.stream().map(CohortAssessmentAttemptProjection::getAssessmentId).toList());
+            rows = rows.stream().filter(r -> !elsewhere.contains(r.getAssessmentId())).toList();
+        }
+
         List<CohortAssessmentResponse.Attempt> attempts = new ArrayList<>();
         for (CohortAssessmentAttemptProjection row : rows) {
             attempts.add(CohortAssessmentResponse.Attempt.builder()
@@ -282,6 +290,25 @@ public class StudentAnalysisInternalService {
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * Of {@code assessmentIds}, those assigned to batches but to none of {@code batchIds}. An
+     * assessment with no batch assignment (open, or given to learners one by one) is not included.
+     */
+    private Set<String> assessmentsOfOtherBatchesOnly(String instituteId, List<String> batchIds,
+                                                      List<String> assessmentIds) {
+        Set<String> distinct = new LinkedHashSet<>(assessmentIds);
+        if (distinct.isEmpty()) return Set.of();
+        Set<String> assigned = new java.util.HashSet<>();
+        Set<String> here = new java.util.HashSet<>();
+        for (Object[] row : assessmentBatchRegistrationRepository.findBatchesOfAssessments(
+                distinct, instituteId, List.of("ACTIVE"))) {
+            assigned.add((String) row[0]);
+            if (batchIds.contains((String) row[1])) here.add((String) row[0]);
+        }
+        assigned.removeAll(here);
+        return assigned;
+    }
 
     /** Same one-decimal rounding the per-user endpoint applies to percentages. Null-safe. */
     private static Double roundToOneDecimal(Double value) {

@@ -45,6 +45,8 @@ export interface StudentReport {
     report_version?: 'v1' | 'v2';
     /** Admin-supplied or auto-generated report name from the backend. */
     name?: string;
+    /** The batch the report was run for; none when it covers all of the learner batches. */
+    batch_id?: string | null;
 }
 
 export interface ReportListResponse {

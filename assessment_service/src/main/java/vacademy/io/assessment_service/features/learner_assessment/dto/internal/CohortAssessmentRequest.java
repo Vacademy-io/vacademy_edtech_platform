@@ -27,4 +27,9 @@ public class CohortAssessmentRequest {
     private List<String> userIds;
     private String startDate;
     private String endDate;
+    /**
+     * Optional. Leaves out assessments assigned only to other batches; those assigned to one of
+     * these batches, or to no batch at all, stay.
+     */
+    private List<String> batchIds;
 }

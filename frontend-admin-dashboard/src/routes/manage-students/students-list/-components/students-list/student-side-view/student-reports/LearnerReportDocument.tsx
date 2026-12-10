@@ -1,12 +1,14 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { DownloadSimple, FileText, Quotes } from '@phosphor-icons/react';
+import { DownloadSimple, FileText, Quotes, Sparkle } from '@phosphor-icons/react';
+import { Switch } from '@/components/ui/switch';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { exportReportPdf, safeFileName } from '@/components/common/report-visuals/export-pdf';
-import { REPORT_COLORS, tint } from '@/components/common/report-visuals/palette';
+import { tint } from '@/components/common/report-visuals/palette';
 import type { StudentReportSnapshot } from '@/services/student-report-snapshot';
+import type { V2ReportData } from '@/types/student-analysis';
 import { buildLearnerReport, type LearnerReportModel } from './learner-report-model';
 import {
     AttendanceBlock,
@@ -19,7 +21,22 @@ import {
     TopicsBlock,
     TrendBlock,
 } from './LearnerReportBlocks';
-import { ReportBand, ReportPage, ReportSectionPicker, type ReportSectionMeta } from './report-pages';
+import {
+    AI_REPORT_SECTIONS,
+    AI_REPORT_SECTION_META,
+    LearnerAiStatusCard,
+    buildAiBlocks,
+    type AiReportSection,
+} from './LearnerAiReport';
+import { LearnerDailyTimeBlock, LearnerJourneyBlock, LearnerPointsBlock } from './LearnerJourneyBlocks';
+import { useLearnerAiReport } from './use-learner-ai-report';
+import {
+    ReportBand,
+    ReportFlowPages,
+    ReportSectionPicker,
+    type ReportFlowItem,
+    type ReportSectionMeta,
+} from './report-pages';
 
 export const LEARNER_REPORT_SECTIONS = [
     'OVERVIEW',
@@ -30,6 +47,9 @@ export const LEARNER_REPORT_SECTIONS = [
     'PROGRESS',
     'MISTAKES',
     'THINKING',
+    'DAILY_TIME',
+    'JOURNEY',
+    'POINTS',
 ] as const;
 export type LearnerReportSection = (typeof LEARNER_REPORT_SECTIONS)[number];
 
@@ -42,14 +62,10 @@ export const LEARNER_REPORT_SECTION_META: Record<LearnerReportSection, ReportSec
     PROGRESS: { label: 'Course progress', description: 'Completion and time in each subject.' },
     MISTAKES: { label: 'What to practise', description: 'Mistakes from assessments and how to fix them.' },
     THINKING: { label: 'Thinking skills', description: 'Bloom levels and answer confidence.' },
+    DAILY_TIME: { label: 'Daily time spent', description: 'Minutes learning each day.' },
+    JOURNEY: { label: 'Learning journey', description: 'Assessments, classes and badges by date.' },
+    POINTS: { label: 'Points and badges', description: 'Level, streak and badges earned.' },
 };
-
-/** Sections that share a printed page; a page with none of its sections picked is left out. */
-const PAGES: LearnerReportSection[][] = [
-    ['OVERVIEW', 'SUBJECTS', 'TREND'],
-    ['TOPICS', 'ATTENDANCE', 'PROGRESS'],
-    ['MISTAKES', 'THINKING'],
-];
 
 const SummaryNote = ({ m, brand }: { m: LearnerReportModel; brand: string }) =>
     m.summary ? (
@@ -66,23 +82,34 @@ const SummaryNote = ({ m, brand }: { m: LearnerReportModel; brand: string }) =>
 
 /**
  * The printable learner report: an institute band on every page, then the picked sections laid
- * out on A4 pages. Rendered from the snapshot already on screen, so it needs no AI and no extra
- * request; "Download PDF" captures the pages client-side.
+ * out on A4 pages. "Download PDF" captures the pages client-side.
  */
 export const LearnerReportDocument = ({
+    userId,
+    instituteId,
+    packageSessionIds,
     snapshot,
     brand,
     fallbackName,
     batchName,
     range,
     sections = [...LEARNER_REPORT_SECTIONS],
+    aiData,
+    aiSections = [],
 }: {
+    userId: string;
+    instituteId: string;
+    /** The picked batch, or all of the learner batches. */
+    packageSessionIds: string[];
     snapshot: StudentReportSnapshot;
     brand: string;
     fallbackName?: string | null;
     batchName?: string;
     range: { start: string; end: string };
     sections?: LearnerReportSection[];
+    /** The finished AI analysis; its picked sections follow the others. */
+    aiData?: V2ReportData | null;
+    aiSections?: AiReportSection[];
 }) => {
     const m = buildLearnerReport(snapshot, fallbackName);
     const periodLabel = `${format(new Date(range.start), 'd MMM yyyy')} – ${format(new Date(range.end), 'd MMM yyyy')}`;
@@ -120,61 +147,115 @@ export const LearnerReportDocument = ({
         PROGRESS: <ProgressBlock {...props} />,
         MISTAKES: <MistakesBlock {...props} max={3} />,
         THINKING: <ThinkingBlock {...props} />,
+        DAILY_TIME: (
+            <LearnerDailyTimeBlock
+                userId={userId}
+                packageSessionIds={packageSessionIds}
+                brand={brand}
+                range={range}
+                firstName={m.firstName}
+                animate={false}
+            />
+        ),
+        JOURNEY: (
+            <LearnerJourneyBlock userId={userId} brand={brand} range={range} snapshot={snapshot} />
+        ),
+        POINTS: <LearnerPointsBlock userId={userId} instituteId={instituteId} brand={brand} />,
     };
-    const pages = PAGES.map((page) => page.filter(on)).filter((page) => page.length > 0);
+    const items = LEARNER_REPORT_SECTIONS.filter(on).flatMap((s): ReportFlowItem[] => {
+        // Attendance and course progress are short, so they sit side by side.
+        if (on('ATTENDANCE') && on('PROGRESS')) {
+            if (s === 'PROGRESS') return [];
+            if (s === 'ATTENDANCE') {
+                return [
+                    {
+                        key: 'ATTENDANCE_PROGRESS',
+                        node: (
+                            <div className="grid grid-cols-2 gap-3">
+                                {blocks.ATTENDANCE}
+                                {blocks.PROGRESS}
+                            </div>
+                        ),
+                    },
+                ];
+            }
+        }
+        return [{ key: s, node: blocks[s] }];
+    });
+    if (!m.hasAnything && sections.length > 0) {
+        items.splice(1, 0, {
+            key: 'NOTHING_RECORDED',
+            node: (
+                <p className="py-10 text-center text-sm text-neutral-500">
+                    No assessments, attendance or progress were recorded in these dates.
+                </p>
+            ),
+        });
+    }
+    if (aiData) {
+        const aiBlocks = buildAiBlocks(aiData, brand);
+        items.push(...aiSections.flatMap((s) => aiBlocks[s]));
+    }
 
-    return (
-        <div className="flex flex-col gap-6 bg-neutral-100 p-6">
-            {pages.map((page, i) => (
-                <ReportPage key={page.join()} footer={footer}>
-                    {band}
-                    <div className="flex flex-col gap-4 px-10 pt-6">
-                        {page.includes('ATTENDANCE') && page.includes('PROGRESS') ? (
-                            <>
-                                {page
-                                    .filter((s) => s !== 'ATTENDANCE' && s !== 'PROGRESS')
-                                    .map((s) => (
-                                        <div key={s}>{blocks[s]}</div>
-                                    ))}
-                                <div className="grid grid-cols-2 gap-3">
-                                    {blocks.ATTENDANCE}
-                                    {blocks.PROGRESS}
-                                </div>
-                            </>
-                        ) : (
-                            page.map((s) => <div key={s}>{blocks[s]}</div>)
-                        )}
-                        {i === 0 && !m.hasAnything && (
-                            <p className="py-10 text-center text-sm" style={{ color: REPORT_COLORS.muted }}>
-                                No assessments, attendance or progress were recorded in these dates.
-                            </p>
-                        )}
-                    </div>
-                </ReportPage>
-            ))}
-        </div>
-    );
+    return <ReportFlowPages band={band} footer={footer} items={items} />;
 };
 
-/** "Generate report": pick the sections, preview the printable report and download it. */
+/**
+ * "Generate report": pick the sections, preview the printable report and download it. Every
+ * section starts ticked; the AI ones appear once "Include AI analysis" is on.
+ */
 export const LearnerReportDialog = ({
+    userId,
+    instituteId,
+    batchId,
+    packageSessionIds,
     snapshot,
     brand,
     fallbackName,
     batchName,
     range,
-    disabled,
+    filtered = false,
+    onAiFinished,
 }: {
+    userId: string;
+    instituteId: string;
+    /** The picked batch; none means all of the learner batches. */
+    batchId?: string;
+    packageSessionIds: string[];
     snapshot: StudentReportSnapshot | undefined;
     brand: string;
     fallbackName?: string | null;
     batchName?: string;
     range: { start: string; end: string } | null;
-    disabled?: boolean;
+    /** Only some assessments or classes are picked; the AI analysis still covers all of them. */
+    filtered?: boolean;
+    /** An AI analysis started here has completed or failed. */
+    onAiFinished?: () => void;
 }) => {
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [sections, setSections] = useState<LearnerReportSection[]>([...LEARNER_REPORT_SECTIONS]);
+    const [aiOn, setAiOn] = useState(false);
+    const [aiPicked, setAiPicked] = useState<AiReportSection[]>([...AI_REPORT_SECTIONS]);
+    const ai = useLearnerAiReport(
+        { userId, instituteId, batchId, range },
+        open && aiOn,
+        onAiFinished
+    );
+    const aiData = aiOn ? ai.data : null;
+    // Once the analysis is in, sections the AI left empty are not offered.
+    const aiAvailable = useMemo(() => {
+        if (!aiData) return [...AI_REPORT_SECTIONS];
+        const blocks = buildAiBlocks(aiData, brand);
+        return AI_REPORT_SECTIONS.filter((s) => blocks[s].length > 0);
+    }, [aiData, brand]);
+    const aiSections = aiAvailable.filter((s) => aiPicked.includes(s));
+    const isEmpty = sections.length === 0 && (!aiData || aiSections.length === 0);
+    // The AI options open at the top of the section list, which may be scrolled away.
+    const aiRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (aiOn) aiRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [aiOn]);
     const ref = useRef<HTMLDivElement>(null);
     const name = snapshot?.student?.name || fallbackName || 'learner';
 
@@ -198,24 +279,54 @@ export const LearnerReportDialog = ({
             heading={`Report: ${name}`}
             dialogWidth="w-full max-w-[1140px]"
             trigger={
-                <MyButton scale="small" disabled={disabled || !snapshot || !range}>
+                <MyButton scale="small" disabled={!snapshot || !range}>
                     <FileText className="size-3.5" />
                     Generate report
                 </MyButton>
             }
             footerLeft={
-                <span className="text-xs text-neutral-500">Share this with parents as a PDF.</span>
+                <span className="text-xs text-neutral-500">
+                    {aiOn && !aiData
+                        ? 'The AI sections are not in the report yet.'
+                        : 'Share this with parents as a PDF.'}
+                </span>
             }
             footer={
-                <MyButton onClick={download} disabled={saving || sections.length === 0}>
-                    <DownloadSimple className="size-4" />
-                    {saving ? 'Preparing PDF…' : 'Download PDF'}
-                </MyButton>
+                <>
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-primary-300 bg-primary-50 px-3 py-2">
+                        <Sparkle className="size-5 text-primary-500" weight="fill" />
+                        <span className="text-sm font-semibold text-neutral-800">
+                            Include AI analysis
+                        </span>
+                        <Switch checked={aiOn} onCheckedChange={setAiOn} />
+                    </label>
+                    <MyButton onClick={download} disabled={saving || isEmpty}>
+                        <DownloadSimple className="size-4" />
+                        {saving ? 'Preparing PDF…' : 'Download PDF'}
+                    </MyButton>
+                </>
             }
         >
             {snapshot && range && (
                 <div className="flex flex-col gap-4 lg:flex-row">
-                    <div className="lg:w-64 lg:shrink-0">
+                    <div className="flex flex-col gap-4 lg:w-64 lg:shrink-0">
+                        {aiOn && (
+                            <div ref={aiRef} className="flex flex-col gap-4">
+                                <LearnerAiStatusCard
+                                    ai={ai}
+                                    instituteId={instituteId}
+                                    filtered={filtered}
+                                    note="The learner is alerted once it is ready."
+                                />
+                                <ReportSectionPicker
+                                    title="AI sections"
+                                    order={aiAvailable}
+                                    meta={AI_REPORT_SECTION_META}
+                                    selected={aiSections}
+                                    onChange={setAiPicked}
+                                />
+                            </div>
+                        )}
                         <ReportSectionPicker
                             order={LEARNER_REPORT_SECTIONS}
                             meta={LEARNER_REPORT_SECTION_META}
@@ -224,14 +335,19 @@ export const LearnerReportDialog = ({
                         />
                     </div>
                     <div ref={ref} className="max-h-[70vh] flex-1 overflow-auto rounded-md">
-                        {sections.length > 0 ? (
+                        {!isEmpty ? (
                             <LearnerReportDocument
+                                userId={userId}
+                                instituteId={instituteId}
+                                packageSessionIds={batchId ? [batchId] : packageSessionIds}
                                 snapshot={snapshot}
                                 brand={brand}
                                 fallbackName={fallbackName}
                                 batchName={batchName}
                                 range={range}
                                 sections={sections}
+                                aiData={aiData}
+                                aiSections={aiSections}
                             />
                         ) : (
                             <p className="py-16 text-center text-sm text-neutral-500">

@@ -546,6 +546,7 @@ public class StudentAnalysisController {
                                 .endDateIso(process.getEndDateIso())
                                 .status(process.getStatus())
                                 .reportVersion(process.getReportVersion())
+                                .batchId(process.getBatchId() != null ? process.getBatchId() : process.getPackageSessionId())
                                 .createdAt(process.getCreatedAt().toInstant()
                                                 .atZone(ZoneId.systemDefault()).toLocalDateTime())
                                 .updatedAt(process.getUpdatedAt().toInstant()

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { Checkbox } from '@/components/ui/checkbox';
 import { tint } from '@/components/common/report-visuals/palette';
@@ -82,6 +82,102 @@ export const ReportPage = ({ children, footer }: { children: ReactNode; footer: 
     </div>
 );
 
+export interface ReportFlowItem {
+    key: string;
+    node: ReactNode;
+}
+
+const GAP = 16;
+/** Space a page keeps for the body top padding and the footer. */
+const PAGE_CHROME = 24 + 56;
+
+/**
+ * Lays blocks out on A4 pages in order, starting a new page when the next block does not fit.
+ * Blocks are measured in a hidden copy, so one that loads later or renders nothing is placed
+ * right. A block taller than a page gets its own, and the PDF export scales it to fit.
+ */
+export const ReportFlowPages = ({
+    band,
+    footer,
+    items,
+}: {
+    band: ReactNode;
+    footer: string;
+    items: ReportFlowItem[];
+}) => {
+    const measureRef = useRef<HTMLDivElement>(null);
+    const [heights, setHeights] = useState<Record<string, number>>({});
+    const keys = items.map((i) => i.key).join('|');
+
+    useLayoutEffect(() => {
+        const root = measureRef.current;
+        if (!root) return;
+        const blocks = Array.from(root.querySelectorAll<HTMLElement>('[data-measure]'));
+        const read = () => {
+            const next: Record<string, number> = {};
+            for (const b of blocks) next[b.dataset.measure ?? ''] = b.offsetHeight;
+            setHeights((prev) =>
+                Object.keys(prev).length === blocks.length &&
+                Object.entries(next).every(([key, h]) => prev[key] === h)
+                    ? prev
+                    : next
+            );
+        };
+        read();
+        const observer = new ResizeObserver(read);
+        blocks.forEach((b) => observer.observe(b));
+        return () => observer.disconnect();
+    }, [keys]);
+
+    const room = PAGE_H - (heights.band ?? 0) - PAGE_CHROME;
+    const pages: ReportFlowItem[][] = [];
+    let used = 0;
+    for (const item of items) {
+        const h = heights[item.key] ?? 0;
+        if (h === 0) continue;
+        const page = pages[pages.length - 1];
+        if (page && used + GAP + h <= room) {
+            page.push(item);
+            used += GAP + h;
+        } else {
+            pages.push([item]);
+            used = h;
+        }
+    }
+
+    return (
+        <div className="relative flex flex-col gap-6 bg-neutral-100 p-6">
+            <div
+                ref={measureRef}
+                aria-hidden
+                className="pointer-events-none invisible absolute left-0 top-0 h-0 overflow-hidden"
+                style={{ width: PAGE_W }}
+            >
+                <div data-measure="band">{band}</div>
+                <div className="px-10">
+                    {items.map((item) => (
+                        <div key={item.key} data-measure={item.key} className="flow-root">
+                            {item.node}
+                        </div>
+                    ))}
+                </div>
+            </div>
+            {pages.map((page) => (
+                <ReportPage key={page[0]?.key} footer={footer}>
+                    {band}
+                    <div className="flex flex-col gap-4 px-10 pt-6">
+                        {page.map((item) => (
+                            <div key={item.key} className="flow-root">
+                                {item.node}
+                            </div>
+                        ))}
+                    </div>
+                </ReportPage>
+            ))}
+        </div>
+    );
+};
+
 export interface ReportSectionMeta {
     label: string;
     description: string;
@@ -93,11 +189,13 @@ export function ReportSectionPicker<K extends string>({
     meta,
     selected,
     onChange,
+    title = 'Sections',
 }: {
     order: readonly K[];
     meta: Record<K, ReportSectionMeta>;
     selected: K[];
     onChange: (next: K[]) => void;
+    title?: string;
 }) {
     const toggle = (key: K) =>
         onChange(
@@ -108,7 +206,7 @@ export function ReportSectionPicker<K extends string>({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-neutral-700">Sections</p>
+                <p className="text-sm font-semibold text-neutral-700">{title}</p>
                 <button
                     type="button"
                     onClick={() => onChange(selected.length === order.length ? [] : [...order])}

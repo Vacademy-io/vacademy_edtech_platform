@@ -22,6 +22,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.notification.dto.AttachmentNotificationDTO;
 import vacademy.io.common.notification.dto.AttachmentUsersDTO;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.io.ByteArrayOutputStream;
 import java.sql.Date;
 import java.text.SimpleDateFormat;
@@ -30,6 +32,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class LmsReportNotificationSchedulerService {
 
@@ -111,7 +114,11 @@ public class LmsReportNotificationSchedulerService {
             Date endDate = new Date(Date.from(endInstant).getTime());
 
             for (LmsReportNotificationDetailsDTO dto : dtoList) {
-                return sendProgressReport(dto, startDate, endDate, null, reportType);
+                try {
+                    sendProgressReport(dto, startDate, endDate, null, reportType);
+                } catch (Exception e) {
+                    log.error("{} report failed for institute {}", reportType, dto.getInstituteId(), e);
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -182,37 +189,55 @@ public class LmsReportNotificationSchedulerService {
 
         for (LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData packageSessionData : details
                 .getInstituteData().getPackageSessions()) {
-            if (packageSessionData == null)
+            if (packageSessionData == null || packageSessionData.getStudents() == null
+                    || packageSessionData.getStudents().isEmpty())
                 continue;
-
-            ProgressReportDTO batchReport = getBatchProgressReportInRange(packageSessionData.getPackageSessionId(),
-                    startDate, endDate, userDetails);
-            String pdfBatchBase64 = generateBatchReportPdf(details, dateRange, packageSessionData, batchReport);
-
-            Map<String, AttachmentNotificationDTO> notificationMap = buildNotificationTemplates(
-                    details.getInstituteId(), reportType);
-            Map<String, List<AttachmentUsersDTO>> userGroups = initializeUserGroups();
-
-            for (LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData.StudentData studentData : Optional
-                    .ofNullable(packageSessionData.getStudents()).orElse(Collections.emptyList())) {
-
-                ReportFilterDTO filterDTO = getFilterDTO(studentData.getUserId(),
-                        packageSessionData.getPackageSessionId(), startDate, endDate, userDetails);
-                ProgressReportDTO learnerReport = getLearnerProgressReportInRange(filterDTO, userDetails);
-                List<SlideProgressDateWiseDTO> slideProgressDTOS = getSlideProgressDTOsOfLearner(filterDTO,
-                        userDetails);
-                String pdfLearnerBase64 = generateLearnerReportPdf(details, packageSessionData, studentData,
-                        batchReport, learnerReport, slideProgressDTOS);
-
-                Set<String> types = extractStudentNotificationTypes(studentData, instituteSettingNotificationTypes);
-                categorizeAndAddUser(types, userGroups, studentData, pdfBatchBase64, pdfLearnerBase64);
+            try {
+                sendBatchProgressReport(details, packageSessionData, startDate, endDate, userDetails, reportType,
+                        dateRange, instituteSettingNotificationTypes);
+            } catch (Exception e) {
+                log.error("{} report failed for batch {}", reportType, packageSessionData.getPackageSessionId(), e);
             }
-
-            attachUsersToNotifications(notificationMap, userGroups);
-            notificationService.sendAttachmentEmailViaUnified(new ArrayList<>(notificationMap.values()),details.getInstituteId());
-            return true;
         }
         return true;
+    }
+
+    private void sendBatchProgressReport(LmsReportNotificationDetailsDTO details,
+            LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData packageSessionData, Date startDate,
+            Date endDate, CustomUserDetails userDetails, String reportType, String dateRange,
+            Set<String> instituteSettingNotificationTypes) {
+        ProgressReportDTO batchReport = getBatchProgressReportInRange(packageSessionData.getPackageSessionId(),
+                startDate, endDate, userDetails);
+        String pdfBatchBase64 = generateBatchReportPdf(details, dateRange, packageSessionData, batchReport);
+
+        Map<String, AttachmentNotificationDTO> notificationMap = buildNotificationTemplates(
+                details.getInstituteId(), reportType);
+        Map<String, List<AttachmentUsersDTO>> userGroups = initializeUserGroups();
+
+        for (LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData.StudentData studentData : Optional
+                .ofNullable(packageSessionData.getStudents()).orElse(Collections.emptyList())) {
+            Set<String> types = extractStudentNotificationTypes(studentData, instituteSettingNotificationTypes);
+            if (types.isEmpty() || studentData.getParentEmail() == null || studentData.getParentEmail().isBlank())
+                continue;
+
+            ReportFilterDTO filterDTO = getFilterDTO(studentData.getUserId(),
+                    packageSessionData.getPackageSessionId(), startDate, endDate, userDetails);
+            ProgressReportDTO learnerReport = getLearnerProgressReportInRange(filterDTO, userDetails);
+            List<SlideProgressDateWiseDTO> slideProgressDTOS = getSlideProgressDTOsOfLearner(filterDTO,
+                    userDetails);
+            String pdfLearnerBase64 = generateLearnerReportPdf(details, packageSessionData, studentData,
+                    batchReport, learnerReport, slideProgressDTOS);
+
+            categorizeAndAddUser(types, userGroups, studentData, pdfBatchBase64, pdfLearnerBase64);
+        }
+
+        attachUsersToNotifications(notificationMap, userGroups);
+        // One call per group: a call sends a single wording, and each group has its own.
+        for (AttachmentNotificationDTO notification : notificationMap.values()) {
+            if (notification.getUsers() != null && !notification.getUsers().isEmpty()) {
+                notificationService.sendAttachmentEmailViaUnified(List.of(notification), details.getInstituteId());
+            }
+        }
     }
 
     private boolean isValidDetails(LmsReportNotificationDetailsDTO details) {
