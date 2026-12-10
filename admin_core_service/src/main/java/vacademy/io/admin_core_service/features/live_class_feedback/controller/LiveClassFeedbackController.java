@@ -35,13 +35,17 @@ public class LiveClassFeedbackController {
     private final LiveClassFeedbackService service;
     private final StaffRouteGuard staffRouteGuard;
 
-    /** Finished classes the caller still owes feedback on (empty when none or the switch is off). */
+    /**
+     * Finished classes the caller still owes feedback on (empty when none or the switch is off), or,
+     * with {@code scheduleId}, just that class if the caller still owes feedback on it.
+     */
     @GetMapping("/pending")
     public ResponseEntity<List<PendingClass>> pending(
             @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "scheduleId", required = false) String scheduleId,
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("liveClassFeedback.pending", user, instituteId);
-        return ResponseEntity.ok(service.pending(user, instituteId));
+        return ResponseEntity.ok(service.pending(user, instituteId, scheduleId));
     }
 
     @GetMapping("/students")
