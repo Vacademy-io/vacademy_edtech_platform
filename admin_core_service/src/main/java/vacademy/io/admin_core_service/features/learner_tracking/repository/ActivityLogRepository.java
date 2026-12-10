@@ -531,6 +531,7 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, String
             SELECT DISTINCT al FROM ActivityLog al
             LEFT JOIN FETCH al.quizSlideQuestionTracked qt
             WHERE al.userId = :userId AND al.slideId = :slideId AND al.sourceType = 'QUIZ'
+            ORDER BY al.createdAt DESC
             """)
     Page<ActivityLog> findActivityLogsWithQuizSlide(@Param("userId") String userId,
             @Param("slideId") String slideId,
