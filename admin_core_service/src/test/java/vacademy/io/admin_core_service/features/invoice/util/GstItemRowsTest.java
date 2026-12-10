@@ -71,4 +71,35 @@ class GstItemRowsTest {
         assertFalse(html.contains("tax-rate"));
         assertTrue(html.contains("&lt;b>"));
     }
+
+    @Test
+    void aLineWithAFormatShowsItAboveTheDetails() {
+        String html = GstItemRows.build(List.of(line("PLAN", "A", "100.00"), line("PLAN", "B", "100.00")),
+                List.of(tax("9", "18.00"), tax("9", "18.00")), "Online", "999299", v -> "Rs" + v.toPlainString(),
+                v -> v.replace("<", "&lt;"), item -> "A".equals(item.getDescription()) ? "E-books <x>" : "");
+
+        assertTrue(html.contains("<td style=\"text-align:left\">E-books &lt;x><br/>Online</td>"));
+        // the other line has no format: its Description cell is exactly what it always was
+        assertTrue(html.contains("<td style=\"text-align:left\">Online</td>"));
+    }
+
+    @Test
+    void noFormatLookupLeavesTheRowsExactlyAsBefore() {
+        List<InvoiceLineItemData> items = List.of(line("PLAN", "A", "100.00"));
+        List<GstItemRows.Tax> taxes = List.of(tax("9", "9.00"), tax("9", "9.00"));
+        String before = build(items, taxes);
+
+        assertEquals(before, GstItemRows.build(items, taxes, "Online", "999299", v -> "Rs" + v.toPlainString(),
+                v -> v.replace("<", "&lt;"), null));
+        assertEquals(before, GstItemRows.build(items, taxes, "Online", "999299", v -> "Rs" + v.toPlainString(),
+                v -> v.replace("<", "&lt;"), item -> "  "));
+    }
+
+    @Test
+    void aFormatWithNoDetailsIsTheWholeCell() {
+        String html = GstItemRows.build(List.of(line("PLAN", "A", "100.00")), List.of(tax("9", "9.00"), tax("9", "9.00")),
+                "", "999299", v -> "Rs" + v.toPlainString(), v -> v, item -> "Live sessions");
+
+        assertTrue(html.contains("<td style=\"text-align:left\">Live sessions</td>"));
+    }
 }

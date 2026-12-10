@@ -41,6 +41,18 @@ public final class GstItemRows {
      */
     public static String build(List<InvoiceLineItemData> items, List<Tax> taxes, String details, String hsnCode,
             Function<BigDecimal, String> money, Function<String, String> escape) {
+        return build(items, taxes, details, hsnCode, money, escape, null);
+    }
+
+    /**
+     * As {@link #build(List, List, String, String, Function, Function)}, with a course format per
+     * line. {@code formatOf} gives the plain-text format label of a line ("E-books"), or blank for
+     * none; a line that has one shows it first in the Description cell, above {@code details}.
+     * Null {@code formatOf}, or a blank label, leaves the cell exactly as it was.
+     */
+    public static String build(List<InvoiceLineItemData> items, List<Tax> taxes, String details, String hsnCode,
+            Function<BigDecimal, String> money, Function<String, String> escape,
+            Function<InvoiceLineItemData, String> formatOf) {
         List<InvoiceLineItemData> lines = new ArrayList<>();
         if (items != null) {
             for (InvoiceLineItemData item : items) {
@@ -57,7 +69,7 @@ public final class GstItemRows {
             html.append("<tr>");
             cell(html, "left", String.valueOf(i + 1));
             cell(html, "left", escape.apply(item.getDescription() != null ? item.getDescription() : ""));
-            cell(html, "left", details);
+            cell(html, "left", describe(item, details, escape, formatOf));
             cell(html, "right", hsnCode);
             cell(html, "right", String.valueOf(item.getQuantity() != null ? item.getQuantity() : 1));
             cell(html, "right", money.apply(item.getUnitPrice()));
@@ -78,6 +90,16 @@ public final class GstItemRows {
             html.append("</tr>");
         }
         return html.toString();
+    }
+
+    private static String describe(InvoiceLineItemData item, String details, Function<String, String> escape,
+            Function<InvoiceLineItemData, String> formatOf) {
+        String format = formatOf == null ? null : formatOf.apply(item);
+        if (format == null || format.isBlank()) {
+            return details;
+        }
+        String label = escape.apply(format.trim());
+        return details == null || details.isBlank() ? label : label + "<br/>" + details;
     }
 
     private static boolean sameRateOnEveryLine(List<InvoiceLineItemData> lines, List<Tax> taxes) {
