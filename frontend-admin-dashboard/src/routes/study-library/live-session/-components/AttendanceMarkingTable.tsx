@@ -20,6 +20,11 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
+import { useQuery } from '@tanstack/react-query';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { fetchScheduleRemarks, scheduleRemarksKey } from '@/services/live-class-feedback';
+import { TeacherRemarkCell } from './TeacherRemarkCell';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -279,6 +284,21 @@ export function AttendanceMarkingTable({
 }: AttendanceMarkingTableProps) {
     const { t } = useTranslation('studyLibraryLiveSessionAttendanceMarkingTable');
     const [statusOverrides, setStatusOverrides] = useState<Record<string, string>>({});
+    // Teacher remark column: only for institutes that turned Tutor Feedback on in Live Session settings.
+    const instituteId = getCurrentInstituteId();
+    const { settings: liveSessionSettings } = useLiveSessionSettings();
+    const remarksEnabled = liveSessionSettings.tutorFeedbackEnabled && !!instituteId && !!scheduleId;
+    const { data: remarkRows } = useQuery({
+        queryKey: scheduleRemarksKey(instituteId, scheduleId),
+        queryFn: () => fetchScheduleRemarks(instituteId as string, scheduleId),
+        enabled: remarksEnabled,
+        staleTime: 30_000,
+        retry: false,
+    });
+    const remarkByStudent = useMemo(
+        () => new Map((remarkRows ?? []).map((r) => [r.student_user_id, r])),
+        [remarkRows]
+    );
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
     const [saving, setSaving] = useState(false);
     const [sortField, setSortField] = useState<SortField | null>(null);
@@ -753,6 +773,36 @@ export function AttendanceMarkingTable({
             });
         });
 
+        // Same rule as the save below: form guests are not learners, so there is nobody to remark on.
+        const isLearnerRow = (s: LiveSessionReport) =>
+            !!s.studentId && (s.sourceType ? s.sourceType !== 'EXTERNAL_USER' : !!s.enrollmentStatus);
+        if (remarksEnabled && instituteId) {
+            cols.push({
+                id: 'teacherRemark',
+                label: t('columns.teacherRemark', 'Teacher remark'),
+                group: feedbackGroup,
+                thClassName: 'min-w-40',
+                render: ({ student }) =>
+                    isLearnerRow(student) ? (
+                        <TeacherRemarkCell
+                            instituteId={instituteId}
+                            scheduleId={scheduleId}
+                            studentUserId={student.studentId}
+                            studentName={student.fullName ?? ''}
+                            remark={remarkByStudent.get(student.studentId)}
+                        />
+                    ) : (
+                        EMPTY_CELL
+                    ),
+                csv: ({ student }) => [
+                    [
+                        t('csv.teacherRemark', 'Teacher remark'),
+                        remarkByStudent.get(student.studentId)?.feedback ?? '',
+                    ],
+                ],
+            });
+        }
+
         cols.push(
             {
                 id: 'duration',
@@ -903,6 +953,10 @@ export function AttendanceMarkingTable({
         getFeedbackValue,
         showActiveness,
         showBbbCounters,
+        remarksEnabled,
+        instituteId,
+        scheduleId,
+        remarkByStudent,
     ]);
 
     const visibleColumns = useMemo(

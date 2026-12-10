@@ -58,6 +58,12 @@
         "toggleDescription": "When on, learners don't see any live class (upcoming, live or past) and get no notifications about them. They only see their attendance. Instructors still get their notifications.",
         "onWarning": "Applies to all live classes of the institute, including ones already created. Learners will not be able to see or join any class."
     },
+    "tutorFeedback": {
+        "title": "Tutor Feedback",
+        "description": "Let tutors leave feedback on each learner after a live class.",
+        "toggleTitle": "Ask tutors for feedback after class",
+        "toggleDescription": "When on, a class can ask its instructors for feedback on every learner once it ends, and the attendance sheet gets a teacher remark for each learner. The feedback is saved in the learner's Overview and, if the tutor allows it, shown to the learner and their parent. Off by default."
+    },
     "disclaimer": {
         "title": "Disclaimer Video",
         "description": "Shown before a learner joins a class they have not attended yet, and not again once they are marked present in it. One video for every live class, including classes created automatically by a workflow.",

@@ -13,15 +13,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as VerifyIndexRouteImport } from './routes/verify/index'
 import { Route as UserProfileIndexRouteImport } from './routes/user-profile/index'
 import { Route as TryIndexRouteImport } from './routes/try/index'
-import { Route as DidacIndexRouteImport } from './routes/didac/index'
-import { Route as StudioIndexRouteImport } from './routes/studio/index'
 import { Route as TermsAndConditionsIndexRouteImport } from './routes/terms-and-conditions/index'
+import { Route as SyllabusProgressIndexRouteImport } from './routes/syllabus-progress/index'
 import { Route as SubOrgRegistrationIndexRouteImport } from './routes/sub-org-registration/index'
 import { Route as SubOrgLearnersIndexRouteImport } from './routes/sub-org-learners/index'
 import { Route as StudyLibraryIndexRouteImport } from './routes/study-library/index'
+import { Route as StudioIndexRouteImport } from './routes/studio/index'
 import { Route as SiteAssistantEmbedIndexRouteImport } from './routes/site-assistant-embed/index'
 import { Route as SignupIndexRouteImport } from './routes/signup/index'
 import { Route as SessionTerminatedIndexRouteImport } from './routes/session-terminated/index'
+import { Route as ReviewQueueIndexRouteImport } from './routes/review-queue/index'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as ReferralIndexRouteImport } from './routes/referral/index'
 import { Route as PrivacyPolicyIndexRouteImport } from './routes/privacy-policy/index'
@@ -29,11 +30,8 @@ import { Route as PlanningIndexRouteImport } from './routes/planning/index'
 import { Route as PaymentResultIndexRouteImport } from './routes/payment-result/index'
 import { Route as ParentIndexRouteImport } from './routes/parent/index'
 import { Route as NotebookIndexRouteImport } from './routes/notebook/index'
-import { Route as ReviewQueueIndexRouteImport } from './routes/review-queue/index'
 import { Route as MyReportsIndexRouteImport } from './routes/my-reports/index'
 import { Route as MyMentorsIndexRouteImport } from './routes/my-mentors/index'
-import { Route as FeesIndexRouteImport } from './routes/fees/index'
-import { Route as SyllabusProgressIndexRouteImport } from './routes/syllabus-progress/index'
 import { Route as MyFilesIndexRouteImport } from './routes/my-files/index'
 import { Route as LogoutIndexRouteImport } from './routes/logout/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
@@ -42,12 +40,15 @@ import { Route as LearnerInvitationResponseIndexRouteImport } from './routes/lea
 import { Route as KycCompleteIndexRouteImport } from './routes/kyc-complete/index'
 import { Route as InstituteSelectionIndexRouteImport } from './routes/institute-selection/index'
 import { Route as HomePreviewIndexRouteImport } from './routes/home-preview/index'
+import { Route as FeesIndexRouteImport } from './routes/fees/index'
 import { Route as EnquiryResponseIndexRouteImport } from './routes/enquiry-response/index'
 import { Route as EngagementIndexRouteImport } from './routes/engagement/index'
 import { Route as DownloadsIndexRouteImport } from './routes/downloads/index'
+import { Route as DidacIndexRouteImport } from './routes/didac/index'
 import { Route as DeleteUserIndexRouteImport } from './routes/delete-user/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as CoursesIndexRouteImport } from './routes/courses/index'
+import { Route as ClassFeedbackIndexRouteImport } from './routes/class-feedback/index'
 import { Route as ChatIndexRouteImport } from './routes/chat/index'
 import { Route as ChangePasswordIndexRouteImport } from './routes/change-password/index'
 import { Route as BookingResponseIndexRouteImport } from './routes/booking-response/index'
@@ -132,6 +133,7 @@ import { Route as ParentChildChildIdRewardsIndexRouteImport } from './routes/par
 import { Route as ParentChildChildIdProgressIndexRouteImport } from './routes/parent/child/$childId/progress/index'
 import { Route as ParentChildChildIdPaymentsIndexRouteImport } from './routes/parent/child/$childId/payments/index'
 import { Route as ParentChildChildIdLiveClassesIndexRouteImport } from './routes/parent/child/$childId/live-classes/index'
+import { Route as ParentChildChildIdClassFeedbackIndexRouteImport } from './routes/parent/child/$childId/class-feedback/index'
 import { Route as ParentChildChildIdAttendanceIndexRouteImport } from './routes/parent/child/$childId/attendance/index'
 import { Route as ParentChildChildIdAssessmentsIndexRouteImport } from './routes/parent/child/$childId/assessments/index'
 import { Route as ParentChildChildIdReportsProcessIdRouteImport } from './routes/parent/child/$childId/reports/$processId'
@@ -160,19 +162,14 @@ const TryIndexRoute = TryIndexRouteImport.update({
   path: '/try/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DidacIndexRoute = DidacIndexRouteImport.update({
-  id: '/didac/',
-  path: '/didac/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StudioIndexRoute = StudioIndexRouteImport.update({
-  id: '/studio/',
-  path: '/studio/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TermsAndConditionsIndexRoute = TermsAndConditionsIndexRouteImport.update({
   id: '/terms-and-conditions/',
   path: '/terms-and-conditions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SyllabusProgressIndexRoute = SyllabusProgressIndexRouteImport.update({
+  id: '/syllabus-progress/',
+  path: '/syllabus-progress/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubOrgRegistrationIndexRoute = SubOrgRegistrationIndexRouteImport.update({
@@ -190,6 +187,11 @@ const StudyLibraryIndexRoute = StudyLibraryIndexRouteImport.update({
   path: '/study-library/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioIndexRoute = StudioIndexRouteImport.update({
+  id: '/studio/',
+  path: '/studio/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteAssistantEmbedIndexRoute = SiteAssistantEmbedIndexRouteImport.update({
   id: '/site-assistant-embed/',
   path: '/site-assistant-embed/',
@@ -203,6 +205,11 @@ const SignupIndexRoute = SignupIndexRouteImport.update({
 const SessionTerminatedIndexRoute = SessionTerminatedIndexRouteImport.update({
   id: '/session-terminated/',
   path: '/session-terminated/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewQueueIndexRoute = ReviewQueueIndexRouteImport.update({
+  id: '/review-queue/',
+  path: '/review-queue/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
@@ -240,11 +247,6 @@ const NotebookIndexRoute = NotebookIndexRouteImport.update({
   path: '/notebook/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReviewQueueIndexRoute = ReviewQueueIndexRouteImport.update({
-  id: '/review-queue/',
-  path: '/review-queue/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MyReportsIndexRoute = MyReportsIndexRouteImport.update({
   id: '/my-reports/',
   path: '/my-reports/',
@@ -253,16 +255,6 @@ const MyReportsIndexRoute = MyReportsIndexRouteImport.update({
 const MyMentorsIndexRoute = MyMentorsIndexRouteImport.update({
   id: '/my-mentors/',
   path: '/my-mentors/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FeesIndexRoute = FeesIndexRouteImport.update({
-  id: '/fees/',
-  path: '/fees/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SyllabusProgressIndexRoute = SyllabusProgressIndexRouteImport.update({
-  id: '/syllabus-progress/',
-  path: '/syllabus-progress/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyFilesIndexRoute = MyFilesIndexRouteImport.update({
@@ -306,6 +298,11 @@ const HomePreviewIndexRoute = HomePreviewIndexRouteImport.update({
   path: '/home-preview/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FeesIndexRoute = FeesIndexRouteImport.update({
+  id: '/fees/',
+  path: '/fees/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnquiryResponseIndexRoute = EnquiryResponseIndexRouteImport.update({
   id: '/enquiry-response/',
   path: '/enquiry-response/',
@@ -321,6 +318,11 @@ const DownloadsIndexRoute = DownloadsIndexRouteImport.update({
   path: '/downloads/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DidacIndexRoute = DidacIndexRouteImport.update({
+  id: '/didac/',
+  path: '/didac/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeleteUserIndexRoute = DeleteUserIndexRouteImport.update({
   id: '/delete-user/',
   path: '/delete-user/',
@@ -334,6 +336,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
   id: '/courses/',
   path: '/courses/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClassFeedbackIndexRoute = ClassFeedbackIndexRouteImport.update({
+  id: '/class-feedback/',
+  path: '/class-feedback/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChatIndexRoute = ChatIndexRouteImport.update({
@@ -801,6 +808,12 @@ const ParentChildChildIdLiveClassesIndexRoute =
     path: '/live-classes/',
     getParentRoute: () => ParentChildChildIdRoute,
   } as any)
+const ParentChildChildIdClassFeedbackIndexRoute =
+  ParentChildChildIdClassFeedbackIndexRouteImport.update({
+    id: '/class-feedback/',
+    path: '/class-feedback/',
+    getParentRoute: () => ParentChildChildIdRoute,
+  } as any)
 const ParentChildChildIdAttendanceIndexRoute =
   ParentChildChildIdAttendanceIndexRouteImport.update({
     id: '/attendance/',
@@ -864,12 +877,15 @@ export interface FileRoutesByFullPath {
   '/booking-response': typeof BookingResponseIndexRoute
   '/change-password': typeof ChangePasswordIndexRoute
   '/chat': typeof ChatIndexRoute
+  '/class-feedback': typeof ClassFeedbackIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/delete-user': typeof DeleteUserIndexRoute
+  '/didac': typeof DidacIndexRoute
   '/downloads': typeof DownloadsIndexRoute
   '/engagement': typeof EngagementIndexRoute
   '/enquiry-response': typeof EnquiryResponseIndexRoute
+  '/fees': typeof FeesIndexRoute
   '/home-preview': typeof HomePreviewIndexRoute
   '/institute-selection': typeof InstituteSelectionIndexRoute
   '/kyc-complete': typeof KycCompleteIndexRoute
@@ -879,27 +895,25 @@ export interface FileRoutesByFullPath {
   '/logout': typeof LogoutIndexRoute
   '/my-files': typeof MyFilesIndexRoute
   '/my-mentors': typeof MyMentorsIndexRoute
-  '/fees': typeof FeesIndexRoute
-  '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/my-reports': typeof MyReportsIndexRoute
   '/notebook': typeof NotebookIndexRoute
-  '/review-queue': typeof ReviewQueueIndexRoute
   '/parent': typeof ParentIndexRoute
   '/payment-result': typeof PaymentResultIndexRoute
   '/planning': typeof PlanningIndexRoute
   '/privacy-policy': typeof PrivacyPolicyIndexRoute
   '/referral': typeof ReferralIndexRoute
   '/register': typeof RegisterIndexRoute
+  '/review-queue': typeof ReviewQueueIndexRoute
   '/session-terminated': typeof SessionTerminatedIndexRoute
   '/signup': typeof SignupIndexRoute
   '/site-assistant-embed': typeof SiteAssistantEmbedIndexRoute
+  '/studio': typeof StudioIndexRoute
   '/study-library': typeof StudyLibraryIndexRoute
   '/sub-org-learners': typeof SubOrgLearnersIndexRoute
   '/sub-org-registration': typeof SubOrgRegistrationIndexRoute
+  '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/terms-and-conditions': typeof TermsAndConditionsIndexRoute
   '/try': typeof TryIndexRoute
-  '/didac': typeof DidacIndexRoute
-  '/studio': typeof StudioIndexRoute
   '/user-profile': typeof UserProfileIndexRoute
   '/verify': typeof VerifyIndexRoute
   '/$tagName/$pageSlug/$postSlug': typeof TagNamePageSlugPostSlugRoute
@@ -968,6 +982,7 @@ export interface FileRoutesByFullPath {
   '/parent/child/$childId/reports/$processId': typeof ParentChildChildIdReportsProcessIdRoute
   '/parent/child/$childId/assessments': typeof ParentChildChildIdAssessmentsIndexRoute
   '/parent/child/$childId/attendance': typeof ParentChildChildIdAttendanceIndexRoute
+  '/parent/child/$childId/class-feedback': typeof ParentChildChildIdClassFeedbackIndexRoute
   '/parent/child/$childId/live-classes': typeof ParentChildChildIdLiveClassesIndexRoute
   '/parent/child/$childId/payments': typeof ParentChildChildIdPaymentsIndexRoute
   '/parent/child/$childId/progress': typeof ParentChildChildIdProgressIndexRoute
@@ -995,12 +1010,15 @@ export interface FileRoutesByTo {
   '/booking-response': typeof BookingResponseIndexRoute
   '/change-password': typeof ChangePasswordIndexRoute
   '/chat': typeof ChatIndexRoute
+  '/class-feedback': typeof ClassFeedbackIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/delete-user': typeof DeleteUserIndexRoute
+  '/didac': typeof DidacIndexRoute
   '/downloads': typeof DownloadsIndexRoute
   '/engagement': typeof EngagementIndexRoute
   '/enquiry-response': typeof EnquiryResponseIndexRoute
+  '/fees': typeof FeesIndexRoute
   '/home-preview': typeof HomePreviewIndexRoute
   '/institute-selection': typeof InstituteSelectionIndexRoute
   '/kyc-complete': typeof KycCompleteIndexRoute
@@ -1010,27 +1028,25 @@ export interface FileRoutesByTo {
   '/logout': typeof LogoutIndexRoute
   '/my-files': typeof MyFilesIndexRoute
   '/my-mentors': typeof MyMentorsIndexRoute
-  '/fees': typeof FeesIndexRoute
-  '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/my-reports': typeof MyReportsIndexRoute
   '/notebook': typeof NotebookIndexRoute
-  '/review-queue': typeof ReviewQueueIndexRoute
   '/parent': typeof ParentIndexRoute
   '/payment-result': typeof PaymentResultIndexRoute
   '/planning': typeof PlanningIndexRoute
   '/privacy-policy': typeof PrivacyPolicyIndexRoute
   '/referral': typeof ReferralIndexRoute
   '/register': typeof RegisterIndexRoute
+  '/review-queue': typeof ReviewQueueIndexRoute
   '/session-terminated': typeof SessionTerminatedIndexRoute
   '/signup': typeof SignupIndexRoute
   '/site-assistant-embed': typeof SiteAssistantEmbedIndexRoute
+  '/studio': typeof StudioIndexRoute
   '/study-library': typeof StudyLibraryIndexRoute
   '/sub-org-learners': typeof SubOrgLearnersIndexRoute
   '/sub-org-registration': typeof SubOrgRegistrationIndexRoute
+  '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/terms-and-conditions': typeof TermsAndConditionsIndexRoute
   '/try': typeof TryIndexRoute
-  '/didac': typeof DidacIndexRoute
-  '/studio': typeof StudioIndexRoute
   '/user-profile': typeof UserProfileIndexRoute
   '/verify': typeof VerifyIndexRoute
   '/$tagName/$pageSlug/$postSlug': typeof TagNamePageSlugPostSlugRoute
@@ -1098,6 +1114,7 @@ export interface FileRoutesByTo {
   '/parent/child/$childId/reports/$processId': typeof ParentChildChildIdReportsProcessIdRoute
   '/parent/child/$childId/assessments': typeof ParentChildChildIdAssessmentsIndexRoute
   '/parent/child/$childId/attendance': typeof ParentChildChildIdAttendanceIndexRoute
+  '/parent/child/$childId/class-feedback': typeof ParentChildChildIdClassFeedbackIndexRoute
   '/parent/child/$childId/live-classes': typeof ParentChildChildIdLiveClassesIndexRoute
   '/parent/child/$childId/payments': typeof ParentChildChildIdPaymentsIndexRoute
   '/parent/child/$childId/progress': typeof ParentChildChildIdProgressIndexRoute
@@ -1127,12 +1144,15 @@ export interface FileRoutesById {
   '/booking-response/': typeof BookingResponseIndexRoute
   '/change-password/': typeof ChangePasswordIndexRoute
   '/chat/': typeof ChatIndexRoute
+  '/class-feedback/': typeof ClassFeedbackIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/delete-user/': typeof DeleteUserIndexRoute
+  '/didac/': typeof DidacIndexRoute
   '/downloads/': typeof DownloadsIndexRoute
   '/engagement/': typeof EngagementIndexRoute
   '/enquiry-response/': typeof EnquiryResponseIndexRoute
+  '/fees/': typeof FeesIndexRoute
   '/home-preview/': typeof HomePreviewIndexRoute
   '/institute-selection/': typeof InstituteSelectionIndexRoute
   '/kyc-complete/': typeof KycCompleteIndexRoute
@@ -1142,27 +1162,25 @@ export interface FileRoutesById {
   '/logout/': typeof LogoutIndexRoute
   '/my-files/': typeof MyFilesIndexRoute
   '/my-mentors/': typeof MyMentorsIndexRoute
-  '/fees/': typeof FeesIndexRoute
-  '/syllabus-progress/': typeof SyllabusProgressIndexRoute
   '/my-reports/': typeof MyReportsIndexRoute
   '/notebook/': typeof NotebookIndexRoute
-  '/review-queue/': typeof ReviewQueueIndexRoute
   '/parent/': typeof ParentIndexRoute
   '/payment-result/': typeof PaymentResultIndexRoute
   '/planning/': typeof PlanningIndexRoute
   '/privacy-policy/': typeof PrivacyPolicyIndexRoute
   '/referral/': typeof ReferralIndexRoute
   '/register/': typeof RegisterIndexRoute
+  '/review-queue/': typeof ReviewQueueIndexRoute
   '/session-terminated/': typeof SessionTerminatedIndexRoute
   '/signup/': typeof SignupIndexRoute
   '/site-assistant-embed/': typeof SiteAssistantEmbedIndexRoute
+  '/studio/': typeof StudioIndexRoute
   '/study-library/': typeof StudyLibraryIndexRoute
   '/sub-org-learners/': typeof SubOrgLearnersIndexRoute
   '/sub-org-registration/': typeof SubOrgRegistrationIndexRoute
+  '/syllabus-progress/': typeof SyllabusProgressIndexRoute
   '/terms-and-conditions/': typeof TermsAndConditionsIndexRoute
   '/try/': typeof TryIndexRoute
-  '/didac/': typeof DidacIndexRoute
-  '/studio/': typeof StudioIndexRoute
   '/user-profile/': typeof UserProfileIndexRoute
   '/verify/': typeof VerifyIndexRoute
   '/$tagName/$pageSlug_/$postSlug': typeof TagNamePageSlugPostSlugRoute
@@ -1231,6 +1249,7 @@ export interface FileRoutesById {
   '/parent/child/$childId/reports/$processId': typeof ParentChildChildIdReportsProcessIdRoute
   '/parent/child/$childId/assessments/': typeof ParentChildChildIdAssessmentsIndexRoute
   '/parent/child/$childId/attendance/': typeof ParentChildChildIdAttendanceIndexRoute
+  '/parent/child/$childId/class-feedback/': typeof ParentChildChildIdClassFeedbackIndexRoute
   '/parent/child/$childId/live-classes/': typeof ParentChildChildIdLiveClassesIndexRoute
   '/parent/child/$childId/payments/': typeof ParentChildChildIdPaymentsIndexRoute
   '/parent/child/$childId/progress/': typeof ParentChildChildIdProgressIndexRoute
@@ -1261,12 +1280,15 @@ export interface FileRouteTypes {
     | '/booking-response'
     | '/change-password'
     | '/chat'
+    | '/class-feedback'
     | '/courses'
     | '/dashboard'
     | '/delete-user'
+    | '/didac'
     | '/downloads'
     | '/engagement'
     | '/enquiry-response'
+    | '/fees'
     | '/home-preview'
     | '/institute-selection'
     | '/kyc-complete'
@@ -1276,27 +1298,25 @@ export interface FileRouteTypes {
     | '/logout'
     | '/my-files'
     | '/my-mentors'
-    | '/fees'
-    | '/syllabus-progress'
     | '/my-reports'
     | '/notebook'
-    | '/review-queue'
     | '/parent'
     | '/payment-result'
     | '/planning'
     | '/privacy-policy'
     | '/referral'
     | '/register'
+    | '/review-queue'
     | '/session-terminated'
     | '/signup'
     | '/site-assistant-embed'
+    | '/studio'
     | '/study-library'
     | '/sub-org-learners'
     | '/sub-org-registration'
+    | '/syllabus-progress'
     | '/terms-and-conditions'
     | '/try'
-    | '/didac'
-    | '/studio'
     | '/user-profile'
     | '/verify'
     | '/$tagName/$pageSlug/$postSlug'
@@ -1365,6 +1385,7 @@ export interface FileRouteTypes {
     | '/parent/child/$childId/reports/$processId'
     | '/parent/child/$childId/assessments'
     | '/parent/child/$childId/attendance'
+    | '/parent/child/$childId/class-feedback'
     | '/parent/child/$childId/live-classes'
     | '/parent/child/$childId/payments'
     | '/parent/child/$childId/progress'
@@ -1392,12 +1413,15 @@ export interface FileRouteTypes {
     | '/booking-response'
     | '/change-password'
     | '/chat'
+    | '/class-feedback'
     | '/courses'
     | '/dashboard'
     | '/delete-user'
+    | '/didac'
     | '/downloads'
     | '/engagement'
     | '/enquiry-response'
+    | '/fees'
     | '/home-preview'
     | '/institute-selection'
     | '/kyc-complete'
@@ -1407,27 +1431,25 @@ export interface FileRouteTypes {
     | '/logout'
     | '/my-files'
     | '/my-mentors'
-    | '/fees'
-    | '/syllabus-progress'
     | '/my-reports'
     | '/notebook'
-    | '/review-queue'
     | '/parent'
     | '/payment-result'
     | '/planning'
     | '/privacy-policy'
     | '/referral'
     | '/register'
+    | '/review-queue'
     | '/session-terminated'
     | '/signup'
     | '/site-assistant-embed'
+    | '/studio'
     | '/study-library'
     | '/sub-org-learners'
     | '/sub-org-registration'
+    | '/syllabus-progress'
     | '/terms-and-conditions'
     | '/try'
-    | '/didac'
-    | '/studio'
     | '/user-profile'
     | '/verify'
     | '/$tagName/$pageSlug/$postSlug'
@@ -1495,6 +1517,7 @@ export interface FileRouteTypes {
     | '/parent/child/$childId/reports/$processId'
     | '/parent/child/$childId/assessments'
     | '/parent/child/$childId/attendance'
+    | '/parent/child/$childId/class-feedback'
     | '/parent/child/$childId/live-classes'
     | '/parent/child/$childId/payments'
     | '/parent/child/$childId/progress'
@@ -1523,12 +1546,15 @@ export interface FileRouteTypes {
     | '/booking-response/'
     | '/change-password/'
     | '/chat/'
+    | '/class-feedback/'
     | '/courses/'
     | '/dashboard/'
     | '/delete-user/'
+    | '/didac/'
     | '/downloads/'
     | '/engagement/'
     | '/enquiry-response/'
+    | '/fees/'
     | '/home-preview/'
     | '/institute-selection/'
     | '/kyc-complete/'
@@ -1538,27 +1564,25 @@ export interface FileRouteTypes {
     | '/logout/'
     | '/my-files/'
     | '/my-mentors/'
-    | '/fees/'
-    | '/syllabus-progress/'
     | '/my-reports/'
     | '/notebook/'
-    | '/review-queue/'
     | '/parent/'
     | '/payment-result/'
     | '/planning/'
     | '/privacy-policy/'
     | '/referral/'
     | '/register/'
+    | '/review-queue/'
     | '/session-terminated/'
     | '/signup/'
     | '/site-assistant-embed/'
+    | '/studio/'
     | '/study-library/'
     | '/sub-org-learners/'
     | '/sub-org-registration/'
+    | '/syllabus-progress/'
     | '/terms-and-conditions/'
     | '/try/'
-    | '/didac/'
-    | '/studio/'
     | '/user-profile/'
     | '/verify/'
     | '/$tagName/$pageSlug_/$postSlug'
@@ -1627,6 +1651,7 @@ export interface FileRouteTypes {
     | '/parent/child/$childId/reports/$processId'
     | '/parent/child/$childId/assessments/'
     | '/parent/child/$childId/attendance/'
+    | '/parent/child/$childId/class-feedback/'
     | '/parent/child/$childId/live-classes/'
     | '/parent/child/$childId/payments/'
     | '/parent/child/$childId/progress/'
@@ -1656,12 +1681,15 @@ export interface RootRouteChildren {
   BookingResponseIndexRoute: typeof BookingResponseIndexRoute
   ChangePasswordIndexRoute: typeof ChangePasswordIndexRoute
   ChatIndexRoute: typeof ChatIndexRoute
+  ClassFeedbackIndexRoute: typeof ClassFeedbackIndexRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DeleteUserIndexRoute: typeof DeleteUserIndexRoute
+  DidacIndexRoute: typeof DidacIndexRoute
   DownloadsIndexRoute: typeof DownloadsIndexRoute
   EngagementIndexRoute: typeof EngagementIndexRoute
   EnquiryResponseIndexRoute: typeof EnquiryResponseIndexRoute
+  FeesIndexRoute: typeof FeesIndexRoute
   HomePreviewIndexRoute: typeof HomePreviewIndexRoute
   InstituteSelectionIndexRoute: typeof InstituteSelectionIndexRoute
   KycCompleteIndexRoute: typeof KycCompleteIndexRoute
@@ -1671,27 +1699,25 @@ export interface RootRouteChildren {
   LogoutIndexRoute: typeof LogoutIndexRoute
   MyFilesIndexRoute: typeof MyFilesIndexRoute
   MyMentorsIndexRoute: typeof MyMentorsIndexRoute
-  FeesIndexRoute: typeof FeesIndexRoute
-  SyllabusProgressIndexRoute: typeof SyllabusProgressIndexRoute
   MyReportsIndexRoute: typeof MyReportsIndexRoute
   NotebookIndexRoute: typeof NotebookIndexRoute
-  ReviewQueueIndexRoute: typeof ReviewQueueIndexRoute
   ParentIndexRoute: typeof ParentIndexRoute
   PaymentResultIndexRoute: typeof PaymentResultIndexRoute
   PlanningIndexRoute: typeof PlanningIndexRoute
   PrivacyPolicyIndexRoute: typeof PrivacyPolicyIndexRoute
   ReferralIndexRoute: typeof ReferralIndexRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
+  ReviewQueueIndexRoute: typeof ReviewQueueIndexRoute
   SessionTerminatedIndexRoute: typeof SessionTerminatedIndexRoute
   SignupIndexRoute: typeof SignupIndexRoute
   SiteAssistantEmbedIndexRoute: typeof SiteAssistantEmbedIndexRoute
+  StudioIndexRoute: typeof StudioIndexRoute
   StudyLibraryIndexRoute: typeof StudyLibraryIndexRoute
   SubOrgLearnersIndexRoute: typeof SubOrgLearnersIndexRoute
   SubOrgRegistrationIndexRoute: typeof SubOrgRegistrationIndexRoute
+  SyllabusProgressIndexRoute: typeof SyllabusProgressIndexRoute
   TermsAndConditionsIndexRoute: typeof TermsAndConditionsIndexRoute
   TryIndexRoute: typeof TryIndexRoute
-  DidacIndexRoute: typeof DidacIndexRoute
-  StudioIndexRoute: typeof StudioIndexRoute
   UserProfileIndexRoute: typeof UserProfileIndexRoute
   VerifyIndexRoute: typeof VerifyIndexRoute
   TagNamePageSlugPostSlugRoute: typeof TagNamePageSlugPostSlugRoute
@@ -1794,25 +1820,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/didac/': {
-      id: '/didac/'
-      path: '/didac'
-      fullPath: '/didac'
-      preLoaderRoute: typeof DidacIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/studio/': {
-      id: '/studio/'
-      path: '/studio'
-      fullPath: '/studio'
-      preLoaderRoute: typeof StudioIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/terms-and-conditions/': {
       id: '/terms-and-conditions/'
       path: '/terms-and-conditions'
       fullPath: '/terms-and-conditions'
       preLoaderRoute: typeof TermsAndConditionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/syllabus-progress/': {
+      id: '/syllabus-progress/'
+      path: '/syllabus-progress'
+      fullPath: '/syllabus-progress'
+      preLoaderRoute: typeof SyllabusProgressIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sub-org-registration/': {
@@ -1836,6 +1855,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyLibraryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio/': {
+      id: '/studio/'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/site-assistant-embed/': {
       id: '/site-assistant-embed/'
       path: '/site-assistant-embed'
@@ -1855,6 +1881,13 @@ declare module '@tanstack/react-router' {
       path: '/session-terminated'
       fullPath: '/session-terminated'
       preLoaderRoute: typeof SessionTerminatedIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review-queue/': {
+      id: '/review-queue/'
+      path: '/review-queue'
+      fullPath: '/review-queue'
+      preLoaderRoute: typeof ReviewQueueIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/': {
@@ -1906,13 +1939,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotebookIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/review-queue/': {
-      id: '/review-queue/'
-      path: '/review-queue'
-      fullPath: '/review-queue'
-      preLoaderRoute: typeof ReviewQueueIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/my-reports/': {
       id: '/my-reports/'
       path: '/my-reports'
@@ -1925,20 +1951,6 @@ declare module '@tanstack/react-router' {
       path: '/my-mentors'
       fullPath: '/my-mentors'
       preLoaderRoute: typeof MyMentorsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fees/': {
-      id: '/fees/'
-      path: '/fees'
-      fullPath: '/fees'
-      preLoaderRoute: typeof FeesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/syllabus-progress/': {
-      id: '/syllabus-progress/'
-      path: '/syllabus-progress'
-      fullPath: '/syllabus-progress'
-      preLoaderRoute: typeof SyllabusProgressIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-files/': {
@@ -1997,6 +2009,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomePreviewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fees/': {
+      id: '/fees/'
+      path: '/fees'
+      fullPath: '/fees'
+      preLoaderRoute: typeof FeesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/enquiry-response/': {
       id: '/enquiry-response/'
       path: '/enquiry-response'
@@ -2018,6 +2037,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DownloadsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/didac/': {
+      id: '/didac/'
+      path: '/didac'
+      fullPath: '/didac'
+      preLoaderRoute: typeof DidacIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/delete-user/': {
       id: '/delete-user/'
       path: '/delete-user'
@@ -2037,6 +2063,13 @@ declare module '@tanstack/react-router' {
       path: '/courses'
       fullPath: '/courses'
       preLoaderRoute: typeof CoursesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/class-feedback/': {
+      id: '/class-feedback/'
+      path: '/class-feedback'
+      fullPath: '/class-feedback'
+      preLoaderRoute: typeof ClassFeedbackIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat/': {
@@ -2179,18 +2212,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyLibraryLiveClassIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/study-library/class-board/': {
-      id: '/study-library/class-board/'
-      path: '/study-library/class-board'
-      fullPath: '/study-library/class-board'
-      preLoaderRoute: typeof StudyLibraryClassBoardIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/study-library/courses/': {
       id: '/study-library/courses/'
       path: '/study-library/courses'
       fullPath: '/study-library/courses'
       preLoaderRoute: typeof StudyLibraryCoursesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/study-library/class-board/': {
+      id: '/study-library/class-board/'
+      path: '/study-library/class-board'
+      fullPath: '/study-library/class-board'
+      preLoaderRoute: typeof StudyLibraryClassBoardIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports/attendance/': {
@@ -2627,6 +2660,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParentChildChildIdLiveClassesIndexRouteImport
       parentRoute: typeof ParentChildChildIdRoute
     }
+    '/parent/child/$childId/class-feedback/': {
+      id: '/parent/child/$childId/class-feedback/'
+      path: '/class-feedback'
+      fullPath: '/parent/child/$childId/class-feedback'
+      preLoaderRoute: typeof ParentChildChildIdClassFeedbackIndexRouteImport
+      parentRoute: typeof ParentChildChildIdRoute
+    }
     '/parent/child/$childId/attendance/': {
       id: '/parent/child/$childId/attendance/'
       path: '/attendance'
@@ -2696,6 +2736,7 @@ interface ParentChildChildIdRouteChildren {
   ParentChildChildIdReportsProcessIdRoute: typeof ParentChildChildIdReportsProcessIdRoute
   ParentChildChildIdAssessmentsIndexRoute: typeof ParentChildChildIdAssessmentsIndexRoute
   ParentChildChildIdAttendanceIndexRoute: typeof ParentChildChildIdAttendanceIndexRoute
+  ParentChildChildIdClassFeedbackIndexRoute: typeof ParentChildChildIdClassFeedbackIndexRoute
   ParentChildChildIdLiveClassesIndexRoute: typeof ParentChildChildIdLiveClassesIndexRoute
   ParentChildChildIdPaymentsIndexRoute: typeof ParentChildChildIdPaymentsIndexRoute
   ParentChildChildIdProgressIndexRoute: typeof ParentChildChildIdProgressIndexRoute
@@ -2710,6 +2751,8 @@ const ParentChildChildIdRouteChildren: ParentChildChildIdRouteChildren = {
     ParentChildChildIdAssessmentsIndexRoute,
   ParentChildChildIdAttendanceIndexRoute:
     ParentChildChildIdAttendanceIndexRoute,
+  ParentChildChildIdClassFeedbackIndexRoute:
+    ParentChildChildIdClassFeedbackIndexRoute,
   ParentChildChildIdLiveClassesIndexRoute:
     ParentChildChildIdLiveClassesIndexRoute,
   ParentChildChildIdPaymentsIndexRoute: ParentChildChildIdPaymentsIndexRoute,
@@ -2736,12 +2779,15 @@ const rootRouteChildren: RootRouteChildren = {
   BookingResponseIndexRoute: BookingResponseIndexRoute,
   ChangePasswordIndexRoute: ChangePasswordIndexRoute,
   ChatIndexRoute: ChatIndexRoute,
+  ClassFeedbackIndexRoute: ClassFeedbackIndexRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DeleteUserIndexRoute: DeleteUserIndexRoute,
+  DidacIndexRoute: DidacIndexRoute,
   DownloadsIndexRoute: DownloadsIndexRoute,
   EngagementIndexRoute: EngagementIndexRoute,
   EnquiryResponseIndexRoute: EnquiryResponseIndexRoute,
+  FeesIndexRoute: FeesIndexRoute,
   HomePreviewIndexRoute: HomePreviewIndexRoute,
   InstituteSelectionIndexRoute: InstituteSelectionIndexRoute,
   KycCompleteIndexRoute: KycCompleteIndexRoute,
@@ -2751,27 +2797,25 @@ const rootRouteChildren: RootRouteChildren = {
   LogoutIndexRoute: LogoutIndexRoute,
   MyFilesIndexRoute: MyFilesIndexRoute,
   MyMentorsIndexRoute: MyMentorsIndexRoute,
-  FeesIndexRoute: FeesIndexRoute,
-  SyllabusProgressIndexRoute: SyllabusProgressIndexRoute,
   MyReportsIndexRoute: MyReportsIndexRoute,
   NotebookIndexRoute: NotebookIndexRoute,
-  ReviewQueueIndexRoute: ReviewQueueIndexRoute,
   ParentIndexRoute: ParentIndexRoute,
   PaymentResultIndexRoute: PaymentResultIndexRoute,
   PlanningIndexRoute: PlanningIndexRoute,
   PrivacyPolicyIndexRoute: PrivacyPolicyIndexRoute,
   ReferralIndexRoute: ReferralIndexRoute,
   RegisterIndexRoute: RegisterIndexRoute,
+  ReviewQueueIndexRoute: ReviewQueueIndexRoute,
   SessionTerminatedIndexRoute: SessionTerminatedIndexRoute,
   SignupIndexRoute: SignupIndexRoute,
   SiteAssistantEmbedIndexRoute: SiteAssistantEmbedIndexRoute,
+  StudioIndexRoute: StudioIndexRoute,
   StudyLibraryIndexRoute: StudyLibraryIndexRoute,
   SubOrgLearnersIndexRoute: SubOrgLearnersIndexRoute,
   SubOrgRegistrationIndexRoute: SubOrgRegistrationIndexRoute,
+  SyllabusProgressIndexRoute: SyllabusProgressIndexRoute,
   TermsAndConditionsIndexRoute: TermsAndConditionsIndexRoute,
   TryIndexRoute: TryIndexRoute,
-  DidacIndexRoute: DidacIndexRoute,
-  StudioIndexRoute: StudioIndexRoute,
   UserProfileIndexRoute: UserProfileIndexRoute,
   VerifyIndexRoute: VerifyIndexRoute,
   TagNamePageSlugPostSlugRoute: TagNamePageSlugPostSlugRoute,

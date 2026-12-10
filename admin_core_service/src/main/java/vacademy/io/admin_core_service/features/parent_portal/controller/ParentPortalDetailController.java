@@ -60,6 +60,13 @@ public class ParentPortalDetailController {
                 .toList());
     }
 
+    @GetMapping("/class-feedback")
+    public ResponseEntity<List<vacademy.io.admin_core_service.features.live_class_feedback.dto.LiveClassFeedbackDTO.VisibleFeedback>> classFeedback(
+            @PathVariable String childUserId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(detailService.classFeedback(user, childUserId));
+    }
+
     @GetMapping("/badges")
     public ResponseEntity<List<LearnerBadgeDTO>> badges(
             @PathVariable String childUserId,

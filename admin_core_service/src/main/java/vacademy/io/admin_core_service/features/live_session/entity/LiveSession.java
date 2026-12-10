@@ -174,6 +174,10 @@ public class LiveSession {
     @Column(name = "show_to_learners")
     private Boolean showToLearners;
 
+    /** TRUE: ask the instructors for learner feedback after each occurrence ends. */
+    @Column(name = "tutor_feedback_enabled")
+    private Boolean tutorFeedbackEnabled;
+
     private String timezone;
 
     @PrePersist

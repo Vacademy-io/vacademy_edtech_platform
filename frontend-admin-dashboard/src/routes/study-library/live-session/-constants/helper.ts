@@ -46,6 +46,8 @@ export interface LiveSessionStep1RequestDTO {
     allow_play_pause?: boolean;
     // Attendance-only institutes: true shows the class to learners.
     show_to_learners?: boolean;
+    // True asks each instructor for learner feedback once an occurrence ends.
+    tutor_feedback_enabled?: boolean;
     is_live?: boolean;
     session_streaming_service_type?: string;
     cover_file_id?: string | null;
@@ -380,6 +382,7 @@ export function transformFormToDTOStep1(
         allowRewind,
         allowPause,
         showToLearners,
+        tutorFeedbackEnabled,
         timeZone,
         learner_button_config,
         bbbRecord,
@@ -470,6 +473,7 @@ export function transformFormToDTOStep1(
         allow_rewind: allowRewind,
         allow_play_pause: allowPause,
         show_to_learners: showToLearners,
+        tutor_feedback_enabled: tutorFeedbackEnabled,
         session_streaming_service_type: streamingType,
         cover_file_id: coverFileId,
         time_zone: timeZone,

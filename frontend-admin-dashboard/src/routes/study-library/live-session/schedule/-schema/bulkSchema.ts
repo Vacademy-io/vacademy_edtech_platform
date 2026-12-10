@@ -164,6 +164,8 @@ export const bulkSharedOptionsSchema = z.object({
     allowPause: z.boolean().default(true),
     /** Attendance-only institutes: show every class created from this grid to learners. */
     showToLearners: z.boolean().default(false),
+    /** Ask each instructor for learner feedback after every class created from this grid. */
+    tutorFeedbackEnabled: z.boolean().default(false),
     enableFeedback: z.boolean().default(false),
     /** When true, learner cannot skip the feedback form — serialized as feedback_config.allow_skip = false. */
     feedbackCompulsory: z.boolean().default(false),

@@ -209,3 +209,23 @@ export async function fetchChildReportDetail(processId: string): Promise<ChildRe
   );
   return data;
 }
+
+/** Feedback the child's tutors left visible after live classes, newest first. */
+export interface ChildClassFeedback {
+  id: string;
+  class_title: string | null;
+  class_date: string | null;
+  teacher_name: string | null;
+  feedback: string | null;
+  topics_covered: string | null;
+  improvement_areas: string | null;
+  homework: string | null;
+  created_at: string | null;
+}
+
+export async function fetchChildClassFeedback(childUserId: string): Promise<ChildClassFeedback[]> {
+  const { data } = await authenticatedAxiosInstance.get(
+    `${PARENT_PORTAL_V1}/children/${childUserId}/class-feedback`,
+  );
+  return data ?? [];
+}

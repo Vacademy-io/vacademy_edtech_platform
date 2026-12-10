@@ -81,6 +81,7 @@ public class ParentPortalDetailService {
     private final StudentAnalysisProcessRepository processRepository;
     private final LearnerInstituteManager learnerInstituteManager;
     private final LeaderboardService leaderboardService;
+    private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
 
     public StudentAttendanceReportDTO attendance(CustomUserDetails caller, String childUserId,
                                                  String packageSessionId, LocalDate start, LocalDate end) {
@@ -98,6 +99,17 @@ public class ParentPortalDetailService {
         GuardedChild child = guard.requireLinkedChild(caller, childUserId);
         settingService.requireModule(child.instituteId(), "payments");
         return invoiceService.getInvoicesByUserId(child.childUserId(), child.instituteId());
+    }
+
+    /** Feedback the child's tutors left visible after live classes, newest first. */
+    public List<vacademy.io.admin_core_service.features.live_class_feedback.dto.LiveClassFeedbackDTO.VisibleFeedback> classFeedback(
+            CustomUserDetails caller, String childUserId) {
+        GuardedChild child = guard.requireLinkedChild(caller, childUserId);
+        settingService.requireModule(child.instituteId(), "classFeedback");
+        if (!classFeedbackService.isEnabled(child.instituteId())) {
+            return List.of();
+        }
+        return classFeedbackService.visibleFor(child.childUserId(), child.instituteId());
     }
 
     public List<LearnerBadgeDTO> badges(CustomUserDetails caller, String childUserId) {

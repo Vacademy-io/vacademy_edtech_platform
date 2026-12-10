@@ -105,6 +105,8 @@ export const sessionFormSchema = z
         allowPause: z.boolean(),
         // Attendance-only institutes: show this class to learners.
         showToLearners: z.boolean().optional(),
+        // Ask each instructor for learner feedback once an occurrence has ended.
+        tutorFeedbackEnabled: z.boolean().optional(),
         startTime: z.string({
             required_error: t('validation.startTimeRequired'),
             invalid_type_error: t('validation.invalidDate'),
