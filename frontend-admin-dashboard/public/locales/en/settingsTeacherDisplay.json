@@ -54,7 +54,7 @@
             },
             "editStructure": "Can edit subject / module / chapter",
             "deleteStructure": "Can delete subject / module / chapter",
-            "editSlides": "Can edit slide content in any course (not only drafts they created)",
+            "editSlides": "Can edit slide content (when off: only in drafts they created)",
             "showBulkUpload": "Show Bulk Upload (ZIP) button",
             "deleteCourse": "Can delete course",
             "requireCourseApproval": "Require admin approval before publishing new courses (Submit for Review)"
@@ -191,7 +191,7 @@
         "allowPortalAccess": "Allow Learner Portal Access",
         "allowViewPassword": "Allow Viewing Learner Password",
         "allowEditCredentials": "Allow Editing Learner Username & Password",
-        "allowEditStudentDetails": "Allow Teachers to Edit Learner Details (name, email, phone, custom fields)",
+        "allowEditStudentDetails": "Allow editing learner details (name, email, phone, custom fields)",
         "allowSendResetPasswordMail": "Allow Sending Reset Password Mail",
         "showApprovalToggle": "Show Approval Requests toggle on Learners list",
         "allowDeletePayments": "Allow permanently deleting payments & invoices (cannot be undone)",

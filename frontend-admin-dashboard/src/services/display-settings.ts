@@ -646,7 +646,7 @@ export function mergeDisplayWithDefaults(
         requireCourseApproval: true,
         canEditCourseStructure: false,
         canDeleteCourseStructure: false,
-        canEditSlides: false,
+        canEditSlides: true,
         showAdvancedCourseIds: false,
         showBulkUpload: false,
         showAddSubject: true,
@@ -686,7 +686,7 @@ export function mergeDisplayWithDefaults(
             false,
         // Pass-through, or a saved value is dropped on every read.
         canEditSlides:
-            incoming?.coursePage?.canEditSlides ?? defCoursePage.canEditSlides ?? false,
+            incoming?.coursePage?.canEditSlides ?? defCoursePage.canEditSlides ?? true,
         showAdvancedCourseIds:
             incoming?.coursePage?.showAdvancedCourseIds ??
             defCoursePage.showAdvancedCourseIds ??
@@ -900,8 +900,8 @@ export function mergeDisplayWithDefaults(
         allowEditCredentials:
             incoming?.learnerManagement?.allowEditCredentials ??
             defLearnerManagement.allowEditCredentials,
-        // Same pass-through as above, or a saved value is dropped on read. Only read for users
-        // who hold TEACHER and not ADMIN; the teacher default is OFF.
+        // Same pass-through as above, or a saved value is dropped on read. ON unless an admin
+        // switched it OFF for the role.
         allowEditStudentDetails:
             incoming?.learnerManagement?.allowEditStudentDetails ??
             defLearnerManagement.allowEditStudentDetails,

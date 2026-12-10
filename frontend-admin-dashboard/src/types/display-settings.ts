@@ -341,12 +341,9 @@ export interface LearnerManagementSettings {
     // Only meaningful when allowViewPassword is on — the card it lives in is
     // hidden otherwise.
     allowEditCredentials?: boolean;
-    // Edit Details on a learner's (or lead's) profile side view: rewrites their name, email,
-    // phone, guardian and custom-field answers. Applies ONLY to users who hold the TEACHER
-    // role and not ADMIN (the server enforces the same rule): they get it when this is
-    // `true`; absent or false means no. Admins and every other role keep the button whatever
-    // this says, because custom roles read the teacher defaults on merge and would otherwise
-    // lose a button they have always had.
+    // Edit Details on a learner's profile side view: rewrites their name, email, phone, guardian
+    // and custom-field answers. ON when absent, which is how every institute works today; an
+    // admin switches it OFF per role. Admins always have it. The server enforces the same rule.
     allowEditStudentDetails?: boolean;
     // Lets the role PERMANENTLY delete an offline/manual payment or an invoice from the learner's
     // payment tab and Manage Payments. OFF by default for every role, including admin — an institute
@@ -743,9 +740,9 @@ export interface DisplaySettingsData {
         // When true, Delete buttons on Subject / Module / Chapter rows are
         // visible regardless of course status.
         canDeleteCourseStructure?: boolean;
-        // Lets a user who holds TEACHER and not ADMIN edit slide content in ANY course (a draft
-        // somebody else made, a published course), not only in drafts they created. Off by
-        // default. Other roles are not affected. The server enforces the same rule.
+        // Edit slide content in the course editor. ON when absent, which is how every institute
+        // works today. When an admin switches it OFF for a role, that role can write slides only
+        // in a draft course they created. Admins always can. The server enforces the same rule.
         canEditSlides?: boolean;
         // When true, the Course Details header shows a "..." menu exposing
         // raw IDs (course / package session / session / level) with copy.
