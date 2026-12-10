@@ -8,6 +8,7 @@ import {
     PencilSimple,
     Prohibit,
     ShieldCheck,
+    SignOut,
     Trash,
     XCircle,
 } from '@phosphor-icons/react';
@@ -31,6 +32,7 @@ export function MemberRowActions({
     canAssignSubOrgs,
     subOrgLabel,
     canCopyLogin,
+    canEndLogins,
     onEdit,
     onCopyLogin,
     onStatus,
@@ -39,9 +41,14 @@ export function MemberRowActions({
     canAssignSubOrgs: boolean;
     subOrgLabel: string;
     canCopyLogin: boolean;
+    /** Only an admin may end a team member's logins (the server checks the same). */
+    canEndLogins: boolean;
     onEdit: (member: TeamMember, section?: MemberSection) => void;
     onCopyLogin: (member: TeamMember) => void;
-    onStatus: (kind: 'disable' | 'enable' | 'delete' | 'resend', member: TeamMember) => void;
+    onStatus: (
+        kind: 'disable' | 'enable' | 'delete' | 'resend' | 'logout',
+        member: TeamMember
+    ) => void;
 }) {
     const { t } = useTranslation('manageInstituteTeamsIndexLazy');
     const disabled = member.status === 'DISABLED';
@@ -106,6 +113,15 @@ export function MemberRowActions({
                         >
                             <ArrowClockwise size={16} className="text-neutral-500" />
                             {t('actions.resend')}
+                        </DropdownMenuItem>
+                    )}
+                    {canEndLogins && (
+                        <DropdownMenuItem
+                            className={itemClass}
+                            onClick={() => onStatus('logout', member)}
+                        >
+                            <SignOut size={16} className="text-neutral-500" />
+                            {t('actions.logoutEverywhere')}
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
