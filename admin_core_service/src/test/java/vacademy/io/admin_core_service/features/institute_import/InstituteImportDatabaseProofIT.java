@@ -184,6 +184,10 @@ class InstituteImportDatabaseProofIT {
         assertEquals(1, step("extra_classes", "[{\"student_external_id\":\"S1\",\"enrollment_external_id\":\"E1\",\"batch_external_id\":\"B2\",\"from\":\"%s\",\"to\":null}]".formatted(today), false).get("created"));
         assertEquals(1, step("payments", "[{\"ref\":\"P1\",\"invoice_number\":\"Inv1\",\"enrollment_external_id\":\"E1\",\"date\":\"2026-10-01\",\"amount\":2125,\"currency\":\"INR\",\"mode\":\"UPI\"}]", false).get("created"));
         assertEquals(1, count("SELECT COUNT(*) FROM payment_log WHERE vendor = 'OFFLINE' AND vendor_id = 'P1' AND payment_status = 'PAID' AND user_plan_id IN (SELECT internal_id FROM institute_import_ref WHERE institute_id = ? AND kind = 'ENROLMENT')", inst));
+        // The Payment History tab reads the ledger: one billed + one paid line, netting to zero, and only once.
+        assertEquals(0, step("payments", "[{\"ref\":\"P1\",\"invoice_number\":\"Inv1\",\"enrollment_external_id\":\"E1\",\"date\":\"2026-10-01\",\"amount\":2125,\"currency\":\"INR\",\"mode\":\"UPI\"}]", false).get("created"));
+        assertEquals(1, count("SELECT COUNT(*) FROM user_account_ledger WHERE institute_id = ? AND event_type = 'DEBIT_ACCRUAL' AND amount = 2125 AND remarks LIKE '%Inv1%'", inst));
+        assertEquals(1, count("SELECT COUNT(*) FROM user_account_ledger WHERE institute_id = ? AND event_type = 'CREDIT_PAYMENT' AND amount = 2125 AND remarks LIKE '%Inv1%'", inst));
 
         // Re-running every step changes nothing: no duplicates.
         int plans = count("SELECT COUNT(*) FROM user_plan WHERE enroll_invite_id IN (SELECT id FROM enroll_invite WHERE institute_id = ?)", inst);
