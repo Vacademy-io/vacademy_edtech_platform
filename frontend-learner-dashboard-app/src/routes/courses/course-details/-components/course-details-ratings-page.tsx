@@ -529,7 +529,7 @@ export function CourseDetailsRatingsComponent({
                             onLike={handleLike}
                             onDislike={handleDislike}
                             onDelete={handleDelete}
-                            showActions={true}
+                            showActions={false}
                             variant="default"
                         />
                     ))
