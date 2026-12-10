@@ -727,6 +727,16 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             }
         }
 
+        // The meeting-wide logoutURL (set at create) sends everyone to the learner feedback page.
+        // A presenter ends the class from the admin side, so their own join sends them back to the
+        // admin portal instead (BBB lets a join-level logoutURL override the meeting's).
+        if ("MODERATOR".equalsIgnoreCase(role)) {
+            String hostExitUrl = hostExitUrl(joinInstitute);
+            if (hostExitUrl != null) {
+                params.put("logoutURL", hostExitUrl);
+            }
+        }
+
         // Outside the theme branch above, which only runs for institutes with a theme
         // colour. Applies to every joiner, host included (BBB 3.0 has no presenter check).
         if (hideWhiteboardOnJoin) {
@@ -759,6 +769,32 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         String queryString = buildQueryString(params);
         String checksum = sha256("join" + queryString + secret);
         return apiUrl + "/join?" + queryString + "&checksum=" + checksum;
+    }
+
+    /**
+     * Where a presenter lands when they leave or end a class: the institute's admin portal live
+     * classes page (their own portal), falling back to the teacher portal. Null when neither is
+     * configured, in which case the meeting's own logoutURL still applies.
+     */
+    static String hostExitUrl(Institute institute) {
+        if (institute == null) {
+            return null;
+        }
+        String base = institute.getAdminPortalBaseUrl();
+        if (base == null || base.isBlank()) {
+            base = institute.getTeacherPortalBaseUrl();
+        }
+        if (base == null || base.isBlank()) {
+            return null;
+        }
+        base = base.trim();
+        if (!base.startsWith("http")) {
+            base = "https://" + base;
+        }
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + "/study-library/live-session";
     }
 
     // -----------------------------------------------------------------------
