@@ -395,7 +395,7 @@ export const handleExportResultCSV = async (
     // tables at all and so needs the tab's own scope (batch source + PENDING, plus
     // whatever batch chips and name search are on screen) rather than the
     // all-sources result scope below.
-    notAttemptedScope?: { batches: string[]; name: string },
+    notAttemptedScope?: { batches: string[]; name: string; registrationSource?: string },
     // Learner profile columns from admin_core, appended after everything else. Empty
     // lists mean none — the backend then never calls admin_core for this export.
     profileColumns?: {
@@ -421,7 +421,10 @@ export const handleExportResultCSV = async (
                   name: notAttemptedScope.name,
                   assessment_type: assessmentType,
                   attempt_type: ['PENDING'],
-                  registration_source: 'BATCH_PREVIEW_REGISTRATION',
+                  // Batch learners, pre-registered individuals or open-link participants:
+                  // whichever Pending sub-tab the admin is looking at.
+                  registration_source:
+                      notAttemptedScope.registrationSource ?? 'BATCH_PREVIEW_REGISTRATION',
                   batches: notAttemptedScope.batches,
                   status: ['ACTIVE'],
                   custom_field_ids: null,

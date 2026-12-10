@@ -8,7 +8,9 @@ import vacademy.io.assessment_service.features.assessment.dto.batch_pending.Enro
 import vacademy.io.assessment_service.features.assessment.dto.export.ExportProfileColumn;
 import vacademy.io.assessment_service.features.assessment.dto.export.ResultExportColumnsDto;
 import vacademy.io.assessment_service.features.assessment.enums.UserRegistrationSources;
+import vacademy.io.assessment_service.features.assessment.dto.ParticipantsDetailsDto;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentInstituteMappingRepository;
+import vacademy.io.assessment_service.features.assessment.repository.AssessmentUserRegistrationRepository;
 import vacademy.io.assessment_service.features.assessment.service.batch_pending.NotAttemptedLearnerService;
 import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 
@@ -48,6 +50,37 @@ class AdminExportManagerNotAttemptedCsvTest {
         manager.notAttemptedLearnerService = notAttemptedLearnerService;
         manager.adminCoreServiceClient = adminCoreServiceClient;
         manager.assessmentInstituteMappingRepository = instituteMappingRepository;
+        registrationRepository = mock(AssessmentUserRegistrationRepository.class);
+        manager.assessmentUserRegistrationRepository = registrationRepository;
+    }
+
+    private AssessmentUserRegistrationRepository registrationRepository;
+
+    @Test
+    void pendingOnTheIndividualTabIsThePreRegisteredListWithTickedProfileColumns() {
+        ParticipantsDetailsDto pending = mock(ParticipantsDetailsDto.class);
+        when(pending.getStudentName()).thenReturn("Riya Das");
+        when(pending.getUserEmail()).thenReturn("riya@example.com");
+        when(pending.getPhoneNumber()).thenReturn("+917777777777");
+        when(pending.getUsername()).thenReturn("riya01");
+        when(pending.getUserId()).thenReturn("u9");
+        when(registrationRepository.findUserRegistrationWithFilterAdminPreRegistrationAndPendingExport(
+                eq(ASSESSMENT_ID), eq(INSTITUTE_ID), any(), eq("ADMIN_PRE_REGISTRATION")))
+                .thenReturn(List.of(pending));
+        when(adminCoreServiceClient.getLearnerExportFields(eq(INSTITUTE_ID), eq(List.of("u9")),
+                eq(List.of("CITY")), eq(List.of())))
+                .thenReturn(new AdminCoreServiceClient.LearnerExportFields(
+                        Map.of("u9", Map.of("CITY", "Pune")), Map.of()));
+
+        AssessmentUserFilter filter = new AssessmentUserFilter();
+        filter.setAttemptType(List.of("PENDING"));
+        filter.setRegistrationSource(UserRegistrationSources.ADMIN_PRE_REGISTRATION.name());
+        filter.setSystemFieldColumns(List.of(new ExportProfileColumn("CITY", "City")));
+
+        String[] lines = exportLines(filter);
+
+        assertThat(lines[0]).isEqualTo(HEADER + ",City");
+        assertThat(lines[1]).isEqualTo("Riya Das,riya@example.com,+917777777777,riya01,,Pune");
     }
 
     /** The filter the Pending tab sends: batch source, PENDING attempt type. */
