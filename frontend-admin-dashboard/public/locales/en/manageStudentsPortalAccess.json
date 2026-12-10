@@ -39,5 +39,14 @@
         "portalOpened": "Learner portal opened in new tab",
         "noRedirectUrl": "No redirect URL received",
         "accessPortalFailed": "Failed to access learner portal. Please try again."
+    },
+    "logoutEverywhere": {
+        "button": "Log out everywhere",
+        "title": "Log {{name}} out everywhere?",
+        "body": "{{name}} will be logged out on every device within about 10 minutes. They can sign in again with their current password, so change that too if someone else may know it.",
+        "confirm": "Log out everywhere",
+        "cancel": "Cancel",
+        "done": "Logging {{name}} out on all devices",
+        "failed": "Could not log this learner out. Please try again."
     }
 }

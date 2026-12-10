@@ -39,5 +39,14 @@
         "portalOpened": "Portal del estudiante abierto en una nueva pestaña",
         "noRedirectUrl": "No se recibió la URL de redirección",
         "accessPortalFailed": "No se pudo acceder al portal del estudiante. Inténtalo de nuevo."
+    },
+    "logoutEverywhere": {
+        "button": "Cerrar sesión en todos los dispositivos",
+        "title": "¿Cerrar la sesión de {{name}} en todos los dispositivos?",
+        "body": "{{name}} se desconectará de todos los dispositivos en unos 10 minutos. Podrá volver a entrar con su contraseña actual, así que cámbiala también si otra persona pudiera conocerla.",
+        "confirm": "Cerrar sesión en todos",
+        "cancel": "Cancelar",
+        "done": "Cerrando la sesión de {{name}} en todos los dispositivos",
+        "failed": "No se pudo cerrar la sesión. Inténtalo de nuevo."
     }
 }

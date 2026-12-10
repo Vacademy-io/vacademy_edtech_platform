@@ -10,6 +10,7 @@ import {
     MonitorPlay,
     Envelope,
     PencilSimple,
+    SignOut,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ import { getLearnerPortalAccess } from '@/services/learner-portal-access';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { BatchPicker } from '../BatchPicker';
 import { EditCredentialsDialog } from './edit-credentials-dialog';
+import { EndLoginsDialog } from './end-logins-dialog';
 import { SendResetPasswordDialog } from './send-reset-password-dialog';
 import { OfflineDevicesCard } from './offline-devices-card';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
@@ -57,6 +59,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
         credentials?.password ||
         (isCredentialsLoading ? t('credentials.loadingPlaceholder') : t('credentials.notFoundPlaceholder'));
     const [isEditCredentialsOpen, setIsEditCredentialsOpen] = useState(false);
+    const [isEndLoginsOpen, setIsEndLoginsOpen] = useState(false);
     const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false);
     // Set on a successful rename so the card reflects it straight away —
     // `selectedStudent` comes from the list row and keeps the old value until
@@ -237,6 +240,21 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                 </MyButton>
                             )}
 
+                            {canEditCredentials && userId && (
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="small"
+                                    disable={false}
+                                    onClick={() => setIsEndLoginsOpen(true)}
+                                    className="h-auto min-h-0 cursor-pointer px-2 py-1 text-2xs"
+                                    style={{ pointerEvents: 'auto', zIndex: 10 }}
+                                >
+                                    <SignOut className="mr-1 size-2.5" />
+                                    {t('logoutEverywhere.button')}
+                                </MyButton>
+                            )}
+
                             {/* Sharing mails the password out, so it belongs to the
                                 view permission, not the edit one. */}
                             {learnerSettings?.allowViewPassword && (
@@ -394,6 +412,15 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                     userId={selectedStudent.user_id}
                     packageId={resolvedPackageId}
                     learnerName={selectedStudent.full_name}
+                />
+            )}
+
+            {canEditCredentials && userId && (
+                <EndLoginsDialog
+                    open={isEndLoginsOpen}
+                    onOpenChange={setIsEndLoginsOpen}
+                    userId={userId}
+                    learnerName={selectedStudent?.full_name ?? ''}
                 />
             )}
 

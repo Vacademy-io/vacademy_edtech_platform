@@ -59,6 +59,7 @@ import { getPreferredPhoneCountries } from '@/services/domain-routing';
 import { OrgChartTab } from './-components/OrgChartTab';
 import { InviteMemberDialog } from './-components/InviteMemberDialog';
 import { MemberDetailsSheet, type MemberSection } from './-components/MemberDetailsSheet';
+import { endUserLogins } from '@/services/end-user-logins';
 import { TeamConfirmDialog, type TeamConfirmKind } from './-components/TeamConfirmDialog';
 import { ReassignDialog } from '@/routes/counsellors/-components/ReassignDialog';
 import {
@@ -350,6 +351,7 @@ function RouteComponent() {
     const confirmMutation = useMutation({
         mutationFn: async ({ kind, member }: { kind: TeamConfirmKind; member: TeamMember }) => {
             if (kind === 'resend') return handleResendUserInvitation(member.id, instituteId);
+            if (kind === 'logout') return endUserLogins(member.id);
             const status =
                 kind === 'disable'
                     ? 'DISABLED'
@@ -372,6 +374,7 @@ function RouteComponent() {
                 resend: t(reminderOnly ? 'confirm.resend.reminderToast' : 'confirm.resend.toast', {
                     email: member.email,
                 }),
+                logout: t('confirm.logout.toast', { name }),
                 cancel: t('confirm.cancel.toast', { name }),
             };
             toast.success(messages[kind]);
@@ -688,6 +691,7 @@ function RouteComponent() {
                     canAssignSubOrgs={canAssignSubOrgs}
                     subOrgLabel={t('assignSubOrgs', { term: subOrgTermPlural.toLowerCase() })}
                     canCopyLogin={allowViewPassword}
+                    canEndLogins={viewerDisplaySettings.isAdmin}
                     onEdit={(member, section) => setDrawer({ member, section })}
                     onCopyLogin={copyLogin}
                     onStatus={(kind, member) => setConfirm({ kind, member })}

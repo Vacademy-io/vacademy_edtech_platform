@@ -99,7 +99,8 @@
         "editInvite": "Edit invite",
         "resend": "Resend login details",
         "resendShort": "Resend",
-        "cancelInvite": "Cancel invite"
+        "cancelInvite": "Cancel invite",
+        "logoutEverywhere": "Log out everywhere"
     },
     "login": {
         "copy": "Copy",
@@ -314,6 +315,12 @@
             "retry": "Try again",
             "disableAnyway": "Disable anyway",
             "deleteAnyway": "Delete anyway"
+        },
+        "logout": {
+            "title": "Log {{name}} out everywhere?",
+            "body": "will be logged out on every device within about 10 minutes. They can sign in again with their current password, so change that too if someone else may know it.",
+            "action": "Log out everywhere",
+            "toast": "{{name}} is being logged out on all devices"
         }
     },
     "table": {

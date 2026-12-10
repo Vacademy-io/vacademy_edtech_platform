@@ -99,7 +99,8 @@
         "editInvite": "Editar invitación",
         "resend": "Reenviar datos de acceso",
         "resendShort": "Reenviar",
-        "cancelInvite": "Cancelar invitación"
+        "cancelInvite": "Cancelar invitación",
+        "logoutEverywhere": "Cerrar sesión en todos los dispositivos"
     },
     "login": {
         "copy": "Copiar",
@@ -317,6 +318,12 @@
             "retry": "Intentar de nuevo",
             "disableAnyway": "Deshabilitar de todos modos",
             "deleteAnyway": "Eliminar de todos modos"
+        },
+        "logout": {
+            "title": "¿Cerrar la sesión de {{name}} en todos los dispositivos?",
+            "body": "se desconectará de todos los dispositivos en unos 10 minutos. Podrá volver a entrar con su contraseña actual, así que cámbiala también si otra persona pudiera conocerla.",
+            "action": "Cerrar sesión en todos",
+            "toast": "Se está cerrando la sesión de {{name}} en todos los dispositivos"
         }
     },
     "table": {

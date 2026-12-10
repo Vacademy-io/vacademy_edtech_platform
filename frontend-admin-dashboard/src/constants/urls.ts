@@ -990,6 +990,7 @@ export const GET_QUESTIONS_URL_FROM_HTML_AI_URL = `${AI_SERVICE_BASE_URL}/ai/get
 export const SHARE_CREDENTIALS = `${BASE_URL}/auth-service/v1/user-operation/send-passwords`;
 // Rewrites users.username / password_hash and fans the rename out to every
 // denormalized copy (student.username + four assessment-database tables).
+export const END_USER_LOGINS = `${BASE_URL}/auth-service/v1/user-operation/end-logins`;
 export const UPDATE_USER_CREDENTIALS = `${BASE_URL}/auth-service/v1/user-operation/update-password`;
 // Sends the learner their credentials using whatever template the institute has
 // bound to the LEARNER_CREDENTIALS_SHARED event, per channel.
