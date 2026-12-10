@@ -20,4 +20,5 @@ export const MODULE_TILES: ModuleTile[] = [
   { key: "liveSessions", segment: "live-classes", labelKey: "tiles.liveClasses", icon: "liveSessions", tour: "tile-live" },
   { key: "payments", segment: "payments", labelKey: "tiles.payments", icon: "payments", tour: "tile-payments" },
   { key: "badges", segment: "rewards", labelKey: "tiles.rewards", icon: "rewards", tour: "tile-rewards" },
+  { key: "classFeedback", segment: "class-feedback", labelKey: "tiles.classFeedback", icon: "classFeedback", tour: "tile-class-feedback" },
 ];

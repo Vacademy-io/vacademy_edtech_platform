@@ -46,6 +46,7 @@
     "liveClasses": "Live Classes",
     "payments": "Fees",
     "rewards": "Rewards",
+    "classFeedback": "Class Feedback",
     "sub": {
       "badges": "{{count}} earned",
       "feesDue": "{{count}} due",
@@ -205,6 +206,17 @@
     "payNow": "Pay now",
     "emptyTitle": "No fees yet",
     "emptyBody": "Fee details will appear here."
+  },
+  "classFeedback": {
+    "summary": "{{name}} has {{count}} piece of tutor feedback.",
+    "summary_other": "{{name}} has {{count}} pieces of tutor feedback.",
+    "emptyTitle": "No class feedback yet",
+    "emptyBody": "Feedback from the tutor appears here after each class.",
+    "covered": "Covered",
+    "improvement": "Needs support",
+    "homework": "Homework",
+    "by": "by",
+    "fallbackTitle": "Live class"
   },
   "rewards": {
     "summary": "{{name}} has earned {{count}} badge.",
