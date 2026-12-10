@@ -68,6 +68,12 @@ interface QuizReviewProps {
   maxAttempts?: number | null;
   canReattempt?: boolean;
   attemptLogs?: QuizAttemptLog[];
+  /**
+   * The attempt the learner has just submitted. Until it shows up in `attemptLogs` (the list is
+   * refetched after the submit) the review shows the learner's own answers and score instead of
+   * the previous attempt's.
+   */
+  freshAttemptId?: string | null;
   /** Fun skin only: the quiz's title, shown above its result. */
   title?: string;
   /** Spreadsheet & Written Response questions: the server's view of one attempt's AI checks. */
@@ -220,7 +226,7 @@ const isAnswerMatch = (
 // Up to two decimals, no trailing zeros: 1, 0.5, 0.33.
 const formatMarks = (value: number): string => String(Math.round(value * 100) / 100);
 
-export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, onRestart, scoreCard, showCorrectAnswers = true, passed, passPercentage, partialMarking = false, marksPerQuestion = 1, defaultNegativeMarking = 0, attemptNumber, maxAttempts, canReattempt = true, attemptLogs, title, cbeResults, cbeChecking = false, onRetryCbe }) => {
+export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, onRestart, scoreCard, showCorrectAnswers = true, passed, passPercentage, partialMarking = false, marksPerQuestion = 1, defaultNegativeMarking = 0, attemptNumber, maxAttempts, canReattempt = true, attemptLogs, freshAttemptId, title, cbeResults, cbeChecking = false, onRetryCbe }) => {
   const { t } = useTranslation("libraryCommonA");
   // The Fun result has no place for a spreadsheet answer: a quiz with one keeps the standard review.
   const funTheme = useFunTheme();
@@ -238,19 +244,25 @@ export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, 
     if (selectedAttemptId) {
       return attemptLogs.find((a) => a.id === selectedAttemptId) ?? attemptLogs[0];
     }
+    // Just submitted: its own record once the list has it; until then no attempt at all, so the
+    // review falls back to the learner's own answers and score rather than an older attempt.
+    if (freshAttemptId) {
+      return attemptLogs.find((a) => a.id === freshAttemptId) ?? null;
+    }
     const ts = (l: QuizAttemptLog) =>
       new Date(l.end_time ?? l.start_time ?? 0).getTime();
     const sorted = [...attemptLogs].sort((a, b) => ts(b) - ts(a));
     return sorted.find((a) => (a.quiz_sides?.length ?? 0) > 0) ?? sorted[0];
-  }, [attemptLogs, selectedAttemptId]);
+  }, [attemptLogs, selectedAttemptId, freshAttemptId]);
 
   const defaultLatestAttemptId = useMemo(() => {
     if (!attemptLogs || attemptLogs.length === 0) return null;
+    if (freshAttemptId && attemptLogs.some((a) => a.id === freshAttemptId)) return freshAttemptId;
     const ts = (l: QuizAttemptLog) =>
       new Date(l.end_time ?? l.start_time ?? 0).getTime();
     const sorted = [...attemptLogs].sort((a, b) => ts(b) - ts(a));
     return (sorted.find((a) => (a.quiz_sides?.length ?? 0) > 0) ?? sorted[0])?.id ?? null;
-  }, [attemptLogs]);
+  }, [attemptLogs, freshAttemptId]);
 
   const isViewingPastAttempt =
     !!attemptLogs && !!activeAttempt && defaultLatestAttemptId !== activeAttempt.id;
