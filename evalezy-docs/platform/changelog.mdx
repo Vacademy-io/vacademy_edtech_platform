@@ -6,6 +6,15 @@ icon: "clock-rotate-left"
 
 The API is versioned in the URL (`/v1`). Within `v1` we only make **additive** changes: new endpoints, new optional fields, new error codes and new values in lists of statuses or warnings. Error codes and field names never change once published. Build your integration to ignore fields it does not know.
 
+<Update label="2026-12-10" description="v1">
+  Four additions. Nothing that exists changed: an exam that was not made from a paper answers exactly as before.
+
+  - **Exam from a question-paper PDF:** `POST /exams/from-paper` creates a draft handwritten exam and reads the paper (and an optional answer key) in the background. `paper_read` on `GET /exams/{id}`, `GET /exams/{id}/questions` and `GET /exams/{id}/rubrics` shows `reading`, `ready` or `failed`; when it is `ready` the questions are in the draft, to be checked and then opened with `POST /exams/{id}/open`. Reading is charged per page, only when questions come back. See [Handwritten term exams](/guides/handwritten-exams#create-the-exam-from-the-question-paper-pdf).
+  - **Bulk submit:** `POST /exams/{id}/submissions/bulk` takes up to 100 copies and runs each as a single submit, with one result per item. An item that was already accepted for the same student comes back as `accepted` with `replayed: true`.
+  - **Checked copies list:** `GET /exams/{id}/checked-copies` lists an exam's graded copies with marks, `needs_review` and where to download each checked PDF. Filters: `finalized`, `needs_review`.
+  - **New field:** `paper_read` on the exam object.
+</Update>
+
 <Update label="2026-10-02 launch" description="v1">
   First public release of the Evaluation API at `https://api.evalezy.com/v1`.
 

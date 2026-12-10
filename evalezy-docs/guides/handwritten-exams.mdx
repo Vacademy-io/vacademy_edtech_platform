@@ -270,6 +270,111 @@ The API checks rubrics when you send them, so a mistake in the marking scheme is
 Choice groups ("attempt any N of M") are in beta and enabled on request. They are currently switched off, so `choice_groups` returns `422 feature_not_available`, and a question whose label looks like an OR question (for example `33-OR`) gets an `internal_choice_suspected` warning: both alternatives count towards the total. Contact [hello@evalezy.com](mailto:hello@evalezy.com) if you need choice groups.
 </Accordion>
 
+### Create the exam from the question paper PDF
+
+If the school has the question paper as a PDF, you can skip typing the questions. Evalezy reads the paper (and its answer key, if there is one) and fills in a draft exam for you to check.
+
+1. Upload the paper as a PDF the same way as an answer sheet (see [step 5](#5-upload-the-pdfs)), and the answer key too if it is a separate PDF. Wait until both uploads are `ready`.
+2. Create the exam with `POST /exams/from-paper`. It answers `202 Accepted` at once with a draft exam that has no questions yet.
+3. Poll `GET /exams/{id}` until `paper_read.status` is `ready`. This usually takes a few minutes.
+4. Check the questions, marks and answers. Change what is wrong, then open the exam as in [step 3](#3-open-the-exam).
+
+<CodeGroup>
+
+```bash curl
+curl https://api.evalezy.com/v1/exams/from-paper \
+  -H "X-API-Key: $EVALEZY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: exam-hy-2026-x-sci-paper" \
+  -d '{
+    "title": "Half-Yearly Examination 2026-27: Science, Class X",
+    "paper_upload_id": "7a1c9d02-6e5b-4f3a-8c41-0b2d9e7f5a63",
+    "answer_key_upload_id": "e7d35b19-04c2-4a8f-93e6-b1f2c8a4d057",
+    "external_ref": "erp-exam-hy-2026-x-sci",
+    "subject": "Science",
+    "board": "CBSE",
+    "class": "X",
+    "total_marks": 80
+  }'
+```
+
+```python Python
+import time
+
+resp = requests.post(
+    f"{API}/exams/from-paper",
+    json={
+        "title": "Half-Yearly Examination 2026-27: Science, Class X",
+        "paper_upload_id": paper_upload_id,
+        "answer_key_upload_id": key_upload_id,  # optional
+        "external_ref": "erp-exam-hy-2026-x-sci",
+        "subject": "Science", "board": "CBSE", "class": "X",
+        "total_marks": 80,
+    },
+    headers={**HEADERS, "Idempotency-Key": "exam-hy-2026-x-sci-paper"},
+    timeout=120,
+)
+resp.raise_for_status()
+exam_id = resp.json()["id"]
+
+while True:
+    exam = requests.get(f"{API}/exams/{exam_id}", headers=HEADERS, timeout=30).json()
+    read = exam["paper_read"]
+    if read["status"] != "reading":
+        break
+    time.sleep(15)
+
+if read["status"] == "failed":
+    raise RuntimeError(read["error"]["message"])
+for w in read["warnings"]:
+    print("check:", w["code"], w["message"])
+```
+
+</CodeGroup>
+
+The response is the exam, plus a `paper_read` object:
+
+```json Response (abridged)
+{
+  "id": "7c2e9b14-5a3f-4d81-b6e0-2f9a8c4d1e73",
+  "status": "draft",
+  "mode": "handwritten",
+  "question_count": 0,
+  "paper_read": {
+    "status": "reading",
+    "task_id": "b0a1c2d3-1111-4222-8333-444455556666",
+    "pages": 6,
+    "quote": { "unit": "page", "pages": 6, "credits": 9 },
+    "credits_charged": null,
+    "warnings": [],
+    "error": null,
+    "questions_imported": 0
+  }
+}
+```
+
+`GET /exams/{id}`, `GET /exams/{id}/questions` and `GET /exams/{id}/rubrics` carry `paper_read` for as long as the exam exists. When the read is done the same call returns the questions. `paper_read.status` is:
+
+| Status | Meaning |
+| --- | --- |
+| `reading` | The paper is still being read. Keep polling. |
+| `ready` | The questions are in the draft exam. `questions_imported` says how many, `credits_charged` what the read cost. |
+| `failed` | `error.code` and `error.message` say why. Nothing is charged when the read could not be completed (`paper_read_failed`, `job_not_found`). Delete the draft (`DELETE /exams/{id}`) and create it again. |
+
+What the import does:
+
+- Multiple-choice and true/false questions get the options `A`, `B`, `C`... and the correct options from the key. One-word and numeric questions get their `answer`. Everything else becomes a `long_answer` with a rubric built from the paper's marking points and a `model_answer`.
+- A question whose answer cannot be found in the key is imported as a `long_answer`, with its options in the text, and a warning says so.
+- Question labels are the numbers printed on the paper. Sections are named `A`, `B`... in the order they appear on the paper; the printed heading is kept in the question's `tags.section_title`.
+- Text is plain text. Figures and images in the paper are not imported: the question has a `figure_not_imported` warning.
+- If the paper prints no answer key, the AI suggests answers for the objective questions and says so in `warnings`. **Check every one of them: they decide the marks.**
+
+<Warning>
+**The exam stays a draft.** Opening it (`POST /exams/{id}/open`) is your confirmation that the AI may grade against these questions. Edit questions with `PATCH /exams/{id}/questions/{question_id}`, rubrics with `PUT /exams/{id}/questions/{question_id}/rubric` and the instructions with `PATCH /exams/{id}` first.
+</Warning>
+
+Reading the paper is charged per page of the paper and the answer key, once the questions are read; a read that cannot be completed is free. If your balance does not cover the quote, the call answers `402 insufficient_credits` and no exam is created. An upload that is not `ready`, is not a PDF, belongs to another institute or was already used answers `422 upload_rejected`, `404 upload_not_found` or `409 upload_already_used`.
+
 ## 2. Register the class roster
 
 Register students with your own student ID as `external_id`. Candidates belong to the institute, so a student registered once can sit every later exam with the same `external_id`.
@@ -530,6 +635,25 @@ The `quote` is the fixed price of this copy. It is charged only when the copy is
 | `422 upload_rejected` | The upload is not ready or was rejected. `details.reason` says why. |
 | `409 exam_not_open` | Open the exam first. |
 
+### Submit a whole class in one call
+
+`POST /exams/{id}/submissions/bulk` takes up to 100 copies, each as `{candidate or candidate_id, upload_id, metadata}`, and runs every one exactly like a single submit. The answer is `200` with one result per item, so check each `status`:
+
+```json Response (abridged)
+{
+  "results": [
+    { "index": 0, "status": "accepted", "submission_id": "e51f0b8d-3c7a-4e92-a1d4-6b8c0f2e9a35", "pages": 12,
+      "quote": { "unit": "page", "pages": 12, "credits": 12, "rate_source": "standard" }, "error": null },
+    { "index": 1, "status": "rejected", "submission_id": null, "pages": null, "quote": null,
+      "error": { "code": "upload_rejected", "message": "The upload was rejected (not_a_pdf)." } }
+  ],
+  "accepted": 1,
+  "rejected": 1
+}
+```
+
+A rejected item does not stop the others. If credits run short, that item is rejected with `insufficient_credits` and the next one is still tried; credits are reserved per copy and never beyond your balance. If you send the same body again (for example after a timeout), a copy that was already accepted for the same student comes back as `accepted` with `replayed: true` and is not charged twice. Each copy takes about as long as a single submit, so a large call can take a while: send the copies in groups you can wait for.
+
 ## 7. Follow progress
 
 Don't poll each submission. Poll the feed of everything that changed since your last check, across all exams. [Syncing results](/guides/syncing-results) has the full worker.
@@ -718,6 +842,8 @@ if (res.status === 404) {
 </CodeGroup>
 
 The API streams the PDF. Store it in your own storage and serve it to parents from there; your API key must never reach a browser. A copy without a checked PDF returns `404 checked_copy_not_found`.
+
+To find which copies have a checked PDF, list them: `GET /exams/{id}/checked-copies` returns the graded and partly graded copies of the exam, 20 per page (up to 50), with `awarded`, `max`, `finalized`, `needs_review` and `checked_copy.download_path`. Filter with `finalized=true|false` and `needs_review=true|false`. It lists; each PDF is still downloaded one by one from `/submissions/{id}/checked-copy`.
 
 <Tip>
 `?redirect=true` may answer `302` with a short-lived link (`expires_in` 60 to 3,600 seconds, default 900) instead of streaming. If you use it, handle the redirect yourself and fetch the link without your `X-API-Key` header. Many HTTP clients forward custom headers on redirects.

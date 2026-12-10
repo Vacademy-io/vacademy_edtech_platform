@@ -28,6 +28,7 @@ import vacademy.io.assessment_service.features.open_evaluation.result.CheckedCop
 import vacademy.io.assessment_service.features.open_evaluation.result.ResultRules;
 import vacademy.io.assessment_service.features.open_evaluation.result.SubmissionResultService;
 import vacademy.io.assessment_service.features.open_evaluation.review.OpenReviewService;
+import vacademy.io.assessment_service.features.open_evaluation.submission.BulkSubmissionService;
 import vacademy.io.assessment_service.features.open_evaluation.submission.OpenSubmissionService;
 import vacademy.io.assessment_service.features.open_evaluation.submission.dto.SubmissionInputs;
 import vacademy.io.assessment_service.features.open_evaluation.support.Paging;
@@ -54,16 +55,18 @@ public class OpenSubmissionController {
     private final OpenReviewService review;
     private final ApiFinalizeService finalizer;
     private final IdempotencyService idempotency;
+    private final BulkSubmissionService bulk;
 
     public OpenSubmissionController(OpenSubmissionService submissions, SubmissionResultService results,
             CheckedCopyService checkedCopies, OpenReviewService review, ApiFinalizeService finalizer,
-            IdempotencyService idempotency) {
+            IdempotencyService idempotency, BulkSubmissionService bulk) {
         this.submissions = submissions;
         this.results = results;
         this.checkedCopies = checkedCopies;
         this.review = review;
         this.finalizer = finalizer;
         this.idempotency = idempotency;
+        this.bulk = bulk;
     }
 
     // ------------------------------------------------------------------ create / read
@@ -83,6 +86,18 @@ public class OpenSubmissionController {
                     view.put("warnings", created.warnings());
                     return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore()).body(view);
                 });
+    }
+
+    @Operation(summary = "Submit up to 100 handwritten copies in one call; each item is one single submit, "
+            + "results are reported per item")
+    @PostMapping("/exams/{examId}/submissions/bulk")
+    @PreAuthorize("@apiScopes.has('evaluation:write')")
+    public ResponseEntity<?> createBulk(@PathVariable String examId, @RequestBody SubmissionInputs.BulkSubmissions body,
+            @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
+            HttpServletRequest request) {
+        ApiKeyPrincipal key = OpenApiCaller.require();
+        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, r -> examId, null,
+                () -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(bulk.submit(key, examId, body)));
     }
 
     static String idOf(ResponseEntity<?> response) {
@@ -199,6 +214,20 @@ public class OpenSubmissionController {
         ResultRules.Include inc = ResultRules.Include.parse(include);
         return submissions.results(key, examId, format, finalized, updatedSince, cursor, limit,
                 v -> results.build(key, v, inc));
+    }
+
+    @Operation(summary = "An exam's graded copies with marks and checked-copy availability; filters finalized, "
+            + "needs_review; limit 1-50, default 20")
+    @GetMapping("/exams/{examId}/checked-copies")
+    @PreAuthorize("@apiScopes.has('evaluation:read')")
+    public Paging.Page<Map<String, Object>> examCheckedCopies(@PathVariable String examId,
+            @RequestParam(value = "finalized", required = false) String finalized,
+            @RequestParam(value = "needs_review", required = false) String needsReview,
+            @RequestParam(value = "cursor", required = false) String cursor,
+            @RequestParam(value = "limit", required = false) Integer limit) {
+        ApiKeyPrincipal key = OpenApiCaller.require();
+        return submissions.checkedCopies(key, examId, finalized, needsReview, cursor, limit,
+                v -> results.checkedCopyRow(key, v));
     }
 
     @Operation(summary = "The checked (annotated) copy as PDF; redirect=true gives a private-CDN link when configured")

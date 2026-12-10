@@ -65,6 +65,29 @@ public final class SubmissionInputs {
         private List<AnswerInput> answers;
     }
 
+    /** {@code POST /exams/{id}/submissions/bulk}: up to 100 handwritten copies in one call. */
+    @Data
+    @NoArgsConstructor
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class BulkSubmissions {
+        private List<BulkItem> items;
+        /** Applies to every item, like {@code replace} on a single submit. */
+        private Boolean replace;
+    }
+
+    /** One copy of a bulk call: a candidate (inline or by id) and the upload that holds the copy. */
+    @Data
+    @NoArgsConstructor
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class BulkItem {
+        private ExamInputs.CandidateInput candidate;
+        private String candidateId;
+        private String uploadId;
+        private JsonNode metadata;
+    }
+
     /** One typed answer: by {@code question_id} or {@code question_label}. */
     @Data
     @NoArgsConstructor

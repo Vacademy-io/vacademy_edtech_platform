@@ -51,6 +51,29 @@ public final class ExamInputs {
         private List<CandidateInput> candidates;
     }
 
+    /** {@code POST /exams/from-paper}: an exam whose questions are read from the question-paper PDF. */
+    @Data
+    @NoArgsConstructor
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class CreateExamFromPaper {
+        private String title;
+        private String paperUploadId;
+        private String answerKeyUploadId;
+        private String externalRef;
+        private String subject;
+        private String level;
+        private String board;
+        @JsonProperty("class")
+        private String className;
+        private String instructions;
+        private String answerLanguage;
+        private String feedbackLanguage;
+        private String conductedOn;
+        /** What the paper adds up to; ai_service uses it to check the marks it read. */
+        private BigDecimal totalMarks;
+    }
+
     /** {@code sections[]}. */
     @Data
     @NoArgsConstructor
