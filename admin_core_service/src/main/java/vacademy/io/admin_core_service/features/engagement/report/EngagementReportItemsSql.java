@@ -137,7 +137,8 @@ final class EngagementReportItemsSql {
                 LEFT JOIN lead_status ts ON ts.id = h.to_status_id
                 WHERE h.institute_id = :instituteId
                   AND h.to_status_id IN (SELECT ls.id FROM lead_status ls
-                                          WHERE ls.institute_id = :instituteId AND ls.status_key = 'CONVERTED')
+                                          WHERE ls.institute_id = :instituteId AND ls.group_key = 'CONVERTED')
+                  AND COALESCE(fs.group_key, '') <> 'CONVERTED'
                   AND h.changed_at >= :from AND h.changed_at < :to
                   AND m.engine_id IN (:engineIds)
                 UNION ALL

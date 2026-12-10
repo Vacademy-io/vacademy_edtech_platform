@@ -156,6 +156,8 @@ export interface CalledLeadRow {
     lead_name: string | null;
     lead_phone: string | null;
     lead_status_label: string | null;
+    /** Stage of that status; the same label for a stage. */
+    lead_stage_label?: string | null;
     lead_status_color: string | null;
     counsellor_user_id: string | null;
     counsellor_name: string | null;
@@ -180,6 +182,8 @@ export interface UncalledLeadRow {
     /** ISO-8601 UTC. */
     submitted_at: string | null;
     lead_status_label: string | null;
+    /** Stage of that status; the same label for a stage. */
+    lead_stage_label?: string | null;
     lead_status_color: string | null;
     counsellor_user_id: string | null;
     counsellor_name: string | null;

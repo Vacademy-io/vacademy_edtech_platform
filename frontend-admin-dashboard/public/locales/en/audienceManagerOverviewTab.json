@@ -24,7 +24,10 @@
         "title": "Status distribution",
         "donutAriaLabel": "Status distribution donut",
         "totalUnit": "leads",
-        "noStatus": "No status"
+        "noStatus": "No status",
+        "noSubStatus": "{{stage}} (no sub-status)",
+        "collapseStage": "Hide sub-statuses",
+        "expandStage": "Show sub-statuses"
     },
     "trend": {
         "title": "Daily trend",
@@ -41,5 +44,36 @@
         "hot": "Hot",
         "warm": "Warm",
         "cold": "Cold"
+    },
+    "lossReasons": {
+        "title": "Why leads are lost",
+        "stageTitle": "Why leads are in {{stage}}",
+        "stagePickerAria": "Stage to break down",
+        "empty": {
+            "title": "Track why leads are lost",
+            "body": "Add loss reasons such as \"Fees too high\" or \"Joined elsewhere\" as sub-statuses under Lost. Counsellors pick one when they close a lead, and this report shows which reasons cost you the most.",
+            "cta": "Add loss reasons"
+        },
+        "noLeads": "No leads in {{stage}} for these filters.",
+        "summary": "{{total}} leads · {{pct}} with a reason",
+        "noReason": "No reason given",
+        "noBreakdown": "Nothing to break down for these filters.",
+        "table": {
+            "other": "Other",
+            "noReason": "No reason",
+            "total": "Total",
+            "noReasonPct": "% no reason",
+            "footnote": "Rows above {{pct}}% no reason are flagged: leads closed without picking a reason.",
+            "showLess": "Show less",
+            "showAll": "Show all {{count}}",
+            "counsellor": "Counsellor",
+            "source": "Source",
+            "campaign": "Campaign"
+        },
+        "groupBy": {
+            "counsellor": "By counsellor",
+            "source": "By source",
+            "campaign": "By campaign"
+        }
     }
 }

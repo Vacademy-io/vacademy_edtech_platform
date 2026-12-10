@@ -5,7 +5,8 @@ Actions
     overview         leads in a window: totals, by status / source / tier, trend
     sources          per lead source: leads, connected, converted (raw source keys listed)
     campaigns        per lead list: leads, converted, lost, unassigned
-    funnel           per status: entered in the window, current stock
+    funnel           per stage: entered in the window, current stock (sub-statuses as sub_stages)
+    loss_reasons     lost leads in a window by loss reason (sub-status of Lost), optionally per counsellor
     status_changes   lead status changes per person who made them
     counsellors      per counsellor: leads, conversions, open, calls (AI / human), rating
     workload         per owner right now: open leads, new this week, open / overdue follow-ups
@@ -81,6 +82,9 @@ ACTION_SPEC: Dict[str, Dict[str, Any]] = {
                   "writes": False, "confirm": "none", "feature": None, "admin_only": False},
     "funnel": {"summary": "Per status: leads that entered it in the window and leads in it now.",
                "writes": False, "confirm": "none", "feature": None, "admin_only": False},
+    "loss_reasons": {"summary": "Leads lost in a window by loss reason (the sub-status of Lost they sit on; "
+                                "no reason given = on the bare Lost stage), optionally per counsellor.",
+                     "writes": False, "confirm": "none", "feature": None, "admin_only": False},
     "status_changes": {"summary": "Lead status changes per person who made them.",
                        "writes": False, "confirm": "none", "feature": None, "admin_only": False},
     "counsellors": {"summary": "Per counsellor: leads, conversions, open leads, calls (AI / human) and rating.",
@@ -160,7 +164,12 @@ CRM_REPORTS_SCHEMA: Dict[str, Any] = {
             "source keys it counted.\n"
             "- campaigns: per lead list (campaign): leads, converted, lost, unassigned.\n"
             "- funnel: per status, leads that entered it in the window, how many of the window's leads sit in it "
-            "now (current_from_window) and every lead sitting in it now (current_all_time).\n"
+            "now (current_from_window) and every lead sitting in it now (current_all_time). Statuses can have "
+            "sub-statuses: a stage counts its sub-statuses and lists them under sub_stages.\n"
+            "- loss_reasons: why leads were lost — leads marked Lost in the window (lost_basis: marked_lost, the "
+            "default) or leads submitted in the window that are Lost now (lost_basis: submitted), by loss reason "
+            "(the sub-status of Lost); no_reason counts leads left on the bare Lost stage. by_counsellor: true adds "
+            "the split per counsellor with each one's share of losses without a reason.\n"
             "- status_changes: who changed lead statuses, to what.\n"
             "- counsellors: per counsellor: leads, conversions, open leads, calls (AI vs human), rating.\n"
             "- workload: right now, per owner: open leads, new this week, open and overdue follow-ups.\n"
@@ -184,7 +193,8 @@ CRM_REPORTS_SCHEMA: Dict[str, Any] = {
             "payment); say which was used.\n"
             "- utm (institute admins): UTM campaign attribution.\n"
             "- custom: a report the fixed ones above do not cover — group leads by up to two dimensions (source, "
-            "source_alias, list, owner, status, tier, state, city, campaign / ad_set / ad (the Meta or Google ad "
+            "source_alias, list, owner, status, status_stage (sub-statuses rolled up into their stage), tier, "
+            "state, city, campaign / ad_set / ad (the Meta or Google ad "
             "the lead came from, by name when known, else id), created_day / created_week / created_month (or "
             "day / week / month), a lead-form field as `field:<field_key>`, e.g. course interest, or a tag on the "
             "lead's list as `list_tag:<key>`; `group_by: []` gives totals only) and pick 1-8 `metrics`: lead metrics "
@@ -250,12 +260,19 @@ CRM_REPORTS_SCHEMA: Dict[str, Any] = {
                 "period_type": {"type": "string", "enum": ["WEEK", "MONTH", "CUSTOM"],
                                 "description": "targets: the target period (default MONTH; CUSTOM uses from/to)."},
                 "stalled_days": {"type": "integer", "description": "stalled: days without activity (1-90, default 7)."},
+                "lost_basis": {"type": "string", "enum": ["marked_lost", "submitted"],
+                               "description": "loss_reasons: marked_lost (default) = leads moved to Lost (any reason) "
+                                              "in the window and Lost now; submitted = leads submitted in the window "
+                                              "that are Lost now (matches overview's lost_leads)."},
+                "by_counsellor": {"type": "boolean",
+                                  "description": "loss_reasons: also break the reasons down per counsellor."},
                 "limit": {"type": "integer",
                           "description": "Rows in breakdowns and lead samples (default 20, max 50); custom: rows "
                                          "(default 50, max 200); live_feed: events listed (default 50, max 200)."},
                 "group_by": {"type": "array", "items": {"type": "string"},
                              "description": "custom: 0 (totals only), 1 or 2 dimensions — source, source_alias, "
-                                            "list, owner, status, tier, state, city, campaign, ad_set, ad, "
+                                            "list, owner, status, status_stage, tier, state, city, campaign, ad_set, "
+                                            "ad, "
                                             "created_day (day), created_week "
                                             "(week), created_month (month), field:<field_key> or list_tag:<key> "
                                             "from custom_options."},
@@ -308,9 +325,13 @@ CRM_REPORTS_SCHEMA: Dict[str, Any] = {
 
 _DEFS: Dict[str, str] = {
     "leads": "Lead responses (one per form submission) submitted in the window; deleted and opted-out excluded.",
-    "converted": "Leads whose current status is CONVERTED (the literal key).",
-    "lost": "Leads whose current status is LOST.",
-    "open": "Live leads whose current status is neither CONVERTED nor LOST.",
+    "converted": "Leads whose current status is CONVERTED or one of its sub-statuses.",
+    "lost": "Leads whose current status is LOST or one of its sub-statuses (loss reasons).",
+    "open": "Live leads whose current status is neither CONVERTED nor LOST, nor a sub-status of either.",
+    "by_stage": ("by_status rolled up by stage: count is the stage total, sub_statuses its sub-statuses and "
+                 "no_sub_status the leads on the bare stage. Each lead is counted once."),
+    "loss_reason": ("The sub-status of Lost the lead sits on now. no_reason: the lead is on the Lost stage itself "
+                    "(or only its profile says LOST), so no reason was recorded."),
     "status": ("The lead's status key: the status set on the response, else the lead profile's conversion "
                "status."),
     "connected_leads": ("Leads with at least one call (any time, any provider, AI included) whose status is in "
@@ -336,14 +357,16 @@ _DEFS: Dict[str, str] = {
                   "median_days_before_moving and p90_days_before_moving are how long a lead had been in that status "
                   "before a move, and leads_timed is how many leads those times come from. A lead's first stay runs "
                   "from its enquiry. Backfilled history counts as a move and has no time."),
-    "days_to_convert": ("Days from a lead's own enquiry to its first change to CONVERTED, for changes in the window. "
+    "days_to_convert": ("Days from a lead's own enquiry to its first change to CONVERTED (or a sub-status of it), "
+                        "for changes in the window. "
                         "Each enquiry counts, and a person enrolled or converted without a status change on the "
                         "enquiry is not counted, so the admissions report in crm_collections, which counts people, "
                         "can show more or fewer."),
     "first_contact": ("For leads submitted in the window: the first staff response on the lead so far, by the "
                       "dashboard's response rule. A contact made outside the CRM and not logged does not count."),
-    "looks_closed": ("A status whose name says the lead's journey is over, such as NOT_INTERESTED or WRONG_NUMBER. "
-                     "The status settings do not record this, so it goes by name and can miss a custom name. These "
+    "looks_closed": ("A status of the Converted or Lost stage (a sub-status included), or one whose stage's name "
+                     "says the lead's journey is over, such as NOT_INTERESTED or WRONG_NUMBER. Beyond Converted and "
+                     "Lost the status settings do not record this, so it goes by name and can miss a custom name. These "
                      "leads keep their own stages row and are left out of open_now, by_owner, by_list, by_source and "
                      "reading. CONVERTED and LOST are not open, so leads_now is 0 there; the funnel report counts "
                      "them. UNKNOWN means the lead has no status recorded."),
@@ -499,8 +522,23 @@ def _owner() -> str:
     return cd.owner_display_sql()
 
 
+def _group() -> str:
+    """The stage a lead's status counts under (crm_data.STATUS_GROUP_SQL): outcome checks compare on this."""
+    return cd.STATUS_GROUP_SQL
+
+
 def _open() -> str:
-    return f"COALESCE({cd.STATUS_KEY_SQL}, '') NOT IN ('CONVERTED', 'LOST')"
+    return f"COALESCE({cd.STATUS_GROUP_SQL}, '') NOT IN {cd.CLOSED_GROUPS_SQL}"
+
+
+def _catalog(rq: "_Req") -> "cd.StatusCatalog":
+    """The status catalog (stages and sub-statuses); empty when unreadable, so every key is its own stage."""
+    return cd.status_catalog(rq.ctx) or cd.StatusCatalog([])
+
+
+def _by_stage(cat: "cd.StatusCatalog", counts: Dict[Any, Any]) -> Optional[List[Dict[str, Any]]]:
+    """The stage rollup of leaf counts, only when the institute has sub-statuses (else by_status says it all)."""
+    return cd.roll_up_statuses(cat, counts) if cat.has_sub_statuses() else None
 
 
 _AI_SQL = ("(tcl.provider_type IN ('AAVTAAR', 'VACADEMY_AI', 'MOCK') "
@@ -587,8 +625,8 @@ UNION ALL SELECT 'day', day, COUNT(*) FROM base GROUP BY day
 
 SOURCES_SQL = """
 SELECT COALESCE(ar.source_type, 'UNKNOWN') AS source_type, COUNT(*) AS leads,
-       COUNT(*) FILTER (WHERE {status} = 'CONVERTED') AS converted,
-       COUNT(*) FILTER (WHERE {status} = 'LOST') AS lost,
+       COUNT(*) FILTER (WHERE {group} = 'CONVERTED') AS converted,
+       COUNT(*) FILTER (WHERE {group} = 'LOST') AS lost,
        SUM(CASE WHEN EXISTS (
            SELECT 1 FROM telephony_call_log t
            WHERE t.institute_id = a.institute_id AND t.status = ANY(:connected)
@@ -604,8 +642,8 @@ ORDER BY leads DESC
 
 CAMPAIGNS_SQL = """
 SELECT ar.audience_id AS list_id, MAX(a.campaign_name) AS list_name, COUNT(*) AS leads,
-       COUNT(*) FILTER (WHERE {status} = 'CONVERTED') AS converted,
-       COUNT(*) FILTER (WHERE {status} = 'LOST') AS lost,
+       COUNT(*) FILTER (WHERE {group} = 'CONVERTED') AS converted,
+       COUNT(*) FILTER (WHERE {group} = 'LOST') AS lost,
        COUNT(*) FILTER (WHERE lu.user_id IS NULL AND ulp.assigned_counselor_id IS NULL) AS unassigned,
        array_agg(DISTINCT COALESCE(ar.source_type, 'UNKNOWN')) AS source_types,
        SUM(COUNT(*)) OVER () AS all_leads, COUNT(*) OVER () AS all_lists
@@ -648,13 +686,6 @@ WHERE {where}
 GROUP BY 1
 """
 
-STATUS_CATALOG_SQL = """
-SELECT st.status_key, st.label, st.display_order
-FROM lead_status st
-WHERE st.institute_id = :inst AND st.deleted_at IS NULL
-ORDER BY st.display_order, st.status_key
-"""
-
 STATUS_CHANGES_SQL = """
 SELECT h.changed_by_user_id AS actor_id, COALESCE(st.status_key, '(none)') AS status_key,
        COALESCE(h.source, '') AS source, COUNT(*) AS n
@@ -668,14 +699,31 @@ GROUP BY 1, 2, 3
 
 OWNER_LEADS_SQL = """
 SELECT {owner} AS owner_id, COUNT(*) AS leads,
-       COUNT(*) FILTER (WHERE {status} = 'CONVERTED') AS converted,
-       COUNT(*) FILTER (WHERE {status} = 'LOST') AS lost,
+       COUNT(*) FILTER (WHERE {group} = 'CONVERTED') AS converted,
+       COUNT(*) FILTER (WHERE {group} = 'LOST') AS lost,
        COUNT(*) FILTER (WHERE {open}) AS open_leads
 FROM audience_response ar
 {joins}
 WHERE {where}
 GROUP BY 1
 """
+
+#: Lost leads (status group LOST now) by the leaf they sit on and their counsellor.
+LOSS_REASONS_SQL = """
+SELECT {status} AS status_key, {owner} AS owner_id, COUNT(*) AS n
+FROM audience_response ar
+{joins}
+WHERE {where}
+GROUP BY 1, 2
+"""
+
+#: loss_reasons lost_basis=marked_lost: a move into the Lost stage (any sub-status) in the window.
+_MARKED_LOST_SQL = ("EXISTS (SELECT 1 FROM lead_status_history lh JOIN lead_status ls ON ls.id = lh.to_status_id "
+                    "LEFT JOIN lead_status pf ON pf.id = lh.from_status_id "
+                    "WHERE lh.audience_response_id = ar.id AND COALESCE(ls.group_key, ls.status_key) = 'LOST' "
+                    # A new reason on an already lost lead is not a second loss.
+                    "AND COALESCE(pf.group_key, pf.status_key, '') <> 'LOST' "
+                    "AND lh.changed_at >= :w_from AND lh.changed_at < :w_to)")
 
 CALLS_SQL = """
 WITH c AS (
@@ -970,18 +1018,21 @@ async def _overview(rq: _Req) -> Result:
         totals = {k: t.get(k) for k in ("total_leads", "converted_leads", "lost_leads", "active_leads",
                                         "conversion_rate", "responded_leads", "avg_response_minutes",
                                         "tat_met_count", "tat_met_rate", "overdue_leads")}
+        by_status = [{"status": s.get("status_key"), "label": cd.clean(s.get("label")), "count": s.get("count")}
+                     for s in data.get("by_status") or []]
+        by_stage = _by_stage(_catalog(rq), {s["status"]: _num(s["count"]) for s in by_status if s["status"]})
         return {"basis": "admin-core leads summary", "data": {
             "totals": totals,
-            "by_status": [{"status": s.get("status_key"), "label": cd.clean(s.get("label")), "count": s.get("count")}
-                          for s in data.get("by_status") or []],
+            "by_status": by_status, **({"by_stage": by_stage} if by_stage is not None else {}),
             "by_source": [{"source": s.get("source_type"), "leads": s.get("total"), "converted": s.get("converted")}
                           for s in data.get("by_source") or []],
             "by_tier": data.get("by_tier") or [],
             "trend": _by_month([{"date": d.get("date"), "leads": d.get("submitted"), "converted": d.get("converted")}
                                 for d in data.get("trend_by_day") or []], ("leads", "converted"))},
             "definition": _defs("leads", "converted", "lost", "status", "tier", "first_response", "tat_breach",
-                                window=cd.definition("window"),
-                                active_leads="Leads in the window whose status is neither CONVERTED nor LOST.",
+                                window=cd.definition("window"), by_stage=_DEFS["by_stage"],
+                                active_leads="Leads in the window whose status is neither CONVERTED nor LOST (nor a "
+                                             "sub-status of either).",
                                 overdue_leads="Leads currently flagged overdue for first response or follow-up.")}
     where, params = _lead_where(rq)
     sql = OVERVIEW_SQL.format(status=_status(), tier=cd.TIER_SQL, joins=cd.LEAD_OWNER_JOINS,
@@ -993,16 +1044,19 @@ async def _overview(rq: _Req) -> Result:
     for r in found:
         dims.setdefault(r["dim"], {})[r.get("k") or "UNKNOWN"] = int(r.get("n") or 0)
     total = sum(dims["status"].values())
-    converted = dims["status"].get("CONVERTED", 0)
-    lost = dims["status"].get("LOST", 0)
+    cat = _catalog(rq)
+    converted = sum(v for k, v in dims["status"].items() if cat.group_of(k) == "CONVERTED")
+    lost = sum(v for k, v in dims["status"].items() if cat.group_of(k) == "LOST")
+    by_stage = _by_stage(cat, dims["status"])
     return {"basis": "scoped query", "data": {
         "totals": {"total_leads": total, "converted_leads": converted, "lost_leads": lost,
                    "active_leads": total - converted - lost, "conversion_rate": _rate(converted, total)},
         "by_status": [{"status": k, "count": v} for k, v in sorted(dims["status"].items(), key=lambda x: -x[1])],
+        **({"by_stage": by_stage} if by_stage is not None else {}),
         "by_source": [{"source": k, "leads": v} for k, v in sorted(dims["source"].items(), key=lambda x: -x[1])],
         "by_tier": [{"tier": k, "count": v} for k, v in sorted(dims["tier"].items(), key=lambda x: -x[1])],
         "trend": [{"date": k, "leads": v} for k, v in sorted(dims["day"].items())]},
-        "definition": _defs("leads", "converted", "lost", "status", "tier", "scope",
+        "definition": _defs("leads", "converted", "lost", "status", "tier", "scope", "by_stage",
                             window=cd.definition("window"))}
 
 
@@ -1044,7 +1098,7 @@ async def _sources(rq: _Req) -> Result:
                                 revenue="Not shown here: use the revenue report (payments to this institute).")}
     where, params = _lead_where(rq)
     params["connected"] = _connected_statuses(rq.ctx)
-    sql = SOURCES_SQL.format(status=_status(), joins=cd.LEAD_OWNER_JOINS, where="\n  AND ".join(where))
+    sql = SOURCES_SQL.format(group=_group(), joins=cd.LEAD_OWNER_JOINS, where="\n  AND ".join(where))
     found = _sql(rq, sql, params)
     if found is None:
         return cd.err("query_failed")
@@ -1063,7 +1117,7 @@ async def _sources(rq: _Req) -> Result:
 async def _campaigns(rq: _Req) -> Result:
     where, params = _lead_where(rq)
     params["lim"] = rq.limit
-    sql = CAMPAIGNS_SQL.format(status=_status(), joins=cd.LEAD_OWNER_JOINS, where="\n  AND ".join(where))
+    sql = CAMPAIGNS_SQL.format(group=_group(), joins=cd.LEAD_OWNER_JOINS, where="\n  AND ".join(where))
     found = _sql(rq, sql, params)
     if found is None:
         return cd.err("query_failed")
@@ -1097,7 +1151,11 @@ async def _funnel(rq: _Req) -> Result:
                                                 where="\n  AND ".join(where)), params)
         if held is None:
             return cd.err("query_failed")
-        in_window = {r["status_key"]: _num(r.get("n")) for r in held}
+        cat = _catalog(rq)
+        in_window: Dict[str, int] = {}
+        for r in held:
+            stage = cat.group_of(r["status_key"]) or r["status_key"]
+            in_window[stage] = in_window.get(stage, 0) + _num(r.get("n"))
         stages = [{"status": s.get("status_key"), "label": cd.clean(s.get("label")), "entered": s.get("entered"),
                    "current_from_window": in_window.get(s.get("status_key"), 0),
                    "current_all_time": s.get("current_stock"), "median_days_in_stage": s.get("median_days_in_stage"),
@@ -1118,24 +1176,119 @@ async def _funnel(rq: _Req) -> Result:
     where, params = _lead_where(rq, window=False)
     sql = FUNNEL_SQL.format(status=_status(), joins=cd.LEAD_OWNER_JOINS, where="\n  AND ".join(where))
     found = _sql(rq, sql, params)
-    catalog = _sql(rq, STATUS_CATALOG_SQL, {"inst": rq.inst})
-    if found is None or catalog is None:
+    cat = cd.status_catalog(rq.ctx)
+    if found is None or cat is None:
         return cd.err("query_failed")
-    entered = {r["status_key"]: _num(r.get("n")) for r in found if r.get("kind") == "entered"}
-    stock = {r["status_key"]: _num(r.get("n")) for r in found if r.get("kind") == "stock"}
-    held = {r["status_key"]: _num(r.get("n")) for r in found if r.get("kind") == "window_stock"}
-    order = [c["status_key"] for c in catalog]
-    labels = {c["status_key"]: cd.clean(c.get("label")) for c in catalog}
-    keys = order + sorted(k for k in set(entered) | set(stock) if k and k not in order)
-    stages = [{"status": k, "label": labels.get(k), "entered": entered.get(k, 0),
-               "current_from_window": held.get(k, 0), "current_all_time": stock.get(k, 0)}
-              for k in keys if entered.get(k) or stock.get(k) or k in labels]
+    leaf: Dict[str, Dict[str, int]] = {"entered": {}, "stock": {}, "window_stock": {}}
+    for r in found:
+        if r.get("kind") in leaf and r.get("status_key"):
+            leaf[r["kind"]][r["status_key"]] = _num(r.get("n"))
+    stages = _funnel_stages(cat, leaf["entered"], leaf["window_stock"], leaf["stock"])
     return {"basis": "scoped query", "data": {
-        "totals": {"entered": sum(entered.values()), "current_from_window": sum(held.values()),
-                   "current_all_time": sum(stock.values())}, "stages": stages},
+        "totals": {"entered": sum(leaf["entered"].values()), "current_from_window": sum(leaf["window_stock"].values()),
+                   "current_all_time": sum(leaf["stock"].values())}, "stages": stages},
         "definition": _defs("status", "scope",
-                            entered="Status changes into the stage in the window (lead status history), deleted "
-                                    "and opted-out leads excluded.", **_FUNNEL_DEFS)}
+                            entered="Status changes into the stage (or one of its sub-statuses) in the window (lead "
+                                    "status history), deleted and opted-out leads excluded.",
+                            sub_stages="A stage's sub-statuses with their own figures; the stage's figures include "
+                                       "them, and no_sub_status is what sits on the bare stage.", **_FUNNEL_DEFS)}
+
+
+def _funnel_stages(cat: "cd.StatusCatalog", entered: Dict[str, int], held: Dict[str, int],
+                   stock: Dict[str, int]) -> List[Dict[str, Any]]:
+    """Top-level stages in catalog order, each counting its sub-statuses (by group), with sub_stages when it has any."""
+    def stage_of(k: str) -> str:
+        return cat.group_of(k) or k
+
+    figures = (("entered", entered), ("current_from_window", held), ("current_all_time", stock))
+    order = [s["status_key"] for s in cat.stages()]
+    seen = {stage_of(k) for _, d in figures for k in d}
+    keys = order + sorted(k for k in seen if k and k not in order)
+    out = []
+    for k in keys:
+        row = cat.get(k)
+        totals = {name: sum(n for leaf_key, n in d.items() if stage_of(leaf_key) == k) for name, d in figures}
+        if not any(totals.values()) and row is None:
+            continue
+        stage = {"status": k, "label": row["label"] if row else None, **totals}
+        children = cat.children(k)
+        if children:
+            subs = [{"status": c["status_key"], "label": c["label"], **{name: d.get(c["status_key"], 0)
+                                                                         for name, d in figures}}
+                    for c in children]
+            stage["sub_stages"] = [s for s in subs if any(s[name] for name, _ in figures)]
+            stage["no_sub_status"] = {name: d.get(k, 0) for name, d in figures}
+        out.append(stage)
+    return out
+
+
+LOST_BASES = ("marked_lost", "submitted")
+
+
+async def _loss_reasons(rq: _Req) -> Result:
+    basis = str(rq.args.get("lost_basis") or "marked_lost").strip().lower()
+    if basis not in LOST_BASES:
+        return cd.err("invalid_argument", message="lost_basis is marked_lost or submitted.")
+    cat = cd.status_catalog(rq.ctx)
+    if cat is None:
+        return cd.err("query_failed")
+    where, params = _lead_where(rq, window=basis == "submitted")
+    where.append(f"{_group()} = 'LOST'")
+    if basis == "marked_lost":
+        where.append(_MARKED_LOST_SQL)
+    sql = LOSS_REASONS_SQL.format(status=_status(), owner=_owner(), joins=cd.LEAD_OWNER_JOINS,
+                                  where="\n  AND ".join(where))
+    found = _sql(rq, sql, params)
+    if found is None:
+        return cd.err("query_failed")
+    data = _loss_breakdown(cat, found, rq.limit)
+    if rq.args.get("by_counsellor"):
+        per: Dict[Any, List[Dict[str, Any]]] = {}
+        for r in found:
+            per.setdefault(r.get("owner_id"), []).append(r)
+        display = await _named(rq, list(per))
+        rows_ = []
+        for uid, rs in per.items():
+            b = _loss_breakdown(cat, rs, _MOVED_TO_SHOWN)
+            rows_.append({"counsellor": _person(uid, display), "lost": b["totals"]["lost"],
+                          "no_reason": b["totals"]["no_reason"], "no_reason_pct": b["totals"]["no_reason_pct"],
+                          "top_reasons": b["by_reason"]})
+        rows_.sort(key=lambda x: (-x["lost"], str(x["counsellor"].get("name") or "")))
+        data["by_counsellor"], more = _cap(rows_, rq.limit)
+        if more:
+            data["more_counsellors"] = more
+    stage = cat.get("LOST")
+    if not cat.children("LOST"):
+        data["note"] = ("This institute has no sub-statuses under " + (stage["label"] if stage else "Lost") + " yet, "
+                        "so no loss reason can be recorded: every lost lead counts as no_reason. An admin can add "
+                        "loss reasons as sub-statuses of Lost in the lead status settings.")
+    lost_def = ("Leads moved to Lost (any loss reason) in the window that are still Lost now."
+                if basis == "marked_lost" else "Leads submitted in the window whose status is Lost now.")
+    return {"basis": "scoped query", "lost_basis": basis, "data": data,
+            "definition": _defs("loss_reason", "owner", "scope", lost=lost_def)}
+
+
+def _loss_breakdown(cat: "cd.StatusCatalog", found: List[Dict[str, Any]], limit: int) -> Dict[str, Any]:
+    """Lost leads by sub-status of LOST; the bare stage and keys outside the catalog are no_reason."""
+    reasons: Dict[str, int] = {}
+    no_reason = 0
+    for r in found:
+        n = _num(r.get("n"))
+        row = cat.get(r.get("status_key"))
+        if row and row["parent_key"]:
+            reasons[row["status_key"]] = reasons.get(row["status_key"], 0) + n
+        else:
+            no_reason += n
+    total = no_reason + sum(reasons.values())
+    ranked = sorted(reasons.items(), key=lambda x: (-x[1], x[0]))
+    by_reason = [{"status": k, "label": cat.get(k)["label"], "path": cat.get(k)["path"], "count": n,
+                  "pct": _rate(n, total)} for k, n in ranked]
+    by_reason, more = _cap(by_reason, limit)
+    out = {"totals": {"lost": total, "with_reason": total - no_reason, "no_reason": no_reason,
+                      "no_reason_pct": _rate(no_reason, total)}, "by_reason": by_reason}
+    if more:
+        out["more_reasons"] = more
+    return out
 
 
 async def _status_changes(rq: _Req) -> Result:
@@ -1173,6 +1326,13 @@ async def _status_changes(rq: _Req) -> Result:
         a["to_status"][r["status_key"]] = a["to_status"].get(r["status_key"], 0) + n
         if r.get("source"):
             a["by_source"][r["source"]] = a["by_source"].get(r["source"], 0) + n
+    cat = _catalog(rq)
+    if cat.has_sub_statuses():
+        for a in per.values():
+            a["to_stage"] = {}
+            for key, n in a["to_status"].items():
+                stage = cat.group_of(key) or key
+                a["to_stage"][stage] = a["to_stage"].get(stage, 0) + n
     display = await _named(rq, list(per))
     actors = sorted(({"actor": _person(k, display) if k else {"user_id": "SYSTEM", "name": "Automation / system"},
                       **v} for k, v in per.items()), key=lambda x: -x["changes"])
@@ -1237,7 +1397,7 @@ async def _counsellors(rq: _Req) -> Result:
                 "overdue_leads": r.get("overdue_leads")}
     else:
         where, params = _lead_where(rq)
-        sql = OWNER_LEADS_SQL.format(owner=_owner(), status=_status(), open=_open(), joins=cd.LEAD_OWNER_JOINS,
+        sql = OWNER_LEADS_SQL.format(owner=_owner(), group=_group(), open=_open(), joins=cd.LEAD_OWNER_JOINS,
                                      where="\n  AND ".join(where))
         found = _sql(rq, sql, params)
         if found is None:
@@ -1606,7 +1766,7 @@ SELECT 1, GROUPING(owner_id), GROUPING(list_id), GROUPING(source_type), CAST(NUL
        MAX(list_name), source_type,
        {aggregates}
 FROM a
-WHERE status_key !~ :closed_like
+WHERE NOT (status_key = ANY(:closed_keys)) AND (status_key = ANY(:catalog_keys) OR status_key !~ :closed_like)
 GROUP BY GROUPING SETS ((owner_id), (list_id), (source_type), ())
 """
 
@@ -1619,7 +1779,9 @@ _BOTTLENECK_AGGREGATES = """COUNT(*) AS n,
        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY days) AS median_days,
        PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY days) AS p90_days"""
 
-#: A status whose name says the lead's journey is over. The status catalog does not record this, so it goes by name.
+#: A status name that says the lead's journey is over. Converted and Lost (and their sub-statuses) are closed by
+#: their group; beyond those the catalog does not record this, so a stage's key is matched by name, and so is a key
+#: the catalog does not list.
 _CLOSED_LIKE = ("^(CONVERTED|CLOSED|CANCELLED|DEAD|JUNK|SPAM|INVALID|DUPLICATE|REJECTED|DROPPED|DISQUALIFIED|"
                 "IRRELEVANT|IRRELEVENT|WRONG_NUMBER|NOT_INTERESTED|NOT_QUALIFIED|NOT_ELIGIBLE|NOT_RELEVANT|NO_INTEREST|"
                 "ENROLLED|ADMITTED|ADMISSION_DONE|ADMISSION_TAKEN|WON|LOST)$|_WON$|_LOST$|_CLOSED$")
@@ -1632,7 +1794,7 @@ WITH l AS (
     WHERE {where}
 ), h AS (
     SELECT h.audience_response_id AS lead_id, h.changed_at, h.source, fs.status_key AS from_key,
-           ts.status_key AS to_key, l.enquired_at,
+           ts.status_key AS to_key, COALESCE(ts.group_key, ts.status_key) AS to_group, l.enquired_at,
            LAG(ts.status_key) OVER w AS prev_to, LAG(h.changed_at) OVER w AS prev_at, LAG(h.source) OVER w AS prev_source
     FROM lead_status_history h
     JOIN l ON l.lead_id = h.audience_response_id
@@ -1650,7 +1812,7 @@ WITH l AS (
 ), c AS (
     SELECT lead_id, MIN(changed_at) AS at, MIN(enquired_at) AS enquired_at
     FROM h
-    WHERE to_key = 'CONVERTED' AND source <> 'BACKFILL'
+    WHERE to_group = 'CONVERTED' AND source <> 'BACKFILL'
     GROUP BY lead_id
 )
 SELECT 'stage' AS kind, stage, CAST(NULL AS varchar) AS to_key, COUNT(*) AS n,
@@ -1709,8 +1871,21 @@ _STATUS_DATA_NOTES = {
 }
 
 
-def _looks_closed(status: Any) -> bool:
+def _looks_closed(status: Any, cat: Optional["cd.StatusCatalog"] = None) -> bool:
+    """
+    Closed by its group (CONVERTED / LOST, a sub-status of either included); otherwise by name: the stage's key
+    for a status in the catalog, the key itself for one the catalog does not list.
+    """
+    if cat is not None and cat.get(status):
+        group = cat.group_of(status) or ""
+        return group.upper() in cd.CLOSED_GROUPS or bool(re.search(_CLOSED_LIKE, group))
     return bool(re.search(_CLOSED_LIKE, str(status or "")))
+
+
+def _closed_keys(cat: "cd.StatusCatalog") -> Tuple[List[str], List[str]]:
+    """(catalog keys that are closed, every catalog key): the SQL twin of _looks_closed."""
+    keys = [r["status_key"] for r in cat.rows]
+    return [k for k in keys if _looks_closed(k, cat)], keys
 
 
 def _days(value: Any) -> Optional[float]:
@@ -1776,12 +1951,15 @@ async def _bottlenecks(rq: _Req) -> Result:
     order = [c["status_key"] for c in catalog]
     start_key = next((c["status_key"] for c in catalog if c.get("is_default")), _DEFAULT_START_STATUS)
 
+    cat = _catalog(rq)
+    closed_keys, catalog_keys = _closed_keys(cat)
     not_list_row = "NOT " + cd.OPT_OUT_LIST_SQL.format(r="ar", a="a")
     where, params = _lead_where(rq, window=False, open_only=True)
     now_rows = _sql(rq, BOTTLENECK_NOW_SQL.format(owner=_owner(), status=_status(), joins=cd.LEAD_OWNER_JOINS,
                                                   where="\n      AND ".join(where + [not_list_row]),
                                                   aggregates=_BOTTLENECK_AGGREGATES),
-                    {**params, "now": _now_naive(), "closed_like": _CLOSED_LIKE})
+                    {**params, "now": _now_naive(), "closed_like": _CLOSED_LIKE, "closed_keys": closed_keys,
+                     "catalog_keys": catalog_keys})
     where, params = _lead_where(rq, window=False)
     flow = _sql(rq, BOTTLENECK_FLOW_SQL.format(joins=cd.LEAD_OWNER_JOINS, where="\n      AND ".join(where + [not_list_row])),
                 {**params, "start_key": start_key})
@@ -1809,7 +1987,7 @@ async def _bottlenecks(rq: _Req) -> Result:
         if k not in labels and not here and not out_:
             continue
         ranked = sorted(moves.get(k, []), key=lambda m: -_num(m.get("n")))
-        stages.append({"status": cd.clean(k), "label": labels.get(k), "looks_closed": _looks_closed(k),
+        stages.append({"status": cd.clean(k), "label": labels.get(k), "looks_closed": _looks_closed(k, cat),
                        "leads_now": _num(here.get("n")),
                        "age": _age_bands(here), "leads_8_days_plus": _stuck(here),
                        "median_days_in_status": _days(here.get("median_days")),
@@ -2737,6 +2915,7 @@ _ACTIONS: Dict[str, Callable[[_Req], Awaitable[Result]]] = {
     "status_changes": _status_changes, "counsellors": _counsellors, "workload": _workload, "targets": _targets,
     "calling": _calling, "ai_calling": _ai_calling, "followup_aging": _followup_aging,
     "sla_breaches": _sla_breaches, "stalled": _stalled, "bottlenecks": _bottlenecks, "unassigned": _unassigned, "meetings": _meetings,
+    "loss_reasons": _loss_reasons,
     "activity": _activity, "revenue": _revenue, "utm": _utm,
     "custom_options": _custom_options, "custom": _custom, "live_feed": _live_feed, "live_counts": _live_counts,
 }

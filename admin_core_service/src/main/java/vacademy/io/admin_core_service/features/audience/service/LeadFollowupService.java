@@ -39,6 +39,14 @@ import vacademy.io.admin_core_service.features.live_activity.enums.LiveActivityA
 @RequiredArgsConstructor
 public class LeadFollowupService {
 
+    /** Expands a stage key in status filters to its sub-statuses. Field-injected so tests may omit it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private LeadStatusGroups leadStatusGroups;
+
+    private String expandStatuses(String instituteId, String csv) {
+        return leadStatusGroups == null ? csv : leadStatusGroups.expandStatusCsv(instituteId, csv);
+    }
+
     private final LeadFollowupRepository leadFollowupRepository;
     private final LiveActivityCounsellorRecorder liveActivityCounsellorRecorder;
     private final TimelineEventService timelineEventService;
@@ -367,7 +375,9 @@ public class LeadFollowupService {
         return hydrate(leadFollowupRepository.findCompleted(
                 instituteId, createdByCsv, closedFrom, closedTo,
                 search == null || search.isBlank() ? null : search.trim(),
-                searchUserIdsCsv, leadStatusCsv, leadStatusExcludeCsv,
+                // A stage key also matches its sub-statuses.
+                searchUserIdsCsv, expandStatuses(instituteId, leadStatusCsv),
+                expandStatuses(instituteId, leadStatusExcludeCsv),
                 isBlank(audienceIdsCsv) ? null : audienceIdsCsv.trim(),
                 matchedResponseIdsCsv, excludedResponseIdsCsv,
                 joinInterestLevels(interestLevels), paged), includeLeadDetail);
@@ -498,6 +508,8 @@ public class LeadFollowupService {
                             vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getId,
                             vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getLabel,
                             (a, b) -> a));
+            Map<String, String> statusIdToStage = leadStatusGroups != null
+                    ? leadStatusGroups.stageLabelById(statuses) : statusIdToLabel;
 
             String instituteId = dtos.stream()
                     .map(LeadFollowupDto::getInstituteId)
@@ -551,8 +563,10 @@ public class LeadFollowupService {
                 var profile = ar.getUserId() != null ? profileByUserId.get(ar.getUserId()) : null;
                 if (ar.getLeadStatusId() != null && statusIdToLabel.containsKey(ar.getLeadStatusId())) {
                     dto.setLeadStatus(statusIdToLabel.get(ar.getLeadStatusId()));
+                    dto.setLeadStage(statusIdToStage.get(ar.getLeadStatusId()));
                 } else if (profile != null) {
                     dto.setLeadStatus(profile.getConversionStatus());
+                    dto.setLeadStage(profile.getConversionStatus());
                 }
                 if (profile != null) {
                     dto.setLeadTier(profile.getLeadTier());

@@ -118,19 +118,29 @@ public class LeadReportService {
                 .overdueLeads(overdue)
                 .build();
 
-        // Resolve status_key → (label, color) from the catalog so the FE doesn't need a second call.
-        Map<String, LeadStatus> catalog = leadStatusRepository
-                .findByInstituteIdAndIsActiveTrueOrderByDisplayOrderAsc(instituteId).stream()
-                .collect(Collectors.toMap(LeadStatus::getStatusKey, s -> s, (a, b) -> a));
+        // Resolve status_key → (label, color, parent, group) from the catalog so the FE doesn't need
+        // a second call. Inactive rows included: a lead can still sit on a retired sub-status, and
+        // it must keep its label and roll up into its stage. Null keys are skipped.
+        Map<String, LeadStatus> catalog = new java.util.HashMap<>();
+        for (LeadStatus ls : leadStatusRepository.findByInstituteIdOrderByDisplayOrderAsc(instituteId)) {
+            if (ls.getStatusKey() == null) continue;
+            LeadStatus prev = catalog.get(ls.getStatusKey());
+            // Prefer the active row if a key ever repeats.
+            if (prev == null || (!Boolean.TRUE.equals(prev.getIsActive()) && Boolean.TRUE.equals(ls.getIsActive()))) {
+                catalog.put(ls.getStatusKey(), ls);
+            }
+        }
 
         List<LeadReportSummaryDTO.StatusBreakdown> statusBreakdown = statusRows.stream()
                 .map(r -> {
-                    LeadStatus s = catalog.get(r.getStatusKey());
+                    LeadStatus s = r.getStatusKey() == null ? null : catalog.get(r.getStatusKey());
                     return LeadReportSummaryDTO.StatusBreakdown.builder()
                             .statusKey(r.getStatusKey())
                             .label(s != null ? s.getLabel() : r.getStatusKey())
                             .color(s != null ? s.getColor() : null)
                             .count(nz(r.getLeadCount()))
+                            .parentId(s != null ? s.getParentId() : null)
+                            .groupKey(s != null && s.getGroupKey() != null ? s.getGroupKey() : r.getStatusKey())
                             .build();
                 })
                 .collect(Collectors.toList());

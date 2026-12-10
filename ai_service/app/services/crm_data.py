@@ -554,6 +554,16 @@ LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id
 STATUS_KEY_SQL = ("COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), "
                   "ulp.conversion_status)")
 
+#: The outcome group of the lead's status: lead_status.group_key (a stage's own key, a sub-status's stage key),
+#: else the profile's conversion status (which holds the stage key for a sub-status of CONVERTED / LOST).
+#: Outcome checks (closed, converted, lost) compare on this; breakdowns group on STATUS_KEY_SQL.
+STATUS_GROUP_SQL = ("COALESCE((SELECT COALESCE(lst.group_key, lst.status_key) FROM lead_status lst "
+                    "WHERE lst.id = ar.lead_status_id), ulp.conversion_status)")
+
+#: The stages that close a lead. A sub-status of either is closed too (compare on the group).
+CLOSED_GROUPS = ("CONVERTED", "LOST")
+CLOSED_GROUPS_SQL = "('CONVERTED', 'LOST')"
+
 #: The tier the dashboard filters on (AudienceResponseRepository lead-tier filter).
 TIER_SQL = """CASE WHEN ulp.user_id IS NULL THEN NULL ELSE COALESCE(NULLIF(ulp.lead_tier, ''),
     (SELECT lt.tier_key FROM lead_tier lt
@@ -999,10 +1009,16 @@ async def resolve_filter(ctx: ToolContext, filter_obj: Optional[Dict[str, Any]],
     params["inst"] = s.institute_id
     where = ["ar.audience_status = 'ACTIVE'", "NOT " + OPT_OUT_LIST_SQL.format(r="ar", a="a"), pred]
     status_keys = [k.upper() for k in _as_list(f.get("status_keys"))]
+    exclude = [k.upper() for k in _as_list(f.get("exclude_status_keys"))]
+    if status_keys or exclude:
+        # A stage key stands for the stage and every sub-status under it (admin-core's leads filter does the same).
+        cat = status_catalog(ctx)
+        if cat is None:
+            return None, err("query_failed", message="The status list could not be loaded right now.")
+        status_keys, exclude = cat.expand(status_keys), cat.expand(exclude)
     if status_keys:
         where.append(f"{STATUS_KEY_SQL} = ANY(:f_status)")
         params["f_status"] = status_keys
-    exclude = [k.upper() for k in _as_list(f.get("exclude_status_keys"))]
     if exclude:
         where.append(f"({STATUS_KEY_SQL} IS NULL OR NOT ({STATUS_KEY_SQL} = ANY(:f_exclude)))")
         params["f_exclude"] = exclude
@@ -1069,7 +1085,7 @@ async def resolve_filter(ctx: ToolContext, filter_obj: Optional[Dict[str, Any]],
                     "FROM lead_sla_config c WHERE c.institute_id = :inst LIMIT 1)))")
         cond = (f"{deadline} < (now() AT TIME ZONE 'UTC')" if sla == "overdue" else
                 f"{deadline} >= (now() AT TIME ZONE 'UTC') AND {deadline} <= (now() AT TIME ZONE 'UTC') + INTERVAL '30 minutes'")
-        where.append(f"COALESCE({STATUS_KEY_SQL}, '') NOT IN ('LOST', 'CONVERTED') AND {cond} "
+        where.append(f"COALESCE({STATUS_GROUP_SQL}, '') NOT IN {CLOSED_GROUPS_SQL} AND {cond} "
                      f"AND NOT EXISTS (SELECT 1 FROM timeline_event te WHERE {RESPONSE_EVENT_SQL} "
                      "AND ((te.type = 'AUDIENCE_RESPONSE' AND te.type_id = ar.id) "
                      "OR (ar.user_id IS NOT NULL AND te.student_user_id = ar.user_id) "
@@ -1082,6 +1098,7 @@ async def resolve_filter(ctx: ToolContext, filter_obj: Optional[Dict[str, Any]],
         where.append("EXISTS (SELECT 1 FROM lead_followup lf WHERE lf.audience_response_id = ar.id AND lf.is_closed = FALSE)")
     converted = str(f.get("converted") or "").strip().lower()
     if converted in ("exclude", "only"):
+        # The profile holds the stage key (CONVERTED) for a sub-status of Converted too, so this is group-level.
         conv = "(ulp.conversion_status = 'CONVERTED')"
         where.append(f"COALESCE({conv}, FALSE) = FALSE" if converted == "exclude" else conv)
     if dated:
@@ -1375,6 +1392,247 @@ async def verify_ids(ctx: ToolContext, kind: str, ids: Iterable[Any]) -> Dict[st
     return out
 
 
+# ── status catalog: stages and sub-statuses ──────────────────────────────
+#
+# lead_status has two levels: a stage (parent_id NULL) and its sub-statuses. group_key is a stage's own key and a
+# sub-status's stage key. Outcome checks compare on the group; breakdowns keep the leaf key and roll up by stage.
+
+STATUS_CATALOG_SQL = """
+SELECT sc.id, sc.status_key, sc.label, sc.parent_id, sc.group_key, sc.require_child, sc.is_active, sc.display_order
+FROM lead_status sc
+WHERE sc.institute_id = :inst AND sc.deleted_at IS NULL
+ORDER BY sc.display_order, sc.status_key
+"""
+
+#: Before the hierarchy columns exist (admin-core migrates the shared DB): every status is a stage of its own.
+_STATUS_CATALOG_FLAT_SQL = """
+SELECT sc.id, sc.status_key, sc.label, sc.is_active, sc.display_order
+FROM lead_status sc
+WHERE sc.institute_id = :inst AND sc.deleted_at IS NULL
+ORDER BY sc.display_order, sc.status_key
+"""
+
+#: "Stage > Leaf", "Stage › Leaf", "Stage / Leaf", "Stage | Leaf" or "Stage - Leaf" (spaces round a dash).
+_STATUS_PATH_RE = re.compile(r"\s*(?:›|»|>|/|\|)\s*|\s+[-–—:]\s+")
+PATH_SEPARATOR = " › "
+
+
+def _status_norm(value: Any) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+class StatusCatalog:
+    """An institute's statuses (active and inactive, not deleted) with their stage links."""
+
+    def __init__(self, found: Iterable[Dict[str, Any]]):
+        raw = [dict(r) for r in found if r.get("status_key")]
+        by_id = {str(r["id"]): r for r in raw if r.get("id") is not None}
+        self.rows: List[Dict[str, Any]] = []
+        for r in raw:
+            parent = by_id.get(str(r.get("parent_id"))) if r.get("parent_id") else None
+            key = str(r["status_key"])
+            row = {"id": r.get("id"), "status_key": key, "label": clean(r.get("label")) or key,
+                   "parent_id": parent.get("id") if parent else None,
+                   "parent_key": str(parent["status_key"]) if parent else None,
+                   "group_key": str(r.get("group_key") or (parent or {}).get("status_key") or key),
+                   "require_child": bool(r.get("require_child")) and not parent,
+                   "is_active": r.get("is_active") is None or bool(r.get("is_active")),
+                   "display_order": r.get("display_order")}
+            row["path"] = (clean(parent.get("label")) or str(parent["status_key"])) + PATH_SEPARATOR + row["label"] \
+                if parent else row["label"]
+            self.rows.append(row)
+        self.by_key: Dict[str, Dict[str, Any]] = {r["status_key"].upper(): r for r in self.rows}
+        self.by_id: Dict[str, Dict[str, Any]] = {str(r["id"]): r for r in self.rows if r.get("id") is not None}
+
+    def get(self, key: Any) -> Optional[Dict[str, Any]]:
+        return self.by_key.get(str(key or "").upper()) if key else None
+
+    def group_of(self, key: Any) -> Optional[str]:
+        """The stage key a status counts under; a key not in the catalog (a profile-only key) is its own group."""
+        if not key:
+            return None
+        row = self.get(key)
+        return row["group_key"] if row else str(key)
+
+    def is_closed(self, key: Any) -> bool:
+        return (self.group_of(key) or "").upper() in CLOSED_GROUPS
+
+    def children(self, key: Any, *, active_only: bool = False) -> List[Dict[str, Any]]:
+        row = self.get(key)
+        if not row or row["parent_id"] is not None:
+            return []
+        return [r for r in self.rows if r["parent_key"] == row["status_key"] and (r["is_active"] or not active_only)]
+
+    def stages(self, *, active_only: bool = False) -> List[Dict[str, Any]]:
+        return [r for r in self.rows if r["parent_id"] is None and (r["is_active"] or not active_only)]
+
+    def has_sub_statuses(self) -> bool:
+        return any(r["parent_id"] is not None for r in self.rows)
+
+    def tree(self, *, active_only: bool = True) -> List[Dict[str, Any]]:
+        """Stages in order, each with its sub-statuses (the shape the AI picks a precise status from)."""
+        out = []
+        for st in self.stages(active_only=active_only):
+            item = {"status_key": st["status_key"], "label": st["label"], "require_child": st["require_child"]}
+            subs = self.children(st["status_key"], active_only=active_only)
+            if subs:
+                item["sub_statuses"] = [{"status_key": c["status_key"], "label": c["label"], "path": c["path"]}
+                                        for c in subs]
+            out.append(item)
+        return out
+
+    def expand(self, keys: Iterable[Any]) -> List[str]:
+        """Each key, and for a stage key every sub-status under it (inactive ones too). Order kept, no repeats."""
+        out: List[str] = []
+        for k in keys or []:
+            key = str(k or "").strip()
+            if not key:
+                continue
+            out.append(key)
+            out += [c["status_key"] for c in self.children(key)]
+        return list(dict.fromkeys(out))
+
+    def keys_in_groups(self, groups: Iterable[str]) -> List[str]:
+        want = {str(g).upper() for g in groups}
+        return [r["status_key"] for r in self.rows if r["group_key"].upper() in want]
+
+    def view(self, row: Dict[str, Any]) -> Dict[str, Any]:
+        """The fields a caller of the resolver gets: id, key, label, stage links and the path label."""
+        return {k: row.get(k) for k in ("id", "status_key", "label", "parent_id", "parent_key", "group_key",
+                                        "require_child", "path")}
+
+
+def status_catalog(ctx: ToolContext) -> Optional[StatusCatalog]:
+    """This institute's status catalog, read once per tool call; None when it cannot be read."""
+    cached = _memo(ctx, "_crm_status_catalog")
+    if cached is not None:
+        return cached
+    found, ok = rows(ctx, STATUS_CATALOG_SQL, {"inst": ctx.principal.institute_id})
+    if not ok:
+        found, ok = rows(ctx, _STATUS_CATALOG_FLAT_SQL, {"inst": ctx.principal.institute_id})
+    if not ok:
+        return None
+    return _remember(ctx, "_crm_status_catalog", StatusCatalog(found))
+
+
+def status_group(ctx: ToolContext, key: Any) -> Optional[str]:
+    """The stage key ``key`` counts under (itself when the catalog is unreadable or does not list it)."""
+    cat = status_catalog(ctx)
+    return cat.group_of(key) if cat is not None else (str(key) if key else None)
+
+
+def roll_up_statuses(cat: Optional[StatusCatalog], counts: Dict[Any, Any]) -> List[Dict[str, Any]]:
+    """
+    Leaf counts ``{status_key: n}`` → one row per stage in catalog order: ``{status, label, count}`` where count
+    is the stage total, and for a stage with sub-statuses ``sub_statuses`` [{status, label, count}] plus
+    ``no_sub_status`` (leads on the bare stage). Keys the catalog does not list stay rows of their own. Stages
+    with no leads are left out. The leaf rows are never double-counted: each lands in exactly one stage.
+    """
+    cat = cat or StatusCatalog([])
+    stages: Dict[str, Dict[str, Any]] = {}
+    order: List[str] = [s["status_key"] for s in cat.stages()]
+    for raw_key, raw_n in (counts or {}).items():
+        n = int(raw_n or 0)
+        if not n:
+            continue
+        key = str(raw_key) if raw_key is not None else "UNKNOWN"
+        row = cat.get(key)
+        stage_key = row["parent_key"] if row and row["parent_key"] else (row["status_key"] if row else key)
+        stage_row = cat.get(stage_key)
+        st = stages.setdefault(stage_key, {"status": stage_key, "label": stage_row["label"] if stage_row else None,
+                                           "count": 0})
+        st["count"] += n
+        if row and row["parent_key"]:
+            st.setdefault("sub_statuses", []).append({"status": row["status_key"], "label": row["label"], "count": n})
+        else:
+            st["_bare"] = st.get("_bare", 0) + n
+    out = []
+    for key in order + sorted(k for k in stages if k not in order):
+        st = stages.get(key)
+        if not st:
+            continue
+        bare = st.pop("_bare", 0)
+        if st.get("sub_statuses") or cat.children(key):
+            st.setdefault("sub_statuses", [])
+            st["sub_statuses"].sort(key=lambda c: -c["count"])
+            st["no_sub_status"] = bare
+        out.append(st)
+    return out
+
+
+def _match_label(candidates: Iterable[Dict[str, Any]], ref: str) -> List[Dict[str, Any]]:
+    nref = _status_norm(ref)
+    return [r for r in candidates if r["status_key"].upper() == ref.strip().upper() or _status_norm(r["label"]) == nref]
+
+
+def _status_option(row: Dict[str, Any]) -> Dict[str, Any]:
+    return {"status": row["status_key"], "label": row["label"], "path": row["path"]}
+
+
+def match_status(cat: StatusCatalog, value: Any) -> Dict[str, Any]:
+    """
+    One active status from an id, a key, a label (a sub-status's own label too) or a path such as
+    "Lost > Fees too high" / "Lost › Fees too high" / "Lost - Fees too high"; the catalog row, or an error:
+    unknown_status (naming the stage's sub-statuses when the stage matched) or ambiguous_status.
+    """
+    ref = str(value or "").strip()
+    active = [r for r in cat.rows if r["is_active"]]
+    hit = next((r for r in active if r.get("id") is not None and str(r["id"]) == ref), None) \
+        or next((r for r in active if r["status_key"].upper() == ref.upper()), None)
+    if hit:
+        return hit
+    by_label = [r for r in active if _status_norm(r["label"]) == _status_norm(ref)]
+    if len(by_label) == 1:
+        return by_label[0]
+    if len(by_label) > 1:
+        return err("ambiguous_status", ids=[ref], options=[_status_option(r) for r in by_label],
+                   message="More than one status has that label. Pass the status key or the stage and label, "
+                           "e.g. \"" + by_label[0]["path"] + "\".")
+    parts = _STATUS_PATH_RE.split(ref, maxsplit=1)
+    if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+        stages = _match_label([r for r in active if r["parent_id"] is None], parts[0])
+        if len(stages) == 1:
+            stage = stages[0]
+            subs = cat.children(stage["status_key"], active_only=True)
+            leaf = _match_label(subs, parts[1])
+            if len(leaf) == 1:
+                return leaf[0]
+            return err("unknown_status", ids=[ref], stage=stage["status_key"],
+                       sub_statuses=[_status_option(c) for c in subs],
+                       message=(f"{stage['label']} has no sub-status called '{clean(parts[1], 60)}'. Use one of "
+                                "sub_statuses." if subs else f"{stage['label']} has no sub-statuses."))
+    return err("unknown_status", ids=[ref], message="Not a status of this institute. Use a status key, label or "
+                                                    "\"Stage > Sub-status\" from crm_leads(action='catalog').")
+
+
+async def resolve_status(ctx: ToolContext, value: Any, *, for_change: bool = True) -> Dict[str, Any]:
+    """
+    An active status of this institute by id, key, label or "Stage > Sub-status" path: ``{id, status_key, label,
+    parent_id, parent_key, group_key, require_child, path}`` or an error. With ``for_change`` (a manual status
+    change), a stage that requires a sub-status is refused with sub_status_required, naming its sub-statuses.
+    """
+    ref = str(value or "").strip()
+    if not ref:
+        return err("missing_argument", needs=["status"])
+    s = await scope(ctx)
+    if is_error(s):
+        return s
+    cat = status_catalog(ctx)
+    if cat is None:
+        return err("query_failed")
+    row = match_status(cat, ref[:200])
+    if is_error(row):
+        return row
+    if for_change and row["require_child"]:
+        subs = cat.children(row["status_key"], active_only=True)
+        if subs:
+            return err("sub_status_required", status=row["status_key"], label=row["label"],
+                       sub_statuses=[_status_option(c) for c in subs],
+                       message=(f"Pick a reason under {row['label']}: this stage needs a sub-status. Choose the most "
+                                "specific one of: " + ", ".join(c["label"] for c in subs) + ". Nothing was changed."))
+    return cat.view(row)
+
+
 # ── time windows and timezones ───────────────────────────────────────────
 
 _FIXED_ZONES = {"Asia/Kolkata": timezone(timedelta(hours=5, minutes=30), "Asia/Kolkata"),
@@ -1539,7 +1797,8 @@ def window(args: Optional[Dict[str, Any]], default_days: int = 30, max_days: int
 
 DEFINITIONS: Dict[str, str] = {
     "new_leads": "Lead responses submitted in the window (deleted leads excluded; opted-out leads included).",
-    "open_leads": "Live leads (not deleted, not opted out) whose status is not CONVERTED or LOST.",
+    "open_leads": ("Live leads (not deleted, not opted out) whose status is not CONVERTED or LOST, nor a "
+                   "sub-status of either."),
     "first_response": ("A lead is responded to once a staff activity is logged against it (a note, call log, "
                        "follow-up, outreach, or a status/owner change made by a person) — the dashboard's rule."),
     "tat_breach": ("Leads still without a first response after their response deadline (the admin's override, else "
@@ -1547,8 +1806,9 @@ DEFINITIONS: Dict[str, str] = {
     "followup_overdue": "Open follow-ups whose scheduled time has passed.",
     "calls_made": "Telephony call logs created in the window (human and AI, unless split).",
     "calls_connected": "Calls with an answer time (the lead picked up).",
-    "conversions": "Leads whose status became CONVERTED in the window (lead status history).",
-    "lost": "Leads whose status became LOST in the window (lead status history).",
+    "conversions": ("Leads whose status became CONVERTED (or a sub-status of it) in the window (lead status "
+                    "history)."),
+    "lost": "Leads whose status became LOST (or a sub-status of it) in the window (lead status history).",
     "status_changes": "Rows of lead status history in the window.",
     "meetings": "Booked meetings (booking_instance) starting in the window, excluding cancelled and rescheduled ones.",
     "source": "audience_response.source_type; each figure lists the raw keys counted.",
@@ -2224,7 +2484,9 @@ __all__ = [
     "clean", "lead_content", "mask_phone", "mask_email", "name_is_contact", "mask_name", "csv_cell", "is_source_key",
     "safe_source", "names",
     "Scope", "SCOPE_MODES", "LEARNER_ROLES", "scope", "sql_scope", "require_admin",
-    "LEAD_OWNER_JOINS", "LEAD_OWNER_LEFT_JOINS", "STATUS_KEY_SQL", "TIER_SQL", "RESPONSE_EVENT_SQL",
+    "LEAD_OWNER_JOINS", "LEAD_OWNER_LEFT_JOINS", "STATUS_KEY_SQL", "STATUS_GROUP_SQL", "CLOSED_GROUPS",
+    "CLOSED_GROUPS_SQL", "STATUS_CATALOG_SQL", "StatusCatalog", "status_catalog", "status_group",
+    "roll_up_statuses", "match_status", "resolve_status", "PATH_SEPARATOR", "TIER_SQL", "RESPONSE_EVENT_SQL",
     "owner_display_sql", "live_lead_sql", "scope_sql",
     "OPT_OUT_LIST_SQL", "LEAD_OPTED_LOOKUP", "LEAD_OPTED_OUT_SQL", "OWN_OPTED_OUT_SQL", "OPT_OUT_RULE_TEXT",
     "OPT_OUT_LIST_NOTE", "LINKED_STUDENT_OPT_OUT_NOTE", "OPT_OUT_READD_NOTE", "shown_name",

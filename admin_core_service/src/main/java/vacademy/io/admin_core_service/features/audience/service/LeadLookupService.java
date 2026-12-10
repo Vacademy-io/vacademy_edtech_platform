@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.audience.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.dto.LeadLookupResultDto;
 import vacademy.io.admin_core_service.features.audience.entity.LeadFollowup;
@@ -58,6 +59,13 @@ public class LeadLookupService {
     private final AuthService authService;
     private final LeadDedupSettingService leadDedupSettingService;
     private final StudentSessionInstituteGroupMappingRepository enrolmentRepository;
+
+    /**
+     * Resolves a status key to its stage, so a sub-status of Converted / Lost gets the same
+     * verdict as the stage. Optional: without it the key itself is compared (pre-hierarchy).
+     */
+    @Autowired(required = false)
+    private LeadStatusGroups leadStatusGroups;
 
     /** Auth hits checked for an exact profile match; a full phone or email has a handful. */
     private static final int PROFILE_MATCH_LIMIT = 50;
@@ -133,7 +141,7 @@ public class LeadLookupService {
                 .campaignType(fields.source() ? blankToNull(row.getCampaignType()) : null)
                 .campaignName(fields.campaign() ? blankToNull(row.getCampaignName()) : null)
                 .status(fields.status() ? blankToNull(row.getStatusLabel()) : null)
-                .stage(fields.status() ? stageOf(row) : null)
+                .stage(fields.status() ? stageOf(instituteId, row) : null)
                 .course(fields.course() ? blankToNull(row.getCourseValue()) : null)
                 .branch(fields.branch() ? blankToNull(row.getBranchValue()) : null)
                 .optedOut("OPTED_OUT".equalsIgnoreCase(row.getOverallStatus()))
@@ -305,8 +313,10 @@ public class LeadLookupService {
      * read off either the status or the lead profile — the two drift apart on
      * migrated leads, and a person who paid is admitted whichever one says so.
      */
-    private String stageOf(AudienceResponseRepository.LeadLookupRow row) {
-        boolean admitted = "CONVERTED".equalsIgnoreCase(row.getStatusKey())
+    private String stageOf(String instituteId, AudienceResponseRepository.LeadLookupRow row) {
+        // On the stage: Converted › Paid in full is admitted, Lost › Fees too high is discarded.
+        String group = statusGroup(instituteId, row.getStatusKey());
+        boolean admitted = "CONVERTED".equalsIgnoreCase(group)
                 || "CONVERTED".equalsIgnoreCase(row.getConversionStatus());
         if (admitted) {
             return switch (String.valueOf(row.getEnrolmentState())) {
@@ -315,7 +325,16 @@ public class LeadLookupService {
                 default -> "ADMISSION_TAKEN";
             };
         }
-        return "LOST".equalsIgnoreCase(row.getStatusKey()) ? "DISCARDED" : "PENDING";
+        return "LOST".equalsIgnoreCase(group) ? "DISCARDED" : "PENDING";
+    }
+
+    private String statusGroup(String instituteId, String statusKey) {
+        if (statusKey == null || leadStatusGroups == null) return statusKey;
+        try {
+            return leadStatusGroups.groupOfKey(instituteId, statusKey);
+        } catch (Exception e) {
+            return statusKey;
+        }
     }
 
     private static boolean isOpen(LeadFollowup f) {

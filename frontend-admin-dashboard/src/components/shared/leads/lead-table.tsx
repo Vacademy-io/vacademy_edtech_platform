@@ -548,6 +548,7 @@ export function LeadTable({
                 <LeadStatusSelect
                     responseId={vm.responseId}
                     currentStatus={vm.leadStatus}
+                    currentStatusKey={vm.leadStatusKey}
                     statuses={statuses ?? []}
                     onUpdated={onStatusUpdated}
                     caret

@@ -36,7 +36,12 @@ import { LeadFreebiesWidget } from './lead-freebies-widget';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { LeadScoreBadge } from '@/components/shared/lead-score-badge';
 import { invalidateLeadCaches } from '@/hooks/use-invalidate-lead-caches';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import {
+    stageByKey,
+    statusPathLabel,
+    useLeadStatuses,
+} from '@/hooks/use-lead-statuses';
+import { groupedStatusRows } from '@/components/shared/leads/lead-status-tree';
 import { tierChipStyle, useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { MyButton } from '@/components/design-system/button';
@@ -87,6 +92,7 @@ import {
     DropdownMenuContent,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
+    DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -98,6 +104,8 @@ interface UserLeadProfile {
     best_score_response_id: string | null;
     lead_tier: string | null;
     conversion_status: string;
+    /** Sub-status of the latest enquiry when it sits under conversion_status's stage; null on a bare stage. */
+    current_status_key?: string | null;
     converted_at: string | null;
     campaign_count: number;
     best_source_type: string | null;
@@ -1295,9 +1303,15 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
     // Institute's configurable lead statuses (table-backed; seeded New/Converted/Lost).
     const { statuses: leadStatuses } = useLeadStatuses();
 
+    // The profile stores the STAGE key for a sub-status of Converted / Lost, and neither the
+    // profile nor the memberships payload carries the leaf. Remember the leaf picked here so
+    // the dropdown keeps showing it (only while the profile is still on that leaf's stage).
+    const [pickedLeafKey, setPickedLeafKey] = useState<string | null>(null);
+
     const { mutate: changeStatus, isPending: changingStatus } = useMutation({
         mutationFn: (status: string) => updateLeadStatus(userId, instituteId, status),
         onSuccess: (_data, status) => {
+            setPickedLeafKey(status);
             toast.success(t('profile.leadMarkedAs', { status }));
             invalidateLeadCaches(queryClient, userId);
         },
@@ -1308,7 +1322,13 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
     // explains why it can't), when the institute has that rule switched on.
     const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
     const pickStatus = async (statusKey: string) => {
-        if (statusKey === profile?.conversion_status) return;
+        // A no-op only when it is the status already shown (the remembered leaf, or the
+        // profile's own key when no leaf was picked here).
+        if (
+            statusKey ===
+            (pickedLeafKey ?? profile?.current_status_key ?? profile?.conversion_status)
+        )
+            return;
         const target = leadStatuses.find((s) => s.status_key === statusKey) ?? {
             status_key: statusKey,
             label: statusKey,
@@ -1355,8 +1375,23 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
         );
     }
 
-    const isConverted = profile.conversion_status === 'CONVERTED';
-    const currentStatus = leadStatuses.find((s) => s.status_key === profile.conversion_status);
+    // Group-based: a sub-status of Converted still counts as converted.
+    const stages = stageByKey(leadStatuses);
+    const profileStageKey =
+        stages.get(profile.conversion_status)?.status_key ?? profile.conversion_status;
+    const isConverted = profileStageKey === 'CONVERTED';
+    // Prefer the leaf picked in this session, else the one the server reports for the latest
+    // enquiry, when it still sits under the profile's stage.
+    const leafKey = pickedLeafKey ?? profile.current_status_key ?? null;
+    const pickedLeaf = leafKey ? leadStatuses.find((s) => s.status_key === leafKey) : undefined;
+    const currentStatus =
+        (pickedLeaf &&
+        (stages.get(pickedLeaf.status_key)?.status_key ?? pickedLeaf.status_key) ===
+            profileStageKey
+            ? pickedLeaf
+            : undefined) ??
+        leadStatuses.find((s) => s.status_key === profile.conversion_status);
+    const statusRows = groupedStatusRows(leadStatuses);
 
     return (
         <div className="flex flex-col gap-4">
@@ -1397,7 +1432,14 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                                         style={{ backgroundColor: currentStatus.color }}
                                     />
                                 )}
-                                <span className="truncate">
+                                <span
+                                    className="truncate"
+                                    title={
+                                        currentStatus?.parent_id
+                                            ? statusPathLabel(currentStatus, leadStatuses)
+                                            : undefined
+                                    }
+                                >
                                     {currentStatus?.label ?? t('profile.selectStatus')}
                                 </span>
                                 <CaretDown className="size-4 shrink-0 text-neutral-400" />
@@ -1405,23 +1447,38 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="max-h-72 w-64 overflow-y-auto">
                             <DropdownMenuRadioGroup
-                                value={profile.conversion_status ?? ''}
+                                value={currentStatus?.status_key ?? profile.conversion_status ?? ''}
                                 onValueChange={(v) => void pickStatus(v)}
                             >
-                                {leadStatuses.map((s) => (
-                                    <DropdownMenuRadioItem
-                                        key={s.id}
-                                        value={s.status_key}
-                                        className="gap-2"
-                                    >
+                                {statusRows.map(({ status: s, depth, headerOnly }) => {
+                                    const dot = (
                                         <span
                                             className="size-2 shrink-0 rounded-full"
                                             // Status colour is arbitrary user-picked hex.
                                             style={{ backgroundColor: s.color }}
                                         />
-                                        {s.label}
-                                    </DropdownMenuRadioItem>
-                                ))}
+                                    );
+                                    // A stage that needs a reason: a header over its sub-statuses.
+                                    return headerOnly ? (
+                                        <DropdownMenuLabel
+                                            key={s.id}
+                                            inset
+                                            className="flex items-center gap-2 text-caption font-medium text-neutral-500"
+                                        >
+                                            {dot}
+                                            {s.label}
+                                        </DropdownMenuLabel>
+                                    ) : (
+                                        <DropdownMenuRadioItem
+                                            key={s.id}
+                                            value={s.status_key}
+                                            className={cn('gap-2', depth === 1 && 'ps-12')}
+                                        >
+                                            {dot}
+                                            {s.label}
+                                        </DropdownMenuRadioItem>
+                                    );
+                                })}
                             </DropdownMenuRadioGroup>
                         </DropdownMenuContent>
                     </DropdownMenu>

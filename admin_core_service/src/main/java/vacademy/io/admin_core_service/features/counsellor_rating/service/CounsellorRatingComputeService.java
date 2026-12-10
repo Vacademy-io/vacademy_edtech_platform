@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.counsellor_rating.service;
 
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -219,6 +220,9 @@ public class CounsellorRatingComputeService {
                 Integer.class, instituteId, counsellorUserId, windowDays);
 
         String inList = String.join("','", keys.stream().map(s -> s.replace("'", "''")).toList());
+        // A success status may be one that now sits under a stage: the profile then holds the stage,
+        // and reading only that would drop the counsellor's conversions to zero.
+        String onSuccessStatus = LeadStatusGroups.profileOnStatusSql("'" + inList + "'");
         Integer converted = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM user_lead_profile ulp " +
                         ASSIGNED_AT_LATERAL +
@@ -226,7 +230,7 @@ public class CounsellorRatingComputeService {
                         "  AND ulp.assigned_counselor_id = ? " +
                         "  AND ta.assigned_at IS NOT NULL " +
                         "  AND " + windowSql + " " +
-                        "  AND ulp.conversion_status IN ('" + inList + "')",
+                        "  AND " + onSuccessStatus,
                 Integer.class, instituteId, counsellorUserId, windowDays);
 
         Double avgHours = jdbc.queryForObject(
@@ -238,7 +242,7 @@ public class CounsellorRatingComputeService {
                         "  AND ta.assigned_at IS NOT NULL " +
                         "  AND ulp.converted_at IS NOT NULL " +
                         "  AND " + windowSql + " " +
-                        "  AND ulp.conversion_status IN ('" + inList + "')",
+                        "  AND " + onSuccessStatus,
                 Double.class, instituteId, counsellorUserId, windowDays);
 
         return new Inputs(

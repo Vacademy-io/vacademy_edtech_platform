@@ -32,7 +32,9 @@
             "medianDays": "Median days",
             "advancedPct": "Advanced %",
             "regressed": "Regressed"
-        }
+        },
+        "collapseStage": "Hide sub-statuses",
+        "expandStage": "Show sub-statuses"
     },
     "stageBar": {
         "nowSuffix": "· {{value}} now"

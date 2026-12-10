@@ -636,7 +636,8 @@
             "saving": "Saving…",
             "formsLabel": "Lead forms to track",
             "formsHelp": "One dataset covers all your Meta lead forms, and new forms you connect are included automatically. Untick a form only if its leads belong to another business.",
-            "formsEmpty": "No Meta lead forms connected yet."
+            "formsEmpty": "No Meta lead forms connected yet.",
+            "stagesSubStatusHint": "Sub-statuses are sent as their stage"
         },
         "errors": {
             "datasetDigits": "The Dataset ID is a number, digits only.",

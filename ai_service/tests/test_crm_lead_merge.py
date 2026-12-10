@@ -323,7 +323,7 @@ create table linked_users(id varchar primary key, user_id varchar, source varcha
     created_at timestamp);
 create table user_lead_profile(id text primary key, user_id text, institute_id text, conversion_status varchar,
     assigned_counselor_id varchar, merged_into_user_id text, merged_at timestamp, unique (user_id, institute_id));
-create table lead_status(id text primary key, status_key varchar);
+create table lead_status(id text primary key, status_key varchar, group_key varchar);
 create table custom_fields(id varchar primary key, field_key varchar);
 create table institute_custom_fields(id varchar primary key, institute_id varchar, custom_field_id varchar);
 create table custom_field_values(id varchar primary key, source_type varchar, source_id varchar,

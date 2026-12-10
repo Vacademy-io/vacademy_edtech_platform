@@ -3,7 +3,8 @@
         "title": "Work summary",
         "lastDaysSuffix_one": "· last {{count}} day",
         "lastDaysSuffix_other": "· last {{count}} days",
-        "statusesMovedTo": "Statuses moved to"
+        "statusesMovedTo": "Statuses moved to",
+        "noSubStatus": "No sub-status"
     },
     "metric": {
         "statusChanges": "Status changes",

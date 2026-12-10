@@ -161,7 +161,8 @@
             "activityNotes": "Activity & Notes",
             "notesCount": "Notes Count",
             "leadJourney": "Lead Journey (disposition & notes)",
-            "utmCampaign": "UTM campaign"
+            "utmCampaign": "UTM campaign",
+            "leadStage": "Lead stage"
         },
         "notes": {
             "defaultTitle": "Note",

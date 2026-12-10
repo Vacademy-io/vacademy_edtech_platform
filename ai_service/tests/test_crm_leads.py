@@ -954,3 +954,18 @@ async def test_my_day_masks_an_account_name_that_holds_contact(backend, world):
     world.tables["OR EXISTS (SELECT 1 FROM timeline_event"] = []
     out = await run({"action": "my_day"}, counsellor_ctx())
     assert out["items"][0]["name"] == "r***@gmail.com"
+
+
+def test_catalog_status_carries_its_stage_links():
+    statuses = [{"id": "st-lost", "status_key": "LOST", "label": "Lost", "require_child": True, "is_system": True},
+                {"id": "st-lost-f", "status_key": "LOST_FEES", "label": "Fees too high", "parent_id": "st-lost",
+                 "group_key": "LOST"}]
+    cat = cd.StatusCatalog(statuses)
+    assert m._catalog_status(cat, statuses[0]) == {"status_key": "LOST", "label": "Lost", "id": "st-lost",
+                                                   "is_default": False, "system": True, "group_key": "LOST",
+                                                   "require_child": True}
+    fees = m._catalog_status(cat, statuses[1])
+    assert fees["parent_key"] == "LOST" and fees["group_key"] == "LOST" and fees["path"] == "Lost › Fees too high"
+    assert cat.tree() == [{"status_key": "LOST", "label": "Lost", "require_child": True,
+                           "sub_statuses": [{"status_key": "LOST_FEES", "label": "Fees too high",
+                                             "path": "Lost › Fees too high"}]}]

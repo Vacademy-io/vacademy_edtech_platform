@@ -206,7 +206,9 @@ ACTIVITY_SCHEMA: Dict[str, Any] = {
                 "kind": {"type": "string", "enum": list(INTERACTION_KINDS), "description": "What happened (default NOTE; CALL with call_id)."},
                 "note": {"type": "string", "description": "What happened / the note, in the user's words."},
                 "outcome": {"type": "string", "description": "log_interaction: a short outcome, e.g. 'Interested', 'No answer'."},
-                "status": {"type": "string", "description": "log_interaction: new lead status (key or label)."},
+                "status": {"type": "string", "description": "log_interaction: new lead status (key, label or "
+                                                            "\"Stage > Sub-status\"; pick the most specific "
+                                                            "sub-status, e.g. the loss reason under Lost)."},
                 "answers": _ANSWERS_PROP,
                 "call_id": {"type": "string", "description": "log_interaction: the call this is about (crm_calls)."},
                 "disposition_key": {"type": "string", "description": "log_interaction: the call's outcome key (needs call_id)."},
@@ -235,7 +237,11 @@ EDIT_SCHEMA: Dict[str, Any] = {
         "description": (
             "Change leads you can see in the CRM. Every action is two-step. Target leads with lead_id (or phone / "
             "email) for one, lead_ids (≤500) or filter for many — " + _FIND_FIRST + " Actions:\n"
-            "- set_status (targets, status, this_list_only?): status is a key or label from crm_leads catalog. By "
+            "- set_status (targets, status, this_list_only?): status is a key, label or \"Stage > Sub-status\" path "
+            "from crm_leads catalog (status_tree). Statuses can have sub-statuses: loss reasons (e.g. Lost > Fees too "
+            "high) are sub-statuses of Lost, and other stages can have them too; pick the MOST SPECIFIC sub-status "
+            "that fits what the user said, and ask when unsure. A stage marked require_child cannot be set bare: the "
+            "call returns sub_status_required with its sub-statuses to choose from. By "
             "default every live lead of the same person in lists you can see moves (the dashboard shows one person "
             "per status); this_list_only: true changes just the given leads. The preview lists each lead's current → "
             "new status and the automations a status change runs. Up to 500 leads. A move to the institute's "
@@ -267,7 +273,9 @@ EDIT_SCHEMA: Dict[str, Any] = {
                 **_LEAD_REF_PROPS,
                 "lead_ids": {"type": "array", "items": {"type": "string"}, "description": "Leads to change (≤500)."},
                 "filter": _FILTER_PROP,
-                "status": {"type": "string", "description": "set_status: the new status (key or label)."},
+                "status": {"type": "string", "description": "set_status: the new status — key, label or "
+                                                            "\"Stage > Sub-status\" path; prefer the most specific "
+                                                            "sub-status (loss reasons sit under Lost)."},
                 "this_list_only": {"type": "boolean", "description": "set_status: only the given leads, not the person's other lists."},
                 "tier": {"type": "string", "description": "set_tier: the tier key."},
                 "changes": {"type": "object", "description": "update_details: the person's own {name?, phone?, "
@@ -616,15 +624,6 @@ def _answers_body(lead_id: str, answers: List[Dict[str, Any]]) -> Dict[str, Any]
 
 # ── statuses, dispositions ───────────────────────────────────────────────
 
-_STATUS_BY_LABEL_SQL = """
-SELECT st.id, st.status_key, st.label
-FROM lead_status st
-WHERE st.institute_id = :inst AND st.deleted_at IS NULL AND COALESCE(st.is_active, TRUE) = TRUE
-  AND LOWER(st.label) = LOWER(:label)
-ORDER BY st.display_order
-LIMIT 2
-"""
-
 _DISPOSITION_SQL = """
 SELECT c.disposition_key, c.label, c.maps_to_lead_status_id,
        s.status_key AS maps_to_status_key, s.label AS maps_to_status_label
@@ -635,22 +634,15 @@ WHERE c.institute_id = :inst AND UPPER(c.disposition_key) = UPPER(:key) AND COAL
 
 
 async def _status(ctx: ToolContext, value: Any) -> Dict[str, Any]:
-    """An active status of this institute by id, key or label: {id, status_key, label} or unknown_status."""
+    """
+    An active status of this institute by id, key, label or "Stage > Sub-status" path (crm_data.resolve_status):
+    {id, status_key, label, parent_key, group_key, path, ...}; unknown_status / ambiguous_status, or
+    sub_status_required for a stage that asks for a sub-status (manual changes must pick one).
+    """
     ref = str(value or "").strip()
     if not ref:
         return _missing("status")
-    found = await cd.verify_ids(ctx, "statuses", [ref])
-    if not cd.is_error(found):
-        return found[ref]
-    if found.get("error") != "unknown_status":
-        return found
-    by_label, ok = cd.rows(ctx, _STATUS_BY_LABEL_SQL, {"inst": ctx.principal.institute_id, "label": ref[:120]})
-    if not ok:
-        return cd.err("query_failed")
-    if len(by_label) == 1:
-        return by_label[0]
-    return cd.err("unknown_status", ids=[ref], message="Not a status of this institute. Use a status key or label "
-                                                       "from crm_leads(action='catalog').")
+    return await cd.resolve_status(ctx, ref, for_change=True)
 
 
 def _disposition(ctx: ToolContext, key: Any) -> Dict[str, Any]:
@@ -664,7 +656,15 @@ def _disposition(ctx: ToolContext, key: Any) -> Dict[str, Any]:
 
 
 def _status_view(st: Dict[str, Any]) -> Dict[str, Any]:
-    return {"status": st.get("status_key"), "label": cd.clean(st.get("label"))}
+    view = {"status": st.get("status_key"), "label": cd.clean(st.get("label"))}
+    if st.get("parent_key"):
+        view.update(stage=st.get("parent_key"), path=cd.clean(st.get("path")))
+    return view
+
+
+def _is_converted(status: Dict[str, Any]) -> bool:
+    """CONVERTED or any sub-status of it (the status's group)."""
+    return str(status.get("group_key") or status.get("status_key") or "").upper() == CONVERTED_KEY
 
 
 def _admission_mode(ctx: ToolContext) -> str:
@@ -718,10 +718,10 @@ ORDER BY t.rid
 
 def _admission_check(ctx: ToolContext, status: Dict[str, Any], lead_ids: List[str]) -> Dict[str, Any]:
     """
-    For a move to CONVERTED: ``{mode, missing: [lead ids with no course here]}``; ``mode`` OFF (nothing looked
+    For a move to CONVERTED (or a sub-status of it): ``{mode, missing: [lead ids with no course here]}``; ``mode`` OFF (nothing looked
     up) for any other status or when the institute has no rule. An error when the lookup failed.
     """
-    if status.get("status_key") != CONVERTED_KEY or not lead_ids:
+    if not _is_converted(status) or not lead_ids:
         return {"mode": "OFF", "missing": []}
     mode = _admission_mode(ctx)
     if mode == "OFF":
@@ -2052,16 +2052,20 @@ def _new_lead_no_course(label: str, count: int) -> str:
 
 
 def _intake_admission(ctx: ToolContext, rows: List[Tuple[int, Dict[str, Any]]],
-                      labels: Dict[str, str]) -> Dict[str, Any]:
+                      labels: Dict[str, str], groups: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """
-    The admission rule for new leads that start as CONVERTED: ``{mode, rows: [row index], label}``. Every such
-    row counts as having no course (a new lead has none yet); OFF looks nothing up.
+    The admission rule for new leads that start as CONVERTED or a sub-status of it (``groups``: status key →
+    group key): ``{mode, rows: [row index], label}``. Every such row counts as having no course (a new lead has
+    none yet); OFF looks nothing up.
     """
-    hits = [i for i, r in rows if r.get("lead_status_key") == CONVERTED_KEY]
+    groups = groups or {}
+    hits = [i for i, r in rows if r.get("lead_status_key")
+            and (groups.get(r["lead_status_key"]) or r["lead_status_key"]) == CONVERTED_KEY]
     mode = _admission_mode(ctx) if hits else "OFF"
     if mode == "OFF":
         return {"mode": "OFF", "rows": [], "label": None}
-    return {"mode": mode, "rows": hits, "label": labels.get(CONVERTED_KEY) or "Converted"}
+    first = dict(rows).get(hits[0], {}).get("lead_status_key")
+    return {"mode": mode, "rows": hits, "label": labels.get(CONVERTED_KEY) or labels.get(first) or "Converted"}
 
 
 def _intake_course_required(label: str, count: int) -> Dict[str, Any]:
@@ -2079,6 +2083,11 @@ def _intake_no_course_note(label: str, count: int) -> Dict[str, Any]:
 
 def _status_labels(statuses: Dict[str, Any]) -> Dict[str, str]:
     return {st["status_key"]: cd.clean(st.get("label")) or st["status_key"]
+            for st in statuses.values() if isinstance(st, dict) and not cd.is_error(st) and st.get("status_key")}
+
+
+def _status_groups(statuses: Dict[str, Any]) -> Dict[str, str]:
+    return {st["status_key"]: st.get("group_key") or st["status_key"]
             for st in statuses.values() if isinstance(st, dict) and not cd.is_error(st) and st.get("status_key")}
 
 
@@ -2114,7 +2123,9 @@ async def _check_row(ctx: ToolContext, row: Dict[str, Any], fields: List[Dict[st
         if st is None:
             st = await _status(ctx, ref)
             statuses[ref.casefold()] = st
-        if cd.is_error(st):
+        if cd.is_error(st) and st.get("error") in ("sub_status_required", "ambiguous_status"):
+            problems.append(f"status '{cd.clean(ref, 40)}': {st.get('message')}")
+        elif cd.is_error(st):
             problems.append(f"status '{cd.clean(ref, 40)}' is not a status of this institute.")
         else:
             out["lead_status_key"] = st["status_key"]
@@ -2147,7 +2158,7 @@ async def _add_lead(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
     row, problems = await _check_row(ctx, args, base["fields"], statuses, roster)
     if problems:
         return _invalid(problems)
-    admission = _intake_admission(ctx, [(0, row)], _status_labels(statuses))
+    admission = _intake_admission(ctx, [(0, row)], _status_labels(statuses), _status_groups(statuses))
     if admission["rows"] and admission["mode"] == "BLOCK":
         return _intake_course_required(admission["label"], 1)
     person = {"phone": row["user_dto"]["mobile_number"], "email": row["user_dto"]["email"]}
@@ -2286,7 +2297,7 @@ async def _import_leads(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any
             continue
         re_enquiries += bool(hits)
         send.append((i, row))
-    admission = _intake_admission(ctx, send, _status_labels(statuses))
+    admission = _intake_admission(ctx, send, _status_labels(statuses), _status_groups(statuses))
     no_course = set(admission["rows"])
     if no_course and admission["mode"] == "BLOCK":
         refused = _intake_course_required(admission["label"], len(no_course))["message"]

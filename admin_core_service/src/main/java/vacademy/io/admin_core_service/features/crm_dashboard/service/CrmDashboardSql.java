@@ -27,7 +27,7 @@ final class CrmDashboardSql {
 
     static final String VIS = """
             WITH vis AS (
-                SELECT ar.id, ar.audience_id, ar.submitted_at, ar.source_type,
+                SELECT ar.id, ar.audience_id, ar.submitted_at, ar.source_type, ar.lead_status_id,
                        COALESCE(ulp.assigned_counselor_id, lu.user_id) AS owner_id,
                        ulp.conversion_status, ulp.converted_at, ulp.first_response_at,
                        ulp.last_activity_at, ulp.user_id AS profile_user_id,
@@ -230,7 +230,8 @@ final class CrmDashboardSql {
      * Tier is resolved like the leads list Tier filter (stored tier, else the
      * institute tier band for the score, else the default 80/50 bands), but per
      * (stored tier, score) group rather than per lead, so the band lookup runs a
-     * few dozen times instead of once per lead.
+     * few dozen times instead of once per lead. Lost / not-interested is checked on the
+     * status group (lead_status.group_key), so a sub-status of either is closed too.
      */
     static final String QUALITY = """
             , g AS (
@@ -244,7 +245,8 @@ final class CrmDashboardSql {
                        COUNT(*) AS n
                 FROM vis v
                 WHERE (v.conversion_status IS NULL OR v.conversion_status != 'CONVERTED')
-                  AND (v.status_key IS NULL OR v.status_key NOT IN ('LOST', 'NOT_INTERESTED'))
+                  AND COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = v.lead_status_id),
+                               v.conversion_status, '') NOT IN ('LOST', 'NOT_INTERESTED')
                 GROUP BY 1, 2, 3, 4
             )
             SELECT CASE WHEN NOT g.has_profile THEN 'NONE'
@@ -306,7 +308,7 @@ final class CrmDashboardSql {
             """;
 
     static final String STATUS_LABELS = """
-            SELECT status_key, label, color, display_order
+            SELECT status_key, label, color, display_order, parent_id, group_key
             FROM lead_status
             WHERE institute_id = :instituteId AND deleted_at IS NULL
             ORDER BY display_order ASC NULLS LAST

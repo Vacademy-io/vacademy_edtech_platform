@@ -358,7 +358,9 @@ public class EngagementBrainClient {
                     case EngagementActionTypes.UPDATE_STATUS -> {
                         sb.append("- UPDATE_STATUS: move the lead's CRM status. action: {\"statusKey\": \"<one key below>\", ")
                           .append("\"note\": \"<why>\"}. Never Converted (a person confirms that). LOST and ")
-                          .append("NOT_INTERESTED need a note that says what the lead said or did.\n");
+                          .append("NOT_INTERESTED need a note that says what the lead said or did; so does any ")
+                          .append("loss reason that sits under them (keys such as LOST_FEES_TOO_HIGH). Prefer the most ")
+                          .append("precise reason that fits.\n");
                         if (menu.statuses() != null && !menu.statuses().isEmpty()) {
                             sb.append("  Status keys: ");
                             menu.statuses().forEach(st -> sb.append(st.key()).append(" (").append(st.label()).append(") "));

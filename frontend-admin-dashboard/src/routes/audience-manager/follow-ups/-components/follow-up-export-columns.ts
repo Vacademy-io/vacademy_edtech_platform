@@ -72,6 +72,8 @@ export interface ExportColumnLabels {
     source: string;
     leadOwner: string;
     status: string;
+    /** Set only when the institute groups statuses into stages; adds the column after status. */
+    stage?: string;
     interestLevel: string;
     dueAt: string;
     followUpNote: string;
@@ -90,6 +92,12 @@ export interface ExportLeadActivity {
     followUps?: FollowUpHistoryItem[];
 }
 
+/** Status + stage of a row, when the stage column is on (see ExportColumnLabels.stage). */
+export type StatusCells = { status: string; stage: string };
+
+const statusColumns = (raw: string | null | undefined, cells?: StatusCells): string[] =>
+    cells ? [cells.status, cells.stage] : [cell(raw)];
+
 /** Column titles, in order: the fixed ones, then one per custom field. */
 export const buildExportHeader = (
     labels: ExportColumnLabels,
@@ -101,6 +109,7 @@ export const buildExportHeader = (
     labels.source,
     labels.leadOwner,
     labels.status,
+    ...(labels.stage ? [labels.stage] : []),
     labels.interestLevel,
     labels.dueAt,
     labels.followUpNote,
@@ -169,14 +178,15 @@ export const leadToExportRow = (
     phone: string,
     source: string,
     customFields: ExportCustomField[],
-    activity?: ExportLeadActivity
+    activity?: ExportLeadActivity,
+    statusCells?: StatusCells
 ): string[] => [
     name,
     email,
     phone,
     source,
     cell(lead.assigned_counselor_name),
-    cell(lead.lead_status),
+    ...statusColumns(lead.lead_status, statusCells),
     cell(lead.lead_tier),
     cell(lead.follow_up_due_at ?? lead.tat_due_at),
     cell(lead.follow_up_content),
@@ -195,14 +205,15 @@ export const leadToExportRow = (
 export const completedToExportRow = (
     row: CompletedFollowUp,
     customFields: ExportCustomField[],
-    activity?: ExportLeadActivity
+    activity?: ExportLeadActivity,
+    statusCells?: StatusCells
 ): string[] => [
     cell(row.lead_name),
     cell(row.lead_email),
     cell(row.lead_mobile),
     cell(row.lead_source),
     cell(row.assigned_counselor_name),
-    cell(row.lead_status),
+    ...statusColumns(row.lead_status, statusCells),
     cell(row.lead_tier),
     cell(row.schedule_time),
     [row.content, row.closer_reason].filter(Boolean).join(' — '),

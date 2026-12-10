@@ -7,6 +7,8 @@ import {
     ArrowRight,
     ArrowUpRight,
     CalendarCheck,
+    CaretDown,
+    CaretRight,
     ChartPieSlice,
     CheckCircle,
     Clock,
@@ -66,7 +68,10 @@ import {
     type CrmInsight,
     type CrmWindow,
     type PipelineStage,
+    type PipelineStageGroup,
+    toPipelineGroups,
 } from '../../-utils/crm-dashboard';
+import { hasHierarchy, rollUpByStage, useLeadStatuses } from '@/hooks/use-lead-statuses';
 
 const NS = 'crmDashboard';
 
@@ -671,8 +676,35 @@ const PIPELINE_COLLAPSED = 8;
 export function PipelineCard({ stages, window }: { stages: PipelineStage[]; window: CrmWindow }) {
     const { t } = useTranslation(NS);
     const [expanded, setExpanded] = useState(false);
+    const [openStages, setOpenStages] = useState<Set<string>>(() => new Set());
+    // Catalog incl. retired rows, so leads on a deleted sub-status still land in their stage.
+    const { statuses: catalog } = useLeadStatuses({ includeInactive: true });
+    // With grouped statuses the pipeline reads by stage; each stage expands into its
+    // sub-statuses. Without groups every row is its own stage, exactly as before.
+    const rows: PipelineStageGroup[] = useMemo(
+        () =>
+            hasHierarchy(catalog)
+                ? toPipelineGroups(
+                      rollUpByStage(
+                          stages,
+                          catalog,
+                          (s) => s.key,
+                          (s) => s.count
+                      )
+                  )
+                : stages.map((s) => ({ ...s, children: [], direct: s.count })),
+        [stages, catalog]
+    );
     // Empty statuses add rows and nothing to read, so they never show.
-    const nonZero = useMemo(() => stages.filter((s) => s.count > 0), [stages]);
+    const nonZero = useMemo(() => rows.filter((s) => s.count > 0), [rows]);
+    const grouped = nonZero.some((s) => s.children.length > 0);
+    const toggleStage = (key: string) =>
+        setOpenStages((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+        });
     const collapsible = nonZero.length > PIPELINE_COLLAPSED;
     const shownStages = useMemo(() => {
         if (!collapsible || expanded) return nonZero;
@@ -693,26 +725,106 @@ export function PipelineCard({ stages, window }: { stages: PipelineStage[]; wind
                 <EmptyChart text={t('common.noLeads')} />
             ) : (
                 <div className="space-y-0.5">
-                    {shownStages.map((s) => (
-                        <CrmLink
-                            key={s.key}
-                            href={recentLeadsLink(
-                                window,
-                                s.key === '__NO_STATUS__' ? {} : { status: s.key }
-                            )}
-                            className="grid grid-cols-12 items-center gap-3 rounded-lg px-2 py-1 hover:bg-neutral-50"
-                        >
-                            <span className="col-span-4 truncate text-neutral-700" title={s.label}>
-                                <span className="text-caption">{s.label}</span>
-                            </span>
-                            <span className="col-span-6">
-                                <Meter value={s.count} max={max} tone="primary" />
-                            </span>
-                            <span className="col-span-2 text-right font-semibold tabular-nums text-neutral-900">
-                                <span className="text-caption">{formatNumber(s.count)}</span>
-                            </span>
-                        </CrmLink>
-                    ))}
+                    {shownStages.map((s) => {
+                        const link = (
+                            <CrmLink
+                                href={recentLeadsLink(
+                                    window,
+                                    s.key === '__NO_STATUS__' ? {} : { status: s.key }
+                                )}
+                                className={cn(
+                                    'grid grid-cols-12 items-center gap-3 rounded-lg px-2 py-1 hover:bg-neutral-50',
+                                    grouped && 'min-w-0 flex-1'
+                                )}
+                            >
+                                <span className="col-span-4 truncate text-neutral-700" title={s.label}>
+                                    <span className="text-caption">{s.label}</span>
+                                </span>
+                                <span className="col-span-6">
+                                    <Meter value={s.count} max={max} tone="primary" />
+                                </span>
+                                <span className="col-span-2 text-end font-semibold tabular-nums text-neutral-900">
+                                    <span className="text-caption">{formatNumber(s.count)}</span>
+                                </span>
+                            </CrmLink>
+                        );
+                        if (!grouped) return <div key={s.key}>{link}</div>;
+                        const open = openStages.has(s.key);
+                        return (
+                            <div key={s.key}>
+                                <div className="flex items-center gap-0.5">
+                                    {s.children.length > 0 ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleStage(s.key)}
+                                            aria-expanded={open}
+                                            aria-label={
+                                                open
+                                                    ? t('pipeline.hideSubStatuses', {
+                                                          defaultValue: 'Hide sub-statuses',
+                                                      })
+                                                    : t('pipeline.showSubStatuses', {
+                                                          defaultValue: 'Show sub-statuses',
+                                                      })
+                                            }
+                                            className="flex size-6 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                                        >
+                                            {open ? <CaretDown size={12} /> : <CaretRight size={12} />}
+                                        </button>
+                                    ) : (
+                                        <span className="size-6 shrink-0" aria-hidden="true" />
+                                    )}
+                                    {link}
+                                </div>
+                                {open && (
+                                    <div className="ms-6 border-s border-neutral-100 ps-1">
+                                        {s.children.map((c) => (
+                                            <CrmLink
+                                                key={c.key}
+                                                href={recentLeadsLink(window, { status: c.key })}
+                                                className="grid grid-cols-12 items-center gap-3 rounded-lg px-2 py-0.5 hover:bg-neutral-50"
+                                            >
+                                                <span
+                                                    className="col-span-4 truncate text-neutral-500"
+                                                    title={c.label}
+                                                >
+                                                    <span className="text-caption">{c.label}</span>
+                                                </span>
+                                                <span className="col-span-6">
+                                                    <Meter value={c.count} max={max} tone="info" />
+                                                </span>
+                                                <span className="col-span-2 text-end tabular-nums text-neutral-700">
+                                                    <span className="text-caption">
+                                                        {formatNumber(c.count)}
+                                                    </span>
+                                                </span>
+                                            </CrmLink>
+                                        ))}
+                                        {s.direct > 0 && (
+                                            <div className="grid grid-cols-12 items-center gap-3 px-2 py-0.5">
+                                                <span className="col-span-4 truncate italic text-neutral-400">
+                                                    <span className="text-caption">
+                                                        {t('pipeline.noSubStatus', {
+                                                            defaultValue: '{{stage}} (no sub-status)',
+                                                            stage: s.label,
+                                                        })}
+                                                    </span>
+                                                </span>
+                                                <span className="col-span-6">
+                                                    <Meter value={s.direct} max={max} tone="info" />
+                                                </span>
+                                                <span className="col-span-2 text-end tabular-nums text-neutral-700">
+                                                    <span className="text-caption">
+                                                        {formatNumber(s.direct)}
+                                                    </span>
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                     {collapsible && (
                         <div className="flex items-center justify-between gap-3 px-2 pt-2">
                             <span className="text-neutral-500">

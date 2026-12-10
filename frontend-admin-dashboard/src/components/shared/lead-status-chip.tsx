@@ -7,13 +7,18 @@ import type { CustomLeadStatus } from '@/hooks/use-lead-settings';
  * or label). Falls back to a neutral chip when the value doesn't match any configured status, and
  * renders nothing when there's no status.
  */
+/** A chip status; `path` ("Lost › Fees too high") marks a sub-status and becomes the tooltip. */
+export type LeadStatusChipStatus = CustomLeadStatus & { path?: string };
+
 interface LeadStatusChipProps {
     status?: string | null;
-    statuses: CustomLeadStatus[];
+    statuses: LeadStatusChipStatus[];
     size?: 'sm' | 'md';
     /** Hide the leading colour dot (cleaner pill for dense tables). */
     hideDot?: boolean;
     className?: string;
+    /** Tooltip override; defaults to the matched status's `path` when it is a sub-status. */
+    title?: string;
 }
 
 const normalize = (v: string) => v.trim().toUpperCase().replace(/\s+/g, '_');
@@ -24,15 +29,18 @@ export function LeadStatusChip({
     size = 'sm',
     hideDot = false,
     className,
+    title,
 }: LeadStatusChipProps) {
     if (!status || !status.trim()) return null;
 
     const norm = normalize(status);
-    const match = statuses.find(
-        (s) => normalize(s.key || '') === norm || normalize(s.label || '') === norm
-    );
+    // Key first: sub-statuses under different stages may share a label ("Other").
+    const match =
+        statuses.find((s) => normalize(s.key || '') === norm) ??
+        statuses.find((s) => normalize(s.label || '') === norm);
     const label = match?.label ?? status;
     const color = match?.color;
+    const tooltip = title ?? match?.path;
     const isSmall = size === 'sm';
 
     // No configured colour → neutral chip using design tokens.
@@ -44,6 +52,7 @@ export function LeadStatusChip({
                     isSmall ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
                     className
                 )}
+                title={tooltip}
             >
                 {label}
             </span>
@@ -59,6 +68,7 @@ export function LeadStatusChip({
             )}
             // Inline style: status colour is arbitrary user-picked hex with no design-token equivalent.
             style={{ backgroundColor: `${color}14`, color, borderColor: `${color}40` }}
+            title={tooltip}
         >
             {!hideDot && (
                 <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} />

@@ -46,6 +46,8 @@ export interface LeadCardVM {
     responseId?: string;
     /** Current custom pipeline status (key or label); drives the editable status chip. */
     leadStatus?: string | null;
+    /** Its key, when the server sends it: names can repeat ("Other" under two stages). */
+    leadStatusKey?: string | null;
     /** This enquiry repeats an existing lead (audience_response.is_duplicate). */
     isDuplicate?: boolean | null;
     /** Live duplicate enquiries that repeat this lead (recent-leads list only). */
@@ -308,6 +310,7 @@ export const recentLeadToVM = (lead: RecentLeadDetail): LeadCardVM => {
         fieldValues: lead.custom_field_values,
         responseId: lead.response_id,
         leadStatus: lead.lead_status,
+        leadStatusKey: lead.lead_status_key,
         isDuplicate: lead.is_duplicate,
         duplicateCount: lead.duplicate_count,
         lastEnquiryIso: lead.last_enquiry_at_local,
@@ -353,6 +356,7 @@ export const campaignRowToVM = (row: CampaignUserTable): LeadCardVM => {
         fieldValues: row._custom_field_values,
         responseId: row._response_id ?? undefined,
         leadStatus: row._lead_status,
+        leadStatusKey: row._lead_status_key,
         isDuplicate: row._is_duplicate,
         followUpPriority: row._follow_up_priority,
         tatOverdue: row._tat_overdue,

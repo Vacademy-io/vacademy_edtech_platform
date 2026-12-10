@@ -3,7 +3,13 @@ import { Check, CircleNotch, CaretDown } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { LeadStatusChip } from '@/components/shared/lead-status-chip';
-import { setLeadStatusForLead, type LeadStatus } from '@/hooks/use-lead-statuses';
+import {
+    setLeadStatusForLead,
+    statusPathLabel,
+    type LeadStatus,
+} from '@/hooks/use-lead-statuses';
+import { groupedStatusRows } from '@/components/shared/leads/lead-status-tree';
+import { cn } from '@/lib/utils';
 import { useAdmissionCourseGuard } from '@/components/shared/leads/admission-course-guard';
 import { serverRefusal } from '@/components/shared/leads/services/admission-check';
 
@@ -14,6 +20,8 @@ interface LeadStatusSelectProps {
     responseId?: string;
     /** Current status (key or label) shown on the chip. */
     currentStatus?: string | null;
+    /** Its exact key, when known. Wins over `currentStatus`, whose name two stages may share. */
+    currentStatusKey?: string | null;
     /** Institute's configured statuses (with ids, for the update call). */
     statuses: LeadStatus[];
     /** Called after a successful update so the caller can refetch its list. */
@@ -31,6 +39,7 @@ interface LeadStatusSelectProps {
 export function LeadStatusSelect({
     responseId,
     currentStatus,
+    currentStatusKey,
     statuses,
     onUpdated,
     size = 'sm',
@@ -45,13 +54,22 @@ export function LeadStatusSelect({
         label: s.label,
         color: s.color,
         order: s.display_order,
+        // Sub-statuses show "Stage › Leaf" on hover; the chip itself keeps the leaf label.
+        path: s.parent_id ? statusPathLabel(s, statuses) : undefined,
     }));
+    const rows = groupedStatusRows(statuses);
 
     const norm = currentStatus ? normalize(currentStatus) : null;
+    // Key first: sub-statuses under different stages may share a label ("Other").
+    const byKey = currentStatusKey
+        ? statuses.find((s) => s.status_key === currentStatusKey)
+        : undefined;
     const activeId =
-        statuses.find(
-            (s) => norm && (normalize(s.status_key) === norm || normalize(s.label) === norm)
-        )?.id ?? null;
+        byKey?.id ||
+        (norm &&
+            (statuses.find((s) => normalize(s.status_key) === norm) ??
+                statuses.find((s) => normalize(s.label) === norm))?.id) ||
+        null;
 
     const handleSelect = async (status: LeadStatus) => {
         if (status.id === activeId) {
@@ -97,7 +115,7 @@ export function LeadStatusSelect({
                     >
                         {currentStatus ? (
                             <LeadStatusChip
-                                status={currentStatus}
+                                status={byKey?.status_key ?? currentStatus}
                                 statuses={chipStatuses}
                                 size={size}
                                 hideDot
@@ -115,23 +133,46 @@ export function LeadStatusSelect({
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-52 p-1">
                     <div className="flex max-h-64 flex-col overflow-y-auto">
-                        {statuses.map((s) => {
+                        {rows.map(({ status: s, depth, headerOnly }) => {
                             const active = s.id === activeId;
+                            const dot = (
+                                <span
+                                    className="size-2 shrink-0 rounded-full"
+                                    // Status colour is arbitrary user-picked hex — no token equivalent.
+                                    style={{ backgroundColor: s.color }}
+                                />
+                            );
+                            // A stage that needs a reason: a label for its sub-statuses, not a pick.
+                            if (headerOnly) {
+                                return (
+                                    <div
+                                        key={s.id}
+                                        className={cn(
+                                            'flex items-center justify-between gap-2 px-2 pb-1 pt-2 text-xs font-medium text-neutral-500',
+                                            active && 'text-neutral-900'
+                                        )}
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            {dot}
+                                            {s.label}
+                                        </span>
+                                        {active && <Check className="size-3.5 text-primary-600" />}
+                                    </div>
+                                );
+                            }
                             return (
                                 <button
                                     key={s.id}
                                     type="button"
                                     onClick={() => handleSelect(s)}
-                                    className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs hover:bg-neutral-100 ${
+                                    className={cn(
+                                        'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs hover:bg-neutral-100',
+                                        depth === 1 && 'ps-6',
                                         active ? 'font-medium text-neutral-900' : 'text-neutral-700'
-                                    }`}
+                                    )}
                                 >
                                     <span className="flex items-center gap-2">
-                                        <span
-                                            className="size-2 shrink-0 rounded-full"
-                                            // Status colour is arbitrary user-picked hex — no token equivalent.
-                                            style={{ backgroundColor: s.color }}
-                                        />
+                                        {dot}
                                         {s.label}
                                     </span>
                                     {active && <Check className="size-3.5 text-primary-600" />}

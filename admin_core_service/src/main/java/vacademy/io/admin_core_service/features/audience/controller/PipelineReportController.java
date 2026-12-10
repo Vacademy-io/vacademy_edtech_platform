@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.audience.dto.reports.DispositionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.FunnelVelocityReportDTO;
+import vacademy.io.admin_core_service.features.audience.dto.reports.LossReasonReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.SourcePerformanceReportDTO;
 import vacademy.io.admin_core_service.features.audience.service.PipelineReportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -61,6 +62,28 @@ public class PipelineReportController {
         staffRouteGuard.staffOfInstitute("crmReports.getDispositions", user, instituteId);
         return ResponseEntity.ok(pipelineReportService.getDispositions(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, user.getUserId()));
+    }
+
+    /**
+     * Why leads closed on a stage (default LOST): the in-window leads now on the stage, split by
+     * sub-status (the reason), optionally broken down by COUNSELLOR (default), SOURCE, AUDIENCE
+     * or NONE. Same params, guard and RBAC scoping as /dispositions.
+     */
+    @GetMapping("/loss-reasons")
+    public ResponseEntity<LossReasonReportDTO> getLossReasons(
+            @RequestParam String instituteId,
+            @RequestParam(required = false) String fromDate,
+            @RequestParam(required = false) String toDate,
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) String counsellorUserId,
+            @RequestParam(required = false) String audienceId,
+            @RequestParam(required = false, defaultValue = "COUNSELLOR") String groupBy,
+            @RequestParam(required = false, defaultValue = "LOST") String stageKey,
+            @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getLossReasons", user, instituteId);
+        return ResponseEntity.ok(pipelineReportService.getLossReasons(
+                instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, groupBy, stageKey,
+                user.getUserId()));
     }
 
     /** Per-stage throughput + dwell-time medians, plus overall conversion velocity. */

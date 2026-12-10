@@ -103,7 +103,8 @@
         "counsellor": "Counsellor",
         "activityNotes": "Activity & Notes",
         "notesCount": "Notes Count",
-        "leadJourney": "Lead Journey (disposition & notes)"
+        "leadJourney": "Lead Journey (disposition & notes)",
+        "leadStage": "Lead stage"
     },
     "csv": {
         "headers": {
@@ -116,7 +117,8 @@
             "counsellor": "Counsellor",
             "activityNotes": "Activity & Notes",
             "notesCount": "Notes Count",
-            "leadJourney": "Lead journey (disposition & notes)"
+            "leadJourney": "Lead journey (disposition & notes)",
+            "leadStage": "Lead stage"
         },
         "noteFallbackLabel": "Note",
         "updatedByLabel": "updatedby",

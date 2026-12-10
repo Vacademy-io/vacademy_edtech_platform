@@ -11,6 +11,10 @@ import {
 import { AskableCustomField, fetchAskableCustomFields } from '../-services/chatbot-flow-api';
 import { CUSTOM_FIELD_TYPES } from '@/services/custom-field-settings';
 import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import {
+    groupedStatusRows,
+    STATUS_OPTION_INDENT,
+} from '@/components/shared/leads/lead-status-tree';
 import { getInstituteId } from '@/constants/helper';
 
 /*
@@ -582,11 +586,14 @@ export function SaveToCrmConfig({ config, onChange }: CrmConfigProps) {
                 <option value="">
                     {isLoading ? t('saveToCrm.loadingStatuses') : t('saveToCrm.dontChange')}
                 </option>
-                {activeStatuses.map((s) => (
-                    <option key={s.id} value={s.status_key}>
-                        {s.label}
-                    </option>
-                ))}
+                {/* Automation may set a stage or a sub-status; sub-statuses are indented. */}
+                {groupedStatusRows(activeStatuses, { allowHeaderOnly: true }).map(
+                    ({ status: s, depth }) => (
+                        <option key={s.id} value={s.status_key}>
+                            {depth === 1 ? `${STATUS_OPTION_INDENT}${s.label}` : s.label}
+                        </option>
+                    )
+                )}
                 {isMissingStatus && (
                     <option value={statusKey} disabled>
                         {t('saveToCrm.missingStatusOption', { status: statusKey })}

@@ -58,7 +58,7 @@ import {
     getTriggerContextVariablesQuery,
 } from '@/services/workflow-service';
 import { createMessageTemplate } from '@/services/message-template-service';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { statusPathLabel, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { getUserId } from '@/utils/userDetails';
 import type { WorkflowBuilderDTO } from '@/types/workflow/workflow-types';
 import { buildSampleTemplates } from '@/routes/workflow/create/-components/sample-email-templates';
@@ -433,7 +433,7 @@ export function TriggerWorkflowDialog({
                                     </SelectItem>
                                     {leadStatuses.map((s) => (
                                         <SelectItem key={s.id} value={s.status_key}>
-                                            {s.label}
+                                            {statusPathLabel(s, leadStatuses)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
