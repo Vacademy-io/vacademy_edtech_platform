@@ -14,6 +14,7 @@ import {
     CommandList,
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import { searchGroupedOptions } from './multi-select-search';
 
 export interface MultiSelectOption {
     value: string;
@@ -100,11 +101,23 @@ export function MultiSelectFilter({
     lockedHint = 'Fixed by this tab',
 }: MultiSelectFilterProps) {
     const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
     const { isCompact } = useCompactMode();
 
     // Covered by a ticked parent option (only options that declare a parent).
     const isIncluded = (opt: MultiSelectOption) => !!opt.parent && selected.includes(opt.parent);
     const labelByValue = new Map(options.map((o) => [o.value, o.label]));
+
+    // Options with parents are searched here, so each stays under its own parent. Flat lists keep
+    // the combobox's own search.
+    const isGrouped = options.some((o) => !!o.parent);
+    const searching = isGrouped && search.trim() !== '';
+    const rows = searchGroupedOptions(options, isGrouped ? search : '');
+
+    const handleOpenChange = (next: boolean) => {
+        setOpen(next);
+        if (!next) setSearch('');
+    };
 
     const toggle = (opt: MultiSelectOption) => {
         const { value, clearAll } = opt;
@@ -119,9 +132,7 @@ export function MultiSelectFilter({
         if (selected.includes(value)) {
             onChange(selected.filter((v) => v !== value));
         } else {
-            const children = new Set(
-                options.filter((o) => o.parent === value).map((o) => o.value)
-            );
+            const children = new Set(options.filter((o) => o.parent === value).map((o) => o.value));
             onChange([...selected.filter((v) => !children.has(v)), value]);
         }
     };
@@ -138,7 +149,7 @@ export function MultiSelectFilter({
           : label;
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={handleOpenChange}>
             <PopoverTrigger asChild>
                 {variant === 'pill' ? (
                     <button
@@ -219,18 +230,29 @@ export function MultiSelectFilter({
                 align="start"
                 className={cn('p-0', options.some((opt) => opt.sublabel) ? 'w-64' : 'w-56')}
             >
-                <Command>
+                <Command shouldFilter={!isGrouped}>
                     {locked ? (
                         <p className="flex items-center gap-1.5 border-b border-neutral-100 px-3 py-2 text-caption text-neutral-500">
                             <Lock className="size-3.5 shrink-0" weight="fill" />
                             {lockedHint}
                         </p>
                     ) : (
-                        <CommandInput placeholder={placeholder} className="h-9" />
+                        <CommandInput
+                            placeholder={placeholder}
+                            className="h-9"
+                            value={search}
+                            onValueChange={setSearch}
+                        />
                     )}
                     <CommandList className="max-h-64 overflow-y-auto">
-                        <CommandEmpty>No options found.</CommandEmpty>
-                        {exclude && (
+                        {isGrouped ? (
+                            rows.length === 0 && (
+                                <p className="py-6 text-center text-sm">No options found.</p>
+                            )
+                        ) : (
+                            <CommandEmpty>No options found.</CommandEmpty>
+                        )}
+                        {exclude && !searching && (
                             <CommandItem
                                 value="__exclude__"
                                 onSelect={() => !locked && exclude.onChange(!exclude.value)}
@@ -252,7 +274,7 @@ export function MultiSelectFilter({
                                 {exclude.label}
                             </CommandItem>
                         )}
-                        {count > 0 && !locked && (
+                        {count > 0 && !locked && !searching && (
                             <CommandItem
                                 value="__clear__"
                                 onSelect={() => onChange([])}
@@ -262,7 +284,7 @@ export function MultiSelectFilter({
                             </CommandItem>
                         )}
                         <CommandGroup>
-                            {options.map((opt) => {
+                            {rows.map(({ option: opt, contextOnly }) => {
                                 const included = isIncluded(opt);
                                 const checked = opt.clearAll
                                     ? count === 0
@@ -276,6 +298,9 @@ export function MultiSelectFilter({
                                         value={[opt.label, opt.sublabel, parentLabel]
                                             .filter(Boolean)
                                             .join(' ')}
+                                        // Only here to name the group: skipped by the keyboard, so
+                                        // Enter picks the row that actually matches.
+                                        disabled={contextOnly}
                                         onSelect={() => toggle(opt)}
                                         className={cn(
                                             opt.parent && 'ps-6',
