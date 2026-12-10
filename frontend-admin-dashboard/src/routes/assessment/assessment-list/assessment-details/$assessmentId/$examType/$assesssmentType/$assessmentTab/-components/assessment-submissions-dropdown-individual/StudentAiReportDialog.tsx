@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { CheckCircle, Coins, WarningCircle } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { blobErrorMessage } from '@/routes/commerce/-shared/catalogue-api';
 import {
     getAiStudentReportStatus,
     handleGetAiStudentReportExportPDF,
@@ -68,7 +69,11 @@ export function StudentAiReportDialog({
             toast.success(t('dialogs.aiReport.downloaded'));
             onOpenChange(false);
         },
-        onError: () => toast.error(t('toasts.aiReportError')),
+        // The request asks for a PDF, so a failure's JSON reason arrives as a Blob; show it
+        // (out of credits, still generating, ...) and fall back to the generic line.
+        onError: async (error) => {
+            toast.error((await blobErrorMessage(error)) || t('toasts.aiReportError'));
+        },
     });
 
     const footer = (
