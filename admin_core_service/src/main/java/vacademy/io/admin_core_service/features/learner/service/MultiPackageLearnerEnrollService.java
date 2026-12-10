@@ -434,6 +434,14 @@ public class MultiPackageLearnerEnrollService {
         if (!childPaymentLogIds.isEmpty()) {
             log.info("Linking {} child payment logs to main log {}", childPaymentLogIds.size(), mainPaymentLogId);
             paymentLogService.addChildLogsToPayment(mainPaymentLogId, childPaymentLogIds);
+
+            // One cart, one payment: the main log and the per-course logs are its rows, so Manage
+            // Payments lists and counts it once (same as a product-page checkout). Without a group
+            // each course showed as its own row under the same gateway order.
+            List<String> paymentRows = new ArrayList<>();
+            paymentRows.add(mainPaymentLogId);
+            paymentRows.addAll(childPaymentLogIds);
+            paymentLogService.assignPaymentGroup(mainPaymentLogId, paymentRows);
         }
 
         // 3.1 The gateway log records only the main item's own line from now on; the order

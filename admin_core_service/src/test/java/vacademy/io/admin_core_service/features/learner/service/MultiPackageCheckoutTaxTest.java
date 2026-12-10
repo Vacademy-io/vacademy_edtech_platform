@@ -233,4 +233,27 @@ class MultiPackageCheckoutTaxTest {
         assertEquals(118.0, byLine.get("ps-book"));
         assertEquals(59.0, byLine.get("ps-ship"));
     }
+
+    @Test
+    @DisplayName("a cart of several courses is ONE payment: its logs share the main log's group")
+    void aMultiCourseCartIsGroupedAsOnePayment() {
+        taxOff();
+
+        service.enrollMultiPackage(cart());
+
+        verify(paymentLogService).assignPaymentGroup("log-book", List.of("log-book", "log-ship"));
+    }
+
+    @Test
+    @DisplayName("a cart of one course has nothing to group")
+    void aSingleCourseCartIsNotGrouped() {
+        taxOff();
+        MultiPackageLearnerEnrollRequestDTO single = cart();
+        single.setLearnerPackageSessionEnrollments(new ArrayList<>(List.of(line("ps-book", "plan-book"))));
+        single.getPaymentInitiationRequest().setAmount(100.0);
+
+        service.enrollMultiPackage(single);
+
+        verify(paymentLogService, never()).assignPaymentGroup(anyString(), any());
+    }
 }
