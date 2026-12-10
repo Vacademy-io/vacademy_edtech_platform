@@ -34,10 +34,13 @@ public final class PrebuiltQueryOutputs {
         OUTPUT_KEYS.put("fetch_live_session_attendance",
                 List.of("presentStudents", "absentStudents", "presentCount", "absentCount", "sessionTitle"));
         OUTPUT_KEYS.put("getUpcomingFeeInstallments", List.of("feePaymentList"));
-        OUTPUT_KEYS.put("fetch_monthly_payment_export", List.of("periodLabel", "periodStart", "periodEnd",
-                "totalPayments", "paidCount", "paidAmount", "pendingCount", "pendingAmount", "failedCount",
-                "failedAmount", "invoiceCount", "invoiceZipUrl", "hasInvoiceZip", "paymentsCsvUrl",
-                "paymentsCsvRows", "hasPaymentsCsv", "linkValidDays", "downloadsHtml"));
+        OUTPUT_KEYS.put("fetch_monthly_payment_export", List.of("reportKey", "reportTitle", "periodLabel",
+                "periodStart", "periodEnd", "totalPayments", "totalCount", "totalAmount", "paidCount", "paidAmount",
+                "pendingCount", "pendingAmount", "failedCount", "failedAmount", "abandonedCount", "abandonedAmount",
+                "focusCount", "focusAmount", "invoiceCount", "invoiceZipUrl", "hasInvoiceZip", "paymentsCsvUrl",
+                "paymentsCsvRows", "hasPaymentsCsv", "linkValidDays", "downloadsHtml", "dueAmount", "dueLearners",
+                "upcomingAmount", "upcomingLearners", "upcomingDays", "outstandingAmount", "outstandingLearners",
+                "nextDueDate"));
     }
 
     private PrebuiltQueryOutputs() {

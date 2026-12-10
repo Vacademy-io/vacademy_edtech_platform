@@ -168,8 +168,7 @@ public class WorkflowExecutionJob implements Job {
             schedule.setLastRunAt(now);
             schedule.setUpdatedAt(now);
 
-            Instant nextRunTime = workflowScheduleService.calculateNextRunTime(schedule.getCronExpression(),
-                    schedule.getTimezone());
+            Instant nextRunTime = workflowScheduleService.calculateNextRunForSchedule(schedule, now);
             schedule.setNextRunAt(nextRunTime);
 
             WorkflowSchedule updatedSchedule = workflowScheduleService.updateSchedule(schedule.getId(), schedule);

@@ -2136,6 +2136,11 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
                 roles = List.of("ADMIN", "TEACHER");
             }
 
+            // Which contact a member must have to be listed: an email (default, what every email
+            // send needs) or a mobile number (a WhatsApp send). Without this a member who has a phone
+            // but no email could never be reached on WhatsApp.
+            boolean needMobile = "MOBILE".equalsIgnoreCase(String.valueOf(params.get("contact")).trim());
+
             // Optional: narrow to named team members (the Manage Payments automation lets the admin
             // tick exactly who gets the report). Absent or empty = every user of the roles, as before.
             Set<String> onlyUserIds = new HashSet<>();
@@ -2156,7 +2161,9 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
             for (String roleName : roles) {
                 List<UserDTO> users = authService.requireUsersByInstituteAndRoles(instituteId, List.of(roleName));
                 for (UserDTO u : users) {
-                    if (u.getEmail() == null || u.getEmail().isBlank()) continue;
+                    if (needMobile
+                            ? (u.getMobileNumber() == null || u.getMobileNumber().isBlank())
+                            : (u.getEmail() == null || u.getEmail().isBlank())) continue;
                     if (!onlyUserIds.isEmpty() && !onlyUserIds.contains(u.getId())) continue;
                     Map<String, Object> existing = byUserId.get(u.getId());
                     if (existing == null) {

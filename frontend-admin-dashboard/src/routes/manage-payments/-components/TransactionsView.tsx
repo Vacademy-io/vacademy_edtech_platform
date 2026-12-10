@@ -1,7 +1,7 @@
 import { useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CaretDown, DownloadSimple, EnvelopeSimple, Plus, X } from '@phosphor-icons/react';
+import { CaretDown, DownloadSimple, EnvelopeSimple, Lightning, Plus, X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -1079,6 +1079,15 @@ export function TransactionsView() {
                             onTogglePaymentPlanFilter={togglePaymentPlanFilter}
                             onOpenAutomation={() => setAutomationOpen(true)}
                         />
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            className="gap-2"
+                            onClick={() => setAutomationOpen(true)}
+                        >
+                            <Lightning size={16} />
+                            Automate
+                        </MyButton>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <MyButton

@@ -291,16 +291,18 @@ public class WorkflowAiCatalogController {
                         + "e.g. \"#ctx['psIds']\" from a trigger settings row."));
         q.add(query("fetch_monthly_payment_export",
                 List.of("instituteId"),
-                List.of("period (PREVIOUS_MONTH default | LAST_30_DAYS)", "startDate/endDate (yyyy-MM-dd, both inclusive, override period)",
+                List.of("report (SUMMARY default | PAID | FAILED | PENDING | ABANDONED | DUE)",
+                        "period (PREVIOUS_MONTH default | TODAY | PREVIOUS_DAY | LAST_N_DAYS e.g. LAST_7_DAYS | PREVIOUS_HALF_MONTH | PREVIOUS_N_MONTHS e.g. PREVIOUS_3_MONTHS; ignored for DUE)", "startDate/endDate (yyyy-MM-dd, both inclusive, override period)",
                         "timezone (default Asia/Kolkata)", "includeInvoiceZip (default true)", "includePaymentsCsv (default true)"),
                 PrebuiltQueryOutputs.keysOf("fetch_monthly_payment_export").orElseThrow(),
-                "FLAT map, not a list: periodLabel ('November 2026'), paidCount/paidAmount ('₹24,589 + $120', per currency), "
+                "FLAT map, not a list: reportTitle, periodLabel ('November 2026' / '10 Dec 2026'), focusCount/focusAmount (the report's own status; instalments overdue for DUE), abandonedCount/abandonedAmount, DUE adds dueAmount/dueLearners/upcomingAmount/upcomingLearners/outstandingAmount/nextDueDate, paidCount/paidAmount ('₹24,589 + $120', per currency), "
                         + "pendingCount/pendingAmount, failedCount/failedAmount, invoiceCount, invoiceZipUrl, paymentsCsvUrl "
                         + "(private links valid linkValidDays=7; blank when there is nothing / the upload failed — gate on "
                         + "hasInvoiceZip / hasPaymentsCsv). Meant for a SCHEDULED monthly workflow followed by "
                         + "fetch_institute_admin_emails and a send node."));
         q.add(query("fetch_institute_admin_emails",
-                List.of("instituteId"), List.of("roles", "userIds (CSV, optional: keep only these team members)"),
+                List.of("instituteId"), List.of("roles", "userIds (CSV, optional: keep only these team members)",
+                        "contact (EMAIL default | MOBILE: list members that have a mobile number, for WhatsApp)"),
                 PrebuiltQueryOutputs.keysOf("fetch_institute_admin_emails").orElseThrow(),
                 "adminContacts[]: userId, email, fullName, mobileNumber, role (roles default 'ADMIN,TEACHER')"));
         q.add(query("fetch_expiring_memberships",
