@@ -17,12 +17,12 @@ import java.util.Set;
  * number in telephony_counsellor_endpoint (the "extension" column), which both places
  * their calls and attributes calls MCUBE reports back.
  *
- * <p>Call events reach us two ways, and either is enough:
+ * <p>Call events reach us two ways, each covering different calls:
  * <ul>
- *   <li>per call, on the {@code refurl} we pass when dialling (our usual
- *       {@code /webhook/status?provider=MCUBE&corr=…});</li>
+ *   <li>calls placed from the CRM: hangup only, on the {@code refurl} we pass when
+ *       dialling (our usual {@code /webhook/status?provider=MCUBE&corr=…});</li>
  *   <li>account-wide, on the On Call / On Hangup push configured in the MCUBE panel to
- *       {@code /telephony/mcube/events/{instituteId}?key=<webhookSecret>}. This also
+ *       {@code /telephony/mcube/events/{instituteId}?key=<webhookSecret>}. This
  *       logs inbound calls and calls dialled from the MCUBE app, which the CRM never
  *       started.</li>
  * </ul>
@@ -53,9 +53,11 @@ public class McubeProviderDescriptor implements TelephonyProviderDescriptor {
 
     @Override
     public Set<ProviderCapability> capabilities() {
+        // No REALTIME_EVENTS: MCUBE (12-10) sends only the hangup event to a call's refurl,
+        // and does not send that call to the account-wide push. A call placed from the CRM
+        // has no "connected" signal, so the UI must not promise live progress.
         return EnumSet.of(
                 ProviderCapability.OUTBOUND_CALL,
-                ProviderCapability.REALTIME_EVENTS,
                 ProviderCapability.RECORDING);
     }
 
