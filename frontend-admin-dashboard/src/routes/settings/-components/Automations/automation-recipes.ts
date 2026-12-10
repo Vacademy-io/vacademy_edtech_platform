@@ -44,6 +44,12 @@ export interface AutomationRecipe {
         nodes: Node[];
         edges: Edge[];
     };
+    /**
+     * Scheduled recipes only. Which frequencies the configure form offers (default: daily and
+     * weekly) and which one it starts on. A monthly report offers just 'monthly'.
+     */
+    frequencies?: Array<'daily' | 'weekly' | 'monthly'>;
+    defaultFrequency?: 'daily' | 'weekly' | 'monthly';
     /** The trigger event name (only used when mode === 'event'). */
     triggerEvent?: string;
     /** Plain-language label shown as the row title. */
@@ -783,6 +789,72 @@ export const AUTOMATION_FEATURES: AutomationFeature[] = [
                         edges: [
                             makeEdge(trigger.id, fetchAttendance.id),
                             makeEdge(fetchAttendance.id, fetchAdmins.id),
+                            makeEdge(fetchAdmins.id, send.id),
+                        ],
+                    };
+                },
+            },
+        ],
+    },
+    {
+        id: 'admin_payment_reports',
+        section: 'admin',
+        icon: '🧾',
+        title: 'Payment Reports',
+        description: 'Monthly payment numbers and exports, mailed to your team.',
+        recipes: [
+            {
+                id: 'admin_monthly_payment_export',
+                icon: '📦',
+                label: 'Email the team last month’s payments and invoices',
+                whatHappens:
+                    'Every month, the admin team gets the paid / pending / failed numbers for the previous month, plus download links for the same Invoices ZIP and payments CSV you get from Manage Payments.',
+                mode: 'scheduled',
+                frequencies: ['monthly'],
+                defaultFrequency: 'monthly',
+                defaultSampleTemplateKey: 'admin_monthly_payment_export',
+                customGenerator: (form) => {
+                    const fetchExport = makeNode('QUERY', 'Fetch last month’s payments', {
+                        prebuiltKey: 'fetch_monthly_payment_export',
+                        params: { period: 'PREVIOUS_MONTH' },
+                    }, 250, 50, true);
+                    // Chosen team members when the admin ticked some (Manage Payments), else every ADMIN.
+                    const pickedIds = form.recipientUserIds ?? [];
+                    const fetchAdmins = makeNode('QUERY', 'Fetch admin team', {
+                        prebuiltKey: 'fetch_institute_admin_emails',
+                        params: pickedIds.length > 0
+                            ? {
+                                roles: (form.recipientRoles?.length ? form.recipientRoles : ['ADMIN']).join(','),
+                                userIds: pickedIds.join(','),
+                            }
+                            : { roles: 'ADMIN' },
+                    }, 250, 230);
+                    const send = makeNode('SEND_EMAIL', `Send to team: ${form.templateName ?? ''}`, {
+                        templateName: form.templateName as string,
+                        on: "#ctx['adminContacts']",
+                        forEach: { operation: 'SEND_EMAIL', eval: "#ctx['item']" },
+                        recipientField: 'email',
+                        templateVars: {
+                            adminName: "#ctx['item'].fullName",
+                            periodLabel: "#ctx['periodLabel']",
+                            paidCount: "#ctx['paidCount']",
+                            paidAmount: "#ctx['paidAmount']",
+                            pendingCount: "#ctx['pendingCount']",
+                            pendingAmount: "#ctx['pendingAmount']",
+                            failedCount: "#ctx['failedCount']",
+                            failedAmount: "#ctx['failedAmount']",
+                            invoiceCount: "#ctx['invoiceCount']",
+                            paymentsCsvRows: "#ctx['paymentsCsvRows']",
+                            invoiceZipUrl: "#ctx['invoiceZipUrl']",
+                            paymentsCsvUrl: "#ctx['paymentsCsvUrl']",
+                            downloadsHtml: "#ctx['downloadsHtml']",
+                            instituteName: "#ctx['instituteName']",
+                        },
+                    }, 250, 410);
+                    return {
+                        nodes: [fetchExport, fetchAdmins, send],
+                        edges: [
+                            makeEdge(fetchExport.id, fetchAdmins.id),
                             makeEdge(fetchAdmins.id, send.id),
                         ],
                     };

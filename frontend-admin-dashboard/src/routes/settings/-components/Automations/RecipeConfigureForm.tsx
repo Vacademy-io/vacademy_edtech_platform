@@ -78,7 +78,7 @@ function useEmailTemplateOptions() {
  * returns its name so the dropdown can auto-select it. Mirrors
  * use-case-wizard-step.tsx:216-309.
  */
-async function ensureSampleTemplate(
+export async function ensureSampleTemplate(
     sampleKey: string,
     sampleTemplates: Record<string, SampleEmailTemplate>
 ): Promise<string | null> {
@@ -182,7 +182,9 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
 
     const [primaryTemplate, setPrimaryTemplate] = useState('');
     const [slotAnswers, setSlotAnswers] = useState<Record<string, string>>({});
-    const [frequency, setFrequency] = useState<ScheduleFrequency>('daily');
+    const [frequency, setFrequency] = useState<ScheduleFrequency>(recipe.defaultFrequency ?? 'daily');
+    const [dayOfMonth, setDayOfMonth] = useState(1);
+    const frequencyChoices: ScheduleFrequency[] = recipe.frequencies ?? ['daily', 'weekly'];
     const [timeOfDay, setTimeOfDay] = useState('09:00');
     const [dayOfWeek, setDayOfWeek] = useState('MON');
     const [daysAfter, setDaysAfter] = useState(3);
@@ -232,7 +234,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
             templateSlotAnswers: recipe.templateSlots ? slotAnswers : undefined,
             schedule:
                 recipe.mode === 'scheduled'
-                    ? { frequency, timeOfDay, dayOfWeek }
+                    ? { frequency, timeOfDay, dayOfWeek, dayOfMonth }
                     : undefined,
             daysAfterSubmission: recipe.extraQuestions?.includes('days_after_submission')
                 ? daysAfter
@@ -498,9 +500,34 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                             value={frequency}
                             onChange={(e) => setFrequency(e.target.value as ScheduleFrequency)}
                         >
-                            <option value="daily">{t('schedule.day')}</option>
-                            <option value="weekly">{t('schedule.week')}</option>
+                            {frequencyChoices.includes('daily') && (
+                                <option value="daily">{t('schedule.day')}</option>
+                            )}
+                            {frequencyChoices.includes('weekly') && (
+                                <option value="weekly">{t('schedule.week')}</option>
+                            )}
+                            {frequencyChoices.includes('monthly') && (
+                                <option value="monthly">
+                                    {t('schedule.month', { defaultValue: 'month' })}
+                                </option>
+                            )}
                         </select>
+                        {frequency === 'monthly' && (
+                            <>
+                                <span className="text-gray-600">
+                                    {t('schedule.onDay', { defaultValue: 'on day' })}
+                                </span>
+                                <select
+                                    className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                                    value={dayOfMonth}
+                                    onChange={(e) => setDayOfMonth(Number(e.target.value))}
+                                >
+                                    {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                                        <option key={d} value={d}>{d}</option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
                         {frequency === 'weekly' && (
                             <>
                                 <span className="text-gray-600">{t('schedule.on')}</span>
