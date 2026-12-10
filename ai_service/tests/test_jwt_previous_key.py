@@ -61,3 +61,21 @@ def test_settings_without_previous_field_behave_as_before():
     legacy = SimpleNamespace(jwt_secret_key=CURRENT, jwt_algorithm="HS256")
     assert security._decode_jwt_token(_token(CURRENT), legacy)["user"] == "u-1"
     assert security._decode_jwt_token(_token(PREVIOUS), legacy) is None
+
+
+def test_accept_list_verifies_only_the_listed_keys():
+    def settings(accept, previous=""):
+        return SimpleNamespace(
+            jwt_secret_key=CURRENT, jwt_secret_key_previous=previous,
+            jwt_secret_key_accept=accept, jwt_algorithm="HS256",
+        )
+
+    token = _token(OTHER, user="u-3")
+    assert security._decode_jwt_token(token, settings("")) is None
+    assert security._decode_jwt_token(token, settings(" , ")) is None
+    assert security._decode_jwt_token(token, settings(PREVIOUS)) is None
+    assert security._decode_jwt_token(token, settings(f"{PREVIOUS}, {OTHER}"))["user"] == "u-3"
+    assert security._decode_jwt_token(token, settings(OTHER, previous=PREVIOUS))["user"] == "u-3"
+    assert security._decode_jwt_token(token, settings(f"not-a-key,{OTHER}"))["user"] == "u-3"
+    assert security._decode_jwt_token(_token(OTHER, expires_in=-60), settings(OTHER)) is None
+    assert security._decode_jwt_token(_token(CURRENT), settings(OTHER))["user"] == "u-1"

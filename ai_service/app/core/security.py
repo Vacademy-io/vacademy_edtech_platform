@@ -78,29 +78,41 @@ def _note_previous_key_use(claims: dict) -> None:
     logger.info("Token verified with JWT_SECRET_KEY_PREVIOUS (user=%s)", user_id)
 
 
+def _accepted_extra_keys(settings: Settings) -> list:
+    """JWT_SECRET_KEY_ACCEPT as a list, without blanks or the keys already tried."""
+    raw = getattr(settings, "jwt_secret_key_accept", "") or ""
+    tried = {settings.jwt_secret_key, (getattr(settings, "jwt_secret_key_previous", "") or "").strip()}
+    return [key for key in (part.strip() for part in raw.split(",")) if key and key not in tried]
+
+
 def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
     """
     Verify the HS256 signature and return the JWT claims, or None if invalid.
 
     Accepts JWT_SECRET_KEY and, when set, JWT_SECRET_KEY_PREVIOUS (verification
-    only), like common_service JwtService. This does not mutate the cached
-    settings object.
+    only), like common_service JwtService, then any key in JWT_SECRET_KEY_ACCEPT.
+    This does not mutate the cached settings object.
     """
     try:
         return _decode_with(token, settings.jwt_secret_key, settings)
     except Exception as e:
-        previous = (getattr(settings, "jwt_secret_key_previous", "") or "").strip()
-        # Only a signature mismatch can be fixed by the other key; an expired or
+        # Only a signature mismatch can be fixed by another key; an expired or
         # malformed token stays rejected.
-        if previous and previous != settings.jwt_secret_key and isinstance(e, JWTError) \
-                and not isinstance(e, ExpiredSignatureError):
-            try:
-                claims = _decode_with(token, previous, settings)
-            except Exception:
-                claims = None
-            if claims is not None:
-                _note_previous_key_use(claims)
-                return claims
+        if isinstance(e, JWTError) and not isinstance(e, ExpiredSignatureError):
+            previous = (getattr(settings, "jwt_secret_key_previous", "") or "").strip()
+            if previous and previous != settings.jwt_secret_key:
+                try:
+                    claims = _decode_with(token, previous, settings)
+                except Exception:
+                    claims = None
+                if claims is not None:
+                    _note_previous_key_use(claims)
+                    return claims
+            for extra in _accepted_extra_keys(settings):
+                try:
+                    return _decode_with(token, extra, settings)
+                except Exception:
+                    continue
         logger.error(f"JWT Validation failed: {e}")
         return None
 
