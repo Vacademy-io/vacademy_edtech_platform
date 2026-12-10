@@ -49,7 +49,10 @@ public class UserDetailController {
 
     @GetMapping("/by-user-id")
     public ResponseEntity<UserDTO> getUserDetailByUserId(String userId, @RequestAttribute("user") CustomUserDetails customUserDetails) {
-        return ResponseEntity.ok(userService.getUserDetailsById(userId));
+        userAccountAccessGuard.requireCanReadUser(customUserDetails, userId);
+        UserDTO user = userService.getUserDetailsById(userId);
+        user.setPassword(null); // read through /user/user-credentials/{userId}, which has its own check
+        return ResponseEntity.ok(user);
     }
 
     @PostMapping("/update")
@@ -92,6 +95,7 @@ public class UserDetailController {
     public ResponseEntity<UserTopLevelDto> getUserDetails(@RequestAttribute("user") CustomUserDetails userDetails,
                                                           @RequestParam("userId") String userId,
                                                           @RequestParam("instituteId") String instituteId) {
+        userAccountAccessGuard.requireCanReadUser(userDetails, userId);
         return ResponseEntity.ok(userService.getUserTopLevelDetails(userDetails,userId,instituteId));
     }
     @PostMapping("/get-basic-details")

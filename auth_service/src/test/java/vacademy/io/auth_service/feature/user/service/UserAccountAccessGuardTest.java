@@ -471,4 +471,60 @@ class UserAccountAccessGuardTest {
         role("member", A, "COMMERCE_POS_CASHIER", "DELETED");
         assertDoesNotThrow(() -> guard.requireCanUpdateInvitation(caller("teacher"), A, "member", () -> false));
     }
+
+    // ---- reading and searching users ----------------------------------------------
+
+    private void enforceSameInstitute() {
+        org.springframework.test.util.ReflectionTestUtils.setField(guard, "sameInstituteReadsEnforced", true);
+    }
+
+    @Test
+    void learnerOnlyAndRolelessAccountsCannotSearchOrReadOthers() {
+        role("learner", A, "STUDENT");
+        role("learner", A, "PARENT");
+        role("other", A, "STUDENT");
+        for (String who : List.of("learner", "roleless")) {
+            assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller(who), A));
+            assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller(who), "other"));
+            assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller(who), "lead-without-role"));
+        }
+        guard.requireCanReadUser(caller("learner"), "learner");
+        guard.requireCanReadUser(caller("roleless"), "roleless");
+    }
+
+    @Test
+    void staffWhoAlsoLearnKeepSearchAndRead() {
+        role("both", A, "STUDENT");
+        role("both", A, "COUNSELLOR");
+        role("other", A, "STUDENT");
+        enforceSameInstitute();
+        guard.requireCanSearchUsers(caller("both"), A);
+        guard.requireCanReadUser(caller("both"), "other");
+    }
+
+    @Test
+    void leadWithoutARoleRowCanBeReadByStaff() {
+        role("teacher", A, "TEACHER");
+        enforceSameInstitute();
+        guard.requireCanReadUser(caller("teacher"), "lead-without-role");
+    }
+
+    @Test
+    void anotherInstituteIsRefusedOnlyWhenEnforced() {
+        role("teacher", A, "TEACHER");
+        role("elsewhere", B, "STUDENT");
+        guard.requireCanSearchUsers(caller("teacher"), B);
+        guard.requireCanReadUser(caller("teacher"), "elsewhere");
+        enforceSameInstitute();
+        assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller("teacher"), B));
+        assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("teacher"), "elsewhere"));
+    }
+
+    @Test
+    void aDisabledStaffRoleDoesNotCount() {
+        role("former", A, "TEACHER", "DISABLED");
+        role("other", A, "STUDENT");
+        assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller("former"), A));
+        assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("former"), "other"));
+    }
 }

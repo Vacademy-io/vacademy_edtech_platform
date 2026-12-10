@@ -1,5 +1,8 @@
 package vacademy.io.auth_service.feature.user.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
@@ -58,7 +61,17 @@ public class UserAccountAccessGuard {
     private static final Set<String> ADMIN_ROLE_ROWS = Set.of("ADMIN", "Admin");
     private static final Set<String> LEARNER_ROLES = Set.of("STUDENT", "PARENT", "GUARDIAN");
 
+    private static final Logger log = LoggerFactory.getLogger(UserAccountAccessGuard.class);
+
     private final UserInstituteRoleRepository userInstituteRoleRepository;
+
+    /**
+     * Governs only the institute comparison of {@link #requireCanSearchUsers} and
+     * {@link #requireCanReadUser}. Off: a staff caller outside the institute is logged as
+     * {@code USER_READ_WOULD_REFUSE} and let through. On: refused.
+     */
+    @Value("${security.user-reads.same-institute.enforce:false}")
+    private boolean sameInstituteReadsEnforced;
 
     public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository) {
         this.userInstituteRoleRepository = userInstituteRoleRepository;
@@ -342,6 +355,50 @@ public class UserAccountAccessGuard {
         }
     }
 
+    /**
+     * GET /user/autosuggest-users: someone who works in an institute, not a learner-only account.
+     * Holding a learner role as well does not take the search away. That they work in
+     * {@code instituteId} itself is the staged part.
+     */
+    public void requireCanSearchUsers(CustomUserDetails caller, String instituteId) {
+        if (isSuperAdmin(caller)) {
+            return;
+        }
+        Memberships callerRoles = callerMemberships(requireCaller(caller, "Only staff can search users"));
+        if (!callerRoles.worksAnywhere()) {
+            throw forbidden("Only staff can search users");
+        }
+        if (!callerRoles.worksIn(instituteId)) {
+            refuseOrLog("searchUsers", caller, instituteId, "You do not work in this institute");
+        }
+    }
+
+    /**
+     * GET /user-details/by-user-id and /user-details/get: the user themselves, or someone who
+     * works in an institute. A target with no role row (a lead) can be read by any of them;
+     * that the two share an institute otherwise is the staged part.
+     */
+    public void requireCanReadUser(CustomUserDetails caller, String targetUserId) {
+        if (isSelfOrSuperAdmin(caller, targetUserId)) {
+            return;
+        }
+        Memberships callerRoles = callerMemberships(caller);
+        if (!callerRoles.worksAnywhere()) {
+            throw forbidden("You can only view your own details");
+        }
+        Memberships target = targetMemberships(rows(targetUserId));
+        if (!target.belongs.isEmpty() && target.belongs.stream().noneMatch(callerRoles::worksIn)) {
+            refuseOrLog("readUser", caller, String.join(",", target.belongs), "This user is not in your institute");
+        }
+    }
+
+    private void refuseOrLog(String route, CustomUserDetails caller, String institute, String message) {
+        if (sameInstituteReadsEnforced) {
+            throw forbidden(message);
+        }
+        log.warn("USER_READ_WOULD_REFUSE route={} user={} institute={}", route, caller.getUserId(), institute);
+    }
+
     /** Staff of an institute the target belongs to, and ADMIN wherever the target is staff. */
     private static boolean canManageLogin(Memberships callerRoles, Memberships target) {
         return target.belongs.stream().anyMatch(callerRoles::isStaff)
@@ -438,6 +495,16 @@ public class UserAccountAccessGuard {
         boolean isAdmin(String instituteId) {
             Set<String> names = callerRoleNames.get(instituteId);
             return names != null && names.stream().anyMatch(ADMIN_ROLE_ROWS::contains);
+        }
+
+        /** Holds a role in this institute that is not a learner role; learner roles held besides it are ignored. */
+        boolean worksIn(String instituteId) {
+            return callerRoleNames.getOrDefault(instituteId, Set.of()).stream()
+                    .anyMatch(n -> !LEARNER_ROLES.contains(n.toUpperCase(Locale.ROOT)));
+        }
+
+        boolean worksAnywhere() {
+            return callerRoleNames.keySet().stream().anyMatch(this::worksIn);
         }
 
         boolean isStaff(String instituteId) {
