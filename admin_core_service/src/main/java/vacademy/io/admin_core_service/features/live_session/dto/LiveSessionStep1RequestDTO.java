@@ -45,6 +45,10 @@ public class LiveSessionStep1RequestDTO {
     // leaves the stored value untouched (older clients, edits that omit it).
     private Boolean showToLearners;
 
+    // True asks each instructor for learner feedback once an occurrence ends.
+    // Null leaves the stored value untouched (older clients, edits that omit it).
+    private Boolean tutorFeedbackEnabled;
+
     private String bookingTypeId;
     private String source;
     private String sourceId;
