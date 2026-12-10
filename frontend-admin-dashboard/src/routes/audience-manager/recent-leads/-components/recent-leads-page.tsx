@@ -66,12 +66,13 @@ import {
     formatJourneyForExport,
     type JourneyEvent,
 } from '@/components/shared/leads/lead-journey-export';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { CounsellorFilter } from '@/components/shared/leads/counsellor-filter';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
+import { exportStatusCells, leadStatusFilterOptions } from '@/components/shared/leads/lead-status-tree';
 import {
     ManageColumnsPopover,
     useLeadColumnPrefs,
@@ -730,7 +731,7 @@ const RecentLeadsContent = ({
 
     // Custom lead-status catalog — drives both the filter dropdown and the
     // editable status chip in the table.
-    const { statuses: leadStatusCatalog, filterStatuses: leadStatusFilterOptions } =
+    const { statuses: leadStatusCatalog, filterStatuses: leadStatusFilterStatuses } =
         useLeadStatuses();
 
     // Table UI state — column show/hide is persisted per user (localStorage) so
@@ -1415,6 +1416,15 @@ const RecentLeadsContent = ({
         if (showOps) {
             cols.push(
                 { key: 'lead_status', label: t('export.columns.leadStatus') },
+                // Only once the institute groups statuses: the file then says which stage it is.
+                ...(hasHierarchy(leadStatusCatalog)
+                    ? [
+                          {
+                              key: 'lead_stage',
+                              label: t('export.columns.leadStage', { defaultValue: 'Lead stage' }),
+                          },
+                      ]
+                    : []),
                 { key: 'counsellor', label: t('export.columns.counsellor') },
                 { key: 'activity_notes', label: t('export.columns.activityNotes') },
                 { key: 'notes_count', label: t('export.columns.notesCount') },
@@ -1422,7 +1432,7 @@ const RecentLeadsContent = ({
             );
         }
         return cols;
-    }, [showOps, customFieldSetup, data, t, term]);
+    }, [showOps, customFieldSetup, data, t, term, leadStatusCatalog]);
     const exportLeadsCsv = async (leads: RecentLeadDetail[], prefix: string) => {
         if (leads.length === 0) {
             toast.info(t('export.noLeadsToExport'));
@@ -1487,6 +1497,8 @@ const RecentLeadsContent = ({
         const tail: string[] = [];
         if (showOps) {
             if (selectedExportCols.has('lead_status')) tail.push(t('export.columns.leadStatus'));
+            if (selectedExportCols.has('lead_stage'))
+                tail.push(t('export.columns.leadStage', { defaultValue: 'Lead stage' }));
             if (selectedExportCols.has('counsellor')) tail.push(t('export.columns.counsellor'));
             if (selectedExportCols.has('activity_notes'))
                 tail.push(t('export.columns.activityNotes'));
@@ -1555,15 +1567,9 @@ const RecentLeadsContent = ({
                         ].join('\n');
                     })
                     .join('\n\n');
-                if (selectedExportCols.has('lead_status'))
-                    row.push(
-                        csvSafe(
-                            leadStatusCatalog.find((s) => s.status_key === lead.lead_status)
-                                ?.label ??
-                                lead.lead_status ??
-                                ''
-                        )
-                    );
+                const statusCells = exportStatusCells(lead, leadStatusCatalog);
+                if (selectedExportCols.has('lead_status')) row.push(csvSafe(statusCells.status));
+                if (selectedExportCols.has('lead_stage')) row.push(csvSafe(statusCells.stage));
                 if (selectedExportCols.has('counsellor')) row.push(csvSafe(cName));
                 if (selectedExportCols.has('activity_notes')) row.push(csvSafe(block));
                 if (selectedExportCols.has('notes_count')) row.push(csvSafe(summary?.count ?? 0));
@@ -2192,10 +2198,7 @@ const RecentLeadsContent = ({
                                           },
                                       ]
                                     : []),
-                                ...leadStatusFilterOptions.map((s) => ({
-                                    value: s.status_key,
-                                    label: s.label,
-                                })),
+                                ...leadStatusFilterOptions(leadStatusFilterStatuses),
                             ]}
                             selected={leadStatusFilters}
                             onChange={handleLeadStatusChange}
@@ -2371,10 +2374,7 @@ const RecentLeadsContent = ({
                         <MultiSelectFilter
                             label={t('filters.statusMarked.label', { defaultValue: 'Marked as' })}
                             icon={<CheckCircle className="size-4 shrink-0 text-neutral-400" />}
-                            options={leadStatusFilterOptions.map((s) => ({
-                                value: s.status_key,
-                                label: s.label,
-                            }))}
+                            options={leadStatusFilterOptions(leadStatusFilterStatuses)}
                             selected={markedStatuses}
                             onChange={handleMarkedStatusesChange}
                             widthClass="w-44"

@@ -38,7 +38,8 @@ import { MyButton } from '@/components/design-system/button';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { statusPathLabel, useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { groupedStatusRows } from '@/components/shared/leads/lead-status-tree';
 import { DEFAULT_CUSTOM_LEAD_STATUSES } from '@/hooks/use-lead-settings';
 import {
     LEAD_REPORT_SETTINGS_QUERY_KEY,
@@ -149,9 +150,15 @@ export default function LeadReportSettings() {
     const { statuses, isLoading: statusesLoading } = useLeadStatuses();
     const statusOptions: OptionType[] =
         statuses.length > 0
-            ? statuses
-                  .filter((s) => s.is_active)
-                  .map((s) => ({ value: s.status_key, label: s.label }))
+            ? // Tree order; a sub-status reads "Stage › Reason". A stage counts all
+              // its sub-statuses (the report matches the status or its stage).
+              groupedStatusRows(
+                  statuses.filter((s) => s.is_active),
+                  { allowHeaderOnly: true }
+              ).map(({ status: s }) => ({
+                  value: s.status_key,
+                  label: s.parent_id ? statusPathLabel(s, statuses) : s.label,
+              }))
             : // Catalog empty / unreachable — fall back to the starter pipeline keys.
               DEFAULT_CUSTOM_LEAD_STATUSES.map((s) => ({ value: s.key, label: s.label }));
 

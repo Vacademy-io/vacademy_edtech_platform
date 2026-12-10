@@ -32,6 +32,14 @@ public class UserLeadProfileDTO {
     @JsonProperty("conversion_status")
     private String conversionStatus;
 
+    /**
+     * The sub-status the person's latest enquiry is on, when it sits under the stage in
+     * conversion_status (e.g. LOST_FEES_TOO_HIGH while conversion_status is LOST). Null when the
+     * lead is on a stage itself. Lets the side view show the precise reason.
+     */
+    @JsonProperty("current_status_key")
+    private String currentStatusKey;
+
     @JsonProperty("converted_at")
     private Timestamp convertedAt;
 

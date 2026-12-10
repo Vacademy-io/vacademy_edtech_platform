@@ -43,6 +43,7 @@ import {
     validateRow,
     getMissingMandatoryColumns,
     detectOwnerHeader,
+    detectStageHeader,
     detectStatusHeader,
     buildCounsellorResolver,
     buildStatusResolver,
@@ -154,6 +155,7 @@ export function LeadBulkImportDialog({
     const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
     const [ownerHeader, setOwnerHeader] = useState<string | null>(null);
     const [statusHeader, setStatusHeader] = useState<string | null>(null);
+    const [stageHeader, setStageHeader] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitProgress, setSubmitProgress] = useState<{ done: number; total: number } | null>(null);
     const [result, setResult] = useState<BulkSubmitLeadResponse | null>(null);
@@ -176,7 +178,7 @@ export function LeadBulkImportDialog({
     });
     const { data: leadStatuses = [] } = useQuery({
         queryKey: ['bulk-import-lead-statuses', instituteId],
-        queryFn: fetchLeadStatuses,
+        queryFn: () => fetchLeadStatuses(),
         enabled: open,
         staleTime: 0,
         refetchOnMount: 'always',
@@ -206,14 +208,27 @@ export function LeadBulkImportDialog({
                 ? resolveOwner(pr.raw[ownerHeader] || '', counsellorResolver, t)
                 : {};
             const status: StatusResolution = statusHeader
-                ? resolveStatus(pr.raw[statusHeader] || '', statusResolver, t)
+                ? resolveStatus(
+                      pr.raw[statusHeader] || '',
+                      statusResolver,
+                      t,
+                      stageHeader ? pr.raw[stageHeader] : undefined
+                  )
                 : {};
             const errors = [...pr.baseErrors];
             if (owner.error) errors.push(owner.error);
             if (status.error) errors.push(status.error);
             return { ...pr, owner, status, errors };
         });
-    }, [parsedRows, ownerHeader, statusHeader, counsellorResolver, statusResolver, t]);
+    }, [
+        parsedRows,
+        ownerHeader,
+        statusHeader,
+        stageHeader,
+        counsellorResolver,
+        statusResolver,
+        t,
+    ]);
 
     const validRows = useMemo(
         () => resolvedRows.filter((r) => r.errors.length === 0 && !r.isDuplicate),
@@ -267,6 +282,7 @@ export function LeadBulkImportDialog({
         setCsvHeaders([]);
         setOwnerHeader(null);
         setStatusHeader(null);
+        setStageHeader(null);
         setIsSubmitting(false);
         setSubmitProgress(null);
         setResult(null);
@@ -347,6 +363,7 @@ export function LeadBulkImportDialog({
                     // Detect the optional Lead Owner / Lead Status columns (resolved later).
                     setOwnerHeader(detectOwnerHeader(headers));
                     setStatusHeader(detectStatusHeader(headers));
+                    setStageHeader(detectStageHeader(headers));
 
                     // Check for missing mandatory columns. This is a file-level (structural)
                     // problem, not a per-row one, so it blocks the import entirely — importing
@@ -774,7 +791,8 @@ export function LeadBulkImportDialog({
                             </p>
                             <div className="flex flex-wrap gap-1">
                                 {csvHeaders.map((h) => {
-                                    const isSpecial = h === ownerHeader || h === statusHeader;
+                                    const isSpecial =
+                                        h === ownerHeader || h === statusHeader || h === stageHeader;
                                     const mapped = headerToFieldId.has(h) || isSpecial;
                                     return (
                                         <span

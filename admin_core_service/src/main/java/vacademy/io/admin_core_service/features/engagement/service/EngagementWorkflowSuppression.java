@@ -41,7 +41,10 @@ public class EngagementWorkflowSuppression {
             "FOLLOW_UP_DUE",
             "FOLLOW_UP_OVERDUE");
 
-    /** A move to one of these statuses ends the engine's work; its workflow message always goes. */
+    /**
+     * A move to one of these statuses, or to any sub-status under one of these stages, ends the
+     * engine's work; its workflow message always goes.
+     */
     static final Set<String> TERMINAL_STATUSES = Set.of("CONVERTED", "LOST", "NOT_INTERESTED");
 
     @PersistenceContext
@@ -56,13 +59,26 @@ public class EngagementWorkflowSuppression {
         Object event = context.get("triggerEvents");
         if (event != null && !String.valueOf(event).isBlank()) {
             String name = String.valueOf(event).trim();
-            if ("LEAD_STATUS_CHANGED".equals(name) && context.get("newStatus") != null
-                    && TERMINAL_STATUSES.contains(String.valueOf(context.get("newStatus")))) {
-                return false; // the welcome on Converted, the goodbye on Lost
+            if ("LEAD_STATUS_CHANGED".equals(name) && isTerminalMove(context)) {
+                return false; // the welcome on Converted, the goodbye on Lost (or a reason under Lost)
             }
             return LEAD_NURTURE_EVENTS.contains(name);
         }
         return context.get("scheduleId") != null;
+    }
+
+    /**
+     * The status change lands in a terminal stage. The event carries newStatusGroup (the stage key,
+     * so Lost › Fees too high reads LOST); runs queued before that key existed only have
+     * newStatus, which is then the stage itself for every legacy status.
+     */
+    static boolean isTerminalMove(Map<String, Object> context) {
+        Object group = context.get("newStatusGroup");
+        if (group != null && !String.valueOf(group).isBlank()) {
+            return TERMINAL_STATUSES.contains(String.valueOf(group));
+        }
+        Object status = context.get("newStatus");
+        return status != null && TERMINAL_STATUSES.contains(String.valueOf(status));
     }
 
     /** Phones (last 10 digits) of the leads an active engine of this institute is working now. */

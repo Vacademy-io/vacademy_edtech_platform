@@ -64,6 +64,8 @@ interface LeadStatusBoardColumnProps {
     pendingOutKeys: Set<string>;
     /** Key of the card currently being dragged (dimmed in place). */
     activeDragKey: string | null;
+    /** Optional extra chip per card (the board's sub-status chip on a stage column). */
+    cardBadge?: (vm: LeadCardVM) => React.ReactNode;
 }
 
 /** Draggable wrapper — the whole card is the drag handle; a plain click still
@@ -116,6 +118,7 @@ export function LeadStatusBoardColumn({
     pendingIn,
     pendingOutKeys,
     activeDragKey,
+    cardBadge,
 }: LeadStatusBoardColumnProps) {
     const { t: tPages } = useTranslation('crmPages');
     const baseKey = JSON.stringify(basePayload);
@@ -258,6 +261,7 @@ export function LeadStatusBoardColumn({
                                 showScore={showScore}
                                 showOps={showOps}
                                 actions={actions}
+                                badge={cardBadge?.(vm)}
                             />
                         </DraggableLeadCard>
                     ))

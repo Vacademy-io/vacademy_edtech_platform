@@ -145,6 +145,11 @@ export function detectOwnerHeader(headers: string[]): string | null {
     return headers.find((h) => OWNER_HEADER_ALIASES.has(normalizeHeader(h))) ?? null;
 }
 
+/** Find the "Lead stage" column our own exports add next to the status, if present. */
+export function detectStageHeader(headers: string[]): string | null {
+    return headers.find((h) => normalizeHeader(h) === 'leadstage') ?? null;
+}
+
 /** Find the CSV header that holds the lead status, if present. */
 export function detectStatusHeader(headers: string[]): string | null {
     return headers.find((h) => STATUS_HEADER_ALIASES.has(normalizeHeader(h))) ?? null;
@@ -223,11 +228,17 @@ export interface LeadStatusOption {
     status_key: string;
     label: string;
     is_default?: boolean;
+    /** Stage this status sits under, when it is a sub-status. */
+    parent_id?: string | null;
 }
 
 export interface StatusResolver {
     byKey: Map<string, LeadStatusOption>;
     byLabel: Map<string, LeadStatusOption>;
+    /** "stage>sub-status" (lower case) → the sub-status. */
+    byPath: Map<string, LeadStatusOption>;
+    /** Labels used by more than one status ("Other"), with the full names to pick from. */
+    ambiguous: Map<string, string[]>;
     /** status_key of the institute default, applied to blank cells. */
     defaultKey: string | null;
     hasAny: boolean;
@@ -238,17 +249,31 @@ export interface StatusResolver {
 export function buildStatusResolver(statuses: LeadStatusOption[]): StatusResolver {
     const byKey = new Map<string, LeadStatusOption>();
     const byLabel = new Map<string, LeadStatusOption>();
+    const byPath = new Map<string, LeadStatusOption>();
+    const namesByLabel = new Map<string, string[]>();
+    const byId = new Map(statuses.map((s) => [s.id, s]));
     let defaultKey: string | null = null;
 
     for (const s of statuses) {
         if (s.status_key) byKey.set(s.status_key.trim().toLowerCase(), s);
-        if (s.label) byLabel.set(s.label.trim().toLowerCase(), s);
+        if (s.label) {
+            const label = s.label.trim().toLowerCase();
+            const stage = s.parent_id ? byId.get(s.parent_id)?.label?.trim() : undefined;
+            byLabel.set(label, s);
+            if (stage) byPath.set(`${stage.toLowerCase()}>${label}`, s);
+            namesByLabel.set(label, [
+                ...(namesByLabel.get(label) ?? []),
+                stage ? `${stage} > ${s.label}` : s.label,
+            ]);
+        }
         if (s.is_default && !defaultKey) defaultKey = s.status_key;
     }
 
     return {
         byKey,
         byLabel,
+        byPath,
+        ambiguous: new Map([...namesByLabel].filter(([, names]) => names.length > 1)),
         defaultKey,
         hasAny: statuses.length > 0,
         validLabels: statuses.map((s) => s.label).filter(Boolean),
@@ -263,14 +288,37 @@ export interface StatusResolution {
 /**
  * Resolve a CSV status cell (label or key) to a status_key. A blank cell falls back to the
  * institute default (so it shows as "New" rather than blank). An unrecognised value errors.
+ * A sub-status may be written "Lost > Other", or have its stage in the "Lead stage" column; a
+ * label two stages share is refused without one, never guessed.
  */
-export function resolveStatus(value: string, resolver: StatusResolver, t: TFunction): StatusResolution {
+export function resolveStatus(
+    value: string,
+    resolver: StatusResolver,
+    t: TFunction,
+    stage?: string
+): StatusResolution {
     const raw = (value || '').trim();
     if (!raw) {
         return resolver.defaultKey ? { leadStatusKey: resolver.defaultKey } : {};
     }
 
     const key = raw.toLowerCase();
+    const stageKey = (stage || '').trim().toLowerCase();
+    const placed =
+        (stageKey && resolver.byPath.get(`${stageKey}>${key}`)) ||
+        resolver.byPath.get(key.replace(/\s*[>›]\s*/, '>'));
+    if (placed) return { leadStatusKey: placed.status_key };
+    const names = resolver.ambiguous.get(key);
+    if (names) {
+        return {
+            error: t('errors.ambiguousLeadStatus', {
+                ns: NAMESPACE,
+                status: raw,
+                options: names.join(', '),
+                defaultValue: 'More than one lead status is named "{{status}}". Use: {{options}}',
+            }),
+        };
+    }
     const match = resolver.byLabel.get(key) ?? resolver.byKey.get(key);
     if (match) return { leadStatusKey: match.status_key };
 

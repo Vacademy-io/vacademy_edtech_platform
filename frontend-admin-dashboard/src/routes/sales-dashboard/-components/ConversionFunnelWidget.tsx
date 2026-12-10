@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CaretRight } from '@phosphor-icons/react';
 import { Cell, Funnel, FunnelChart, LabelList, ResponsiveContainer, Tooltip } from 'recharts';
-import { fetchFunnel } from '../-services/sales-dashboard-services';
+import { hasHierarchy, rollUpByStage, useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { fetchFunnel, type FunnelStage } from '../-services/sales-dashboard-services';
 
 interface Props {
     instituteId: string;
@@ -34,7 +36,41 @@ export function ConversionFunnelWidget({ instituteId, teamId, from, to }: Props)
         queryFn: () => fetchFunnel(instituteId, teamId, from, to),
     });
 
-    const stages = data ?? [];
+    // Catalog incl. retired rows, only to map any sub-status row onto its stage.
+    const { statuses: catalog } = useLeadStatuses({ includeInactive: true });
+
+    // The backend returns top-level stages whose counts already include their sub-statuses.
+    // Guard against an older backend that still sends sub-status rows: fold them into their
+    // stage (never added on top of it), keeping the backend's stage order and colours.
+    const stages: FunnelStage[] = useMemo(() => {
+        const raw = data ?? [];
+        if (!hasHierarchy(catalog)) return raw;
+        const rolled = new Map(
+            rollUpByStage(
+                raw,
+                catalog,
+                (s) => s.status_key,
+                (s) => s.count
+            ).map((r) => [r.key, r])
+        );
+        const seen = new Set<string>();
+        const out: FunnelStage[] = [];
+        for (const s of raw) {
+            const stageKey = [...rolled.values()].find((r) => r.rows.includes(s))?.key ?? s.status_key;
+            if (seen.has(stageKey)) continue;
+            seen.add(stageKey);
+            const r = rolled.get(stageKey);
+            const own = r?.rows.find((x) => x.status_key === stageKey);
+            out.push({
+                status_key: stageKey,
+                label: own?.label ?? r?.label ?? s.label,
+                color: own?.color ?? r?.color ?? s.color,
+                count: r?.total ?? s.count,
+                order: own?.order ?? s.order,
+            });
+        }
+        return out;
+    }, [data, catalog]);
 
     // Recharts needs `name` + `value` keys; we also carry the original count
     // so the tooltip + side-rail can use it. Filter zero stages out — a

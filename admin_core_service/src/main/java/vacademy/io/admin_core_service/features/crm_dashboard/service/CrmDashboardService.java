@@ -92,6 +92,18 @@ public class CrmDashboardService {
     private final AuthService authService;
     private final LeadFollowupSettingService leadFollowupSettingService;
 
+    /** Expands a stage key in the status filter to its sub-statuses. Optional so tests can omit it. */
+    private vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups leadStatusGroups;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setLeadStatusGroups(vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups groups) {
+        this.leadStatusGroups = groups;
+    }
+
+    private String expandStatuses(String instituteId, String csv) {
+        return leadStatusGroups == null ? csv : leadStatusGroups.expandStatusCsv(instituteId, csv);
+    }
+
     /** Resolved lead scope per institute + user + authorities, for {@link #SCOPE_TTL}. */
     private final Cache<String, LeadVisibility> scopeCache = Caffeine.newBuilder()
             .expireAfterWrite(SCOPE_TTL)
@@ -141,8 +153,8 @@ public class CrmDashboardService {
         LeadVisibility vis = scopeCache.get(scopeKey(instituteId, user),
                 k -> readOnlyTx.execute(s -> leadVisibilityResolver.resolve(user, instituteId)));
         Scope scope = toScope(vis, instituteId, user, trimToNull(req.getTeamId()),
-                trimToNull(req.getAudienceId()), statusCsv(req.getLeadStatusId()),
-                statusCsv(req.getLeadStatusExcludeId()),
+                trimToNull(req.getAudienceId()), statusCsv(expandStatuses(instituteId, req.getLeadStatusId())),
+                statusCsv(expandStatuses(instituteId, req.getLeadStatusExcludeId())),
                 duplicateFilter(req.getDuplicateFilter(), instituteId, trimToNull(req.getAudienceId())));
 
         Set<String> wanted = new LinkedHashSet<>();

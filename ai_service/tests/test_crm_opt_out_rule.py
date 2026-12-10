@@ -60,7 +60,7 @@ create table user_lead_profile(id text primary key, user_id text, institute_id t
     last_activity_at timestamp, merged_into_user_id text,
     unique (user_id, institute_id));
 create table lead_status(id text primary key, status_key varchar, institute_id varchar, label varchar,
-    deleted_at timestamp, is_active boolean);
+    deleted_at timestamp, is_active boolean, parent_id text, group_key varchar, require_child boolean default false);
 create table lead_tier(id text primary key, tier_key varchar, institute_id varchar, is_active boolean, min_score int4,
     display_order int4, label varchar, deleted_at timestamp);
 create table lead_score(id text primary key, audience_response_id text, raw_score int4, updated_at timestamp);

@@ -229,17 +229,19 @@ public class PersonConversionCloseService {
         }
         if (!open.isEmpty()) leadFollowupRepository.saveAll(open);
 
-        // 2. Live enquiries not yet Converted or Lost move to Converted.
+        // 2. Live enquiries not yet Converted or Lost (or on a sub-status of either) move to the
+        //    Converted stage row itself, never to one of its sub-statuses.
         Map<String, String> movedFrom = new LinkedHashMap<>();
         LeadStatus converted = leadStatusRepository.findByInstituteIdAndStatusKey(instituteId, CONVERTED).orElse(null);
         if (converted != null && !Boolean.FALSE.equals(converted.getIsActive())) {
-            Map<String, String> keyByStatusId = statusKeys(live);
+            Map<String, String> groupByStatusId = statusGroups(live);
             Map<String, String> profileStatusByUser = new HashMap<>();
             List<LeadStatusHistory> history = new ArrayList<>();
             for (AudienceResponse r : live) {
                 if (converted.getId().equals(r.getLeadStatusId())) continue;
-                String key = r.getLeadStatusId() != null ? keyByStatusId.get(r.getLeadStatusId()) : null;
-                // The list shows the per-enquiry status first, then the submitter's profile status.
+                String key = r.getLeadStatusId() != null ? groupByStatusId.get(r.getLeadStatusId()) : null;
+                // The list shows the per-enquiry status first, then the submitter's profile status
+                // (which already holds the stage key for a sub-status of Converted / Lost).
                 if (key == null) key = profileStatus(r.getUserId(), instituteId, profileStatusByUser);
                 if (CONVERTED.equals(key) || LOST.equals(key)) continue;
                 // Only while the status is still the one read above: a change made since then wins.
@@ -329,13 +331,15 @@ public class PersonConversionCloseService {
         return audience.getCampaignType() == null || !audience.getCampaignType().contains("OPT_OUT");
     }
 
-    private Map<String, String> statusKeys(List<AudienceResponse> rows) {
+    /** Status id to its stage (group) key, so Lost › Fees too high reads LOST. */
+    private Map<String, String> statusGroups(List<AudienceResponse> rows) {
         Set<String> ids = rows.stream().map(AudienceResponse::getLeadStatusId)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         if (ids.isEmpty()) return Map.of();
         Map<String, String> keys = new HashMap<>();
         for (LeadStatus s : leadStatusRepository.findAllById(ids)) {
-            if (s.getStatusKey() != null) keys.put(s.getId(), s.getStatusKey());
+            String group = LeadStatusGroups.groupOf(s);
+            if (group != null) keys.put(s.getId(), group);
         }
         return keys;
     }

@@ -16,14 +16,16 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
-    CONVERTED_STATUS_KEY,
     checkAdmission,
+    isAdmissionStatus,
     type AdmissionCourseMode,
 } from './services/admission-check';
 
 export interface AdmissionTarget {
     status_key: string;
     label: string;
+    /** The stage key (a sub-status of Converted is an admission move too). */
+    group_key?: string;
 }
 
 interface PendingPrompt {
@@ -78,7 +80,7 @@ export function useAdmissionCourseGuard() {
         ): Promise<boolean> => {
             const ids = responseIds.filter((id): id is string => !!id);
             const instituteId = getCurrentInstituteId();
-            if (target?.status_key !== CONVERTED_STATUS_KEY || ids.length === 0 || !instituteId) {
+            if (!isAdmissionStatus(target) || ids.length === 0 || !instituteId) {
                 return true;
             }
             let result;

@@ -105,15 +105,20 @@ public class SalesDashboardService {
         String dateClause = andDateRange("ulp.created_at", from, to);
         // lead_status uses display_order (not sort_order) and is_active boolean
         // (not status). See LeadStatus entity.
+        // Stages = top-level statuses only. cs = the stage itself plus its
+        // sub-statuses (group_key = stage key, inactive ones too), so a stage
+        // count includes leads on any of its sub-statuses. With no sub-statuses
+        // cs is just ls and the numbers are unchanged.
         String sql = "SELECT ls.status_key, ls.label, ls.color, ls.display_order, " +
                 "       COUNT(DISTINCT ulp.id) AS lead_count " +
                 "FROM lead_status ls " +
-                "LEFT JOIN audience_response ar ON ar.lead_status_id = ls.id " +
+                "LEFT JOIN lead_status cs ON cs.institute_id = ls.institute_id AND cs.group_key = ls.status_key " +
+                "LEFT JOIN audience_response ar ON ar.lead_status_id = cs.id " +
                 "LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id " +
                 "    AND ulp.institute_id = ?" +
                 dateClause +
                 userClause +
-                "WHERE ls.institute_id = ? AND ls.is_active = true " +
+                "WHERE ls.institute_id = ? AND ls.is_active = true AND ls.parent_id IS NULL " +
                 "GROUP BY ls.status_key, ls.label, ls.color, ls.display_order " +
                 "ORDER BY ls.display_order";
 

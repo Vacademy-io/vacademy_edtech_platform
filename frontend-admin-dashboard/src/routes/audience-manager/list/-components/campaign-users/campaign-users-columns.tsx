@@ -89,6 +89,7 @@ export interface CampaignUserTable {
     _sla_closed?: boolean | null; // Lost / Converted: no Pending / Overdue
     // Custom pipeline status (enquiry_status)
     _lead_status?: string | null;
+    _lead_status_key?: string | null;
     // Audience response id — required to update the lead status inline.
     _response_id?: string | null;
     [key: string]: any; // Allow dynamic custom field properties
@@ -420,6 +421,7 @@ export const generateDynamicColumns = (
                             <LeadStatusSelect
                                 responseId={row.original._response_id}
                                 currentStatus={row.original._lead_status}
+                                currentStatusKey={row.original._lead_status_key}
                                 statuses={leadStatusCatalog as LeadStatus[]}
                                 onUpdated={onLeadStatusUpdated}
                             />

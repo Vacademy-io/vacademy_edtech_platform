@@ -7,6 +7,8 @@ import type {
     CrmSourceRow,
     CrmSummaryBlock,
 } from '../-services/crm-dashboard';
+// Type-only: keeps this pure-utils module free of the hook's runtime (axios) imports.
+import type { StatusRollupRow } from '@/hooks/use-lead-statuses';
 
 export type CrmRangeDays = 7 | 30 | 90;
 export const CRM_RANGE_OPTIONS: CrmRangeDays[] = [7, 30, 90];
@@ -117,6 +119,35 @@ export const pipelineStages = (block: CrmPipelineBlock, noStatusLabel: string): 
     if (none > 0) stages.push({ key: '__NO_STATUS__', label: noStatusLabel, count: none });
     return stages;
 };
+
+/** A pipeline stage with the sub-statuses inside it (institutes that group statuses). */
+export interface PipelineStageGroup extends PipelineStage {
+    /** Sub-statuses with leads, in display order. */
+    children: PipelineStage[];
+    /** Leads on the bare stage (no sub-status picked). */
+    direct: number;
+}
+
+/**
+ * Pipeline rows rolled up into stages (pass the output of rollUpByStage over
+ * pipelineStages(), which is the only place the counts are summed). Keys outside the
+ * catalog (legacy values, No status) keep the label pipelineStages gave them.
+ */
+export const toPipelineGroups = (
+    rolled: StatusRollupRow<PipelineStage>[]
+): PipelineStageGroup[] =>
+    rolled.map((r) => {
+        const own = r.rows.find((s) => s.key === r.key);
+        return {
+            key: r.key,
+            label: own && r.label === r.key ? own.label : r.label,
+            count: r.total,
+            direct: r.direct,
+            children: r.children
+                .filter((c) => c.count > 0)
+                .map((c) => ({ key: c.key, label: c.label, count: c.count })),
+        };
+    });
 
 /** 7 rows (Mon..Sun) × 24 hours of connected calls. */
 export const callsMatrix = (calls: CrmCallsBlock): number[][] => {

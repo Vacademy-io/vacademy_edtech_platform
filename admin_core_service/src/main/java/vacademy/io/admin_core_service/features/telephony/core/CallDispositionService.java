@@ -109,17 +109,22 @@ public class CallDispositionService {
         log.info("[CallDisposition] Seeded {} default dispositions for institute {}", DEFAULTS.length, instituteId);
     }
 
-    /** First institute lead-status whose normalized key/label matches one of the pipe-separated candidates. */
+    /**
+     * The institute lead-status whose normalized key/label matches the first matching candidate.
+     * When several statuses match one candidate, a sub-status wins over a stage, and a stage that
+     * demands a sub-status is never picked while a matching sub-status exists (a counsellor's
+     * disposition is a manual change, so such a stage would be refused at apply time).
+     */
     private String resolveLeadStatusId(List<LeadStatus> statuses, String candidatesCsv) {
         if (candidatesCsv == null || candidatesCsv.isBlank()) return null;
         for (String cand : candidatesCsv.split("\\|")) {
             String norm = normalize(cand);
             if (norm.isEmpty()) continue;
-            for (LeadStatus s : statuses) {
-                if (norm.equals(normalize(s.getStatusKey())) || norm.equals(normalize(s.getLabel()))) {
-                    return s.getId();
-                }
-            }
+            List<LeadStatus> matches = statuses.stream()
+                    .filter(s -> norm.equals(normalize(s.getStatusKey())) || norm.equals(normalize(s.getLabel())))
+                    .toList();
+            LeadStatus pick = AiCallOutcomeProcessor.preferredExactMatch(matches);
+            if (pick != null) return pick.getId();
         }
         return null;
     }
@@ -162,13 +167,23 @@ public class CallDispositionService {
         boolean synced = false;
         if (outcome.getMapsToLeadStatusId() != null && isLeadCall(call)) {
             try {
-                // An outcome mapped to CONVERTED follows the institute's admission rule; when it
-                // holds the move back, the outcome is still saved and synced stays false.
-                admissionCourseRuleService.requireAllowedForStaff(
-                        call.getResponseId(), outcome.getMapsToLeadStatusId());
-                leadStatusService.changeLeadStatus(
-                        call.getResponseId(), outcome.getMapsToLeadStatusId(), actorUserId, SOURCE);
-                synced = true;
+                String refusal = mappedStatusRefusal(instituteId, outcome.getMapsToLeadStatusId());
+                if (refusal != null) {
+                    // Checked here, not left to changeLeadStatus: its refusal is thrown inside its own
+                    // @Transactional proxy, which marks this transaction rollback-only and would lose
+                    // the disposition the counsellor just saved (a 500 at commit).
+                    log.warn("[CallDisposition] lead status not synced for call {} (response {}): {}",
+                            callLogId, call.getResponseId(), refusal);
+                } else {
+                    // An outcome mapped to CONVERTED (or a sub-status of it) follows the institute's
+                    // admission rule; when it holds the move back, the outcome is still saved and
+                    // synced stays false.
+                    admissionCourseRuleService.requireAllowedForStaff(
+                            call.getResponseId(), outcome.getMapsToLeadStatusId());
+                    leadStatusService.changeLeadStatus(
+                            call.getResponseId(), outcome.getMapsToLeadStatusId(), actorUserId, SOURCE);
+                    synced = true;
+                }
             } catch (Exception e) {
                 log.warn("[CallDisposition] lead-status sync failed for call {} (response {}): {}",
                         callLogId, call.getResponseId(), e.getMessage());
@@ -185,6 +200,28 @@ public class CallDispositionService {
                 outcome.getDispositionKey(), outcome.getLabel(), notes, call.getToNumber());
 
         return new AppliedDisposition(call, outcome, synced);
+    }
+
+    /**
+     * Why the status this outcome maps to cannot be set by a counsellor's disposition, or null when
+     * it can: the status is gone, deleted, of another institute, or a stage that demands a
+     * sub-status (map the outcome to one of its sub-statuses instead).
+     */
+    String mappedStatusRefusal(String instituteId, String statusId) {
+        LeadStatus target = leadStatusRepository.findById(statusId).orElse(null);
+        if (target == null) return "the mapped lead status no longer exists";
+        if (instituteId != null && !instituteId.equals(target.getInstituteId())) {
+            return "the mapped lead status belongs to another institute";
+        }
+        if (Boolean.FALSE.equals(target.getIsActive())) {
+            return "the mapped lead status " + target.getLabel() + " has been deleted";
+        }
+        if (Boolean.TRUE.equals(target.getRequireChild())
+                && leadStatusRepository.countByParentIdAndIsActiveTrue(target.getId()) > 0) {
+            return "the mapped lead status " + target.getLabel()
+                    + " requires a sub-status; map this outcome to one of its sub-statuses";
+        }
+        return null;
     }
 
     private boolean isLeadCall(TelephonyCallLog call) {

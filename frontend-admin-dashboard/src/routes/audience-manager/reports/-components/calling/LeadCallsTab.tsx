@@ -16,6 +16,7 @@
  * a callback disposition) so they are shown side by side, never summed.
  * Server-side pagination + name/phone search. Read-only.
  */
+import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -66,6 +67,7 @@ export default function LeadCallsTab({
     audienceId,
 }: ReportTabProps) {
     const { t } = useTranslation('audienceManagerLeadCallsTab');
+    const { statuses: leadStatuses } = useLeadStatuses();
     const [view, setView] = useState<CallsByLeadView>('CALLED');
     const [page, setPage] = useState(0);
     const [searchInput, setSearchInput] = useState('');
@@ -118,11 +120,14 @@ export default function LeadCallsTab({
     const totalRows = query.data?.total_rows ?? 0;
     const pageCount = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
 
+    // Exports name the stage too, once the institute groups its statuses.
+    const withStage = hasHierarchy(leadStatuses);
     const getCalledExportData = () => ({
         headers: [
             t('field.lead'),
             t('field.phone'),
             t('field.status'),
+            ...(withStage ? [t('field.stage', { defaultValue: 'Lead stage' })] : []),
             t('field.counsellor'),
             t('field.attempts'),
             t('field.connected'),
@@ -137,6 +142,7 @@ export default function LeadCallsTab({
             r.lead_name ?? '',
             r.lead_phone ?? '',
             r.lead_status_label ?? '',
+            ...(withStage ? [r.lead_stage_label ?? ''] : []),
             r.counsellor_name ?? r.counsellor_user_id ?? '',
             r.attempts,
             r.connected,
@@ -162,6 +168,7 @@ export default function LeadCallsTab({
             t('field.phone'),
             t('field.source'),
             t('field.status'),
+            ...(withStage ? [t('field.stage', { defaultValue: 'Lead stage' })] : []),
             t('field.assignedCounsellor'),
             t('field.submitted'),
         ],
@@ -170,6 +177,7 @@ export default function LeadCallsTab({
             r.lead_phone ?? '',
             r.source_type ? humanizeKey(r.source_type) : '',
             r.lead_status_label ?? '',
+            ...(withStage ? [r.lead_stage_label ?? ''] : []),
             r.counsellor_name ?? r.counsellor_user_id ?? '',
             fmtDateTime(r.submitted_at),
         ]),

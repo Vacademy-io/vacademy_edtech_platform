@@ -73,6 +73,7 @@ public class SpelEvaluator {
         }
 
         String exprStr = expressionString.trim();
+        contextVars = LeadStatusStageCondition.contextFor(exprStr, contextVars);
 
         ExpressionParser parser = new SpelExpressionParser();
         StandardEvaluationContext context;

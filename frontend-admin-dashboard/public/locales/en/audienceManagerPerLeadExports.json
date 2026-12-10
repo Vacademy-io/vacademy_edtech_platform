@@ -27,7 +27,8 @@
         "followUpNote": "Follow-up note",
         "studentResponse": "Student response",
         "nextAction": "Next action",
-        "interestLevel": "Interest level"
+        "interestLevel": "Interest level",
+        "leadStage": "Lead stage"
     },
     "values": {
         "yes": "Yes",

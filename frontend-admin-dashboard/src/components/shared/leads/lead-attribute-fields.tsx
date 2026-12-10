@@ -18,7 +18,13 @@ import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
-import { useLeadStatuses, setLeadStatusForLead } from '@/hooks/use-lead-statuses';
+import {
+    groupKeyOf,
+    useLeadStatuses,
+    setLeadStatusForLead,
+    statusPathLabel,
+} from '@/hooks/use-lead-statuses';
+import { groupedStatusRows } from './lead-status-tree';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { invalidateLeadCaches } from '@/hooks/use-invalidate-lead-caches';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -60,7 +66,11 @@ export function useLeadAttributeFields({ userId, audienceResponseId }: UseLeadAt
     const pickedStatus = activeStatuses.find((s) => s.id === statusId);
     const instituteId = getCurrentInstituteId() ?? '';
     const checkConversion =
-        showStatus && pickedStatus?.status_key === CONVERTED_STATUS_KEY && !!instituteId;
+        showStatus &&
+        // Group-based: a sub-status of Converted is the admission status too.
+        !!pickedStatus &&
+        groupKeyOf(pickedStatus) === CONVERTED_STATUS_KEY &&
+        !!instituteId;
     const { data: admission } = useQuery({
         queryKey: ['admission-check', instituteId, audienceResponseId],
         queryFn: () => checkAdmission(instituteId, [audienceResponseId as string]),
@@ -115,7 +125,16 @@ export function useLeadAttributeFields({ userId, audienceResponseId }: UseLeadAt
         statusKey: pickedStatus?.status_key ?? '',
         /** A warning or refusal for moving someone with no course or fee plan to CONVERTED. */
         admissionNotice,
-        statusOptions: activeStatuses.map((s) => ({ label: s.label, value: s.id })),
+        /** Stage of the picked status ('' = keep current) — a reason under Lost is still LOST. */
+        statusGroupKey: pickedStatus ? groupKeyOf(pickedStatus) : '',
+        // Grouped catalog: sub-statuses read "Stage › Reason" and a stage that needs a reason
+        // is not offered on its own. Flat catalog: unchanged.
+        statusOptions: groupedStatusRows(activeStatuses)
+            .filter((row) => !row.headerOnly)
+            .map(({ status: s }) => ({
+                label: s.parent_id ? statusPathLabel(s, activeStatuses) : s.label,
+                value: s.id,
+            })),
         tierOptions: tiers.map((t) => ({ label: t.label, value: t.tier_key })),
         showStatus,
         showTier,

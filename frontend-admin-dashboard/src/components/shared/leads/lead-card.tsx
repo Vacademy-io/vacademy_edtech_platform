@@ -24,6 +24,8 @@ interface LeadCardProps {
     showScore: boolean;
     showOps: boolean;
     actions: LeadActionHandlers;
+    /** Optional extra chip in the top row (e.g. the lead's sub-status on a stage column). */
+    badge?: React.ReactNode;
 }
 
 /** Follow-up due as "5 Oct, 4:30 pm"; the backend sends UTC without a zone marker. */
@@ -44,7 +46,7 @@ const dueText = (iso?: string | null) => {
  * Board card: stage + SLA badge on top, phone first, score bar with the next
  * follow-up, a quick-action row (call / AI call / note) and owner + submitted date.
  */
-export function LeadCard({ vm, profile, showScore, showOps, actions }: LeadCardProps) {
+export function LeadCard({ vm, profile, showScore, showOps, actions, badge }: LeadCardProps) {
     const { t } = useTranslation('crmPages');
     const callGate = actions.onCallLead && actions.canCall ? actions.canCall(vm) : null;
     const aiGateFn = actions.canAiCall ?? actions.canCall;
@@ -66,6 +68,7 @@ export function LeadCard({ vm, profile, showScore, showOps, actions }: LeadCardP
                             conversionStatus={profile?.conversion_status}
                         />
                     )}
+                    {badge}
                     <TatStatusBadge
                         tatOverdue={vm.tatOverdue}
                         tatDueSoon={vm.tatDueSoon}

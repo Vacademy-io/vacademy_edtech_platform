@@ -15,6 +15,7 @@ import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { PerLeadExports } from './per-lead-exports';
 import { useTranslation } from 'react-i18next';
 import {
+    CaretDown,
     CaretRight,
     ChartLineUp,
     CheckCircle,
@@ -25,7 +26,14 @@ import {
     Users,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import {
+    hasHierarchy,
+    rollUpByStage,
+    useLeadStatuses,
+    type LeadStatus,
+} from '@/hooks/use-lead-statuses';
 import { fetchLeadReportSummary } from '../-services/get-lead-reports';
+import { LossReasonsCard } from './loss-reasons-card';
 import {
     ALL_ACTIVE_VALUE,
     ALL_STATUSES_VALUE,
@@ -75,6 +83,8 @@ export function OverviewTab({
         () => Object.fromEntries(tierCatalog.tiers.map((tier) => [tier.tier_key, tier.label])),
         [tierCatalog.tiers]
     );
+    // Status catalog incl. retired rows, so leads on a deleted sub-status still find their stage.
+    const { statuses: statusCatalog } = useLeadStatuses({ includeInactive: true });
 
     const summaryQuery = useQuery({
         queryKey: [
@@ -259,6 +269,7 @@ export function OverviewTab({
                                     : s
                             )}
                             total={summary.totals.total_leads}
+                            catalog={statusCatalog}
                             onSelectStatus={(statusKey) =>
                                 navigate({
                                     to: RECENT_LEADS_ROUTE,
@@ -346,25 +357,102 @@ export function OverviewTab({
                     )}
                 </BreakdownCard>
             </div>
+
+            {/* Loss reasons — sub-statuses under Lost (or any stage), same filters as above. */}
+            <LossReasonsCard
+                instituteId={instituteId}
+                fromDate={fromDate}
+                toDate={toDate}
+                teamId={teamId}
+                counsellorUserId={counsellorUserId}
+                audienceId={audienceId}
+                onSelectStatus={(statusKey) =>
+                    navigate({
+                        to: RECENT_LEADS_ROUTE,
+                        search: drillSearch({ status: statusKey }),
+                    })
+                }
+            />
         </div>
     );
 }
 
 // ── Status donut chart ─────────────────────────────────────────────────
 
+interface DonutRow {
+    status_key: string;
+    label: string;
+    color: string | null;
+    count: number;
+    /** Sub-status rows inside a stage (hierarchy only); drill keys are the sub-status keys. */
+    children?: Array<{ status_key: string; label: string; color: string | null; count: number; drillable: boolean }>;
+}
+
 interface StatusDonutProps {
-    data: Array<{ status_key: string; label: string; color: string | null; count: number }>;
+    data: DonutRow[];
     total: number;
+    /** Status catalog; when it has stages with sub-statuses, the donut plots stages. */
+    catalog?: LeadStatus[];
     /** Drill-through — legend rows navigate to the filtered Recent Leads list. */
     onSelectStatus?: (statusKey: string) => void;
 }
 /** Legend rows shown before "Show all": the biggest statuses. */
 const LEGEND_COLLAPSED = 6;
 
-function StatusDonut({ data, total, onSelectStatus }: StatusDonutProps) {
+function StatusDonut({ data: leafData, total, catalog, onSelectStatus }: StatusDonutProps) {
     const { t } = useTranslation('audienceManagerOverviewTab');
     const { t: tCrm } = useTranslation('crmDashboard');
     const [expanded, setExpanded] = useState(false);
+    const [openStages, setOpenStages] = useState<Set<string>>(() => new Set());
+    // Report rows are leaf counts; with a hierarchy the chart plots stages and the legend
+    // expands a stage into its sub-statuses. Without one, rows render exactly as returned.
+    const data: DonutRow[] = useMemo(() => {
+        if (!catalog || !hasHierarchy(catalog)) return leafData;
+        return rollUpByStage(
+            leafData,
+            catalog,
+            (r) => r.status_key,
+            (r) => r.count
+        ).map((stage) => {
+            const own = stage.rows.find((r) => r.status_key === stage.key);
+            const children: NonNullable<DonutRow['children']> = stage.children.map((c) => ({
+                status_key: c.key,
+                label: c.label,
+                color: c.color ?? null,
+                count: c.count,
+                drillable: true,
+            }));
+            if (children.length > 0 && stage.direct > 0) {
+                children.push({
+                    status_key: stage.key,
+                    label: t('status.noSubStatus', {
+                        defaultValue: '{{stage}} (no sub-status)',
+                        stage: stage.label,
+                    }),
+                    color: stage.color ?? null,
+                    count: stage.direct,
+                    // The stage key would also match its sub-statuses in the leads list.
+                    drillable: false,
+                });
+            }
+            return {
+                status_key: stage.key,
+                // Keys outside the catalog (e.g. No status) keep the label the report gave them.
+                label: own && stage.label === stage.key ? own.label : stage.label,
+                color: stage.color ?? own?.color ?? null,
+                count: stage.total,
+                children,
+            };
+        });
+    }, [leafData, catalog, t]);
+    const grouped = data.some((d) => (d.children?.length ?? 0) > 0);
+    const toggleStage = (key: string) =>
+        setOpenStages((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+        });
     // Biggest first, so the collapsed legend shows what most leads are in.
     const legend = useMemo(() => [...data].sort((a, b) => b.count - a.count), [data]);
     const collapsible = legend.length > LEGEND_COLLAPSED;
@@ -443,6 +531,81 @@ function StatusDonut({ data, total, onSelectStatus }: StatusDonutProps) {
             <ul className="flex w-full min-w-0 flex-col gap-1">
                 {shownLegend.map((d) => {
                     const pct = total > 0 ? (d.count / total) * 100 : 0;
+                    const subRows = d.children ?? [];
+                    if (subRows.length > 0) {
+                        const open = openStages.has(d.status_key);
+                        return (
+                            <li key={d.status_key} className="flex flex-col">
+                                <div className="flex items-center gap-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleStage(d.status_key)}
+                                        aria-expanded={open}
+                                        aria-label={
+                                            open
+                                                ? t('status.collapseStage', {
+                                                      defaultValue: 'Hide sub-statuses',
+                                                  })
+                                                : t('status.expandStage', {
+                                                      defaultValue: 'Show sub-statuses',
+                                                  })
+                                        }
+                                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                                    >
+                                        {open ? <CaretDown size={12} /> : <CaretRight size={12} />}
+                                    </button>
+                                    <LegendRow
+                                        label={d.label}
+                                        color={d.color}
+                                        count={d.count}
+                                        pct={pct}
+                                        onClick={
+                                            onSelectStatus
+                                                ? () => onSelectStatus(d.status_key)
+                                                : undefined
+                                        }
+                                    />
+                                </div>
+                                {open && (
+                                    <ul className="ms-6 flex flex-col border-s border-neutral-100 ps-2">
+                                        {subRows.map((c) => (
+                                            <li key={`${c.status_key}-${c.drillable}`}>
+                                                <LegendRow
+                                                    label={c.label}
+                                                    color={c.color}
+                                                    count={c.count}
+                                                    pct={total > 0 ? (c.count / total) * 100 : 0}
+                                                    muted
+                                                    onClick={
+                                                        onSelectStatus && c.drillable
+                                                            ? () => onSelectStatus(c.status_key)
+                                                            : undefined
+                                                    }
+                                                />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </li>
+                        );
+                    }
+                    if (grouped) {
+                        // Stage without sub-statuses: spacer keeps it aligned with expandable rows.
+                        return (
+                            <li key={d.status_key} className="flex items-center gap-0.5">
+                                <span className="size-6 shrink-0" aria-hidden="true" />
+                                <LegendRow
+                                    label={d.label}
+                                    color={d.color}
+                                    count={d.count}
+                                    pct={pct}
+                                    onClick={
+                                        onSelectStatus ? () => onSelectStatus(d.status_key) : undefined
+                                    }
+                                />
+                            </li>
+                        );
+                    }
                     return (
                         <li key={d.status_key}>
                             <button
@@ -495,6 +658,63 @@ function StatusDonut({ data, total, onSelectStatus }: StatusDonutProps) {
                 </button>
             )}
         </div>
+    );
+}
+
+/** One legend line inside a stage group (stage header or sub-status row). */
+function LegendRow({
+    label,
+    color,
+    count,
+    pct,
+    muted,
+    onClick,
+}: {
+    label: string;
+    color: string | null;
+    count: number;
+    pct: number;
+    muted?: boolean;
+    onClick?: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={!onClick}
+            className={cn(
+                'group flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1.5 py-1 text-start text-sm',
+                onClick && 'cursor-pointer hover:bg-neutral-50'
+            )}
+        >
+            <div className="flex min-w-0 items-center gap-2">
+                {/* Catalog colour from API — isolated dynamic style. */}
+                <span
+                    className={cn('shrink-0 rounded-sm', muted ? 'size-2' : 'size-3')}
+                    style={{ backgroundColor: color ?? undefined }}
+                />
+                <span
+                    className={cn('truncate', muted ? 'text-neutral-600' : 'text-neutral-700')}
+                    title={label}
+                >
+                    {label}
+                </span>
+            </div>
+            <div className="flex items-baseline gap-2">
+                <span className={cn(muted ? 'text-neutral-700' : 'font-medium text-neutral-900')}>
+                    {count}
+                </span>
+                <span className="text-xs text-neutral-500">{pct.toFixed(1)}%</span>
+                {onClick ? (
+                    <CaretRight
+                        size={12}
+                        className="self-center text-neutral-300 transition-colors group-hover:text-neutral-500"
+                    />
+                ) : (
+                    <span className="w-3" aria-hidden="true" />
+                )}
+            </div>
+        </button>
     );
 }
 

@@ -252,7 +252,7 @@ public class WorkflowCatalogController {
         eventMeta.put("FOLLOW_UP_DUE", new String[]{"Follow-up Due", "Fires when a lead follow-up is approaching its SLA deadline", "CRM", "AUDIENCE"});
         eventMeta.put("FOLLOW_UP_OVERDUE", new String[]{"Follow-up Overdue", "Fires when a lead follow-up has crossed its SLA deadline", "CRM", "AUDIENCE"});
         eventMeta.put("LEAD_REATTEMPT", new String[]{"Lead Enquired Again (Reattempt)", "Fires when an existing lead sends a new enquiry, a repeat or duplicate from any source; the counselor keys are the lead's owner", "CRM", "AUDIENCE"});
-        eventMeta.put("LEAD_STATUS_CHANGED", new String[]{"Lead Status Changed", "Fires when a lead's status/tier changes (carries oldStatus and newStatus)", "CRM", "AUDIENCE"});
+        eventMeta.put("LEAD_STATUS_CHANGED", new String[]{"Lead Status Changed", "Fires when a lead's status/tier changes (carries oldStatus and newStatus, plus their stages oldStatusGroup and newStatusGroup)", "CRM", "AUDIENCE"});
         // Assessment
         eventMeta.put("ASSESSMENT_CREATE", new String[]{"Assessment Created", "Fires when a new assessment is saved as a draft", "Assessment", "ASSESSMENT"});
         eventMeta.put("ASSESSMENT_PUBLISHED", new String[]{"Assessment Published", "Fires when an assessment goes from draft to published and becomes visible to learners", "Assessment", "ASSESSMENT"});
@@ -379,6 +379,12 @@ public class WorkflowCatalogController {
                 ctxVar("changeType", "Change type (CONVERSION_STATUS / TIER / ENQUIRY_STATUS / LEAD_STATUS)"),
                 ctxVar("oldStatus", "Previous status"),
                 ctxVar("newStatus", "New status"),
+                // The stage of each side: the status key itself for a stage or standalone status,
+                // the parent's key for a sub-status (Lost > Fees too high gives LOST). Use
+                // newStatusGroup == 'LOST' to react to any reason under Lost.
+                ctxVar("oldStatusGroup", "Stage of the previous status (e.g. LOST for any reason under Lost)"),
+                ctxVar("newStatusGroup", "Stage of the new status (e.g. LOST for any reason under Lost)"),
+                ctxVar("newStatusLabel", "Display name of the new status (e.g. Fees too high)"),
                 // Only emitted by the per-lead LEAD_STATUS path (LeadStatusService); the
                 // profile-level conversion/tier emitters don't set them.
                 ctxVar("statusChangeSource", "Who changed it: MANUAL | MANUAL_DISPOSITION | AI_CALLING | AI_WORKFLOW"),

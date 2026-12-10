@@ -42,13 +42,16 @@ public class EngagementCrmMirrorDao {
                 .executeUpdate();
     }
 
-    /** Lead row id to its current pipeline status key (rows without a status are left out). */
+    /**
+     * Lead row id to the stage (group key) of its current pipeline status, so a sub-status reads as
+     * its stage (Lost › Fees too high gives LOST). Rows without a status are left out.
+     */
     public Map<String, String> leadStatusKeys(String instituteId, Collection<String> responseIds) {
         Map<String, String> out = new HashMap<>();
         if (responseIds == null || responseIds.isEmpty()) return out;
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
-                SELECT ar.id, ls.status_key
+                SELECT ar.id, COALESCE(ls.group_key, ls.status_key)
                   FROM audience_response ar
                   JOIN audience a ON a.id = ar.audience_id
                   JOIN lead_status ls ON ls.id = ar.lead_status_id
@@ -107,7 +110,8 @@ public class EngagementCrmMirrorDao {
     /**
      * Members of live engines whose lead was marked Converted since the cursor: its lead row moved
      * to the Converted status (status history, indexed on institute and target status), or to Lost
-     * / Not interested (L2: the pipeline ended the other way), or the
+     * / Not interested (L2: the pipeline ended the other way), a sub-status of any of these
+     * included (matched on lead_status.group_key), or the
      * person's lead profile was converted (enrolment; indexed on institute and conversion status).
      * A run reads only the recent conversions, never every member. The AI-call engine is left out:
      * its members are held on purpose and a promise made on a call still goes out.
@@ -124,7 +128,7 @@ public class EngagementCrmMirrorDao {
                  WHERE h.institute_id IN (:institutes)
                    AND h.to_status_id IN (SELECT ls.id FROM lead_status ls
                                            WHERE ls.institute_id IN (:institutes)
-                                             AND ls.status_key IN ('CONVERTED', 'LOST', 'NOT_INTERESTED'))
+                                             AND ls.group_key IN ('CONVERTED', 'LOST', 'NOT_INTERESTED'))
                    AND h.changed_at >= :since
                    AND m.status IN ('ACTIVE', 'PAUSED')
                    AND e.status IN ('ACTIVE', 'DRY_RUN')
