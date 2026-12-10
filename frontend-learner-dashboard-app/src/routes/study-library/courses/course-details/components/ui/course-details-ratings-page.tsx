@@ -5,7 +5,6 @@ import {
 } from "@phosphor-icons/react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { MyPagination } from "@/components/design-system/pagination";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
@@ -61,7 +60,7 @@ interface PaginatedResponse {
 }
 
 // Helper function to transform API data to Review format
-const transformRatingToReview = (rating: Rating, t: TFunction): Review => {
+const transformRatingToReview = (rating: Rating): Review => {
     return {
         id: rating.id,
         user: {
@@ -71,7 +70,9 @@ const transformRatingToReview = (rating: Rating, t: TFunction): Review => {
         },
         createdAt: rating.created_at,
         rating: rating.points,
-        description: rating.text || t("ratings.noReviewText"),
+        // Keep the real text (empty when none). A placeholder here would be written back
+        // to the review by the like / dislike / delete handlers.
+        description: rating.text || "",
         likes: rating.likes,
         dislikes: rating.dislikes,
     };
@@ -140,7 +141,7 @@ export function CourseDetailsRatingsComponent({
 
     // Transform API data to reviews format
     const reviews =
-        ratingData?.content.map((rating) => transformRatingToReview(rating, t)) || [];
+        ratingData?.content.map(transformRatingToReview) || [];
     const totalPages = ratingData?.totalPages || 0;
     
 
