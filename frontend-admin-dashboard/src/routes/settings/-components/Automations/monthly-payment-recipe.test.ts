@@ -1,77 +1,163 @@
 import { describe, expect, it } from 'vitest';
-import { findRecipeById } from './automation-recipes';
+import {
+    AUTOMATION_FEATURES,
+    findRecipeById,
+    PAYMENT_REPORT_RECIPE_IDS,
+    PAYMENT_REPORT_TEMPLATE_KEYS,
+} from './automation-recipes';
 import { buildRecipeWorkflow } from './buildRecipeWorkflow';
+import { buildCron, describeCron, periodFor, type ScheduleAnswers } from './schedule-model';
 
 /**
- * The monthly payments report recipe (also created from the gear on Manage Payments): it must
- * build a monthly SCHEDULED workflow in the chosen timezone, mail only the ticked team members,
- * and only read keys that fetch_monthly_payment_export / fetch_institute_admin_emails put on the
- * context (an unknown key renders empty in every email).
+ * The payment-report recipes (also created from the gear on Manage Payments): each one builds a
+ * SCHEDULED workflow in the chosen timezone, mails only the ticked team members, asks the query
+ * for the right report and window, and only reads keys the queries put on the context (an unknown
+ * key renders empty in every email).
  */
 
-const EXPORT_KEYS = [
-    'periodLabel', 'periodStart', 'periodEnd', 'totalPayments', 'paidCount', 'paidAmount',
-    'pendingCount', 'pendingAmount', 'failedCount', 'failedAmount', 'invoiceCount', 'invoiceZipUrl',
-    'hasInvoiceZip', 'paymentsCsvUrl', 'paymentsCsvRows', 'hasPaymentsCsv', 'linkValidDays',
-    'downloadsHtml',
-];
+const QUERY_KEYS = new Set([
+    ...PAYMENT_REPORT_TEMPLATE_KEYS,
+    'adminContacts',
+    'item',
+    'instituteName',
+]);
 
-describe('admin_monthly_payment_export recipe', () => {
-    const recipe = findRecipeById('admin_monthly_payment_export')!.recipe;
+const sched = (over: Partial<ScheduleAnswers>): ScheduleAnswers => ({
+    frequency: 'monthly',
+    timeOfDay: '09:00',
+    ...over,
+});
 
-    it('is a monthly scheduled admin recipe', () => {
-        expect(recipe.mode).toBe('scheduled');
-        expect(recipe.frequencies).toEqual(['monthly']);
-        expect(recipe.defaultFrequency).toBe('monthly');
+describe('schedules', () => {
+    it('builds the cron for every frequency', () => {
+        expect(buildCron(sched({ frequency: 'daily' }))).toBe('0 0 9 * * ?');
+        expect(buildCron(sched({ frequency: 'weekly', dayOfWeek: 'FRI' }))).toBe('0 0 9 ? * FRI');
+        expect(buildCron(sched({ frequency: 'fortnightly', dayOfMonth: 7 }))).toBe('0 0 9 1,16 * ?');
+        expect(buildCron(sched({ frequency: 'monthly', dayOfMonth: 15 }))).toBe('0 0 9 15 * ?');
+        expect(buildCron(sched({ frequency: 'quarterly', dayOfMonth: 2 }))).toBe('0 0 9 2 1/3 ?');
+        expect(buildCron(sched({ frequency: 'half_yearly', dayOfMonth: 2 }))).toBe('0 0 9 2 1/6 ?');
+        expect(buildCron(sched({ frequency: 'yearly', dayOfMonth: 1, month: 4 }))).toBe('0 0 9 1 4 ?');
     });
 
-    it('builds a monthly cron in the chosen timezone for the ticked members only', () => {
+    it('keeps the day of month within 1–28 so every month has it', () => {
+        expect(buildCron(sched({ frequency: 'monthly', dayOfMonth: 31 }))).toBe('0 0 9 28 * ?');
+        expect(buildCron(sched({ frequency: 'monthly', dayOfMonth: 0 }))).toBe('0 0 9 1 * ?');
+    });
+
+    it('asks for the window that tiles with the next run', () => {
+        expect(periodFor(sched({ frequency: 'daily' }))).toBe('PREVIOUS_DAY');
+        expect(periodFor(sched({ frequency: 'daily', dailyCovers: 'TODAY' }))).toBe('TODAY');
+        expect(periodFor(sched({ frequency: 'weekly' }))).toBe('LAST_7_DAYS');
+        expect(periodFor(sched({ frequency: 'fortnightly' }))).toBe('PREVIOUS_HALF_MONTH');
+        expect(periodFor(sched({ frequency: 'monthly' }))).toBe('PREVIOUS_MONTH');
+        expect(periodFor(sched({ frequency: 'quarterly' }))).toBe('PREVIOUS_3_MONTHS');
+        expect(periodFor(sched({ frequency: 'half_yearly' }))).toBe('PREVIOUS_6_MONTHS');
+        expect(periodFor(sched({ frequency: 'yearly' }))).toBe('PREVIOUS_12_MONTHS');
+        expect(periodFor(undefined)).toBe('PREVIOUS_MONTH');
+    });
+
+    it('describes every cron it builds in words', () => {
+        expect(describeCron('0 0 9 * * ?')).toBe('every day at 9:00 AM');
+        expect(describeCron('0 0 18 ? * FRI')).toBe('every FRI at 6:00 PM');
+        expect(describeCron('0 0 9 1,16 * ?')).toBe('the 1st and 16th of every month at 9:00 AM');
+        expect(describeCron('0 0 9 15 * ?')).toBe('day 15 of every month at 9:00 AM');
+        expect(describeCron('0 0 9 2 1/3 ?')).toBe('day 2 of Jan, Apr, Jul and Oct at 9:00 AM');
+        expect(describeCron('0 0 9 2 1/6 ?')).toBe('day 2 of Jan and Jul at 9:00 AM');
+        expect(describeCron('0 0 9 1 4 ?')).toBe('1 Apr every year at 9:00 AM');
+        expect(describeCron('weird')).toBe('weird');
+    });
+});
+
+describe('payment report recipes', () => {
+    it('are six scheduled admin recipes that offer every frequency', () => {
+        const feature = AUTOMATION_FEATURES.find((f) => f.id === 'admin_payment_reports')!;
+        expect(feature.section).toBe('admin');
+        expect(PAYMENT_REPORT_RECIPE_IDS).toEqual([
+            'admin_monthly_payment_export',
+            'admin_payment_report_paid',
+            'admin_payment_report_failed',
+            'admin_payment_report_pending',
+            'admin_payment_report_abandoned',
+            'admin_payment_report_due',
+        ]);
+        for (const r of feature.recipes) {
+            expect(r.mode).toBe('scheduled');
+            expect(r.frequencies).toHaveLength(7);
+        }
+    });
+
+    it('builds a scheduled workflow in the chosen timezone for the ticked members only', () => {
+        const recipe = findRecipeById('admin_payment_report_failed')!.recipe;
         const dto = buildRecipeWorkflow(
             recipe,
             {
-                templateName: 'Monthly Payments Report',
-                schedule: { frequency: 'monthly', timeOfDay: '09:00', dayOfMonth: 15, timezone: 'Asia/Dubai' },
+                templateName: 'Payment Status Report',
+                schedule: { frequency: 'weekly', timeOfDay: '08:00', dayOfWeek: 'MON', timezone: 'Asia/Dubai' },
                 recipientUserIds: ['u1', 'u2'],
                 recipientRoles: ['ADMIN', 'TEACHER'],
             },
             'inst-1',
         );
         expect(dto.workflow_type).toBe('SCHEDULED');
-        expect(dto.description).toContain('[auto:admin_monthly_payment_export]');
+        expect(dto.description).toContain('[auto:admin_payment_report_failed]');
         expect(dto.schedule).toMatchObject({
             schedule_type: 'CRON',
-            cron_expression: '0 0 9 15 * ?',
+            cron_expression: '0 0 8 ? * MON',
             timezone: 'Asia/Dubai',
         });
         const query = (key: string) =>
             dto.nodes.find((n) => (n.config as any).prebuiltKey === key)!.config as any;
-        expect(query('fetch_monthly_payment_export').params.period).toBe('PREVIOUS_MONTH');
+        expect(query('fetch_monthly_payment_export').params).toEqual({
+            report: 'FAILED',
+            period: 'LAST_7_DAYS',
+            timezone: 'Asia/Dubai',
+        });
         expect(query('fetch_institute_admin_emails').params).toEqual({
             roles: 'ADMIN,TEACHER',
             userIds: 'u1,u2',
         });
-        // The first node is the start node and everything is chained to an end.
         expect(dto.nodes.filter((n) => n.is_start_node)).toHaveLength(1);
         expect(dto.nodes.filter((n) => n.is_end_node)).toHaveLength(1);
     });
 
-    it('falls back to every ADMIN and Asia/Kolkata when nothing is chosen', () => {
+    it('asks for the right report type from each recipe', () => {
+        const expected: Record<string, string> = {
+            admin_monthly_payment_export: 'SUMMARY',
+            admin_payment_report_paid: 'PAID',
+            admin_payment_report_failed: 'FAILED',
+            admin_payment_report_pending: 'PENDING',
+            admin_payment_report_abandoned: 'ABANDONED',
+            admin_payment_report_due: 'DUE',
+        };
+        for (const [id, report] of Object.entries(expected)) {
+            const recipe = findRecipeById(id)!.recipe;
+            const { nodes } = recipe.customGenerator!({ templateName: 'T' } as any);
+            const q = nodes.find((n: any) => n.data?.config?.prebuiltKey === 'fetch_monthly_payment_export') as any;
+            expect(q.data.config.params.report).toBe(report);
+        }
+    });
+
+    it('falls back to every ADMIN, Asia/Kolkata and the monthly window when nothing is chosen', () => {
+        const recipe = findRecipeById('admin_monthly_payment_export')!.recipe;
         const dto = buildRecipeWorkflow(
             recipe,
             { templateName: 'T', schedule: { frequency: 'monthly', timeOfDay: '08:00', dayOfMonth: 1 } },
             'inst-1',
         );
         expect(dto.schedule?.timezone).toBe('Asia/Kolkata');
-        const admins = dto.nodes.find((n) => (n.config as any).prebuiltKey === 'fetch_institute_admin_emails')!
-            .config as any;
-        expect(admins.params).toEqual({ roles: 'ADMIN' });
+        const find = (key: string) =>
+            dto.nodes.find((n) => (n.config as any).prebuiltKey === key)!.config as any;
+        expect(find('fetch_institute_admin_emails').params).toEqual({ roles: 'ADMIN' });
+        expect(find('fetch_monthly_payment_export').params.period).toBe('PREVIOUS_MONTH');
     });
 
     it('only reads keys the queries actually provide', () => {
-        const { nodes } = recipe.customGenerator!({ templateName: 'T' } as any);
-        const used = [...JSON.stringify(nodes).matchAll(/#ctx\['([^']+)'\]/g)].map((m) => m[1]!);
-        const allowed = new Set([...EXPORT_KEYS, 'adminContacts', 'item', 'instituteName']);
-        expect(used.length).toBeGreaterThan(10);
-        used.forEach((k) => expect(allowed.has(k), k).toBe(true));
+        for (const id of PAYMENT_REPORT_RECIPE_IDS) {
+            const recipe = findRecipeById(id)!.recipe;
+            const { nodes } = recipe.customGenerator!({ templateName: 'T' } as any);
+            const used = [...JSON.stringify(nodes).matchAll(/#ctx\['([^']+)'\]/g)].map((m) => m[1]!);
+            expect(used.length).toBeGreaterThan(10);
+            used.forEach((k) => expect(QUERY_KEYS.has(k), `${id}: ${k}`).toBe(true));
+        }
     });
 });

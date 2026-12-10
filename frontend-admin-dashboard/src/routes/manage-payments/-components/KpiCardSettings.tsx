@@ -244,11 +244,10 @@ export function KpiCardSettings({
                             onClick={onOpenAutomation}
                             className="mt-1 flex w-full flex-col items-start gap-0.5 rounded-md p-1.5 text-left hover:bg-neutral-50"
                         >
-                            <span className="text-caption text-neutral-700">
-                                Monthly payments report
-                            </span>
+                            <span className="text-caption text-neutral-700">Payment reports</span>
                             <span className="text-2xs text-neutral-400">
-                                Email your team last month’s numbers, invoices ZIP and payments CSV
+                                Email your team sales, failed, pending, abandoned and instalments
+                                due, daily to yearly
                             </span>
                         </button>
                     </div>

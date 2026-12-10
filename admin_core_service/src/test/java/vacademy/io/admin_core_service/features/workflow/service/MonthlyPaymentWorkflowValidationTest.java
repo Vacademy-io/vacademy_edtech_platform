@@ -78,4 +78,55 @@ class MonthlyPaymentWorkflowValidationTest {
         }
         assertEquals(1, keys.stream().filter("downloadsHtml"::equals).count());
     }
+
+    // The scheduler silently falls back to "every minute" on a cron Quartz rejects, so every cron
+    // the report setup can produce (see schedule-model.ts buildCron) is checked against Quartz and
+    // against the dates it should really fire on.
+    private static java.time.ZonedDateTime next(String cron, java.time.ZonedDateTime after) throws Exception {
+        org.quartz.CronExpression ce = new org.quartz.CronExpression(cron);
+        ce.setTimeZone(java.util.TimeZone.getTimeZone(after.getZone()));
+        return ce.getNextValidTimeAfter(java.util.Date.from(after.toInstant())).toInstant().atZone(after.getZone());
+    }
+
+    @Test
+    void everyFrequencyCronIsValidAndFiresWhenItShould() throws Exception {
+        java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+        java.time.ZonedDateTime base = java.time.ZonedDateTime.of(2026, 12, 2, 12, 0, 0, 0, ist);
+        for (String cron : List.of("0 0 9 * * ?", "0 0 9 ? * MON", "0 0 9 1,16 * ?", "0 0 9 15 * ?",
+                "0 0 9 2 1/3 ?", "0 0 9 2 1/6 ?", "0 0 9 1 4 ?")) {
+            assertTrue(org.quartz.CronExpression.isValidExpression(cron), "invalid cron " + cron);
+        }
+        // daily: tomorrow 09:00
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 3, 9, 0, 0, 0, ist), next("0 0 9 * * ?", base));
+        // weekly Monday: 2026-12-07
+        assertEquals(java.time.LocalDate.of(2026, 12, 7), next("0 0 9 ? * MON", base).toLocalDate());
+        // twice a month: 16 Dec, then 1 Jan
+        java.time.ZonedDateTime sixteenth = next("0 0 9 1,16 * ?", base);
+        assertEquals(java.time.LocalDate.of(2026, 12, 16), sixteenth.toLocalDate());
+        assertEquals(java.time.LocalDate.of(2027, 1, 1), next("0 0 9 1,16 * ?", sixteenth).toLocalDate());
+        // monthly day 15
+        assertEquals(java.time.LocalDate.of(2026, 12, 15), next("0 0 9 15 * ?", base).toLocalDate());
+        // quarterly (Jan, Apr, Jul, Oct) day 2: from 2 Dec the next is 2 Jan, then 2 Apr
+        java.time.ZonedDateTime q1 = next("0 0 9 2 1/3 ?", base);
+        assertEquals(java.time.LocalDate.of(2027, 1, 2), q1.toLocalDate());
+        assertEquals(java.time.LocalDate.of(2027, 4, 2), next("0 0 9 2 1/3 ?", q1).toLocalDate());
+        // half-yearly (Jan, Jul): 2 Jan then 2 Jul
+        java.time.ZonedDateTime h1 = next("0 0 9 2 1/6 ?", base);
+        assertEquals(java.time.LocalDate.of(2027, 1, 2), h1.toLocalDate());
+        assertEquals(java.time.LocalDate.of(2027, 7, 2), next("0 0 9 2 1/6 ?", h1).toLocalDate());
+        // yearly on 1 April
+        assertEquals(java.time.LocalDate.of(2027, 4, 1), next("0 0 9 1 4 ?", base).toLocalDate());
+    }
+
+    @Test
+    void theScheduleServiceAcceptsThemWithoutFallingBackToEveryMinute() {
+        WorkflowScheduleService svc = new WorkflowScheduleService(null, null);
+        java.time.Instant now = java.time.Instant.now();
+        for (String cron : List.of("0 0 9 * * ?", "0 0 9 ? * MON", "0 0 9 1,16 * ?", "0 0 9 15 * ?",
+                "0 0 9 2 1/3 ?", "0 0 9 2 1/6 ?", "0 0 9 1 4 ?")) {
+            java.time.Instant at = svc.calculateNextRunTime(cron, "Asia/Dubai");
+            // The fallback is "now + 60s"; a real schedule is never that close.
+            assertTrue(at.isAfter(now.plusSeconds(600)), "fell back to every-minute for " + cron);
+        }
+    }
 }

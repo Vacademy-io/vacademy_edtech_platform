@@ -1,11 +1,12 @@
 /**
- * One-click "monthly payments report" automation, opened from the gear on Manage Payments.
+ * Payment report automations, opened from the gear on Manage Payments.
  *
- * The admin ticks who in the team receives it, picks the day / hour / timezone, and presses
- * Create. Behind that it is the ordinary `admin_monthly_payment_export` recipe from Settings →
+ * The admin picks a report (payments summary, paid, failed, pending, abandoned checkouts,
+ * instalments due), how often it goes out (daily to yearly), who in the team gets it, and the
+ * timezone — then presses Create. Behind that it is the ordinary recipe from Settings →
  * Automations (same workflow, same `[auto:…]` marker), so it also shows up — and can be managed —
- * there. When it already exists the dialog shows it, with Send now / Remove, instead of a second
- * form: the recipe is one-per-institute, and a second copy would mail everyone twice.
+ * there. Each report type exists once per institute: a second copy would mail everyone twice. A
+ * report that is already on is listed with Send now / Remove instead of being offered again.
  */
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,13 +36,21 @@ import {
 } from '@/services/workflow-service';
 import { buildSampleTemplates } from '@/routes/workflow/create/-components/sample-email-templates';
 import {
+    AUTOMATION_FEATURES,
     extractRecipeMarker,
-    findRecipeById,
+    PAYMENT_REPORT_RECIPE_IDS,
+    type AutomationRecipe,
 } from '@/routes/settings/-components/Automations/automation-recipes';
-import { buildRecipeWorkflow } from '@/routes/settings/-components/Automations/buildRecipeWorkflow';
+import {
+    buildRecipeWorkflow,
+    describeCron,
+} from '@/routes/settings/-components/Automations/buildRecipeWorkflow';
 import { ensureSampleTemplate } from '@/routes/settings/-components/Automations/RecipeConfigureForm';
-
-export const MONTHLY_PAYMENT_RECIPE_ID = 'admin_monthly_payment_export';
+import {
+    ScheduleFields,
+    timezoneOptions,
+    type ScheduleFieldsValue,
+} from '@/routes/settings/-components/Automations/ScheduleFields';
 
 /** Roles whose members can be offered as recipients. */
 const TEAM_ROLES = ['ADMIN', 'TEACHER', 'COUNSELLOR'];
@@ -73,58 +82,22 @@ async function fetchTeamMembers(instituteId: string): Promise<TeamMember[]> {
     }));
 }
 
-const COMMON_ZONES = [
-    'Asia/Kolkata',
-    'Asia/Dubai',
-    'Asia/Singapore',
-    'Asia/Karachi',
-    'Asia/Dhaka',
-    'Asia/Kathmandu',
-    'Europe/London',
-    'Europe/Paris',
-    'America/New_York',
-    'America/Chicago',
-    'America/Los_Angeles',
-    'Australia/Sydney',
-    'Africa/Nairobi',
-    'Africa/Lagos',
-];
-
-function timezoneOptions(): string[] {
-    let browser = 'Asia/Kolkata';
-    try {
-        browser = Intl.DateTimeFormat().resolvedOptions().timeZone || browser;
-    } catch {
-        /* keep the default */
-    }
-    let all: string[] = [];
-    try {
-        const fn = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] })
-            .supportedValuesOf;
-        all = fn ? fn('timeZone') : [];
-    } catch {
-        all = [];
-    }
-    return Array.from(new Set([browser, ...COMMON_ZONES, ...all]));
+/** The payment-report recipes, in the order they are offered. */
+function paymentReportRecipes(): AutomationRecipe[] {
+    const feature = AUTOMATION_FEATURES.find((f) => f.id === 'admin_payment_reports');
+    return (feature?.recipes ?? []).filter((r) => PAYMENT_REPORT_RECIPE_IDS.includes(r.id));
 }
 
-function hourLabel(h: number): string {
-    const suffix = h < 12 ? 'AM' : 'PM';
-    const twelve = h % 12 === 0 ? 12 : h % 12;
-    return `${twelve}:00 ${suffix}`;
-}
-
-/** "0 0 9 1 * ?" → "day 1 at 9:00 AM"; anything else is shown as stored. */
-function describeCron(cron: string | null | undefined): string {
-    const parts = (cron ?? '').trim().split(/\s+/);
-    if (parts.length >= 5) {
-        const hour = Number(parts[2]);
-        const day = Number(parts[3]);
-        if (Number.isInteger(hour) && Number.isInteger(day) && hour >= 0 && hour < 24) {
-            return `day ${day} of every month at ${hourLabel(hour)}`;
-        }
-    }
-    return cron ?? 'a custom schedule';
+function initialSchedule(recipe: AutomationRecipe | undefined, timezone: string): ScheduleFieldsValue {
+    return {
+        frequency: recipe?.defaultFrequency ?? 'monthly',
+        hour: 9,
+        dayOfWeek: 'MON',
+        dayOfMonth: 1,
+        month: 1,
+        dailyCovers: 'PREVIOUS_DAY',
+        timezone,
+    };
 }
 
 interface Props {
@@ -136,35 +109,47 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
     const { t: tSample } = useTranslation('workflowSampleEmailTemplates');
     const queryClient = useQueryClient();
     const instituteId = getInstituteId() ?? '';
-    const recipe = useMemo(() => findRecipeById(MONTHLY_PAYMENT_RECIPE_ID)?.recipe, []);
+    const recipes = useMemo(paymentReportRecipes, []);
+    const zones = useMemo(timezoneOptions, []);
 
     const { data: workflows = [], isLoading: workflowsLoading } = useQuery({
         ...getActiveWorkflowsQuery(instituteId),
         enabled: open && !!instituteId,
     });
-    const existing = useMemo(
-        () =>
-            workflows.find(
-                (wf) => extractRecipeMarker(wf.description) === MONTHLY_PAYMENT_RECIPE_ID
-            ),
-        [workflows]
-    );
+    /** recipeId → the workflow already running it. */
+    const existing = useMemo(() => {
+        const map = new Map<string, (typeof workflows)[number]>();
+        for (const wf of workflows) {
+            const id = extractRecipeMarker(wf.description);
+            if (id && PAYMENT_REPORT_RECIPE_IDS.includes(id) && !map.has(id)) map.set(id, wf);
+        }
+        return map;
+    }, [workflows]);
+
+    const available = recipes.filter((r) => !existing.has(r.id));
+    const [chosenId, setChosenId] = useState<string | null>(null);
+    // Falls back to the first report still free if the chosen one was just created.
+    const recipe = available.find((r) => r.id === chosenId) ?? available[0];
+
+    // Each report keeps its own edits, so switching reports starts the next one on its natural
+    // rhythm (failed payments daily, instalments due weekly…) instead of inheriting the last pick.
+    const [overrides, setOverrides] = useState<Record<string, Partial<ScheduleFieldsValue>>>({});
+    const schedule: ScheduleFieldsValue = {
+        ...initialSchedule(recipe, zones[0] ?? 'Asia/Kolkata'),
+        ...(recipe ? (overrides[recipe.id] ?? {}) : {}),
+    };
 
     const { data: team = [], isLoading: teamLoading } = useQuery({
-        queryKey: ['monthly-payment-report-team', instituteId],
+        queryKey: ['payment-report-team', instituteId],
         queryFn: () => fetchTeamMembers(instituteId),
-        enabled: open && !!instituteId && !existing,
+        enabled: open && !!instituteId && !!recipe,
         staleTime: 5 * 60 * 1000,
     });
 
     // null = "not touched yet": every ADMIN who has an email is ticked by default.
     const [picked, setPicked] = useState<Set<string> | null>(null);
-    const [dayOfMonth, setDayOfMonth] = useState(1);
-    const [hour, setHour] = useState(9);
-    const zones = useMemo(timezoneOptions, []);
-    const [timezone, setTimezone] = useState(zones[0] ?? 'Asia/Kolkata');
-    const [busy, setBusy] = useState<'create' | 'send' | 'remove' | null>(null);
-    const [confirmRemove, setConfirmRemove] = useState(false);
+    const [busy, setBusy] = useState<string | null>(null);
+    const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
     const selectable = team.filter((m) => !!m.email);
     const selected = useMemo(
@@ -206,10 +191,13 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                 {
                     templateName,
                     schedule: {
-                        frequency: 'monthly',
-                        timeOfDay: `${String(hour).padStart(2, '0')}:00`,
-                        dayOfMonth,
-                        timezone,
+                        frequency: schedule.frequency,
+                        timeOfDay: `${String(schedule.hour).padStart(2, '0')}:00`,
+                        dayOfWeek: schedule.dayOfWeek,
+                        dayOfMonth: schedule.dayOfMonth,
+                        month: schedule.month,
+                        dailyCovers: schedule.dailyCovers,
+                        timezone: schedule.timezone,
                     },
                     recipientUserIds: chosen.map((m) => m.id),
                     recipientRoles: Array.from(new Set(chosen.flatMap((m) => m.roles))).filter(
@@ -220,7 +208,8 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
             );
             await createWorkflow(dto, getUserId());
             await refreshList();
-            toast.success('Monthly payments report is on.');
+            setChosenId(null);
+            toast.success(`${recipe.label} is on.`);
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Could not create the automation.');
         } finally {
@@ -228,12 +217,11 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         }
     };
 
-    const handleSendNow = async () => {
-        if (!existing) return;
-        setBusy('send');
+    const handleSendNow = async (recipeId: string, workflowId: string) => {
+        setBusy(`send:${recipeId}`);
         try {
-            await triggerWorkflowNow(existing.id);
-            toast.success('Sent. The team will get last month’s report in a few minutes.');
+            await triggerWorkflowNow(workflowId);
+            toast.success('Sent. The team will get the report in a few minutes.');
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Could not send the report.');
         } finally {
@@ -241,15 +229,13 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         }
     };
 
-    const handleRemove = async () => {
-        if (!existing) return;
-        setBusy('remove');
+    const handleRemove = async (recipeId: string, workflowId: string) => {
+        setBusy(`remove:${recipeId}`);
         try {
-            await deleteWorkflow(existing.id);
+            await deleteWorkflow(workflowId);
             await refreshList();
-            setConfirmRemove(false);
-            setPicked(null);
-            toast.success('Monthly payments report removed.');
+            setConfirmRemove(null);
+            toast.success('Report removed.');
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Could not remove the automation.');
         } finally {
@@ -257,218 +243,216 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         }
     };
 
-    const schedule = existing?.schedules?.[0];
+    const running = recipes.filter((r) => existing.has(r.id));
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-screen max-w-lg overflow-y-auto">
+            <DialogContent className="max-h-screen max-w-xl overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Monthly payments report</DialogTitle>
+                    <DialogTitle>Payment reports</DialogTitle>
                     <DialogDescription>
-                        Every month your team gets last month’s paid, pending and failed numbers,
-                        with download links for the same Invoices ZIP and payments CSV as the
-                        Export button.
+                        Mail your team payment numbers on a schedule, with download links for the
+                        Invoices ZIP and the payments list. Pick a report, how often, and who
+                        gets it.
                     </DialogDescription>
                 </DialogHeader>
 
                 {workflowsLoading ? (
                     <p className="py-6 text-center text-caption text-neutral-500">Loading…</p>
-                ) : existing ? (
-                    <div className="flex flex-col gap-3">
-                        <div className="rounded-lg border border-success-200 bg-success-50 p-3">
-                            <p className="text-subtitle font-semibold text-success-700">
-                                This report is on
-                            </p>
-                            <p className="mt-1 text-caption text-success-700">
-                                Sent on{' '}
-                                {schedule ? describeCron(schedule.cron_expression) : 'its schedule'}
-                                {schedule?.timezone ? ` (${schedule.timezone})` : ''}.
-                            </p>
-                            {schedule?.next_run_at && (
-                                <p className="mt-0.5 text-2xs text-success-700">
-                                    Next send: {new Date(schedule.next_run_at).toLocaleString()}
+                ) : (
+                    <div className="flex flex-col gap-4">
+                        {running.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                <Label className="text-xs font-medium text-neutral-700">
+                                    Already on
+                                </Label>
+                                {running.map((r) => {
+                                    const wf = existing.get(r.id)!;
+                                    const sch = wf.schedules?.[0];
+                                    return (
+                                        <div
+                                            key={r.id}
+                                            className="rounded-lg border border-success-200 bg-success-50 p-3"
+                                        >
+                                            <p className="text-subtitle font-semibold text-success-700">
+                                                {r.icon} {r.label}
+                                            </p>
+                                            <p className="mt-0.5 text-caption text-success-700">
+                                                Sent {sch ? describeCron(sch.cron_expression) : 'on its schedule'}
+                                                {sch?.timezone ? ` (${sch.timezone})` : ''}.
+                                            </p>
+                                            {sch?.next_run_at && (
+                                                <p className="text-2xs text-success-700">
+                                                    Next send: {new Date(sch.next_run_at).toLocaleString()}
+                                                </p>
+                                            )}
+                                            {confirmRemove === r.id ? (
+                                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                    <span className="text-caption text-danger-600">
+                                                        Remove it? The team stops getting this report.
+                                                    </span>
+                                                    <MyButton
+                                                        buttonType="secondary"
+                                                        scale="small"
+                                                        onClick={() => setConfirmRemove(null)}
+                                                        disable={busy !== null}
+                                                    >
+                                                        Keep it
+                                                    </MyButton>
+                                                    <MyButton
+                                                        buttonType="primary"
+                                                        scale="small"
+                                                        onClick={() => void handleRemove(r.id, wf.id)}
+                                                        disable={busy !== null}
+                                                    >
+                                                        {busy === `remove:${r.id}` ? 'Removing…' : 'Yes, remove'}
+                                                    </MyButton>
+                                                </div>
+                                            ) : (
+                                                <div className="mt-2 flex gap-2">
+                                                    <MyButton
+                                                        buttonType="secondary"
+                                                        scale="small"
+                                                        onClick={() => setConfirmRemove(r.id)}
+                                                        disable={busy !== null}
+                                                    >
+                                                        Remove
+                                                    </MyButton>
+                                                    <MyButton
+                                                        buttonType="secondary"
+                                                        scale="small"
+                                                        onClick={() => void handleSendNow(r.id, wf.id)}
+                                                        disable={busy !== null}
+                                                    >
+                                                        {busy === `send:${r.id}` ? 'Sending…' : 'Send now'}
+                                                    </MyButton>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                                <p className="text-2xs text-neutral-400">
+                                    To change who gets a report or when, remove it and add it again.
+                                    These are also listed under Settings → Automations → Payment
+                                    Reports.
                                 </p>
-                            )}
-                        </div>
-                        <p className="text-caption text-neutral-500">
-                            To change who receives it or when, remove it and set it up again. It is
-                            also listed under Settings → Automations → Payment Reports.
-                        </p>
-                        {confirmRemove ? (
-                            <div className="rounded-lg border border-danger-200 bg-danger-50 p-3">
-                                <p className="text-caption text-danger-600">
-                                    Remove this automation? The team stops getting the monthly
-                                    report.
+                            </div>
+                        )}
+
+                        {!recipe ? (
+                            <p className="rounded-md bg-neutral-50 p-3 text-caption text-neutral-500">
+                                Every payment report is already on.
+                            </p>
+                        ) : (
+                            <div className="flex flex-col gap-4">
+                                <div className="flex flex-col gap-1.5">
+                                    <Label className="text-xs font-medium text-neutral-700">
+                                        {running.length > 0 ? 'Add another report' : 'Which report?'}
+                                    </Label>
+                                    <select
+                                        className="rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                                        value={recipe.id}
+                                        onChange={(e) => setChosenId(e.target.value)}
+                                    >
+                                        {available.map((r) => (
+                                            <option key={r.id} value={r.id}>
+                                                {r.icon} {r.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <p className="text-2xs text-neutral-400">{recipe.whatHappens}</p>
+                                </div>
+
+                                <ScheduleFields
+                                    value={schedule}
+                                    onChange={(patch) =>
+                                        setOverrides((o) => ({ ...o, [recipe.id]: { ...o[recipe.id], ...patch } }))
+                                    }
+                                    frequencies={recipe.frequencies ?? ['monthly']}
+                                    showDailyCovers={recipe.dailyCoverChoice}
+                                    showTimezone
+                                    hideCoverText={recipe.id === 'admin_payment_report_due'}
+                                />
+
+                                <div className="flex flex-col gap-1.5">
+                                    <Label className="text-xs font-medium text-neutral-700">
+                                        Who should get it?
+                                    </Label>
+                                    <div className="max-h-52 overflow-y-auto rounded-lg border border-neutral-200 p-1">
+                                        {teamLoading ? (
+                                            <p className="p-3 text-caption text-neutral-500">
+                                                Loading team…
+                                            </p>
+                                        ) : team.length === 0 ? (
+                                            <p className="p-3 text-caption text-neutral-500">
+                                                No team members found.
+                                            </p>
+                                        ) : (
+                                            team.map((m) => {
+                                                const hasEmail = !!m.email;
+                                                return (
+                                                    <label
+                                                        key={m.id}
+                                                        className={`flex items-start gap-2 rounded-md p-2 ${
+                                                            hasEmail
+                                                                ? 'cursor-pointer hover:bg-neutral-50'
+                                                                : 'opacity-50'
+                                                        }`}
+                                                    >
+                                                        <Checkbox
+                                                            className="mt-0.5"
+                                                            disabled={!hasEmail}
+                                                            checked={hasEmail && selected.has(m.id)}
+                                                            onCheckedChange={() => toggle(m.id)}
+                                                        />
+                                                        <span className="flex flex-col">
+                                                            <span className="text-caption text-neutral-800">
+                                                                {m.name}
+                                                                {m.roles.length > 0 && (
+                                                                    <span className="ml-1.5 text-2xs text-neutral-400">
+                                                                        {m.roles.join(', ')}
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                            <span className="text-2xs text-neutral-500">
+                                                                {m.email ?? 'No email on file'}
+                                                            </span>
+                                                        </span>
+                                                    </label>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                    <p className="text-2xs text-neutral-400">
+                                        {selected.size} selected. Admins are ticked by default.
+                                    </p>
+                                </div>
+
+                                <p className="rounded-md bg-neutral-50 p-2 text-2xs text-neutral-500">
+                                    Uses a ready-made email template. It is added to your
+                                    templates automatically and you can edit it there.
                                 </p>
-                                <div className="mt-2 flex gap-2">
+
+                                <DialogFooter>
                                     <MyButton
                                         buttonType="secondary"
                                         scale="medium"
-                                        onClick={() => setConfirmRemove(false)}
+                                        onClick={() => onOpenChange(false)}
                                         disable={busy !== null}
                                     >
-                                        Keep it
+                                        Close
                                     </MyButton>
                                     <MyButton
                                         buttonType="primary"
                                         scale="medium"
-                                        onClick={() => void handleRemove()}
-                                        disable={busy !== null}
+                                        onClick={() => void handleCreate()}
+                                        disable={busy !== null || selected.size === 0}
                                     >
-                                        {busy === 'remove' ? 'Removing…' : 'Yes, remove'}
+                                        {busy === 'create' ? 'Creating…' : 'Create automation'}
                                     </MyButton>
-                                </div>
+                                </DialogFooter>
                             </div>
-                        ) : (
-                            <DialogFooter className="gap-2 sm:justify-between">
-                                <MyButton
-                                    buttonType="secondary"
-                                    scale="medium"
-                                    onClick={() => setConfirmRemove(true)}
-                                    disable={busy !== null}
-                                >
-                                    Remove
-                                </MyButton>
-                                <MyButton
-                                    buttonType="primary"
-                                    scale="medium"
-                                    onClick={() => void handleSendNow()}
-                                    disable={busy !== null}
-                                >
-                                    {busy === 'send' ? 'Sending…' : 'Send last month’s report now'}
-                                </MyButton>
-                            </DialogFooter>
                         )}
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-4">
-                        <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium text-neutral-700">
-                                Who should get it?
-                            </Label>
-                            <div className="max-h-52 overflow-y-auto rounded-lg border border-neutral-200 p-1">
-                                {teamLoading ? (
-                                    <p className="p-3 text-caption text-neutral-500">
-                                        Loading team…
-                                    </p>
-                                ) : team.length === 0 ? (
-                                    <p className="p-3 text-caption text-neutral-500">
-                                        No team members found.
-                                    </p>
-                                ) : (
-                                    team.map((m) => {
-                                        const hasEmail = !!m.email;
-                                        return (
-                                            <label
-                                                key={m.id}
-                                                className={`flex items-start gap-2 rounded-md p-2 ${
-                                                    hasEmail
-                                                        ? 'cursor-pointer hover:bg-neutral-50'
-                                                        : 'opacity-50'
-                                                }`}
-                                            >
-                                                <Checkbox
-                                                    className="mt-0.5"
-                                                    disabled={!hasEmail}
-                                                    checked={hasEmail && selected.has(m.id)}
-                                                    onCheckedChange={() => toggle(m.id)}
-                                                />
-                                                <span className="flex flex-col">
-                                                    <span className="text-caption text-neutral-800">
-                                                        {m.name}
-                                                        {m.roles.length > 0 && (
-                                                            <span className="ml-1.5 text-2xs text-neutral-400">
-                                                                {m.roles.join(', ')}
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                    <span className="text-2xs text-neutral-500">
-                                                        {m.email ?? 'No email on file'}
-                                                    </span>
-                                                </span>
-                                            </label>
-                                        );
-                                    })
-                                )}
-                            </div>
-                            <p className="text-2xs text-neutral-400">
-                                {selected.size} selected. Admins are ticked by default.
-                            </p>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium text-neutral-700">
-                                When should it go out?
-                            </Label>
-                            <div className="flex flex-wrap items-center gap-2 text-sm">
-                                <span className="text-neutral-600">Every month on day</span>
-                                <select
-                                    className="rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm"
-                                    value={dayOfMonth}
-                                    onChange={(e) => setDayOfMonth(Number(e.target.value))}
-                                >
-                                    {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
-                                        <option key={d} value={d}>
-                                            {d}
-                                        </option>
-                                    ))}
-                                </select>
-                                <span className="text-neutral-600">at</span>
-                                <select
-                                    className="rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm"
-                                    value={hour}
-                                    onChange={(e) => setHour(Number(e.target.value))}
-                                >
-                                    {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                                        <option key={h} value={h}>
-                                            {hourLabel(h)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 text-sm">
-                                <span className="text-neutral-600">Timezone</span>
-                                <select
-                                    className="max-w-xs rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm"
-                                    value={timezone}
-                                    onChange={(e) => setTimezone(e.target.value)}
-                                >
-                                    {zones.map((z) => (
-                                        <option key={z} value={z}>
-                                            {z}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <p className="text-2xs text-neutral-400">
-                                The report always covers the previous calendar month. Day 1–28 so
-                                every month has it.
-                            </p>
-                        </div>
-
-                        <p className="rounded-md bg-neutral-50 p-2 text-2xs text-neutral-500">
-                            Uses a ready-made “Monthly Payments Report” email template. It is added
-                            to your templates automatically and you can edit it there.
-                        </p>
-
-                        <DialogFooter>
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => onOpenChange(false)}
-                                disable={busy !== null}
-                            >
-                                Cancel
-                            </MyButton>
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                onClick={() => void handleCreate()}
-                                disable={busy !== null || selected.size === 0 || !recipe}
-                            >
-                                {busy === 'create' ? 'Creating…' : 'Create automation'}
-                            </MyButton>
-                        </DialogFooter>
                     </div>
                 )}
             </DialogContent>
