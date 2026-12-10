@@ -175,12 +175,20 @@ public class WorkflowCatalogController {
                 .optionalParams(List.of("batchId"))
                 .build(),
             CatalogItemDTO.builder()
+                .key("fetch_monthly_payment_export")
+                .label("Monthly Payments Export (numbers + Invoices ZIP + CSV)")
+                .description("One month of the institute's payments: paid / pending / failed counts and amounts, the invoice count, and download links for the same Invoices ZIP and payments CSV as Manage Payments. Links are private and expire after 7 days. Defaults to the previous calendar month.")
+                .category("Fee Management")
+                .requiredParams(List.of("instituteId"))
+                .optionalParams(List.of("period", "startDate", "endDate", "timezone", "includeInvoiceZip", "includePaymentsCsv"))
+                .build(),
+            CatalogItemDTO.builder()
                 .key("fetch_institute_admin_emails")
                 .label("Fetch Institute Admin / Team Emails")
-                .description("Returns the institute's admin and teacher contacts as a list of {email, fullName, role} maps — for routing reports and notifications to staff. Pass 'roles' as CSV (e.g. 'ADMIN,TEACHER') to scope.")
+                .description("Returns the institute's admin and teacher contacts as a list of {email, fullName, role} maps — for routing reports and notifications to staff. Pass 'roles' as CSV (e.g. 'ADMIN,TEACHER') to scope, and optionally 'userIds' (CSV) to keep only those team members.")
                 .category("Notification")
                 .requiredParams(List.of("instituteId"))
-                .optionalParams(List.of("roles"))
+                .optionalParams(List.of("roles", "userIds"))
                 .build(),
             CatalogItemDTO.builder()
                 .key("fetch_live_session_attendance")

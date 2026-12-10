@@ -145,6 +145,8 @@ interface KpiCardSettingsProps {
      */
     showPaymentPlanFilter?: boolean;
     onTogglePaymentPlanFilter?: () => void;
+    /** Adds an Automation section; the button opens the monthly payments report setup. */
+    onOpenAutomation?: () => void;
 }
 
 /** The gear button: tick which summary cards (and their tabs) to show. */
@@ -156,6 +158,7 @@ export function KpiCardSettings({
     hiddenOptions,
     showPaymentPlanFilter = true,
     onTogglePaymentPlanFilter,
+    onOpenAutomation,
 }: KpiCardSettingsProps) {
     return (
         <Popover>
@@ -229,6 +232,25 @@ export function KpiCardSettings({
                                 </span>
                             </span>
                         </label>
+                    </div>
+                )}
+                {onOpenAutomation && (
+                    <div className="mt-2 border-t border-neutral-200 pt-2">
+                        <span className="text-caption font-semibold text-neutral-700">
+                            Automation
+                        </span>
+                        <button
+                            type="button"
+                            onClick={onOpenAutomation}
+                            className="mt-1 flex w-full flex-col items-start gap-0.5 rounded-md p-1.5 text-left hover:bg-neutral-50"
+                        >
+                            <span className="text-caption text-neutral-700">
+                                Monthly payments report
+                            </span>
+                            <span className="text-2xs text-neutral-400">
+                                Email your team last month’s numbers, invoices ZIP and payments CSV
+                            </span>
+                        </button>
                     </div>
                 )}
             </PopoverContent>

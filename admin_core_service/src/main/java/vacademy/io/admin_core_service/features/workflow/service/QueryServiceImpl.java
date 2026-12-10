@@ -87,6 +87,14 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
     private final vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository instituteStudentRepository;
     private final vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
     private final vacademy.io.admin_core_service.features.shortlink.service.ShortLinkIntegrationService shortLinkIntegrationService;
+    /**
+     * Lazy on purpose: PaymentLogService fires PAYMENT_SUCCESS workflows, so it already depends on
+     * this engine, and the export service depends on PaymentLogService. Resolved at first use, the
+     * cycle never forms at startup.
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private MonthlyPaymentExportService monthlyPaymentExportService;
 
     @Override
     public Map<String, Object> execute(String prebuiltKey, Map<String, Object> params) {
@@ -149,6 +157,8 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
                 return fetchInstituteAdminEmails(params);
             case "fetch_enrollment_details":
                 return fetchEnrollmentDetails(params);
+            case "fetch_monthly_payment_export":
+                return fetchMonthlyPaymentExport(params);
             default:
                 log.warn("Unknown prebuilt query key: {}", prebuiltKey);
                 return Map.of("error", "Unknown query key: " + prebuiltKey);
@@ -2098,6 +2108,16 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
      * static email strings (every item in {@code on} must be a Map with an
      * email field).
      */
+    /** One month of payments + the invoices ZIP / payments CSV as private expiring links. */
+    private Map<String, Object> fetchMonthlyPaymentExport(Map<String, Object> params) {
+        try {
+            return monthlyPaymentExportService.build(params);
+        } catch (Exception e) {
+            log.error("fetch_monthly_payment_export failed", e);
+            return Map.of("error", "Monthly payment export failed: " + e.getMessage());
+        }
+    }
+
     private Map<String, Object> fetchInstituteAdminEmails(Map<String, Object> params) {
         try {
             String instituteId = (String) params.get("instituteId");
@@ -2116,6 +2136,16 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
                 roles = List.of("ADMIN", "TEACHER");
             }
 
+            // Optional: narrow to named team members (the Manage Payments automation lets the admin
+            // tick exactly who gets the report). Absent or empty = every user of the roles, as before.
+            Set<String> onlyUserIds = new HashSet<>();
+            Object userIdsParam = params.get("userIds");
+            if (userIdsParam instanceof List<?> ul) {
+                ul.forEach(x -> { if (x != null && !String.valueOf(x).isBlank()) onlyUserIds.add(String.valueOf(x).trim()); });
+            } else if (userIdsParam instanceof String us && !us.isBlank()) {
+                Arrays.stream(us.split(",")).map(String::trim).filter(x -> !x.isEmpty()).forEach(onlyUserIds::add);
+            }
+
             // Aggregate across roles, dedupe by user.id, collect their role names.
             Map<String, Map<String, Object>> byUserId = new LinkedHashMap<>();
             // Roles live in auth_service's DB — admin_core has no user_role table, so the
@@ -2127,6 +2157,7 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
                 List<UserDTO> users = authService.requireUsersByInstituteAndRoles(instituteId, List.of(roleName));
                 for (UserDTO u : users) {
                     if (u.getEmail() == null || u.getEmail().isBlank()) continue;
+                    if (!onlyUserIds.isEmpty() && !onlyUserIds.contains(u.getId())) continue;
                     Map<String, Object> existing = byUserId.get(u.getId());
                     if (existing == null) {
                         Map<String, Object> entry = new LinkedHashMap<>();

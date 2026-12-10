@@ -579,6 +579,30 @@ export function buildSampleTemplates(t: TFunction): Record<string, SampleEmailTe
 </div>`,
   },
 
+  // Plain English on purpose: this one is only offered from the Automations recipe, and a
+  // missing locale key would otherwise show the raw key to the admin.
+  admin_monthly_payment_export: {
+    name: 'Monthly Payments Report',
+    subject: 'Payments report for {{periodLabel}} — {{instituteName}}',
+    variables: [
+      'adminName', 'periodLabel', 'paidCount', 'paidAmount', 'pendingCount', 'pendingAmount',
+      'failedCount', 'failedAmount', 'invoiceCount', 'paymentsCsvRows', 'invoiceZipUrl',
+      'paymentsCsvUrl', 'downloadsHtml', 'instituteName',
+    ],
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
+  <h2 style="color:#1a1a1a;margin-bottom:8px">Payments report &ndash; {{periodLabel}}</h2>
+  <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is how payments went at {{instituteName}} last month.</p>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0">
+    <tr><td style="padding:8px 0;color:#444">Collected ({{paidCount}} payments)</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#15803d">{{paidAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Awaiting payment ({{pendingCount}})</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#b45309">{{pendingAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Failed ({{failedCount}})</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#b91c1c">{{failedAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Invoices issued</td><td style="padding:8px 0;text-align:right;font-weight:bold">{{invoiceCount}}</td></tr>
+  </table>
+  {{downloadsHtml}}
+  <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>
+</div>`,
+  },
+
   FOLLOW_UP_OVERDUE: {
     name: 'Follow-up — Overdue',
     subject: tt('followUpOverdue.subject', ['leadName']),
