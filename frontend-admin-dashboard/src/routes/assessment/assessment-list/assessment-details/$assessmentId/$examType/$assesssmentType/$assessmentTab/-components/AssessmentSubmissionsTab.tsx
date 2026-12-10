@@ -1800,15 +1800,10 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                         assessmentType={assesssmentType}
                         registrationSource={getCurrentRegistrationSource()}
                         scopedBatches={selectedFilter.batches ?? []}
-                        // On Pending the export is the "never attempted" list, which
-                        // only exists for batch-enrolled learners — Individual and
-                        // External participants already get a real registration row and
-                        // are covered by the result sheet.
-                        notAttempted={
-                            selectedTab === 'Pending' &&
-                            selectedParticipantsTab === 'internal' &&
-                            batchSelectionTab === 'batch'
-                        }
+                        // On Pending, whichever sub-tab (Batch, Individual, External), the
+                        // export is the "never attempted" list for that sub-tab — not the
+                        // result sheet, which only holds people who finished.
+                        notAttempted={selectedTab === 'Pending'}
                         notAttemptedScope={{
                             batches: (selectedFilter.batches ?? []).map(
                                 (batch: { id: string }) => batch.id
