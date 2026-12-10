@@ -31,6 +31,10 @@ Credits are bought by your institute in the Vacademy admin dashboard. For the pr
 - **Objective answers.** In a typed submission, MCQ, true/false, numeric and one-word answers are scored against your answer key without the AI and cost nothing. Blank long answers are scored 0 and are not charged.
 - **Reads.** Fetching results, lists, the checked copy, quotes and your balance is free.
 
+### What is charged besides copies
+
+- **Reading a question paper.** `POST /exams/from-paper` reads the paper and its answer key, if any, and is charged per page of both, once the questions come back. The estimate is in `paper_read.quote`. A read that cannot be completed is free. The balance is checked first: if it does not cover the estimate the call answers `402 insufficient_credits` and creates nothing.
+
 ### What is charged again
 
 - **Re-evaluate.** `POST /submissions/{id}/re-evaluate` grades the whole copy again and is charged again at the same price (every page, or every non-blank long answer). Re-running a copy that failed is effectively its first charge, because the failed run was free.
