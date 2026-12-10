@@ -32,8 +32,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * What a TEACHER (not ADMIN) may change: learner details by a Display Settings flag, slides by
- * course ownership or the direct-edit flag. Everyone else is untouched.
+ * Two switches an admin can turn OFF per role in Display Settings. The point of these tests: with
+ * nothing saved (every institute today) nobody is restricted, and only an explicit false is.
  */
 class TeacherEditPolicyTest {
 
@@ -55,121 +55,121 @@ class TeacherEditPolicyTest {
     void setUp() {
         when(provider.getObject()).thenReturn(settings);
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));
-        // By default the caller is a teacher and not an admin in the institute.
-        when(branchScope.hasRoleIn(user, INST, "TEACHER")).thenReturn(true);
         when(branchScope.isAdminIn(user, INST)).thenReturn(false);
     }
 
     // ------------------------------------------------------------------ learner details
 
     @Test
-    @DisplayName("an admin may edit learners and nothing is looked up")
+    @DisplayName("an admin may always edit learners and nothing is looked up")
     void adminNeedsNoLookup() {
         assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("ADMIN")));
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "admin")));
         verifyNoInteractions(roleClient, settings);
     }
 
     @Test
-    @DisplayName("an admin who also holds TEACHER is still an admin")
-    void adminWhoIsAlsoTeacher() {
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "ADMIN")));
-    }
-
-    @Test
-    @DisplayName("a teacher who was also given another staff role is not restricted")
-    void teacherWithAnotherStaffRoleUnchanged() {
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "COUNSELLOR")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "CONTENT CREATOR")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "Branch Head")));
-        verifyNoInteractions(roleClient, settings);
-    }
-
-    @Test
-    @DisplayName("learner roles do not count as another staff role")
-    void learnerRolesDoNotExempt() {
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "STUDENT")));
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "PARENT")));
-    }
-
-    @Test
-    @DisplayName("a counsellor or other custom role is not affected, whatever the flag says")
-    void otherRolesUnchanged() {
+    @DisplayName("NOTHING SAVED = allowed: a teacher keeps editing learners exactly as today")
+    void nothingSavedMeansAllowed() {
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
         assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("COUNSELLOR")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("CONTENT CREATOR")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of()));
-        verifyNoInteractions(roleClient, settings);
-    }
-
-    @Test
-    @DisplayName("a teacher with no flag saved (every blob from before this switch) may not edit")
-    void teacherWithoutFlagRefused() {
-        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY)).thenReturn(Map.of("learnerManagement", Map.of()));
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
-    }
-
-    @Test
-    @DisplayName("a teacher with no settings at all may not edit")
-    void teacherWithoutSettingsRefused() {
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
-    }
-
-    @Test
-    @DisplayName("a teacher may edit once the teacher card switches it on")
-    void teacherCardGrants() {
-        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
-                .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", true)));
         assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "STUDENT")));
     }
 
     @Test
-    @DisplayName("an explicit false is refused")
-    void explicitFalseRefused() {
+    @DisplayName("a settings blob saved before the switch existed (no key) is allowed")
+    void oldBlobWithoutKeyAllowed() {
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("learnerManagement", Map.of("allowPortalAccess", true)));
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+    }
+
+    @Test
+    @DisplayName("an explicit true is allowed")
+    void explicitTrueAllowed() {
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", true)));
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+    }
+
+    @Test
+    @DisplayName("an explicit false on the teacher card restricts")
+    void explicitFalseRestricts() {
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
                 .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)));
         assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
     }
 
     @Test
-    @DisplayName("a custom-role card of the teacher can grant it")
-    void customCardGrants() {
+    @DisplayName("custom-role cards are read instead of the teacher card when the user has them")
+    void roleCardsReplaceTeacherCard() {
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)));
         when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
-                Map.of("role-9", Map.of("learnerManagement", Map.of("allowEditStudentDetails", true))));
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowPortalAccess", true))));
+        // The role card says nothing, so the teacher card is not consulted: allowed.
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowEditStudentDetails", false))));
+        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+    }
+
+    @Test
+    @DisplayName("with two role cards, one saying true keeps the user allowed")
+    void anyTrueCardAllows() {
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-1", "role-2")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(Map.of(
+                "role-1", Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)),
+                "role-2", Map.of("learnerManagement", Map.of("allowEditStudentDetails", true))));
         assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
     }
 
     @Test
-    @DisplayName("a failed role lookup refuses the teacher instead of allowing the edit")
-    void roleLookupFailureRefuses() {
+    @DisplayName("a failed role or settings lookup leaves the user as they were (allowed)")
+    void lookupFailureLeavesBehaviourUnchanged() {
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
-    }
-
-    @Test
-    @DisplayName("a failed settings read refuses the teacher")
-    void settingsFailureRefuses() {
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));
         when(settings.getSettingByInstituteIdAndKey(anyString(), anyString())).thenThrow(new RuntimeException("db down"));
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
     }
 
     // ------------------------------------------------------------------------- slides
 
     @Test
-    @DisplayName("mayBeTeacher is false for a caller who never holds TEACHER, so no row is read for them")
-    void mayBeTeacherGate() {
-        when(branchScope.holdsRoleInAnyInstitute(user, "TEACHER")).thenReturn(false);
-        assertFalse(policy.mayBeTeacher(user));
-        when(branchScope.holdsRoleInAnyInstitute(user, "TEACHER")).thenReturn(true);
-        assertTrue(policy.mayBeTeacher(user));
-        assertFalse(policy.mayBeTeacher(null));
+    @DisplayName("mayBeRestricted is false with no end-user token, so internal callers cost nothing")
+    void noTokenNotRestricted() {
+        when(branchScope.tokenRolesByInstitute()).thenReturn(null);
+        assertFalse(policy.mayBeRestricted(user));
+        when(branchScope.tokenRolesByInstitute()).thenReturn(Map.of());
+        assertFalse(policy.mayBeRestricted(user));
+        assertFalse(policy.mayBeRestricted(null));
     }
 
     @Test
-    @DisplayName("a teacher may write into a draft course they created")
+    @DisplayName("mayBeRestricted is false for someone who is ADMIN in every institute of their token")
+    void adminEverywhereNotRestricted() {
+        when(branchScope.tokenRolesByInstitute()).thenReturn(Map.of(INST, List.of("ADMIN", "TEACHER"), "inst-2", List.of("ADMIN")));
+        assertFalse(policy.mayBeRestricted(user));
+    }
+
+    @Test
+    @DisplayName("mayBeRestricted is true when the token has an institute where they are not ADMIN")
+    void nonAdminSomewhereMayBeRestricted() {
+        when(branchScope.tokenRolesByInstitute()).thenReturn(Map.of(INST, List.of("TEACHER")));
+        assertTrue(policy.mayBeRestricted(user));
+        when(branchScope.tokenRolesByInstitute()).thenReturn(Map.of(INST, List.of("ADMIN"), "inst-2", List.of("COUNSELLOR")));
+        assertTrue(policy.mayBeRestricted(user));
+    }
+
+    @Test
+    @DisplayName("a user may write into a draft course they created, with no lookup at all")
     void ownDraftAllowed() {
         courses(course("ch-1", "DRAFT", ME));
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
-        verifyNoInteractions(roleClient);
+        verifyNoInteractions(roleClient, settings);
     }
 
     @Test
@@ -180,76 +180,71 @@ class TeacherEditPolicyTest {
     }
 
     @Test
-    @DisplayName("a teacher may not write into a draft somebody else created")
-    void othersDraftRefused() {
-        courses(course("ch-1", "DRAFT", "u-admin"));
-        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
+    @DisplayName("NOTHING SAVED = allowed: a draft or published course somebody else owns is written exactly as today")
+    void nothingSavedMeansAllowedForSlides() {
+        courses(course("ch-1", "DRAFT", "u-admin"), course("ch-2", "ACTIVE", "u-admin"), course("ch-3", "IN_REVIEW", "u-x"));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1", "ch-2", "ch-3")));
     }
 
     @Test
-    @DisplayName("a teacher may not write into a published or in-review course without direct edit")
-    void publishedRefused() {
-        courses(course("ch-1", "ACTIVE", ME));
-        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
-        courses(course("ch-1", "IN_REVIEW", ME));
-        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
-    }
-
-    @Test
-    @DisplayName("the direct-edit flag lets a teacher write into a published course")
-    void directEditAllowsPublished() {
+    @DisplayName("an old blob with a coursePage section but no canEditSlides key is allowed")
+    void oldCoursePageBlobAllowed() {
         courses(course("ch-1", "ACTIVE", "u-admin"));
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
-                .thenReturn(Map.of("coursePage", Map.of("directEditPublishedCourse", true)));
+                .thenReturn(Map.of("coursePage", Map.of("directEditPublishedCourse", false)));
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test
-    @DisplayName("the structure-edit flags also grant, as in the admin app's add-to-course and bulk-upload gate")
-    void structureFlagsAlsoGrant() {
+    @DisplayName("an explicit true is allowed")
+    void slidesExplicitTrueAllowed() {
         courses(course("ch-1", "ACTIVE", "u-admin"));
-        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
-                .thenReturn(Map.of("coursePage", Map.of("canEditCourseStructure", true)));
-        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
-        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
-                .thenReturn(Map.of("coursePage", Map.of("canDeleteCourseStructure", true)));
-        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
-        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
-                .thenReturn(Map.of("coursePage", Map.of("showAddSlide", true)));
-        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
-    }
-
-    @Test
-    @DisplayName("the dedicated canEditSlides switch lets a teacher write into any course")
-    void editSlidesSwitchGrants() {
-        courses(course("ch-1", "ACTIVE", "u-admin"), course("ch-2", "DRAFT", "u-admin"));
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
                 .thenReturn(Map.of("coursePage", Map.of("canEditSlides", true)));
-        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1", "ch-2")));
-        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
-                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", false)));
-        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1", "ch-2")));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test
-    @DisplayName("canEditSlides on a custom-role card of the teacher also grants")
-    void editSlidesOnCustomCard() {
+    @DisplayName("switched off: somebody else's draft and a published course are refused")
+    void switchedOffRefusesOthersCourses() {
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", false)));
+        courses(course("ch-1", "DRAFT", "u-admin"));
+        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
+        courses(course("ch-1", "ACTIVE", ME));
+        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
+    }
+
+    @Test
+    @DisplayName("switched off: their own draft still works, so teachers can author courses")
+    void switchedOffStillAllowsOwnDraft() {
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", false)));
+        courses(course("ch-1", "DRAFT", ME));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
+    }
+
+    @Test
+    @DisplayName("switched off on a role card the user holds")
+    void switchedOffOnRoleCard() {
         courses(course("ch-1", "ACTIVE", "u-admin"));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
         when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
-                Map.of("role-9", Map.of("coursePage", Map.of("canEditSlides", true))));
-        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
+                Map.of("role-9", Map.of("coursePage", Map.of("canEditSlides", false))));
+        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test
-    @DisplayName("one chapter in two courses needs every course to pass")
+    @DisplayName("one chapter in two courses: every course must pass")
     void everyCourseMustPass() {
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", false)));
         courses(course("ch-1", "DRAFT", ME), course("ch-1", "ACTIVE", "u-admin"));
         assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test
-    @DisplayName("an admin writes anywhere and the settings are not read")
+    @DisplayName("an admin of the institute is never restricted and the settings are not read")
     void adminUnrestricted() {
         when(branchScope.isAdminIn(user, INST)).thenReturn(true);
         courses(course("ch-1", "ACTIVE", "u-other"));
@@ -258,29 +253,14 @@ class TeacherEditPolicyTest {
     }
 
     @Test
-    @DisplayName("a non-teacher (content creator, custom role) is not limited by this rule")
-    void nonTeacherUnrestricted() {
-        when(branchScope.hasRoleIn(user, INST, "TEACHER")).thenReturn(false);
+    @DisplayName("a failed role or settings lookup leaves the user as they were (allowed)")
+    void slidesLookupFailureAllowed() {
         courses(course("ch-1", "ACTIVE", "u-other"));
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
-        verifyNoInteractions(roleClient, settings);
-    }
-
-    @Test
-    @DisplayName("slides: a teacher who also holds another staff role is not restricted")
-    void slidesTeacherWithAnotherStaffRoleUnrestricted() {
-        when(branchScope.tokenRolesIn(INST)).thenReturn(List.of("TEACHER", "COUNSELLOR"));
-        courses(course("ch-1", "ACTIVE", "u-other"));
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));
+        when(settings.getSettingByInstituteIdAndKey(anyString(), anyString())).thenThrow(new RuntimeException("db down"));
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
-        verifyNoInteractions(roleClient, settings);
-    }
-
-    @Test
-    @DisplayName("slides: a teacher who is also a learner is still restricted")
-    void slidesTeacherAlsoLearnerStillRestricted() {
-        when(branchScope.tokenRolesIn(INST)).thenReturn(List.of("TEACHER", "STUDENT"));
-        courses(course("ch-1", "ACTIVE", "u-other"));
-        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test

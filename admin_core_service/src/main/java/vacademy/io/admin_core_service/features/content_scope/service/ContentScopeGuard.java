@@ -92,8 +92,8 @@ public class ContentScopeGuard {
     private final ObjectMapper objectMapper;
 
     /**
-     * What a TEACHER (not ADMIN) may change; see {@link TeacherEditPolicy}. Optional so a guard
-     * built by hand (tests, tooling) behaves exactly as before.
+     * The per-role Display Settings switches an admin can turn off; see {@link TeacherEditPolicy}.
+     * Optional so a guard built by hand (tests, tooling) behaves exactly as before.
      */
     @Autowired(required = false)
     private TeacherEditPolicy teacherEditPolicy;
@@ -251,9 +251,9 @@ public class ContentScopeGuard {
     }
 
     /**
-     * {@link #requireSlideWrite}, plus the rule for a TEACHER who is not an ADMIN (see
-     * {@link TeacherEditPolicy}). Only for the routes where a user edits a slide's content in the
-     * course editor. Callers that touch a slide for another reason (renaming or removing a live
+     * {@link #requireSlideWrite}, plus the "edit slide content" Display Settings switch (see
+     * {@link TeacherEditPolicy}); nothing changes unless an admin switched it off for the role.
+     * Only for the routes where a user edits a slide's content in the course editor. Callers that touch a slide for another reason (renaming or removing a live
      * class link, a drip rule, deleting an assessment) stay on {@link #requireSlideWrite}.
      */
     public void requireSlideEdit(CustomUserDetails user, String chapterId, String slideId, String... sourceIds) {
@@ -271,7 +271,7 @@ public class ContentScopeGuard {
     private void slideWrite(CustomUserDetails user, String chapterId, String slideId, String[] sourceIds,
             boolean teacherRule) {
         Map<String, Scope> restricted = restrictedScopes(user);
-        boolean teacherCheck = teacherRule && teacherEditPolicy != null && teacherEditPolicy.mayBeTeacher(user);
+        boolean teacherCheck = teacherRule && teacherEditPolicy != null && teacherEditPolicy.mayBeRestricted(user);
         if (restricted.isEmpty() && !teacherCheck) {
             return;
         }
@@ -282,7 +282,7 @@ public class ContentScopeGuard {
         if (StringUtils.hasText(slideId)) {
             chapterIds.addAll(chaptersOfSlides(List.of(slideId)));
         }
-        // The teacher rule is judged by these two only. A content row (document, video, ...) is
+        // The slide-edit switch is judged by these two only. A content row (document, video, ...) is
         // NOT followed to every chapter that uses it: a teacher's editable copy of a published
         // course shares its content rows with the original, so following them would put the
         // original course in the check and refuse the teacher's own copy.

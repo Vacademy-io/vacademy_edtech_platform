@@ -100,48 +100,33 @@ public class BranchScope {
     }
 
     /**
-     * Holds {@code role} in ANY institute: the principal's authorities, or any institute in the
-     * token. A cheap test for "could this caller be restricted somewhere", so most callers can be
-     * passed over before a row is read.
+     * The roles the request's token holds, by institute; null when there is no end-user token or it
+     * cannot be read (internal and scheduled callers), so callers can pass those over.
      */
     @SuppressWarnings("unchecked")
-    public boolean holdsRoleInAnyInstitute(CustomUserDetails user, String role) {
-        if (user == null || role == null) {
-            return false;
-        }
-        if (user.getAuthorities() != null && user.getAuthorities().stream()
-                .anyMatch(a -> a != null && role.equalsIgnoreCase(a.getAuthority()))) {
-            return true;
-        }
+    public Map<String, List<String>> tokenRolesByInstitute() {
         try {
             HttpServletRequest request = currentRequest();
             String header = request == null ? null : request.getHeader("Authorization");
             if (header == null || !header.startsWith("Bearer ")) {
-                return false;
+                return null;
             }
             Map<String, Object> authorities = jwtService.extractClaim(header.substring(7),
                     claims -> (Map<String, Object>) claims.get("authorities"));
             if (authorities == null) {
-                return false;
+                return null;
             }
-            return authorities.values().stream().anyMatch(value -> value instanceof Map<?, ?> forInstitute
-                    && forInstitute.get("roles") instanceof List<?> roles
-                    && roles.stream().anyMatch(r -> r instanceof String name && role.equalsIgnoreCase(name)));
+            Map<String, List<String>> out = new java.util.HashMap<>();
+            authorities.forEach((instituteId, value) -> {
+                if (value instanceof Map<?, ?> forInstitute && forInstitute.get("roles") instanceof List<?> roles) {
+                    out.put(instituteId, roles.stream().filter(String.class::isInstance).map(String.class::cast).toList());
+                } else {
+                    out.put(instituteId, List.of());
+                }
+            });
+            return out;
         } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /**
-     * The role names the request's token holds in the institute; empty when there is no token, no
-     * entry for the institute, or it cannot be read.
-     */
-    public List<String> tokenRolesIn(String instituteId) {
-        try {
-            List<String> roles = tokenRoles(instituteId);
-            return roles == null ? List.of() : roles;
-        } catch (Exception e) {
-            return List.of();
+            return null;
         }
     }
 
