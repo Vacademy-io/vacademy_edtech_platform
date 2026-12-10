@@ -123,7 +123,10 @@ public class LeadStatusService {
         List<LeadStatus> out = new ArrayList<>(rows.size());
         for (LeadStatus root : roots) {
             out.add(root);
-            List<LeadStatus> kids = children.getOrDefault(root.getId(), List.of());
+            // Most stages have no sub-statuses. Never sort a List.of() default here: it is
+            // read-only and throws even when empty, which fails the whole status list.
+            List<LeadStatus> kids = children.get(root.getId());
+            if (kids == null) continue;
             kids.sort(byOrder);
             out.addAll(kids);
         }
