@@ -646,6 +646,7 @@ export function mergeDisplayWithDefaults(
         requireCourseApproval: true,
         canEditCourseStructure: false,
         canDeleteCourseStructure: false,
+        canEditSlides: false,
         showAdvancedCourseIds: false,
         showBulkUpload: false,
         showAddSubject: true,
@@ -683,6 +684,9 @@ export function mergeDisplayWithDefaults(
             incoming?.coursePage?.canDeleteCourseStructure ??
             defCoursePage.canDeleteCourseStructure ??
             false,
+        // Pass-through, or a saved value is dropped on every read.
+        canEditSlides:
+            incoming?.coursePage?.canEditSlides ?? defCoursePage.canEditSlides ?? false,
         showAdvancedCourseIds:
             incoming?.coursePage?.showAdvancedCourseIds ??
             defCoursePage.showAdvancedCourseIds ??

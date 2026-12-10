@@ -952,6 +952,29 @@ export default function CustomRoleDisplaySettings({
                     </div>
                     <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
                         <div className="text-sm font-medium text-neutral-800">
+                            {t('coursePermission.canEditSlides')}
+                        </div>
+                        <Switch
+                            checked={settings.coursePage?.canEditSlides === true}
+                            onCheckedChange={(checked) =>
+                                updateSettings((prev) => ({
+                                    ...prev,
+                                    coursePage: {
+                                        ...prev.coursePage,
+                                        viewInviteLinks: prev.coursePage?.viewInviteLinks ?? true,
+                                        viewShortInviteLinks: prev.coursePage?.viewShortInviteLinks ?? false,
+                                        viewCourseConfiguration:
+                                            prev.coursePage?.viewCourseConfiguration ?? true,
+                                        viewCourseOverviewItem: prev.coursePage?.viewCourseOverviewItem ?? true,
+                                        viewContentNumbering: prev.coursePage?.viewContentNumbering ?? true,
+                                        canEditSlides: checked,
+                                    },
+                                }))
+                            }
+                        />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
+                        <div className="text-sm font-medium text-neutral-800">
                             {t('coursePermission.showBulkUpload')}
                         </div>
                         <Switch

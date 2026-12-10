@@ -51,11 +51,13 @@ public class TeacherEditPolicy {
     public static final String LEARNER_DETAILS_FLAG = "allowEditStudentDetails";
     /**
      * The coursePage flags that let a role put content into a course it did not create as a draft:
-     * the same three the admin app's {@code canBulkUploadToCourse} accepts, which also gates the
-     * "add to course" dialog and bulk upload. Any one is enough.
+     * the ones the admin app's {@code canBulkUploadToCourse} accepts, which also gates the
+     * "add to course" dialog and bulk upload. {@code canEditSlides} is the dedicated "edit slide
+     * content in any course" switch. Any one is enough.
      */
     static final List<String> COURSE_EDIT_FLAGS = List.of(
-            "directEditPublishedCourse", "canEditCourseStructure", "canDeleteCourseStructure");
+            "canEditSlides", "directEditPublishedCourse", "canEditCourseStructure",
+            "canDeleteCourseStructure");
 
     public static final String LEARNER_EDIT_REFUSED = "Editing learner details is turned off for your role. "
             + "An admin can turn it on under Settings → Display Settings → Learner Management.";

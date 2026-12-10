@@ -44,6 +44,7 @@ export const canBulkUploadToCourse = (
     if (
         coursePage?.canEditCourseStructure === true ||
         coursePage?.canDeleteCourseStructure === true ||
+        coursePage?.canEditSlides === true ||
         coursePage?.directEditPublishedCourse === true
     ) {
         return { allowed: true };
