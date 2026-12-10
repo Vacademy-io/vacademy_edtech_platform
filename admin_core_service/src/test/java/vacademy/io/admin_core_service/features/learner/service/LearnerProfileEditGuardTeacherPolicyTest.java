@@ -58,7 +58,7 @@ class LearnerProfileEditGuardTeacherPolicyTest {
     @Test
     void aTeacherTheRoleRefusesGets403WithTheSettingsMessage() {
         role("teacher-1", "TEACHER");
-        when(policy.mayEditLearnerDetails(eq("teacher-1"), eq(INST), anyCollection())).thenReturn(false);
+        when(policy.mayEditLearnerDetails(any(CustomUserDetails.class), eq(INST), anyCollection())).thenReturn(false);
         VacademyException e = assertThrows(VacademyException.class,
                 () -> guard.requireCanEdit(caller("teacher-1"), LEARNER, same()));
         assertEquals(403, e.getStatus().value());
@@ -68,7 +68,7 @@ class LearnerProfileEditGuardTeacherPolicyTest {
     @Test
     void aTeacherTheRoleAllowsStillPassesTheGuardsOtherRules() {
         role("teacher-1", "TEACHER");
-        when(policy.mayEditLearnerDetails(eq("teacher-1"), eq(INST), anyCollection())).thenReturn(true);
+        when(policy.mayEditLearnerDetails(any(CustomUserDetails.class), eq(INST), anyCollection())).thenReturn(true);
         assertDoesNotThrow(() -> guard.requireCanEdit(caller("teacher-1"), LEARNER, same()));
     }
 
@@ -76,9 +76,9 @@ class LearnerProfileEditGuardTeacherPolicyTest {
     void thePolicyIsGivenTheCallersActiveRoleNamesInThatInstitute() {
         role("teacher-1", "TEACHER");
         role("teacher-1", "COUNSELLOR");
-        when(policy.mayEditLearnerDetails(anyString(), anyString(), anyCollection())).thenReturn(true);
+        when(policy.mayEditLearnerDetails(any(CustomUserDetails.class), anyString(), anyCollection())).thenReturn(true);
         guard.requireCanEdit(caller("teacher-1"), LEARNER, same());
-        verify(policy).mayEditLearnerDetails("teacher-1", INST, Set.of("TEACHER", "COUNSELLOR"));
+        verify(policy).mayEditLearnerDetails(any(CustomUserDetails.class), eq(INST), eq(Set.of("TEACHER", "COUNSELLOR")));
     }
 
     @Test
@@ -91,7 +91,7 @@ class LearnerProfileEditGuardTeacherPolicyTest {
     void anotherLearnerIsStillRefusedByTheOldRuleBeforeThePolicy() {
         role("learner-2", "STUDENT");
         assertThrows(VacademyException.class, () -> guard.requireCanEdit(caller("learner-2"), LEARNER, same()));
-        verify(policy, never()).mayEditLearnerDetails(anyString(), anyString(), any());
+        verify(policy, never()).mayEditLearnerDetails(any(), anyString(), any());
     }
 
     @Test

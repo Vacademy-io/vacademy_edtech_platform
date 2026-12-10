@@ -137,7 +137,12 @@ public class BranchScope {
         return allowed == null ? List.of() : allowed;
     }
 
-    private boolean hasFacultyAssigned(CustomUserDetails user) {
+    /**
+     * Whether the user is faculty-assigned (the HAS_FACULTY_ASSIGNED permission, or an active
+     * faculty mapping). The admin app reads a faculty-assigned user's own role card and everyone
+     * else's TEACHER card, so the server must pick the card the same way.
+     */
+    public boolean hasFacultyAssigned(CustomUserDetails user) {
         boolean fromAuthorities = user.getAuthorities() != null && user.getAuthorities().stream()
                 .anyMatch(a -> a != null && "HAS_FACULTY_ASSIGNED".equalsIgnoreCase(a.getAuthority()));
         if (fromAuthorities) {

@@ -63,17 +63,17 @@ class TeacherEditPolicyTest {
     @Test
     @DisplayName("an admin may always edit learners and nothing is looked up")
     void adminNeedsNoLookup() {
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("ADMIN")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "admin")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("ADMIN")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER", "admin")));
         verifyNoInteractions(roleClient, settings);
     }
 
     @Test
     @DisplayName("NOTHING SAVED = allowed: a teacher keeps editing learners exactly as today")
     void nothingSavedMeansAllowed() {
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("COUNSELLOR")));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "STUDENT")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("COUNSELLOR")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER", "STUDENT")));
     }
 
     @Test
@@ -81,7 +81,7 @@ class TeacherEditPolicyTest {
     void oldBlobWithoutKeyAllowed() {
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
                 .thenReturn(Map.of("learnerManagement", Map.of("allowPortalAccess", true)));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
     }
 
     @Test
@@ -89,7 +89,7 @@ class TeacherEditPolicyTest {
     void explicitTrueAllowed() {
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
                 .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", true)));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
     }
 
     @Test
@@ -97,43 +97,75 @@ class TeacherEditPolicyTest {
     void explicitFalseRestricts() {
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
                 .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)));
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertFalse(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
     }
 
     @Test
-    @DisplayName("custom-role cards are read instead of the teacher card when the user has them")
-    void roleCardsReplaceTeacherCard() {
+    @DisplayName("custom role (faculty-assigned): its own card decides, and OFF there restricts")
+    void customRoleCardDecides() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowEditStudentDetails", false))));
+        assertFalse(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowEditStudentDetails", true))));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+    }
+
+    @Test
+    @DisplayName("custom role: switching the TEACHER card OFF does NOT leak onto it")
+    void teacherCardOffDoesNotReachCustomRole() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
         when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
                 .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)));
         when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
                 Map.of("role-9", Map.of("learnerManagement", Map.of("allowPortalAccess", true))));
-        // The role card says nothing, so the teacher card is not consulted: allowed.
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+    }
 
+    @Test
+    @DisplayName("faculty-assigned user whose roles have no card at all is unaffected")
+    void facultyWithoutAnyCardAllowed() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(Map.of());
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+    }
+
+    @Test
+    @DisplayName("not faculty-assigned: the TEACHER card decides, as on screen, and a role card is not read")
+    void nonFacultyReadsTeacherCard() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(false);
         when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
                 Map.of("role-9", Map.of("learnerManagement", Map.of("allowEditStudentDetails", false))));
-        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)));
+        assertFalse(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
     }
 
     @Test
     @DisplayName("with two role cards, one saying true keeps the user allowed")
     void anyTrueCardAllows() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-1", "role-2")));
         when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(Map.of(
                 "role-1", Map.of("learnerManagement", Map.of("allowEditStudentDetails", false)),
                 "role-2", Map.of("learnerManagement", Map.of("allowEditStudentDetails", true))));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
     }
 
     @Test
     @DisplayName("a failed role or settings lookup leaves the user as they were (allowed)")
     void lookupFailureLeavesBehaviourUnchanged() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));
         when(settings.getSettingByInstituteIdAndKey(anyString(), anyString())).thenThrow(new RuntimeException("db down"));
-        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER")));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
     }
 
     // ------------------------------------------------------------------------- slides
@@ -228,10 +260,24 @@ class TeacherEditPolicyTest {
     @DisplayName("switched off on a role card the user holds")
     void switchedOffOnRoleCard() {
         courses(course("ch-1", "ACTIVE", "u-admin"));
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
         when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
                 Map.of("role-9", Map.of("coursePage", Map.of("canEditSlides", false))));
         assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
+    }
+
+    @Test
+    @DisplayName("slides, custom role: switching the TEACHER card OFF does not reach it")
+    void slidesTeacherCardOffDoesNotReachCustomRole() {
+        courses(course("ch-1", "ACTIVE", "u-admin"));
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", false)));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("coursePage", Map.of("showAddSlide", true))));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test
@@ -256,6 +302,7 @@ class TeacherEditPolicyTest {
     @DisplayName("a failed role or settings lookup leaves the user as they were (allowed)")
     void slidesLookupFailureAllowed() {
         courses(course("ch-1", "ACTIVE", "u-other"));
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));
