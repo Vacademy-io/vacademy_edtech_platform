@@ -231,13 +231,18 @@ public class LiveClassFeedbackService {
         return SubmitResponse.builder().saved(saved).build();
     }
 
-    /** The latest remark on each learner of one class, for the attendance sheet. */
+    /**
+     * One remark per learner of the class, for the attendance sheet: the caller's own when they
+     * have written one (that is the row a save from the sheet edits), otherwise the latest from
+     * anyone else.
+     */
     @Transactional(readOnly = true)
-    public List<ScheduleRemark> remarksForSchedule(String instituteId, String scheduleId) {
+    public List<ScheduleRemark> remarksForSchedule(String instituteId, String scheduleId, String callerUserId) {
         requireSchedule(instituteId, scheduleId);
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("meta", scheduleMarker(scheduleId))
-                .addValue("instituteId", instituteId);
+                .addValue("instituteId", instituteId)
+                .addValue("actorId", callerUserId == null ? "" : callerUserId);
         return jdbc.query(SCHEDULE_REMARKS_SQL, params, (rs, i) -> {
             JsonNode meta = parse(rs.getString("metadata_json"));
             return ScheduleRemark.builder()
@@ -464,7 +469,7 @@ public class LiveClassFeedbackService {
               AND te.action_type = 'LIVE_CLASS_FEEDBACK'
               AND te.metadata_json @> CAST(:meta AS jsonb)
               AND (te.institute_id IS NULL OR te.institute_id = :instituteId)
-            ORDER BY te.type_id, te.created_at DESC
+            ORDER BY te.type_id, (te.actor_id = :actorId) DESC, te.created_at DESC
             """;
 
     private static final String VISIBLE_SQL = """
