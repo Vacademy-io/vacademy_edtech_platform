@@ -289,8 +289,18 @@ public class WorkflowAiCatalogController {
                         + "plan, so always compare it explicitly rather than relying on truthiness. "
                         + "packageSessionIds/statusList are SpEL list params, "
                         + "e.g. \"#ctx['psIds']\" from a trigger settings row."));
+        q.add(query("fetch_monthly_payment_export",
+                List.of("instituteId"),
+                List.of("period (PREVIOUS_MONTH default | LAST_30_DAYS)", "startDate/endDate (yyyy-MM-dd, both inclusive, override period)",
+                        "timezone (default Asia/Kolkata)", "includeInvoiceZip (default true)", "includePaymentsCsv (default true)"),
+                PrebuiltQueryOutputs.keysOf("fetch_monthly_payment_export").orElseThrow(),
+                "FLAT map, not a list: periodLabel ('November 2026'), paidCount/paidAmount ('₹24,589 + $120', per currency), "
+                        + "pendingCount/pendingAmount, failedCount/failedAmount, invoiceCount, invoiceZipUrl, paymentsCsvUrl "
+                        + "(private links valid linkValidDays=7; blank when there is nothing / the upload failed — gate on "
+                        + "hasInvoiceZip / hasPaymentsCsv). Meant for a SCHEDULED monthly workflow followed by "
+                        + "fetch_institute_admin_emails and a send node."));
         q.add(query("fetch_institute_admin_emails",
-                List.of("instituteId"), List.of("roles"),
+                List.of("instituteId"), List.of("roles", "userIds (CSV, optional: keep only these team members)"),
                 PrebuiltQueryOutputs.keysOf("fetch_institute_admin_emails").orElseThrow(),
                 "adminContacts[]: userId, email, fullName, mobileNumber, role (roles default 'ADMIN,TEACHER')"));
         q.add(query("fetch_expiring_memberships",

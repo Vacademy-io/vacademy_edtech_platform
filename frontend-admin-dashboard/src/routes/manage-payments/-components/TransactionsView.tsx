@@ -48,6 +48,7 @@ import { PaymentLogsTable } from './PaymentLogsTable';
 import { hideColumnsAddedLater } from '../-utils/hideColumnsAddedLater';
 import { PaymentKpiCards, type RecordStatusKey, type SummaryStatusKey } from './PaymentKpiCards';
 import { KpiCardSettings, useKpiCardPrefs } from './KpiCardSettings';
+import { MonthlyPaymentReportDialog } from './MonthlyPaymentReportDialog';
 import { PaymentDetailSheet } from './PaymentDetailSheet';
 import { SendRemindersModal } from './SendRemindersModal';
 import { RecordPaymentModal } from './RecordPaymentModal';
@@ -179,6 +180,7 @@ export function TransactionsView() {
     // Overlays
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [remindersOpen, setRemindersOpen] = useState(false);
+    const [automationOpen, setAutomationOpen] = useState(false);
     const [recordOpen, setRecordOpen] = useState(false);
     const [detailEntry, setDetailEntry] = useState<PaymentLogEntry | null>(null);
     const [detailOpen, setDetailOpen] = useState(false);
@@ -1075,6 +1077,7 @@ export function TransactionsView() {
                             }
                             showPaymentPlanFilter={showPaymentPlanFilter}
                             onTogglePaymentPlanFilter={togglePaymentPlanFilter}
+                            onOpenAutomation={() => setAutomationOpen(true)}
                         />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -1378,6 +1381,8 @@ export function TransactionsView() {
                     invoiceNumber={previewInvoice?.invoice_number}
                     onClose={() => setPreviewInvoice(null)}
                 />
+
+                <MonthlyPaymentReportDialog open={automationOpen} onOpenChange={setAutomationOpen} />
 
                 {/* Header action modals */}
                 {SHOW_HEADER_ACTIONS && (

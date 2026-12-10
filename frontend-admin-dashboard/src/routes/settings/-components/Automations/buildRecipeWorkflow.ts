@@ -22,6 +22,8 @@ export interface ScheduleAnswers {
     dayOfWeek?: string;
     /** 1–28. Only used when frequency === 'monthly'. */
     dayOfMonth?: number;
+    /** IANA zone the cron runs in (e.g. "Asia/Kolkata"). Defaults to Asia/Kolkata. */
+    timezone?: string;
 }
 
 export interface RecipeFormAnswers {
@@ -36,7 +38,13 @@ export interface RecipeFormAnswers {
     /** Only when extraQuestions includes 'days_before_expiry'. */
     daysBeforeExpiry?: number;
     /** Only when recipe.target is set. Single batch id for 'batch_single', list for 'batch_multi'. */
-    batchIds?: string[];
+    batchIds?: string[];    /**
+     * Team-member recipes only (the monthly payments report). The people who get the message,
+     * and the roles they hold (the member lookup is per role). Left unset, the recipe falls back
+     * to every ADMIN.
+     */
+    recipientUserIds?: string[];
+    recipientRoles?: string[];
 }
 
 const DEFAULT_TIMEZONE = 'Asia/Kolkata';
@@ -191,7 +199,7 @@ export function buildRecipeWorkflow(
         dto.schedule = {
             schedule_type: 'CRON',
             cron_expression: buildCron(form.schedule),
-            timezone: DEFAULT_TIMEZONE,
+            timezone: form.schedule.timezone || DEFAULT_TIMEZONE,
         };
     } else {
         if (!recipe.triggerEvent) {
