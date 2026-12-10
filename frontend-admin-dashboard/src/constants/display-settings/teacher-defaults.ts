@@ -174,6 +174,7 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         requireCourseApproval: true,
         canEditCourseStructure: false,
         canDeleteCourseStructure: false,
+        canEditSlides: false,
         showBulkUpload: false,
         showAddSubject: true,
         showAddModule: true,

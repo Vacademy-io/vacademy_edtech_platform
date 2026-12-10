@@ -743,6 +743,10 @@ export interface DisplaySettingsData {
         // When true, Delete buttons on Subject / Module / Chapter rows are
         // visible regardless of course status.
         canDeleteCourseStructure?: boolean;
+        // Lets a user who holds TEACHER and not ADMIN edit slide content in ANY course (a draft
+        // somebody else made, a published course), not only in drafts they created. Off by
+        // default. Other roles are not affected. The server enforces the same rule.
+        canEditSlides?: boolean;
         // When true, the Course Details header shows a "..." menu exposing
         // raw IDs (course / package session / session / level) with copy.
         // Off by default — intended for admins debugging configuration.

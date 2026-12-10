@@ -105,9 +105,14 @@ export function NonAdminSlidesView({
     // When the role's display settings allow direct edit of published courses,
     // bypass the read-only lock and surface the manual Publish/Unpublish UI by
     // forwarding hidePublishButtons={false} to SlideMaterial.
+    // "Can edit slide content in any course" (canEditSlides) gives a teacher the same in-place
+    // editing here, for a published course and for a draft somebody else made.
+    const roleCoursePage = getDisplaySettingsFromCache(
+        getActiveRoleDisplaySettingsKey()
+    )?.coursePage;
     const roleAllowsDirectEditPublished =
-        getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey())?.coursePage
-            ?.directEditPublishedCourse === true;
+        roleCoursePage?.directEditPublishedCourse === true ||
+        (isTeacherOnly && roleCoursePage?.canEditSlides === true);
 
     // Branch lectures. 'default' (feature off, or this user is not limited to
     // their own batches) leaves everything below exactly as it was. Otherwise

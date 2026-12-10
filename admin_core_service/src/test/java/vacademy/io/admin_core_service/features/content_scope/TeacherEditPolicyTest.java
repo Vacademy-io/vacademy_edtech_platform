@@ -204,6 +204,28 @@ class TeacherEditPolicyTest {
     }
 
     @Test
+    @DisplayName("the dedicated canEditSlides switch lets a teacher write into any course")
+    void editSlidesSwitchGrants() {
+        courses(course("ch-1", "ACTIVE", "u-admin"), course("ch-2", "DRAFT", "u-admin"));
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", true)));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1", "ch-2")));
+        when(settings.getSettingByInstituteIdAndKey(INST, TEACHER_KEY))
+                .thenReturn(Map.of("coursePage", Map.of("canEditSlides", false)));
+        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1", "ch-2")));
+    }
+
+    @Test
+    @DisplayName("canEditSlides on a custom-role card of the teacher also grants")
+    void editSlidesOnCustomCard() {
+        courses(course("ch-1", "ACTIVE", "u-admin"));
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("coursePage", Map.of("canEditSlides", true))));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
+    }
+
+    @Test
     @DisplayName("one chapter in two courses needs every course to pass")
     void everyCourseMustPass() {
         courses(course("ch-1", "DRAFT", ME), course("ch-1", "ACTIVE", "u-admin"));
