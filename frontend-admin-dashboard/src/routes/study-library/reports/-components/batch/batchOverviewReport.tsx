@@ -639,10 +639,18 @@ export default function BatchOverviewReport({
         [batchId, batchLabel, several.join(), batchesTerm, range?.start, range?.end, assessmentIds]
     );
 
-    const { data, isLoading, isError } = useQuery({
+    const { data, isLoading, isError, isPlaceholderData } = useQuery({
         ...getBatchSummaryReportQuery(request ?? { start_date: '', end_date: '' }),
         placeholderData: (previous) => previous,
     });
+    // While a new batch or date range loads, the previous report (and its assessments) is shown.
+    const staleScope =
+        isPlaceholderData &&
+        !!data &&
+        ((data.package_session_id ?? undefined) !== batchId ||
+            (data.package_session_ids ?? []).join() !== several.join() ||
+            data.start_date !== range?.start ||
+            data.end_date !== range?.end);
     const dailyTime = useQuery({
         ...getBatchDailyTimeQuery(request ?? { start_date: '', end_date: '' }),
     });
@@ -698,7 +706,7 @@ export default function BatchOverviewReport({
                         selected={assessmentIds}
                         onChange={setAssessmentIds}
                         checkboxes
-                        disabled={assessmentOptions.length === 0}
+                        disabled={staleScope || assessmentOptions.length === 0}
                         placeholder={
                             assessmentOptions.length === 0 ? 'No assessments' : 'All assessments'
                         }
@@ -706,7 +714,7 @@ export default function BatchOverviewReport({
                     />
                 </div>
                 <div className="md:ml-auto">
-                    <GenerateBatchReportDialog request={request} disabled={!data} />
+                    <GenerateBatchReportDialog request={request} disabled={!data || staleScope} />
                 </div>
             </div>
 

@@ -31,6 +31,21 @@ public class BatchSummaryReportRequest {
     /** Limit the report to these assessments; null or empty means every assessment in the window. */
     private List<String> assessmentIds;
 
+    /**
+     * AI sections to add (AI_SUMMARY, AI_INSIGHTS, AI_RETEACH, AI_NEXT_STEPS) from the analysis
+     * already run for this report; null or empty means none. Never starts a run.
+     */
+    private List<String> aiSections;
+
+    /**
+     * Use this earlier analysis of the same batches and assessments, made for other dates, when
+     * there is none for these dates. Its own dates are printed with it.
+     */
+    private String aiId;
+
+    /** For an email send: the institute sender to use (UTILITY_EMAIL by default). */
+    private String emailType;
+
     /** For /send: TEACHERS or PARENTS. */
     private String audience;
 

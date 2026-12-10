@@ -205,7 +205,8 @@ public class StudentAnalysisController {
 
                         // Start async processing; the admin's id rides along so every AI credit charge
                         // for this report is attributed to them.
-                        processorService.processStudentAnalysis(process.getId(), userDetails.getUserId());
+                        processorService.processStudentAnalysis(process.getId(), userDetails.getUserId(),
+                                        !Boolean.FALSE.equals(request.getNotifyLearner()));
 
                         return ResponseEntity.ok(StudentAnalysisInitiateResponse.builder()
                                         .processId(process.getId())
@@ -546,6 +547,7 @@ public class StudentAnalysisController {
                                 .endDateIso(process.getEndDateIso())
                                 .status(process.getStatus())
                                 .reportVersion(process.getReportVersion())
+                                .batchId(process.getBatchId() != null ? process.getBatchId() : process.getPackageSessionId())
                                 .createdAt(process.getCreatedAt().toInstant()
                                                 .atZone(ZoneId.systemDefault()).toLocalDateTime())
                                 .updatedAt(process.getUpdatedAt().toInstant()

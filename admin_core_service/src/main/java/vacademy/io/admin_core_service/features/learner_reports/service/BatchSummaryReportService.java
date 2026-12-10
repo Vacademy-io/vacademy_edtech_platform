@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.institute.service.setting.Institu
 import vacademy.io.admin_core_service.features.institute_learner.entity.Student;
 import vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
+import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportAiContent;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportSettingConfig;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportSettingConfig.BatchReportSection;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchSummaryReportDTO;
@@ -41,6 +42,7 @@ import vacademy.io.admin_core_service.features.student_analysis.dto.comprehensiv
 import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.SubjectResolver;
 import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.ThemeColorResolver;
 import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.collectors.LearningInsightsCollector;
+import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.collectors.SubjectMarksCollector;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -106,6 +108,7 @@ public class BatchSummaryReportService {
     public static final String CHANNEL_WHATSAPP = "WHATSAPP";
     /** Above this many recipients the WhatsApp send is queued as a batch (inline sends time out). */
     private static final int ASYNC_SEND_THRESHOLD = 10;
+    private static final String STILL_SENDING = "The batch is large, so messages go out over the next few minutes.";
 
     public static final String AUDIENCE_TEACHERS = "TEACHERS";
     public static final String AUDIENCE_PARENTS = "PARENTS";
@@ -118,6 +121,9 @@ public class BatchSummaryReportService {
     private final BatchReportService batchReportService;
     private final AssessmentServiceClient assessmentServiceClient;
     private final LearningInsightsCollector learningInsightsCollector;
+    private final SubjectMarksCollector subjectMarksCollector;
+    private final BatchReportAiService batchReportAiService;
+    private final BatchReportSendRunner batchReportSendRunner;
     private final SubjectResolver subjectResolver;
     private final StudentSessionInstituteGroupMappingRepository mappingRepository;
     private final PackageSessionRepository packageSessionRepository;
@@ -190,7 +196,8 @@ public class BatchSummaryReportService {
                     .map(AssessmentServiceClient.CohortAttempt::userId).toList()));
         } else {
             LinkedHashSet<String> members = new LinkedHashSet<>();
-            for (String b : batchId != null ? List.of(batchId) : several) {
+            List<String> scopeBatches = batchId != null ? List.of(batchId) : several;
+            for (String b : scopeBatches) {
                 members.addAll(mappingRepository.findDistinctUserIdsByPackageSessionAndStatus(b, ACTIVE));
             }
             roster = new ArrayList<>(members);
@@ -199,7 +206,7 @@ public class BatchSummaryReportService {
             if (truncated) roster = new ArrayList<>(roster.subList(0, MAX_LEARNERS));
             enrolled = roster.size();
             attempts = pickAssessments(roster.isEmpty() ? List.of()
-                    : assessmentServiceClient.fetchCohortAttempts(instituteId, roster, start, end).stream()
+                    : assessmentServiceClient.fetchCohortAttempts(instituteId, roster, start, end, scopeBatches).stream()
                     .filter(a -> a.percentage() != null && a.userId() != null && a.assessmentId() != null)
                     .toList(), picked, out);
         }
@@ -313,7 +320,8 @@ public class BatchSummaryReportService {
         try {
             LearningInsightsSection insights =
                     learningInsightsCollector.collectForUsers(roster, request.getStartDate(), request.getEndDate(),
-                            picked.isEmpty() ? null : picked);
+                            !picked.isEmpty() ? picked
+                                    : topicSources(batchId != null ? List.of(batchId) : several, byAssessment.keySet()));
             List<BatchSummaryReportDTO.TopicRow> topics = new ArrayList<>();
             if (insights != null && insights.getTopicMastery() != null) {
                 for (LearningInsightsSection.TopicMastery t : insights.getTopicMastery()) {
@@ -352,6 +360,20 @@ public class BatchSummaryReportService {
             addBatchProgress(out, batchId, request, user);
         }
         return out.build();
+    }
+
+    /** More ids than this do not fit one query, so topics then cover everything the learners did. */
+    private static final int MAX_TOPIC_SOURCES = 20_000;
+
+    /**
+     * What topics may come from when batches are picked: the assessments counted above and the
+     * batches' own slides. Null (no limit) for the all-batches report.
+     */
+    private Set<String> topicSources(List<String> batches, Set<String> assessments) {
+        if (batches.isEmpty()) return null;
+        Set<String> sources = new HashSet<>(assessments);
+        for (String b : batches) sources.addAll(subjectMarksCollector.batchSlideIds(b));
+        return sources.size() > MAX_TOPIC_SOURCES ? null : sources;
     }
 
     private static final int MAX_SCOPE_BATCHES = 5000;
@@ -705,11 +727,16 @@ public class BatchSummaryReportService {
     // ── document ────────────────────────────────────────────────────────────────
 
     public String renderHtml(String instituteId, BatchSummaryReportRequest request, CustomUserDetails user) {
-        return renderHtml(summarize(instituteId, request, user), null);
+        return renderHtml(summarize(instituteId, request, user), null, batchAi(instituteId, request), request.getAiSections());
     }
 
     public byte[] renderPdf(String instituteId, BatchSummaryReportRequest request, CustomUserDetails user) {
         return toPdf(renderHtml(instituteId, request, user), request.getPackageSessionId());
+    }
+
+    /** The finished AI analysis of this report when AI sections were asked for, else null. */
+    private BatchReportAiContent batchAi(String instituteId, BatchSummaryReportRequest request) {
+        return nonNull(request.getAiSections()).isEmpty() ? null : batchReportAiService.content(instituteId, request);
     }
 
     private byte[] toPdf(String html, String batchId) {
@@ -728,8 +755,10 @@ public class BatchSummaryReportService {
      *
      * @param child non-null for a parent copy: sections naming other learners are dropped and
      *              the hero, tiles and score histogram are about this learner.
+     * @param ai    the AI analysis of the batch, or of this child on a parent copy; null for none
      */
-    String renderHtml(BatchSummaryReportDTO r, BatchSummaryReportDTO.LearnerRow child) {
+    String renderHtml(BatchSummaryReportDTO r, BatchSummaryReportDTO.LearnerRow child,
+                      BatchReportAiContent ai, List<String> aiSections) {
         String brand = brand(r);
         StringBuilder h = new StringBuilder(16_000);
         h.append("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><style>").append(css(brand)).append("</style></head><body>");
@@ -771,9 +800,50 @@ public class BatchSummaryReportService {
                 }
             }
         }
+        if (ai != null) appendAi(h, ai, nonNull(aiSections));
         h.append("</div><div class=\"foot\">").append(esc(joinNonBlank(" · ", r.getInstituteName(), r.getBatchName(), dateLabel(r))))
                 .append("</div></body></html>");
         return h.toString();
+    }
+
+    private void appendAi(StringBuilder h, BatchReportAiContent ai, List<String> sections) {
+        if (ai.getCoversFrom() != null && ai.getCoversTo() != null) {
+            h.append("<div class=\"cap\" style=\"margin-bottom:6px\">The AI analysis below covers ")
+                    .append(esc(ai.getCoversFrom().format(DATE_LABEL))).append(" to ")
+                    .append(esc(ai.getCoversTo().format(DATE_LABEL))).append(".</div>");
+        }
+        if (sections.contains(BatchReportAiContent.AI_SUMMARY)
+                && (StringUtils.hasText(ai.getHeadline()) || StringUtils.hasText(ai.getSummary()))) {
+            h.append(block("AI summary", esc(StringUtils.hasText(ai.getHeadline()) ? ai.getHeadline() : "How it is going"), null,
+                    StringUtils.hasText(ai.getSummary()) ? "<div class=\"ai-p\">" + esc(ai.getSummary()) + "</div>" : ""));
+        }
+        List<String> insights = nonNull(ai.getInsights()).stream().filter(StringUtils::hasText).toList();
+        if (sections.contains(BatchReportAiContent.AI_INSIGHTS) && !insights.isEmpty()) {
+            StringBuilder b = new StringBuilder("<ul class=\"ai-ul\">");
+            insights.forEach(i -> b.append("<li>").append(esc(i)).append("</li>"));
+            h.append(block("AI insights", "What we noticed", null, b.append("</ul>").toString()));
+        }
+        if (sections.contains(BatchReportAiContent.AI_RETEACH)) {
+            appendAiItems(h, "Topics to teach again", nonNull(ai.getReteach()));
+        }
+        if (sections.contains(BatchReportAiContent.AI_NEXT_STEPS)) {
+            appendAiItems(h, "Recommended next steps", nonNull(ai.getNextSteps()));
+        }
+    }
+
+    private static void appendAiItems(StringBuilder h, String title, List<BatchReportAiContent.Item> items) {
+        StringBuilder b = new StringBuilder();
+        for (BatchReportAiContent.Item item : items) {
+            if (item == null || !StringUtils.hasText(item.getSuggestion())) continue;
+            String p = item.getPriority() == null ? "" : item.getPriority().trim().toUpperCase(Locale.ROOT);
+            String tag = "HIGH".equals(p) ? "<span class=\"weak\">High</span>"
+                    : "MEDIUM".equals(p) ? "<span class=\"avg\">Medium</span>"
+                    : "LOW".equals(p) ? "<span class=\"strong\">Low</span>" : "";
+            b.append("<table class=\"brow\"><tr><td><b>").append(esc(item.getArea())).append("</b><div class=\"ai-p\">")
+                    .append(esc(item.getSuggestion())).append("</div></td><td class=\"bmeta\">").append(tag)
+                    .append("</td></tr></table>");
+        }
+        if (b.length() > 0) h.append(block("AI insights", title, null, b.toString()));
     }
 
     private void appendBatchHero(StringBuilder h, BatchSummaryReportDTO r) {
@@ -1150,6 +1220,8 @@ public class BatchSummaryReportService {
                 + ".grid th,.grid td{padding:6px 8px;text-align:left;border-bottom:1px solid #e5e7eb;font-size:10.5px;}"
                 + ".grid th{background:#f8fafc;color:#374151;font-size:10px;}.grid td.num,.grid th.num{text-align:right;}"
                 + ".strong{color:#15803d;font-weight:bold;}.avg{color:#b45309;font-weight:bold;}.weak{color:#b91c1c;font-weight:bold;}.na{color:#6b7280;}"
+                + ".ai-p{font-size:11px;color:#374151;line-height:1.5;}.ai-ul{margin:4px 0 0 0;padding-left:16px;}"
+                + ".ai-ul li{font-size:11px;color:#374151;line-height:1.5;margin-bottom:4px;}"
                 + ".cap{font-size:9.5px;color:#6b7280;margin-top:6px;}"
                 + ".foot{padding:8px 32px 18px 32px;font-size:9px;color:#9ca3af;}";
     }
@@ -1238,15 +1310,34 @@ public class BatchSummaryReportService {
         }
         Template emailTemplate = CHANNEL_EMAIL.equals(channel) ? emailTemplate(instituteId, request) : null;
         BatchSummaryReportDTO report = summarize(instituteId, request, user);
+        // Parents get their own child's AI report, teachers the batch analysis.
+        Ai ai = nonNull(request.getAiSections()).isEmpty() ? Ai.NONE
+                : AUDIENCE_TEACHERS.equals(audience) ? new Ai(request.getAiSections(), batchAi(instituteId, request), Map.of())
+                : new Ai(request.getAiSections(), null, batchReportAiService.learnerContent(instituteId, request,
+                        nonNull(report.getLearners()).stream().map(BatchSummaryReportDTO.LearnerRow::getUserId)
+                                .filter(Objects::nonNull).toList()));
         if (CHANNEL_WHATSAPP.equals(channel)) {
             return AUDIENCE_TEACHERS.equals(audience)
-                    ? whatsAppTeachers(instituteId, report, request)
-                    : whatsAppParents(instituteId, report, request);
+                    ? whatsAppTeachers(instituteId, report, request, ai)
+                    : whatsAppParents(instituteId, report, request, ai);
         }
         String subjectSuffix = joinNonBlank(" · ", report.getBatchName(), dateLabel(report));
         return AUDIENCE_TEACHERS.equals(audience)
-                ? sendToTeachers(instituteId, report, subjectSuffix, emailTemplate)
-                : sendToParents(instituteId, report, subjectSuffix, emailTemplate);
+                ? sendToTeachers(instituteId, report, subjectSuffix, emailTemplate, request, ai)
+                : sendToParents(instituteId, report, subjectSuffix, emailTemplate, request, ai);
+    }
+
+    /** The AI part of the copies being sent: the batch analysis, or each learner's own. */
+    private record Ai(List<String> sections, BatchReportAiContent batch, Map<String, BatchReportAiContent> byLearner) {
+        static final Ai NONE = new Ai(List.of(), null, Map.of());
+
+        void noteMissing(List<String> notes, List<BatchSummaryReportDTO.LearnerRow> learners) {
+            if (sections.isEmpty()) return;
+            long missing = learners.stream().filter(l -> !byLearner.containsKey(l.getUserId())).count();
+            if (missing > 0) {
+                notes.add(missing + " learner(s) have no AI report for this batch and these dates, so their copy has no AI part.");
+            }
+        }
     }
 
     /** The picked email template, checked against the institute; null when none was picked. */
@@ -1264,7 +1355,7 @@ public class BatchSummaryReportService {
     // ── WhatsApp: the picked template, the report PDF as its document header ────
 
     private BatchSummaryReportDTO.SendResult whatsAppTeachers(String instituteId, BatchSummaryReportDTO report,
-                                                              BatchSummaryReportRequest request) {
+                                                              BatchSummaryReportRequest request, Ai ai) {
         List<String> teacherIds = facultyMappingRepository
                 .findRealTeachersByPackageSessionId(report.getPackageSessionId()).stream()
                 .map(FacultySubjectPackageSessionMapping::getUserId)
@@ -1277,7 +1368,7 @@ public class BatchSummaryReportService {
             return BatchSummaryReportDTO.SendResult.builder().audience(AUDIENCE_TEACHERS).notes(notes).build();
         }
         boolean india = defaultsToIndia(instituteId);
-        String pdfUrl = uploadPdf(toPdf(renderHtml(report, null), report.getPackageSessionId()),
+        String pdfUrl = uploadPdf(toPdf(renderHtml(report, null, ai.batch(), ai.sections()), report.getPackageSessionId()),
                 fileName(report.getBatchName(), "batch-report"));
         if (pdfUrl == null) {
             notes.add("The report PDF could not be uploaded, so nothing was sent.");
@@ -1304,7 +1395,7 @@ public class BatchSummaryReportService {
     }
 
     private BatchSummaryReportDTO.SendResult whatsAppParents(String instituteId, BatchSummaryReportDTO report,
-                                                             BatchSummaryReportRequest request) {
+                                                             BatchSummaryReportRequest request, Ai ai) {
         List<BatchSummaryReportDTO.LearnerRow> learners = nonNull(report.getLearners());
         Map<String, Student> students = new LinkedHashMap<>();
         List<String> ids = learners.stream().map(BatchSummaryReportDTO.LearnerRow::getUserId)
@@ -1317,8 +1408,7 @@ public class BatchSummaryReportService {
             }
         }
         boolean india = defaultsToIndia(instituteId);
-        List<UnifiedSendRequest.Recipient> recipients = new ArrayList<>();
-        int noPhone = 0, failed = 0;
+        Map<BatchSummaryReportDTO.LearnerRow, Set<String>> targets = new LinkedHashMap<>();
         for (BatchSummaryReportDTO.LearnerRow learner : learners) {
             Student student = students.get(learner.getUserId());
             Set<String> phones = new LinkedHashSet<>();
@@ -1328,13 +1418,39 @@ public class BatchSummaryReportService {
                     if (StringUtils.hasText(phone)) phones.add(phone);
                 }
             }
-            if (phones.isEmpty()) {
-                noPhone++;
-                continue;
-            }
+            if (!phones.isEmpty()) targets.put(learner, phones);
+        }
+        int noPhone = learners.size() - targets.size();
+        List<String> notes = new ArrayList<>();
+        if (noPhone > 0) notes.add(noPhone + " learner(s) have no parent mobile number on their profile.");
+        ai.noteMissing(notes, List.copyOf(targets.keySet()));
+        if (report.isLearnersTruncated()) notes.add("Only the first " + MAX_LEARNERS + " learners were included.");
+
+        if (targets.size() > ASYNC_SEND_THRESHOLD) {
+            batchReportSendRunner.run(report.getPackageSessionId(), () -> {
+                BatchSummaryReportDTO.SendResult result =
+                        whatsAppParentsNow(instituteId, report, request, ai, targets, 0, new ArrayList<>());
+                log.info("[batch-summary] WhatsApp to parents of batch {}: sent {}, not sent {}, {}",
+                        report.getPackageSessionId(), result.getSent(), result.getSkipped(), result.getNotes());
+            });
+            notes.add(0, STILL_SENDING);
+            return BatchSummaryReportDTO.SendResult.builder().audience(AUDIENCE_PARENTS)
+                    .sent(targets.size()).skipped(noPhone).queued(true).notes(notes).build();
+        }
+        return whatsAppParentsNow(instituteId, report, request, ai, targets, noPhone, notes);
+    }
+
+    private BatchSummaryReportDTO.SendResult whatsAppParentsNow(String instituteId, BatchSummaryReportDTO report,
+                                                                BatchSummaryReportRequest request, Ai ai,
+                                                                Map<BatchSummaryReportDTO.LearnerRow, Set<String>> targets,
+                                                                int skipped, List<String> notes) {
+        List<UnifiedSendRequest.Recipient> recipients = new ArrayList<>();
+        int failed = 0;
+        for (Map.Entry<BatchSummaryReportDTO.LearnerRow, Set<String>> target : targets.entrySet()) {
+            BatchSummaryReportDTO.LearnerRow learner = target.getKey();
             String pdfUrl;
             try {
-                pdfUrl = uploadPdf(toPdf(renderHtml(report, learner), report.getPackageSessionId()),
+                pdfUrl = uploadPdf(toPdf(renderHtml(report, learner, ai.byLearner().get(learner.getUserId()), ai.sections()), report.getPackageSessionId()),
                         fileName(learner.getFullName(), "progress-report"));
             } catch (Exception e) {
                 pdfUrl = null;
@@ -1343,7 +1459,7 @@ public class BatchSummaryReportService {
                 failed++;
                 continue;
             }
-            for (String phone : phones) {
+            for (String phone : target.getValue()) {
                 recipients.add(UnifiedSendRequest.Recipient.builder()
                         .phone(phone)
                         .userId(learner.getUserId())
@@ -1352,11 +1468,8 @@ public class BatchSummaryReportService {
                         .build());
             }
         }
-        List<String> notes = new ArrayList<>();
-        if (noPhone > 0) notes.add(noPhone + " learner(s) have no parent mobile number on their profile.");
         if (failed > 0) notes.add(failed + " report PDF(s) could not be prepared.");
-        if (report.isLearnersTruncated()) notes.add("Only the first " + MAX_LEARNERS + " learners were included.");
-        return whatsAppSend(instituteId, report, request, recipients, AUDIENCE_PARENTS, noPhone + failed, notes);
+        return whatsAppSend(instituteId, report, request, recipients, AUDIENCE_PARENTS, skipped + failed, notes);
     }
 
     private BatchSummaryReportDTO.SendResult whatsAppSend(String instituteId, BatchSummaryReportDTO report,
@@ -1459,7 +1572,8 @@ public class BatchSummaryReportService {
     }
 
     private BatchSummaryReportDTO.SendResult sendToTeachers(String instituteId, BatchSummaryReportDTO report,
-                                                            String subjectSuffix, Template template) {
+                                                            String subjectSuffix, Template template,
+                                                            BatchSummaryReportRequest request, Ai ai) {
         List<String> teacherIds = facultyMappingRepository
                 .findRealTeachersByPackageSessionId(report.getPackageSessionId()).stream()
                 .map(FacultySubjectPackageSessionMapping::getUserId)
@@ -1471,7 +1585,7 @@ public class BatchSummaryReportService {
             notes.add("No teachers are assigned to this batch.");
             return BatchSummaryReportDTO.SendResult.builder().audience(AUDIENCE_TEACHERS).notes(notes).build();
         }
-        byte[] pdf = toPdf(renderHtml(report, null), report.getPackageSessionId());
+        byte[] pdf = toPdf(renderHtml(report, null, ai.batch(), ai.sections()), report.getPackageSessionId());
         String body = template != null ? template.getContent() : emailBody(report, null);
         String subject = template != null && StringUtils.hasText(template.getSubject())
                 ? template.getSubject() : "Batch report: " + subjectSuffix;
@@ -1483,7 +1597,7 @@ public class BatchSummaryReportService {
                 continue;
             }
             Map<String, String> vars = templateVariables(report, null, teacher.getFullName(), null);
-            if (sendEmail(teacher.getEmail(), teacher.getId(), subject, body, pdf, fileName, instituteId, report, vars)) sent++;
+            if (sendEmail(teacher.getEmail(), teacher.getId(), subject, body, pdf, fileName, instituteId, report, vars, emailType(request))) sent++;
             else skipped++;
         }
         if (skipped > 0) notes.add(skipped + " teacher(s) could not be emailed (no email address or the send failed).");
@@ -1492,7 +1606,8 @@ public class BatchSummaryReportService {
     }
 
     private BatchSummaryReportDTO.SendResult sendToParents(String instituteId, BatchSummaryReportDTO report,
-                                                           String subjectSuffix, Template template) {
+                                                           String subjectSuffix, Template template,
+                                                           BatchSummaryReportRequest request, Ai ai) {
         List<BatchSummaryReportDTO.LearnerRow> learners = nonNull(report.getLearners());
         Map<String, Student> students = new LinkedHashMap<>();
         List<String> ids = learners.stream().map(BatchSummaryReportDTO.LearnerRow::getUserId)
@@ -1504,19 +1619,44 @@ public class BatchSummaryReportService {
                 if (existing == null || parentEmails(existing).isEmpty()) students.put(s.getUserId(), s);
             }
         }
-        int sent = 0, noEmail = 0, failed = 0;
+        Map<BatchSummaryReportDTO.LearnerRow, Set<String>> targets = new LinkedHashMap<>();
         for (BatchSummaryReportDTO.LearnerRow learner : learners) {
             Student student = students.get(learner.getUserId());
             Set<String> emails = student == null ? Set.of() : parentEmails(student);
-            if (emails.isEmpty()) {
-                noEmail++;
-                continue;
-            }
+            if (!emails.isEmpty()) targets.put(learner, emails);
+        }
+        int noEmail = learners.size() - targets.size();
+        List<String> notes = new ArrayList<>();
+        if (noEmail > 0) notes.add(noEmail + " learner(s) have no parent email on their profile.");
+        ai.noteMissing(notes, List.copyOf(targets.keySet()));
+        if (report.isLearnersTruncated()) notes.add("Only the first " + MAX_LEARNERS + " learners were included.");
+
+        if (targets.size() > ASYNC_SEND_THRESHOLD) {
+            batchReportSendRunner.run(report.getPackageSessionId(),
+                    () -> emailParents(instituteId, report, subjectSuffix, template, request, ai, targets));
+            notes.add(0, STILL_SENDING);
+            return BatchSummaryReportDTO.SendResult.builder().audience(AUDIENCE_PARENTS)
+                    .sent(targets.size()).skipped(noEmail).queued(true).notes(notes).build();
+        }
+        int sent = emailParents(instituteId, report, subjectSuffix, template, request, ai, targets);
+        int failed = targets.size() - sent;
+        if (failed > 0) notes.add(failed + " parent email(s) could not be sent.");
+        return BatchSummaryReportDTO.SendResult.builder()
+                .audience(AUDIENCE_PARENTS).sent(sent).skipped(noEmail + failed).notes(notes).build();
+    }
+
+    /** Emails each learner's copy to their parents; returns how many learners were reached. */
+    private int emailParents(String instituteId, BatchSummaryReportDTO report, String subjectSuffix, Template template,
+                             BatchSummaryReportRequest request, Ai ai,
+                             Map<BatchSummaryReportDTO.LearnerRow, Set<String>> targets) {
+        int sent = 0;
+        for (Map.Entry<BatchSummaryReportDTO.LearnerRow, Set<String>> target : targets.entrySet()) {
+            BatchSummaryReportDTO.LearnerRow learner = target.getKey();
             byte[] pdf;
             try {
-                pdf = toPdf(renderHtml(report, learner), report.getPackageSessionId());
+                pdf = toPdf(renderHtml(report, learner, ai.byLearner().get(learner.getUserId()), ai.sections()), report.getPackageSessionId());
             } catch (Exception e) {
-                failed++;
+                log.warn("[batch-summary] report of learner {} failed: {}", learner.getUserId(), e.getMessage());
                 continue;
             }
             String body = template != null ? template.getContent() : emailBody(report, learner);
@@ -1525,22 +1665,19 @@ public class BatchSummaryReportService {
             Map<String, String> vars = templateVariables(report, learner, learner.getFullName(), null);
             String fileName = fileName(learner.getFullName(), "progress-report");
             boolean any = false;
-            for (String email : emails) {
-                any |= sendEmail(email, null, subject, body, pdf, fileName, instituteId, report, vars);
+            for (String email : target.getValue()) {
+                any |= sendEmail(email, null, subject, body, pdf, fileName, instituteId, report, vars, emailType(request));
             }
             if (any) sent++;
-            else failed++;
         }
-        List<String> notes = new ArrayList<>();
-        if (noEmail > 0) notes.add(noEmail + " learner(s) have no parent email on their profile.");
-        if (failed > 0) notes.add(failed + " parent email(s) could not be sent.");
-        if (report.isLearnersTruncated()) notes.add("Only the first " + MAX_LEARNERS + " learners were included.");
-        return BatchSummaryReportDTO.SendResult.builder()
-                .audience(AUDIENCE_PARENTS).sent(sent).skipped(noEmail + failed).notes(notes).build();
+        log.info("[batch-summary] emailed the parents of {} of {} learners, batch {}", sent, targets.size(),
+                report.getPackageSessionId());
+        return sent;
     }
 
     private boolean sendEmail(String to, String userId, String subject, String body, byte[] pdf, String fileName,
-                              String instituteId, BatchSummaryReportDTO report, Map<String, String> variables) {
+                              String instituteId, BatchSummaryReportDTO report, Map<String, String> variables,
+                              String emailType) {
         try {
             AttachmentUsersDTO.AttachmentDTO attachment = new AttachmentUsersDTO.AttachmentDTO();
             attachment.setAttachmentName(fileName);
@@ -1556,7 +1693,7 @@ public class BatchSummaryReportService {
                     .subject(subject)
                     .body(body)
                     .notificationType("EMAIL")
-                    .emailType("UTILITY_EMAIL")
+                    .emailType(emailType)
                     .source("BATCH_REPORT")
                     .sourceId(report.getPackageSessionId())
                     .attachmentName(fileName)
@@ -1568,6 +1705,11 @@ public class BatchSummaryReportService {
             log.warn("[batch-summary] email to {} failed: {}", to, e.getMessage());
             return false;
         }
+    }
+
+    /** The picked sender; the notification service uses the utility sender when it is not set up. */
+    private static String emailType(BatchSummaryReportRequest request) {
+        return StringUtils.hasText(request.getEmailType()) ? request.getEmailType().trim() : "UTILITY_EMAIL";
     }
 
     private static String fileName(String name, String fallback) {
@@ -1585,7 +1727,7 @@ public class BatchSummaryReportService {
 
     // ── helpers ─────────────────────────────────────────────────────────────────
 
-    private void validate(String instituteId, BatchSummaryReportRequest r) {
+    public void validate(String instituteId, BatchSummaryReportRequest r) {
         if (r == null) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Missing report request");
         }
