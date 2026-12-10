@@ -275,6 +275,9 @@ class Settings(BaseSettings):
     # common_service JwtService. Unset = one key, as before. Lets JWT_SECRET_KEY change
     # without signing anyone out.
     jwt_secret_key_previous: str = os.getenv("JWT_SECRET_KEY_PREVIOUS", "").strip()
+    # Further keys accepted for verification only, comma-separated: deployments that sign with
+    # their own key and use this ai_service. Unset = none.
+    jwt_secret_key_accept: str = os.getenv("JWT_SECRET_KEY_ACCEPT", "").strip()
     jwt_algorithm: str = "HS256"
     # Voice sockets verify any token they are given. Flip this on once every
     # client ships one, and unauthenticated calls are refused outright.
