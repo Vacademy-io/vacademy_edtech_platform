@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -57,6 +55,10 @@ public class BbbCustomDomainController {
      */
     @Value("${internal.service.token:${ai.service.internal.token:}}")
     private String expectedToken;
+
+    /** Further accepted values while the token is being changed; blank = none. */
+    @Value("${INTERNAL_SERVICE_TOKEN_ACCEPT:}")
+    private String acceptedTokens = "";
 
     @jakarta.annotation.PostConstruct
     void logTokenConfig() {
@@ -119,8 +121,6 @@ public class BbbCustomDomainController {
             log.warn("[BBB] custom-domains rejected: missing X-Internal-Service-Token header");
             return false;
         }
-        return MessageDigest.isEqual(
-                token.getBytes(StandardCharsets.UTF_8),
-                expectedToken.getBytes(StandardCharsets.UTF_8));
+        return vacademy.io.common.auth.util.ServiceTokens.matches(token, expectedToken, acceptedTokens);
     }
 }

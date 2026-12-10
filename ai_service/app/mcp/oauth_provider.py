@@ -65,6 +65,7 @@ from .crypto import (
     AUTH_CODE_PREFIX,
     REFRESH_TOKEN_PREFIX,
     TokenCipher,
+    platform_cipher,
     new_token,
 )
 from .repository import McpOAuthRepository
@@ -238,7 +239,7 @@ def check_access_token_sync(
 async def check_access_token_off_loop(token: str) -> Optional[VacademyAccessToken]:
     """The same check on the verify lane. Raises lanes.LaneBusy when the lane cannot answer in time."""
     async def check() -> Optional[VacademyAccessToken]:
-        cipher = TokenCipher(get_settings().resolve_mcp_encryption_key())
+        cipher = platform_cipher(get_settings())
         return check_access_token_sync(token, cipher, mcp_db_session)
 
     return await lanes.verify_lane().run(check, total_s=lanes.VERIFY_WAIT_S)

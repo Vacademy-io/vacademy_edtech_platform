@@ -77,7 +77,7 @@ from .constants import (
     server_busy_payload,
     tool_timeout_payload,
 )
-from .crypto import TokenCipher
+from .crypto import platform_cipher
 from .institute_scope import institute_from_resource, request_institute_id
 from .oauth_provider import VacademyAccessToken, VacademyOAuthProvider, answer_oauth_busy
 from .principal import build_pinned_principal, refresh_platform_token
@@ -287,7 +287,7 @@ async def _authorize_chain(db: Session, settings: Settings) -> Tuple[PinnedPrinc
     if token is None or not isinstance(token, VacademyAccessToken):
         raise McpAuthError("unauthorized", "This request is not authenticated.")
 
-    repo = McpOAuthRepository(db, TokenCipher(settings.resolve_mcp_encryption_key()))
+    repo = McpOAuthRepository(db, platform_cipher(settings))
     platform_token = await _resolve_platform_token(token, repo, settings)
 
     try:
@@ -471,7 +471,7 @@ def _audit_cancelled(
     """Never on the tool's session: log_tool_call commits, and that would keep whatever the tool had pending."""
     try:
         with mcp_db_session() as db:
-            McpOAuthRepository(db, TokenCipher(settings_obj.resolve_mcp_encryption_key())).log_tool_call(
+            McpOAuthRepository(db, platform_cipher(settings_obj)).log_tool_call(
                 user_id=principal.user_id,
                 institute_id=principal.institute_id,
                 client_id=client_id,
@@ -499,7 +499,7 @@ async def _run_call(
             except McpAuthError as exc:
                 return _auth_error_result(exc)
 
-            repo = McpOAuthRepository(db, TokenCipher(settings_obj.resolve_mcp_encryption_key()))
+            repo = McpOAuthRepository(db, platform_cipher(settings_obj))
             client = repo.get_client(token.client_id)
             # Authorization is done, so a tool that starts with HTTP holds no connection during it.
             db.commit()
@@ -663,7 +663,7 @@ def build_mcp_asgi_app(settings: Settings, server: Server) -> Starlette:
     OAuth routes land next to it: /authorize, /token, /register, /revoke and
     /.well-known/oauth-authorization-server.
     """
-    provider = VacademyOAuthProvider(settings, TokenCipher(settings.resolve_mcp_encryption_key()))
+    provider = VacademyOAuthProvider(settings, platform_cipher(settings))
     issuer = AnyHttpUrl(settings.mcp_issuer_url)
 
     return answer_oauth_busy(server.streamable_http_app(

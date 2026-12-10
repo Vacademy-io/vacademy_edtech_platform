@@ -53,7 +53,7 @@ from .constants import (
     busy_retry_after_s,
     is_auto_client,
 )
-from .crypto import TokenCipher
+from .crypto import platform_cipher
 from .institute_scope import admin_portal_base, institute_from_resource, institute_name, scoped_server_url
 from .oauth_provider import (
     OAUTH_BAD_VALUE_MESSAGE,
@@ -72,7 +72,7 @@ router = APIRouter(prefix="/ai-service/mcp/oauth", tags=["mcp"])
 
 
 def _repo(db: Session, settings: Settings) -> McpOAuthRepository:
-    return McpOAuthRepository(db, TokenCipher(settings.resolve_mcp_encryption_key()))
+    return McpOAuthRepository(db, platform_cipher(settings))
 
 
 async def _consent_db_work(db: Session, body: Callable[[Session], T], total_s: Optional[float] = None) -> T:

@@ -164,7 +164,7 @@ def mcp(monkeypatch, auth):
     monkeypatch.setattr(server, "_settings", lambda: settings)
     monkeypatch.setattr(server, "get_access_token", lambda: state.token)
     monkeypatch.setattr(server, "McpOAuthRepository", FakeRepo)
-    monkeypatch.setattr(server, "TokenCipher", lambda key: None)
+    monkeypatch.setattr(server, "platform_cipher", lambda settings: None)
     monkeypatch.setattr(server, "_guide_grants", {})
     monkeypatch.setattr(adapter, "call_tool", call_tool)
     return state

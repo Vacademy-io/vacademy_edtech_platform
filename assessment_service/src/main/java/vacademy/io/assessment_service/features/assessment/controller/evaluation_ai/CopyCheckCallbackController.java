@@ -34,6 +34,10 @@ public class CopyCheckCallbackController {
     @Value("${internal.service.token:${assessment.copy-check.internal-token:}}")
     private String expectedToken;
 
+    /** Further accepted values while the token is being changed; blank = none. */
+    @Value("${INTERNAL_SERVICE_TOKEN_ACCEPT:}")
+    private String acceptedTokens = "";
+
     @PostConstruct
     void logTokenConfig() {
         // One-time log line at startup so we can confirm Spring resolved
@@ -90,7 +94,7 @@ public class CopyCheckCallbackController {
             log.warn("[copy-check] callback rejected: missing X-Internal-Service-Token header");
             return false;
         }
-        boolean match = java.security.MessageDigest.isEqual(token.getBytes(), expectedToken.getBytes());
+        boolean match = vacademy.io.common.auth.util.ServiceTokens.matches(token, expectedToken, acceptedTokens);
         if (!match) {
             // Log lengths only (never the value). If lengths match but the
             // tokens don't, the two deployments are using different secrets.

@@ -104,4 +104,13 @@ class BbbActivenessTokenServiceTest {
         org.junit.jupiter.api.Assertions.assertNull(off.mint("sched", "user"));
         org.junit.jupiter.api.Assertions.assertTrue(off.verify(token).isEmpty());
     }
+
+    @Test
+    void aLinkFromBeforeTheSecretChangedStillVerifies() {
+        String token = new BbbActivenessTokenService("old", java.time.Clock.systemUTC()).mint("class-1", "user-1");
+        BbbActivenessTokenService after = new BbbActivenessTokenService("new", java.time.Clock.systemUTC());
+        org.junit.jupiter.api.Assertions.assertTrue(after.verify(token).isEmpty());
+        org.springframework.test.util.ReflectionTestUtils.setField(after, "acceptedTokens", "other, old");
+        org.junit.jupiter.api.Assertions.assertEquals("user-1", after.verify(token).orElseThrow().userId());
+    }
 }

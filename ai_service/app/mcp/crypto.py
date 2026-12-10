@@ -21,7 +21,7 @@ import hmac
 import logging
 import re
 import secrets
-from typing import Optional
+from typing import Any, Optional, Sequence
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -60,13 +60,15 @@ def tokens_equal(a: str, b: str) -> bool:
 class TokenCipher:
     """Fernet wrapper that fails loudly on a bad key and quietly on bad data."""
 
-    def __init__(self, key: Optional[str]):
+    def __init__(self, key: Optional[str], previous: Sequence[str] = ()):
         if not key:
             raise ValueError(
                 "MCP_TOKEN_ENCRYPTION_KEY is not set — refusing to store platform "
                 "credentials unencrypted."
             )
         self._fernet = Fernet(self._coerce_key(key))
+        # Read-only: rows written before the key changed. New rows always use ``key``.
+        self._previous = [Fernet(self._coerce_key(k)) for k in previous if k]
 
     @staticmethod
     def _coerce_key(key: str) -> bytes:
@@ -91,13 +93,21 @@ class TokenCipher:
     def decrypt(self, ciphertext: Optional[str]) -> Optional[str]:
         if not ciphertext:
             return None
-        try:
-            return self._fernet.decrypt(ciphertext.encode("ascii")).decode("utf-8")
-        except (InvalidToken, ValueError, TypeError):
-            # Key rotated, or a corrupt row. Treat as "no credential" — the
-            # caller then fails the request and the client re-authorizes.
-            logger.warning("MCP token decryption failed (key rotated or corrupt row).")
-            return None
+        for fernet in (self._fernet, *self._previous):
+            try:
+                return fernet.decrypt(ciphertext.encode("ascii")).decode("utf-8")
+            except (InvalidToken, ValueError, TypeError):
+                continue
+        # Key rotated, or a corrupt row. Treat as "no credential" — the
+        # caller then fails the request and the client re-authorizes.
+        logger.warning("MCP token decryption failed (key rotated or corrupt row).")
+        return None
+
+
+def platform_cipher(settings: Any) -> TokenCipher:
+    """The cipher for stored platform tokens: writes with the current key, reads older ones too."""
+    previous = getattr(settings, "previous_mcp_encryption_keys", None)
+    return TokenCipher(settings.resolve_mcp_encryption_key(), previous() if callable(previous) else ())
 
 
 __all__ = [
@@ -109,4 +119,5 @@ __all__ = [
     "hash_token",
     "tokens_equal",
     "TokenCipher",
+    "platform_cipher",
 ]

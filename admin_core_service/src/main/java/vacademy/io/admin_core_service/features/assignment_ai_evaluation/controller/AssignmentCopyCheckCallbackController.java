@@ -6,8 +6,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.assignment_ai_evaluation.service.AssignmentAiEvaluationService;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -27,6 +25,10 @@ public class AssignmentCopyCheckCallbackController {
 
     private final AssignmentAiEvaluationService evaluationService;
     private final String expectedToken;
+
+    /** Further accepted values while the token is being changed; blank = none. */
+    @Value("${INTERNAL_SERVICE_TOKEN_ACCEPT:}")
+    private String acceptedTokens = "";
 
     public AssignmentCopyCheckCallbackController(
             AssignmentAiEvaluationService evaluationService,
@@ -76,7 +78,6 @@ public class AssignmentCopyCheckCallbackController {
         if (token == null || token.isEmpty()) {
             return false;
         }
-        return MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
-                expectedToken.getBytes(StandardCharsets.UTF_8));
+        return vacademy.io.common.auth.util.ServiceTokens.matches(token, expectedToken, acceptedTokens);
     }
 }

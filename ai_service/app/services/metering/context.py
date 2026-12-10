@@ -83,12 +83,10 @@ def _internal_token_ok(token: Optional[str]) -> bool:
     if not token:
         return False
     try:
-        import hmac
-
         from ...config import get_settings
+        from ...core import service_token
 
-        expected = get_settings().internal_service_token
-        return bool(expected) and hmac.compare_digest(str(token), str(expected))
+        return service_token.matches(token, get_settings())
     except Exception:  # noqa: BLE001
         return False
 

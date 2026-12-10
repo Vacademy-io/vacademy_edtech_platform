@@ -443,7 +443,7 @@ def handler(monkeypatch):
     monkeypatch.setattr(server, "get_access_token", lambda: state.token)
     monkeypatch.setattr(server, "_authorize", authorize)
     monkeypatch.setattr(server, "McpOAuthRepository", FakeRepo)
-    monkeypatch.setattr(server, "TokenCipher", lambda key: None)
+    monkeypatch.setattr(server, "platform_cipher", lambda settings: None)
     monkeypatch.setattr(adapter, "call_tool", call_tool)
     return state
 
@@ -591,7 +591,7 @@ async def test_a_write_refused_at_the_gate_then_retried_applies_exactly_once(pg,
     monkeypatch.setattr(server, "db_session", app_db.db_session)
     monkeypatch.setattr(server, "get_access_token", lambda: access_token())
     monkeypatch.setattr(server, "_settings", lambda: SimpleNamespace(resolve_mcp_encryption_key=lambda: "key"))
-    monkeypatch.setattr(server, "TokenCipher", lambda key: None)
+    monkeypatch.setattr(server, "platform_cipher", lambda settings: None)
 
     class Repo:
         def __init__(self, db, cipher):

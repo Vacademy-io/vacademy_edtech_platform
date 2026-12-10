@@ -190,7 +190,7 @@ def env(monkeypatch):
     monkeypatch.setattr(server, "get_access_token", lambda: state.token)
     monkeypatch.setattr(server, "_authorize", authorize)
     monkeypatch.setattr(server, "McpOAuthRepository", FakeRepo)
-    monkeypatch.setattr(server, "TokenCipher", lambda key: None)
+    monkeypatch.setattr(server, "platform_cipher", lambda settings: None)
     monkeypatch.setattr(adapter, "call_tool", call_tool)
     return state
 
@@ -275,7 +275,7 @@ def identity(monkeypatch):
     monkeypatch.setattr(server, "load_mcp_setting", lambda db, institute: {"enabled": True})
     monkeypatch.setattr(server, "check_mcp_access", lambda p, s: None)
     monkeypatch.setattr(server, "McpOAuthRepository", FakeRepo)
-    monkeypatch.setattr(server, "TokenCipher", lambda key: None)
+    monkeypatch.setattr(server, "platform_cipher", lambda settings: None)
     monkeypatch.setattr(adapter, "call_tool", call_tool)
 
     user = auth_context_var.set(AuthenticatedUser(token))
@@ -1463,7 +1463,7 @@ SHUTDOWN_SERVER = textwrap.dedent('''
     server.mcp_db_session = session
     server._authorize = authorize
     server.McpOAuthRepository = Repo
-    server.TokenCipher = lambda key: None
+    server.platform_cipher = lambda settings: None
     adapter.call_tool = call_tool
     settings = SimpleNamespace(mcp_issuer_url="http://127.0.0.1:%d/" % PORT, resolve_mcp_encryption_key=lambda: "a-passphrase",
                                client_secret="s", client_name="a", auth_service_base_url="http://x")
@@ -1841,7 +1841,7 @@ async def test_pool_invariant_with_every_lane_in_use_on_real_postgres(pg, monkey
     monkeypatch.setattr(server, "get_access_token", lambda: token)
     monkeypatch.setattr(server, "_authorize", authorize)
     monkeypatch.setattr(server, "McpOAuthRepository", lambda db, cipher: SimpleNamespace(get_client=lambda client_id: None))
-    monkeypatch.setattr(server, "TokenCipher", lambda key: None)
+    monkeypatch.setattr(server, "platform_cipher", lambda settings: None)
     monkeypatch.setattr(adapter, "call_tool", call_tool)
     monkeypatch.setattr(adapter, "list_tools_for", lambda p, s, db=None: [])
 
