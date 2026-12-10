@@ -200,8 +200,10 @@ public class ImportMembershipSteps {
     /**
      * Body: [ { ref, invoice_number, enrollment_external_id, date, amount, currency, mode, reference,
      *           period_from, period_to } ]
-     * Offline payment history (PAID), shown in the learner's payment history. Not allocated to
-     * dues and not posted to the ledger: these were settled in the old system.
+     * Offline payment history (PAID), not allocated to dues: these were settled in the old system.
+     * Each one also posts a billed + paid pair to the account ledger, which is what the learner's
+     * Payment History tab reads; the pair nets to zero, so no due appears. Re-running the step adds
+     * the pair to payments imported before it was posted.
      */
     public void payments(ImportContext c, JsonNode body) {
         for (JsonNode p : body) {
@@ -213,11 +215,13 @@ public class ImportMembershipSteps {
                 c.fail(ref, userPlanId.isEmpty() ? "enrolment not imported yet" : "amount missing");
                 return;
             }
-            if (c.ref("PAYMENT", ref).isPresent()) {
+            String userId = c.getJdbc().queryForObject("SELECT user_id FROM user_plan WHERE id = ?", String.class, userPlanId.get());
+            Optional<String> existing = c.ref("PAYMENT", ref);
+            if (existing.isPresent()) {
+                postSettledPayment(c, existing.get());
                 c.updated();
                 return;
             }
-            String userId = c.getJdbc().queryForObject("SELECT user_id FROM user_plan WHERE id = ?", String.class, userPlanId.get());
             Map<String, Object> specific = new LinkedHashMap<>();
             specific.put("transaction_id", ref);
             specific.put("invoice_number", text(p, "invoice_number"));
@@ -232,9 +236,34 @@ public class ImportMembershipSteps {
                     """, id, userId, ref, sqlDate(date(p, "date")), Optional.ofNullable(text(p, "currency")).orElse("INR"),
                     userPlanId.get(), amount, json(specific), text(p, "mode"), text(p, "reference"), c.getRunByUserId());
             c.putRef("PAYMENT", ref, id);
+            postSettledPayment(c, id);
             c.created();
                     });
         }
+    }
+
+    /**
+     * The ledger lines of one imported payment, dated when it was paid. Same shape as
+     * UserAccountLedgerService.recordSettledCharge, which cannot be used here: it commits in its own
+     * transaction, so a dry run would leave its rows behind. Reads the stored payment, so a payment
+     * voided since the import is left alone. Posts nothing when any line already refers to it.
+     */
+    private void postSettledPayment(ImportContext c, String paymentLogId) {
+        c.getJdbc().update("""
+                INSERT INTO user_account_ledger (id, user_id, institute_id, event_type, amount, currency, source_type, source_id,
+                                                 reference_id, remarks, created_at)
+                SELECT gen_random_uuid()::text, p.user_id, ?, e.event_type, p.payment_amount, p.currency, 'USER_PLAN', p.user_plan_id,
+                       p.id,
+                       'Imported payment'
+                         || COALESCE(' · ' || (CAST(p.payment_specific_data AS jsonb) ->> 'invoice_number'), '')
+                         || COALESCE(' · ' || (CAST(p.payment_specific_data AS jsonb) ->> 'period_from') || ' to '
+                                           || (CAST(p.payment_specific_data AS jsonb) ->> 'period_to'), ''),
+                       COALESCE(CAST(p.date AS timestamp), now()) + e.after
+                FROM payment_log p
+                CROSS JOIN (VALUES ('DEBIT_ACCRUAL', interval '0 seconds'), ('CREDIT_PAYMENT', interval '1 second')) AS e(event_type, after)
+                WHERE p.id = ? AND p.status = 'ACTIVE' AND p.payment_status = 'PAID' AND p.payment_amount > 0
+                  AND NOT EXISTS (SELECT 1 FROM user_account_ledger l WHERE l.reference_id = p.id)
+                """, c.getInstituteId(), paymentLogId);
     }
 
     void tagUser(ImportContext c, String userId, String tagName) {
