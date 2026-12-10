@@ -46,6 +46,10 @@ public class UploadDocxService {
     private static final Pattern OPTION_PATTERN = Pattern.compile("^\\s*\\([a-zA-Z]\\.?\\)\\s?.*");
     private static final String OPTION_STRIP_REGEX = "^" + LEADING_WS + "\\([a-zA-Z]\\.?\\)\\s?";
 
+    // cleanHtmlTags strips the surrounding <p> tags, so each extra Word paragraph that is appended to a
+    // question stem or explanation needs an explicit line break, otherwise the lines run together.
+    private static final String PARAGRAPH_BREAK = "<br>";
+
     // Tag marker: "Tag:" or "Tags:" (case-insensitive).
     private static final Pattern TAG_PATTERN = Pattern.compile("(?i)^\\s*tags?:.*");
 
@@ -134,7 +138,7 @@ public class UploadDocxService {
                     break;
                 }
                 i++;
-                question.appendQuestionHtml(cleanHtmlTags(next.outerHtml(), QUESTION_STRIP_REGEX));
+                question.appendQuestionHtml(PARAGRAPH_BREAK + cleanHtmlTags(next.outerHtml(), QUESTION_STRIP_REGEX));
             }
 
             // Tags may sit right after the stem, before the options (e.g. "Tag: Graph Theory").
@@ -197,7 +201,7 @@ public class UploadDocxService {
                     }
                     i++;
                     String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "").trim();
-                    question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
+                    question.appendExplanationHtml(PARAGRAPH_BREAK + cleanHtmlTags(filteredInternalText, explanationRegex));
                 }
             }
 
