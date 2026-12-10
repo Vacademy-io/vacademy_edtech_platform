@@ -86,7 +86,7 @@ public class LearnerProfileEditGuard {
             // An admin can switch "Allow editing learner details" off for a role in Display Settings.
             // Nothing changes until they do: an absent switch means allowed.
             boolean roleAllows = target.belongs.stream().anyMatch(i -> callerRoles.isStaff(i)
-                    && teacherEditPolicy.mayEditLearnerDetails(caller.getUserId(), i,
+                    && teacherEditPolicy.mayEditLearnerDetails(caller, i,
                             callerRoles.activeRoleNames.getOrDefault(i, Set.of())));
             if (!roleAllows) {
                 throw forbidden(TeacherEditPolicy.LEARNER_EDIT_REFUSED);

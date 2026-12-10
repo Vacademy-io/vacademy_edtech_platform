@@ -36,8 +36,8 @@ import java.util.Set;
  * </ul>
  * An ADMIN is never restricted.
  *
- * <p>The role's settings are found the way {@code AdminDiscountPermissionService} finds them: the
- * custom-role cards named by the user's role ids if any exist, else the TEACHER card. A user is
+ * <p>The role's settings card is the one the admin app reads for that user: a faculty-assigned
+ * user's own custom-role cards (found by their role ids), everyone else's TEACHER card. A user is
  * restricted only when a card they read says {@code false} and no card they read says
  * {@code true}. A failed role or settings lookup leaves the user unrestricted (and is logged),
  * because the switch is an opt-in restriction and an outage must not stop teachers working.
@@ -81,11 +81,11 @@ public class TeacherEditPolicy {
      * May this staff user edit learners of the institute? {@code activeRoleNames} are the caller's
      * ACTIVE role names there, as auth-service holds them.
      */
-    public boolean mayEditLearnerDetails(String userId, String instituteId, Collection<String> activeRoleNames) {
+    public boolean mayEditLearnerDetails(CustomUserDetails caller, String instituteId, Collection<String> activeRoleNames) {
         if (holds(activeRoleNames, ADMIN)) {
             return true;
         }
-        return !switchedOff(userId, instituteId, LEARNER_MANAGEMENT, LEARNER_DETAILS_FLAG);
+        return !switchedOff(caller, instituteId, LEARNER_MANAGEMENT, LEARNER_DETAILS_FLAG);
     }
 
     // ------------------------------------------------------------------------- slides
@@ -123,7 +123,7 @@ public class TeacherEditPolicy {
                 continue;
             }
             boolean off = offByInstitute.computeIfAbsent(instituteId,
-                    id -> switchedOff(user.getUserId(), id, COURSE_PAGE, SLIDES_FLAG));
+                    id -> switchedOff(user, id, COURSE_PAGE, SLIDES_FLAG));
             if (off) {
                 throw new ForbiddenException(SLIDE_EDIT_REFUSED);
             }
@@ -145,29 +145,37 @@ public class TeacherEditPolicy {
 
     /**
      * True when a card the user reads sets {@code section.flag} to false and none sets it to true.
-     * Absent everywhere (every saved setting today), or any lookup failing, is not switched off.
+     * Absent everywhere (every saved setting today), no card to read, or any lookup failing, is not
+     * switched off.
+     *
+     * <p>The card is picked the way the admin app picks it (resolveDisplaySettingsRoleKey), so the
+     * button on screen and the check here agree: a faculty-assigned user reads the cards of their
+     * own roles (the custom roles an institute creates; none of them, nothing to restrict), and
+     * everyone else reads the TEACHER card.
      */
-    private boolean switchedOff(String userId, String instituteId, String section, String flag) {
+    private boolean switchedOff(CustomUserDetails user, String instituteId, String section, String flag) {
+        String userId = user == null ? null : user.getUserId();
         if (!StringUtils.hasText(userId) || !StringUtils.hasText(instituteId)) {
             return false;
         }
         try {
-            Optional<Set<String>> roleIds = roleClient.findRoleIdsOfUser(instituteId, userId);
-            if (roleIds.isEmpty()) {
-                log.warn("teacher_edit_policy.role_lookup_failed userId={} instituteId={} flag={}", userId, instituteId, flag);
-                return false;
-            }
             InstituteSettingService settings = settingService.getObject();
             List<Object> cards = new ArrayList<>();
-            Object byRole = settings.getSettingByInstituteIdAndKey(instituteId, ROLE_SETTINGS_KEY);
-            if (byRole instanceof Map<?, ?> roleCards) {
-                for (String roleId : roleIds.get()) {
-                    if (roleId != null && roleCards.containsKey(roleId)) {
-                        cards.add(roleCards.get(roleId));
+            if (branchScope.hasFacultyAssigned(user)) {
+                Optional<Set<String>> roleIds = roleClient.findRoleIdsOfUser(instituteId, userId);
+                if (roleIds.isEmpty()) {
+                    log.warn("teacher_edit_policy.role_lookup_failed userId={} instituteId={} flag={}", userId, instituteId, flag);
+                    return false;
+                }
+                Object byRole = settings.getSettingByInstituteIdAndKey(instituteId, ROLE_SETTINGS_KEY);
+                if (byRole instanceof Map<?, ?> roleCards) {
+                    for (String roleId : roleIds.get()) {
+                        if (roleId != null && roleCards.containsKey(roleId)) {
+                            cards.add(roleCards.get(roleId));
+                        }
                     }
                 }
-            }
-            if (cards.isEmpty()) {
+            } else {
                 cards.add(settings.getSettingByInstituteIdAndKey(instituteId, TEACHER_SETTINGS_KEY));
             }
             boolean anyFalse = false;
