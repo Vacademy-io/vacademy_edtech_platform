@@ -63,6 +63,10 @@ module.exports = {
                 // itself (tailwind-merge replaces w-[400px]) and fold the
                 // small-screen guard into the same min(), so no second class is
                 // needed and nothing is left as an arbitrary value.
+                // Full width of the page beside the assistant panel (--assistant-room is 0
+                // when it is closed). MyDialog uses this instead of w-full so its own
+                // max-w-* still applies; capping max-width globally overrode every one.
+                'dialog-fit': 'min(100%, calc(100vw - var(--assistant-room, 0px) - 2rem))',
                 'dialog-md': 'min(92vw, 42rem)',
                 'dialog-lg': 'min(92vw, 48rem)',
                 'dialog-xl': 'min(94vw, 64rem)',
