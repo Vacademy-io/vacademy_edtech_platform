@@ -156,7 +156,7 @@ export function GenerateBatchReportDialog({
     const [waTemplate, setWaTemplate] = useState<string | undefined>(undefined);
     const [emailTemplate, setEmailTemplate] = useState<string>(DEFAULT_EMAIL);
     const [emailType, setEmailType] = useState(DEFAULT_SENDER);
-    const [aiOn, setAiOn] = useState(false);
+    const [aiOn, setAiOn] = useState(true);
     const [aiSections, setAiSections] = useState<BatchAiSection[]>([...BATCH_AI_SECTIONS]);
     const ai = useBatchReportAi(request, open && aiOn);
     const aiReady = aiOn && ai.status === 'READY';
@@ -207,7 +207,7 @@ export function GenerateBatchReportDialog({
             setWaTemplate(undefined);
             setEmailTemplate(DEFAULT_EMAIL);
             setEmailType(DEFAULT_SENDER);
-            setAiOn(false);
+            setAiOn(true);
             setAiSections([...BATCH_AI_SECTIONS]);
         }
     }, [open]);
