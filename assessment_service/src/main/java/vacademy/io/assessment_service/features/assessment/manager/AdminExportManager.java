@@ -191,6 +191,11 @@ public class AdminExportManager {
     @org.springframework.context.annotation.Lazy
     vacademy.io.assessment_service.features.assessment.service.evaluation_ai.CopyCheckReportDataSender copyCheckReportDataSender;
 
+    /** Sends an attempt the learner never submitted (the clock ended it) to admin_core's AI analysis. */
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EndedAttemptReportDataSender endedAttemptReportDataSender;
+
     @Autowired
     AiServiceCreditClient aiServiceCreditClient;
 
@@ -1141,7 +1146,7 @@ public class AdminExportManager {
             }
         }
         if ((processedJson == null || processedJson.isBlank()) && generateIfMissing) {
-            processedJson = generateAiInsights(studentUserId, assessmentId);
+            processedJson = generateAiInsights(studentUserId, assessmentId, attemptId);
         }
         if (processedJson == null || processedJson.isBlank()) {
             throw new VacademyException("AI analysis is not available for this attempt yet.");
@@ -1862,9 +1867,15 @@ public class AdminExportManager {
         return out;
     }
 
-    private String generateAiInsights(String studentUserId, String assessmentId) {
+    private String generateAiInsights(String studentUserId, String assessmentId, String attemptId) {
         AdminCoreServiceClient.AiReportGenerationResult result =
                 adminCoreServiceClient.generateAiReportOnDemand(studentUserId, assessmentId);
+        if (result.isNotFound() && endedAttemptReportDataSender != null
+                && endedAttemptReportDataSender.sendNow(attemptId)) {
+            // admin_core never got this attempt (the clock ended it, so the learner's submit
+            // never sent it). It has the learner's answers: send it once, then ask again.
+            result = adminCoreServiceClient.generateAiReportOnDemand(studentUserId, assessmentId);
+        }
 
         if (result.isProcessed()) {
             return result.processedJson();

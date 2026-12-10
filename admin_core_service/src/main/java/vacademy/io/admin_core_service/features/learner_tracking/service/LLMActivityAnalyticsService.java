@@ -812,6 +812,12 @@ public class LLMActivityAnalyticsService {
         /** assessment_service sends this after an AI copy check (or a teacher's edit of it). */
         static final String COPY_CHECK_TRIGGER = "copy_check";
         /**
+         * assessment_service sends this for an attempt the clock ended (the learner never pressed
+         * submit) and for a re-send of such an attempt's data when its report is asked for. Its
+         * analysis waits for a report to be asked for: nothing is spent on an abandoned attempt.
+         */
+        static final String TIME_EXPIRED_TRIGGER = "time_expired";
+        /**
          * Waits for a report to be asked for: the hourly scheduler only takes 'raw' and
          * 'failed', and process-on-demand analyses any row that is not yet processed.
          */
@@ -875,6 +881,10 @@ public class LLMActivityAnalyticsService {
                                 boolean analysed = activityLogRepository
                                                 .countProcessedAssessmentLogs(userId, assessmentId) > 0;
                                 status = submitted && !analysed ? "raw" : STATUS_ON_DEMAND;
+                        }
+                        // An attempt the clock ended has no submit-time analysis to wait for.
+                        if (TIME_EXPIRED_TRIGGER.equals(assessmentData.get(ANALYSIS_TRIGGER_KEY))) {
+                                status = STATUS_ON_DEMAND;
                         }
                         // AI report switched off for this test: whichever way the row arrived, it
                         // waits for an admin instead of being queued for the scheduler.
