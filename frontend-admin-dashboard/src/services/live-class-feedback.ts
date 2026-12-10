@@ -40,9 +40,13 @@ export const pendingFeedbackKey = (instituteId: string | undefined) => [
     instituteId,
 ];
 
-export async function fetchPendingFeedback(instituteId: string): Promise<PendingFeedbackClass[]> {
+/** The classes still owed feedback; with a scheduleId, just that class (even before its scheduled end). */
+export async function fetchPendingFeedback(
+    instituteId: string,
+    scheduleId?: string
+): Promise<PendingFeedbackClass[]> {
     const { data } = await authenticatedAxiosInstance.get<PendingFeedbackClass[]>(`${BASE}/pending`, {
-        params: { instituteId },
+        params: scheduleId ? { instituteId, scheduleId } : { instituteId },
     });
     return data ?? [];
 }
