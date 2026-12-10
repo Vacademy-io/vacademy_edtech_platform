@@ -449,7 +449,10 @@ public class WorkflowBuilderService {
         WorkflowBuilderDTO.ScheduleDTO sch = dto.getSchedule();
         WorkflowSchedule schedule = existing.get(0);
         boolean cronChanged = !java.util.Objects.equals(schedule.getCronExpression(), sch.getCronExpression())
-                || (sch.getTimezone() != null && !java.util.Objects.equals(schedule.getTimezone(), sch.getTimezone()));
+                || (sch.getTimezone() != null && !java.util.Objects.equals(schedule.getTimezone(), sch.getTimezone()))
+                // An "every N days" row also restarts when its step or its type changes.
+                || !java.util.Objects.equals(schedule.getIntervalMinutes(), sch.getIntervalMinutes())
+                || !java.util.Objects.equals(schedule.getScheduleType(), sch.getScheduleType());
         schedule.setScheduleType(sch.getScheduleType());
         schedule.setCronExpression(sch.getCronExpression());
         schedule.setIntervalMinutes(sch.getIntervalMinutes());

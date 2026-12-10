@@ -12,19 +12,14 @@ import { getUseCaseTemplates } from '@/routes/workflow/create/-components/use-ca
 import type { WorkflowBuilderDTO, WorkflowBuilderNode, WorkflowBuilderEdge } from '@/types/workflow/workflow-types';
 import { buildRecipeMarker, type AutomationRecipe } from './automation-recipes';
 
-export type ScheduleFrequency = 'daily' | 'weekly' | 'monthly';
+import {
+    DEFAULT_TIMEZONE,
+    scheduleShape,
+    type ScheduleAnswers,
+} from './schedule-model';
 
-export interface ScheduleAnswers {
-    frequency: ScheduleFrequency;
-    /** HH:MM in 24-hour format, e.g. "09:00". */
-    timeOfDay: string;
-    /** Quartz day-of-week token (MON, TUE, ...). Only used when frequency === 'weekly'. */
-    dayOfWeek?: string;
-    /** 1–28. Only used when frequency === 'monthly'. */
-    dayOfMonth?: number;
-    /** IANA zone the cron runs in (e.g. "Asia/Kolkata"). Defaults to Asia/Kolkata. */
-    timezone?: string;
-}
+export { buildCron, describeCron, describeSchedule, periodFor, scheduleShape } from './schedule-model';
+export type { DailyCovers, ScheduleAnswers, ScheduleFrequency } from './schedule-model';
 
 export interface RecipeFormAnswers {
     /** Primary email template name (used when the recipe has a single template_select). */
@@ -45,18 +40,25 @@ export interface RecipeFormAnswers {
      */
     recipientUserIds?: string[];
     recipientRoles?: string[];
+    /**
+     * Payment reports only: also send on WhatsApp, to its own list of members. When set and
+     * `recipientUserIds` is empty the report goes out on WhatsApp only.
+     */
+    whatsapp?: RecipeWhatsApp;
 }
 
-const DEFAULT_TIMEZONE = 'Asia/Kolkata';
-
-export function buildCron(answers: ScheduleAnswers): string {
-    const [hStr, mStr] = answers.timeOfDay.split(':');
-    const h = Number(hStr ?? '9');
-    const m = Number(mStr ?? '0');
-    if (answers.frequency === 'daily') return `0 ${m} ${h} * * ?`;
-    if (answers.frequency === 'weekly') return `0 ${m} ${h} ? * ${answers.dayOfWeek ?? 'MON'}`;
-    return `0 ${m} ${h} ${answers.dayOfMonth ?? 1} * ?`;
+export interface RecipeWhatsApp {
+    /** An approved WhatsApp template. */
+    templateName: string;
+    /** Template placeholder → SpEL for the value that fills it. Every placeholder must be here. */
+    vars: Record<string, string>;
+    /** Template placeholder → its label, stored as _templateParams (the builder's variable pickers). */
+    params?: Record<string, string>;
+    languageCode?: string;
+    userIds: string[];
+    roles: string[];
 }
+
 
 /**
  * Map a recipe + form answers onto the answer-shape expected by the
@@ -197,8 +199,7 @@ export function buildRecipeWorkflow(
     if (recipe.mode === 'scheduled') {
         if (!form.schedule) throw new Error('Schedule is required for a scheduled recipe.');
         dto.schedule = {
-            schedule_type: 'CRON',
-            cron_expression: buildCron(form.schedule),
+            ...scheduleShape(form.schedule),
             timezone: form.schedule.timezone || DEFAULT_TIMEZONE,
         };
     } else {

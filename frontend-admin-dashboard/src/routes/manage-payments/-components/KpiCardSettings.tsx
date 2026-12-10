@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { GearSix } from '@phosphor-icons/react';
+import { GearSix, Lightning } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -178,6 +178,24 @@ export function KpiCardSettings({
                 <TooltipContent side="bottom">Choose which cards to show</TooltipContent>
             </Tooltip>
             <PopoverContent align="end" className="w-72 p-3">
+                {onOpenAutomation && (
+                    <button
+                        type="button"
+                        onClick={onOpenAutomation}
+                        className="mb-3 flex w-full items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 p-2.5 text-left hover:border-primary-400"
+                    >
+                        <Lightning size={18} weight="fill" className="mt-0.5 shrink-0 text-primary-500" />
+                        <span className="flex flex-col">
+                            <span className="text-caption font-semibold text-primary-600">
+                                Automate payment reports
+                            </span>
+                            <span className="text-2xs text-neutral-600">
+                                Email or WhatsApp your team sales, failed, pending, abandoned and
+                                instalments due, on a schedule
+                            </span>
+                        </span>
+                    </button>
+                )}
                 <div className="mb-2 flex items-center justify-between">
                     <span className="text-caption font-semibold text-neutral-700">
                         Show cards & tabs
@@ -232,25 +250,6 @@ export function KpiCardSettings({
                                 </span>
                             </span>
                         </label>
-                    </div>
-                )}
-                {onOpenAutomation && (
-                    <div className="mt-2 border-t border-neutral-200 pt-2">
-                        <span className="text-caption font-semibold text-neutral-700">
-                            Automation
-                        </span>
-                        <button
-                            type="button"
-                            onClick={onOpenAutomation}
-                            className="mt-1 flex w-full flex-col items-start gap-0.5 rounded-md p-1.5 text-left hover:bg-neutral-50"
-                        >
-                            <span className="text-caption text-neutral-700">
-                                Monthly payments report
-                            </span>
-                            <span className="text-2xs text-neutral-400">
-                                Email your team last month’s numbers, invoices ZIP and payments CSV
-                            </span>
-                        </button>
                     </div>
                 )}
             </PopoverContent>
