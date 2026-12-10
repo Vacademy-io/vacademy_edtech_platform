@@ -126,6 +126,17 @@ class TeacherEditPolicyTest {
     }
 
     @Test
+    @DisplayName("nothing saved: a faculty-assigned user costs no auth-service call at all")
+    void nothingSavedCostsNoRoleLookup() {
+        when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowPortalAccess", true))));
+        assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("Branch Head")));
+        verifyNoInteractions(roleClient);
+    }
+
+    @Test
     @DisplayName("faculty-assigned user whose roles have no card at all is unaffected")
     void facultyWithoutAnyCardAllowed() {
         when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
@@ -161,6 +172,8 @@ class TeacherEditPolicyTest {
     @DisplayName("a failed role or settings lookup leaves the user as they were (allowed)")
     void lookupFailureLeavesBehaviourUnchanged() {
         when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowEditStudentDetails", false))));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
         assertTrue(policy.mayEditLearnerDetails(user, INST, List.of("TEACHER")));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));
@@ -303,6 +316,8 @@ class TeacherEditPolicyTest {
     void slidesLookupFailureAllowed() {
         courses(course("ch-1", "ACTIVE", "u-other"));
         when(branchScope.hasFacultyAssigned(user)).thenReturn(true);
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("coursePage", Map.of("canEditSlides", false))));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
         when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of()));

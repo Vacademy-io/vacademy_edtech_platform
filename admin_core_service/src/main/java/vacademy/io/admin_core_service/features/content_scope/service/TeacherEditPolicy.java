@@ -162,17 +162,21 @@ public class TeacherEditPolicy {
             InstituteSettingService settings = settingService.getObject();
             List<Object> cards = new ArrayList<>();
             if (branchScope.hasFacultyAssigned(user)) {
+                Object byRole = settings.getSettingByInstituteIdAndKey(instituteId, ROLE_SETTINGS_KEY);
+                if (!(byRole instanceof Map<?, ?> roleCards)
+                        || roleCards.values().stream().noneMatch(c -> Boolean.FALSE.equals(flagValue(c, section, flag)))) {
+                    // No role card says OFF anywhere (every saved setting today): nothing to restrict,
+                    // so skip the auth-service role lookup that a slide save would otherwise wait on.
+                    return false;
+                }
                 Optional<Set<String>> roleIds = roleClient.findRoleIdsOfUser(instituteId, userId);
                 if (roleIds.isEmpty()) {
                     log.warn("teacher_edit_policy.role_lookup_failed userId={} instituteId={} flag={}", userId, instituteId, flag);
                     return false;
                 }
-                Object byRole = settings.getSettingByInstituteIdAndKey(instituteId, ROLE_SETTINGS_KEY);
-                if (byRole instanceof Map<?, ?> roleCards) {
-                    for (String roleId : roleIds.get()) {
-                        if (roleId != null && roleCards.containsKey(roleId)) {
-                            cards.add(roleCards.get(roleId));
-                        }
+                for (String roleId : roleIds.get()) {
+                    if (roleId != null && roleCards.containsKey(roleId)) {
+                        cards.add(roleCards.get(roleId));
                     }
                 }
             } else {
