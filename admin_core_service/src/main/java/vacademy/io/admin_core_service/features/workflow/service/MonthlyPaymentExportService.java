@@ -7,8 +7,10 @@ import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceBulkExportService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
+import vacademy.io.admin_core_service.features.notification_service.utils.StripeInvoiceEmailBody;
 import vacademy.io.admin_core_service.features.user_subscription.dto.BillingSummaryRequestDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.BillingSummaryResponseDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.OutstandingLearnerDTO;
@@ -18,6 +20,7 @@ import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogS
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogWithUserPlanDTO;
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentLogService;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.media.dto.FileDetailsDTO;
 
 import java.io.File;
@@ -82,6 +85,7 @@ public class MonthlyPaymentExportService {
     private final PaymentLogService paymentLogService;
     private final InvoiceBulkExportService invoiceBulkExportService;
     private final MediaService mediaService;
+    private final InstituteRepository instituteRepository;
 
     /** What one run reports. {@code bucket} narrows the CSV to that Manage Payments tab. */
     enum Report {
@@ -203,6 +207,7 @@ public class MonthlyPaymentExportService {
         LocalDate today = LocalDate.now(zone);
 
         Map<String, Object> out = defaults(report);
+        addBrand(out, instituteId);
         if (report == Report.DUE) {
             out.put("periodLabel", "As of " + DAY.format(today));
             out.put("periodStart", today.toString());
@@ -286,7 +291,101 @@ public class MonthlyPaymentExportService {
         out.put("outstandingLearners", 0L);
         out.put("nextDueDate", "");
         out.put("downloadsHtml", "");
+        // Branding blocks for the mail: filled by addBrand, blank when the institute cannot be read.
+        for (String k : List.of("instituteLogoUrl", "instituteThemeColor", "instituteAddress", "instituteContact",
+                "instituteEmail", "instituteWebsite", "brandHeaderHtml", "brandFooterHtml")) {
+            out.put(k, "");
+        }
         return out;
+    }
+
+    // ── Branding ────────────────────────────────────────────────────────────
+
+    /**
+     * The institute's name, logo, theme colour and contact lines, and a ready-made header and
+     * footer for the mail. The logo is the permanent public link (a signed link would stop working
+     * the day after the mail is sent and the logo would vanish from the inbox). Best-effort: a
+     * missing institute or logo leaves those parts blank and the report still goes out.
+     */
+    private void addBrand(Map<String, Object> out, String instituteId) {
+        try {
+            Institute inst = instituteRepository.findById(instituteId).orElse(null);
+            if (inst == null) return;
+            String name = nz(inst.getInstituteName());
+            String logo = logoUrl(inst);
+            String color = safeColor(StripeInvoiceEmailBody.getThemeColorHex(inst.getInstituteThemeCode()));
+            String contact = str(inst.getMobileNumber()) != null ? inst.getMobileNumber() : nz(inst.getEmail());
+            out.put("instituteLogoUrl", logo);
+            out.put("instituteThemeColor", color);
+            out.put("instituteAddress", nz(inst.getAddress()));
+            out.put("instituteContact", contact);
+            out.put("instituteEmail", nz(inst.getEmail()));
+            out.put("instituteWebsite", nz(inst.getWebsiteUrl()));
+            out.put("brandHeaderHtml", brandHeaderHtml(name, logo, color));
+            out.put("brandFooterHtml", brandFooterHtml(name, nz(inst.getAddress()), contact,
+                    nz(inst.getEmail()), nz(inst.getWebsiteUrl())));
+        } catch (Exception e) {
+            log.warn("[payment-report] branding unavailable for institute {}: {}", instituteId, e.getMessage());
+        }
+    }
+
+    private String logoUrl(Institute inst) {
+        if (str(inst.getLogoFileId()) == null) return "";
+        try {
+            String permanent = str(mediaService.getFilePublicUrlByIdWithoutExpiry(inst.getLogoFileId()));
+            if (permanent != null) return permanent;
+        } catch (Exception e) {
+            log.debug("[payment-report] permanent logo link failed, trying a signed one", e);
+        }
+        try {
+            return nz(mediaService.getFileUrlById(inst.getLogoFileId()));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Only a plain hex colour is allowed into a style attribute. */
+    static String safeColor(String c) {
+        return c != null && c.matches("#[0-9a-fA-F]{3,8}") ? c : "#007bff";
+    }
+
+    /** Logo and name on a line, with a rule in the institute's colour underneath. Blank with neither. */
+    static String brandHeaderHtml(String name, String logoUrl, String color) {
+        boolean hasLogo = str(logoUrl) != null;
+        boolean hasName = str(name) != null;
+        if (!hasLogo && !hasName) return "";
+        StringBuilder sb = new StringBuilder("<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" "
+                + "style=\"border-bottom:3px solid ").append(safeColor(color)).append(";margin-bottom:20px\"><tr>");
+        if (hasLogo) {
+            sb.append("<td style=\"padding:0 12px 12px 0;width:1%\"><img src=\"").append(escAttr(logoUrl))
+                    .append("\" alt=\"").append(escAttr(nz(name)))
+                    .append("\" style=\"max-height:48px;max-width:160px;display:block\" /></td>");
+        }
+        if (hasName) {
+            sb.append("<td style=\"padding:0 0 12px 0;font-family:Arial,sans-serif;font-size:18px;font-weight:bold;"
+                    + "color:#1a1a1a\">").append(escText(name)).append("</td>");
+        }
+        return sb.append("</tr></table>").toString();
+    }
+
+    /** Name, address and contact lines in small grey type; only the parts that exist. */
+    static String brandFooterHtml(String name, String address, String contact, String email, String website) {
+        List<String> lines = new ArrayList<>();
+        if (str(name) != null) lines.add("<strong style=\"color:#444\">" + escText(name) + "</strong>");
+        if (str(address) != null) lines.add(escText(address));
+        List<String> reach = new ArrayList<>();
+        if (str(contact) != null) reach.add(escText(contact));
+        if (str(email) != null && !email.equals(contact)) reach.add(escText(email));
+        if (str(website) != null) reach.add(escText(website));
+        if (!reach.isEmpty()) lines.add(String.join(" &middot; ", reach));
+        if (lines.isEmpty()) return "";
+        return "<div style=\"margin-top:32px;padding-top:12px;border-top:1px solid #e5e7eb;"
+                + "font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#888\">"
+                + String.join("<br>", lines) + "</div>";
+    }
+
+    private static String escText(String v) {
+        return v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     // ── Numbers ─────────────────────────────────────────────────────────────
