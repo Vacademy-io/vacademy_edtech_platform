@@ -1,4 +1,13 @@
 {
+    "tabs": {
+        "label": "Live session settings sections",
+        "general": "General",
+        "platforms": "Platforms",
+        "defaults": "Class defaults",
+        "attendance": "Attendance & feedback",
+        "notifications": "Notifications",
+        "recordings": "Recordings & LMS"
+    },
     "platformLabels": {
         "youtube": "YouTube",
         "googleMeet": "Google Meet",

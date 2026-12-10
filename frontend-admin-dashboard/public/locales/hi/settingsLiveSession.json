@@ -1,4 +1,13 @@
 {
+    "tabs": {
+        "label": "लाइव सेशन सेटिंग के सेक्शन",
+        "general": "सामान्य",
+        "platforms": "प्लेटफ़ॉर्म",
+        "defaults": "क्लास डिफ़ॉल्ट",
+        "attendance": "उपस्थिति और फ़ीडबैक",
+        "notifications": "सूचनाएँ",
+        "recordings": "रिकॉर्डिंग और LMS"
+    },
     "platformLabels": {
         "youtube": "YouTube",
         "googleMeet": "Google Meet",

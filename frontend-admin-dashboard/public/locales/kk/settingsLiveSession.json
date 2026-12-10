@@ -1,4 +1,13 @@
 {
+    "tabs": {
+        "label": "Тікелей сабақ параметрлерінің бөлімдері",
+        "general": "Жалпы",
+        "platforms": "Платформалар",
+        "defaults": "Сабақтың әдепкі параметрлері",
+        "attendance": "Қатысу және пікір",
+        "notifications": "Хабарландырулар",
+        "recordings": "Жазбалар және LMS"
+    },
     "platformLabels": {
         "youtube": "YouTube",
         "googleMeet": "Google Meet",
