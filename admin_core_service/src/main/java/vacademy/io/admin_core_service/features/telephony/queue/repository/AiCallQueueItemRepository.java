@@ -630,6 +630,24 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
             """, nativeQuery = true)
     List<Object[]> findUnreachedEngineCallbacks(@Param("since") Instant since);
 
+    /**
+     * Calls the engine scheduled since {@code since} for a lead who asked to be called back and gave
+     * no time (their metadata carries the marker). Matched on the lead's response, or on the user when
+     * the call had no response. {@code source_ref IS NOT NULL} lets it use idx_ai_call_queue_source_ref.
+     */
+    @Query(value = """
+            SELECT COUNT(*) FROM ai_call_queue q
+             WHERE q.source = 'ENGINE_CALLBACK'
+               AND q.source_ref IS NOT NULL
+               AND q.institute_id = :instituteId
+               AND q.created_at >= :since
+               AND CASE WHEN CAST(:responseId AS text) IS NOT NULL THEN q.response_id = CAST(:responseId AS text)
+                        ELSE q.user_id = CAST(:userId AS text) END
+               AND q.metadata LIKE '%"noTimeCallback"%'
+            """, nativeQuery = true)
+    long countNoTimeCallbacks(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
+                              @Param("userId") String userId, @Param("since") Instant since);
+
     /** Cancels every call still waiting for this lead (their words: do not call again). */
     @Modifying
     @Transactional

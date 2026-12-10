@@ -88,6 +88,8 @@
         "maxPerDay": "Max calls per day (per lead)",
         "retryGap": "Minutes between retries",
         "retryGapHint": "How long the bot waits before re-dialing a no-answer lead.",
+        "callbackNoTime": "Minutes before calling back when no time is given",
+        "callbackNoTimeHint": "When a lead says \"call me later\" without a time, the bot calls once after this long, within calling shifts. 0 leaves it to your team.",
         "callingShifts": "Calling shifts",
         "callingShiftsHint": "Time windows the bot may (re)dial in. Add multiple shifts (e.g. morning + evening). Applies to the timed retry re-dialer; immediate new-lead, manual and bulk calls fire right away.",
         "shiftTo": "to",
