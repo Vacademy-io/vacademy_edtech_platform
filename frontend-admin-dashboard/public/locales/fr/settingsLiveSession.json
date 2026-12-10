@@ -1,4 +1,13 @@
 {
+    "tabs": {
+        "label": "Sections des paramètres des sessions en direct",
+        "general": "Général",
+        "platforms": "Plateformes",
+        "defaults": "Valeurs par défaut des cours",
+        "attendance": "Présence et retours",
+        "notifications": "Notifications",
+        "recordings": "Enregistrements et LMS"
+    },
     "platformLabels": {
         "youtube": "YouTube",
         "googleMeet": "Google Meet",

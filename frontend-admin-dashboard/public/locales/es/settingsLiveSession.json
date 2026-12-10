@@ -1,4 +1,13 @@
 {
+    "tabs": {
+        "label": "Secciones de la configuración de sesiones en vivo",
+        "general": "General",
+        "platforms": "Plataformas",
+        "defaults": "Valores predeterminados de clase",
+        "attendance": "Asistencia y comentarios",
+        "notifications": "Notificaciones",
+        "recordings": "Grabaciones y LMS"
+    },
     "platformLabels": {
         "youtube": "YouTube",
         "googleMeet": "Google Meet",
