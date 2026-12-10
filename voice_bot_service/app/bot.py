@@ -7415,18 +7415,21 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     # 22062aac in the middle of an all-Devanagari call.
     nudge_text = ("Hello? Are you still there?" if eng
                   else "हेलो? क्या आप मुझे सुन पा रहे हैं?")
+    # Devanagari for a Hindi agent (12-09): the romanised lines were read badly by
+    # the Hindi voices — the listening judge heard "Dhanyavaad" as "दानियावाड़" and
+    # "shubh" as "शब" — like the nudge, which moved to Devanagari after 22062aac.
     cap_farewell = ("I have to end the call now — our team will reach out to you shortly. "
                     "Thank you!" if eng else
-                    "Mujhe ab call samaapt karni hogi. Hamari team aapse jald sampark karegi. "
-                    "Dhanyavaad!")
+                    "मुझे अब call समाप्त करनी होगी। हमारी team आपसे जल्द संपर्क करेगी। "
+                    "धन्यवाद!")
     transfer_closing = ("One moment, connecting you now." if eng
-                        else "Ek moment, main aapko connect kar rahi hoon.")
+                        else "एक moment, मैं आपको connect कर रही हूँ।")
     idle_farewell = ("It seems I've lost you — I'll follow up shortly. Thank you, and have a "
                      "great day!" if eng else
-                     "Lagta hai aapki awaaz nahi aa rahi — main baad mein sampark karti hoon. "
-                     "Dhanyavaad, aapka din shubh ho!")
+                     "लगता है आपकी आवाज़ नहीं आ रही — मैं बाद में संपर्क करती हूँ। "
+                     "धन्यवाद, आपका दिन शुभ हो!")
     end_closing = ("Alright, thank you. Have a great day!" if eng
-                   else "Theek hai, dhanyavaad. Aapka din shubh ho!")
+                   else "ठीक है, धन्यवाद। आपका दिन शुभ हो!")
     eng_fillers = ("Hmm…",)
     # Spoken by the watchdog when a reply has been composing with no audio for
     # LLM_BRIDGE_AFTER_SECS. Not "Hmm" (founder: "too much Hmm-ing") — a plain

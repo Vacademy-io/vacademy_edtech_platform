@@ -1158,6 +1158,11 @@ _GOODBYE_WORDS = frozenset({
     "namaskar", "dhanyavaad", "dhanyawad", "shukriya", "theek", "hai", "sure", "great",
     "fine", "alright", "welcome", "ji", "sir", "ma'am", "maam", "madam", "haan", "yes",
     "धन्यवाद", "नमस्ते", "ठीक", "है", "जी", "शुक्रिया", "ओके",
+    # 12-09: after "आपका दिन अच्छा रहे!" the caller's "हाँ।" / "हम्म।" / "अच्छा।"
+    # re-opened the call and the bot said goodbye a SECOND time — 96 of 1,996
+    # calls had two goodbyes, "हाँ।" the most common line between them.
+    "हाँ", "हां", "हा", "हम्म", "हम", "hmm", "अच्छा", "achha", "acha", "सर", "मैडम",
+    "बाय", "थैंक", "यू", "थैंक्यू", "बिल्कुल",
 })
 
 
