@@ -61,6 +61,29 @@ class DocxToHtmlControllerTableTest {
     }
 
     @Test
+    void multiParagraphStemAndExplanationKeepLineBreaks() {
+        String html = "<p>(3.) A coin is tossed 1000 times with the following frequencies: Head: 640, Tail: 360</p>"
+                + "<p>Then the probability for each event is</p>"
+                + "<p>(a.) 0.36 , 0.64</p><p>(b.) 0.63, 0.46</p>"
+                + "<p>Ans: A</p>"
+                + "<p>Exp: Total no. of trials = 1000 A= getting head = 640 B = getting tail =360</p>"
+                + "<p>P(a) = probability of getting head/total no. of trials = 640/1000 = 0.64</p>"
+                + "<p>P(b) = probability of getting tail/total no. of trials= 360/1000 = 0.36</p>"
+                + "<p>Tags:</p>";
+
+        List<QuestionDTO> questions = parse(html);
+
+        assertThat(questions).hasSize(1);
+        QuestionDTO q = questions.get(0);
+        assertThat(q.getText().getContent())
+                .contains("Tail: 360<br>Then the probability for each event is");
+        assertThat(q.getExplanationText().getContent())
+                .contains("tail =360<br>P(a) = probability")
+                .contains("= 0.64<br>P(b) = probability");
+        assertThat(q.getOptions()).hasSize(2);
+    }
+
+    @Test
     void questionWithoutTableIsUnchanged() {
         List<QuestionDTO> questions = parse("<p>(1.) What is 2+2?</p><p>(a.) 3</p><p>(b.) 4</p><p>Ans: B</p>");
 

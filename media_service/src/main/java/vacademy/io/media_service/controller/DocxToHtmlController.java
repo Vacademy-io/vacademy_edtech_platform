@@ -237,6 +237,10 @@ public class DocxToHtmlController {
     }
 
     // Regular question marker: "(1.)" or "1.)" — leading parenthesis optional.
+    // cleanHtmlTags strips the surrounding <p> tags, so each extra Word paragraph appended to a question stem or
+    // explanation needs an explicit line break, otherwise the lines run together.
+    private static final String PARAGRAPH_BREAK = "<br>";
+
     private static final Pattern REGULAR_QUESTION_PATTERN = Pattern.compile("^\\s*\\(?\\d+\\.\\)\\s?.*");
     // Option marker: "(a.)", "(A.)", "(a)" or "(A)" — single letter, dot optional, any case.
     private static final Pattern OPTION_LINE_PATTERN = Pattern.compile("^\\s*\\([a-zA-Z]\\.?\\)\\s?.*");
@@ -429,7 +433,7 @@ public class DocxToHtmlController {
                         break;
                     }
 
-                    question.appendQuestionHtml(cleanHtmlTags(multiLineParagraph.outerHtml(), subQuestionUpdateRegex));
+                    question.appendQuestionHtml(PARAGRAPH_BREAK + cleanHtmlTags(multiLineParagraph.outerHtml(), subQuestionUpdateRegex));
                 }
 
                 if (!isValidQuestion) {
@@ -530,7 +534,7 @@ public class DocxToHtmlController {
                         String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "")
                                 .trim();
 
-                        question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
+                        question.appendExplanationHtml(PARAGRAPH_BREAK + cleanHtmlTags(filteredInternalText, explanationRegex));
                     }
                 }
 
@@ -567,7 +571,7 @@ public class DocxToHtmlController {
                         break;
                     }
                     i++;
-                    question.appendQuestionHtml(cleanHtmlTags(paragraphs.get(i).outerHtml(), questionUpdateRegex));
+                    question.appendQuestionHtml(PARAGRAPH_BREAK + cleanHtmlTags(paragraphs.get(i).outerHtml(), questionUpdateRegex));
                 }
 
                 // Tags may sit right after the stem, before options (e.g. "Tag: Graph Theory").
@@ -681,7 +685,7 @@ public class DocxToHtmlController {
                         String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "")
                                 .trim();
 
-                        question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
+                        question.appendExplanationHtml(PARAGRAPH_BREAK + cleanHtmlTags(filteredInternalText, explanationRegex));
                     }
                 }
 
