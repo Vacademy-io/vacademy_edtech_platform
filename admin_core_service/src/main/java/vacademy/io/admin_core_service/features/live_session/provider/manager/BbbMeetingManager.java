@@ -151,6 +151,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
 
     private static final List<String> ACTIVE = List.of("ACTIVE");
 
+    /** Admin portal page a presenter returns to after a class, and the query parameter that opens its feedback form. */
+    static final String HOST_EXIT_PATH = "/study-library/live-session";
+    static final String HOST_FEEDBACK_PARAM = "classFeedback";
+
     @Override
     public String getProviderName() {
         return MeetingProvider.BBB_MEETING.name();
@@ -643,6 +647,19 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     public String buildJoinUrlForUser(String meetingId, String fullName,
             String userId, String role, String instituteId, String bbbServerId,
             Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, activenessToken, hideWhiteboardOnJoin, null);
+    }
+
+    /**
+     * As above; {@code hostFeedbackScheduleId} (presenters only) is the class the presenter is asked to
+     * write feedback on when they leave: their exit URL then carries it and the admin portal opens the
+     * feedback form for that class. Null for a plain exit (feedback off, or not a presenter).
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
+            String hostFeedbackScheduleId) {
         String apiUrl;
         String secret;
         // Kept in scope so the custom-domain rewrite below can tell whether this
@@ -731,7 +748,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // A presenter ends the class from the admin side, so their own join sends them back to the
         // admin portal instead (BBB lets a join-level logoutURL override the meeting's).
         if ("MODERATOR".equalsIgnoreCase(role)) {
-            String hostExitUrl = hostExitUrl(joinInstitute);
+            String hostExitUrl = hostExitUrl(joinInstitute, hostFeedbackScheduleId);
             if (hostExitUrl != null) {
                 params.put("logoutURL", hostExitUrl);
             }
@@ -772,11 +789,12 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     }
 
     /**
-     * Where a presenter lands when they leave or end a class: the institute's admin portal live
-     * classes page (their own portal), falling back to the teacher portal. Null when neither is
-     * configured, in which case the meeting's own logoutURL still applies.
+     * Where a presenter lands when they leave or end a class: the institute's admin portal live classes
+     * page (their own portal), falling back to the teacher portal. With a {@code feedbackScheduleId} the
+     * link also names the class, and the portal opens the tutor feedback form for it. Null when neither
+     * portal is configured, in which case the meeting's own logoutURL still applies.
      */
-    static String hostExitUrl(Institute institute) {
+    static String hostExitUrl(Institute institute, String feedbackScheduleId) {
         if (institute == null) {
             return null;
         }
@@ -794,7 +812,16 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         while (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
-        return base + "/study-library/live-session";
+        String url = base + HOST_EXIT_PATH;
+        if (feedbackScheduleId != null && !feedbackScheduleId.isBlank()) {
+            url += "?" + HOST_FEEDBACK_PARAM + "="
+                    + java.net.URLEncoder.encode(feedbackScheduleId, java.nio.charset.StandardCharsets.UTF_8);
+        }
+        return url;
+    }
+
+    static String hostExitUrl(Institute institute) {
+        return hostExitUrl(institute, null);
     }
 
     // -----------------------------------------------------------------------

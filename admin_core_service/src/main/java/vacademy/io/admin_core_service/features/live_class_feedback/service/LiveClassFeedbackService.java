@@ -103,16 +103,31 @@ public class LiveClassFeedbackService {
     /** Finished classes of this institute the caller teaches, feedback on, and has not handled. */
     @Transactional(readOnly = true)
     public List<PendingClass> pending(CustomUserDetails user, String instituteId) {
+        return pending(user, instituteId, null);
+    }
+
+    /**
+     * {@link #pending(CustomUserDetails, String)}, or with a {@code scheduleId} just that one class
+     * (when the caller teaches it, it has feedback on and is not handled), even if its scheduled end
+     * has not passed yet: a presenter who ends the room early is sent straight to this class's form.
+     */
+    @Transactional(readOnly = true)
+    public List<PendingClass> pending(CustomUserDetails user, String instituteId, String scheduleId) {
         if (!isEnabled(instituteId)) {
             return List.of();
         }
+        boolean one = StringUtils.hasText(scheduleId);
         LocalDate today = LocalDate.now();
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("userId", user.getUserId())
-                .addValue("instituteId", instituteId)
-                .addValue("from", java.sql.Date.valueOf(today.minusDays(PENDING_WINDOW_DAYS + 1L)))
-                .addValue("to", java.sql.Date.valueOf(today.plusDays(1)));
-        List<Row> rows = jdbc.query(PENDING_SQL, params, (rs, i) -> new Row(
+                .addValue("instituteId", instituteId);
+        if (one) {
+            params.addValue("scheduleId", scheduleId);
+        } else {
+            params.addValue("from", java.sql.Date.valueOf(today.minusDays(PENDING_WINDOW_DAYS + 1L)))
+                    .addValue("to", java.sql.Date.valueOf(today.plusDays(1)));
+        }
+        List<Row> rows = jdbc.query(one ? PENDING_ONE_SQL : PENDING_SQL, params, (rs, i) -> new Row(
                 rs.getString("schedule_id"), rs.getString("session_id"), rs.getString("title"),
                 rs.getString("subject"), rs.getString("timezone"),
                 rs.getDate("meeting_date") == null ? null : rs.getDate("meeting_date").toLocalDate(),
@@ -124,7 +139,7 @@ public class LiveClassFeedbackService {
         List<PendingClass> out = new ArrayList<>();
         for (Row r : rows) {
             Instant endedAt = endOf(r);
-            if (endedAt == null || endedAt.isAfter(now) || endedAt.isBefore(oldest)) {
+            if (!one && (endedAt == null || endedAt.isAfter(now) || endedAt.isBefore(oldest))) {
                 continue;
             }
             out.add(PendingClass.builder()
@@ -134,7 +149,7 @@ public class LiveClassFeedbackService {
                     .subject(r.subject())
                     .classDate(r.date().toString())
                     .startTime(r.start() == null ? null : r.start().toString())
-                    .endedAt(endedAt.toString())
+                    .endedAt(endedAt == null ? null : endedAt.toString())
                     .build());
             if (out.size() >= MAX_PENDING) {
                 break;
@@ -429,7 +444,7 @@ public class LiveClassFeedbackService {
     private record ScheduleInfo(String sessionId, String title, LocalDate date) {
     }
 
-    private static final String PENDING_SQL = """
+    private static final String PENDING_HEAD = """
             SELECT ss.id AS schedule_id, ls.id AS session_id, ls.title, ls.subject, ls.timezone,
                    ss.meeting_date, ss.start_time, ss.last_entry_time
             FROM live_session ls
@@ -438,7 +453,9 @@ public class LiveClassFeedbackService {
               AND ls.tutor_feedback_enabled IS TRUE
               AND ls.status = 'LIVE'
               AND COALESCE(ss.status, '') <> 'DELETED'
-              AND ss.meeting_date BETWEEN :from AND :to
+            """;
+
+    private static final String PENDING_TAIL = """
               AND (EXISTS (SELECT 1 FROM live_session_instructors i
                            WHERE i.session_id = ls.id AND i.user_id = :userId AND i.status = 'ACTIVE')
                    OR (ls.created_by_user_id = :userId
@@ -450,6 +467,10 @@ public class LiveClassFeedbackService {
                                 AND te.actor_id = :userId)
             ORDER BY ss.meeting_date DESC, ss.start_time DESC
             """;
+
+    private static final String PENDING_SQL = PENDING_HEAD + "  AND ss.meeting_date BETWEEN :from AND :to\n" + PENDING_TAIL;
+
+    private static final String PENDING_ONE_SQL = PENDING_HEAD + "  AND ss.id = :scheduleId\n" + PENDING_TAIL;
 
     private static final String OWN_REMARK_SQL = """
             SELECT te.id

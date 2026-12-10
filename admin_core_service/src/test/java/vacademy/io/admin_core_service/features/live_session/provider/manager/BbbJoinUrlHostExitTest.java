@@ -79,6 +79,29 @@ class BbbJoinUrlHostExitTest {
     }
 
     @Test
+    @DisplayName("presenter of a class with tutor feedback on: exit URL names the class, so the portal opens its form")
+    void presenterExitNamesTheClassWhenFeedbackIsOn() {
+        Institute institute = new Institute();
+        institute.setAdminPortalBaseUrl("admin.example.com");
+        when(institutes.findById(anyString())).thenReturn(Optional.of(institute));
+        String url = manager.buildJoinUrlForUser("meet-1", "Riya", "user-1", "MODERATOR", "inst-1", "srv-1",
+                null, null, false, "sched 1");
+        assertTrue(url.contains("logoutURL=https%3A%2F%2Fadmin.example.com%2Fstudy-library%2Flive-session"
+                + "%3FclassFeedback%3Dsched%2B1"), url);
+    }
+
+    @Test
+    @DisplayName("a learner's link never names a class, even if one is passed")
+    void learnerNeverGetsTheFeedbackExit() {
+        Institute institute = new Institute();
+        institute.setAdminPortalBaseUrl("admin.example.com");
+        when(institutes.findById(anyString())).thenReturn(Optional.of(institute));
+        String url = manager.buildJoinUrlForUser("meet-1", "Riya", "user-1", "VIEWER", "inst-1", "srv-1",
+                null, null, false, "sched-1");
+        assertFalse(url.contains("logoutURL"), url);
+    }
+
+    @Test
     @DisplayName("hostExitUrl tolerates a missing institute")
     void noInstitute() {
         assertNull(BbbMeetingManager.hostExitUrl(null));

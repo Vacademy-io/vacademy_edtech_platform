@@ -68,6 +68,7 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
     private final BbbActivenessTokenService activenessTokenService;
+    private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
 
     /** Largest activeness report accepted — the real payload is ~200 bytes. */
     private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
@@ -582,10 +583,14 @@ public class LiveSessionProviderController {
                 && Boolean.TRUE.equals(sessionBbbConfig.get("activeness_score"))
                 ? activenessTokenService.mint(scheduleId, user.getUserId())
                 : null;
+        // A presenter of a class with tutor feedback on is asked for it when they leave (the exit URL names the class).
+        String hostFeedbackScheduleId = "MODERATOR".equalsIgnoreCase(role) && hostFeedbackApplies(schedule, instituteId)
+                ? scheduleId : null;
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
                 providerMeetingId, fullName, user.getUserId(), role, instituteId, schedule.getBbbServerId(),
                 Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
-                Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")));
+                Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
+                hostFeedbackScheduleId);
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -606,6 +611,21 @@ public class LiveSessionProviderController {
                 "meetingId", providerMeetingId,
                 "role", role,
                 "openMode", openMode));
+    }
+
+    /** Tutor feedback is on for the institute and for this class. Never throws: a doubt means no prompt. */
+    private boolean hostFeedbackApplies(SessionSchedule schedule, String instituteId) {
+        try {
+            if (instituteId == null || !classFeedbackService.isEnabled(instituteId)) {
+                return false;
+            }
+            return liveSessionRepository.findById(schedule.getSessionId())
+                    .map(s -> Boolean.TRUE.equals(s.getTutorFeedbackEnabled()))
+                    .orElse(false);
+        } catch (Exception e) {
+            log.warn("[BBB] Could not check tutor feedback for scheduleId={}: {}", schedule.getId(), e.getMessage());
+            return false;
+        }
     }
 
     // -----------------------------------------------------------------------
