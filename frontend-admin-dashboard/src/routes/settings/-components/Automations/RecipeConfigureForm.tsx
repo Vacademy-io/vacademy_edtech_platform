@@ -189,6 +189,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     // Only the payment-report recipes (they declare `frequencies`) use these.
     const [dayOfMonth, setDayOfMonth] = useState(1);
     const [month, setMonth] = useState(1);
+    const [everyDays, setEveryDays] = useState(15);
     const [dailyCovers, setDailyCovers] = useState<'TODAY' | 'PREVIOUS_DAY'>('PREVIOUS_DAY');
     const [daysAfter, setDaysAfter] = useState(3);
     const [daysBefore, setDaysBefore] = useState(7);
@@ -237,7 +238,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
             templateSlotAnswers: recipe.templateSlots ? slotAnswers : undefined,
             schedule:
                 recipe.mode === 'scheduled'
-                    ? { frequency, timeOfDay, dayOfWeek, dayOfMonth, month, dailyCovers }
+                    ? { frequency, timeOfDay, dayOfWeek, dayOfMonth, month, dailyCovers, everyDays }
                     : undefined,
             daysAfterSubmission: recipe.extraQuestions?.includes('days_after_submission')
                 ? daysAfter
@@ -501,6 +502,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         dayOfMonth,
                         month,
                         dailyCovers,
+                        everyDays,
                         timezone: 'Asia/Kolkata',
                     }}
                     onChange={(patch: Partial<ScheduleFieldsValue>) => {
@@ -510,6 +512,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         if (patch.dayOfMonth) setDayOfMonth(patch.dayOfMonth);
                         if (patch.month) setMonth(patch.month);
                         if (patch.dailyCovers) setDailyCovers(patch.dailyCovers);
+                        if (patch.everyDays !== undefined) setEveryDays(patch.everyDays);
                     }}
                     frequencies={recipe.frequencies}
                     showDailyCovers={recipe.dailyCoverChoice}

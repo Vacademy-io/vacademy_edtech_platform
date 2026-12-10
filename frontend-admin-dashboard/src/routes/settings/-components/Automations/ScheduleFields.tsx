@@ -1,13 +1,16 @@
 /**
- * The "when should it go out?" fields for a scheduled report: how often, which day, what hour,
- * (optionally) which timezone, and a plain-words line saying what period each mail covers.
+ * The "when should it go out?" fields for a scheduled report: quick choices (daily, weekly, every
+ * 15 / 30 days, monthly…) or a custom number of days, then which day and hour, (optionally) the
+ * timezone, and a plain-words line saying what period each mail covers.
  *
  * Shared by the Settings → Automations recipe form and the Manage Payments report dialog so both
- * offer the same choices and produce the same cron (see schedule-model.ts).
+ * offer the same choices and produce the same schedule (see schedule-model.ts).
  */
 import { useMemo } from 'react';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { DailyCovers, ScheduleFrequency } from './schedule-model';
+import { cn } from '@/lib/utils';
+import { clampDays, type DailyCovers, type ScheduleFrequency } from './schedule-model';
 
 export interface ScheduleFieldsValue {
     frequency: ScheduleFrequency;
@@ -19,18 +22,40 @@ export interface ScheduleFieldsValue {
     /** 1–12, yearly only */
     month: number;
     dailyCovers: DailyCovers;
+    /** 2–365, every_n_days only */
+    everyDays: number;
     timezone: string;
 }
 
 export const FREQUENCY_LABELS: Record<ScheduleFrequency, string> = {
     daily: 'Every day',
     weekly: 'Every week',
+    every_n_days: 'Every N days',
     fortnightly: 'Twice a month',
     monthly: 'Every month',
     quarterly: 'Every 3 months',
     half_yearly: 'Every 6 months',
     yearly: 'Every year',
 };
+
+/** One-tap choices. `days` is set only for the "every N days" ones. */
+interface Preset {
+    label: string;
+    frequency: ScheduleFrequency;
+    days?: number;
+}
+
+const PRESETS: Preset[] = [
+    { label: 'Daily', frequency: 'daily' },
+    { label: 'Weekly', frequency: 'weekly' },
+    { label: '15 days', frequency: 'every_n_days', days: 15 },
+    { label: '30 days', frequency: 'every_n_days', days: 30 },
+    { label: 'Twice a month', frequency: 'fortnightly' },
+    { label: 'Monthly', frequency: 'monthly' },
+    { label: '3 months', frequency: 'quarterly' },
+    { label: '6 months', frequency: 'half_yearly' },
+    { label: 'Yearly', frequency: 'yearly' },
+];
 
 const DAYS = [
     { value: 'MON', label: 'Monday' },
@@ -64,6 +89,12 @@ const COMMON_ZONES = [
     'Africa/Lagos',
 ];
 
+const ZONE_ALIASES: Record<string, string> = {
+    'Asia/Calcutta': 'Asia/Kolkata',
+    'Asia/Katmandu': 'Asia/Kathmandu',
+    'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+};
+
 /** The browser's zone first, then the common ones, then every zone the browser knows. */
 export function timezoneOptions(): string[] {
     let browser = 'Asia/Kolkata';
@@ -72,6 +103,8 @@ export function timezoneOptions(): string[] {
     } catch {
         /* keep the default */
     }
+    // Browsers still report a few zones under their old names; show the current one.
+    browser = ZONE_ALIASES[browser] ?? browser;
     let all: string[] = [];
     try {
         const fn = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] })
@@ -80,7 +113,7 @@ export function timezoneOptions(): string[] {
     } catch {
         all = [];
     }
-    return Array.from(new Set([browser, ...COMMON_ZONES, ...all]));
+    return Array.from(new Set([browser, ...COMMON_ZONES, ...all.filter((z) => !ZONE_ALIASES[z])]));
 }
 
 export function hourLabel(h: number): string {
@@ -89,7 +122,11 @@ export function hourLabel(h: number): string {
 }
 
 /** What period each mail covers, in words. */
-export function coverText(frequency: ScheduleFrequency, dailyCovers: DailyCovers): string {
+export function coverText(
+    frequency: ScheduleFrequency,
+    dailyCovers: DailyCovers,
+    everyDays = 15
+): string {
     switch (frequency) {
         case 'daily':
             return dailyCovers === 'TODAY'
@@ -97,6 +134,8 @@ export function coverText(frequency: ScheduleFrequency, dailyCovers: DailyCovers
                 : 'Each mail covers the whole previous day.';
         case 'weekly':
             return 'Each mail covers the 7 days before it is sent.';
+        case 'every_n_days':
+            return `Sent every ${clampDays(everyDays)} days; each mail covers the ${clampDays(everyDays)} days before it.`;
         case 'fortnightly':
             return 'Sent on the 1st (covers the 16th to month end) and the 16th (covers the 1st to the 15th).';
         case 'monthly':
@@ -123,6 +162,8 @@ interface Props {
     showTimezone?: boolean;
     /** Report types that look at a point in time (instalments due) have no period to explain. */
     hideCoverText?: boolean;
+    /** The dialog already titles this step "How often?", so it hides the field's own label. */
+    hideLabel?: boolean;
 }
 
 export function ScheduleFields({
@@ -132,29 +173,82 @@ export function ScheduleFields({
     showDailyCovers = false,
     showTimezone = false,
     hideCoverText = false,
+    hideLabel = false,
 }: Props) {
     const zones = useMemo(timezoneOptions, []);
     const f = value.frequency;
     const usesDayOfMonth = ['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(f);
 
+    const presets = PRESETS.filter((p) => frequencies.includes(p.frequency));
+    const isPresetActive = (p: Preset) =>
+        p.frequency === f && (p.frequency !== 'every_n_days' || p.days === value.everyDays);
+    const customActive = f === 'every_n_days' && !PRESETS.some((p) => isPresetActive(p));
+    const canCustom = frequencies.includes('every_n_days');
+
+    const chip = (active: boolean) =>
+        cn(
+            'rounded-full border px-3 py-1 text-caption transition-colors',
+            active
+                ? 'border-primary-500 bg-primary-50 font-semibold text-primary-600'
+                : 'border-neutral-300 bg-white text-neutral-600 hover:border-primary-300'
+        );
+
     return (
-        <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-medium text-neutral-700">When should it go out?</Label>
+        <div className="flex flex-col gap-2">
+            {!hideLabel && (
+                <Label className="text-xs font-medium text-neutral-700">How often?</Label>
+            )}
+            <div className="flex flex-wrap gap-2">
+                {presets.map((p) => (
+                    <button
+                        key={p.label}
+                        type="button"
+                        className={chip(isPresetActive(p))}
+                        onClick={() =>
+                            onChange({
+                                frequency: p.frequency,
+                                ...(p.days ? { everyDays: p.days } : {}),
+                            })
+                        }
+                    >
+                        {p.label}
+                    </button>
+                ))}
+                {canCustom && (
+                    <button
+                        type="button"
+                        className={chip(customActive)}
+                        onClick={() =>
+                            onChange({
+                                frequency: 'every_n_days',
+                                everyDays: customActive ? value.everyDays : 40,
+                            })
+                        }
+                    >
+                        Custom days
+                    </button>
+                )}
+            </div>
+
             <div className="flex flex-wrap items-center gap-2 text-sm">
-                <select
-                    className={SELECT_CLASS}
-                    value={f}
-                    onChange={(e) => onChange({ frequency: e.target.value as ScheduleFrequency })}
-                >
-                    {frequencies.map((fr) => (
-                        <option key={fr} value={fr}>
-                            {FREQUENCY_LABELS[fr]}
-                        </option>
-                    ))}
-                </select>
+                {f === 'every_n_days' && (
+                    <>
+                        <span className="text-neutral-600">Every</span>
+                        <Input
+                            type="number"
+                            min={2}
+                            max={365}
+                            className="w-20"
+                            value={value.everyDays}
+                            onChange={(e) => onChange({ everyDays: Number(e.target.value) })}
+                            onBlur={() => onChange({ everyDays: clampDays(value.everyDays) })}
+                        />
+                        <span className="text-neutral-600">days</span>
+                    </>
+                )}
                 {f === 'weekly' && (
                     <>
-                        <span className="text-neutral-600">on</span>
+                        <span className="text-neutral-600">On</span>
                         <select
                             className={SELECT_CLASS}
                             value={value.dayOfWeek}
@@ -168,10 +262,10 @@ export function ScheduleFields({
                         </select>
                     </>
                 )}
-                {f === 'fortnightly' && <span className="text-neutral-600">on the 1st and 16th</span>}
+                {f === 'fortnightly' && <span className="text-neutral-600">On the 1st and 16th</span>}
                 {usesDayOfMonth && (
                     <>
-                        <span className="text-neutral-600">on day</span>
+                        <span className="text-neutral-600">On day</span>
                         <select
                             className={SELECT_CLASS}
                             value={value.dayOfMonth}
@@ -201,7 +295,7 @@ export function ScheduleFields({
                         </select>
                     </>
                 )}
-                <span className="text-neutral-600">at</span>
+                <span className="text-neutral-600">{f === 'every_n_days' ? 'at' : 'At'}</span>
                 <select
                     className={SELECT_CLASS}
                     value={value.hour}
@@ -233,7 +327,7 @@ export function ScheduleFields({
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="text-neutral-600">Timezone</span>
                     <select
-                        className={`${SELECT_CLASS} max-w-xs`}
+                        className={`${SELECT_CLASS} w-full sm:w-auto sm:max-w-xs`}
                         value={value.timezone}
                         onChange={(e) => onChange({ timezone: e.target.value })}
                     >
@@ -247,7 +341,9 @@ export function ScheduleFields({
             )}
 
             {!hideCoverText && (
-                <p className="text-2xs text-neutral-400">{coverText(f, value.dailyCovers)}</p>
+                <p className="text-2xs text-neutral-400">
+                    {coverText(f, value.dailyCovers, value.everyDays)}
+                </p>
             )}
         </div>
     );

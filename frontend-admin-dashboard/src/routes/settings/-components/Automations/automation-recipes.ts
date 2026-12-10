@@ -141,6 +141,7 @@ function makeEdge(source: string, target: string, label = ''): Edge {
 const PAYMENT_REPORT_FREQUENCIES: ScheduleFrequency[] = [
     'daily',
     'weekly',
+    'every_n_days',
     'fortnightly',
     'monthly',
     'quarterly',
