@@ -52,6 +52,9 @@ interface Props {
     /** placeholder → variable key (the effective mapping, defaults included) */
     mapping: Record<string, string>;
     onMappingChange: (placeholder: string, variableKey: string) => void;
+    /** Creates the suggested template and submits it to Meta (see payment-report-whatsapp-default). */
+    onGenerate: () => void;
+    generating: boolean;
 }
 
 const SELECT_CLASS = 'rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm';
@@ -65,10 +68,15 @@ export function PaymentReportWhatsApp({
     onTemplateChange,
     mapping,
     onMappingChange,
+    onGenerate,
+    generating,
 }: Props) {
     const template = templates.find((t) => t.name === templateName);
     const { keys } = templatePlaceholders(template);
     const unmapped = keys.filter((k) => !mapping[k]);
+    // The suggested template is "there" once the list holds it, approved or still waiting.
+    const hasDefault = templates.some((t) => t.name === suggestion.name);
+    const waitingForMeta = !!template && (template.status ?? '').toUpperCase() !== 'APPROVED';
 
     const copySuggestion = async () => {
         try {
@@ -81,7 +89,19 @@ export function PaymentReportWhatsApp({
 
     return (
         <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
-            <Label className="text-xs font-medium text-neutral-700">WhatsApp message</Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-xs font-medium text-neutral-700">WhatsApp message</Label>
+                {!loading && !hasDefault && (
+                    <MyButton
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={onGenerate}
+                        disable={generating}
+                    >
+                        {generating ? 'Creating…' : 'Generate default template'}
+                    </MyButton>
+                )}
+            </div>
 
             {loading ? (
                 <p className="text-caption text-neutral-500">Loading your WhatsApp templates…</p>
@@ -102,6 +122,14 @@ export function PaymentReportWhatsApp({
                         </option>
                     ))}
                 </select>
+            )}
+
+            {waitingForMeta && (
+                <p className="rounded-md bg-warning-50 p-2 text-2xs text-warning-700">
+                    This template is waiting for Meta’s approval (usually within a day). You can
+                    save the automation now; WhatsApp messages start going out once it is
+                    approved.
+                </p>
             )}
 
             {template && (
