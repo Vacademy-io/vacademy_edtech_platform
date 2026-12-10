@@ -1678,7 +1678,7 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                     {/* AI rollup across this lead's analyzed calls (self-hides when the
                         feature is off or the lead has no analyzed calls). */}
                     <LeadCallIntelligenceSummary responseId={effectiveResponseId} />
-                    <LeadCallHistory userId={userId} />
+                    <LeadCallHistory userId={userId} audienceResponseId={effectiveResponseId} />
                 </TabsContent>
 
                 <TabsContent value="journey" className="mt-0">
