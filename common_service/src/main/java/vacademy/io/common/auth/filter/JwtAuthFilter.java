@@ -25,6 +25,7 @@ import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.service.UserActivityTrackingService;
 import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.service.UserService;
+import vacademy.io.common.auth.util.LoginCutoff;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.core.utils.TextSanitizer;
 import vacademy.io.common.exceptions.ExpiredTokenException;
@@ -169,6 +170,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     // a downstream handler throws. permitAll endpoints still serve the
                     // request exactly as they did before — only the reason is recorded.
                     throw new IllegalStateException("user resolution failed", lookupFailure);
+                }
+
+                // A login ended by a password change or "log out everywhere". Answered like any token
+                // that is no longer accepted: the client tries its refresh token, then signs in again.
+                if (LoginCutoff.ended(jwt, jwtService.extractClaim(jwt, claims -> claims.getIssuedAt()), userDetails)) {
+                    request.setAttribute(AUTH_FAILURE_REASON, TOKEN_INVALID);
+                    throw new IllegalStateException("login was ended");
                 }
 
                 // Pass User ID with request

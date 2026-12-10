@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import logging
 import threading
 import time
@@ -115,6 +116,21 @@ def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
                     continue
         logger.error(f"JWT Validation failed: {e}")
         return None
+
+def _login_was_ended(token: str, claims: dict, user: dict) -> bool:
+    """
+    Same rule as common_service LoginCutoff: auth-service's answer for the user carries the
+    moment their older logins were ended (password change, "log out everywhere"), and the
+    fingerprint of the one login that was kept. Whole seconds, as tokens carry them.
+    """
+    valid_after = user.get("loginsValidAfter")
+    issued_at = claims.get("iat")
+    if not isinstance(valid_after, (int, float)) or not isinstance(issued_at, (int, float)):
+        return False
+    if int(issued_at) >= int(valid_after) // 1000:
+        return False
+    return user.get("keptLogin") != hashlib.sha256(token.encode("utf-8")).hexdigest()
+
 
 def decode_access_token(token: str) -> Optional[dict]:
     """
@@ -330,6 +346,9 @@ async def _verify_and_fetch_user(
             
             if response.status_code == 200:
                 data = response.json()
+                if _login_was_ended(token, payload, data):
+                    logger.info("Login was ended before its token ran out (user=%s)", data.get("userId"))
+                    return None
                 # Java serializes isRootUser as "rootUser" (Jackson boolean convention)
                 is_root = data.get("rootUser", False) or data.get("isRootUser", False) or data.get("is_root_user", False)
                 return CustomUserDetails(

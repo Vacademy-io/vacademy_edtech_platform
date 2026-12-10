@@ -25,6 +25,14 @@ public class CustomUserDetails extends User implements UserDetails {
     @Getter
     private String userId;
 
+    /** Epoch ms; older logins were ended. Null = none. See {@link vacademy.io.common.auth.util.LoginCutoff}. */
+    @Getter
+    private Long loginsValidAfter;
+
+    /** Fingerprint of the one older login that stays valid. */
+    @Getter
+    private String keptLogin;
+
     @JsonProperty("authorities")
     private List<String> storedAuthorities = new ArrayList<>();
 
@@ -82,6 +90,7 @@ public class CustomUserDetails extends User implements UserDetails {
         this.password = "";
         this.userId = user.getUserId();
         this.setRootUser(user.isRootUser());
+        this.setLoginCutoff(user.getLoginsValidAfter(), user.getKeptLogin());
 
         // Create a list to store authorities strings
         List<String> auths = new ArrayList<>();
@@ -94,6 +103,11 @@ public class CustomUserDetails extends User implements UserDetails {
 
         // Assign the collected authorities to the storage field
         this.storedAuthorities = auths;
+    }
+
+    public void setLoginCutoff(Long loginsValidAfter, String keptLogin) {
+        this.loginsValidAfter = loginsValidAfter;
+        this.keptLogin = keptLogin;
     }
 
     @Override

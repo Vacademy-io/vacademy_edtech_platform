@@ -127,7 +127,8 @@ class StaffAccessRevocationTest {
         User user = user();
         when(users.findByUsername("priya")).thenReturn(Optional.of(user));
         when(userRoles.findByUser(user)).thenReturn(List.of(role("TEACHER", INSTITUTE, "DISABLED")));
-        UserDetailsCacheService service = new UserDetailsCacheService(users, userRoles);
+        UserDetailsCacheService service = new UserDetailsCacheService(users, userRoles,
+                org.mockito.Mockito.mock(vacademy.io.auth_service.feature.auth.service.LoginCutoffService.class));
 
         assertThrows(AccessRevokedException.class, () -> service.getCustomUserDetails("priya", INSTITUTE));
         // Same person calling for an institute they were never staff in: not this rule's business.

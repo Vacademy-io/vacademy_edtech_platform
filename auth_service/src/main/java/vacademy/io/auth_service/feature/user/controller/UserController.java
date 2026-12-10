@@ -104,9 +104,10 @@ public class UserController {
     @PutMapping("/internal/update-user")
     public ResponseEntity<UserDTO> updateUser(@RequestBody UserDTO userDTO, @RequestParam("userId") String userId) {
         try {
-            if (StringUtils.hasText(userDTO.getUsername())) {
-                userCredentialUpdateService.updateCredentials(userId, userDTO.getUsername(), null);
+            if (StringUtils.hasText(userDTO.getUsername()) || StringUtils.hasText(userDTO.getPassword())) {
+                userCredentialUpdateService.updateCredentials(userId, userDTO.getUsername(), userDTO.getPassword());
                 userDTO.setUsername(null);
+                userDTO.setPassword(null);
             }
             return ResponseEntity.ok(userService.updateUserDetails(userDTO, userId));
         } catch (VacademyException e) {
