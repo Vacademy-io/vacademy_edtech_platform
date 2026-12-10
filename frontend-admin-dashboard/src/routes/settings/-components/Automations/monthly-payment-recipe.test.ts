@@ -7,7 +7,15 @@ import {
     PAYMENT_REPORT_VARIABLES,
 } from './automation-recipes';
 import { buildRecipeWorkflow } from './buildRecipeWorkflow';
-import { buildCron, describeCron, periodFor, type ScheduleAnswers } from './schedule-model';
+import {
+    buildCron,
+    clampDays,
+    describeCron,
+    describeSchedule,
+    periodFor,
+    scheduleShape,
+    type ScheduleAnswers,
+} from './schedule-model';
 import { buildWhatsApp, defaultMapping, isFullyMapped, previewMessage } from './payment-report-whatsapp';
 
 /**
@@ -70,6 +78,65 @@ describe('schedules', () => {
     });
 });
 
+describe('every N days', () => {
+    it('is an INTERVAL schedule: a daily cron for the hour, N whole days as minutes', () => {
+        expect(scheduleShape(sched({ frequency: 'every_n_days', everyDays: 15 }))).toEqual({
+            schedule_type: 'INTERVAL',
+            cron_expression: '0 0 9 * * ?',
+            interval_minutes: 15 * 1440,
+        });
+        expect(scheduleShape(sched({ frequency: 'every_n_days', everyDays: 40, timeOfDay: '18:00' }))).toMatchObject({
+            cron_expression: '0 0 18 * * ?',
+            interval_minutes: 40 * 1440,
+        });
+        // Every other frequency stays a plain cron with no interval.
+        expect(scheduleShape(sched({ frequency: 'monthly', dayOfMonth: 3 }))).toEqual({
+            schedule_type: 'CRON',
+            cron_expression: '0 0 9 3 * ?',
+        });
+    });
+
+    it('covers exactly the N days since the last run', () => {
+        expect(periodFor(sched({ frequency: 'every_n_days', everyDays: 15 }))).toBe('LAST_15_DAYS');
+        expect(periodFor(sched({ frequency: 'every_n_days', everyDays: 40 }))).toBe('LAST_40_DAYS');
+    });
+
+    it('keeps N within 2–365 and falls back to 15 for nonsense', () => {
+        expect(clampDays(1)).toBe(2);
+        expect(clampDays(1000)).toBe(365);
+        expect(clampDays(Number.NaN)).toBe(15);
+        expect(clampDays(undefined)).toBe(15);
+        expect(clampDays(40.4)).toBe(40);
+    });
+
+    it('is described in words, and a plain cron still reads as before', () => {
+        expect(describeSchedule('0 0 9 * * ?', 'INTERVAL', 15 * 1440)).toBe('every 15 days at 9:00 AM');
+        expect(describeSchedule('0 0 9 15 * ?', 'CRON', null)).toBe('day 15 of every month at 9:00 AM');
+        expect(describeSchedule('0 0 9 * * ?', null, null)).toBe('every day at 9:00 AM');
+    });
+
+    it('saves a report as an INTERVAL workflow whose window matches the step', () => {
+        const recipe = findRecipeById('admin_payment_report_pending')!.recipe;
+        const dto = buildRecipeWorkflow(
+            recipe,
+            {
+                templateName: 'T',
+                schedule: { frequency: 'every_n_days', timeOfDay: '09:00', everyDays: 40, timezone: 'Asia/Kolkata' },
+            },
+            'inst-1',
+        );
+        expect(dto.schedule).toMatchObject({
+            schedule_type: 'INTERVAL',
+            cron_expression: '0 0 9 * * ?',
+            interval_minutes: 40 * 1440,
+            timezone: 'Asia/Kolkata',
+        });
+        const q = dto.nodes.find((n) => (n.config as any).prebuiltKey === 'fetch_monthly_payment_export')!
+            .config as any;
+        expect(q.params).toMatchObject({ report: 'PENDING', period: 'LAST_40_DAYS' });
+    });
+});
+
 describe('payment report recipes', () => {
     it('are six scheduled admin recipes that offer every frequency', () => {
         const feature = AUTOMATION_FEATURES.find((f) => f.id === 'admin_payment_reports')!;
@@ -84,7 +151,8 @@ describe('payment report recipes', () => {
         ]);
         for (const r of feature.recipes) {
             expect(r.mode).toBe('scheduled');
-            expect(r.frequencies).toHaveLength(7);
+            expect(r.frequencies).toHaveLength(8);
+            expect(r.frequencies).toContain('every_n_days');
         }
     });
 

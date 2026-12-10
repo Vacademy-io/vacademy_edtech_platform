@@ -13,12 +13,12 @@ import type { WorkflowBuilderDTO, WorkflowBuilderNode, WorkflowBuilderEdge } fro
 import { buildRecipeMarker, type AutomationRecipe } from './automation-recipes';
 
 import {
-    buildCron,
     DEFAULT_TIMEZONE,
+    scheduleShape,
     type ScheduleAnswers,
 } from './schedule-model';
 
-export { buildCron, describeCron, periodFor } from './schedule-model';
+export { buildCron, describeCron, describeSchedule, periodFor, scheduleShape } from './schedule-model';
 export type { DailyCovers, ScheduleAnswers, ScheduleFrequency } from './schedule-model';
 
 export interface RecipeFormAnswers {
@@ -199,8 +199,7 @@ export function buildRecipeWorkflow(
     if (recipe.mode === 'scheduled') {
         if (!form.schedule) throw new Error('Schedule is required for a scheduled recipe.');
         dto.schedule = {
-            schedule_type: 'CRON',
-            cron_expression: buildCron(form.schedule),
+            ...scheduleShape(form.schedule),
             timezone: form.schedule.timezone || DEFAULT_TIMEZONE,
         };
     } else {

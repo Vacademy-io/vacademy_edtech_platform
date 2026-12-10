@@ -8,6 +8,7 @@ export type ScheduleFrequency =
     | 'daily'
     | 'weekly'
     | 'fortnightly'
+    | 'every_n_days'
     | 'monthly'
     | 'quarterly'
     | 'half_yearly'
@@ -28,6 +29,8 @@ export interface ScheduleAnswers {
     month?: number;
     /** Only used when frequency === 'daily'. Defaults to the previous day. */
     dailyCovers?: DailyCovers;
+    /** 2–365. Only used when frequency === 'every_n_days': every N days at the chosen hour. */
+    everyDays?: number;
     /** IANA zone the cron runs in (e.g. "Asia/Kolkata"). Defaults to Asia/Kolkata. */
     timezone?: string;
 }
@@ -41,7 +44,10 @@ export function buildCron(answers: ScheduleAnswers): string {
     const m = Number(mStr ?? '0');
     const day = Math.min(28, Math.max(1, answers.dayOfMonth ?? 1));
     switch (answers.frequency) {
+        // "Every N days" is an INTERVAL schedule (see scheduleShape): this daily cron only fixes the
+        // hour and the first run; the scheduler then steps N days from each run.
         case 'daily':
+        case 'every_n_days':
             return `0 ${m} ${h} * * ?`;
         case 'weekly':
             return `0 ${m} ${h} ? * ${answers.dayOfWeek ?? 'MON'}`;
@@ -60,6 +66,27 @@ export function buildCron(answers: ScheduleAnswers): string {
     }
 }
 
+export function clampDays(n: number | undefined): number {
+    const v = Math.round(Number(n ?? 15));
+    return Math.min(365, Math.max(2, Number.isFinite(v) ? v : 15));
+}
+
+/** The schedule fields a workflow needs: a cron, or an "every N days" interval. */
+export function scheduleShape(answers: ScheduleAnswers): {
+    schedule_type: 'CRON' | 'INTERVAL';
+    cron_expression: string;
+    interval_minutes?: number;
+} {
+    if (answers.frequency === 'every_n_days') {
+        return {
+            schedule_type: 'INTERVAL',
+            cron_expression: buildCron(answers),
+            interval_minutes: clampDays(answers.everyDays) * 1440,
+        };
+    }
+    return { schedule_type: 'CRON', cron_expression: buildCron(answers) };
+}
+
 /**
  * The window a payment report should cover so that consecutive runs tile with no gap and no
  * overlap (the backend resolves these tokens in the schedule's timezone). Quarterly, half-yearly
@@ -71,6 +98,8 @@ export function periodFor(schedule?: ScheduleAnswers): string {
             return schedule.dailyCovers === 'TODAY' ? 'TODAY' : 'PREVIOUS_DAY';
         case 'weekly':
             return 'LAST_7_DAYS';
+        case 'every_n_days':
+            return `LAST_${clampDays(schedule.everyDays)}_DAYS`;
         case 'fortnightly':
             return 'PREVIOUS_HALF_MONTH';
         case 'quarterly':
@@ -89,6 +118,24 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 function hourText(h: number): string {
     const twelve = h % 12 === 0 ? 12 : h % 12;
     return `${twelve}:00 ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
+ * Plain words for a stored schedule row (cron, or an "every N days" interval whose cron holds
+ * the hour). Falls back to {@link describeCron} for plain crons.
+ */
+export function describeSchedule(
+    cron: string | null | undefined,
+    scheduleType?: string | null,
+    intervalMinutes?: number | null
+): string {
+    if ((scheduleType ?? '').toUpperCase() === 'INTERVAL' && intervalMinutes && intervalMinutes % 1440 === 0) {
+        const days = intervalMinutes / 1440;
+        const daily = describeCron(cron); // "every day at 9:00 AM"
+        const at = daily.startsWith('every day') ? daily.slice('every day'.length) : '';
+        return `every ${days} days${at}`;
+    }
+    return describeCron(cron);
 }
 
 /** Plain-words version of a cron produced by {@link buildCron}; anything else is shown as stored. */
