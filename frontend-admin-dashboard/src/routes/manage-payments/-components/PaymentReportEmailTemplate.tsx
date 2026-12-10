@@ -10,7 +10,9 @@ import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
 import { getMessageTemplates } from '@/services/message-template-service';
 import type { SampleEmailTemplate } from '@/routes/workflow/create/-components/sample-email-templates';
-import { renderSamplePreview } from '@/routes/settings/-components/Automations/payment-report-preview';
+import { renderSamplePreview, type PreviewDownloads } from '@/routes/settings/-components/Automations/payment-report-preview';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { getPublicUrl } from '@/services/upload_file';
 
 /** Same query key and shape as the Settings recipe form, so the list is shared between them. */
 export function useEmailTemplateNames(enabled: boolean) {
@@ -38,6 +40,8 @@ interface Props {
     value: string;
     onChange: (value: string) => void;
     reportTitle: string;
+    /** Which download buttons this report's mail carries, for the preview. */
+    downloads: PreviewDownloads;
     /** Adds the ready-made template to the institute's templates right now. */
     onGenerate: () => void;
     generating: boolean;
@@ -53,9 +57,26 @@ export function PaymentReportEmailTemplate({
     value,
     onChange,
     reportTitle,
+    downloads,
     onGenerate,
     generating,
 }: Props) {
+    // The institute's own name, logo and contact lines, so the preview is the mail it will really be.
+    const institute = useInstituteDetailsStore((s) => s.instituteDetails);
+    const { data: logoUrl } = useQuery({
+        queryKey: ['payment-report-preview-logo', institute?.institute_logo_file_id],
+        queryFn: () => getPublicUrl(institute?.institute_logo_file_id),
+        enabled: !!institute?.institute_logo_file_id,
+        staleTime: 10 * 60 * 1000,
+    });
+    const brand = {
+        name: institute?.institute_name,
+        logoUrl: logoUrl || undefined,
+        address: institute?.address,
+        contact: institute?.phone,
+        email: institute?.email,
+        website: institute?.website_url,
+    };
     const others = existing.filter((t) => t.value && t.value !== sample?.name);
     const alreadyAdded = !!sample && existing.some((t) => t.value === sample.name);
 
@@ -103,12 +124,12 @@ export function PaymentReportEmailTemplate({
                         Preview (example numbers)
                     </summary>
                     <p className="mt-1 font-medium text-neutral-700">
-                        Subject: {renderSamplePreview(sample.subject, reportTitle)}
+                        Subject: {renderSamplePreview(sample.subject, reportTitle, brand)}
                     </p>
                     <iframe
                         title="Email preview"
                         sandbox=""
-                        srcDoc={renderSamplePreview(sample.html, reportTitle)}
+                        srcDoc={renderSamplePreview(sample.html, reportTitle, brand, downloads)}
                         className="mt-1 h-72 w-full rounded-md border border-neutral-200 bg-white"
                     />
                 </details>

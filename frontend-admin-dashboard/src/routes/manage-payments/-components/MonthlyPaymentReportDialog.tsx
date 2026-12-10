@@ -654,6 +654,14 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                         value={emailTemplate}
                                         onChange={setEmailTemplate}
                                         reportTitle={recipe.label.replace(/ report.*$/i, '')}
+                                        downloads={
+                                            recipe.id === 'admin_payment_report_due'
+                                                ? 'due'
+                                                : recipe.id === 'admin_monthly_payment_export' ||
+                                                    recipe.id === 'admin_payment_report_paid'
+                                                  ? 'zip'
+                                                  : 'list'
+                                        }
                                         onGenerate={() => void handleGenerateEmail()}
                                         generating={generatingEmail}
                                     />
