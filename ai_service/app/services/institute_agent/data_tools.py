@@ -4,16 +4,18 @@ Read-only access to ONE institute's own data, for the institute agent.
 Three tools, all bound to the institute the staff member picked:
 - institute_setting(key)   a saved setting, secrets hidden
 - db_tables(like)          table and column names, to plan a query
-- query_data(sql)          one SELECT that must use the :institute_id parameter
+- query_data(sql)          one SELECT; every table in it holds only this institute's rows (scope.py)
 
 Guard rails (this is a staff-only tool, and these keep it honest rather than replace permissions):
 - every query runs in a transaction that is read-only and has a statement timeout, both set
   transaction-locally (set_config(..., true)). Nothing is SET on the session: prod pgbouncer pools
   per transaction and a session-level SET leaks to other services.
+- the query is never trusted to filter by institute: scope.py replaces each table with this institute's
+  rows before it runs, and closes tables that cannot be limited
 - one statement, SELECT / WITH only, row cap, cell cap
 - secrets (passwords, tokens, keys, OTPs) are refused in the SQL and hidden in results
-- contact details (phone, email, address, ids) are hidden in results, because results are sent to
-  the model gateway
+- contact details (phone, email, address, ids) are hidden in results, by column name and wherever an
+  email or phone sits inside a value, because results are sent to the model gateway
 """
 from __future__ import annotations
 
@@ -23,6 +25,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
+
+from . import scope
 
 STATEMENT_TIMEOUT_MS = 8000
 ROW_CAP = 100
@@ -38,6 +42,10 @@ _FORBIDDEN = re.compile(
     re.I,
 )
 _SYSTEM_SCHEMA = re.compile(r"\b(pg_catalog|information_schema|pg_authid|pg_shadow|pg_user|pg_roles)\b", re.I)
+
+
+def _hidden_at_source(column: str) -> bool:
+    return column == "setting_json" or bool(_SECRET.search(column))
 
 
 def redact(value: Any, depth: int = 0) -> Any:
@@ -124,11 +132,13 @@ def build(session_factory: sessionmaker, institute_id: str) -> Dict[str, Callabl
                     "SELECT table_name, string_agg(column_name || ' ' || data_type, ', ' ORDER BY ordinal_position) "
                     "FROM information_schema.columns WHERE table_schema = current_schema() AND table_name LIKE :l "
                     "GROUP BY table_name ORDER BY table_name LIMIT 40"), {"l": like.lower()}).all()
+                rel = scope.relations(db) if rows else {}
             finally:
                 db.rollback()
         if not rows:
             return "no tables match"
-        return "\n".join(f"{t}: {cols[:1500]}" for t, cols in rows)
+        return "\n".join(f"{t}: {cols[:1500]}" if scope.predicate(t, rel) else f"{t}: closed (cannot be limited to one institute)"
+                         for t, cols in rows)
 
     def query_data(sql: str) -> str:
         q = (sql or "").strip().rstrip(";").strip()
@@ -136,22 +146,27 @@ def build(session_factory: sessionmaker, institute_id: str) -> Dict[str, Callabl
             return "Refused: only one SELECT (or WITH ... SELECT) is allowed."
         if ";" in q:
             return "Refused: one statement only."
-        if ":institute_id" not in q:
-            return "Refused: the query must filter by the :institute_id parameter (it is bound for you). Join to a table that has the institute's id if this table does not."
         if _FORBIDDEN.search(q) or _SYSTEM_SCHEMA.search(q):
             return "Refused: this is a read-only data tool. Use db_tables to look at table and column names."
         if _SECRET.search(q):
             return "Refused: the query names a secret-looking column (password, token, key, OTP...). Leave it out."
         if re.search(r"setting_json", q, re.I):
             return "Refused: read settings with institute_setting(key), which hides secrets."
+        try:
+            scope.check(q)
+        except scope.ScopeError as e:
+            return f"Refused: {e}"
         with session_factory() as db:
             try:
                 db.execute(text(
                     "SELECT set_config('transaction_read_only', 'on', true), "
                     f"set_config('statement_timeout', '{STATEMENT_TIMEOUT_MS}', true)"))
-                res = db.execute(text(f"SELECT * FROM ({q}) _q LIMIT {ROW_CAP + 1}"), {"institute_id": institute_id})
+                sql_ = f"{scope.limit_to_institute(q, scope.relations(db), _hidden_at_source)}SELECT * FROM ({q}) _q LIMIT {ROW_CAP + 1}"
+                res = db.execute(text(sql_), {"institute_id": institute_id} if ":institute_id" in sql_ else {})
                 cols = list(res.keys())
                 rows = res.fetchall()
+            except scope.ScopeError as e:
+                return f"Refused: {e}"
             except Exception as e:
                 return f"Query failed: {str(getattr(e, 'orig', e))[:500]}"
             finally:
@@ -164,9 +179,10 @@ def build(session_factory: sessionmaker, institute_id: str) -> Dict[str, Callabl
                 if c in hidden:
                     rec[c] = "[hidden]" if v not in (None, "") else v
                 elif isinstance(v, (dict, list)):
-                    rec[c] = json.dumps(redact(v), ensure_ascii=False, default=str)[:CELL_CAP]
+                    rec[c] = scope.mask_contacts(json.dumps(redact(v), ensure_ascii=False, default=str))[:CELL_CAP]
                 else:
-                    rec[c] = v if isinstance(v, (int, float, bool)) or v is None else str(v)[:CELL_CAP]
+                    plain = v is None or isinstance(v, (int, float, bool))
+                    rec[c] = v if plain and scope.mask_contacts(str(v)) == str(v) else scope.mask_contacts(str(v))[:CELL_CAP]
             lines.append(json.dumps(rec, ensure_ascii=False, default=str))
         note = f"\n... more than {ROW_CAP} rows; aggregate or narrow the query" if len(rows) > ROW_CAP else ""
         hid = f"\n(hidden columns: {', '.join(hidden)})" if hidden else ""
@@ -186,6 +202,6 @@ TOOL_DEFS = [
         "parameters": {"type": "object", "properties": {"like": {"type": "string"}}}}},
     {"type": "function", "function": {
         "name": "query_data",
-        "description": "Run ONE read-only SELECT on this institute's data in the main platform database. It MUST filter with the :institute_id parameter. Max 100 rows, 8 seconds; prefer counts and aggregates. Contact details and secrets come back hidden.",
+        "description": "Run ONE read-only SELECT on this institute's data in the main platform database. Every table already holds only this institute's rows, so no institute filter is needed (:institute_id is bound if you want it). Use plain table names, no schema prefix, no comments. Max 100 rows, 8 seconds; prefer counts and aggregates. Contact details and secrets come back hidden.",
         "parameters": {"type": "object", "required": ["sql"], "properties": {"sql": {"type": "string"}}}}},
 ]
