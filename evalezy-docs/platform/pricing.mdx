@@ -34,6 +34,7 @@ Credits are bought by your institute in the Vacademy admin dashboard. For the pr
 ### What is charged besides copies
 
 - **Reading a question paper.** `POST /exams/from-paper` reads the paper and its answer key, if any, and is charged per page of both, once the questions come back. The estimate is in `paper_read.quote`. A read that cannot be completed is free. The balance is checked first: if it does not cover the estimate the call answers `402 insufficient_credits` and creates nothing.
+- **AI reports.** Making a child's AI report, the reports of a whole exam, or the class report uses AI credits. The class report shows its price in `GET /exams/{id}/class-ai-report` (`credits_required`). A report that exists is never charged twice, and downloading it is free. At a known shortfall the call answers `402 insufficient_credits` and nothing is started. See [AI reports](/guides/ai-reports).
 
 ### What is charged again
 

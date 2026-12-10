@@ -83,14 +83,16 @@ public class CopyCheckClassContextService {
 
     /** Whether any copy of this paper was checked through a bulk AI check. One indexed lookup. */
     public boolean hasBulkCheck(String assessmentId, String instituteId) {
+        // A paper made through the partner API counts: its copies are checked the same way.
         Boolean found = jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM ai_copy_intake_batch WHERE assessment_id = ? AND institute_id = ?)",
-                Boolean.class, assessmentId, instituteId);
+                "SELECT EXISTS (SELECT 1 FROM ai_copy_intake_batch WHERE assessment_id = ? AND institute_id = ?)"
+                        + " OR EXISTS (SELECT 1 FROM api_exam WHERE assessment_id = ? AND institute_id = ?)",
+                Boolean.class, assessmentId, instituteId, assessmentId, instituteId);
         return Boolean.TRUE.equals(found);
     }
 
     /**
-     * Of the given attempts, the copies of a bulk AI check whose check has finished - the
+     * Of the given attempts, the copies of a bulk AI check (or of the partner API) whose check has finished - the
      * ones whose analysis is made when a report asks. A copy still being checked is not one
      * (its marks are not final), nor is an online test's own automatic AI marking.
      */
@@ -101,6 +103,10 @@ public class CopyCheckClassContextService {
         java.util.Set<String> out = new java.util.HashSet<>();
         new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
                 SELECT DISTINCT attempt_id FROM ai_copy_intake_item WHERE attempt_id IN (:ids) AND status = 'COMPLETED'
+                UNION
+                SELECT DISTINCT s.attempt_id FROM api_submission s
+                WHERE s.attempt_id IN (:ids) AND s.status = 'LIVE'
+                  AND EXISTS (SELECT 1 FROM ai_evaluation_process p WHERE p.attempt_id = s.attempt_id AND p.status = 'COMPLETED')
                 """, Map.of("ids", attemptIds), (java.sql.ResultSet rs) -> {
             out.add(rs.getString("attempt_id"));
         });
