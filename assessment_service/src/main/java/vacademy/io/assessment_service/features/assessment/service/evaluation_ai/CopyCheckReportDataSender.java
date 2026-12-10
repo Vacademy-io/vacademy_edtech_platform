@@ -176,10 +176,16 @@ public class CopyCheckReportDataSender implements DisposableBean {
         return data;
     }
 
-    /** Whether the attempt is a copy of a bulk AI check (uploaded, learner-submitted or check-only). */
+    /**
+     * Whether the attempt is a copy of a bulk AI check (uploaded, learner-submitted or check-only),
+     * or a copy sent through the partner API (a live {@code api_submission}): both are graded by the
+     * same copy check, and their AI analysis waits for a report to ask for it.
+     */
     public boolean fromBulkCheck(String attemptId) {
         Boolean found = jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM ai_copy_intake_item WHERE attempt_id = ?)", Boolean.class, attemptId);
+                "SELECT EXISTS (SELECT 1 FROM ai_copy_intake_item WHERE attempt_id = ?)"
+                        + " OR EXISTS (SELECT 1 FROM api_submission WHERE attempt_id = ? AND status = 'LIVE')",
+                Boolean.class, attemptId, attemptId);
         return Boolean.TRUE.equals(found);
     }
 
