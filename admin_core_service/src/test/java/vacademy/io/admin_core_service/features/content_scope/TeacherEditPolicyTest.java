@@ -76,6 +76,22 @@ class TeacherEditPolicyTest {
     }
 
     @Test
+    @DisplayName("a teacher who was also given another staff role is not restricted")
+    void teacherWithAnotherStaffRoleUnchanged() {
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "COUNSELLOR")));
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "CONTENT CREATOR")));
+        assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "Branch Head")));
+        verifyNoInteractions(roleClient, settings);
+    }
+
+    @Test
+    @DisplayName("learner roles do not count as another staff role")
+    void learnerRolesDoNotExempt() {
+        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "STUDENT")));
+        assertFalse(policy.mayEditLearnerDetails(ME, INST, List.of("TEACHER", "PARENT")));
+    }
+
+    @Test
     @DisplayName("a counsellor or other custom role is not affected, whatever the flag says")
     void otherRolesUnchanged() {
         assertTrue(policy.mayEditLearnerDetails(ME, INST, List.of("COUNSELLOR")));
@@ -248,6 +264,23 @@ class TeacherEditPolicyTest {
         courses(course("ch-1", "ACTIVE", "u-other"));
         assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
         verifyNoInteractions(roleClient, settings);
+    }
+
+    @Test
+    @DisplayName("slides: a teacher who also holds another staff role is not restricted")
+    void slidesTeacherWithAnotherStaffRoleUnrestricted() {
+        when(branchScope.tokenRolesIn(INST)).thenReturn(List.of("TEACHER", "COUNSELLOR"));
+        courses(course("ch-1", "ACTIVE", "u-other"));
+        assertDoesNotThrow(() -> policy.requireSlideEdit(user, List.of("ch-1")));
+        verifyNoInteractions(roleClient, settings);
+    }
+
+    @Test
+    @DisplayName("slides: a teacher who is also a learner is still restricted")
+    void slidesTeacherAlsoLearnerStillRestricted() {
+        when(branchScope.tokenRolesIn(INST)).thenReturn(List.of("TEACHER", "STUDENT"));
+        courses(course("ch-1", "ACTIVE", "u-other"));
+        assertThrows(ForbiddenException.class, () -> policy.requireSlideEdit(user, List.of("ch-1")));
     }
 
     @Test

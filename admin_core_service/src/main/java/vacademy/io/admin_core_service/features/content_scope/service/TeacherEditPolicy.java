@@ -24,10 +24,11 @@ import java.util.Set;
  * What a user with the TEACHER role (and not ADMIN) may change, as the admin app already shows it.
  * The admin app hides the buttons; this is the check behind them.
  *
- * <p>Two rules, both for a caller who holds TEACHER and not ADMIN in the institute concerned.
- * Anyone else (admins, counsellors, content creators, other custom roles) passes through
- * untouched, because they were never limited here and the settings flags below read as OFF for
- * them by default.
+ * <p>Two rules, both for a caller whose only staff role in the institute concerned is TEACHER
+ * (learner roles do not count). Anyone else passes through untouched: admins, counsellors,
+ * content creators, other custom roles, and a teacher who was also given one of those roles,
+ * because they were never limited here and the settings flags below read as OFF for them by
+ * default.
  * <ul>
  *   <li><b>Learner details</b>: editing a learner's profile needs the Display Settings flag
  *       {@code learnerManagement.allowEditStudentDetails} to be {@code true} on the teacher's
@@ -67,6 +68,7 @@ public class TeacherEditPolicy {
     private static final String TEACHER = "TEACHER";
     private static final String ADMIN = "ADMIN";
     private static final String DRAFT = "DRAFT";
+    private static final Set<String> LEARNER_ROLES = Set.of("STUDENT", "LEARNER", "PARENT", "GUARDIAN");
     private static final String TEACHER_SETTINGS_KEY = "TEACHER_DISPLAY_SETTINGS";
     private static final String ROLE_SETTINGS_KEY = "ROLE_DISPLAY_SETTINGS";
     private static final String LEARNER_MANAGEMENT = "learnerManagement";
@@ -142,7 +144,9 @@ public class TeacherEditPolicy {
     }
 
     private boolean isTeacherOnlyIn(CustomUserDetails user, String instituteId) {
-        return branchScope.hasRoleIn(user, instituteId, TEACHER) && !branchScope.isAdminIn(user, instituteId);
+        return branchScope.hasRoleIn(user, instituteId, TEACHER)
+                && !branchScope.isAdminIn(user, instituteId)
+                && onlyTeacherAmongStaffRoles(branchScope.tokenRolesIn(instituteId));
     }
 
     private static boolean isTeacherOnly(Collection<String> roleNames) {
@@ -151,7 +155,21 @@ public class TeacherEditPolicy {
         }
         Set<String> upper = new java.util.HashSet<>();
         roleNames.stream().filter(Objects::nonNull).forEach(n -> upper.add(n.toUpperCase(Locale.ROOT)));
-        return upper.contains(TEACHER) && !upper.contains(ADMIN);
+        return upper.contains(TEACHER) && !upper.contains(ADMIN) && onlyTeacherAmongStaffRoles(upper);
+    }
+
+    /**
+     * True when TEACHER is the only staff role. Someone who also holds COUNSELLOR, CONTENT CREATOR
+     * or any custom role was given that role by an admin and could always do what it allows, so
+     * they are not restricted here. Learner roles do not count as staff roles. An empty list
+     * (roles unknown) counts as teacher-only, because the TEACHER role was already established.
+     */
+    static boolean onlyTeacherAmongStaffRoles(Collection<String> roleNames) {
+        if (roleNames == null) {
+            return true;
+        }
+        return roleNames.stream().filter(Objects::nonNull).map(n -> n.toUpperCase(Locale.ROOT))
+                .allMatch(n -> TEACHER.equals(n) || LEARNER_ROLES.contains(n));
     }
 
     /** True when the TEACHER card or any custom-role card of the user sets {@code section.flag} to true. */

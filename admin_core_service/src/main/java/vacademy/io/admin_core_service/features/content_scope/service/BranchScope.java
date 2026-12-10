@@ -132,6 +132,19 @@ public class BranchScope {
         }
     }
 
+    /**
+     * The role names the request's token holds in the institute; empty when there is no token, no
+     * entry for the institute, or it cannot be read.
+     */
+    public List<String> tokenRolesIn(String instituteId) {
+        try {
+            List<String> roles = tokenRoles(instituteId);
+            return roles == null ? List.of() : roles;
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
     /** The batches of the institute the caller's active faculty mappings name; never null. */
     public List<String> grantedBatchIds(CustomUserDetails user, String instituteId) {
         List<String> allowed = facultyMappingRepository
