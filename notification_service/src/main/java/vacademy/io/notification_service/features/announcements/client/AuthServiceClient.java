@@ -2,6 +2,7 @@ package vacademy.io.notification_service.features.announcements.client;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -15,6 +16,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 import vacademy.io.common.auth.dto.PagedUserWithRolesResponse;
 import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.entity.User;
@@ -40,6 +42,22 @@ public class AuthServiceClient {
     @Value("${spring.application.name:notification_service}")
     private String clientName;
 
+    @Autowired
+    private HmacUtils hmacUtils;
+
+    /** Names this service to auth-service. Without a stored secret the call goes out unsigned, as before. */
+    private void sign(HttpHeaders headers) {
+        try {
+            String secret = hmacUtils.retrieveSecretKeyFromDatabase(clientName);
+            if (secret != null) {
+                headers.set("clientName", clientName);
+                headers.set("Signature", secret);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not read this service's client secret: {}", e.getMessage());
+        }
+    }
+
     /**
      * Get users by role for a specific institute - with caching and retry
      */
@@ -56,6 +74,7 @@ public class AuthServiceClient {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            sign(headers);
             HttpEntity<String> entity = new HttpEntity<>(headers);
 
             ResponseEntity<List<User>> response = restTemplate.exchange(
@@ -139,6 +158,7 @@ public class AuthServiceClient {
             
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            sign(headers);
             
             // Use proper DTO for type safety and reliable serialization
             UsersByIdsRequest requestBody = new UsersByIdsRequest(userIds);

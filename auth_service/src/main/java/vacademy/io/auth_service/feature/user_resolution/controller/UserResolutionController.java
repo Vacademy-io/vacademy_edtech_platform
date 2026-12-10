@@ -2,12 +2,17 @@ package vacademy.io.auth_service.feature.user_resolution.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.user_resolution.dto.UsersByIdsRequest;
 import vacademy.io.auth_service.feature.user_resolution.service.UserResolutionService;
 import vacademy.io.common.auth.entity.User;
+import vacademy.io.common.auth.service.ClientAuthenticationService;
+import vacademy.io.common.exceptions.VacademyException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 
@@ -15,10 +20,14 @@ import java.util.List;
 @RequestMapping("/auth-service/v1/users")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*") // For internal service communication
 public class UserResolutionController {
 
     private final UserResolutionService userResolutionService;
+    private final ClientAuthenticationService clientAuthenticationService;
+
+    /** On: only our own services (clientName + Signature) are answered. Off: an unsigned call is logged. */
+    @Value("${security.user-lookup.require-client:false}")
+    private boolean requireClient;
 
     /**
      * Get users by role for a specific institute
@@ -27,8 +36,9 @@ public class UserResolutionController {
     @GetMapping("/by-role")
     public ResponseEntity<List<User>> getUsersByRole(
             @RequestParam String instituteId,
-            @RequestParam String roleName) {
-
+            @RequestParam String roleName,
+            HttpServletRequest httpRequest) {
+        requireOwnService("by-role", httpRequest);
         try {
             log.info("Getting users by role: {} for institute: {}", roleName, instituteId);
             List<User> users = userResolutionService.getUsersByInstituteAndRole(instituteId, roleName);
@@ -44,29 +54,13 @@ public class UserResolutionController {
     }
 
     /**
-     * @deprecated Public path kept for backward-compat. Internal callers should use
-     * the HMAC-protected /auth-service/internal/user/search-ids equivalent.
-     */
-    @Deprecated
-    @GetMapping("/search-ids")
-    public ResponseEntity<List<String>> searchUserIds(
-            @RequestParam("query") String query,
-            @RequestParam(value = "instituteId", required = false) String instituteId) {
-        try {
-            List<String> ids = userResolutionService.searchUserIdsByQuery(query, instituteId);
-            return ResponseEntity.ok(ids);
-        } catch (Exception e) {
-            log.error("Error searching user IDs for query='{}', instituteId='{}'", query, instituteId, e);
-            return ResponseEntity.badRequest().build();
-        }
-    }
-
-    /**
      * Get users by list of user IDs (for getting contact information)
      * Used by notification service to get email/phone details for delivery
      */
     @PostMapping("/by-ids")
-    public ResponseEntity<List<User>> getUsersByIds(@Valid @RequestBody UsersByIdsRequest request) {
+    public ResponseEntity<List<User>> getUsersByIds(@Valid @RequestBody UsersByIdsRequest request,
+                                                    HttpServletRequest httpRequest) {
+        requireOwnService("by-ids", httpRequest);
         try {
             log.info("Getting {} users by IDs", request.getUserIds().size());
             // Service already sanitizes users (removes circular references) before caching
@@ -78,6 +72,17 @@ public class UserResolutionController {
             log.error("Error getting users by IDs", e);
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    private void requireOwnService(String route, HttpServletRequest request) {
+        if (clientAuthenticationService.validateClient(request.getHeader("clientName"), request.getHeader("Signature"))) {
+            return;
+        }
+        if (requireClient) {
+            throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid client authentication");
+        }
+        log.info("USER_LOOKUP_UNSIGNED route={} client={} agent={}", route,
+                request.getHeader("clientName"), request.getHeader("User-Agent"));
     }
 
     private User shallowUser(User u) {
