@@ -195,6 +195,8 @@ class CallDiagnostics:
     orphan_reasks: int = 0
     stt_rescues: int = 0          # unheard turns recovered by one-shot STT (stt_rescue)
     stt_rescue_empty: int = 0     # rescues that found no words
+    burst_rescues: int = 0        # short sounds the VAD missed, recovered as words (12-10)
+    burst_rescue_unclear: int = 0  # ... listened to again: a yes, a no or nothing, asked again
     orphan_false_reasks: int = 0        # a real final landed right after: we heard it
     orphan_reasks_cancelled: int = 0    # the words arrived while confirming: nothing said
     orphan_reasks_as_question: int = 0  # after the opening: the question put back instead (12-08)
@@ -1168,6 +1170,8 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "orphanReasks": d.orphan_reasks,
                 "sttRescues": d.stt_rescues,
                 "sttRescueEmpty": d.stt_rescue_empty,
+                "burstRescues": d.burst_rescues,
+                "burstRescueUnclear": d.burst_rescue_unclear,
                 "orphanFalseReasks": d.orphan_false_reasks,
                 "orphanReasksCancelled": d.orphan_reasks_cancelled,
                 "orphanReasksAsQuestion": d.orphan_reasks_as_question,

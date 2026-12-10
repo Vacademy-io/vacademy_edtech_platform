@@ -153,6 +153,10 @@ class CallState:
     # pending. Cleared once the watchdog has acted on it.
     burst_started_t: float = 0.0
     burst_stopped_t: float = 0.0
+    # The one-shot STT has listened to that burst again and it held no words we
+    # can act on (bot._run_burst_rescue): the stop stamp of the burst it
+    # answered. The re-ask then need not wait for a late transcript.
+    burst_checked_t: float = 0.0
     # A re-ask for a bare "हाँ" with no voice behind it is on its way
     # (bot._on_unclear_yes): a second such "हाँ" rides on it.
     faint_reask_pending: bool = False
@@ -186,6 +190,9 @@ class WatchdogConfig:
     # Re-ask a short burst the VAD never saw (burst_* above). Off by default so
     # the timeline harness is unchanged; run_bot passes the configured value.
     burst_reask_enabled: bool = False
+    # How long after a burst that was listened to again (burst_checked_t) the
+    # re-ask may go out. Default = no change to the ordinary window.
+    orphan_checked_lo_secs: float = 1e9
     orphan_window_secs: tuple = (2.5, 10.0)
     orphan_bot_quiet_secs: float = 2.0
     orphan_connect_grace_secs: float = 6.0
@@ -341,7 +348,9 @@ def watchdog_decide(s: CallState, now: float, cfg: WatchdogConfig) -> Decision:
             and s.user_started_t < s.burst_started_t - 0.3
             and s.transcript_t < s.burst_started_t - cfg.orphan_transcript_lookback_secs
             and s.burst_started_t >= s.bot_stopped_t
-            and lo <= now - s.burst_stopped_t <= hi
+            # Listened to a second time already: nothing left to wait for.
+            and (min(lo, cfg.orphan_checked_lo_secs) if s.burst_checked_t == s.burst_stopped_t
+                 else lo) <= now - s.burst_stopped_t <= hi
             and now - s.bot_stopped_t >= cfg.orphan_bot_quiet_secs
             and now - cfg.connected_at > cfg.orphan_connect_grace_secs):
         return Decision(ORPHAN_ASK, now - s.burst_stopped_t)
