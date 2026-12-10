@@ -53,6 +53,12 @@ export interface AutomationRecipe {
     defaultFrequency?: ScheduleFrequency;
     /** Daily schedules: let the admin choose between "the day so far" and "the day before". */
     dailyCoverChoice?: boolean;
+    /**
+     * Payment reports: what a WhatsApp template for this report should say and the order its
+     * variables arrive in (the variable keys of PAYMENT_REPORT_VARIABLES). Meta approves templates
+     * by hand, so this is a suggestion the admin creates once, not something we can create.
+     */
+    whatsappSuggestion?: { name: string; body: string; order: string[] };
     /** The trigger event name (only used when mode === 'event'). */
     triggerEvent?: string;
     /** Plain-language label shown as the row title. */
@@ -142,6 +148,78 @@ const PAYMENT_REPORT_FREQUENCIES: ScheduleFrequency[] = [
     'yearly',
 ];
 
+/** One value a WhatsApp template placeholder can be filled with. */
+export interface PaymentReportVariable {
+    key: string;
+    label: string;
+    /** SpEL the engine evaluates for each recipient. */
+    expr: string;
+    /** Shown in the preview so the admin sees roughly what will arrive. */
+    example: string;
+}
+
+export const PAYMENT_REPORT_VARIABLES: PaymentReportVariable[] = [
+    { key: 'adminName', label: 'Team member’s name', expr: "#ctx['item'].fullName", example: 'Asha' },
+    { key: 'instituteName', label: 'Institute name', expr: "#ctx['instituteName']", example: 'Sunrise Academy' },
+    { key: 'reportTitle', label: 'Report name', expr: "#ctx['reportTitle']", example: 'Failed payments' },
+    { key: 'periodLabel', label: 'Period covered', expr: "#ctx['periodLabel']", example: 'November 2026' },
+    { key: 'focusCount', label: 'How many (this report)', expr: "#ctx['focusCount']", example: '9' },
+    { key: 'focusAmount', label: 'How much (this report)', expr: "#ctx['focusAmount']", example: '₹21,500' },
+    { key: 'paidCount', label: 'Paid payments', expr: "#ctx['paidCount']", example: '142' },
+    { key: 'paidAmount', label: 'Amount collected', expr: "#ctx['paidAmount']", example: '₹452,300' },
+    { key: 'pendingCount', label: 'Pending payments', expr: "#ctx['pendingCount']", example: '9' },
+    { key: 'pendingAmount', label: 'Amount pending', expr: "#ctx['pendingAmount']", example: '₹38,000' },
+    { key: 'failedCount', label: 'Failed payments', expr: "#ctx['failedCount']", example: '6' },
+    { key: 'failedAmount', label: 'Amount failed', expr: "#ctx['failedAmount']", example: '₹21,500' },
+    { key: 'abandonedCount', label: 'Abandoned checkouts', expr: "#ctx['abandonedCount']", example: '11' },
+    { key: 'abandonedAmount', label: 'Amount abandoned', expr: "#ctx['abandonedAmount']", example: '₹64,000' },
+    { key: 'invoiceCount', label: 'Invoices issued', expr: "#ctx['invoiceCount']", example: '138' },
+    { key: 'dueLearners', label: 'Learners with an overdue instalment', expr: "#ctx['dueLearners']", example: '14' },
+    { key: 'dueAmount', label: 'Overdue amount', expr: "#ctx['dueAmount']", example: '₹86,400' },
+    { key: 'upcomingLearners', label: 'Learners with an instalment due soon', expr: "#ctx['upcomingLearners']", example: '23' },
+    { key: 'upcomingAmount', label: 'Amount due soon', expr: "#ctx['upcomingAmount']", example: '₹1,20,000' },
+    { key: 'outstandingAmount', label: 'Everything still to collect', expr: "#ctx['outstandingAmount']", example: '₹5,10,000' },
+    { key: 'nextDueDate', label: 'Next instalment date', expr: "#ctx['nextDueDate']", example: '2026-12-20' },
+];
+
+/**
+ * The WhatsApp template to suggest for each report. The wording stays neutral (no "emailed to
+ * you", no links): a WhatsApp-only team gets no email, and links in a template make Meta approval
+ * harder.
+ */
+const WHATSAPP_SUGGESTIONS: Record<PaymentReportSpec['report'], { name: string; body: string; order: string[] }> = {
+    SUMMARY: {
+        name: 'payments_summary_report',
+        body: 'Hi {{1}}, here is the payments summary for {{2}} at {{3}}. Collected: {{4}}. Awaiting payment: {{5}}. Failed: {{6}}. Invoices issued: {{7}}. Open Manage Payments for the full details.',
+        order: ['adminName', 'periodLabel', 'instituteName', 'paidAmount', 'pendingAmount', 'failedAmount', 'invoiceCount'],
+    },
+    PAID: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    FAILED: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    PENDING: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    ABANDONED: {
+        name: 'payment_status_report',
+        body: 'Hi {{1}}, {{2}} for {{3}} at {{4}}: {{5}} ({{6}}). Open Manage Payments for the full details.',
+        order: ['adminName', 'reportTitle', 'periodLabel', 'instituteName', 'focusCount', 'focusAmount'],
+    },
+    DUE: {
+        name: 'instalments_due_report',
+        body: 'Hi {{1}}, instalments due at {{2}}: {{3}} learners owe {{4}}, and {{5}} more falls due soon. Open Manage Payments to follow up.',
+        order: ['adminName', 'instituteName', 'dueLearners', 'dueAmount', 'upcomingAmount'],
+    },
+};
+
 interface PaymentReportSpec {
     id: string;
     icon: string;
@@ -169,6 +247,7 @@ function paymentReportRecipe(spec: PaymentReportSpec): AutomationRecipe {
         defaultFrequency: spec.defaultFrequency,
         dailyCoverChoice: spec.report !== 'DUE',
         defaultSampleTemplateKey: spec.sampleTemplateKey,
+        whatsappSuggestion: WHATSAPP_SUGGESTIONS[spec.report],
         customGenerator: (form) => {
             const fetchReport = makeNode('QUERY', `Fetch ${spec.label.toLowerCase()}`, {
                 prebuiltKey: 'fetch_monthly_payment_export',
@@ -180,37 +259,69 @@ function paymentReportRecipe(spec: PaymentReportSpec): AutomationRecipe {
                     timezone: form.schedule?.timezone || DEFAULT_TIMEZONE,
                 },
             }, 250, 50, true);
-            // Chosen team members when the admin ticked some (Manage Payments), else every ADMIN.
-            const pickedIds = form.recipientUserIds ?? [];
-            const fetchAdmins = makeNode('QUERY', 'Fetch admin team', {
-                prebuiltKey: 'fetch_institute_admin_emails',
-                params: pickedIds.length > 0
-                    ? {
-                        roles: (form.recipientRoles?.length ? form.recipientRoles : ['ADMIN']).join(','),
-                        userIds: pickedIds.join(','),
-                    }
-                    : { roles: 'ADMIN' },
-            }, 250, 230);
-            const send = makeNode('SEND_EMAIL', `Send to team: ${form.templateName ?? ''}`, {
-                templateName: form.templateName as string,
-                on: "#ctx['adminContacts']",
-                forEach: { operation: 'SEND_EMAIL', eval: "#ctx['item']" },
-                recipientField: 'email',
-                templateVars: {
-                    adminName: "#ctx['item'].fullName",
-                    ...Object.fromEntries(
-                        PAYMENT_REPORT_TEMPLATE_KEYS.map((k) => [k, `#ctx['${k}']`]),
-                    ),
-                    instituteName: "#ctx['instituteName']",
-                },
-            }, 250, 410);
-            return {
-                nodes: [fetchReport, fetchAdmins, send],
-                edges: [
-                    makeEdge(fetchReport.id, fetchAdmins.id),
-                    makeEdge(fetchAdmins.id, send.id),
-                ],
+            const nodes = [fetchReport];
+            const edges: Edge[] = [];
+            let last = fetchReport;
+            let y = 230;
+            const chain = (node: Node) => {
+                nodes.push(node);
+                edges.push(makeEdge(last.id, node.id));
+                last = node;
+                y += 180;
             };
+
+            // Email: the ticked members, else every ADMIN. Skipped when the report goes out on
+            // WhatsApp only (a WhatsApp list and no email members).
+            const emailIds = form.recipientUserIds ?? [];
+            const wa = form.whatsapp;
+            if (!wa || emailIds.length > 0) {
+                chain(makeNode('QUERY', 'Fetch admin team', {
+                    prebuiltKey: 'fetch_institute_admin_emails',
+                    params: emailIds.length > 0
+                        ? {
+                            roles: (form.recipientRoles?.length ? form.recipientRoles : ['ADMIN']).join(','),
+                            userIds: emailIds.join(','),
+                        }
+                        : { roles: 'ADMIN' },
+                }, 250, y));
+                chain(makeNode('SEND_EMAIL', `Send to team: ${form.templateName ?? ''}`, {
+                    templateName: form.templateName as string,
+                    on: "#ctx['adminContacts']",
+                    forEach: { operation: 'SEND_EMAIL', eval: "#ctx['item']" },
+                    recipientField: 'email',
+                    templateVars: {
+                        adminName: "#ctx['item'].fullName",
+                        ...Object.fromEntries(
+                            PAYMENT_REPORT_TEMPLATE_KEYS.map((k) => [k, `#ctx['${k}']`]),
+                        ),
+                        instituteName: "#ctx['instituteName']",
+                    },
+                }, 250, y));
+            }
+
+            // WhatsApp: its own member list (listed by mobile number, so a member with a phone and
+            // no email still gets it). The lookup runs after the email send, so it may reuse the
+            // adminContacts key without disturbing it.
+            if (wa) {
+                chain(makeNode('QUERY', 'Fetch WhatsApp team', {
+                    prebuiltKey: 'fetch_institute_admin_emails',
+                    params: {
+                        roles: (wa.roles.length ? wa.roles : ['ADMIN']).join(','),
+                        userIds: wa.userIds.join(','),
+                        contact: 'MOBILE',
+                    },
+                }, 250, y));
+                chain(makeNode('SEND_WHATSAPP', `WhatsApp: ${wa.templateName}`, {
+                    templateName: wa.templateName,
+                    on: "#ctx['adminContacts']",
+                    forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
+                    recipientField: 'mobileNumber',
+                    templateVars: wa.vars,
+                    ...(wa.params ? { _templateParams: wa.params } : {}),
+                    ...(wa.languageCode ? { languageCode: wa.languageCode } : {}),
+                }, 250, y));
+            }
+            return { nodes, edges };
         },
     };
 }

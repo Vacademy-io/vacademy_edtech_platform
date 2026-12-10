@@ -1,0 +1,183 @@
+/**
+ * The WhatsApp half of a payment report: pick an approved template, say what fills each of its
+ * placeholders, and see the message before it is used. WhatsApp templates are approved by Meta by
+ * hand, so when there is none yet the panel shows the suggested wording to create one with.
+ */
+import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Label } from '@/components/ui/label';
+import { MyButton } from '@/components/design-system/button';
+import { whatsappTemplateParamSpec } from '@/components/shared/leads/lead-template-variables';
+import {
+    fetchWhatsAppTemplates,
+    whatsappTemplateParamKeys,
+    type TemplateItem,
+} from '@/services/workflow-service';
+import {
+    PAYMENT_REPORT_VARIABLES,
+    type AutomationRecipe,
+} from '@/routes/settings/-components/Automations/automation-recipes';
+import { previewMessage } from '@/routes/settings/-components/Automations/payment-report-whatsapp';
+
+/** The institute's approved WhatsApp templates; only fetched once someone is ticked for WhatsApp. */
+export function useApprovedWhatsAppTemplates(instituteId: string, enabled: boolean) {
+    return useQuery({
+        queryKey: ['payment-report-whatsapp-templates', instituteId],
+        queryFn: () => fetchWhatsAppTemplates(instituteId, { approvedOnly: true }),
+        enabled: enabled && !!instituteId,
+        staleTime: 60 * 1000,
+    });
+}
+
+/** Placeholders (in order) and their labels for a template; both empty when it has none. */
+export function templatePlaceholders(template: TemplateItem | undefined): {
+    keys: string[];
+    labels: Record<string, string>;
+} {
+    return {
+        keys: whatsappTemplateParamKeys(template),
+        labels: whatsappTemplateParamSpec(template),
+    };
+}
+
+interface Props {
+    suggestion: NonNullable<AutomationRecipe['whatsappSuggestion']>;
+    templates: TemplateItem[];
+    loading: boolean;
+    onRefresh: () => void;
+    templateName: string;
+    onTemplateChange: (name: string) => void;
+    /** placeholder → variable key (the effective mapping, defaults included) */
+    mapping: Record<string, string>;
+    onMappingChange: (placeholder: string, variableKey: string) => void;
+}
+
+const SELECT_CLASS = 'rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm';
+
+export function PaymentReportWhatsApp({
+    suggestion,
+    templates,
+    loading,
+    onRefresh,
+    templateName,
+    onTemplateChange,
+    mapping,
+    onMappingChange,
+}: Props) {
+    const template = templates.find((t) => t.name === templateName);
+    const { keys } = templatePlaceholders(template);
+    const unmapped = keys.filter((k) => !mapping[k]);
+
+    const copySuggestion = async () => {
+        try {
+            await navigator.clipboard.writeText(suggestion.body);
+            toast.success('Template text copied.');
+        } catch {
+            toast.error('Could not copy. Select the text and copy it.');
+        }
+    };
+
+    return (
+        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
+            <Label className="text-xs font-medium text-neutral-700">WhatsApp message</Label>
+
+            {loading ? (
+                <p className="text-caption text-neutral-500">Loading your WhatsApp templates…</p>
+            ) : templates.length === 0 ? (
+                <p className="text-caption text-warning-700">
+                    You have no approved WhatsApp template yet.
+                </p>
+            ) : (
+                <select
+                    className={SELECT_CLASS}
+                    value={templateName}
+                    onChange={(e) => onTemplateChange(e.target.value)}
+                >
+                    <option value="">Choose a template…</option>
+                    {templates.map((t) => (
+                        <option key={t.id} value={t.name}>
+                            {t.name}
+                        </option>
+                    ))}
+                </select>
+            )}
+
+            {template && (
+                <div className="flex flex-col gap-2">
+                    {keys.length > 0 && (
+                        <div className="flex flex-col gap-1">
+                            <span className="text-2xs font-medium text-neutral-600">
+                                What goes in each blank
+                            </span>
+                            {keys.map((k) => (
+                                <div key={k} className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="w-10 text-neutral-600">{`{{${k}}}`}</span>
+                                    <select
+                                        className={`${SELECT_CLASS} max-w-xs`}
+                                        value={mapping[k] ?? ''}
+                                        onChange={(e) => onMappingChange(k, e.target.value)}
+                                    >
+                                        <option value="">Choose…</option>
+                                        {PAYMENT_REPORT_VARIABLES.map((v) => (
+                                            <option key={v.key} value={v.key}>
+                                                {v.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <div className="rounded-md bg-neutral-50 p-2">
+                        <span className="text-2xs font-medium text-neutral-600">Preview</span>
+                        <p className="mt-0.5 whitespace-pre-wrap text-caption text-neutral-700">
+                            {previewMessage(template.content, mapping) || template.name}
+                        </p>
+                    </div>
+                    {unmapped.length > 0 && (
+                        <p className="text-2xs text-danger-600">
+                            Choose what goes in {unmapped.map((k) => `{{${k}}}`).join(', ')} first.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            <details className="text-2xs text-neutral-500" open={!loading && templates.length === 0}>
+                <summary className="cursor-pointer font-medium text-neutral-600">
+                    Need a template? Suggested wording
+                </summary>
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                    <p>
+                        Create it as <span className="font-medium">{suggestion.name}</span>
+                        , category Utility, under Communication → WhatsApp templates. Meta approves
+                        it (usually within a day), then press Refresh here.
+                    </p>
+                    <p className="whitespace-pre-wrap rounded-md bg-neutral-50 p-2 text-caption text-neutral-700">
+                        {suggestion.body}
+                    </p>
+                    <p>
+                        Blanks, in order:{' '}
+                        {suggestion.order
+                            .map((key, i) => {
+                                const v = PAYMENT_REPORT_VARIABLES.find((x) => x.key === key);
+                                return `{{${i + 1}}} ${v?.label ?? key}`;
+                            })
+                            .join(' · ')}
+                    </p>
+                    <div className="flex gap-2">
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => void copySuggestion()}
+                        >
+                            Copy text
+                        </MyButton>
+                        <MyButton buttonType="secondary" scale="small" onClick={onRefresh}>
+                            Refresh templates
+                        </MyButton>
+                    </div>
+                </div>
+            </details>
+        </div>
+    );
+}

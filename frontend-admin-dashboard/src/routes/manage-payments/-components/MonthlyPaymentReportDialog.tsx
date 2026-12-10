@@ -12,7 +12,6 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
     Dialog,
@@ -51,16 +50,23 @@ import {
     timezoneOptions,
     type ScheduleFieldsValue,
 } from '@/routes/settings/-components/Automations/ScheduleFields';
+import {
+    buildWhatsApp,
+    defaultMapping,
+} from '@/routes/settings/-components/Automations/payment-report-whatsapp';
+import {
+    PaymentReportRecipients,
+    type Channel,
+    type TeamMember,
+} from './PaymentReportRecipients';
+import {
+    PaymentReportWhatsApp,
+    templatePlaceholders,
+    useApprovedWhatsAppTemplates,
+} from './PaymentReportWhatsApp';
 
 /** Roles whose members can be offered as recipients. */
 const TEAM_ROLES = ['ADMIN', 'TEACHER', 'COUNSELLOR'];
-
-interface TeamMember {
-    id: string;
-    name: string;
-    email: string | null;
-    roles: string[];
-}
 
 async function fetchTeamMembers(instituteId: string): Promise<TeamMember[]> {
     const response = await authenticatedAxiosInstance({
@@ -76,6 +82,7 @@ async function fetchTeamMembers(instituteId: string): Promise<TeamMember[]> {
         id: String(u.id),
         name: (u.full_name as string) || (u.email as string) || 'Unnamed',
         email: (u.email as string) || null,
+        mobile: (u.mobile_number as string) || null,
         roles: ((u.roles as Array<{ role_name?: string; status?: string }> | undefined) ?? [])
             .filter((r) => r.status === 'ACTIVE' && r.role_name)
             .map((r) => r.role_name as string),
@@ -146,25 +153,67 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         staleTime: 5 * 60 * 1000,
     });
 
-    // null = "not touched yet": every ADMIN who has an email is ticked by default.
-    const [picked, setPicked] = useState<Set<string> | null>(null);
+    // Email: null = "not touched yet", so every ADMIN with an email is ticked by default.
+    // WhatsApp starts empty: it needs an approved template, so it is opt-in.
+    const [emailPicked, setEmailPicked] = useState<Set<string> | null>(null);
+    const [waPicked, setWaPicked] = useState<Set<string>>(new Set());
     const [busy, setBusy] = useState<string | null>(null);
     const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
-    const selectable = team.filter((m) => !!m.email);
-    const selected = useMemo(
+    const emailIds = useMemo(
         () =>
-            picked ??
-            new Set(selectable.filter((m) => m.roles.includes('ADMIN')).map((m) => m.id)),
-        [picked, selectable]
+            emailPicked ??
+            new Set(team.filter((m) => m.email && m.roles.includes('ADMIN')).map((m) => m.id)),
+        [emailPicked, team]
     );
 
-    const toggle = (id: string) => {
-        const next = new Set(selected);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        setPicked(next);
+    const toggle = (channel: Channel, id: string) => {
+        const flip = (from: Set<string>) => {
+            const next = new Set(from);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        };
+        if (channel === 'email') setEmailPicked(flip(emailIds));
+        else setWaPicked(flip(waPicked));
     };
+
+    const toggleAll = (channel: Channel, on: boolean) => {
+        const ids = team
+            .filter((m) => (channel === 'email' ? !!m.email : !!m.mobile))
+            .map((m) => m.id);
+        const set = on ? new Set(ids) : new Set<string>();
+        if (channel === 'email') setEmailPicked(set);
+        else setWaPicked(set);
+    };
+
+    // WhatsApp template + what fills each blank. The mapping starts from the report's suggested
+    // wording and stays editable; the automation is only built once every blank has a value.
+    const wantsWhatsApp = waPicked.size > 0;
+    const { data: waTemplates = [], isLoading: waLoading, refetch: refetchWa } =
+        useApprovedWhatsAppTemplates(instituteId, open && wantsWhatsApp);
+    const [waTemplateName, setWaTemplateName] = useState('');
+    const [waOverrides, setWaOverrides] = useState<Record<string, string>>({});
+    const waTemplate = waTemplates.find((t) => t.name === waTemplateName);
+    const { keys: waKeys, labels: waLabels } = templatePlaceholders(waTemplate);
+    const waMapping = {
+        ...defaultMapping(waKeys, recipe?.whatsappSuggestion?.order ?? []),
+        ...waOverrides,
+    };
+    const whatsapp = wantsWhatsApp
+        ? buildWhatsApp({
+            templateName: waTemplate?.name,
+            placeholders: waKeys,
+            mapping: waMapping,
+            labels: waLabels,
+            userIds: Array.from(waPicked),
+            roles: Array.from(
+                new Set(team.filter((m) => waPicked.has(m.id)).flatMap((m) => m.roles))
+            ).filter((r) => TEAM_ROLES.includes(r)),
+        })
+        : null;
+    const canCreate =
+        !!recipe && (emailIds.size > 0 || wantsWhatsApp) && (!wantsWhatsApp || whatsapp !== null);
 
     const refreshList = () =>
         queryClient.invalidateQueries({
@@ -173,19 +222,24 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         });
 
     const handleCreate = async () => {
-        if (!recipe || !instituteId || selected.size === 0) return;
+        if (!recipe || !instituteId || !canCreate) return;
         setBusy('create');
         try {
-            const sampleTemplates = buildSampleTemplates(tSample);
-            const templateName = await ensureSampleTemplate(
-                recipe.defaultSampleTemplateKey ?? recipe.id,
-                sampleTemplates
-            );
-            if (!templateName) {
-                toast.error('Could not set up the email template. Please try again.');
-                return;
+            // The ready-made email template is only needed when someone is ticked for email.
+            let templateName: string | undefined;
+            if (emailIds.size > 0) {
+                const sampleTemplates = buildSampleTemplates(tSample);
+                templateName =
+                    (await ensureSampleTemplate(
+                        recipe.defaultSampleTemplateKey ?? recipe.id,
+                        sampleTemplates
+                    )) ?? undefined;
+                if (!templateName) {
+                    toast.error('Could not set up the email template. Please try again.');
+                    return;
+                }
             }
-            const chosen = team.filter((m) => selected.has(m.id));
+            const chosen = team.filter((m) => emailIds.has(m.id));
             const dto = buildRecipeWorkflow(
                 recipe,
                 {
@@ -203,12 +257,15 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                     recipientRoles: Array.from(new Set(chosen.flatMap((m) => m.roles))).filter(
                         (r) => TEAM_ROLES.includes(r)
                     ),
+                    ...(whatsapp ? { whatsapp } : {}),
                 },
                 instituteId
             );
             await createWorkflow(dto, getUserId());
             await refreshList();
             setChosenId(null);
+            setWaOverrides({});
+            setWaTemplateName('');
             toast.success(`${recipe.label} is on.`);
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Could not create the automation.');
@@ -374,64 +431,39 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                     hideCoverText={recipe.id === 'admin_payment_report_due'}
                                 />
 
-                                <div className="flex flex-col gap-1.5">
-                                    <Label className="text-xs font-medium text-neutral-700">
-                                        Who should get it?
-                                    </Label>
-                                    <div className="max-h-52 overflow-y-auto rounded-lg border border-neutral-200 p-1">
-                                        {teamLoading ? (
-                                            <p className="p-3 text-caption text-neutral-500">
-                                                Loading team…
-                                            </p>
-                                        ) : team.length === 0 ? (
-                                            <p className="p-3 text-caption text-neutral-500">
-                                                No team members found.
-                                            </p>
-                                        ) : (
-                                            team.map((m) => {
-                                                const hasEmail = !!m.email;
-                                                return (
-                                                    <label
-                                                        key={m.id}
-                                                        className={`flex items-start gap-2 rounded-md p-2 ${
-                                                            hasEmail
-                                                                ? 'cursor-pointer hover:bg-neutral-50'
-                                                                : 'opacity-50'
-                                                        }`}
-                                                    >
-                                                        <Checkbox
-                                                            className="mt-0.5"
-                                                            disabled={!hasEmail}
-                                                            checked={hasEmail && selected.has(m.id)}
-                                                            onCheckedChange={() => toggle(m.id)}
-                                                        />
-                                                        <span className="flex flex-col">
-                                                            <span className="text-caption text-neutral-800">
-                                                                {m.name}
-                                                                {m.roles.length > 0 && (
-                                                                    <span className="ml-1.5 text-2xs text-neutral-400">
-                                                                        {m.roles.join(', ')}
-                                                                    </span>
-                                                                )}
-                                                            </span>
-                                                            <span className="text-2xs text-neutral-500">
-                                                                {m.email ?? 'No email on file'}
-                                                            </span>
-                                                        </span>
-                                                    </label>
-                                                );
-                                            })
-                                        )}
-                                    </div>
-                                    <p className="text-2xs text-neutral-400">
-                                        {selected.size} selected. Admins are ticked by default.
-                                    </p>
-                                </div>
+                                <PaymentReportRecipients
+                                    team={team}
+                                    loading={teamLoading}
+                                    emailIds={emailIds}
+                                    whatsappIds={waPicked}
+                                    onToggle={toggle}
+                                    onToggleAll={toggleAll}
+                                />
 
-                                <p className="rounded-md bg-neutral-50 p-2 text-2xs text-neutral-500">
-                                    Uses a ready-made email template. It is added to your
-                                    templates automatically and you can edit it there.
-                                </p>
+                                {wantsWhatsApp && recipe.whatsappSuggestion && (
+                                    <PaymentReportWhatsApp
+                                        suggestion={recipe.whatsappSuggestion}
+                                        templates={waTemplates}
+                                        loading={waLoading}
+                                        onRefresh={() => void refetchWa()}
+                                        templateName={waTemplateName}
+                                        onTemplateChange={(name) => {
+                                            setWaTemplateName(name);
+                                            setWaOverrides({});
+                                        }}
+                                        mapping={waMapping}
+                                        onMappingChange={(k, v) =>
+                                            setWaOverrides((o) => ({ ...o, [k]: v }))
+                                        }
+                                    />
+                                )}
+
+                                {emailIds.size > 0 && (
+                                    <p className="rounded-md bg-neutral-50 p-2 text-2xs text-neutral-500">
+                                        Email uses a ready-made template. It is added to your
+                                        templates automatically and you can edit it there.
+                                    </p>
+                                )}
 
                                 <DialogFooter>
                                     <MyButton
@@ -446,7 +478,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                         buttonType="primary"
                                         scale="medium"
                                         onClick={() => void handleCreate()}
-                                        disable={busy !== null || selected.size === 0}
+                                        disable={busy !== null || !canCreate}
                                     >
                                         {busy === 'create' ? 'Creating…' : 'Create automation'}
                                     </MyButton>

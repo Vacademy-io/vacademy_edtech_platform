@@ -40,6 +40,23 @@ export interface RecipeFormAnswers {
      */
     recipientUserIds?: string[];
     recipientRoles?: string[];
+    /**
+     * Payment reports only: also send on WhatsApp, to its own list of members. When set and
+     * `recipientUserIds` is empty the report goes out on WhatsApp only.
+     */
+    whatsapp?: RecipeWhatsApp;
+}
+
+export interface RecipeWhatsApp {
+    /** An approved WhatsApp template. */
+    templateName: string;
+    /** Template placeholder → SpEL for the value that fills it. Every placeholder must be here. */
+    vars: Record<string, string>;
+    /** Template placeholder → its label, stored as _templateParams (the builder's variable pickers). */
+    params?: Record<string, string>;
+    languageCode?: string;
+    userIds: string[];
+    roles: string[];
 }
 
 
