@@ -25,6 +25,7 @@ import {
     AI_REPORT_SECTIONS,
     AI_REPORT_SECTION_META,
     LearnerAiStatusCard,
+    aiPeriodNote,
     buildAiBlocks,
     type AiReportSection,
 } from './LearnerAiReport';
@@ -194,7 +195,8 @@ export const LearnerReportDocument = ({
     }
     if (aiData) {
         const aiBlocks = buildAiBlocks(aiData, brand);
-        items.push(...aiSections.flatMap((s) => aiBlocks[s]));
+        const picked = aiSections.flatMap((s) => aiBlocks[s]);
+        if (picked.length > 0) items.push(...aiPeriodNote(aiData, range), ...picked);
     }
 
     return <ReportFlowPages band={band} footer={footer} items={items} />;
@@ -316,7 +318,6 @@ export const LearnerReportDialog = ({
                                     ai={ai}
                                     instituteId={instituteId}
                                     filtered={filtered}
-                                    note="The learner is alerted once it is ready."
                                 />
                                 <ReportSectionPicker
                                     title="AI sections"

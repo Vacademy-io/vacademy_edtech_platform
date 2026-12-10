@@ -37,6 +37,12 @@ public class BatchSummaryReportRequest {
      */
     private List<String> aiSections;
 
+    /**
+     * Use this earlier analysis of the same batches and assessments, made for other dates, when
+     * there is none for these dates. Its own dates are printed with it.
+     */
+    private String aiId;
+
     /** For an email send: the institute sender to use (UTILITY_EMAIL by default). */
     private String emailType;
 

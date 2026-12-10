@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 /** One AI analysis run of a batch report; see V810. */
 @Entity
@@ -35,6 +36,16 @@ public class BatchReportAi {
 
     @Column(name = "scope_key", nullable = false, length = 64)
     private String scopeKey;
+
+    /** As scopeKey without the dates. */
+    @Column(name = "group_key", nullable = false, length = 64)
+    private String groupKey;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDate startDate;
+
+    @Column(name = "end_date", nullable = false)
+    private LocalDate endDate;
 
     @Column(name = "status", nullable = false, length = 20)
     private String status;

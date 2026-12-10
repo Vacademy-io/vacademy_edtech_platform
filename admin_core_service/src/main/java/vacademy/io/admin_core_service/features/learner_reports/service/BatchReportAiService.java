@@ -55,6 +55,17 @@ public class BatchReportAiService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("status", row == null ? "NONE" : effectiveStatus(row));
         out.put("generated_at", row == null ? null : row.getUpdatedAt().toString());
+        if (row == null || BatchReportAi.FAILED.equals(effectiveStatus(row))) {
+            repository.findFirstByInstituteIdAndGroupKeyAndStatusOrderByCreatedAtDesc(
+                    instituteId, groupKey(request), BatchReportAi.COMPLETED).ifPresent(earlier -> {
+                Map<String, Object> offer = new LinkedHashMap<>();
+                offer.put("id", earlier.getId());
+                offer.put("generated_at", earlier.getUpdatedAt().toString());
+                offer.put("start_date", earlier.getStartDate().toString());
+                offer.put("end_date", earlier.getEndDate().toString());
+                out.put("earlier", offer);
+            });
+        }
         return out;
     }
 
@@ -67,6 +78,9 @@ public class BatchReportAiService {
                 .id(UUID.randomUUID().toString())
                 .instituteId(instituteId)
                 .scopeKey(scopeKey(request))
+                .groupKey(groupKey(request))
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
                 .status(BatchReportAi.PROCESSING)
                 .createdBy(userId)
                 .createdAt(now)
@@ -88,12 +102,21 @@ public class BatchReportAiService {
         repository.save(row);
     }
 
-    /** The newest finished analysis of this report, or null. */
+    /** The newest finished analysis of this report, else the earlier one the admin chose, or null. */
     public BatchReportAiContent content(String instituteId, BatchSummaryReportRequest request) {
         return completed(instituteId, request)
+                .or(() -> StringUtils.hasText(request.getAiId())
+                        ? repository.findByIdAndInstituteIdAndGroupKeyAndStatus(
+                                request.getAiId(), instituteId, groupKey(request), BatchReportAi.COMPLETED)
+                        : Optional.empty())
                 .map(row -> {
                     try {
-                        return objectMapper.readValue(row.getContentJson(), BatchReportAiContent.class);
+                        BatchReportAiContent content = objectMapper.readValue(row.getContentJson(), BatchReportAiContent.class);
+                        if (!row.getStartDate().equals(request.getStartDate()) || !row.getEndDate().equals(request.getEndDate())) {
+                            content.setCoversFrom(row.getStartDate());
+                            content.setCoversTo(row.getEndDate());
+                        }
+                        return content;
                     } catch (Exception e) {
                         log.warn("[batch-report-ai] unreadable content of {}: {}", row.getId(), e.getMessage());
                         return null;
@@ -154,12 +177,24 @@ public class BatchReportAiService {
 
     /** Same batches, dates and assessments in any order give the same key. */
     static String scopeKey(BatchSummaryReportRequest r) {
+        return hash(scope(r) + "|" + r.getStartDate() + "|" + r.getEndDate());
+    }
+
+    /** Same batches and assessments, whatever the dates. */
+    static String groupKey(BatchSummaryReportRequest r) {
+        return hash(scope(r));
+    }
+
+    private static String scope(BatchSummaryReportRequest r) {
         TreeSet<String> batches = new TreeSet<>();
         if (StringUtils.hasText(r.getPackageSessionId())) batches.add(r.getPackageSessionId());
         else if (r.getPackageSessionIds() != null) r.getPackageSessionIds().stream().filter(StringUtils::hasText).forEach(batches::add);
         TreeSet<String> assessments = new TreeSet<>();
         if (r.getAssessmentIds() != null) r.getAssessmentIds().stream().filter(StringUtils::hasText).forEach(assessments::add);
-        String raw = batches + "|" + assessments + "|" + r.getStartDate() + "|" + r.getEndDate();
+        return batches + "|" + assessments;
+    }
+
+    private static String hash(String raw) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException e) {

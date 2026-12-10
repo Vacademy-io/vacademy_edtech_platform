@@ -31,17 +31,19 @@ export const AI_REPORT_SECTION_META: Record<AiReportSection, ReportSectionMeta> 
     AI_DETAIL: { label: 'Detailed analysis', description: 'The full written analysis and action list.' },
 };
 
+const day = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : format(d, 'd MMM yyyy');
+};
+
 /** Where the AI analysis stands, with the credits it needs and the button that runs it. */
 export const LearnerAiStatusCard = ({
     ai,
     instituteId,
     filtered = false,
-    note,
 }: {
-    ai: Pick<LearnerAiReport, 'status' | 'generatedAt' | 'run'>;
+    ai: Pick<LearnerAiReport, 'status' | 'generatedAt' | 'run' | 'earlier' | 'pickEarlier'>;
     instituteId: string;
-    /** Shown under the run button. */
-    note?: string;
     /** The report is narrowed to some assessments or classes, or to one of several batches. */
     filtered?: boolean;
 }) => {
@@ -58,15 +60,12 @@ export const LearnerAiStatusCard = ({
         );
     }
 
-    const generated = ai.generatedAt ? new Date(ai.generatedAt) : null;
     return (
         <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 text-xs text-neutral-600">
             {status === 'READY' && (
                 <div className="flex items-center justify-between gap-2">
                     <span>
-                        {generated && !Number.isNaN(generated.getTime())
-                            ? `Written on ${format(generated, 'd MMM yyyy')}`
-                            : 'AI analysis ready'}
+                        {ai.generatedAt ? `Written on ${day(ai.generatedAt)}` : 'AI analysis ready'}
                     </span>
                     {!again && (
                         <button
@@ -91,6 +90,17 @@ export const LearnerAiStatusCard = ({
             {filtered && (
                 <span>The AI covers all assessments in these dates, not only the filtered ones.</span>
             )}
+            {ai.earlier && (
+                <div className="flex flex-col gap-2 border-b border-neutral-200 pb-3">
+                    <span>
+                        The last one was written on {day(ai.earlier.generatedAt)} and covers{' '}
+                        {day(ai.earlier.start)} to {day(ai.earlier.end)}.
+                    </span>
+                    <MyButton buttonType="secondary" scale="small" onClick={ai.pickEarlier}>
+                        Use this one, free
+                    </MyButton>
+                </div>
+            )}
             {(status !== 'READY' || again) && (
                 <>
                     <AiEstimateNote instituteId={instituteId} learners={1} />
@@ -98,7 +108,6 @@ export const LearnerAiStatusCard = ({
                         <Sparkle className="size-3.5" />
                         Run AI analysis
                     </MyButton>
-                    {note && <span className="text-neutral-500">{note}</span>}
                 </>
             )}
         </div>
@@ -222,6 +231,26 @@ const StrengthList = ({
             ))}
         </div>
     );
+
+/** Says which dates the analysis covers, when they are not the dates of the report. */
+export const aiPeriodNote = (
+    data: V2ReportData,
+    range: { start: string; end: string }
+): ReportFlowItem[] => {
+    const start = data.period?.start_date;
+    const end = data.period?.end_date;
+    if (!start || !end || (start === range.start && end === range.end)) return [];
+    return [
+        {
+            key: 'AI_PERIOD',
+            node: (
+                <p className="text-xs text-neutral-500">
+                    The AI analysis below covers {day(start)} to {day(end)}.
+                </p>
+            ),
+        },
+    ];
+};
 
 /** The printable blocks of each AI section; a section the AI left empty has none. */
 export const buildAiBlocks = (

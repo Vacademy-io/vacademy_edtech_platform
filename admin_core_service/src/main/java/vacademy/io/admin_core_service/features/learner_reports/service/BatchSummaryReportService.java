@@ -807,6 +807,11 @@ public class BatchSummaryReportService {
     }
 
     private void appendAi(StringBuilder h, BatchReportAiContent ai, List<String> sections) {
+        if (ai.getCoversFrom() != null && ai.getCoversTo() != null) {
+            h.append("<div class=\"cap\" style=\"margin-bottom:6px\">The AI analysis below covers ")
+                    .append(esc(ai.getCoversFrom().format(DATE_LABEL))).append(" to ")
+                    .append(esc(ai.getCoversTo().format(DATE_LABEL))).append(".</div>");
+        }
         if (sections.contains(BatchReportAiContent.AI_SUMMARY)
                 && (StringUtils.hasText(ai.getHeadline()) || StringUtils.hasText(ai.getSummary()))) {
             h.append(block("AI summary", esc(StringUtils.hasText(ai.getHeadline()) ? ai.getHeadline() : "How it is going"), null,

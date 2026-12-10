@@ -11,4 +11,10 @@ public interface BatchReportAiRepository extends JpaRepository<BatchReportAi, St
 
     Optional<BatchReportAi> findFirstByInstituteIdAndScopeKeyAndStatusOrderByCreatedAtDesc(
             String instituteId, String scopeKey, String status);
+
+    Optional<BatchReportAi> findFirstByInstituteIdAndGroupKeyAndStatusOrderByCreatedAtDesc(
+            String instituteId, String groupKey, String status);
+
+    Optional<BatchReportAi> findByIdAndInstituteIdAndGroupKeyAndStatus(
+            String id, String instituteId, String groupKey, String status);
 }
