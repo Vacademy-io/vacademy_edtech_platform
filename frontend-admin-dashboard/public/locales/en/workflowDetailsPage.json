@@ -5,6 +5,7 @@
     "type": "Type:",
     "created": "Created {{time}}",
     "updated": "Updated {{time}}",
+    "draftNotice": "This automation is a draft, so it will not run. Open Edit and click Publish to turn it on.",
     "notFound": {
         "title": "Workflow not found",
         "description": "The workflow you're looking for doesn't exist or has been removed."

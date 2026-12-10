@@ -137,6 +137,23 @@ public class LearnerEnrollmentEntryService {
             String instituteId,
             String userPlanId,
             UserDTO userDTO) {
+        return createOnlyDetailsFilledEntry(
+                userId, invitedPackageSession, actualPackageSession, instituteId, userPlanId, userDTO, null);
+    }
+
+    /**
+     * Same as above, also naming the enroll invite the learner filled the form on. The invite id rides on
+     * the ABANDONED_CART workflow context so an automation scoped to that invite (event_applied_type =
+     * ENROLL_INVITE) can match; without it only package-session-scoped and global triggers can.
+     */
+    public StudentSessionInstituteGroupMapping createOnlyDetailsFilledEntry(
+            String userId,
+            PackageSession invitedPackageSession,
+            PackageSession actualPackageSession,
+            String instituteId,
+            String userPlanId,
+            UserDTO userDTO,
+            String enrollInviteId) {
 
         // Fetch institute entity
         Institute institute = instituteRepository.findById(instituteId).orElse(null);
@@ -189,6 +206,9 @@ public class LearnerEnrollmentEntryService {
             }
             if (userDTO != null) {
                 contextData.put("user", userDTO);
+            }
+            if (enrollInviteId != null && !enrollInviteId.isBlank()) {
+                contextData.put("enrollInviteId", enrollInviteId);
             }
             workflowTriggerService.handleTriggerEvents(
                     vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent.ABANDONED_CART.name(),

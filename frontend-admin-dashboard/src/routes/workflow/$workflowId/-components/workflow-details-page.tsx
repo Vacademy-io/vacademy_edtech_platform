@@ -134,6 +134,14 @@ export function WorkflowDetailsPage({ workflowId }: WorkflowDetailsPageProps) {
 
     return (
         <div className="container mx-auto p-6">
+            {workflow.status?.toUpperCase() === 'DRAFT' && (
+                <div
+                    role="status"
+                    className="mb-4 rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-700"
+                >
+                    {t('draftNotice')}
+                </div>
+            )}
             {/* Workflow Header */}
             <div className="mb-8 rounded-lg border border-neutral-200 bg-white p-6">
                 <div className="flex items-start justify-between">
