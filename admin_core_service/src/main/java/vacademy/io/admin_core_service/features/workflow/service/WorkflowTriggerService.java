@@ -42,8 +42,29 @@ public class WorkflowTriggerService {
     /** Lead sources whose leads never fall back to institute-wide triggers. */
     static final String LEAD_AGENT_SOURCE = "LEAD_AGENT";
 
+    static final String ABANDONED_CART_EVENT = "ABANDONED_CART";
+
     static boolean isLeadAgentLead(Map<String, Object> contextData) {
         return contextData != null && LEAD_AGENT_SOURCE.equals(contextData.get("sourceType"));
+    }
+
+    /**
+     * ABANDONED_CART is emitted with the INVITED package session as its eventId, but the builder lets an
+     * admin scope that trigger to an enroll invite (event_applied_type = ENROLL_INVITE, event_id = the invite's
+     * id). Those rows could never match the package-session lookup, so such a workflow never ran. When the
+     * emitter names the invite on the context ({@code enrollInviteId}), look the invite-scoped triggers up too.
+     * Only this event: other events carry {@code enrollInviteId} for other purposes.
+     */
+    private List<WorkflowTrigger> findInviteScopedTriggers(String eventName, String instituteId,
+            Map<String, Object> contextData, List<String> activeStatuses) {
+        if (!ABANDONED_CART_EVENT.equals(eventName) || contextData == null) {
+            return List.of();
+        }
+        Object invite = contextData.get("enrollInviteId");
+        if (invite == null || invite.toString().isBlank()) {
+            return List.of();
+        }
+        return workflowTriggerRepository.findSpecificTriggers(instituteId, invite.toString(), eventName, activeStatuses);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -74,9 +95,17 @@ public class WorkflowTriggerService {
                 triggers = workflowTriggerRepository
                         .findSpecificTriggers(instituteId, eventId, eventName, activeStatuses);
 
+                List<WorkflowTrigger> inviteTriggers = triggers.isEmpty()
+                        ? findInviteScopedTriggers(eventName, instituteId, contextData, activeStatuses)
+                        : List.of();
+
                 if (!triggers.isEmpty()) {
                     log.info("Found {} SPECIFIC triggers for eventId='{}'. Global triggers will be skipped.",
                             triggers.size(), eventId);
+                } else if (!inviteTriggers.isEmpty()) {
+                    triggers = inviteTriggers;
+                    log.info("Found {} ENROLL_INVITE-scoped triggers for event='{}'. Global triggers will be skipped.",
+                            triggers.size(), eventName);
                 } else if (isLeadAgentLead(contextData)) {
                     // Organisations the Lead Agent found are cold B2B prospects: an institute-wide
                     // lead workflow (e.g. a "New Enquiry WhatsApp" for students) must not greet
