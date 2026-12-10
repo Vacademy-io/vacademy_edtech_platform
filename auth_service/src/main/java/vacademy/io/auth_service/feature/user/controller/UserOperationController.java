@@ -1,5 +1,8 @@
 package vacademy.io.auth_service.feature.user.controller;
 
+import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,10 +13,15 @@ import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth-service/v1/user-operation")
 public class UserOperationController {
+
+    @Autowired
+    private LoginCutoffService loginCutoffService;
 
     @Autowired
     private UserOperationService userOperationService;
@@ -46,6 +54,22 @@ public class UserOperationController {
         // (ADMIN when the target is staff anywhere) — not any signed-in user.
         userAccountAccessGuard.requireCanChangeCredentials(userDetails, userCredentials.getUserId());
         return ResponseEntity.ok(userOperationService.updateUserPassword(userCredentials, userDetails, notify));
+    }
+
+    /**
+     * Log out everywhere: ends every login of these users. Same rule as changing their password;
+     * for the caller's own account the device they are on stays signed in. All or nothing.
+     */
+    @PostMapping("/end-logins")
+    public ResponseEntity<Map<String, Object>> endLogins(@RequestBody List<String> userIds,
+                                                         @RequestAttribute("user") CustomUserDetails userDetails) {
+        List<String> ids = userIds == null ? List.of() : userIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty() || ids.size() > 100) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Send 1 to 100 user ids");
+        }
+        ids.forEach(id -> userAccountAccessGuard.requireCanChangeCredentials(userDetails, id));
+        ids.forEach(id -> loginCutoffService.endLogins(id, LoginCutoffService.LOGGED_OUT_EVERYWHERE, userDetails.getUserId()));
+        return ResponseEntity.ok(Map.of("ended", ids.size()));
     }
 
     /**

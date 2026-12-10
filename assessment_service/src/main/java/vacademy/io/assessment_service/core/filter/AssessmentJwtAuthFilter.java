@@ -15,6 +15,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import vacademy.io.assessment_service.core.config.AssessmentInternalUserDetailsService;
+import vacademy.io.common.auth.util.LoginCutoff;
 import vacademy.io.common.auth.apikey.ApiKeyAuthentication;
 import vacademy.io.common.auth.demo.DemoReadOnlyGate;
 import vacademy.io.common.auth.entity.UserActivity;
@@ -147,6 +148,15 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
                     // a downstream handler throws.
                     throw new IllegalStateException("user resolution failed", lookupFailure);
                 }
+                // A login ended by a password change or "log out everywhere"; see JwtAuthFilter. Users
+                // loaded from this service's own database (saving and submitting an attempt) carry no
+                // cutoff, so an attempt in progress can still be handed in.
+                if (LoginCutoff.ended(jwt, jwtService.extractClaim(jwt, claims -> claims.getIssuedAt()), userDetails)) {
+                    request.setAttribute(JwtAuthFilter.AUTH_FAILURE_REASON, JwtAuthFilter.TOKEN_INVALID);
+                    filterChain.doFilter(request, response); // not signed in: open routes still answer
+                    return;
+                }
+
                 // Pass User ID with request
                 request.setAttribute("user", userDetails);
 

@@ -22,6 +22,7 @@ public class UserDetailsCacheService {
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final LoginCutoffService loginCutoffService;
 
     /**
      * Resolve CustomUserDetails for the given username (without institute) and instituteId.
@@ -46,6 +47,7 @@ public class UserDetailsCacheService {
         CustomUserDetails customUserDetails = new CustomUserDetails(user.get(), instituteId, userRoles);
         // Do not expose user password in payload
         customUserDetails.setPassword(null);
+        loginCutoffService.apply(customUserDetails);
         return customUserDetails;
     }
 }
