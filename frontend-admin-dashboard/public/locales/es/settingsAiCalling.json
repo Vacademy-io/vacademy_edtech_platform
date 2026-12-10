@@ -88,6 +88,8 @@
         "maxPerDay": "Máximo de llamadas por día (por lead)",
         "retryGap": "Minutos entre reintentos",
         "retryGapHint": "Cuánto espera el bot antes de volver a marcar a un lead que no contestó.",
+        "callbackNoTime": "Minutos antes de devolver la llamada si no se indica hora",
+        "callbackNoTimeHint": "Cuando un lead pide que lo llamen más tarde sin indicar hora, el bot llama una vez pasado este tiempo, dentro de los turnos de llamadas. Con 0 se encarga tu equipo.",
         "callingShifts": "Turnos de llamadas",
         "callingShiftsHint": "Franjas horarias en las que el bot puede marcar (o volver a marcar). Agregue varios turnos (p. ej., mañana y tarde). Se aplica al remarcado programado de reintentos; las llamadas inmediatas a leads nuevos, las manuales y las masivas se realizan al instante.",
         "shiftTo": "a",

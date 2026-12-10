@@ -44,7 +44,7 @@ public class AiCallingSettingsAdminService {
     static final Set<String> FIELDS = Set.of(
             "enabled", "showInLeadList", "provider", "defaultCampaignId", "campaigns",
             "connectThresholdSec", "engagedCallerWords", "maxRetries", "retryGapMinutes",
-            "recheckMinutes", "callingShifts", "windowStart", "windowEnd", "timezone",
+            "recheckMinutes", "callbackNoTimeDelayMinutes", "callingShifts", "windowStart", "windowEnd", "timezone",
             "assignOnDispositions", "stopOnDispositions", "customDispositions",
             "dispositionStatusMap", "tierOnDispositions", "assignmentMode",
             "assignExhaustedToHuman", "reassignQualifiedToPool", "inboundLeadCapture",
@@ -157,6 +157,7 @@ public class AiCallingSettingsAdminService {
                 case "maxRetries" -> range(key, s.getMaxRetries(), 0, 20);
                 case "retryGapMinutes" -> range(key, s.getRetryGapMinutes(), 1, 10_080);
                 case "recheckMinutes" -> range(key, s.getRecheckMinutes(), 1, 1_440);
+                case "callbackNoTimeDelayMinutes" -> range(key, s.getCallbackNoTimeDelayMinutes(), 0, 1_440);
                 case AiCallLimitsService.DAILY_CAP_FIELD ->
                         range(key, s.getMaxCallsPerDay(), 0, AiCallLimitsService.MAX_DAILY_CAP);
                 // 0 is refused: AiCallService reads it as 3 and the workflow node as 1.

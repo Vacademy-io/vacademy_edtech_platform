@@ -97,6 +97,8 @@ export interface AiCallingSettingsData {
     retryGapMinutes: number;
     /** Minutes before re-checking a lead deferred (outside shift / at the day cap). */
     recheckMinutes: number;
+    /** Minutes until the one AI call to a lead who asked for a callback but gave no time. 0 = off. */
+    callbackNoTimeDelayMinutes: number;
     /** Time windows the bot may (re)dial in — supports multiple shifts. */
     callingShifts: Shift[];
     timezone: string; // e.g. "Asia/Kolkata"
@@ -174,6 +176,7 @@ const DEFAULT_AI_CALLING_SETTINGS: AiCallingSettingsData = {
     maxCallsPerDayPerLead: 3,
     retryGapMinutes: 120,
     recheckMinutes: 30,
+    callbackNoTimeDelayMinutes: 0,
     callingShifts: [{ start: '09:00', end: '21:00' }],
     timezone: 'Asia/Kolkata',
     assignOnDispositions: ['Interested', 'Likely_Interested'],
@@ -1038,6 +1041,30 @@ export default function AiCallingSettings() {
                                         />
                                         <p className="text-xs text-muted-foreground">
                                             {t('retryCard.retryGapHint')}
+                                        </p>
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="callback-no-time">
+                                            {t('retryCard.callbackNoTime')}
+                                        </Label>
+                                        <Input
+                                            id="callback-no-time"
+                                            type="number"
+                                            min={0}
+                                            max={1440}
+                                            value={settings.callbackNoTimeDelayMinutes}
+                                            onChange={(e) =>
+                                                update({
+                                                    callbackNoTimeDelayMinutes: Math.min(
+                                                        1440,
+                                                        Math.max(0, parseInt(e.target.value, 10) || 0)
+                                                    ),
+                                                })
+                                            }
+                                            className="w-28"
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('retryCard.callbackNoTimeHint')}
                                         </p>
                                     </div>
                                     <div className="grid gap-2 sm:col-span-2">
