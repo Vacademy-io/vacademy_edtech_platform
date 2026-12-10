@@ -73,6 +73,13 @@ public class AiCallingSettingsPojo {
     private int recheckMinutes = 30;
 
     /**
+     * Minutes after the call at which the AI rings a lead who asked to be called back but gave no
+     * time at all (outcome Callback). One such call per lead, see {@code AiCallFollowThrough}; after
+     * that, and for 0 (the default), a person is asked to pick the time instead.
+     */
+    private int callbackNoTimeDelayMinutes = 0;
+
+    /**
      * Time windows (institute timezone) the AI bot may (re)dial in — supports
      * multiple shifts (e.g. 09:00–13:00 and 16:00–20:00). Consumed by the timed
      * retry re-dialer; immediate new-lead/manual/bulk calls fire right away.

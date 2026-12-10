@@ -88,6 +88,8 @@
         "maxPerDay": "Appels max par jour (par lead)",
         "retryGap": "Minutes entre les relances",
         "retryGapHint": "Délai d'attente du bot avant de rappeler un lead sans réponse.",
+        "callbackNoTime": "Minutes avant de rappeler si aucune heure n'est donnée",
+        "callbackNoTimeHint": "Lorsqu'un lead demande à être rappelé sans donner d'heure, le bot appelle une fois après ce délai, pendant les plages d'appel. 0 laisse ce rappel à votre équipe.",
         "callingShifts": "Plages d'appel",
         "callingShiftsHint": "Plages horaires pendant lesquelles le bot peut (re)appeler. Ajoutez plusieurs plages (ex. matin + soir). S'applique au rappel programmé des relances ; les appels immédiats pour un nouveau lead, manuels et en masse partent tout de suite.",
         "shiftTo": "à",
