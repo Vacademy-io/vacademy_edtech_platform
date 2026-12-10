@@ -1137,7 +1137,8 @@ body .yoopta-accordion-list-item-content [data-slate-placeholder='true'] {
 [data-dialog-overlay] {
     right: var(--assistant-room, 0px);
 }
+/* Centre only. No max-width here: an !important cap overrode every dialog's own max-w-* and
+   stretched them all to the full page (MyDialog caps its width itself, see w-dialog-fit). */
 [data-dialog-content] {
     left: calc((100% - var(--assistant-room, 0px)) / 2) !important;
-    max-width: calc(100vw - var(--assistant-room, 0px) - 2rem) !important;
 }
