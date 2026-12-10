@@ -1,4 +1,13 @@
 {
+    "tabs": {
+        "label": "Разделы настроек онлайн-занятий",
+        "general": "Общие",
+        "platforms": "Платформы",
+        "defaults": "Параметры занятий по умолчанию",
+        "attendance": "Посещаемость и отзывы",
+        "notifications": "Уведомления",
+        "recordings": "Записи и LMS"
+    },
     "platformLabels": {
         "youtube": "YouTube",
         "googleMeet": "Google Meet",
