@@ -7,6 +7,7 @@ import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.assessment.service.StudentAttemptService;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.AiEvaluationSubmissionEnqueuer;
+import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EndedAttemptReportDataSender;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.TypedAnswerEvaluation;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
 import vacademy.io.common.scheduler.entity.SchedulerActivityLog;
@@ -37,6 +38,9 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
 
     @Autowired
     private AiEvaluationSubmissionEnqueuer aiEvaluationSubmissionEnqueuer;
+
+    @Autowired
+    private EndedAttemptReportDataSender endedAttemptReportDataSender;
 
     @Autowired
     private TypedAnswerEvaluation typedAnswerEvaluation;
@@ -75,7 +79,9 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
             // TIME_EXPIRED: this executor only picks up attempts whose clock ran out
             // (isAttemptTimeOver), so it is the one caller that can honestly label the
             // ASSESSMENT_END it causes.
-            studentAttemptService.updateStudentAttemptResultAfterMarksCalculationAsync(Optional.of(attempt), "TIME_EXPIRED");
+            java.util.concurrent.CompletableFuture<StudentAttempt> marked =
+                    studentAttemptService.updateStudentAttemptResultAfterMarksCalculationAsync(Optional.of(attempt), "TIME_EXPIRED");
+            sendAnalysisDataOnceMarked(attempt, marked);
             queueTypedAiEvaluation(attempt);
             allTasks.add(TaskExecutionAudit.builder()
                     .source(source)
@@ -88,6 +94,25 @@ public class AssessmentAttemptEndTaskExecutor implements TaskExecutor {
         taskExecutionAuditRepository.saveAll(allTasks);
         activityLog.setStatus(activityLogStatus.get());
         schedulingService.createOrUpdateSchedulerActivityLog(activityLog);
+    }
+
+    /**
+     * The learner's submit sends the attempt to admin_core's AI analysis; an attempt the clock
+     * ended never had that, so its AI report failed with "no analysable submission". Sent once
+     * the marks exist (the data carries the per-question marks), filed there as on-demand so no
+     * AI credits are spent until a report is asked for. Never throws into the sweep.
+     */
+    private void sendAnalysisDataOnceMarked(StudentAttempt attempt,
+                                            java.util.concurrent.CompletableFuture<StudentAttempt> marked) {
+        if (marked == null || endedAttemptReportDataSender == null) {
+            return;
+        }
+        marked.thenAccept(saved -> endedAttemptReportDataSender.sendNow(attempt.getId()))
+                .exceptionally(e -> {
+                    log.warn("[ended-attempt-report] marks calculation failed for {}, analysis data not sent: {}",
+                            attempt.getId(), e.getMessage());
+                    return null;
+                });
     }
 
     /**
