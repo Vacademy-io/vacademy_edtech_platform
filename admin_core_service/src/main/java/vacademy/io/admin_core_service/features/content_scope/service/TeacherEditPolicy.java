@@ -11,8 +11,8 @@ import vacademy.io.admin_core_service.features.live_session.client.InstituteRole
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,54 +21,41 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * What a user with the TEACHER role (and not ADMIN) may change, as the admin app already shows it.
- * The admin app hides the buttons; this is the check behind them.
+ * Two things an admin can switch OFF for a role in Display Settings, enforced here as well as by
+ * the admin app hiding the buttons.
  *
- * <p>Two rules, both for a caller whose only staff role in the institute concerned is TEACHER
- * (learner roles do not count). Anyone else passes through untouched: admins, counsellors,
- * content creators, other custom roles, and a teacher who was also given one of those roles,
- * because they were never limited here and the settings flags below read as OFF for them by
- * default.
+ * <p><b>Nothing changes until an admin switches one OFF.</b> Both switches read as ON when they
+ * are absent, which is every institute's saved settings today, so no institute behaves
+ * differently after this ships. Only an explicit {@code false} restricts.
  * <ul>
- *   <li><b>Learner details</b>: editing a learner's profile needs the Display Settings flag
- *       {@code learnerManagement.allowEditStudentDetails} to be {@code true} on the teacher's
- *       card or on one of their custom-role cards. Absent means no.</li>
- *   <li><b>Slides</b>: a slide may be written when its course is a DRAFT the teacher created (or
- *       one with no recorded creator, as in the admin app), or when
- *       one of {@link #COURSE_EDIT_FLAGS} is {@code true} on one of their cards. This is the rule
- *       the admin app already applies when it puts slides into a course (the slide editor, the
- *       "add to course" dialog, bulk upload); the server did not. It is asked only on the
- *       slide-editor routes, through {@link ContentScopeGuard#requireSlideEdit}.</li>
+ *   <li>{@code learnerManagement.allowEditStudentDetails}: editing a learner's profile.</li>
+ *   <li>{@code coursePage.canEditSlides}: writing slide content in the course editor. When OFF
+ *       the user may write slides only into a DRAFT course they created (or a draft with no
+ *       recorded creator, as in the admin app). Their own drafts keep working so teachers can
+ *       still author courses.</li>
  * </ul>
+ * An ADMIN is never restricted.
  *
- * <p>Cards are resolved the way {@code AdminDiscountPermissionService} resolves them: the TEACHER
- * card, then the custom-role cards named by the user's role ids; any card granting is enough. A
- * failed role or settings lookup refuses the teacher rather than allowing the write.
+ * <p>The role's settings are found the way {@code AdminDiscountPermissionService} finds them: the
+ * custom-role cards named by the user's role ids if any exist, else the TEACHER card. A user is
+ * restricted only when a card they read says {@code false} and no card they read says
+ * {@code true}. A failed role or settings lookup leaves the user unrestricted (and is logged),
+ * because the switch is an opt-in restriction and an outage must not stop teachers working.
  */
 @Slf4j
 @Component
 public class TeacherEditPolicy {
 
     public static final String LEARNER_DETAILS_FLAG = "allowEditStudentDetails";
-    /**
-     * The coursePage flags that let a role put content into a course it did not create as a draft:
-     * the ones the admin app's {@code canBulkUploadToCourse} accepts, which also gates the
-     * "add to course" dialog and bulk upload. {@code canEditSlides} is the dedicated "edit slide
-     * content in any course" switch. Any one is enough.
-     */
-    static final List<String> COURSE_EDIT_FLAGS = List.of(
-            "canEditSlides", "directEditPublishedCourse", "canEditCourseStructure",
-            "canDeleteCourseStructure");
+    public static final String SLIDES_FLAG = "canEditSlides";
 
     public static final String LEARNER_EDIT_REFUSED = "Editing learner details is turned off for your role. "
             + "An admin can turn it on under Settings → Display Settings → Learner Management.";
-    public static final String SLIDE_EDIT_REFUSED = "You can edit slides only in a draft course you created. "
-            + "An admin can allow editing published courses under Settings → Display Settings → Course Page.";
+    public static final String SLIDE_EDIT_REFUSED = "Editing slide content is turned off for your role, except in "
+            + "draft courses you created. An admin can turn it on under Settings → Display Settings → Course Permission.";
 
-    private static final String TEACHER = "TEACHER";
     private static final String ADMIN = "ADMIN";
     private static final String DRAFT = "DRAFT";
-    private static final Set<String> LEARNER_ROLES = Set.of("STUDENT", "LEARNER", "PARENT", "GUARDIAN");
     private static final String TEACHER_SETTINGS_KEY = "TEACHER_DISPLAY_SETTINGS";
     private static final String ROLE_SETTINGS_KEY = "ROLE_DISPLAY_SETTINGS";
     private static final String LEARNER_MANAGEMENT = "learnerManagement";
@@ -95,21 +82,31 @@ public class TeacherEditPolicy {
      * ACTIVE role names there, as auth-service holds them.
      */
     public boolean mayEditLearnerDetails(String userId, String instituteId, Collection<String> activeRoleNames) {
-        if (!isTeacherOnly(activeRoleNames)) {
+        if (holds(activeRoleNames, ADMIN)) {
             return true;
         }
-        return anyCardGrants(userId, instituteId, LEARNER_MANAGEMENT, List.of(LEARNER_DETAILS_FLAG));
+        return !switchedOff(userId, instituteId, LEARNER_MANAGEMENT, LEARNER_DETAILS_FLAG);
     }
 
     // ------------------------------------------------------------------------- slides
 
-    /** Cheap pre-check: could this caller be a teacher somewhere? False for most admins, so no row is read. */
-    public boolean mayBeTeacher(CustomUserDetails user) {
-        return user != null && StringUtils.hasText(user.getUserId())
-                && branchScope.holdsRoleInAnyInstitute(user, TEACHER);
+    /**
+     * Cheap pre-check: could this caller be restricted anywhere? False when the request carries no
+     * end-user token (internal and scheduled callers) and when the token makes them ADMIN in every
+     * institute it lists, so those callers cost nothing.
+     */
+    public boolean mayBeRestricted(CustomUserDetails user) {
+        if (user == null || !StringUtils.hasText(user.getUserId())) {
+            return false;
+        }
+        Map<String, List<String>> roles = branchScope.tokenRolesByInstitute();
+        if (roles == null || roles.isEmpty()) {
+            return false;
+        }
+        return roles.values().stream().anyMatch(names -> !holds(names, ADMIN));
     }
 
-    /** Refuses a slide write into {@code chapterIds} that a teacher may not make. */
+    /** Refuses a slide write into {@code chapterIds} when an admin has switched slide editing off for the caller's role. */
     public void requireSlideEdit(CustomUserDetails user, Collection<String> chapterIds) {
         if (user == null || !StringUtils.hasText(user.getUserId()) || chapterIds == null) {
             return;
@@ -118,18 +115,16 @@ public class TeacherEditPolicy {
         if (ids.isEmpty()) {
             return;
         }
-        Map<String, Boolean> directEditByInstitute = new HashMap<>();
+        Map<String, Boolean> offByInstitute = new java.util.HashMap<>();
         for (ChapterCourse row : repository.findLiveChapterCourses(ids)) {
             String instituteId = row.getInstituteId();
-            if (!StringUtils.hasText(instituteId) || !isTeacherOnlyIn(user, instituteId)) {
+            if (!StringUtils.hasText(instituteId) || isOwnDraft(row, user.getUserId())
+                    || branchScope.isAdminIn(user, instituteId)) {
                 continue;
             }
-            if (isOwnDraft(row, user.getUserId())) {
-                continue;
-            }
-            boolean directEdit = directEditByInstitute.computeIfAbsent(instituteId,
-                    id -> anyCardGrants(user.getUserId(), id, COURSE_PAGE, COURSE_EDIT_FLAGS));
-            if (!directEdit) {
+            boolean off = offByInstitute.computeIfAbsent(instituteId,
+                    id -> switchedOff(user.getUserId(), id, COURSE_PAGE, SLIDES_FLAG));
+            if (off) {
                 throw new ForbiddenException(SLIDE_EDIT_REFUSED);
             }
         }
@@ -143,69 +138,58 @@ public class TeacherEditPolicy {
                 && (!StringUtils.hasText(row.getCreatedByUserId()) || Objects.equals(row.getCreatedByUserId(), userId));
     }
 
-    private boolean isTeacherOnlyIn(CustomUserDetails user, String instituteId) {
-        return branchScope.hasRoleIn(user, instituteId, TEACHER)
-                && !branchScope.isAdminIn(user, instituteId)
-                && onlyTeacherAmongStaffRoles(branchScope.tokenRolesIn(instituteId));
-    }
-
-    private static boolean isTeacherOnly(Collection<String> roleNames) {
-        if (roleNames == null) {
-            return false;
-        }
-        Set<String> upper = new java.util.HashSet<>();
-        roleNames.stream().filter(Objects::nonNull).forEach(n -> upper.add(n.toUpperCase(Locale.ROOT)));
-        return upper.contains(TEACHER) && !upper.contains(ADMIN) && onlyTeacherAmongStaffRoles(upper);
+    private static boolean holds(Collection<String> roleNames, String role) {
+        return roleNames != null && roleNames.stream().filter(Objects::nonNull)
+                .anyMatch(n -> role.equals(n.toUpperCase(Locale.ROOT)));
     }
 
     /**
-     * True when TEACHER is the only staff role. Someone who also holds COUNSELLOR, CONTENT CREATOR
-     * or any custom role was given that role by an admin and could always do what it allows, so
-     * they are not restricted here. Learner roles do not count as staff roles. An empty list
-     * (roles unknown) counts as teacher-only, because the TEACHER role was already established.
+     * True when a card the user reads sets {@code section.flag} to false and none sets it to true.
+     * Absent everywhere (every saved setting today), or any lookup failing, is not switched off.
      */
-    static boolean onlyTeacherAmongStaffRoles(Collection<String> roleNames) {
-        if (roleNames == null) {
-            return true;
-        }
-        return roleNames.stream().filter(Objects::nonNull).map(n -> n.toUpperCase(Locale.ROOT))
-                .allMatch(n -> TEACHER.equals(n) || LEARNER_ROLES.contains(n));
-    }
-
-    /** True when the TEACHER card or any custom-role card of the user sets {@code section.flag} to true. */
-    private boolean anyCardGrants(String userId, String instituteId, String section, List<String> flags) {
+    private boolean switchedOff(String userId, String instituteId, String section, String flag) {
         if (!StringUtils.hasText(userId) || !StringUtils.hasText(instituteId)) {
             return false;
         }
         try {
             Optional<Set<String>> roleIds = roleClient.findRoleIdsOfUser(instituteId, userId);
             if (roleIds.isEmpty()) {
-                return false; // lookup failed: refuse rather than allow
+                log.warn("teacher_edit_policy.role_lookup_failed userId={} instituteId={} flag={}", userId, instituteId, flag);
+                return false;
             }
             InstituteSettingService settings = settingService.getObject();
-            if (flagTrue(settings.getSettingByInstituteIdAndKey(instituteId, TEACHER_SETTINGS_KEY), section, flags)) {
-                return true;
-            }
+            List<Object> cards = new ArrayList<>();
             Object byRole = settings.getSettingByInstituteIdAndKey(instituteId, ROLE_SETTINGS_KEY);
-            if (byRole instanceof Map<?, ?> cards) {
+            if (byRole instanceof Map<?, ?> roleCards) {
                 for (String roleId : roleIds.get()) {
-                    if (roleId != null && flagTrue(cards.get(roleId), section, flags)) {
-                        return true;
+                    if (roleId != null && roleCards.containsKey(roleId)) {
+                        cards.add(roleCards.get(roleId));
                     }
                 }
             }
-            return false;
+            if (cards.isEmpty()) {
+                cards.add(settings.getSettingByInstituteIdAndKey(instituteId, TEACHER_SETTINGS_KEY));
+            }
+            boolean anyFalse = false;
+            for (Object card : cards) {
+                Boolean value = flagValue(card, section, flag);
+                if (Boolean.TRUE.equals(value)) {
+                    return false;
+                }
+                anyFalse |= Boolean.FALSE.equals(value);
+            }
+            return anyFalse;
         } catch (Exception e) {
-            log.warn("teacher_edit_policy.lookup_failed userId={} instituteId={} flags={}: {}",
-                    userId, instituteId, flags, e.getMessage());
+            log.warn("teacher_edit_policy.lookup_failed userId={} instituteId={} flag={}: {}",
+                    userId, instituteId, flag, e.getMessage());
             return false;
         }
     }
 
-    private static boolean flagTrue(Object card, String section, List<String> flags) {
+    private static Boolean flagValue(Object card, String section, String flag) {
         if (!(card instanceof Map<?, ?> map) || !(map.get(section) instanceof Map<?, ?> sec)) {
-            return false;
+            return null;
         }
-        return flags.stream().anyMatch(flag -> Boolean.TRUE.equals(sec.get(flag)));
+        return sec.get(flag) instanceof Boolean b ? b : null;
     }
 }

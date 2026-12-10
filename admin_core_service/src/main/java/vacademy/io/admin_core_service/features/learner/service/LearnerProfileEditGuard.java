@@ -83,8 +83,8 @@ public class LearnerProfileEditGuard {
             throw forbidden("You can only edit your own profile, or that of a learner of an institute you are staff of");
         }
         if (teacherEditPolicy != null) {
-            // A TEACHER (not ADMIN) edits a learner only where an admin switched "Allow editing
-            // learner details" on for their role. Anyone else is not affected by this check.
+            // An admin can switch "Allow editing learner details" off for a role in Display Settings.
+            // Nothing changes until they do: an absent switch means allowed.
             boolean roleAllows = target.belongs.stream().anyMatch(i -> callerRoles.isStaff(i)
                     && teacherEditPolicy.mayEditLearnerDetails(caller.getUserId(), i,
                             callerRoles.activeRoleNames.getOrDefault(i, Set.of())));
