@@ -172,6 +172,56 @@ def _parse_analysis_json(content: str):
     return None
 
 
+def _look_alike_labels(agent: Dict[str, Any]) -> List[List[tuple]]:
+    """Groups of labels that differ only after their first word (Interested_Course_Named /
+    Interested_No_Course), each as [(label, meaning from the agent's own script), …]. PURE.
+    A group counts only when the script defines every label in it ("- Label: meaning")."""
+    script = agent.get("systemPrompt") or ""
+    groups: Dict[str, List[str]] = {}
+    for label in [str(d).strip() for d in (agent.get("dispositions") or []) if str(d).strip()]:
+        groups.setdefault(re.split(r"[_\s]+", label)[0].casefold(), []).append(label)
+    out: List[List[tuple]] = []
+    for labels in groups.values():
+        found = [(x, re.search(r"(?m)^[\s\-*•]*[\"`*]*" + re.escape(x)
+                               + r"[\"`*]*[ \t]*[:—–][ \t]*(\S.*)$", script)) for x in labels]
+        if len(labels) > 1 and all(m for _, m in found):
+            out.append([(x, m.group(1).strip()[:400]) for x, m in found])
+    return out
+
+
+async def _settle_look_alike(s, target: tuple, parsed: Dict[str, Any], agent: Dict[str, Any],
+                             transcript: str, corr: str) -> None:
+    """The label is one of a look-alike group: ask which one, with the script's own
+    definitions. Never raises; on any failure the first answer stands.
+
+    The analyser only ever saw the bare names. Bihar Lead Qualifier, 2026-12-10: callers
+    said "computer" or "engineering", the agent noted it, and most of those calls were
+    filed Interested_No_Course. A SEPARATE question, because definitions inside the main
+    prompt also moved labels that were right (a bare "haan" to interested, refusals and
+    callbacks to Incomplete): here no other label can change."""
+    group = next((g for g in _look_alike_labels(agent)
+                  if parsed.get("disposition") in [x for x, _ in g]), None)
+    if not group:
+        return
+    prompt = ("A phone call was labelled as one of these, and they are easy to confuse:\n"
+              + "\n".join(f"- {x}: {meaning}" for x, meaning in group)
+              + "\nWhich one is it? Judge by the CALLER's words. A one-word or cut-off reply to the "
+              "assistant's question counts in full (\"computer के।\", \"business.\"). A word the caller "
+              "clearly does not want, or only asks the meaning of, does not. Speech recognition misspells "
+              "words, so match by sound (\"full technique\" = Polytechnic). Return ONLY JSON: "
+              f"{{\"disposition\": one of {[x for x, _ in group]}}}\n\nTranscript:\n{transcript}\n\nJSON:")
+    try:
+        picked = str((await _analysis_request(s, *target, prompt, corr)).get("disposition") or "").strip()
+    except Exception as e:
+        logger.warning("look-alike label check failed (%s) corr=%s — keeping %s",
+                       _analysis_error_reason(e), corr, parsed.get("disposition"))
+        return
+    if picked in [x for x, _ in group] and picked != parsed.get("disposition"):
+        logger.info("label %s -> %s by the script's definition corr=%s",
+                    parsed.get("disposition"), picked, corr)
+        parsed["disposition"] = picked
+
+
 async def _analyze(outcome: CallOutcome) -> Dict[str, Any]:
     s = get_settings()
     agent = outcome.context.get("agent") or {}
@@ -375,6 +425,7 @@ async def _analyze(outcome: CallOutcome) -> Dict[str, Any]:
                            " — trying the fallback model" if more else "")
             continue
         _coerce_disposition(parsed, dispositions, outcome.corr)
+        await _settle_look_alike(s, (base_url, api_key, model), parsed, agent, transcript, outcome.corr)
         if errors:
             # Answered by the fallback: keep what the primary did, for the next burst.
             parsed["analysisError"] = "; ".join(errors)[:300]
