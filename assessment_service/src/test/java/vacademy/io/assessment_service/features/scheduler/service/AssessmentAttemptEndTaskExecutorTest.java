@@ -8,6 +8,7 @@ import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.service.StudentAttemptService;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.AiEvaluationSubmissionEnqueuer;
+import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EndedAttemptReportDataSender;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.TypedAnswerEvaluation;
 import vacademy.io.common.scheduler.entity.SchedulerActivityLog;
 import vacademy.io.common.scheduler.repository.TaskExecutionAuditRepository;
@@ -17,6 +18,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -36,6 +38,7 @@ class AssessmentAttemptEndTaskExecutorTest {
     private AssessmentAttemptEndTaskExecutor executor;
     private AiEvaluationSubmissionEnqueuer enqueuer;
     private TypedAnswerEvaluation typed;
+    private EndedAttemptReportDataSender reportData;
 
     @BeforeEach
     void setUp() {
@@ -48,6 +51,8 @@ class AssessmentAttemptEndTaskExecutorTest {
         typed = mock(TypedAnswerEvaluation.class);
         ReflectionTestUtils.setField(executor, "aiEvaluationSubmissionEnqueuer", enqueuer);
         ReflectionTestUtils.setField(executor, "typedAnswerEvaluation", typed);
+        reportData = mock(EndedAttemptReportDataSender.class);
+        ReflectionTestUtils.setField(executor, "endedAttemptReportDataSender", reportData);
     }
 
     private static StudentAttempt attempt(String id, Integer maxTimeMinutes, long startedMinutesAgo) {
@@ -127,5 +132,26 @@ class AssessmentAttemptEndTaskExecutorTest {
 
         verify(enqueuer).enqueueIfEnabled(eq(cbe), any());
         verify(enqueuer, never()).enqueueIfEnabled(eq(mcq), any());
+    }
+
+    @Test
+    void aTimedOutAttemptsAnalysisDataIsSentOnceItsMarksAreCalculated() {
+        StudentAttempt expired = attempt("exam-expired", 60, 90);
+        StudentAttempt stillMarking = attempt("exam-marking", 60, 90);
+        StudentAttempt markingFailed = attempt("exam-failed", 60, 90);
+        when(attempts.getAllLiveAttempt()).thenReturn(List.of(expired, stillMarking, markingFailed));
+        when(attempts.getOpenUntimedAttemptIds()).thenReturn(Set.of());
+        when(attempts.updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(expired)), eq("TIME_EXPIRED")))
+                .thenReturn(CompletableFuture.completedFuture(expired));
+        when(attempts.updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(stillMarking)), eq("TIME_EXPIRED")))
+                .thenReturn(new CompletableFuture<>());
+        when(attempts.updateStudentAttemptResultAfterMarksCalculationAsync(eq(Optional.of(markingFailed)), eq("TIME_EXPIRED")))
+                .thenReturn(CompletableFuture.failedFuture(new RuntimeException("boom")));
+
+        executor.execute(new SchedulerActivityLog(), "TEST");
+
+        verify(reportData).sendNow("exam-expired");
+        verify(reportData, never()).sendNow("exam-marking");
+        verify(reportData, never()).sendNow("exam-failed");
     }
 }
