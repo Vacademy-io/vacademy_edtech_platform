@@ -11,8 +11,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LiveClassUsageServiceTest {
 
@@ -106,5 +108,31 @@ class LiveClassUsageServiceTest {
         assertEquals(4 * 60, billed("10:00-11:00", "20:00-21:00"));
         // three blocks: middle one gets no padding -> 7-9, 13-14, 19-21 = 5 h
         assertEquals(5 * 60, billed("08:00-09:00", "13:00-14:00", "19:00-20:00"));
+    }
+
+    private static boolean onVacademyMeet(String scheduleType, String sessionType, String serverId) {
+        LiveClassUsageService.ClassRow r = row("2026-12-04", "16:00", "17:00", "LIVE", "LIVE");
+        r.scheduleLinkType = scheduleType;
+        r.sessionLinkType = sessionType;
+        r.bbbServerId = serverId;
+        return LiveClassUsageService.isVacademyMeet(r);
+    }
+
+    @Test
+    void onlyVacademyMeetClassesCount() {
+        assertTrue(onVacademyMeet("bbb", "bbb", null));
+        assertTrue(onVacademyMeet("bbb", "other", "pool-1"));
+        assertTrue(onVacademyMeet("UNKNOWN", "bbb", null));
+        assertTrue(onVacademyMeet(null, "bbb", null));
+        for (String other : new String[]{"google meet", "GMEET", "zoom", "ZOOM", "youtube", "ZOHO_MEETING", "CUSTOM"}) {
+            assertFalse(onVacademyMeet(other, other, null), other);
+            // the class's own type wins over the session's
+            assertFalse(onVacademyMeet(other, "bbb", null), other);
+        }
+        assertFalse(onVacademyMeet("UNKNOWN", "google meet", null));
+        assertFalse(onVacademyMeet(null, null, null));
+        // uploaded recording vs. a class that ran live and was switched to its recording
+        assertFalse(onVacademyMeet("RECORDED", "other", null));
+        assertTrue(onVacademyMeet("RECORDED", "bbb", "pool-1"));
     }
 }
