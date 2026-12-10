@@ -129,7 +129,8 @@ public class EnrollmentFormService {
                     actualPackageSession,
                     request.getInstituteId(),
                     null, // userPlanId is null at this stage
-                    createdUser);
+                    createdUser,
+                    enrollInvite.getId());
 
             abandonedCartEntryIds.add(entry.getId());
             
