@@ -663,6 +663,46 @@ public class OpenSubmissionService {
         };
     }
 
+    // ================================================================== bulk + checked copies
+
+    /**
+     * Request-level checks of a bulk submit, so one wrong exam is one error instead of one per
+     * item: the exam is this institute's, handwritten and open. Each item still goes through
+     * {@link #create}, which checks everything again.
+     */
+    public void requireBulkTarget(ApiKeyPrincipal key, String examId) {
+        ApiExamStore.ApiExamRow exam = ExamGuards.requireLive(examStore, key.getInstituteId(), examId, false);
+        if (exam.isTyped()) {
+            throw modeMismatch("This is a typed exam: bulk submit takes handwritten copies (upload_id). "
+                    + "Send typed answers one submission at a time.");
+        }
+        requireOpen(exam);
+    }
+
+    /**
+     * {@code GET /exams/{id}/checked-copies}: this exam's live submissions that are graded or
+     * partially graded, ordered by (updated_at, id) like every list. {@code limit} follows the
+     * results list (1-50, default 20) because each row is built from the full result.
+     */
+    public Paging.Page<Map<String, Object>> checkedCopies(ApiKeyPrincipal key, String examId, String finalized,
+            String needsReview, String cursor, Integer limit,
+            Function<ApiSubmissionStore.SubmissionView, Map<String, Object>> rowOf) {
+        ExamGuards.requireLive(examStore, key.getInstituteId(), examId, false);
+        int size = resultsLimit(limit);
+        ApiSubmissionStore.Filters filters = new ApiSubmissionStore.Filters(
+                List.of(PublicStatus.GRADED, PublicStatus.PARTIALLY_GRADED), bool("needs_review", needsReview),
+                bool("finalized", finalized), null, null);
+        List<ApiSubmissionStore.SubmissionView> rows = store.list(key.getInstituteId(), examId, true, filters,
+                Paging.decode(cursor), size + 1);
+        Paging.Page<ApiSubmissionStore.SubmissionView> page = Paging.page(rows, size,
+                r -> new Paging.Cursor(r.updatedAt(), r.attemptId()));
+        List<Map<String, Object>> data = new ArrayList<>();
+        for (ApiSubmissionStore.SubmissionView v : page.data()) {
+            data.add(rowOf.apply(v));
+        }
+        return new Paging.Page<>(data, page.nextCursor(), page.hasMore());
+    }
+
     // ================================================================== re-evaluate
 
     public String reevaluate(ApiKeyPrincipal key, String submissionId, SubmissionInputs.Reevaluate body) {

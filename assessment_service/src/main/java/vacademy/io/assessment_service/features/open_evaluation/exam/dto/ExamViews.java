@@ -62,6 +62,8 @@ public final class ExamViews {
         private Map<String, Object> quote;
         private Map<String, Object> stats;
         private List<Warning> warnings;
+        /** Only on an exam made by POST /exams/from-paper: where the question-paper read stands. */
+        private Map<String, Object> paperRead;
         private String openedAt;
         private String finalizedAt;
         private String createdAt;

@@ -104,6 +104,27 @@ public class SubmissionResultService {
         return out;
     }
 
+    /**
+     * One row of {@code GET /exams/{id}/checked-copies}: who, how it went, and where the checked
+     * copy is. Marks come from the same totals as the full result.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> checkedCopyRow(ApiKeyPrincipal key, ApiSubmissionStore.SubmissionView v) {
+        Map<String, Object> full = build(key, v, new ResultRules.Include(false, false, false));
+        Object totals = full.get("totals");
+        Map<?, ?> t = totals instanceof Map<?, ?> m ? m : Map.of();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("submission_id", full.get("submission_id"));
+        out.put("candidate", full.get("candidate"));
+        out.put("status", full.get("status"));
+        out.put("awarded", t.get("awarded"));
+        out.put("max", t.get("max"));
+        out.put("finalized", full.get("finalized"));
+        out.put("needs_review", full.get("needs_review"));
+        out.put("checked_copy", full.get("checked_copy"));
+        return out;
+    }
+
     static Map<String, Object> candidate(ApiSubmissionStore.SubmissionView v, boolean blind) {
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("id", v.candidateId());

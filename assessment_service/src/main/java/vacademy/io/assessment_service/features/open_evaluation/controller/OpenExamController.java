@@ -32,6 +32,7 @@ import vacademy.io.assessment_service.features.open_evaluation.exam.OpenQuestion
 import vacademy.io.assessment_service.features.open_evaluation.exam.dto.ExamInputs;
 import vacademy.io.assessment_service.features.open_evaluation.exam.dto.ExamViews;
 import vacademy.io.assessment_service.features.open_evaluation.idempotency.IdempotencyService;
+import vacademy.io.assessment_service.features.open_evaluation.paper.PaperReadService;
 import vacademy.io.assessment_service.features.open_evaluation.rubric.OpenRubricService;
 import vacademy.io.assessment_service.features.open_evaluation.rubric.RubricSyncService;
 import vacademy.io.assessment_service.features.open_evaluation.support.Paging;
@@ -61,10 +62,11 @@ public class OpenExamController {
     private final RubricSyncService rubricSync;
     private final IdempotencyService idempotency;
     private final OpenCreditsService credits;
+    private final PaperReadService paperReads;
 
     public OpenExamController(OpenExamService exams, OpenQuestionService questions, OpenRubricService rubrics,
             ChoiceGroupService choiceGroups, RubricSyncService rubricSync, IdempotencyService idempotency,
-            OpenCreditsService credits) {
+            OpenCreditsService credits, PaperReadService paperReads) {
         this.exams = exams;
         this.questions = questions;
         this.rubrics = rubrics;
@@ -72,6 +74,7 @@ public class OpenExamController {
         this.rubricSync = rubricSync;
         this.idempotency = idempotency;
         this.credits = credits;
+        this.paperReads = paperReads;
     }
 
     // ------------------------------------------------------------------ exams
@@ -108,6 +111,24 @@ public class OpenExamController {
                 });
     }
 
+    @Operation(summary = "Create a draft exam whose questions are read from the question-paper PDF (an upload); "
+            + "poll GET /exams/{id} for paper_read, then open the exam")
+    @PostMapping("/exams/from-paper")
+    @PreAuthorize("@apiScopes.has('evaluation:write')")
+    public ResponseEntity<?> createExamFromPaper(@RequestBody ExamInputs.CreateExamFromPaper body,
+            @RequestHeader(value = IdempotencyService.HEADER, required = false) String idemKey,
+            HttpServletRequest request) {
+        ApiKeyPrincipal key = OpenApiCaller.require();
+        return idempotency.execute(key, idemKey, "POST", request.getRequestURI(), body, false, OpenExamController::idOf,
+                null, () -> {
+                    PaperReadService.Started started = paperReads.start(key, body);
+                    ExamViews.Exam view = exams.render(key, started.examId(),
+                            new OpenExamService.Include(false, false, false, false, false));
+                    view.setPaperRead(started.paperRead());
+                    return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore()).body(view);
+                });
+    }
+
     /** Create never fails after commit: a rubric push problem becomes {@code sync} / a warning. */
     static void applyFlush(RubricSyncService.FlushResult result, ExamViews.RubricSummary rubric,
             List<ExamViews.Warning> warnings) {
@@ -130,7 +151,14 @@ public class OpenExamController {
     @PreAuthorize("@apiScopes.has('evaluation:read')")
     public ExamViews.Exam getExam(@PathVariable String examId,
             @RequestParam(value = "include", required = false) String include) {
-        return exams.get(OpenApiCaller.require(), examId, OpenExamService.Include.parse(include));
+        ApiKeyPrincipal key = OpenApiCaller.require();
+        // null for every exam that was not made from a paper: its response is unchanged.
+        Map<String, Object> paperRead = paperReads.refresh(key, examId);
+        ExamViews.Exam view = exams.get(key, examId, OpenExamService.Include.parse(include));
+        if (paperRead != null) {
+            view.setPaperRead(paperRead);
+        }
+        return view;
     }
 
     @Operation(summary = "List this institute's API exams")
@@ -238,6 +266,7 @@ public class OpenExamController {
     public Map<String, Object> listQuestions(@PathVariable String examId,
             @RequestParam(value = "include", required = false) String include) {
         ApiKeyPrincipal key = OpenApiCaller.require();
+        Map<String, Object> paperRead = paperReads.refresh(key, examId);
         String inc = include == null ? "" : include.toLowerCase();
         boolean withRubric = inc.contains("rubric");
         boolean withModelAnswer = inc.contains("model_answer");
@@ -262,7 +291,13 @@ public class OpenExamController {
                 }
             }
         }
-        return Map.of("questions", list);
+        if (paperRead == null) {
+            return Map.of("questions", list);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("questions", list);
+        out.put("paper_read", paperRead);
+        return out;
     }
 
     @Operation(summary = "Edit a question (draft: anything; open: text, model_answer, rubric, tags, word_limit, expects_diagram)")
@@ -305,7 +340,15 @@ public class OpenExamController {
     @GetMapping("/exams/{examId}/rubrics")
     @PreAuthorize("@apiScopes.has('evaluation:read')")
     public Map<String, Object> getRubrics(@PathVariable String examId) {
-        return rubrics.list(OpenApiCaller.require(), examId);
+        ApiKeyPrincipal key = OpenApiCaller.require();
+        Map<String, Object> paperRead = paperReads.refresh(key, examId);
+        Map<String, Object> stored = rubrics.list(key, examId);
+        if (paperRead == null) {
+            return stored;
+        }
+        Map<String, Object> out = new LinkedHashMap<>(stored);
+        out.put("paper_read", paperRead);
+        return out;
     }
 
     @Operation(summary = "Set or clear one question's rubric and/or model answer (If-Match: rubric version)")
