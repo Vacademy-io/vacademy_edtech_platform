@@ -111,12 +111,20 @@ public class LearnerAssessmentAttemptStatusManager {
                 throw new ForbiddenException("Not allowed to access this attempt");
         }
 
-        private static boolean isStaff(CustomUserDetails user) {
-                if (user.isRootUser()) return true;
-                return user.getAuthorities() != null && user.getAuthorities().stream()
-                                .map(authority -> authority.getAuthority() == null ? ""
-                                                : authority.getAuthority().toUpperCase())
-                                .anyMatch(STAFF_AUTHORITIES::contains);
+        /**
+         * Staff by role in the request's institute. The root flag is not used: ordinary learner
+         * accounts carry it too. Custom staff roles count, by the same rule as AI evaluation.
+         */
+        static boolean isStaff(CustomUserDetails user) {
+                if (vacademy.io.common.auth.util.SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) return true;
+                if (user.getAuthorities() == null) return false;
+                Set<String> names = user.getAuthorities().stream()
+                                .filter(authority -> authority != null && authority.getAuthority() != null)
+                                .map(authority -> authority.getAuthority().trim().toUpperCase())
+                                .collect(java.util.stream.Collectors.toSet());
+                return names.stream().anyMatch(STAFF_AUTHORITIES::contains)
+                                || vacademy.io.assessment_service.features.assessment.service.evaluation_ai.EvaluationAccessValidator
+                                                .isStaff(names);
         }
 
         private static final Set<String> STAFF_AUTHORITIES = Set.of("ADMIN", "EVALUATOR", "TEACHER", "CREATOR");

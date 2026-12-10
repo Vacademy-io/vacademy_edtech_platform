@@ -91,7 +91,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<StatusErrorInfo> handleResponseStatus(HttpServletRequest req, ResponseStatusException ex) {
         HttpStatusCode status = ex.getStatusCode();
-        String reason = ex.getReason() != null ? ex.getReason() : ex.getMessage();
+        String reason = ClientErrorText.of(ex.getReason() != null ? ex.getReason() : ex.getMessage());
         if (status.is5xxServerError()) {
             log.error("Request failed ({}): {}", status.value(), reason, ex);
         } else {
@@ -122,7 +122,7 @@ public class GlobalExceptionHandler {
         } else {
             log.error("Vacademy Error: {} Stack Trace: {}", ex, ex.getStackTrace());
         }
-        return ResponseEntity.status(ex.getStatus()).body(new ErrorInfo(req.getRequestURL().toString(), ex.getLocalizedMessage(), String.valueOf(ex.getStatus()), new Date()));
+        return ResponseEntity.status(ex.getStatus()).body(new ErrorInfo(req.getRequestURL().toString(), ClientErrorText.of(ex.getLocalizedMessage()), String.valueOf(ex.getStatus()), new Date()));
     }
 
     /**
@@ -159,7 +159,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ErrorInfo> handleRuntimeExceptionForOthers(HttpServletRequest req, RuntimeException ex) {
         log.error("Vacademy Error: {} Stack Trace: {}", ex, ex.getStackTrace());
-        return ResponseEntity.status(HttpStatus.NETWORK_AUTHENTICATION_REQUIRED).body(new ErrorInfo(req.getRequestURL().toString(), ex.getLocalizedMessage(), String.valueOf(ex.getMessage()), new Date()));
+        String text = ClientErrorText.ofUnexpected(ex);
+        return ResponseEntity.status(HttpStatus.NETWORK_AUTHENTICATION_REQUIRED).body(new ErrorInfo(req.getRequestURL().toString(), text, String.valueOf(text), new Date()));
     }
 
 }

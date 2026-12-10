@@ -1609,13 +1609,11 @@ class CommerceM1StockTaxDatabaseProofIT {
             user.setEmail(call.getArgument(0));
             return user;
         });
-        assertEquals(0, invoiceService.getInvoicesByEmailPublic("buyer@example.invalid", instA).getTotalInvoices());
-        assertEquals(0, invoiceService.getInvoicesByEmailPublic("buyer@example.invalid", null).getTotalInvoices());
         // By id: the payment-link read and the download path.
         VacademyException byId = assertThrows(VacademyException.class, () -> invoiceService.getInvoiceById(invoiceId));
         assertTrue(byId.getMessage().contains("Invoice not found"), byId.getMessage());
         assertNull(invoiceService.resolveOrRegeneratePdfUrl(invoiceId), "no PDF link through the course download path");
-        note("-- " + shopDocuments + " shop documents of the buyer; the list reads, the by-email read, "
+        note("-- " + shopDocuments + " shop documents of the buyer; the list reads, "
                 + "the read by id and the download path return none");
 
         // Through the commerce endpoint service it is there as before.

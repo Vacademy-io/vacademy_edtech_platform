@@ -15,8 +15,6 @@ import java.util.List;
  * feature.
  *
  * Two endpoints:
- * GET /auth-service/learner/v1/session/active — list active sessions for the
- * popup
  * POST /auth-service/learner/v1/session/logout — kill ONE session from the
  * popup
  *
@@ -42,19 +40,6 @@ public class SessionController {
     @GetMapping("/validate")
     public ResponseEntity<String> validateSession() {
         return ResponseEntity.ok("active");
-    }
-
-    /**
-     * Returns all currently active sessions for a user.
-     * Called by the frontend to populate the session-limit popup.
-     *
-     * GET /auth-service/learner/v1/session/active?userId={}&instituteId={}
-     */
-    @GetMapping("/active")
-    public ResponseEntity<List<ActiveSessionDTO>> getActiveSessions(
-            @RequestParam String userId,
-            @RequestParam(required = false) String instituteId) {
-        return ResponseEntity.ok(userSessionService.getActiveSessions(userId, instituteId));
     }
 
     /**

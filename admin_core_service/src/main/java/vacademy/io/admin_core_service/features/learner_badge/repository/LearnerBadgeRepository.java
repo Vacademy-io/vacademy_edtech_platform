@@ -39,6 +39,20 @@ public interface LearnerBadgeRepository extends JpaRepository<LearnerBadge, Stri
     List<Object[]> findActiveBadgesByUsers(@Param("instituteId") String instituteId,
                                            @Param("userIds") List<String> userIds);
 
+    /**
+     * {@link #findActiveBadgesByUsers} for any number of users: one statement takes at most
+     * 65,535 parameters, so a large institute is read in slices. Each user falls in one slice,
+     * so the most-recent-first order still holds per user.
+     */
+    default List<Object[]> findActiveBadgesByUsersInSlices(String instituteId, List<String> userIds) {
+        List<Object[]> all = new java.util.ArrayList<>();
+        for (int from = 0; from < userIds.size(); from += 10_000) {
+            all.addAll(findActiveBadgesByUsers(instituteId,
+                    userIds.subList(from, Math.min(from + 10_000, userIds.size()))));
+        }
+        return all;
+    }
+
     /** Per-badge award counts for the institute (admin badges-overview stats). */
     @Query("SELECT lb.badgeId, lb.badgeName, lb.badgeIcon, COUNT(lb) FROM LearnerBadge lb WHERE lb.instituteId = :instituteId AND lb.status = 'ACTIVE' GROUP BY lb.badgeId, lb.badgeName, lb.badgeIcon ORDER BY COUNT(lb) DESC")
     List<Object[]> getBadgeStats(@Param("instituteId") String instituteId);
