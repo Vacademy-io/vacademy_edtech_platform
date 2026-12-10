@@ -198,6 +198,74 @@ public class CertificateCriteriaDao {
         return out;
     }
 
+    /** One live batch of a course whose certificate rule may involve test marks. */
+    public record ScoreRuleBatch(String packageId, String packageSessionId, String instituteId) {
+    }
+
+    /**
+     * Active batches of active courses whose course setting mentions a score rule.
+     * A coarse text match on purpose: the caller resolves the real configuration and
+     * drops every course whose rule is not really a score rule or is switched off.
+     */
+    public List<ScoreRuleBatch> findScoreRuleBatches() {
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT p.id, ps.id, pi.institute_id
+                        FROM package p
+                            JOIN package_institute pi ON pi.package_id = p.id
+                            JOIN package_session ps ON ps.package_id = p.id
+                        WHERE p.status = 'ACTIVE'
+                          AND ps.status = 'ACTIVE'
+                          AND p.course_setting IS NOT NULL
+                          AND CAST(p.course_setting AS text) LIKE '%SCORE%'
+                        ORDER BY p.id, ps.id
+                        """)
+                .getResultList();
+        List<ScoreRuleBatch> out = new ArrayList<>(rows.size());
+        for (Object r : rows) {
+            Object[] row = (Object[]) r;
+            out.add(new ScoreRuleBatch((String) row[0], (String) row[1], (String) row[2]));
+        }
+        return out;
+    }
+
+    /**
+     * Active learners of a batch who hold no certificate yet, with their stored course
+     * progress (null when there is none). Neither the learner's batch mapping nor the
+     * audit table may already carry a certificate.
+     */
+    public Map<String, Double> findActiveLearnersWithoutCertificate(String packageSessionId, String instituteId) {
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT ssigm.user_id,
+                               MAX(CAST(lo.value AS DOUBLE PRECISION)) AS completion
+                        FROM student_session_institute_group_mapping ssigm
+                            LEFT JOIN learner_operation lo
+                                   ON lo.user_id = ssigm.user_id
+                                  AND lo.source = 'PACKAGE_SESSION'
+                                  AND lo.source_id = ssigm.package_session_id
+                                  AND lo.operation = 'PERCENTAGE_PACKAGE_SESSION_COMPLETED'
+                                  AND lo.value ~ '^-?[0-9]+([.][0-9]+)?$'
+                        WHERE ssigm.package_session_id = :packageSessionId
+                          AND ssigm.institute_id = :instituteId
+                          AND ssigm.status = 'ACTIVE'
+                          AND ssigm.automated_completion_certificate_file_id IS NULL
+                          AND NOT EXISTS (
+                              SELECT 1 FROM issued_certificate ic
+                              WHERE ic.user_id = ssigm.user_id
+                                AND ic.package_session_id = ssigm.package_session_id)
+                        GROUP BY ssigm.user_id
+                        ORDER BY ssigm.user_id
+                        """)
+                .setParameter("packageSessionId", packageSessionId)
+                .setParameter("instituteId", instituteId)
+                .getResultList();
+        Map<String, Double> out = new java.util.LinkedHashMap<>();
+        for (Object r : rows) {
+            Object[] row = (Object[]) r;
+            out.put((String) row[0], row[1] != null ? ((Number) row[1]).doubleValue() : null);
+        }
+        return out;
+    }
+
     /** The live batches of a course, for the course-level settings screen. */
     @SuppressWarnings("unchecked")
     public List<String> findPackageSessionIds(String packageId) {
