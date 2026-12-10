@@ -24,6 +24,10 @@
         "href": "https://evalezy.com"
       },
       {
+        "label": "Sandbox",
+        "href": "https://evalezy.com/api/sandbox/"
+      },
+      {
         "label": "Support",
         "href": "mailto:hello@evalezy.com"
       }
