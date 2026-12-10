@@ -29,7 +29,9 @@ public class CatalogueAnalyticsService {
      */
     private static final Set<String> ALLOWED_EVENTS = Set.of(
             "VIEW", "CTA", "LEAD",
-            "FORM_START", "CHECKOUT", "PURCHASE", "SIGNUP", "PAYMENT_FAILED");
+            "FORM_START", "CHECKOUT", "PURCHASE", "SIGNUP", "PAYMENT_FAILED",
+            // A course page that has free lessons, and a free lesson opened (entity = the course).
+            "COURSE_VIEW", "PREVIEW");
 
     private static final String CATALOGUE = "catalogue";
     private static final Set<String> PAGE_TYPES = Set.of(

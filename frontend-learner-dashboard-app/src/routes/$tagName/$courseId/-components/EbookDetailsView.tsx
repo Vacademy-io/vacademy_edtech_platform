@@ -12,6 +12,7 @@ import { useSiteNavigate } from "../../-utils/catalogue-route-search";
 import { useSiteT } from "../../-utils/catalogue-locale";
 import type { FolderCrumb } from "../-utils/folder-trail";
 import type { PreviewVideo } from "../-utils/course-page-content";
+import type { FreePreviewRows } from "../../-components/CourseStructureDetails";
 import { PreviewDialog } from "./CourseDetailsView";
 import { EbookInsideStrip, EbookTableOfContents, useEbookOutline } from "./EbookContents";
 
@@ -61,6 +62,10 @@ export interface EbookDetailsViewProps {
   courseId?: string;
   /** course_media_id as a video: a "Watch preview" button on the cover. */
   previewVideo?: PreviewVideo | null;
+  /** The course's free lessons, opened from the table of contents. */
+  freePreview?: FreePreviewRows;
+  /** "Try a free lesson", under the buying action. */
+  freeLessonAction?: React.ReactNode;
 }
 
 const PLACEHOLDER_PREFIX = "/api/placeholder";
@@ -163,6 +168,8 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   packageSessionId,
   subjectIds,
   previewVideo = null,
+  freePreview,
+  freeLessonAction,
   courseId,
 }) => {
   const { t } = useTranslation("coursePlayerB");
@@ -367,7 +374,10 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
 
               <EbookInsideStrip outline={outline} />
 
-              <div className="space-y-2">{actions}</div>
+              <div className="space-y-2">
+                {actions}
+                {freeLessonAction}
+              </div>
 
               <ul className="space-y-2 rounded-catalogue-md border border-catalogue-border bg-catalogue-bg-subtle p-4">
                 {perks.map(({ icon: Icon, label }) => (
@@ -401,7 +411,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
 
       {(outline.loading || outline.chapters.length > 0) && (
         <section className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 lg:px-8">
-          <EbookTableOfContents outline={outline} />
+          <EbookTableOfContents outline={outline} freePreview={freePreview} />
         </section>
       )}
 

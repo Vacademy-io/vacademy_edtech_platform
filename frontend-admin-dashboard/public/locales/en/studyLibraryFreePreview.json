@@ -1,0 +1,42 @@
+{
+    "heading": "Free preview",
+    "intro": "Tick the lessons visitors can open on the course page before they enrol. Everything else stays locked.",
+    "viewAsVisitor": "View as visitor",
+    "notPublic": "This course is not on your public catalogue, so visitors cannot see its free lessons yet.",
+    "count": "{{free}} of {{total}} lessons free",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Free lessons saved",
+    "saveFailed": "Could not save the free lessons. Please try again.",
+    "loadFailed": "Could not load the lessons.",
+    "retry": "Try again",
+    "empty": "This batch has no published lessons yet.",
+    "allLessons": "All lessons",
+    "chapterCount": "{{free}} of {{total}} free",
+    "notSupported": "Tests, assignments and other lessons cannot be a free preview",
+    "minutesLong": "{{count}} min",
+    "pagesLong": "{{count}} pages",
+    "document": "Document",
+    "first": "First",
+    "all": "All",
+    "minutes": "min",
+    "pages": "pages",
+    "limitHint": "Leave the box empty to open the whole lesson.",
+    "videoLimitHint": "A minutes limit stops the player, but a technical visitor could still find the full video. For a strict limit, upload a short clip as its own lesson.",
+    "funnel": {
+        "pageVisitors": "Saw the course page",
+        "previewVisitors": "Opened a free lesson",
+        "leads": "Left their number",
+        "enrolled": "Enrolled",
+        "note": "Last 30 days. Page visits are counted once the course has a free lesson."
+    },
+    "settings": {
+        "heading": "Free lessons",
+        "hint": "Lessons you mark as Free preview in a course open on its page and on your site's /free-lessons page.",
+        "gate": "Ask for name and phone",
+        "second": "Before the second lesson",
+        "first": "Before the first lesson",
+        "off": "Never"
+    }
+}

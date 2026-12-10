@@ -26,6 +26,11 @@
     "untitledSlide": "Diapositive sans titre",
     "courseStructureHeading": "Structure du cours",
     "scheduleUnlock": "Programmer le déverrouillage",
+    "freePreview": {
+        "tag": "Gratuit",
+        "button": "Aperçu gratuit",
+        "buttonCount": "Aperçu gratuit ({{count}})"
+    },
     "collapseAll": "Tout réduire",
     "expandAll": "Tout développer",
     "actions": {

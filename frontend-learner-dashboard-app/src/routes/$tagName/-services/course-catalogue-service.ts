@@ -3,6 +3,7 @@ import { BASE_URL } from "@/constants/urls";
 import { CourseCatalogueData } from "../-types/course-catalogue-types";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
+import { withFreeLessonsPage } from "../-components/free-preview/free-preview-page";
 
 // Create a public axios instance that doesn't require authentication
 const publicAxios = axios.create({
@@ -485,7 +486,7 @@ export class CourseCatalogueService {
                 // institute running several sites (different tags) cannot tell
                 // their traffic apart in analytics.
                 parsedData.catalogueId = response.data.id;
-                return parsedData;
+                return withFreeLessonsPage(parsedData);
         } catch (parseError) {
           console.error("[CourseCatalogueService] Error parsing catalogue_json:", parseError);
                 console.error("[CourseCatalogueService] Raw JSON that failed to parse:", response.data.catalogue_json);

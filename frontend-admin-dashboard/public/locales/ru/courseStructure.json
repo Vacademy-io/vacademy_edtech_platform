@@ -26,6 +26,11 @@
     "untitledSlide": "Слайд без названия",
     "courseStructureHeading": "Структура курса",
     "scheduleUnlock": "Запланировать открытие",
+    "freePreview": {
+        "tag": "Бесплатно",
+        "button": "Бесплатный просмотр",
+        "buttonCount": "Бесплатный просмотр ({{count}})"
+    },
     "collapseAll": "Свернуть все",
     "expandAll": "Развернуть все",
     "actions": {

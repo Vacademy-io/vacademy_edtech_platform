@@ -15,6 +15,8 @@ import {
 } from "@phosphor-icons/react";
 import { GET_SLIDES_PUBLIC, MODULES_WITH_CHAPTERS } from "@/constants/urls";
 import { cn } from "@/lib/utils";
+import type { FreePreviewRows } from "../../-components/CourseStructureDetails";
+import { FreeTag } from "../../-components/free-preview/FreeTag";
 
 /**
  * The ebook page's "What's inside" strip and table of contents, read from the
@@ -247,8 +249,8 @@ export const EbookInsideStrip: React.FC<{ outline: EbookOutline }> = ({ outline 
   );
 };
 
-/** Chapters, each opening to its items (titles and types; not clickable before purchase). */
-export const EbookTableOfContents: React.FC<{ outline: EbookOutline }> = ({ outline }) => {
+/** Chapters, each opening to its items (titles and types). Only free lessons open before purchase. */
+export const EbookTableOfContents: React.FC<{ outline: EbookOutline; freePreview?: FreePreviewRows }> = ({ outline, freePreview }) => {
   const { t } = useTranslation("coursePlayerB");
   const [expanded, setExpanded] = useState<string | null>(null);
   const { chapters, items } = outline;
@@ -325,6 +327,21 @@ export const EbookTableOfContents: React.FC<{ outline: EbookOutline }> = ({ outl
                     <ul className="py-1">
                       {list.map((it) => {
                         const Icon = KIND_ICON[it.kind];
+                        if (freePreview?.lessons.some((l) => l.slide_id === it.id)) {
+                          return (
+                            <li key={it.id}>
+                              <button
+                                type="button"
+                                onClick={() => freePreview.onOpen(it.id)}
+                                className="flex w-full items-center gap-3 rounded-catalogue-md py-1.5 text-start text-sm font-medium text-catalogue-text-primary hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                              >
+                                <Icon size={16} weight="duotone" className="shrink-0 text-primary-500" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">{it.title}</span>
+                                <FreeTag />
+                              </button>
+                            </li>
+                          );
+                        }
                         return (
                           <li key={it.id} className="flex items-center gap-3 py-1.5 text-sm text-catalogue-text-secondary">
                             <Icon size={16} weight="duotone" className="shrink-0 text-primary-500" aria-hidden />

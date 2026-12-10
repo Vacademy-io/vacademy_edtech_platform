@@ -917,6 +917,11 @@ public class AudienceService {
         return savedResponse.getId();
     }
 
+    /** Id of the institute's "Course Catalogue Leads" list, where catalogue leads go by default. */
+    public String catalogueAudienceId(String instituteId) {
+        return getOrCreateCatalogueAudience(instituteId).getId();
+    }
+
     /**
      * Resolve the per-institute "Course Catalogue Leads" audience, creating a
      * minimal ACTIVE one on first use so no manual campaign setup is required.
