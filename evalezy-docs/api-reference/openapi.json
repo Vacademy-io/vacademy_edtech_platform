@@ -65,6 +65,10 @@
     {
       "name": "Account",
       "description": "Check which institute and scopes an API key has."
+    },
+    {
+      "name": "AI reports",
+      "description": "AI analysis of each child and of the whole class. Making a report uses AI credits; status calls and downloads are free."
     }
   ],
   "paths": {
@@ -3756,6 +3760,533 @@
           }
         },
         "description": "Removes a candidate from an exam. A candidate who already has a submission returns 409 `candidate_has_submission`.\n\n**Scope:** `evaluation:write`"
+      }
+    },
+    "/submissions/{submissionId}/ai-report": {
+      "get": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Get one child's AI report status",
+        "operationId": "getStudentAiReport",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Submission id (UUID)."
+          }
+        ],
+        "description": "Where this child's AI report is: `not_generated`, `generating`, `ready` or `failed`. Free. Needs scope `evaluation:read`. A copy that is still being checked answers `409 evaluation_in_progress`; a copy that failed or was cancelled answers `422 ai_report_unavailable`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "submission_id": "9b2e4f71-5c3a-4d8e-b6f0-1a7c3e5d9b24",
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "status": "ready",
+                  "download_path": "/submissions/9b2e4f71-5c3a-4d8e-b6f0-1a7c3e5d9b24/ai-report/pdf",
+                  "error": null,
+                  "message": "The report is ready."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Start one child's AI report",
+        "operationId": "startStudentAiReport",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Submission id (UUID)."
+          }
+        ],
+        "description": "Starts making this child's AI report. **Uses AI credits**; a report that is already made or already being made is not started again and costs nothing. Answers `202` while it is being made and `200` when it is ready. Poll `GET /submissions/{id}/ai-report` until `status` is `ready`. At a known shortfall it answers `402 insufficient_credits` and nothing is queued. Needs scope `evaluation:write`.",
+        "responses": {
+          "200": {
+            "description": "Ready already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "submission_id": "9b2e4f71-5c3a-4d8e-b6f0-1a7c3e5d9b24",
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "status": "ready",
+                  "download_path": "/submissions/9b2e4f71-5c3a-4d8e-b6f0-1a7c3e5d9b24/ai-report/pdf",
+                  "error": null,
+                  "message": "The report is ready."
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Being made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "submission_id": "9b2e4f71-5c3a-4d8e-b6f0-1a7c3e5d9b24",
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "status": "generating",
+                  "error": null,
+                  "message": "The report is being made."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Error402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      }
+    },
+    "/submissions/{submissionId}/ai-report/pdf": {
+      "get": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Download one child's AI report",
+        "operationId": "downloadStudentAiReport",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Submission id (UUID)."
+          }
+        ],
+        "description": "The report as a PDF. Free: it never makes a report. Answers `409 ai_report_not_ready` (with `details.status`) until the status is `ready`. Needs scope `evaluation:read`.",
+        "responses": {
+          "200": {
+            "description": "The report as a PDF.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      }
+    },
+    "/exams/{examId}/ai-reports": {
+      "get": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "AI report status of an exam",
+        "operationId": "getExamAiReports",
+        "parameters": [
+          {
+            "name": "examId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exam id (UUID)."
+          }
+        ],
+        "description": "How many copies are graded, how many children's reports are made and how many wait, and the state of the class report. Free. Needs scope `evaluation:read`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "student_reports": {
+                    "graded_copies": 40,
+                    "reports_waiting": 12,
+                    "reports_ready": 28
+                  },
+                  "class_report": {
+                    "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                    "status": "ready",
+                    "generated_at": "2026-12-10T10:42:00Z",
+                    "stale": false,
+                    "credits_required": 10,
+                    "balance": 962.5,
+                    "sufficient": true,
+                    "students_without_report": 0,
+                    "error": null,
+                    "download_path": "/exams/6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e/class-ai-report/pdf"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Start the AI reports of every graded copy",
+        "operationId": "startExamAiReports",
+        "parameters": [
+          {
+            "name": "examId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exam id (UUID)."
+          }
+        ],
+        "description": "The bulk call: starts the AI report of every graded copy of the exam that has none. **Uses AI credits**, each copy at most once however often you call. Answers `202` with `started.queued` (how many were started). If `started.more_to_resend` is `true`, call again. Poll `GET /exams/{id}/ai-reports` until `reports_waiting` is `0`. At a known shortfall it answers `402 insufficient_credits`. Needs scope `evaluation:write`.",
+        "responses": {
+          "202": {
+            "description": "Started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "student_reports": {
+                    "graded_copies": 40,
+                    "reports_waiting": 12,
+                    "reports_ready": 28
+                  },
+                  "class_report": {
+                    "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                    "status": "ready",
+                    "generated_at": "2026-12-10T10:42:00Z",
+                    "stale": false,
+                    "credits_required": 10,
+                    "balance": 962.5,
+                    "sufficient": true,
+                    "students_without_report": 0,
+                    "error": null,
+                    "download_path": "/exams/6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e/class-ai-report/pdf"
+                  },
+                  "started": {
+                    "queued": 12,
+                    "resent": 0,
+                    "more_to_resend": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Error402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      }
+    },
+    "/exams/{examId}/class-ai-report": {
+      "get": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Get the class AI report status",
+        "operationId": "getClassAiReport",
+        "parameters": [
+          {
+            "name": "examId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exam id (UUID)."
+          }
+        ],
+        "description": "State of the class report (`not_generated`, `generating`, `ready`, `failed`), what making it costs, your balance, and `students_without_report` (children whose own report is not made yet; the class report is better after those). Free. Needs scope `evaluation:read`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "status": "ready",
+                  "generated_at": "2026-12-10T10:42:00Z",
+                  "stale": false,
+                  "credits_required": 10,
+                  "balance": 962.5,
+                  "sufficient": true,
+                  "students_without_report": 0,
+                  "error": null,
+                  "download_path": "/exams/6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e/class-ai-report/pdf"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Start the class AI report",
+        "operationId": "startClassAiReport",
+        "parameters": [
+          {
+            "name": "examId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exam id (UUID)."
+          },
+          {
+            "name": "regenerate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "`true` is a deliberate paid refresh of a report that exists."
+          }
+        ],
+        "description": "Starts the class report. **Uses AI credits once**; later downloads are free. A report that exists is not started again unless `regenerate=true`. Answers `202` while it is being made and `200` when it is ready. At a known shortfall it answers `402 insufficient_credits`. Needs scope `evaluation:write`.",
+        "responses": {
+          "200": {
+            "description": "Ready already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "status": "ready",
+                  "generated_at": "2026-12-10T10:42:00Z",
+                  "stale": false,
+                  "credits_required": 10,
+                  "balance": 962.5,
+                  "sufficient": true,
+                  "students_without_report": 0,
+                  "error": null,
+                  "download_path": "/exams/6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e/class-ai-report/pdf"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Being made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+                  "status": "generating",
+                  "generated_at": null,
+                  "stale": false,
+                  "credits_required": 10,
+                  "balance": 962.5,
+                  "sufficient": true,
+                  "students_without_report": 0,
+                  "error": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Error402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
+      }
+    },
+    "/exams/{examId}/class-ai-report/pdf": {
+      "get": {
+        "tags": [
+          "AI reports"
+        ],
+        "summary": "Download the class AI report",
+        "operationId": "downloadClassAiReport",
+        "parameters": [
+          {
+            "name": "examId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exam id (UUID)."
+          }
+        ],
+        "description": "The class report as a PDF. Free. Answers `409 ai_report_not_ready` until its status is `ready`. Needs scope `evaluation:read`.",
+        "responses": {
+          "200": {
+            "description": "The report as a PDF.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        }
       }
     }
   },

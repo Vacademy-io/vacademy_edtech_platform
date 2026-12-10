@@ -63,6 +63,7 @@
             "group": "Guides",
             "pages": [
               "guides/handwritten-exams",
+              "guides/ai-reports",
               "guides/typed-tests",
               "guides/answer-writing-practice",
               "guides/syncing-results",

@@ -6,6 +6,16 @@ icon: "clock-rotate-left"
 
 The API is versioned in the URL (`/v1`). Within `v1` we only make **additive** changes: new endpoints, new optional fields, new error codes and new values in lists of statuses or warnings. Error codes and field names never change once published. Build your integration to ignore fields it does not know.
 
+<Update label="2026-12-11" description="v1">
+  **AI reports.** One report for each child, the reports of a whole exam in one call, and one report for the class. See [AI reports](/guides/ai-reports).
+
+  - `POST /exams/{id}/ai-reports` starts the report of every graded copy that has none; `GET /exams/{id}/ai-reports` shows how many are ready and how many wait.
+  - `GET` and `POST /submissions/{id}/ai-report`, and `GET /submissions/{id}/ai-report/pdf` for one child.
+  - `GET` and `POST /exams/{id}/class-ai-report`, and `GET /exams/{id}/class-ai-report/pdf` for the whole class.
+  - Making a report uses AI credits and answers `402 insufficient_credits` on a shortfall. Status calls and downloads are free.
+  - New error codes: `ai_report_not_ready` (409) and `ai_report_unavailable` (422).
+</Update>
+
 <Update label="2026-12-10" description="v1">
   Four additions. Nothing that exists changed: an exam that was not made from a paper answers exactly as before.
 

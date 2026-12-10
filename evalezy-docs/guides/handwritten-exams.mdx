@@ -849,6 +849,10 @@ To find which copies have a checked PDF, list them: `GET /exams/{id}/checked-cop
 `?redirect=true` may answer `302` with a short-lived link (`expires_in` 60 to 3,600 seconds, default 900) instead of streaming. If you use it, handle the redirect yourself and fetch the link without your `X-API-Key` header. Many HTTP clients forward custom headers on redirects.
 </Tip>
 
+## 12. AI reports
+
+After grading you can make an AI report for each child and one for the whole class: strengths, weak topics, common mistakes. It is one call for the whole exam (`POST /exams/{id}/ai-reports`) and one for the class (`POST /exams/{id}/class-ai-report`). See [AI reports](/guides/ai-reports).
+
 ## Next steps
 
 <CardGroup cols={2}>
