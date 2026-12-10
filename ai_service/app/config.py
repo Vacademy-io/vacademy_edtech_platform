@@ -289,6 +289,8 @@ class Settings(BaseSettings):
     # MUST be set in production; if unset, the internal endpoints reject all
     # requests (no implicit fallback).
     internal_service_token: Optional[str] = os.getenv("INTERNAL_SERVICE_TOKEN")
+    # Further values accepted while the token is being changed (app/core/service_token.py).
+    internal_service_token_accept: Optional[str] = os.getenv("INTERNAL_SERVICE_TOKEN_ACCEPT")
 
     # Platform staff allowed on /super-admin/v1/* and the other global writes
     # (credit rate, credit grants, model registry): comma-separated auth user ids,
@@ -370,6 +372,13 @@ class Settings(BaseSettings):
                 return candidate
         # Unreachable in practice: jwt_secret_key carries a default.
         raise ValueError("No secret available to encrypt MCP platform tokens.")
+
+    def previous_mcp_encryption_keys(self) -> list[str]:
+        """Keys stored tokens may still be encrypted with; read-only, never used to write."""
+        from .core.service_token import accepted_extras
+
+        current = self.resolve_mcp_encryption_key()
+        return [k for k in (self.internal_service_token, *accepted_extras(self)) if k and k != current]
 
     def build_sqlalchemy_url(self) -> str:
         """

@@ -24,6 +24,7 @@ from .services.embedding_service import EmbeddingService
 from .services.rag_service import RAGService
 from .services.learning_analytics_service import LearningAnalyticsService
 from .config import get_settings
+from .core import service_token
 from .db import db_dependency
 from sqlalchemy.orm import Session
 from fastapi import Depends, Header, HTTPException, Request, status
@@ -203,8 +204,7 @@ def require_internal_service_token(
             detail="Missing X-Internal-Service-Token header",
         )
     # Constant-time comparison to defeat timing-attack inference of the secret.
-    import hmac
-    if not hmac.compare_digest(x_internal_service_token, expected):
+    if not service_token.matches(x_internal_service_token, get_settings()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid X-Internal-Service-Token",
@@ -254,8 +254,7 @@ def get_institute_id_or_internal(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Internal service token is not configured on this server",
             )
-        import hmac
-        if not hmac.compare_digest(x_internal_service_token, expected):
+        if not service_token.matches(x_internal_service_token, get_settings()):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid X-Internal-Service-Token",

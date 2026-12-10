@@ -28,13 +28,26 @@ _VISITOR_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _AUDIENCE = "site-assistant"
 
 
+def _derive(base: str) -> bytes:
+    return hmac.new(base.encode(), b"site-assistant/v1", hashlib.sha256).digest()
+
+
+def _previous_secrets() -> list[bytes]:
+    """Sessions signed before the service token changed stay valid until they expire."""
+    if os.getenv("SITE_ASSISTANT_TOKEN_SECRET"):
+        return []
+    from ..core.service_token import accepted_extras
+
+    return [_derive(v) for v in accepted_extras(get_settings())]
+
+
 def _secret() -> bytes:
     explicit = os.getenv("SITE_ASSISTANT_TOKEN_SECRET")
     if explicit:
         return explicit.encode()
     settings = get_settings()
     base = settings.internal_service_token or settings.jwt_secret_key or ""
-    return hmac.new(base.encode(), b"site-assistant/v1", hashlib.sha256).digest()
+    return _derive(base)
 
 
 @dataclass(frozen=True)
@@ -60,9 +73,14 @@ def verify(token: Optional[str]) -> Optional[SessionClaims]:
     """Claims of a valid, unexpired token, else None."""
     if not token:
         return None
-    try:
-        c = jwt.decode(token, _secret(), algorithms=[ALGORITHM], audience=_AUDIENCE)
-    except Exception:  # noqa: BLE001 - any invalid token is simply not a session
+    c = None
+    for secret in (_secret(), *_previous_secrets()):
+        try:
+            c = jwt.decode(token, secret, algorithms=[ALGORITHM], audience=_AUDIENCE)
+            break
+        except Exception:  # noqa: BLE001 - any invalid token is simply not a session
+            continue
+    if c is None:
         return None
     try:
         claims = SessionClaims(sid=str(c["sid"]), iid=str(c["iid"]), tag=str(c["tag"]), vid=str(c["vid"]),

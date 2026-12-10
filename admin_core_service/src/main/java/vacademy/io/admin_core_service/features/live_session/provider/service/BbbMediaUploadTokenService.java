@@ -10,11 +10,14 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
+import vacademy.io.common.auth.util.ServiceTokens;
+
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Signs and verifies the two tokens behind the BBB "vacademy-media-upload" plugin
@@ -49,6 +52,10 @@ public class BbbMediaUploadTokenService {
     private static final Base64.Decoder B64_DEC = Base64.getUrlDecoder();
 
     private final String secret;
+
+    /** Further accepted values while the token is being changed; blank = none. */
+    @Value("${INTERNAL_SERVICE_TOKEN_ACCEPT:}")
+    private String acceptedTokens = "";
     private final Set<String> instituteIds;
     private final Clock clock;
 
@@ -118,8 +125,7 @@ public class BbbMediaUploadTokenService {
             if (parts.length != 3 || !prefix.equals(parts[0]) || parts[1].isEmpty() || parts[2].isEmpty()) {
                 return Optional.empty();
             }
-            byte[] expected = hmac(prefix + "." + parts[1]);
-            if (expected == null || !MessageDigest.isEqual(expected, B64_DEC.decode(parts[2]))) {
+            if (!signedByUs(prefix + "." + parts[1], B64_DEC.decode(parts[2]))) {
                 return Optional.empty();
             }
             String payload = new String(B64_DEC.decode(parts[1]), StandardCharsets.UTF_8);
@@ -140,10 +146,24 @@ public class BbbMediaUploadTokenService {
         }
     }
 
+    /** Links handed out before the service token changed stay good until they expire. */
+    private boolean signedByUs(String data, byte[] given) {
+        boolean ok = false;
+        for (String key : Stream.concat(Stream.of(secret), ServiceTokens.extras(acceptedTokens).stream()).toList()) {
+            byte[] expected = hmac(data, key);
+            ok |= expected != null && MessageDigest.isEqual(expected, given);
+        }
+        return ok;
+    }
+
     private byte[] hmac(String data) {
+        return hmac(data, secret);
+    }
+
+    private byte[] hmac(String data, String key) {
         try {
             Mac mac = Mac.getInstance(HMAC_ALGO);
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALGO));
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), HMAC_ALGO));
             return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             log.warn("[BBB] Media upload token HMAC failed: {}", e.getMessage());

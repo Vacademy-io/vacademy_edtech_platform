@@ -60,9 +60,9 @@ def refused(tool: str, action: Any) -> Optional[str]:
 
 
 def _cipher():
-    from ..mcp.crypto import TokenCipher
+    from ..mcp.crypto import platform_cipher
     from . import course_builder_data as cbd
-    return TokenCipher(cbd._settings().resolve_mcp_encryption_key())
+    return platform_cipher(cbd._settings())
 
 
 def _loads(raw: Any) -> Any:

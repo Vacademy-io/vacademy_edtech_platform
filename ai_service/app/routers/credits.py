@@ -11,7 +11,6 @@ Endpoints for managing institute credits:
 - Pricing configuration
 """
 
-import hmac
 import logging
 from typing import Optional, List
 from decimal import Decimal
@@ -29,6 +28,7 @@ from ..core.security import (
     jwt_institute_roles,
     require_institute_member,
 )
+from ..core import service_token
 from ..dependencies import require_internal_service_token
 from ..services.credit_service import CreditService
 from ..services.credit_rate_service import CreditRateService
@@ -106,10 +106,7 @@ def _actor_id(user) -> str:
 
 def _internal_token_matches(token: Optional[str]) -> bool:
     """True when the caller presented this server's service-to-service secret."""
-    expected = get_settings().internal_service_token
-    if not expected or not token:
-        return False
-    return hmac.compare_digest(token, expected)
+    return service_token.matches(token, get_settings())
 
 
 def _require_user_or_internal(
