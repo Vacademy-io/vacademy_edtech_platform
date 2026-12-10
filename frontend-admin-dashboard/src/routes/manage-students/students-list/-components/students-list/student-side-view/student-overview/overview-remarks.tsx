@@ -10,6 +10,7 @@ import {
     Phone,
     CalendarCheck,
     Buildings,
+    VideoCamera,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -31,6 +32,8 @@ interface RemarkEvent {
     actor_name: string | null;
     title: string | null;
     description: string | null;
+    /** LIVE_CLASS_FEEDBACK rows carry the class, teacher and extra fields here. */
+    metadata?: Record<string, unknown> | null;
     created_at: string;
 }
 
@@ -57,6 +60,7 @@ const ACTION_ICONS: Record<string, PhosphorIcon> = {
     MANUAL_RENEWAL: ArrowsClockwise,
     END_DATE_CHANGE: CalendarCheck,
     PLAN_REMARK: ChatText,
+    LIVE_CLASS_FEEDBACK: VideoCamera,
 };
 
 /** Their title says what happened (amount, new date); the description is why. */
@@ -185,9 +189,21 @@ export const OverviewRemarks = ({
                             const body = parseHtmlToString(remark.description ?? '').trim();
                             const showTitle =
                                 ACTIONS_WITH_TITLE.has(remark.action_type) && !!remark.title;
+                            const isClassFeedback = remark.action_type === 'LIVE_CLASS_FEEDBACK';
+                            const meta = (remark.metadata ?? {}) as Record<string, unknown>;
+                            const metaText = (key: string) =>
+                                typeof meta[key] === 'string' && (meta[key] as string).trim()
+                                    ? (meta[key] as string)
+                                    : null;
                             const actorName =
                                 actors?.find((actor) => actor.id === remark.actor_id)?.name ||
+                                (isClassFeedback ? metaText('teacher_name') : null) ||
                                 remark.actor_name;
+                            const classLabel = isClassFeedback
+                                ? [metaText('class_title'), metaText('class_date')]
+                                      .filter(Boolean)
+                                      .join(' · ')
+                                : '';
                             return (
                                 <li
                                     key={remark.id}
@@ -197,6 +213,12 @@ export const OverviewRemarks = ({
                                         <Icon className="size-3.5" weight="duotone" />
                                     </span>
                                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        {isClassFeedback && (
+                                            <p className="break-words text-caption font-medium text-card-foreground">
+                                                {t('liveClass.chip', 'Live class feedback')}
+                                                {classLabel ? ` — ${classLabel}` : ''}
+                                            </p>
+                                        )}
                                         {showTitle && (
                                             <p className="break-words text-caption font-medium text-card-foreground">
                                                 {remark.title}
@@ -207,6 +229,27 @@ export const OverviewRemarks = ({
                                                 {body || remark.title || t('noteTitle')}
                                             </p>
                                         )}
+                                        {isClassFeedback &&
+                                            (
+                                                [
+                                                    ['topics_covered', t('liveClass.topics', 'Covered')],
+                                                    [
+                                                        'improvement_areas',
+                                                        t('liveClass.improvement', 'Needs support'),
+                                                    ],
+                                                    ['homework', t('liveClass.homework', 'Homework')],
+                                                ] as const
+                                            ).map(([key, label]) =>
+                                                metaText(key) ? (
+                                                    <p
+                                                        key={key}
+                                                        className="whitespace-pre-line break-words text-caption text-card-foreground"
+                                                    >
+                                                        <span className="font-medium">{label}: </span>
+                                                        {metaText(key)}
+                                                    </p>
+                                                ) : null
+                                            )}
                                         <span className="text-2xs text-muted-foreground">
                                             {[
                                                 actorName,

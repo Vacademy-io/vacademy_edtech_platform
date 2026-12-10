@@ -54,12 +54,17 @@ public class ParentPortalOverviewService {
     private final GetLiveSessionService getLiveSessionService;
     private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
     private final AssessmentServiceClient assessmentServiceClient;
+    private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
 
     public ChildOverviewDTO overview(CustomUserDetails caller, String childUserId) {
         GuardedChild child = guard.requireLinkedChild(caller, childUserId);
         ParentPortalSettingsDTO settings = settingService.requireEnabled(child.instituteId());
 
         List<String> available = visibleModules(settings);
+        // Class Feedback is an opt-in feature of Live Session settings: no tile until the institute turns it on.
+        if (!classFeedbackService.isEnabled(child.instituteId())) {
+            available.remove("classFeedback");
+        }
         List<String> unavailable = new ArrayList<>();
 
         ChildOverviewDTO.ChildOverviewDTOBuilder b = ChildOverviewDTO.builder()

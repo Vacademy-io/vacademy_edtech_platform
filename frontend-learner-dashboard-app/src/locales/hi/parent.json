@@ -46,6 +46,7 @@
         "liveClasses": "Live Classes",
         "payments": "Fees",
         "rewards": "Rewards",
+        "classFeedback": "क्लास फीडबैक",
         "sub": {
             "badges": "{{count}} earned",
             "feesDue": "{{count}} due",
@@ -209,6 +210,17 @@
         "emptyTitle": "No fees yet",
         "emptyBody": "Fee details will appear here.",
         "duesSummary_one": "{{name}} पर {{count}} शुल्क भुगतान बकाया है।"
+    },
+    "classFeedback": {
+        "summary": "{{name}} के लिए टीचर के {{count}} फीडबैक हैं।",
+        "summary_other": "{{name}} के लिए टीचर के {{count}} फीडबैक हैं।",
+        "emptyTitle": "अभी कोई क्लास फीडबैक नहीं",
+        "emptyBody": "हर क्लास के बाद टीचर का फीडबैक यहाँ दिखेगा।",
+        "covered": "क्या पढ़ाया गया",
+        "improvement": "सुधार के क्षेत्र",
+        "homework": "होमवर्क",
+        "by": "द्वारा",
+        "fallbackTitle": "लाइव क्लास"
     },
     "rewards": {
         "summary": "{{name}} ने {{count}} बैज अर्जित किया है।",

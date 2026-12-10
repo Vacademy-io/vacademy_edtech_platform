@@ -396,6 +396,14 @@ export interface LiveSessionSettings {
      */
     attendanceOnlyMode: boolean;
     /**
+     * Master switch for tutor feedback after live classes. When on, classes can ask each
+     * instructor for feedback on the learners once they end (a per-class switch, on by default
+     * while this is on), and the attendance sheet gets a teacher-remark column. Remarks land in
+     * the learner's Overview and, when the tutor allows it, the learner and parent portals.
+     * Enforced server-side too. Off by default.
+     */
+    tutorFeedbackEnabled: boolean;
+    /**
      * WhatsApp template per live-class message (read by the backend's LiveClassWhatsAppNotifier).
      * A class sends WhatsApp only when its "WhatsApp" channel is ticked AND a template is picked
      * here for that message; a message with no template simply isn't sent on WhatsApp.
@@ -488,6 +496,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     disclaimerVideoEnabled: false,
     disclaimerVideoUrl: '',
     attendanceOnlyMode: false,
+    tutorFeedbackEnabled: false,
     whatsappTemplates: {},
 };
 

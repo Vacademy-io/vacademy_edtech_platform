@@ -300,6 +300,8 @@ export default function ScheduleStep1() {
             allowRewind: false,
             allowPause: false,
             showToLearners: false,
+            // On for new classes while the institute has Tutor Feedback switched on.
+            tutorFeedbackEnabled: liveSessionSettings.tutorFeedbackEnabled ?? false,
             enableWaitingRoom: liveSessionSettings.defaultWaitingRoomEnabled ?? false,
             // Pre-select the institute's default platform (falling back to
             // OTHER when it isn't set or has since been disallowed). Platform
@@ -943,6 +945,7 @@ export default function ScheduleStep1() {
             allowRewind: schedule.allow_rewind ?? false,
             allowPause: schedule.allow_play_pause ?? false,
             showToLearners: schedule.show_to_learners ?? false,
+            tutorFeedbackEnabled: schedule.tutor_feedback_enabled ?? false,
             events: '1',
             learner_button_config: topLevelLearnerButtonConfig,
             bbbRecord: schedule.bbb_config?.record ?? true,
@@ -1474,6 +1477,10 @@ export default function ScheduleStep1() {
             // everyone else the request stays exactly as before.
             if (!liveSessionSettings.attendanceOnlyMode) {
                 delete body.show_to_learners;
+            }
+            // Same for tutor feedback: only institutes that switched it on choose per class.
+            if (!liveSessionSettings.tutorFeedbackEnabled) {
+                delete body.tutor_feedback_enabled;
             }
 
             const response = await createLiveSessionStep1(body);
@@ -2181,6 +2188,31 @@ export default function ScheduleStep1() {
                                     {field.value
                                         ? t('basicInfo.showToLearnersOnHint')
                                         : t('basicInfo.showToLearnersOffHint')}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={field.value ?? false}
+                                onCheckedChange={field.onChange}
+                            />
+                        </label>
+                    )}
+                />
+            )}
+
+            {liveSessionSettings.tutorFeedbackEnabled && (
+                <Controller
+                    control={control}
+                    name="tutorFeedbackEnabled"
+                    render={({ field }) => (
+                        <label className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                            <div>
+                                <div className="text-sm font-medium text-neutral-800">
+                                    {t('basicInfo.tutorFeedbackLabel')}
+                                </div>
+                                <div className="mt-0.5 text-xs text-neutral-500">
+                                    {field.value
+                                        ? t('basicInfo.tutorFeedbackOnHint')
+                                        : t('basicInfo.tutorFeedbackOffHint')}
                                 </div>
                             </div>
                             <Switch

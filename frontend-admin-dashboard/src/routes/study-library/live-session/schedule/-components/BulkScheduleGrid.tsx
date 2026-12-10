@@ -362,6 +362,7 @@ export function BulkScheduleGrid() {
                 allowRewind: true,
                 allowPause: true,
                 showToLearners: false,
+                tutorFeedbackEnabled: liveSessionSettings.tutorFeedbackEnabled ?? false,
                 // Feedback defaults to ON, but never when the institute has
                 // hidden the whole feedback feature (feedbackEnabled = false).
                 enableFeedback:
@@ -1119,6 +1120,10 @@ export function BulkScheduleGrid() {
                     showToLearners: liveSessionSettings.attendanceOnlyMode
                         ? shared.showToLearners
                         : undefined,
+                    // Sent only by institutes that switched Tutor Feedback on; omitted otherwise.
+                    tutorFeedbackEnabled: liveSessionSettings.tutorFeedbackEnabled
+                        ? shared.tutorFeedbackEnabled
+                        : undefined,
                     startTime: startTimeISO,
                     timeZone: data.timeZone,
                     events: '0',
@@ -1568,6 +1573,31 @@ export function BulkScheduleGrid() {
                                             {field.value
                                                 ? t('sharedSettings.showToLearnersOnHint')
                                                 : t('sharedSettings.showToLearnersOffHint')}
+                                        </div>
+                                    </div>
+                                    <Switch
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                </label>
+                            )}
+                        />
+                    )}
+                    {/* Tutor feedback after each class */}
+                    {liveSessionSettings.tutorFeedbackEnabled && (
+                        <Controller
+                            control={form.control}
+                            name="sharedOptions.tutorFeedbackEnabled"
+                            render={({ field }) => (
+                                <label className="flex items-center justify-between gap-4 rounded-md border border-neutral-200 bg-neutral-50 p-3 sm:col-span-2">
+                                    <div>
+                                        <div className="text-sm font-medium text-neutral-800">
+                                            {t('sharedSettings.tutorFeedbackLabel')}
+                                        </div>
+                                        <div className="mt-0.5 text-xs text-neutral-500">
+                                            {field.value
+                                                ? t('sharedSettings.tutorFeedbackOnHint')
+                                                : t('sharedSettings.tutorFeedbackOffHint')}
                                         </div>
                                     </div>
                                     <Switch

@@ -206,6 +206,7 @@ public class GetSessionByIdService {
         if (first != null && first.getSessionId() != null) {
             liveSessionRepository.findById(first.getSessionId()).ifPresent(liveSession -> {
                 dto.setShowToLearners(liveSession.getShowToLearners());
+                dto.setTutorFeedbackEnabled(liveSession.getTutorFeedbackEnabled());
                 if (liveSession.getBbbConfigJson() != null && !liveSession.getBbbConfigJson().isBlank()) {
                     try {
                         Map<String, Object> bbbCfg = new com.fasterxml.jackson.databind.ObjectMapper()
