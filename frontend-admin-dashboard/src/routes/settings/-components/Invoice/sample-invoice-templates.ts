@@ -79,6 +79,8 @@ const PDF_VARIABLES = [
     // One row per line item with its own tax cells: # | Item | Description | HSN/SAC | Qty |
     // Rate | tax 1 | tax 2 | Amount. Goes inside a 9-column <table><tbody>.
     '{{gst_item_rows}}',
+    // Format of the course ("E-books", "Live sessions"), from the site named by INVOICE_SETTING.courseFormatSiteTag. Blank when not set.
+    '{{course_format}}',
     // Letterhead lines of their own, and each tax component on its own (e.g. CGST and SGST in
     // separate columns, in configured order). Blank when not set / not configured.
     '{{institute_website}}', '{{institute_pin_code}}', '{{institute_legal_name}}',

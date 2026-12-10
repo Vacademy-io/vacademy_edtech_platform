@@ -217,6 +217,10 @@ public class InvoiceService {
     @Autowired
     private vacademy.io.admin_core_service.features.invoice.util.CourseTagResolver courseTagResolver;
 
+    /** Course format of a payment's course; does nothing for an institute without courseFormatSiteTag. */
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.util.CourseFormatResolver courseFormatResolver;
+
     @Autowired
     private InstituteSettingService instituteSettingService;
 
@@ -523,6 +527,8 @@ public class InvoiceService {
         PLACEHOLDER_META.put("invoice_item_description",
                 new PlaceholderMeta("Item Description", "ITEM", false, "text"));
         PLACEHOLDER_META.put("invoice_item_tag", new PlaceholderMeta("Course Tags", "ITEM", false, "text"));
+        // Blank unless INVOICE_SETTING.courseFormatSiteTag names the site that defines the formats.
+        PLACEHOLDER_META.put("course_format", new PlaceholderMeta("Course Format", "ITEM", false, "text"));
         PLACEHOLDER_META.put("qty", new PlaceholderMeta("Quantity", "ITEM", false, "text"));
         PLACEHOLDER_META.put("unit_price", new PlaceholderMeta("Unit Price", "ITEM", false, "text"));
         PLACEHOLDER_META.put("amount", new PlaceholderMeta("Item Amount", "ITEM", false, "text"));
@@ -2814,6 +2820,51 @@ public class InvoiceService {
     }
 
     /**
+     * Course format label per invoice line, or null when this institute has not opted in
+     * ({@code INVOICE_SETTING.courseFormatSiteTag}). A plan line is resolved from the payment it
+     * was written for; any other line (a fee installment) from the invoice's own payment.
+     */
+    private java.util.function.Function<InvoiceLineItemData, String> courseFormatLookup(InvoiceData invoiceData) {
+        String siteTag = courseFormatResolver.siteTagOf(invoiceData.getInstitute());
+        if (siteTag == null) {
+            return null;
+        }
+        final Map<String, String> byPaymentLog = new HashMap<>();
+        return item -> {
+            PaymentLog own = invoiceData.getPaymentLog();
+            PaymentLog resolved = own;
+            if (item != null && "PLAN".equals(item.getItemType()) && StringUtils.hasText(item.getSourceId())
+                    && (own == null || !item.getSourceId().equals(own.getId()))) {
+                resolved = paymentLogRepository.findById(item.getSourceId()).orElse(own);
+            }
+            if (resolved == null) {
+                return "";
+            }
+            final PaymentLog source = resolved;
+            return byPaymentLog.computeIfAbsent(String.valueOf(source.getId()),
+                    id -> courseFormatResolver.labelFor(invoiceData.getInstitute(), siteTag, source));
+        };
+    }
+
+    /** The formats of every item line, each once, in line order; blanks dropped. */
+    private static List<String> distinctFormats(List<InvoiceLineItemData> lines,
+            java.util.function.Function<InvoiceLineItemData, String> formatOf) {
+        Set<String> out = new LinkedHashSet<>();
+        if (lines != null) {
+            for (InvoiceLineItemData line : lines) {
+                if (line == null || "TAX".equalsIgnoreCase(line.getItemType())) {
+                    continue;
+                }
+                String format = formatOf.apply(line);
+                if (StringUtils.hasText(format)) {
+                    out.add(format.trim());
+                }
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
+    /**
      * Replace template placeholders with actual data
      */
     private String replaceTemplatePlaceholders(String template, InvoiceData invoiceData) {
@@ -3130,6 +3181,13 @@ public class InvoiceService {
         // A separate token rather than a change to {{line_items}}, whose 4-cell shape every
         // existing custom template depends on (see buildLineItemsHtml).
         filled = filled.replace("{{session_rows}}", buildSessionRowsHtml(invoiceData.getLineItems(), currencySymbol));
+        // Course format ("E-books", "Live sessions") of each line, for institutes that opted in with
+        // INVOICE_SETTING.courseFormatSiteTag. Everyone else gets null here and nothing below runs.
+        final java.util.function.Function<InvoiceLineItemData, String> formatOf =
+                (filled.contains("{{gst_item_rows}}") || filled.contains("{{course_format}}"))
+                        ? courseFormatLookup(invoiceData) : null;
+        filled = filled.replace("{{course_format}}", formatOf == null ? "" : escapeHtml(String.join(", ",
+                distinctFormats(invoiceData.getLineItems(), formatOf))));
         // Every line with its own tax cells, for a table with a column per tax component.
         if (filled.contains("{{gst_item_rows}}")) {
             String mode = escapeHtml(nz(invoicePaymentMode(invoiceData.getPaymentLog(), invoiceData.getPaymentMethod())));
@@ -3141,7 +3199,8 @@ public class InvoiceService {
                     reference.isEmpty() ? mode : mode + "<br/>" + reference,
                     ov.apply("hsn_code", hsnSacCode),
                     value -> symbol + money(value),
-                    InvoiceService::escapeHtml));
+                    InvoiceService::escapeHtml,
+                    formatOf));
         }
 
         // The whole sum, in one conditional block — see buildTotalsRowsHtml.
