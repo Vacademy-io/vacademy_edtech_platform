@@ -215,6 +215,8 @@ export interface BatchSummaryRequest {
     assessment_ids?: string[];
     /** AI sections to add from the analysis already run for this report. */
     ai_sections?: BatchAiSection[];
+    /** An earlier analysis of the same batches and assessments, made for other dates. */
+    ai_id?: string;
 }
 
 /** AI section keys (backend BatchReportAiContent). */
@@ -231,6 +233,8 @@ export const BATCH_AI_SECTION_META: Record<BatchAiSection, { label: string; desc
 export interface BatchReportAiStatus {
     status: 'NONE' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
     generated_at: string | null;
+    /** The latest analysis made for other dates, when there is none for these. */
+    earlier?: { id: string; generated_at: string; start_date: string; end_date: string };
 }
 
 export type BatchReportAudience = 'TEACHERS' | 'PARENTS';

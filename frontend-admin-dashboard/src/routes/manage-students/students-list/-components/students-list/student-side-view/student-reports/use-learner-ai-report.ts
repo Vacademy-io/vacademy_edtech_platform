@@ -28,6 +28,14 @@ export interface LearnerAiScope {
     range: { start: string; end: string } | null;
 }
 
+/** The latest AI analysis made for other dates, offered when there is none for these dates. */
+export interface EarlierAiReport {
+    id: string;
+    generatedAt: string;
+    start: string;
+    end: string;
+}
+
 export type LearnerAiStatus = 'LOADING' | 'NONE' | 'RUNNING' | 'FAILED' | 'NO_TEXT' | 'READY';
 
 /**
@@ -58,7 +66,24 @@ export const useLearnerAiReport = (
             r.end_date_iso === range?.end &&
             (r.batch_id ?? '') === (batchId ?? '')
     );
-    const processId = startedId ?? match?.process_id;
+    const latest = existing.data?.reports.find(
+        (r) =>
+            r.report_version === 'v2' &&
+            r.institute_id === instituteId &&
+            (r.batch_id ?? '') === (batchId ?? '')
+    );
+    const [chosen, setChosen] = useState<{ scope: string; processId: string } | null>(null);
+    const chosenId = chosen?.scope === scope ? chosen.processId : undefined;
+    const processId = startedId ?? match?.process_id ?? chosenId;
+    const earlier: EarlierAiReport | null =
+        !processId && latest
+            ? {
+                  id: latest.process_id,
+                  generatedAt: latest.created_at,
+                  start: latest.start_date_iso,
+                  end: latest.end_date_iso,
+              }
+            : null;
 
     const report = useQuery({
         queryKey: ['LEARNER_AI_REPORT', processId],
@@ -89,8 +114,9 @@ export const useLearnerAiReport = (
                     start_date_iso: range.start,
                     end_date_iso: range.end,
                     report_version: 'v2',
-                    // The admin reviews it in the popup first, so the learner gets no email.
+                    // The admin reviews it in the popup first, so the learner is not told.
                     send_email: false,
+                    notify_learner: false,
                     ...(batchId ? { batch_id: batchId, package_session_id: batchId } : {}),
                 },
                 instituteId
@@ -126,6 +152,10 @@ export const useLearnerAiReport = (
         data: status === 'READY' ? data : null,
         generatedAt: data?.meta?.generated_at,
         run: () => start.mutate(),
+        earlier,
+        pickEarlier: () => {
+            if (earlier) setChosen({ scope, processId: earlier.id });
+        },
     };
 };
 

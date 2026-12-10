@@ -67,10 +67,19 @@ const useBatchReportAi = (request: BatchSummaryRequest | null, enabled: boolean)
         onSuccess: (data) => queryClient.setQueryData(queryKey, data),
     });
     const state = status.data?.status;
+    const offer = status.data?.earlier;
+    const [chosen, setChosen] = useState<{ id: string; generatedAt: string } | null>(null);
+    useEffect(() => {
+        if (!enabled) setChosen(null);
+    }, [enabled]);
+    // An analysis for these very dates always wins over the earlier one.
+    const usesEarlier = !!chosen && !!offer && chosen.id === offer.id;
     return {
         status:
             start.isPending || state === 'PROCESSING'
                 ? ('RUNNING' as const)
+                : usesEarlier
+                  ? ('READY' as const)
                 : start.isError || status.isError || state === 'FAILED'
                   ? ('FAILED' as const)
                   : state === 'COMPLETED'
@@ -78,8 +87,21 @@ const useBatchReportAi = (request: BatchSummaryRequest | null, enabled: boolean)
                     : state === 'NONE'
                       ? ('NONE' as const)
                       : ('LOADING' as const),
-        generatedAt: status.data?.generated_at ?? undefined,
+        generatedAt: (usesEarlier ? chosen?.generatedAt : status.data?.generated_at) ?? undefined,
         run: () => start.mutate(),
+        earlierId: usesEarlier ? chosen?.id : undefined,
+        earlier:
+            offer && !usesEarlier
+                ? {
+                      id: offer.id,
+                      generatedAt: offer.generated_at,
+                      start: offer.start_date,
+                      end: offer.end_date,
+                  }
+                : null,
+        pickEarlier: () => {
+            if (offer) setChosen({ id: offer.id, generatedAt: offer.generated_at });
+        },
     };
 };
 
@@ -204,6 +226,7 @@ export function GenerateBatchReportDialog({
                   ...request,
                   sections,
                   ...(aiReady && aiSections.length > 0 ? { ai_sections: aiSections } : {}),
+                  ...(aiReady && ai.earlierId ? { ai_id: ai.earlierId } : {}),
               }
             : null;
 

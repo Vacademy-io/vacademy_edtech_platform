@@ -256,6 +256,7 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
                         package_session_id: row.packageSessionId,
                         include_modules: ALL_MODULES,
                         send_email: false, // bulk run — don't email learners
+                        notify_learner: false,
                     },
                     instituteId
                 );
