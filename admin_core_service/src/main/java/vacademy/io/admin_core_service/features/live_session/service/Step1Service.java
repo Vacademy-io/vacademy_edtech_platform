@@ -584,6 +584,8 @@ public class Step1Service {
         session.setAllowPlayPause(request.isAllowPlayPause());
         if (request.getShowToLearners() != null)
             session.setShowToLearners(request.getShowToLearners());
+        if (request.getTutorFeedbackEnabled() != null)
+            session.setTutorFeedbackEnabled(request.getTutorFeedbackEnabled());
         // Normalize rather than store verbatim: the read queries splice this column into
         // `AT TIME ZONE`, so an unresolvable value (older ICU clients still send the legacy
         // `Asia/Calcutta`, which prod Postgres dropped) aborts the whole query and takes

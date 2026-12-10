@@ -121,6 +121,7 @@ public class ParentPortalSettingService {
         m.put("badges", true);
         m.put("certificates", true);
         m.put("reports", true);
+        m.put("classFeedback", true); // tutor feedback after live classes
         return m;
     }
 }

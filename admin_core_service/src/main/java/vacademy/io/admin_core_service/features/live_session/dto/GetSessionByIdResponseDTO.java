@@ -43,6 +43,8 @@ public class GetSessionByIdResponseDTO {
     private Boolean allowPlayPause;
     // Attendance-only institutes: true when this class is shown to learners.
     private Boolean showToLearners;
+    // True when instructors are asked for learner feedback after each occurrence.
+    private Boolean tutorFeedbackEnabled;
     private String sessionStreamingServiceType;
     private String timezone;
     private Map<String, Object> bbbConfig;
