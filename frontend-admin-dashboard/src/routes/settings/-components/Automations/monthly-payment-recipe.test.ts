@@ -4,9 +4,11 @@ import {
     findRecipeById,
     PAYMENT_REPORT_RECIPE_IDS,
     PAYMENT_REPORT_TEMPLATE_KEYS,
+    PAYMENT_REPORT_VARIABLES,
 } from './automation-recipes';
 import { buildRecipeWorkflow } from './buildRecipeWorkflow';
 import { buildCron, describeCron, periodFor, type ScheduleAnswers } from './schedule-model';
+import { buildWhatsApp, defaultMapping, isFullyMapped, previewMessage } from './payment-report-whatsapp';
 
 /**
  * The payment-report recipes (also created from the gear on Manage Payments): each one builds a
@@ -158,6 +160,88 @@ describe('payment report recipes', () => {
             const used = [...JSON.stringify(nodes).matchAll(/#ctx\['([^']+)'\]/g)].map((m) => m[1]!);
             expect(used.length).toBeGreaterThan(10);
             used.forEach((k) => expect(QUERY_KEYS.has(k), `${id}: ${k}`).toBe(true));
+        }
+    });
+});
+
+
+describe('WhatsApp channel', () => {
+    const recipe = findRecipeById('admin_payment_report_failed')!.recipe;
+    const waForm = (over: Record<string, unknown> = {}) => ({
+        templateName: 'Payment Status Report',
+        schedule: { frequency: 'daily' as const, timeOfDay: '09:00', timezone: 'Asia/Kolkata' },
+        whatsapp: {
+            templateName: 'payment_status_report',
+            vars: { '1': "#ctx['item'].fullName", '2': "#ctx['reportTitle']" },
+            params: { '1': 'Name', '2': 'Report' },
+            userIds: ['w1', 'w2'],
+            roles: ['ADMIN'],
+        },
+        ...over,
+    });
+
+    it('adds a WhatsApp step with its own member list, listed by mobile number', () => {
+        const dto = buildRecipeWorkflow(recipe, { ...waForm(), recipientUserIds: ['e1'], recipientRoles: ['ADMIN'] }, 'inst-1');
+        const types = dto.nodes.map((n) => n.node_type);
+        expect(types).toEqual(['QUERY', 'QUERY', 'SEND_EMAIL', 'QUERY', 'SEND_WHATSAPP']);
+        const wa = dto.nodes.find((n) => n.node_type === 'SEND_WHATSAPP')!.config as any;
+        expect(wa).toMatchObject({
+            templateName: 'payment_status_report',
+            on: "#ctx['adminContacts']",
+            recipientField: 'mobileNumber',
+            templateVars: { '1': "#ctx['item'].fullName", '2': "#ctx['reportTitle']" },
+            _templateParams: { '1': 'Name', '2': 'Report' },
+        });
+        const waFetch = dto.nodes.filter((n) => (n.config as any).prebuiltKey === 'fetch_institute_admin_emails')[1]!
+            .config as any;
+        expect(waFetch.params).toEqual({ roles: 'ADMIN', userIds: 'w1,w2', contact: 'MOBILE' });
+        // The email lookup still lists by email and keeps only its own members.
+        const mailFetch = dto.nodes.filter((n) => (n.config as any).prebuiltKey === 'fetch_institute_admin_emails')[0]!
+            .config as any;
+        expect(mailFetch.params).toEqual({ roles: 'ADMIN', userIds: 'e1' });
+        expect(dto.nodes.filter((n) => n.is_end_node)).toHaveLength(1);
+    });
+
+    it('sends on WhatsApp only when nobody is ticked for email', () => {
+        const dto = buildRecipeWorkflow(recipe, { ...waForm(), recipientUserIds: [] }, 'inst-1');
+        expect(dto.nodes.map((n) => n.node_type)).toEqual(['QUERY', 'QUERY', 'SEND_WHATSAPP']);
+    });
+
+    it('stays email-only to every ADMIN when no WhatsApp is configured', () => {
+        const dto = buildRecipeWorkflow(recipe, { templateName: 'T', schedule: { frequency: 'daily', timeOfDay: '09:00' } }, 'inst-1');
+        expect(dto.nodes.map((n) => n.node_type)).toEqual(['QUERY', 'QUERY', 'SEND_EMAIL']);
+    });
+
+    it('maps placeholders in the suggested order and previews the message', () => {
+        const order = recipe.whatsappSuggestion!.order;
+        const mapping = defaultMapping(['1', '2', '3', '4', '5', '6'], order);
+        expect(mapping['1']).toBe('adminName');
+        expect(mapping['5']).toBe('focusCount');
+        expect(isFullyMapped(['1', '2', '3', '4', '5', '6'], mapping)).toBe(true);
+        expect(isFullyMapped(['1', '2', '3', '4', '5', '6', '7'], mapping)).toBe(false);
+        expect(previewMessage('Hi {{1}}, {{5}} {{7}}', mapping)).toBe('Hi Asha, 9 {{7}}');
+    });
+
+    it('builds the WhatsApp config only when every placeholder has a value', () => {
+        const base = {
+            templateName: 'tpl',
+            placeholders: ['1', '2'],
+            userIds: ['u1'],
+            roles: ['ADMIN'],
+        };
+        expect(buildWhatsApp({ ...base, mapping: { '1': 'adminName' } })).toBeNull();
+        expect(buildWhatsApp({ ...base, mapping: { '1': 'adminName', '2': 'nope' } })).toBeNull();
+        expect(buildWhatsApp({ ...base, userIds: [], mapping: { '1': 'adminName', '2': 'periodLabel' } })).toBeNull();
+        expect(buildWhatsApp({ ...base, templateName: undefined, mapping: { '1': 'adminName', '2': 'periodLabel' } })).toBeNull();
+        const ok = buildWhatsApp({ ...base, mapping: { '1': 'adminName', '2': 'periodLabel' } })!;
+        expect(ok.vars).toEqual({ '1': "#ctx['item'].fullName", '2': "#ctx['periodLabel']" });
+    });
+
+    it('only reads keys the queries provide, WhatsApp variables included', () => {
+        const allowed = new Set([...PAYMENT_REPORT_TEMPLATE_KEYS, 'adminContacts', 'item', 'instituteName']);
+        for (const v of PAYMENT_REPORT_VARIABLES) {
+            const key = /#ctx\['([^']+)'\]/.exec(v.expr)![1]!;
+            expect(allowed.has(key), v.key).toBe(true);
         }
     });
 });

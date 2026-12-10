@@ -129,4 +129,50 @@ class MonthlyPaymentWorkflowValidationTest {
             assertTrue(at.isAfter(now.plusSeconds(600)), "fell back to every-minute for " + cron);
         }
     }
+
+    /** The shape the dialog saves when some members are ticked for email and others for WhatsApp. */
+    private static WorkflowBuilderDTO emailAndWhatsAppWorkflow() {
+        Map<String, Object> waVars = new LinkedHashMap<>();
+        waVars.put("1", "#ctx['item'].fullName");
+        waVars.put("2", "#ctx['reportTitle']");
+        waVars.put("3", "#ctx['periodLabel']");
+        List<WorkflowBuilderDTO.NodeDTO> nodes = new java.util.ArrayList<>(workflow().getNodes());
+        // email send now continues to the WhatsApp lookup instead of ending
+        @SuppressWarnings("unchecked")
+        Map<String, Object> mailCfg = new LinkedHashMap<>((Map<String, Object>) nodes.get(2).getConfig());
+        mailCfg.put("routing", List.of(Map.of("type", "goto", "targetNodeId", "q3")));
+        nodes.set(2, WorkflowBuilderDTO.NodeDTO.builder().id("s1").name("Send").nodeType("SEND_EMAIL")
+                .config(mailCfg).build());
+        nodes.add(WorkflowBuilderDTO.NodeDTO.builder().id("q3").name("Fetch WhatsApp team").nodeType("QUERY")
+                .config(Map.of("prebuiltKey", "fetch_institute_admin_emails",
+                        "params", Map.of("roles", "ADMIN", "userIds", "w1,w2", "contact", "MOBILE"),
+                        "routing", List.of(Map.of("type", "goto", "targetNodeId", "s2")))).build());
+        nodes.add(WorkflowBuilderDTO.NodeDTO.builder().id("s2").name("WhatsApp").nodeType("SEND_WHATSAPP")
+                .config(Map.of("templateName", "payment_status_report",
+                        "on", "#ctx['adminContacts']",
+                        "forEach", Map.of("operation", "SEND_WHATSAPP", "eval", "#ctx['item']"),
+                        "recipientField", "mobileNumber",
+                        "templateVars", waVars,
+                        "_templateParams", Map.of("1", "Name", "2", "Report", "3", "Period"),
+                        "routing", List.of(Map.of("type", "end")))).build());
+        WorkflowBuilderDTO base = workflow();
+        return WorkflowBuilderDTO.builder().name(base.getName()).workflowType("SCHEDULED").nodes(nodes)
+                .edges(List.of(
+                        WorkflowBuilderDTO.EdgeDTO.builder().id("e1").sourceNodeId("q1").targetNodeId("q2").build(),
+                        WorkflowBuilderDTO.EdgeDTO.builder().id("e2").sourceNodeId("q2").targetNodeId("s1").build(),
+                        WorkflowBuilderDTO.EdgeDTO.builder().id("e3").sourceNodeId("s1").targetNodeId("q3").build(),
+                        WorkflowBuilderDTO.EdgeDTO.builder().id("e4").sourceNodeId("q3").targetNodeId("s2").build()))
+                .schedule(base.getSchedule()).build();
+    }
+
+    @Test
+    void theEmailPlusWhatsAppWorkflowHasNoValidationErrors() {
+        ObjectMapper om = new ObjectMapper();
+        WorkflowValidationService validator = new WorkflowValidationService(om,
+                new IdempotencyStrategyFactory(List.of(), om),
+                new TriggerContextKeyRegistry(new WorkflowCatalogController()));
+        var errors = validator.validate(emailAndWhatsAppWorkflow()).stream()
+                .filter(e -> "ERROR".equals(e.getSeverity())).toList();
+        assertTrue(errors.isEmpty(), () -> "validator rejected the workflow: " + errors);
+    }
 }

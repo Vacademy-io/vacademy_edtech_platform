@@ -185,10 +185,10 @@ public class WorkflowCatalogController {
             CatalogItemDTO.builder()
                 .key("fetch_institute_admin_emails")
                 .label("Fetch Institute Admin / Team Emails")
-                .description("Returns the institute's admin and teacher contacts as a list of {email, fullName, role} maps — for routing reports and notifications to staff. Pass 'roles' as CSV (e.g. 'ADMIN,TEACHER') to scope, and optionally 'userIds' (CSV) to keep only those team members.")
+                .description("Returns the institute's admin and teacher contacts as a list of {email, fullName, role} maps — for routing reports and notifications to staff. Pass 'roles' as CSV (e.g. 'ADMIN,TEACHER') to scope, optionally 'userIds' (CSV) to keep only those team members, and 'contact' = MOBILE to list members by mobile number (for WhatsApp) instead of email.")
                 .category("Notification")
                 .requiredParams(List.of("instituteId"))
-                .optionalParams(List.of("roles", "userIds"))
+                .optionalParams(List.of("roles", "userIds", "contact"))
                 .build(),
             CatalogItemDTO.builder()
                 .key("fetch_live_session_attendance")

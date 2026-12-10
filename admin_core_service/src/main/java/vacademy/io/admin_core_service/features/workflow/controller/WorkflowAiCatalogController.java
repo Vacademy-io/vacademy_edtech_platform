@@ -301,7 +301,8 @@ public class WorkflowAiCatalogController {
                         + "hasInvoiceZip / hasPaymentsCsv). Meant for a SCHEDULED monthly workflow followed by "
                         + "fetch_institute_admin_emails and a send node."));
         q.add(query("fetch_institute_admin_emails",
-                List.of("instituteId"), List.of("roles", "userIds (CSV, optional: keep only these team members)"),
+                List.of("instituteId"), List.of("roles", "userIds (CSV, optional: keep only these team members)",
+                        "contact (EMAIL default | MOBILE: list members that have a mobile number, for WhatsApp)"),
                 PrebuiltQueryOutputs.keysOf("fetch_institute_admin_emails").orElseThrow(),
                 "adminContacts[]: userId, email, fullName, mobileNumber, role (roles default 'ADMIN,TEACHER')"));
         q.add(query("fetch_expiring_memberships",
