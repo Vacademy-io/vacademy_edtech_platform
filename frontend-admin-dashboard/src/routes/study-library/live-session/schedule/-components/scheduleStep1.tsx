@@ -399,6 +399,14 @@ export default function ScheduleStep1() {
         ) {
             form.setValue('feedbackEnabled', feedbackDefault);
         }
+        // Tutor feedback follows the institute switch until the admin chooses for this class.
+        const tutorFeedbackDefault = liveSessionSettings.tutorFeedbackEnabled ?? false;
+        if (
+            !form.getFieldState('tutorFeedbackEnabled').isDirty &&
+            form.getValues('tutorFeedbackEnabled') !== tutorFeedbackDefault
+        ) {
+            form.setValue('tutorFeedbackEnabled', tutorFeedbackDefault);
+        }
         const compulsoryDefault = liveSessionSettings.defaultFeedbackCompulsory ?? false;
         if (
             !form.getFieldState('feedbackCompulsory').isDirty &&
@@ -520,6 +528,7 @@ export default function ScheduleStep1() {
         liveSessionSettings.defaultWaitingRoomEnabled,
         liveSessionSettings.defaultWaitingRoomType,
         liveSessionSettings.defaultWaitingRoomTime,
+        liveSessionSettings.tutorFeedbackEnabled,
         liveSessionSettings.defaultPlatform,
         liveSessionSettings.allowedPlatforms,
         liveSessionSettings.defaultBbbRecordEnabled,

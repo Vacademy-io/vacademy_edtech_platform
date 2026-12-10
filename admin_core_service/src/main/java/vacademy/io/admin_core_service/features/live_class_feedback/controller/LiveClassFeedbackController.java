@@ -53,14 +53,14 @@ public class LiveClassFeedbackController {
         return ResponseEntity.ok(service.students(instituteId, scheduleId));
     }
 
-    /** The latest remark on each learner of one class, for the attendance sheet. */
+    /** One remark per learner of one class (the caller's own first), for the attendance sheet. */
     @GetMapping("/by-schedule")
     public ResponseEntity<List<ScheduleRemark>> bySchedule(
             @RequestParam("instituteId") String instituteId,
             @RequestParam("scheduleId") String scheduleId,
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("liveClassFeedback.bySchedule", user, instituteId);
-        return ResponseEntity.ok(service.remarksForSchedule(instituteId, scheduleId));
+        return ResponseEntity.ok(service.remarksForSchedule(instituteId, scheduleId, user.getUserId()));
     }
 
     @PostMapping("/submit")
