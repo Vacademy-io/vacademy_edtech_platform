@@ -72,6 +72,19 @@ class ContentScopeGuardTeacherEditTest {
     }
 
     @Test
+    void aSharedContentRowIsNotFollowedToTheOriginalCourse() {
+        // A teacher's editable copy of a published course shares its content rows with the
+        // original. Saving a slide in the copy names that shared row; the teacher rule must judge
+        // only the copy's chapter, never the original course's chapter the row also sits in.
+        when(policy.mayBeTeacher(user)).thenReturn(true);
+        when(repository.findChapterIdsBySourceIds(anyCollection())).thenReturn(List.of("ch-original"));
+        when(repository.findLiveSlidePlacements(anyCollection())).thenReturn(List.of(placement("s-copy", "ch-copy")));
+        guard.requireSlideEdit(user, "ch-copy", "s-copy", "shared-document-row");
+        verify(policy).requireSlideEdit(user, Set.of("ch-copy"));
+        verify(repository, never()).findChapterIdsBySourceIds(anyCollection());
+    }
+
+    @Test
     void thePlainSlideWriteNeverConsultsTheTeacherRule() {
         // Live-class link rename/delete, drip rules and assessment deletion use this one.
         when(policy.mayBeTeacher(user)).thenReturn(true);

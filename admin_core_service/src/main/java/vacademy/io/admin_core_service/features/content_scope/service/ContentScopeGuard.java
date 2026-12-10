@@ -282,12 +282,17 @@ public class ContentScopeGuard {
         if (StringUtils.hasText(slideId)) {
             chapterIds.addAll(chaptersOfSlides(List.of(slideId)));
         }
+        // The teacher rule is judged by these two only. A content row (document, video, ...) is
+        // NOT followed to every chapter that uses it: a teacher's editable copy of a published
+        // course shares its content rows with the original, so following them would put the
+        // original course in the check and refuse the teacher's own copy.
+        Set<String> targetChapterIds = new LinkedHashSet<>(chapterIds);
         List<String> sources = clean(sourceIds == null ? List.of() : Arrays.asList(sourceIds));
-        if (!sources.isEmpty()) {
+        if (!sources.isEmpty() && !restricted.isEmpty()) {
             chapterIds.addAll(repository.findChapterIdsBySourceIds(sources));
         }
         if (teacherCheck) {
-            teacherEditPolicy.requireSlideEdit(user, chapterIds);
+            teacherEditPolicy.requireSlideEdit(user, targetChapterIds);
         }
         if (!restricted.isEmpty()) {
             requireChaptersOwn(restricted, chapterIds);
