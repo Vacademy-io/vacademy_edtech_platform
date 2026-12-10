@@ -151,7 +151,13 @@ const narrativeParts = (md?: string | null) =>
         .map((part) => part.trim())
         .filter(Boolean);
 
-const MdHeading = ({ children }: { children?: ReactNode }) => (
+/** Not the props of one element: the library types every override as any HTML element. */
+interface MdProps {
+    children?: ReactNode;
+    className?: string;
+}
+
+const MdHeading = ({ children }: MdProps) => (
     <h4 className="mb-1 font-semibold text-neutral-800">{children}</h4>
 );
 
@@ -164,9 +170,9 @@ const Markdown = ({ text }: { text: string }) => (
                 h2: MdHeading,
                 h3: MdHeading,
                 h4: MdHeading,
-                p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                p: ({ children }: MdProps) => <p className="mb-2 last:mb-0">{children}</p>,
                 // An action list has its own checkboxes, so it takes no bullets.
-                ul: ({ children, className }) => (
+                ul: ({ children, className }: MdProps) => (
                     <ul
                         className={
                             className?.includes('contains-task-list')
@@ -177,20 +183,20 @@ const Markdown = ({ text }: { text: string }) => (
                         {children}
                     </ul>
                 ),
-                ol: ({ children }) => (
+                ol: ({ children }: MdProps) => (
                     <ol className="mb-2 list-decimal pl-5 last:mb-0">{children}</ol>
                 ),
-                table: ({ children }) => (
+                table: ({ children }: MdProps) => (
                     <table className="mb-2 w-full border-collapse text-xs last:mb-0">
                         {children}
                     </table>
                 ),
-                th: ({ children }) => (
+                th: ({ children }: MdProps) => (
                     <th className="border border-neutral-200 bg-neutral-50 px-2 py-1 text-left font-semibold">
                         {children}
                     </th>
                 ),
-                td: ({ children }) => (
+                td: ({ children }: MdProps) => (
                     <td className="border border-neutral-200 px-2 py-1">{children}</td>
                 ),
             }}
