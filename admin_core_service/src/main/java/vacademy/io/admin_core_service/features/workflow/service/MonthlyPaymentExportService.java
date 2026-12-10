@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceBulkExportService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
+import vacademy.io.admin_core_service.features.user_subscription.dto.BillingSummaryRequestDTO;
+import vacademy.io.admin_core_service.features.user_subscription.dto.BillingSummaryResponseDTO;
+import vacademy.io.admin_core_service.features.user_subscription.dto.OutstandingLearnerDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogFilterRequestDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogSummaryResponseDTO;
@@ -33,21 +36,27 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Backs the {@code fetch_monthly_payment_export} workflow query: one month of an institute's
- * payments, as the numbers an admin wants in a monthly mail plus the same two exports Manage
- * Payments offers — the Invoices ZIP and the payments CSV.
+ * Backs the {@code fetch_monthly_payment_export} workflow query (the key predates the other report
+ * types and stays so saved automations keep working): a payments report for a window, as the
+ * numbers an admin wants in a mail plus the same exports Manage Payments offers.
  *
- * <p>Both files are uploaded to the PRIVATE bucket and handed back as time-limited download
- * links, never attached or made public: the ZIP and the CSV name learners, and a month of invoice
- * PDFs is far too large for a mail attachment.
+ * <p>{@code report} picks what is reported — SUMMARY (paid / pending / failed / abandoned + the
+ * Invoices ZIP + the payments CSV), PAID, FAILED, PENDING, ABANDONED (the same numbers, with the
+ * CSV narrowed to that status) or DUE (instalments overdue and coming up, as of today).
+ * {@code period} picks the window: TODAY, PREVIOUS_DAY, LAST_N_DAYS, PREVIOUS_HALF_MONTH,
+ * PREVIOUS_MONTH or PREVIOUS_N_MONTHS, all in the institute's zone.
  *
- * <p>The ZIP is the very archive the "Invoices (ZIP)" button produces
- * ({@link InvoiceBulkExportService}); it is written to a temp file, not held in memory.
- * Everything here is best-effort per part: a failed upload leaves that link blank and the numbers
- * still arrive, rather than failing the whole run and sending nothing.
+ * <p>Status counting mirrors the Manage Payments cards (see {@link #bucketize}), so a mailed
+ * number is the number on the screen. Files go to the PRIVATE bucket and come back as time-limited
+ * links, never attached or made public: they name learners, and a month of invoice PDFs is far too
+ * large for a mail. Each part is best-effort: a failed upload leaves that link blank and the
+ * numbers still arrive, rather than failing the whole run and sending nothing.
  */
 @Slf4j
 @Service
@@ -63,10 +72,47 @@ public class MonthlyPaymentExportService {
     private static final int CSV_MAX_PAGES = 20;
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter MONTH_SHORT = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
+
+    private static final Pattern LAST_DAYS = Pattern.compile("LAST_(\\d{1,3})_DAYS");
+    private static final Pattern PREVIOUS_MONTHS = Pattern.compile("PREVIOUS_(\\d{1,2})_MONTHS?");
 
     private final PaymentLogService paymentLogService;
     private final InvoiceBulkExportService invoiceBulkExportService;
     private final MediaService mediaService;
+
+    /** What one run reports. {@code bucket} narrows the CSV to that Manage Payments tab. */
+    enum Report {
+        SUMMARY("Payments summary", null, true),
+        PAID("Paid payments", "paid", true),
+        FAILED("Failed payments", "failed", false),
+        PENDING("Pending payments", "pending", false),
+        ABANDONED("Abandoned checkouts", "abandoned", false),
+        DUE("Instalments due", null, false);
+
+        final String title;
+        final String bucket;
+        /** Whether the Invoices ZIP is built unless the caller says otherwise. */
+        final boolean zipByDefault;
+
+        Report(String title, String bucket, boolean zipByDefault) {
+            this.title = title;
+            this.bucket = bucket;
+            this.zipByDefault = zipByDefault;
+        }
+
+        static Report of(String raw) {
+            if (raw == null) return SUMMARY;
+            try {
+                return valueOf(raw.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new VacademyException("Unknown report '" + raw + "'. Use SUMMARY, PAID, FAILED, "
+                        + "PENDING, ABANDONED or DUE.");
+            }
+        }
+    }
 
     /** A reporting window in the institute's zone: {@code [startDate, endDateExclusive)}. */
     record Window(LocalDate startDate, LocalDate endDateExclusive, ZoneId zone, String label) {
@@ -84,45 +130,100 @@ public class MonthlyPaymentExportService {
     }
 
     /**
-     * PREVIOUS_MONTH (default): the whole calendar month before {@code today}. LAST_30_DAYS: the 30
-     * days ending yesterday. An explicit {@code from}/{@code to} (both inclusive) wins over both.
+     * Tokens (case-insensitive): TODAY (so far), PREVIOUS_DAY, LAST_N_DAYS (the N days ending
+     * yesterday), PREVIOUS_HALF_MONTH (the 16th to month end, or the 1st to the 15th, whichever
+     * half just finished), PREVIOUS_MONTH, PREVIOUS_N_MONTHS (whole calendar months ending last
+     * month). Default PREVIOUS_MONTH. An explicit {@code from}/{@code to} (both inclusive) wins.
      */
     static Window resolveWindow(String period, LocalDate from, LocalDate to, LocalDate today, ZoneId zone) {
         if (from != null && to != null) {
             if (to.isBefore(from)) {
                 throw new VacademyException("endDate must not be before startDate");
             }
-            return new Window(from, to.plusDays(1), zone, from + " to " + to);
+            return window(from, to.plusDays(1), zone);
         }
-        String p = period == null ? "PREVIOUS_MONTH" : period.trim().toUpperCase();
-        if ("LAST_30_DAYS".equals(p)) {
-            return new Window(today.minusDays(30), today, zone, "the last 30 days");
+        String p = period == null || period.isBlank() ? "PREVIOUS_MONTH" : period.trim().toUpperCase(Locale.ROOT);
+        LocalDate firstOfThisMonth = today.withDayOfMonth(1);
+        switch (p) {
+            case "TODAY":
+                return window(today, today.plusDays(1), zone);
+            case "PREVIOUS_DAY":
+            case "YESTERDAY":
+                return window(today.minusDays(1), today, zone);
+            case "PREVIOUS_MONTH":
+                return window(firstOfThisMonth.minusMonths(1), firstOfThisMonth, zone);
+            case "PREVIOUS_HALF_MONTH":
+                return today.getDayOfMonth() <= 15
+                        ? window(firstOfThisMonth.minusMonths(1).withDayOfMonth(16), firstOfThisMonth, zone)
+                        : window(firstOfThisMonth, firstOfThisMonth.withDayOfMonth(16), zone);
+            default:
+                break;
         }
-        LocalDate first = today.withDayOfMonth(1).minusMonths(1);
-        String label = first.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
-                + " " + first.getYear();
-        return new Window(first, first.plusMonths(1), zone, label);
+        Matcher days = LAST_DAYS.matcher(p);
+        if (days.matches()) {
+            int n = Integer.parseInt(days.group(1));
+            if (n < 1 || n > 366) throw new VacademyException("LAST_N_DAYS needs N between 1 and 366");
+            return window(today.minusDays(n), today, zone);
+        }
+        Matcher months = PREVIOUS_MONTHS.matcher(p);
+        if (months.matches()) {
+            int n = Integer.parseInt(months.group(1));
+            if (n < 1 || n > 24) throw new VacademyException("PREVIOUS_N_MONTHS needs N between 1 and 24");
+            return window(firstOfThisMonth.minusMonths(n), firstOfThisMonth, zone);
+        }
+        throw new VacademyException("Unknown period '" + period + "'");
     }
+
+    private static Window window(LocalDate start, LocalDate endExclusive, ZoneId zone) {
+        return new Window(start, endExclusive, zone, labelFor(start, endExclusive));
+    }
+
+    /** "10 Dec 2026", "November 2026", "Sep 2026 – Nov 2026" or "3 Dec 2026 – 9 Dec 2026". */
+    static String labelFor(LocalDate start, LocalDate endExclusive) {
+        LocalDate last = endExclusive.minusDays(1);
+        if (start.equals(last)) return DAY.format(start);
+        boolean wholeMonths = start.getDayOfMonth() == 1 && endExclusive.getDayOfMonth() == 1;
+        if (wholeMonths) {
+            LocalDate lastMonth = last.withDayOfMonth(1);
+            return start.equals(lastMonth) ? MONTH.format(start)
+                    : MONTH_SHORT.format(start) + " – " + MONTH_SHORT.format(lastMonth);
+        }
+        return DAY.format(start) + " – " + DAY.format(last);
+    }
+
+    // ── Entry point ─────────────────────────────────────────────────────────
 
     public Map<String, Object> build(Map<String, Object> params) {
         String instituteId = str(params.get("instituteId"));
         if (instituteId == null) {
             return Map.of("error", "instituteId is required");
         }
+        Report report = Report.of(str(params.get("report")));
         ZoneId zone = zoneOf(str(params.get("timezone")));
+        LocalDate today = LocalDate.now(zone);
+
+        Map<String, Object> out = defaults(report);
+        if (report == Report.DUE) {
+            out.put("periodLabel", "As of " + DAY.format(today));
+            out.put("periodStart", today.toString());
+            out.put("periodEnd", today.toString());
+            addDue(out, instituteId, zone);
+            out.put("hasPaymentsCsv", str(out.get("paymentsCsvUrl")) != null);
+            out.put("downloadsHtml", downloadsHtml(out));
+            return out;
+        }
+
         Window window = resolveWindow(
                 str(params.get("period")),
                 parseDate(params.get("startDate")),
                 parseDate(params.get("endDate")),
-                LocalDate.now(zone), zone);
-        boolean wantZip = flag(params.get("includeInvoiceZip"), true);
+                today, zone);
+        boolean wantZip = flag(params.get("includeInvoiceZip"), report.zipByDefault);
         boolean wantCsv = flag(params.get("includePaymentsCsv"), true);
 
-        Map<String, Object> out = new LinkedHashMap<>();
         out.put("periodLabel", window.label());
         out.put("periodStart", window.startDate().toString());
         out.put("periodEnd", window.endDateExclusive().minusDays(1).toString());
-        out.put("linkValidDays", LINK_EXPIRY_DAYS);
 
         PaymentLogFilterRequestDTO filter = PaymentLogFilterRequestDTO.builder()
                 .instituteId(instituteId)
@@ -131,101 +232,190 @@ public class MonthlyPaymentExportService {
                 .groupPayments(true)
                 .build();
 
-        addSummary(out, filter);
+        addSummary(out, filter, report);
 
-        out.put("invoiceCount", 0);
-        out.put("invoiceZipUrl", "");
         if (wantZip) {
             addInvoiceZip(out, instituteId, window);
         }
         out.put("hasInvoiceZip", str(out.get("invoiceZipUrl")) != null);
 
-        out.put("paymentsCsvUrl", "");
-        out.put("paymentsCsvRows", 0);
-        out.put("paymentsCsvPartial", false);
         if (wantCsv) {
-            addPaymentsCsv(out, filter, instituteId, window);
+            // The list follows the report's tab (Failed shows failed rows); the summary above does not.
+            PaymentLogFilterRequestDTO listFilter = report.bucket == null ? filter
+                    : PaymentLogFilterRequestDTO.builder()
+                            .instituteId(filter.getInstituteId())
+                            .startDateInUtc(filter.getStartDateInUtc())
+                            .endDateInUtc(filter.getEndDateInUtc())
+                            .groupPayments(true)
+                            .statusBucket(report.bucket)
+                            .build();
+            addPaymentsCsv(out, listFilter, instituteId, window);
         }
         out.put("hasPaymentsCsv", str(out.get("paymentsCsvUrl")) != null);
         out.put("downloadsHtml", downloadsHtml(out));
         return out;
     }
 
-    /**
-     * Ready-to-paste mail block: one button-style link per file that exists, the expiry note, or a
-     * plain "nothing this period" line. Built here so a template needs no conditional logic and a
-     * blank link can never appear as a dead button.
-     */
-    static String downloadsHtml(Map<String, Object> out) {
-        String style = "display:inline-block;padding:10px 16px;margin:4px 0;background:#2563eb;"
-                + "color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px";
-        StringBuilder sb = new StringBuilder();
-        String zip = str(out.get("invoiceZipUrl"));
-        String csv = str(out.get("paymentsCsvUrl"));
-        if (zip != null) {
-            sb.append("<p style=\"margin:8px 0\"><a href=\"").append(escAttr(zip)).append("\" style=\"")
-                    .append(style).append("\">Download invoices (ZIP) &ndash; ")
-                    .append(out.get("invoiceCount")).append(" invoices</a></p>");
+    /** Every key a template can read, present from the start so an unused one renders as 0 or blank. */
+    private static Map<String, Object> defaults(Report report) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("reportKey", report.name());
+        out.put("reportTitle", report.title);
+        out.put("periodLabel", "");
+        out.put("periodStart", "");
+        out.put("periodEnd", "");
+        out.put("linkValidDays", LINK_EXPIRY_DAYS);
+        for (String s : List.of("total", "paid", "pending", "failed", "abandoned", "focus")) {
+            out.put(s + "Count", 0L);
+            out.put(s + "Amount", "0");
         }
-        if (csv != null) {
-            sb.append("<p style=\"margin:8px 0\"><a href=\"").append(escAttr(csv)).append("\" style=\"")
-                    .append(style).append("\">Download payments (CSV) &ndash; ")
-                    .append(out.get("paymentsCsvRows")).append(" payments</a></p>");
-        }
-        if (sb.length() == 0) {
-            return "<p style=\"color:#444\">No invoices or payments were recorded in this period.</p>";
-        }
-        sb.append("<p style=\"color:#888;font-size:12px\">These links are private and expire in ")
-                .append(out.get("linkValidDays")).append(" days.</p>");
-        return sb.toString();
-    }
-
-    private static String escAttr(String v) {
-        return v.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
+        out.put("totalPayments", 0L);
+        out.put("invoiceCount", 0);
+        out.put("invoiceZipUrl", "");
+        out.put("hasInvoiceZip", false);
+        out.put("paymentsCsvUrl", "");
+        out.put("paymentsCsvRows", 0);
+        out.put("paymentsCsvPartial", false);
+        out.put("hasPaymentsCsv", false);
+        out.put("dueAmount", "0");
+        out.put("dueLearners", 0L);
+        out.put("upcomingAmount", "0");
+        out.put("upcomingLearners", 0L);
+        out.put("upcomingDays", 0);
+        out.put("outstandingAmount", "0");
+        out.put("outstandingLearners", 0L);
+        out.put("nextDueDate", "");
+        out.put("downloadsHtml", "");
+        return out;
     }
 
     // ── Numbers ─────────────────────────────────────────────────────────────
 
-    private void addSummary(Map<String, Object> out, PaymentLogFilterRequestDTO filter) {
-        long paidCount = 0, pendingCount = 0, failedCount = 0;
-        Map<String, Double> paid = new LinkedHashMap<>();
-        Map<String, Double> pending = new LinkedHashMap<>();
-        Map<String, Double> failed = new LinkedHashMap<>();
-        long total = 0;
-        try {
-            PaymentLogSummaryResponseDTO summary = paymentLogService.getPaymentLogSummary(filter);
-            total = summary.getTotalCount();
-            if (summary.getStatusTotals() != null) {
-                for (PaymentLogSummaryResponseDTO.StatusTotal t : summary.getStatusTotals()) {
-                    String cur = t.getCurrency() == null || t.getCurrency().isBlank() ? "UNSPECIFIED" : t.getCurrency();
-                    switch (t.getStatus() == null ? "" : t.getStatus()) {
-                        case "PAID" -> {
-                            paidCount += t.getCount();
-                            paid.merge(cur, t.getAmount(), Double::sum);
-                        }
-                        case "PAYMENT_PENDING" -> {
-                            pendingCount += t.getCount();
-                            pending.merge(cur, t.getAmount(), Double::sum);
-                        }
-                        case "FAILED" -> {
-                            failedCount += t.getCount();
-                            failed.merge(cur, t.getAmount(), Double::sum);
-                        }
-                        default -> { /* abandoned / cancelled / retried: in the total only */ }
-                    }
-                }
+    /** Count and per-currency amount of one card. */
+    static final class Tally {
+        long count;
+        final Map<String, Double> byCurrency = new LinkedHashMap<>();
+
+        void add(long n, double amount, String currency) {
+            count += n;
+            if (amount != 0d) {
+                byCurrency.merge(currency == null || currency.isBlank() ? "UNSPECIFIED" : currency, amount, Double::sum);
             }
+        }
+    }
+
+    record Buckets(Tally total, Tally paid, Tally failed, Tally pending, Tally abandoned) {
+    }
+
+    /**
+     * The Manage Payments card rules (paymentSummary.ts, summaryFromStatusTotals): cancelled and
+     * retried rows count nowhere; PAID, FAILED and ABANDONED are their own cards; every other
+     * status is pending, except an unsettled record on a dead enrolment, which is abandoned.
+     */
+    static Buckets bucketize(List<PaymentLogSummaryResponseDTO.StatusTotal> totals) {
+        Buckets b = new Buckets(new Tally(), new Tally(), new Tally(), new Tally(), new Tally());
+        if (totals == null) return b;
+        for (PaymentLogSummaryResponseDTO.StatusTotal t : totals) {
+            String status = t.getStatus() == null ? "" : t.getStatus().toUpperCase(Locale.ROOT);
+            if ("CANCELLED".equals(status) || "RETRIED".equals(status)) continue;
+            b.total().add(t.getCount(), t.getAmount(), t.getCurrency());
+            Tally target = switch (status) {
+                case "PAID" -> b.paid();
+                case "FAILED" -> b.failed();
+                case "ABANDONED" -> b.abandoned();
+                default -> t.isDueEligible() ? b.pending() : b.abandoned();
+            };
+            target.add(t.getCount(), t.getAmount(), t.getCurrency());
+        }
+        return b;
+    }
+
+    private void addSummary(Map<String, Object> out, PaymentLogFilterRequestDTO filter, Report report) {
+        try {
+            Buckets b = bucketize(paymentLogService.getPaymentLogSummary(filter).getStatusTotals());
+            put(out, "total", b.total());
+            put(out, "paid", b.paid());
+            put(out, "pending", b.pending());
+            put(out, "failed", b.failed());
+            put(out, "abandoned", b.abandoned());
+            put(out, "focus", switch (report) {
+                case FAILED -> b.failed();
+                case PENDING -> b.pending();
+                case ABANDONED -> b.abandoned();
+                default -> b.paid();
+            });
+            out.put("totalPayments", b.total().count);
         } catch (Exception e) {
-            log.error("[monthly-payment-export] summary failed for institute {}", filter.getInstituteId(), e);
+            log.error("[payment-report] summary failed for institute {}", filter.getInstituteId(), e);
             out.put("summaryError", "Payment numbers could not be loaded");
         }
-        out.put("totalPayments", total);
-        out.put("paidCount", paidCount);
-        out.put("paidAmount", amounts(paid));
-        out.put("pendingCount", pendingCount);
-        out.put("pendingAmount", amounts(pending));
-        out.put("failedCount", failedCount);
-        out.put("failedAmount", amounts(failed));
+    }
+
+    private static void put(Map<String, Object> out, String prefix, Tally t) {
+        out.put(prefix + "Count", t.count);
+        out.put(prefix + "Amount", amounts(t.byCurrency));
+    }
+
+    // ── Instalments due ─────────────────────────────────────────────────────
+
+    /** The Due / Upcoming / Outstanding cards, as of now, plus the list of learners who are overdue. */
+    private void addDue(Map<String, Object> out, String instituteId, ZoneId zone) {
+        BillingSummaryRequestDTO request = BillingSummaryRequestDTO.builder().instituteId(instituteId).build();
+        try {
+            BillingSummaryResponseDTO b = paymentLogService.getBillingSummary(request);
+            String cur = b.getCurrency() == null || b.getCurrency().isBlank() ? "UNSPECIFIED" : b.getCurrency();
+            out.put("dueAmount", money(cur, nz(b.getDue())));
+            out.put("dueLearners", nz(b.getLearnersOwing()));
+            out.put("upcomingAmount", money(cur, nz(b.getUpcoming())));
+            out.put("upcomingLearners", nz(b.getLearnersUpcoming()));
+            out.put("upcomingDays", b.getUpcomingDays() == null ? 0 : b.getUpcomingDays());
+            out.put("outstandingAmount", money(cur, nz(b.getOutstanding())));
+            out.put("outstandingLearners", nz(b.getLearnersOutstanding()));
+            out.put("nextDueDate", b.getNextDueDate() == null ? "" : String.valueOf(b.getNextDueDate()));
+            out.put("focusCount", nz(b.getLearnersOwing()));
+            out.put("focusAmount", money(cur, nz(b.getDue())));
+        } catch (Exception e) {
+            log.error("[payment-report] billing summary failed for institute {}", instituteId, e);
+            out.put("summaryError", "Instalment numbers could not be loaded");
+            return;
+        }
+
+        File tmp = null;
+        try {
+            List<OutstandingLearnerDTO> rows = new ArrayList<>();
+            boolean partial = false;
+            for (int page = 0; page < CSV_MAX_PAGES; page++) {
+                Page<OutstandingLearnerDTO> p = paymentLogService.getOutstandingLearners(request, page, CSV_PAGE_SIZE);
+                rows.addAll(p.getContent());
+                if (page + 1 >= p.getTotalPages()) break;
+                if (page + 1 == CSV_MAX_PAGES) partial = true;
+            }
+            out.put("paymentsCsvRows", rows.size());
+            out.put("paymentsCsvPartial", partial);
+            if (rows.isEmpty()) return;
+            tmp = File.createTempFile("due-learners-", ".csv");
+            Files.writeString(tmp.toPath(), toDueCsv(rows), StandardCharsets.UTF_8);
+            out.put("paymentsCsvUrl", uploadAndLink(tmp, "instalments-due-" + LocalDate.now(zone) + ".csv", "text/csv"));
+        } catch (Exception e) {
+            log.error("[payment-report] due learners CSV failed for institute {}", instituteId, e);
+            out.put("paymentsNote", "The list of learners with dues could not be prepared");
+        } finally {
+            deleteQuietly(tmp);
+        }
+    }
+
+    static String toDueCsv(List<OutstandingLearnerDTO> rows) {
+        StringBuilder sb = new StringBuilder('﻿');
+        sb.append("Learner,Email,Mobile Number,Course / Membership,Payment Type,Plan Status,"
+                + "Billed,Paid,Overdue,Upcoming,Next Due Date,Currency\n");
+        for (OutstandingLearnerDTO r : rows) {
+            appendRow(sb,
+                    nz(r.getFullName()), nz(r.getEmail()), nz(r.getMobileNumber()), nz(r.getCourseName()),
+                    nz(r.getPaymentType()), nz(r.getPlanStatus()),
+                    num(r.getBilled()), num(r.getPaid()), num(r.getDue()), num(r.getUpcoming()),
+                    r.getNextDueDate() == null ? "" : r.getNextDueDate().toString(), nz(r.getCurrency()));
+        }
+        return sb.toString();
     }
 
     // ── Invoices ZIP ────────────────────────────────────────────────────────
@@ -235,11 +425,11 @@ public class MonthlyPaymentExportService {
         try {
             plan = invoiceBulkExportService.plan(instituteId, window.startUtc(), window.endUtc());
         } catch (VacademyException e) {
-            // "No invoices in this period" is a normal month, "too many" is a real limit: say which.
+            // "No invoices in this period" is a normal period, "too many" is a real limit: say which.
             out.put("invoiceNote", e.getMessage());
             return;
         } catch (Exception e) {
-            log.error("[monthly-payment-export] invoice plan failed for institute {}", instituteId, e);
+            log.error("[payment-report] invoice plan failed for institute {}", instituteId, e);
             out.put("invoiceNote", "Invoices could not be loaded");
             return;
         }
@@ -247,23 +437,17 @@ public class MonthlyPaymentExportService {
 
         File tmp = null;
         try {
-            tmp = File.createTempFile("monthly-invoices-", ".zip");
+            tmp = File.createTempFile("report-invoices-", ".zip");
             try (OutputStream os = Files.newOutputStream(tmp.toPath())) {
                 invoiceBulkExportService.writeZip(plan, os);
             }
             String name = "invoices-" + window.startDate() + "_to_" + window.endDateExclusive().minusDays(1) + ".zip";
             out.put("invoiceZipUrl", uploadAndLink(tmp, name, "application/zip"));
         } catch (Exception e) {
-            log.error("[monthly-payment-export] invoice ZIP failed for institute {}", instituteId, e);
+            log.error("[payment-report] invoice ZIP failed for institute {}", instituteId, e);
             out.put("invoiceNote", "The invoices ZIP could not be prepared");
         } finally {
-            if (tmp != null) {
-                try {
-                    Files.deleteIfExists(tmp.toPath());
-                } catch (IOException ignored) {
-                    // temp dir is swept by the OS; never fail a run over it
-                }
-            }
+            deleteQuietly(tmp);
         }
     }
 
@@ -285,21 +469,15 @@ public class MonthlyPaymentExportService {
             out.put("paymentsCsvPartial", partial);
             if (rows.isEmpty()) return;
 
-            tmp = File.createTempFile("monthly-payments-", ".csv");
+            tmp = File.createTempFile("report-payments-", ".csv");
             Files.writeString(tmp.toPath(), toCsv(rows, window.zone()), StandardCharsets.UTF_8);
             String name = "payments-" + window.startDate() + "_to_" + window.endDateExclusive().minusDays(1) + ".csv";
             out.put("paymentsCsvUrl", uploadAndLink(tmp, name, "text/csv"));
         } catch (Exception e) {
-            log.error("[monthly-payment-export] payments CSV failed for institute {}", instituteId, e);
+            log.error("[payment-report] payments CSV failed for institute {}", instituteId, e);
             out.put("paymentsNote", "The payments CSV could not be prepared");
         } finally {
-            if (tmp != null) {
-                try {
-                    Files.deleteIfExists(tmp.toPath());
-                } catch (IOException ignored) {
-                    // see above
-                }
-            }
+            deleteQuietly(tmp);
         }
     }
 
@@ -363,6 +541,45 @@ public class MonthlyPaymentExportService {
         return d == null ? "" : STAMP.format(d.toInstant().atZone(zone));
     }
 
+    // ── Mail block ──────────────────────────────────────────────────────────
+
+    /**
+     * Ready-to-paste mail block: one button-style link per file that exists, the expiry note, or a
+     * plain "nothing this period" line. Built here so a template needs no conditional logic and a
+     * blank link can never appear as a dead button.
+     */
+    static String downloadsHtml(Map<String, Object> out) {
+        boolean due = "DUE".equals(str(out.get("reportKey")));
+        String style = "display:inline-block;padding:10px 16px;margin:4px 0;background:#2563eb;"
+                + "color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px";
+        StringBuilder sb = new StringBuilder();
+        String zip = str(out.get("invoiceZipUrl"));
+        String csv = str(out.get("paymentsCsvUrl"));
+        if (zip != null) {
+            sb.append("<p style=\"margin:8px 0\"><a href=\"").append(escAttr(zip)).append("\" style=\"")
+                    .append(style).append("\">Download invoices (ZIP) &ndash; ")
+                    .append(out.get("invoiceCount")).append(" invoices</a></p>");
+        }
+        if (csv != null) {
+            sb.append("<p style=\"margin:8px 0\"><a href=\"").append(escAttr(csv)).append("\" style=\"")
+                    .append(style).append("\">")
+                    .append(due ? "Download learners with dues (CSV) &ndash; " : "Download payments (CSV) &ndash; ")
+                    .append(out.get("paymentsCsvRows")).append(due ? " learners" : " payments").append("</a></p>");
+        }
+        if (sb.length() == 0) {
+            return due
+                    ? "<p style=\"color:#444\">Nobody has an instalment overdue right now.</p>"
+                    : "<p style=\"color:#444\">No invoices or payments were recorded in this period.</p>";
+        }
+        sb.append("<p style=\"color:#888;font-size:12px\">These links are private and expire in ")
+                .append(out.get("linkValidDays")).append(" days.</p>");
+        return sb.toString();
+    }
+
+    private static String escAttr(String v) {
+        return v.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
     // ── Upload ──────────────────────────────────────────────────────────────
 
     /** Private upload + signed link; blank when the upload or signing fails. */
@@ -377,6 +594,15 @@ public class MonthlyPaymentExportService {
             if (u != null && !u.isBlank()) return u;
         }
         return "";
+    }
+
+    private static void deleteQuietly(File f) {
+        if (f == null) return;
+        try {
+            Files.deleteIfExists(f.toPath());
+        } catch (IOException ignored) {
+            // temp dir is swept by the OS; never fail a run over it
+        }
     }
 
     /** A MultipartFile over a temp file, so a large ZIP streams to media_service instead of sitting on the heap. */
@@ -459,5 +685,17 @@ public class MonthlyPaymentExportService {
 
     private static String nz(String s) {
         return s == null ? "" : s;
+    }
+
+    private static double nz(Double d) {
+        return d == null ? 0d : d;
+    }
+
+    private static long nz(Long l) {
+        return l == null ? 0L : l;
+    }
+
+    private static String num(Double d) {
+        return d == null ? "" : String.valueOf(d);
     }
 }

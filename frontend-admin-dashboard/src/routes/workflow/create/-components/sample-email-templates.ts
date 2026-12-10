@@ -579,24 +579,73 @@ export function buildSampleTemplates(t: TFunction): Record<string, SampleEmailTe
 </div>`,
   },
 
-  // Plain English on purpose: this one is only offered from the Automations recipe, and a
-  // missing locale key would otherwise show the raw key to the admin.
+  // The three payment-report templates are plain English on purpose: they are only offered from the
+  // Automations recipes / Manage Payments, and a missing locale key would otherwise show the raw key
+  // to the admin. Placeholders are filled from fetch_monthly_payment_export.
   admin_monthly_payment_export: {
-    name: 'Monthly Payments Report',
-    subject: 'Payments report for {{periodLabel}} — {{instituteName}}',
+    name: 'Payments Summary Report',
+    subject: '{{reportTitle}} for {{periodLabel}} — {{instituteName}}',
     variables: [
-      'adminName', 'periodLabel', 'paidCount', 'paidAmount', 'pendingCount', 'pendingAmount',
-      'failedCount', 'failedAmount', 'invoiceCount', 'paymentsCsvRows', 'invoiceZipUrl',
-      'paymentsCsvUrl', 'downloadsHtml', 'instituteName',
+      'adminName', 'reportTitle', 'periodLabel', 'paidCount', 'paidAmount', 'pendingCount', 'pendingAmount',
+      'failedCount', 'failedAmount', 'abandonedCount', 'abandonedAmount', 'invoiceCount', 'paymentsCsvRows',
+      'invoiceZipUrl', 'paymentsCsvUrl', 'downloadsHtml', 'instituteName',
     ],
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
-  <h2 style="color:#1a1a1a;margin-bottom:8px">Payments report &ndash; {{periodLabel}}</h2>
-  <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is how payments went at {{instituteName}} last month.</p>
+  <h2 style="color:#1a1a1a;margin-bottom:8px">{{reportTitle}} &ndash; {{periodLabel}}</h2>
+  <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is how payments went at {{instituteName}} for {{periodLabel}}.</p>
   <table style="width:100%;border-collapse:collapse;margin:16px 0">
     <tr><td style="padding:8px 0;color:#444">Collected ({{paidCount}} payments)</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#15803d">{{paidAmount}}</td></tr>
     <tr><td style="padding:8px 0;color:#444">Awaiting payment ({{pendingCount}})</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#b45309">{{pendingAmount}}</td></tr>
     <tr><td style="padding:8px 0;color:#444">Failed ({{failedCount}})</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#b91c1c">{{failedAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Abandoned checkouts ({{abandonedCount}})</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#6b7280">{{abandonedAmount}}</td></tr>
     <tr><td style="padding:8px 0;color:#444">Invoices issued</td><td style="padding:8px 0;text-align:right;font-weight:bold">{{invoiceCount}}</td></tr>
+  </table>
+  {{downloadsHtml}}
+  <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>
+</div>`,
+  },
+
+  admin_payment_status_report: {
+    name: 'Payment Status Report',
+    subject: '{{reportTitle}}: {{focusCount}} for {{periodLabel}} — {{instituteName}}',
+    variables: [
+      'adminName', 'reportTitle', 'periodLabel', 'focusCount', 'focusAmount', 'paidCount', 'pendingCount',
+      'failedCount', 'abandonedCount', 'downloadsHtml', 'instituteName',
+    ],
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
+  <h2 style="color:#1a1a1a;margin-bottom:8px">{{reportTitle}} &ndash; {{periodLabel}}</h2>
+  <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is the update for {{instituteName}}.</p>
+  <div style="margin:16px 0;padding:16px;background:#f3f4f6;border-radius:8px;text-align:center">
+    <div style="font-size:36px;font-weight:bold;color:#1a1a1a">{{focusCount}}</div>
+    <div style="color:#444;margin-top:4px">{{reportTitle}} &middot; {{focusAmount}}</div>
+  </div>
+  <p style="color:#888;font-size:13px;margin:16px 0 4px">For the same period</p>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:4px 0;color:#444">Paid</td><td style="padding:4px 0;text-align:right">{{paidCount}}</td></tr>
+    <tr><td style="padding:4px 0;color:#444">Pending</td><td style="padding:4px 0;text-align:right">{{pendingCount}}</td></tr>
+    <tr><td style="padding:4px 0;color:#444">Failed</td><td style="padding:4px 0;text-align:right">{{failedCount}}</td></tr>
+    <tr><td style="padding:4px 0;color:#444">Abandoned</td><td style="padding:4px 0;text-align:right">{{abandonedCount}}</td></tr>
+  </table>
+  {{downloadsHtml}}
+  <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>
+</div>`,
+  },
+
+  admin_payment_due_report: {
+    name: 'Instalments Due Report',
+    subject: 'Instalments due: {{dueLearners}} learners owe {{dueAmount}} — {{instituteName}}',
+    variables: [
+      'adminName', 'periodLabel', 'dueAmount', 'dueLearners', 'upcomingAmount', 'upcomingLearners',
+      'upcomingDays', 'outstandingAmount', 'outstandingLearners', 'nextDueDate', 'downloadsHtml', 'instituteName',
+    ],
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
+  <h2 style="color:#1a1a1a;margin-bottom:8px">Instalments due &ndash; {{periodLabel}}</h2>
+  <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is where instalments stand at {{instituteName}}.</p>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0">
+    <tr><td style="padding:8px 0;color:#444">Overdue now ({{dueLearners}} learners)</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#b91c1c">{{dueAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Falling due in the next {{upcomingDays}} days ({{upcomingLearners}} learners)</td><td style="padding:8px 0;text-align:right;font-weight:bold;color:#b45309">{{upcomingAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Everything still to collect ({{outstandingLearners}} learners)</td><td style="padding:8px 0;text-align:right;font-weight:bold">{{outstandingAmount}}</td></tr>
+    <tr><td style="padding:8px 0;color:#444">Next instalment date</td><td style="padding:8px 0;text-align:right">{{nextDueDate}}</td></tr>
   </table>
   {{downloadsHtml}}
   <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>

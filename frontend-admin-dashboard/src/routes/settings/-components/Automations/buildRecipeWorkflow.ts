@@ -12,19 +12,14 @@ import { getUseCaseTemplates } from '@/routes/workflow/create/-components/use-ca
 import type { WorkflowBuilderDTO, WorkflowBuilderNode, WorkflowBuilderEdge } from '@/types/workflow/workflow-types';
 import { buildRecipeMarker, type AutomationRecipe } from './automation-recipes';
 
-export type ScheduleFrequency = 'daily' | 'weekly' | 'monthly';
+import {
+    buildCron,
+    DEFAULT_TIMEZONE,
+    type ScheduleAnswers,
+} from './schedule-model';
 
-export interface ScheduleAnswers {
-    frequency: ScheduleFrequency;
-    /** HH:MM in 24-hour format, e.g. "09:00". */
-    timeOfDay: string;
-    /** Quartz day-of-week token (MON, TUE, ...). Only used when frequency === 'weekly'. */
-    dayOfWeek?: string;
-    /** 1–28. Only used when frequency === 'monthly'. */
-    dayOfMonth?: number;
-    /** IANA zone the cron runs in (e.g. "Asia/Kolkata"). Defaults to Asia/Kolkata. */
-    timezone?: string;
-}
+export { buildCron, describeCron, periodFor } from './schedule-model';
+export type { DailyCovers, ScheduleAnswers, ScheduleFrequency } from './schedule-model';
 
 export interface RecipeFormAnswers {
     /** Primary email template name (used when the recipe has a single template_select). */
@@ -47,16 +42,6 @@ export interface RecipeFormAnswers {
     recipientRoles?: string[];
 }
 
-const DEFAULT_TIMEZONE = 'Asia/Kolkata';
-
-export function buildCron(answers: ScheduleAnswers): string {
-    const [hStr, mStr] = answers.timeOfDay.split(':');
-    const h = Number(hStr ?? '9');
-    const m = Number(mStr ?? '0');
-    if (answers.frequency === 'daily') return `0 ${m} ${h} * * ?`;
-    if (answers.frequency === 'weekly') return `0 ${m} ${h} ? * ${answers.dayOfWeek ?? 'MON'}`;
-    return `0 ${m} ${h} ${answers.dayOfMonth ?? 1} * ?`;
-}
 
 /**
  * Map a recipe + form answers onto the answer-shape expected by the

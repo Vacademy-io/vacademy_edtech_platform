@@ -1,7 +1,9 @@
 package vacademy.io.admin_core_service.features.workflow.service;
 
 import org.junit.jupiter.api.Test;
+import vacademy.io.admin_core_service.features.user_subscription.dto.OutstandingLearnerDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogDTO;
+import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogSummaryResponseDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogWithUserPlanDTO;
 import vacademy.io.common.auth.dto.UserDTO;
 
@@ -119,5 +121,134 @@ class MonthlyPaymentExportServiceTest {
         out.put("invoiceZipUrl", "");
         out.put("paymentsCsvUrl", "");
         assertTrue(MonthlyPaymentExportService.downloadsHtml(out).contains("No invoices or payments"));
+    }
+
+    // ── Windows for each frequency ──────────────────────────────────────────
+
+    @Test
+    void todayAndYesterdayAreSingleDays() {
+        LocalDate d = LocalDate.of(2026, 12, 10);
+        var today = MonthlyPaymentExportService.resolveWindow("TODAY", null, null, d, IST);
+        assertEquals(d, today.startDate());
+        assertEquals(d.plusDays(1), today.endDateExclusive());
+        assertEquals("10 Dec 2026", today.label());
+        var y = MonthlyPaymentExportService.resolveWindow("previous_day", null, null, d, IST);
+        assertEquals(LocalDate.of(2026, 12, 9), y.startDate());
+        assertEquals(d, y.endDateExclusive());
+    }
+
+    @Test
+    void lastSevenDaysEndYesterdayAndTilesWithoutGaps() {
+        var a = MonthlyPaymentExportService.resolveWindow("LAST_7_DAYS", null, null, LocalDate.of(2026, 12, 14), IST);
+        var b = MonthlyPaymentExportService.resolveWindow("LAST_7_DAYS", null, null, LocalDate.of(2026, 12, 7), IST);
+        assertEquals(LocalDate.of(2026, 12, 7), a.startDate());
+        assertEquals(LocalDate.of(2026, 12, 14), a.endDateExclusive());
+        assertEquals(b.endDateExclusive(), a.startDate());
+        assertEquals("7 Dec 2026 – 13 Dec 2026", a.label());
+    }
+
+    @Test
+    void twiceAMonthCoversEveryDayExactlyOnce() {
+        // Run on the 1st: the 16th to month end. Run on the 16th: the 1st to the 15th.
+        var first = MonthlyPaymentExportService.resolveWindow("PREVIOUS_HALF_MONTH", null, null, LocalDate.of(2026, 12, 1), IST);
+        var sixteenth = MonthlyPaymentExportService.resolveWindow("PREVIOUS_HALF_MONTH", null, null, LocalDate.of(2026, 12, 16), IST);
+        assertEquals(LocalDate.of(2026, 11, 16), first.startDate());
+        assertEquals(LocalDate.of(2026, 12, 1), first.endDateExclusive());
+        assertEquals(LocalDate.of(2026, 12, 1), sixteenth.startDate());
+        assertEquals(LocalDate.of(2026, 12, 16), sixteenth.endDateExclusive());
+        // 31-day month: the 1st-run window after December still starts on the 16th, no gap.
+        var jan = MonthlyPaymentExportService.resolveWindow("PREVIOUS_HALF_MONTH", null, null, LocalDate.of(2027, 1, 1), IST);
+        assertEquals(LocalDate.of(2026, 12, 16), jan.startDate());
+        assertEquals(sixteenth.endDateExclusive(), jan.startDate());
+    }
+
+    @Test
+    void quarterHalfYearAndYearAreWholeCalendarMonthsEndingLastMonth() {
+        LocalDate jan1 = LocalDate.of(2027, 1, 1);
+        var q = MonthlyPaymentExportService.resolveWindow("PREVIOUS_3_MONTHS", null, null, jan1, IST);
+        assertEquals(LocalDate.of(2026, 10, 1), q.startDate());
+        assertEquals(jan1, q.endDateExclusive());
+        assertEquals("Oct 2026 – Dec 2026", q.label());
+        var h = MonthlyPaymentExportService.resolveWindow("PREVIOUS_6_MONTHS", null, null, LocalDate.of(2026, 7, 1), IST);
+        assertEquals(LocalDate.of(2026, 1, 1), h.startDate());
+        assertEquals("Jan 2026 – Jun 2026", h.label());
+        var y = MonthlyPaymentExportService.resolveWindow("PREVIOUS_12_MONTHS", null, null, jan1, IST);
+        assertEquals(LocalDate.of(2026, 1, 1), y.startDate());
+        assertEquals(jan1, y.endDateExclusive());
+    }
+
+    @Test
+    void unknownOrOutOfRangePeriodsAreRefused() {
+        LocalDate d = LocalDate.of(2026, 12, 10);
+        assertThrows(RuntimeException.class, () -> MonthlyPaymentExportService.resolveWindow("NEXT_WEEK", null, null, d, IST));
+        assertThrows(RuntimeException.class, () -> MonthlyPaymentExportService.resolveWindow("LAST_0_DAYS", null, null, d, IST));
+        assertThrows(RuntimeException.class, () -> MonthlyPaymentExportService.resolveWindow("PREVIOUS_99_MONTHS", null, null, d, IST));
+    }
+
+    // ── Status counting mirrors the Manage Payments cards ───────────────────
+
+    private static PaymentLogSummaryResponseDTO.StatusTotal st(String status, boolean dueEligible, long n, double amt) {
+        return PaymentLogSummaryResponseDTO.StatusTotal.builder()
+                .status(status).currency("INR").dueEligible(dueEligible).count(n).amount(amt).build();
+    }
+
+    @Test
+    void bucketsFollowTheCardRules() {
+        var b = MonthlyPaymentExportService.bucketize(List.of(
+                st("PAID", true, 10, 1000),
+                st("FAILED", true, 2, 200),
+                st("PAYMENT_PENDING", true, 3, 300),      // pending
+                st("NOT_INITIATED", true, 4, 400),        // anything unsettled is pending too
+                st("PAYMENT_PENDING", false, 5, 500),     // dead enrolment: abandoned
+                st("ABANDONED", false, 6, 600),
+                st("CANCELLED", true, 7, 700),            // counts nowhere
+                st("RETRIED", true, 8, 800)));            // counts nowhere
+        assertEquals(10, b.paid().count);
+        assertEquals(2, b.failed().count);
+        assertEquals(7, b.pending().count);
+        assertEquals(11, b.abandoned().count);
+        assertEquals(30, b.total().count);
+        assertEquals("₹700", MonthlyPaymentExportService.amounts(b.pending().byCurrency));
+    }
+
+    @Test
+    void reportTypeDefaultsToSummaryAndRejectsUnknown() {
+        assertEquals(MonthlyPaymentExportService.Report.SUMMARY, MonthlyPaymentExportService.Report.of(null));
+        assertEquals(MonthlyPaymentExportService.Report.DUE, MonthlyPaymentExportService.Report.of(" due "));
+        assertThrows(RuntimeException.class, () -> MonthlyPaymentExportService.Report.of("sales"));
+        assertEquals("failed", MonthlyPaymentExportService.Report.FAILED.bucket);
+        assertTrue(!MonthlyPaymentExportService.Report.FAILED.zipByDefault);
+        assertTrue(MonthlyPaymentExportService.Report.SUMMARY.zipByDefault);
+    }
+
+    @Test
+    void dueReportWordsItsOwnDownloadsAndEmptyState() {
+        Map<String, Object> none = new LinkedHashMap<>();
+        none.put("reportKey", "DUE");
+        none.put("invoiceZipUrl", "");
+        none.put("paymentsCsvUrl", "");
+        assertTrue(MonthlyPaymentExportService.downloadsHtml(none).contains("Nobody has an instalment overdue"));
+
+        Map<String, Object> some = new LinkedHashMap<>();
+        some.put("reportKey", "DUE");
+        some.put("invoiceZipUrl", "");
+        some.put("paymentsCsvUrl", "https://files.example/d.csv");
+        some.put("paymentsCsvRows", 14);
+        some.put("linkValidDays", 7);
+        String html = MonthlyPaymentExportService.downloadsHtml(some);
+        assertTrue(html.contains("learners with dues (CSV)"));
+        assertTrue(html.contains("14 learners"));
+    }
+
+    @Test
+    void dueCsvListsEachOverdueLearner() {
+        OutstandingLearnerDTO r = OutstandingLearnerDTO.builder().fullName("Ravi, S").email("r@example.com")
+                .courseName("Batch A").due(1200.0).paid(3000.0).billed(4200.0).currency("INR")
+                .nextDueDate(LocalDate.of(2026, 12, 20)).build();
+        String[] lines = MonthlyPaymentExportService.toDueCsv(List.of(r)).split("\n");
+        assertEquals(2, lines.length);
+        assertTrue(lines[0].contains("Overdue"));
+        assertTrue(lines[1].startsWith("\"Ravi, S\",r@example.com"));
+        assertTrue(lines[1].contains("2026-12-20,INR"));
     }
 }
