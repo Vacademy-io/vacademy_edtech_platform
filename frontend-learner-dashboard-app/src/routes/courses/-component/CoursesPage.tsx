@@ -170,7 +170,7 @@ const CoursesPage: React.FC<CoursesPageProps> = ({
                         }))
                         : []
                     }
-                    rating={course.rating || 5}
+                    rating={course.rating || 0}
                     description={
                       course.course_html_description_html || fallbackDescription
                     }
