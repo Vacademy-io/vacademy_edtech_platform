@@ -98,3 +98,27 @@ def test_orphan_reask_routes_the_opening_case_to_the_question():
     block = src[i - 900:i + 400]
     assert "_opening_question_unanswered()" in block and "orphan_reasks_as_question" in block
     assert "unheard_opening_cue(_q)" in block and "run_llm=True" in block
+
+
+# ── 12-09: one goodbye, said in a script the Hindi voice can read ────────────
+@pytest.mark.parametrize("said", ["हाँ।", "हम्म।", "हाँ जी।", "अच्छा", "हाँ सर।", "अच्छा ठीक है।",
+                                  "ठीक है।", "Okay."])
+def test_an_acknowledgement_after_our_goodbye_is_theirs(said):
+    from app.turntake import caller_says_goodbye
+    assert caller_says_goodbye(said), said
+
+
+@pytest.mark.parametrize("said", ["हाँ, मुझे BCA करना है।", "अच्छा fees कितनी है?", "हाँ बोलिए।",
+                                  "हम्म, एक बात पूछनी थी।"])
+def test_real_words_after_our_goodbye_still_reopen_the_call(said):
+    from app.turntake import caller_says_goodbye
+    assert not caller_says_goodbye(said), said
+
+
+def test_hindi_closing_lines_are_devanagari():
+    import inspect
+    src = inspect.getsource(b.run_bot)
+    for romanised in ("Theek hai, dhanyavaad", "Lagta hai aapki awaaz", "Mujhe ab call samaapt",
+                      "Ek moment, main aapko"):
+        assert romanised not in src, romanised
+    assert "ठीक है, धन्यवाद। आपका दिन शुभ हो!" in src
