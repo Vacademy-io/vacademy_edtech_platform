@@ -18,6 +18,7 @@ import {
     PlugsConnected,
     UserCheck,
     EyeSlash,
+    ChatCircleText,
 } from '@phosphor-icons/react';
 
 import { Button } from '@/components/ui/button';
@@ -560,6 +561,27 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                             {t('attendanceOnly.onWarning')}
                         </div>
                     )}
+                </CardContent>
+            </Card>
+
+            {/* Tutor feedback after live classes. */}
+            <Card className="border-neutral-200 shadow-none">
+                <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
+                    <div className="flex size-9 items-center justify-center rounded-md bg-primary-50 text-primary-500">
+                        <ChatCircleText size={18} />
+                    </div>
+                    <div className="flex-1">
+                        <CardTitle className="text-base">{t('tutorFeedback.title')}</CardTitle>
+                        <CardDescription>{t('tutorFeedback.description')}</CardDescription>
+                    </div>
+                </CardHeader>
+                <CardContent className="border-t border-neutral-100 p-5">
+                    <SettingRow
+                        title={t('tutorFeedback.toggleTitle')}
+                        description={t('tutorFeedback.toggleDescription')}
+                        checked={settings.tutorFeedbackEnabled}
+                        onChange={(v) => togglePrimitive('tutorFeedbackEnabled', v)}
+                    />
                 </CardContent>
             </Card>
 
