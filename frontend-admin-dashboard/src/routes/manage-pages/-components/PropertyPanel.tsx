@@ -90,6 +90,7 @@ import { VisibleWhenEditor } from './settings/VisibleWhenEditor';
 import { CourseLanguagesSettingsCard } from './settings/CourseLanguagesSettingsCard';
 import { CourseFormatsCard } from './settings/CourseFormatsCard';
 import { CoursePageSettingsCard } from './settings/CoursePageSettingsCard';
+import { FreePreviewSettingsCard } from './settings/FreePreviewSettingsCard';
 import { SitePaletteCard } from './settings/SitePaletteCard';
 import { SiteCartSettingsCard } from './settings/SiteCartSettingsCard';
 import { SiteAssistantSettingsCard } from './settings/SiteAssistantSettingsCard';
@@ -1864,6 +1865,10 @@ const GlobalSettingsEditor = ({
             <CoursePageSettingsCard
                 value={gs.courseDetails}
                 onChange={(next) => updateField('courseDetails', next)}
+            />
+            <FreePreviewSettingsCard
+                value={gs.freePreview}
+                onChange={(next) => updateField('freePreview', next)}
             />
             <SiteCartSettingsCard value={gs.siteCart} onChange={(next) => updateField('siteCart', next)} />
             <SiteAssistantSettingsCard

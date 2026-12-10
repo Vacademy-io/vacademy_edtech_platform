@@ -17,6 +17,7 @@ const OPENS_WITH_OWN_TITLE = new Set([
     // branded header on the Toddler Reset page.
     "htmlPage",
     "banner",
+    "freeLessons",
 ]);
 
 /** Blocks with no place in the page flow — they open over it. */

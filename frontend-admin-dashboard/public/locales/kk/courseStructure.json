@@ -26,6 +26,11 @@
     "untitledSlide": "Атаусыз слайд",
     "courseStructureHeading": "Курс құрылымы",
     "scheduleUnlock": "Ашуды жоспарлау",
+    "freePreview": {
+        "tag": "Тегін",
+        "button": "Тегін алдын ала қарау",
+        "buttonCount": "Тегін алдын ала қарау ({{count}})"
+    },
     "collapseAll": "Барлығын жию",
     "expandAll": "Барлығын жаю",
     "actions": {

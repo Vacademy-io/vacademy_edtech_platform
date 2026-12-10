@@ -114,6 +114,8 @@ import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 import { useCourseSettings } from '@/hooks/useCourseSettings';
 import { ContentDripConditionDialog } from './ContentDripConditionDialog';
 import { DripScheduleDialog } from './DripScheduleDialog';
+import { FreePreviewDialog } from './FreePreviewDialog';
+import { freePreviewQuery } from '../-services/free-preview';
 import type {
     DripCondition,
     DripConditionContentLevel,
@@ -123,7 +125,7 @@ import { DEFAULT_DRIP_SCHEDULE } from '@/types/course-settings';
 import { OfflineAvailabilityDialog } from './OfflineAvailabilityDialog';
 import type { OfflineSourceType } from '@/types/offline-access';
 import { OfflineTelemetryCard } from './OfflineTelemetryCard';
-import { WifiSlash, LockSimple, CalendarBlank } from '@phosphor-icons/react';
+import { WifiSlash, LockSimple, CalendarBlank, Eye } from '@phosphor-icons/react';
 import { AddSubjectForm } from '../subjects/-components/add-subject.tsx/add-subject-form';
 import { AddModulesForm } from '../subjects/modules/-components/add-modules.tsx/add-modules-form';
 import { useContentScope, useLectureScope } from '@/services/content-scope';
@@ -690,6 +692,8 @@ export const CourseStructureDetails = ({
         itemName: string | null;
     }>({ open: false, level: 'chapter', itemId: null, itemName: null });
     const [dripScheduleOpen, setDripScheduleOpen] = useState(false);
+    // Lessons visitors can open before enrolling; a chapter id ticks that chapter's lessons.
+    const [freePreviewDialog, setFreePreviewDialog] = useState<{ chapterId: string | null } | null>(null);
     const [dripConditionsEnabled, setDripConditionsEnabled] = useState(false);
     const [dripEnforcing, setDripEnforcing] = useState(false);
     const [dripConditions, setDripConditions] = useState<DripCondition[]>([]);
@@ -824,6 +828,21 @@ export const CourseStructureDetails = ({
     // REFERENCE) is picked in the dialog. REFERENCE mode is locked off when the
     // target batch already has slides — see COPY_COURSE_CONTENT_IMPLEMENTATION.md.
     const [showCopyContentDialog, setShowCopyContentDialog] = useState(false);
+
+    const freePreview = useQuery({
+        ...freePreviewQuery(courseId, batchPackageSessionId ?? ''),
+        enabled: !!courseId && !!batchPackageSessionId && canEditStructure && !readOnly,
+    });
+    const freeLessonIds = useMemo(
+        () => new Set((freePreview.data?.lessons ?? []).map((l) => l.slide_id)),
+        [freePreview.data]
+    );
+    const freeTag = (slideId: string) =>
+        freeLessonIds.has(slideId) ? (
+            <span className="shrink-0 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                {t('freePreview.tag')}
+            </span>
+        ) : null;
     const copyCourseContentMutation = useCopyCourseContent();
 
     // Slide count for the current batch — drives the "has existing content?"
@@ -1887,6 +1906,18 @@ export const CourseStructureDetails = ({
                                     {t('scheduleUnlock')}
                                 </MyButton>
                             )}
+                            {!readOnly && canEditStructure && !branchRestricted && !!batchPackageSessionId && (
+                                <MyButton
+                                    buttonType="secondary"
+                                    onClick={() => setFreePreviewDialog({ chapterId: null })}
+                                    className="flex items-center gap-1.5 !px-3 !py-1 text-xs"
+                                >
+                                    <Eye size={14} weight="bold" />
+                                    {freeLessonIds.size > 0
+                                        ? t('freePreview.buttonCount', { count: freeLessonIds.size })
+                                        : t('freePreview.button')}
+                                </MyButton>
+                            )}
                             {!readOnly && totalExpandable > 0 && (
                                 <MyButton
                                     buttonType="secondary"
@@ -2505,6 +2536,17 @@ export const CourseStructureDetails = ({
                                                                                                                                                     {t('actions.unlockRule')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
+                                                                                                                                            {canEditStructure && (
+                                                                                                                                                <DropdownMenuItem
+                                                                                                                                                    onClick={(e) => {
+                                                                                                                                                        e.stopPropagation();
+                                                                                                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                                                                                                    }}
+                                                                                                                                                >
+                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    {t('freePreview.button')}
+                                                                                                                                                </DropdownMenuItem>
+                                                                                                                                            )}
                                                                                                                                             {offlineAccessEnabled && (
                                                                                                                                                 <DropdownMenuItem
                                                                                                                                                     onClick={(e) => {
@@ -2647,6 +2689,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         slide.title
                                                                                                                                                     }
                                                                                                                                                 </span>
+                                                                                                                                                {freeTag(slide.id)}
                                                                                                                                             </div>
                                                                                                                                         )
                                                                                                                                     )
@@ -3181,6 +3224,17 @@ export const CourseStructureDetails = ({
                                                                                                                                                     {t('actions.unlockRule')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
+                                                                                                                                            {canEditStructure && (
+                                                                                                                                                <DropdownMenuItem
+                                                                                                                                                    onClick={(e) => {
+                                                                                                                                                        e.stopPropagation();
+                                                                                                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                                                                                                    }}
+                                                                                                                                                >
+                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    {t('freePreview.button')}
+                                                                                                                                                </DropdownMenuItem>
+                                                                                                                                            )}
                                                                                                                                             {offlineAccessEnabled && (
                                                                                                                                                 <DropdownMenuItem
                                                                                                                                                     onClick={(e) => {
@@ -3323,6 +3377,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         slide.title
                                                                                                                                                     }
                                                                                                                                                 </span>
+                                                                                                                                                {freeTag(slide.id)}
                                                                                                                                             </div>
                                                                                                                                         )
                                                                                                                                     )
@@ -3727,6 +3782,17 @@ export const CourseStructureDetails = ({
                                                                                                                                                     {t('actions.unlockRule')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
+                                                                                                                                            {canEditStructure && (
+                                                                                                                                                <DropdownMenuItem
+                                                                                                                                                    onClick={(e) => {
+                                                                                                                                                        e.stopPropagation();
+                                                                                                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                                                                                                    }}
+                                                                                                                                                >
+                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    {t('freePreview.button')}
+                                                                                                                                                </DropdownMenuItem>
+                                                                                                                                            )}
                                                                                                                                             {offlineAccessEnabled && (
                                                                                                                                                 <DropdownMenuItem
                                                                                                                                                     onClick={(e) => {
@@ -3868,6 +3934,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         slide.title
                                                                                                                                                     }
                                                                                                                                                 </span>
+                                                                                                                                                {freeTag(slide.id)}
                                                                                                                                             </div>
                                                                                                                                         )
                                                                                                                                     )
@@ -3967,6 +4034,7 @@ export const CourseStructureDetails = ({
                                                         >
                                                             {slide.title || t('numbering.slide', { number: sIdx + 1 })}
                                                         </span>
+                                                        {freeTag(slide.id)}
                                                     </div>
                                                 )
                                             ),
@@ -4745,6 +4813,17 @@ export const CourseStructureDetails = ({
                                                                     {t('actions.unlockRule')}
                                                                 </DropdownMenuItem>
                                                             )}
+                                                            {canEditStructure && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                    }}
+                                                                >
+                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                    {t('freePreview.button')}
+                                                                </DropdownMenuItem>
+                                                            )}
                                                             {offlineAccessEnabled && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4926,6 +5005,17 @@ export const CourseStructureDetails = ({
                                                                         className="mr-2 text-purple-600"
                                                                     />
                                                                     {t('actions.unlockRule')}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            {canEditStructure && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                    }}
+                                                                >
+                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                    {t('freePreview.button')}
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {offlineAccessEnabled && (
@@ -5117,6 +5207,17 @@ export const CourseStructureDetails = ({
                                                                             className="mr-2 text-purple-600"
                                                                         />
                                                                         {t('actions.unlockRule')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {canEditStructure && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                        }}
+                                                                    >
+                                                                        <Eye size={14} className="mr-2 text-success-600" />
+                                                                        {t('freePreview.button')}
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {offlineAccessEnabled && (
@@ -5725,6 +5826,16 @@ export const CourseStructureDetails = ({
                 defaults={dripScheduleDefaults}
                 dripEnabled={dripConditionsEnabled}
             />
+
+            {freePreviewDialog && batchPackageSessionId && (
+                <FreePreviewDialog
+                    open
+                    onClose={() => setFreePreviewDialog(null)}
+                    courseId={courseId}
+                    packageSessionId={batchPackageSessionId}
+                    chapterId={freePreviewDialog.chapterId}
+                />
+            )}
 
             {/* Offline Availability Dialog (subject / module / chapter) */}
             {offlineDialog.open && batchPackageSessionId && (

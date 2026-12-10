@@ -15,6 +15,7 @@ import {
   Question,
   ClipboardText,
   Exam,
+  Lock,
 } from "@phosphor-icons/react";
 import {
   Collapsible,
@@ -26,6 +27,8 @@ import { getTerminology, getTerminologyPlural } from "@/components/common/layout
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { getAuthoredChapterDescription } from "@/constants/chapter-description";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
+import type { FreeLesson } from "./free-preview/free-preview-api";
+import { FreeTag, freeLessonLimitText } from "./free-preview/FreeTag";
 import { SubjectTileGrid, ContentDrillCrumb } from "./SubjectTileGrid";
 
 interface SubjectType {
@@ -111,7 +114,65 @@ interface CourseStructureDetailsProps {
   variant?: "outline" | "tiles";
   /** False: no "Course Content (Modules & Slides)" line above the structure. Default true. */
   showContentHeading?: boolean;
+  /** The course's free lessons: their rows open them, and the other rows show a lock. */
+  freePreview?: FreePreviewRows;
 }
+
+export interface FreePreviewRows {
+  lessons: FreeLesson[];
+  onOpen: (slideId: string) => void;
+}
+
+const ROW = "flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden";
+
+/** One lesson. A course with no free lesson keeps the plain row it always had. */
+const SlideRow: React.FC<{
+  slide: Slide;
+  Icon: React.ElementType;
+  color: string;
+  label: string;
+  freePreview?: FreePreviewRows;
+}> = ({ slide, Icon, color, label, freePreview }) => {
+  const { t } = useTranslation("coursePlayerB");
+  const free = freePreview?.lessons.find((l) => l.slide_id === slide.id);
+  const limit = free ? freeLessonLimitText(t, free) : "";
+  const content = (
+    <>
+      <Icon size={16} className={`flex-shrink-0 ${color}`} />
+      <div className="flex-1 min-w-0 overflow-hidden">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
+            {slide.title}
+          </span>
+          <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
+            ({label})
+          </span>
+        </div>
+        {limit && <span className="block text-xs text-catalogue-text-muted">{limit}</span>}
+      </div>
+    </>
+  );
+  if (free && freePreview) {
+    return (
+      <button
+        type="button"
+        onClick={() => freePreview.onOpen(slide.id)}
+        className={`${ROW} w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500`}
+      >
+        {content}
+        <FreeTag />
+      </button>
+    );
+  }
+  return (
+    <div className={ROW}>
+      {content}
+      {!!freePreview?.lessons.length && (
+        <Lock size={14} className="me-1 flex-shrink-0 text-catalogue-text-muted" aria-label={t("freePreview.locked", "Opens when you join")} />
+      )}
+    </div>
+  );
+};
 
 export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
   courseDepth,
@@ -121,6 +182,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
   levelId,
   variant = "outline",
   showContentHeading = true,
+  freePreview,
 }) => {
   const { t } = useTranslation("coursePlayerA");
   const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
@@ -679,22 +741,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
         {slides.map((slide, index) => {
           const { Icon, color, label } = getSlideIcon(slide);
           return (
-            <div
-              key={`${slide.id}-${index}`}
-              className="flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden"
-            >
-              <Icon size={16} className={`flex-shrink-0 ${color}`} />
-              <div className="flex-1 min-w-0 overflow-hidden">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
-                    {slide.title}
-                  </span>
-                  <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
-                    ({label})
-                  </span>
-                </div>
-              </div>
-            </div>
+            <SlideRow key={`${slide.id}-${index}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
           );
         })}
       </div>
@@ -850,22 +897,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
             slides.forEach((slide, slideIndex) => {
               const { Icon, color, label } = getSlideIcon(slide);
               result.push(
-                <div
-                  key={`${slide.id}-${slideIndex}`}
-                  className="flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden"
-                >
-                  <Icon size={16} className={`flex-shrink-0 ${color}`} />
-                  <div className="flex-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
-                        {slide.title}
-                      </span>
-                      <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
-                        ({label})
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
               );
             });
           }
@@ -936,22 +968,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
             slides.forEach((slide: Slide, slideIndex: number) => {
               const { Icon, color, label } = getSlideIcon(slide);
               result.push(
-                <div
-                  key={`${slide.id}-${slideIndex}`}
-                  className="flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden"
-                >
-                  <Icon size={16} className={`flex-shrink-0 ${color}`} />
-                  <div className="flex-1 min-w-0 overflow-hidden">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
-                        {slide.title}
-                      </span>
-                      <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
-                        ({label})
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
               );
             });
           }
@@ -1115,22 +1132,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
               slides.forEach((slide: Slide, slideIndex: number) => {
                 const { Icon, color, label } = getSlideIcon(slide);
                 result.push(
-                  <div
-                    key={`${slide.id}-${slideIndex}`}
-                    className="flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden"
-                  >
-                    <Icon size={16} className={`flex-shrink-0 ${color}`} />
-                    <div className="flex-1 min-w-0 overflow-hidden">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
-                          {slide.title}
-                        </span>
-                        <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
-                          ({label})
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
                 );
               });
             }
@@ -1373,22 +1375,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
                 slides.forEach((slide: Slide, slideIndex: number) => {
                   const { Icon, color, label } = getSlideIcon(slide);
                   result.push(
-                    <div
-                      key={`${slide.id}-${slideIndex}`}
-                      className="flex items-center gap-2 p-2 border border-catalogue-border rounded-catalogue-md hover:bg-catalogue-bg-subtle overflow-hidden"
-                    >
-                      <Icon size={16} className={`flex-shrink-0 ${color}`} />
-                      <div className="flex-1 min-w-0 overflow-hidden">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
-                            {slide.title}
-                          </span>
-                          <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
-                            ({label})
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                    <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
                   );
                 });
               }

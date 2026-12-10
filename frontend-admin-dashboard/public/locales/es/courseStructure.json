@@ -26,6 +26,11 @@
     "untitledSlide": "Diapositiva sin título",
     "courseStructureHeading": "Estructura del curso",
     "scheduleUnlock": "Programar desbloqueo",
+    "freePreview": {
+        "tag": "Gratis",
+        "button": "Vista previa gratuita",
+        "buttonCount": "Vista previa gratuita ({{count}})"
+    },
     "collapseAll": "Contraer todo",
     "expandAll": "Expandir todo",
     "actions": {

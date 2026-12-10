@@ -26,6 +26,11 @@
     "untitledSlide": "बिना शीर्षक वाली स्लाइड",
     "courseStructureHeading": "कोर्स संरचना",
     "scheduleUnlock": "अनलॉक शेड्यूल करें",
+    "freePreview": {
+        "tag": "मुफ़्त",
+        "button": "मुफ़्त प्रीव्यू",
+        "buttonCount": "मुफ़्त प्रीव्यू ({{count}})"
+    },
     "collapseAll": "सभी को संक्षिप्त करें",
     "expandAll": "सभी को विस्तृत करें",
     "actions": {

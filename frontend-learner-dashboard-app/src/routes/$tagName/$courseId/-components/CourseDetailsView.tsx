@@ -247,6 +247,8 @@ export interface CourseDetailsViewProps {
   purchaseCard?: React.ReactNode;
   /** The hero price box's action(s), when they lay out differently there (cart buttons side by side). */
   heroActions?: React.ReactNode;
+  /** "Try a free lesson", under the hero's action, for a course with free lessons. */
+  freeLessonAction?: React.ReactNode;
   series: CourseSeries | null;
   /** At most this many "Part of" chips, around the current course (globalSettings.courseDetails.seriesLimit). Default: all. */
   seriesLimit?: unknown;
@@ -300,6 +302,7 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
     actions,
     purchaseCard,
     heroActions,
+    freeLessonAction,
     series,
     seriesLimit,
     formatStepPrice,
@@ -583,6 +586,7 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
                     <div className="w-full shrink-0 sm:w-auto">{heroActions ?? actions}</div>
                   </div>
                 )}
+                {freeLessonAction}
                 {series && (
                   <div className="flex w-full flex-col gap-2.5 pt-1">
                     <p className={LABEL_CAPS}>

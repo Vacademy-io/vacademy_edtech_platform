@@ -26,6 +26,11 @@
     "untitledSlide": "Untitled slide",
     "courseStructureHeading": "Course Structure",
     "scheduleUnlock": "Schedule Unlock",
+    "freePreview": {
+        "tag": "Free",
+        "button": "Free Preview",
+        "buttonCount": "Free Preview ({{count}})"
+    },
     "collapseAll": "Collapse All",
     "expandAll": "Expand All",
     "actions": {

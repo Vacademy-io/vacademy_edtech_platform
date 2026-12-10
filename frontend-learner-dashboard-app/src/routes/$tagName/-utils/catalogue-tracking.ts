@@ -298,7 +298,11 @@ export interface CatalogueEventInput {
   catalogueId?: string;
   /** '' for the site root, otherwise the page's route slug. */
   pageRoute?: string;
-  eventType?: "VIEW" | "CTA" | "LEAD";
+  /** COURSE_VIEW / PREVIEW: a course page with free lessons, and a free lesson opened. */
+  eventType?: "VIEW" | "CTA" | "LEAD" | "COURSE_VIEW" | "PREVIEW";
+  /** What the event is about (the course, for COURSE_VIEW and PREVIEW), and its name. */
+  entityId?: string;
+  entityName?: string;
 }
 
 /**
@@ -315,6 +319,8 @@ export const sendCatalogueEvent = (input: CatalogueEventInput): void => {
       catalogueId: input.catalogueId,
       pageRoute: input.pageRoute ?? "",
       eventType: input.eventType ?? "VIEW",
+      entityId: input.entityId,
+      entityName: input.entityName,
       sessionId: sessionId(),
       referrer: document.referrer || undefined,
       utmSource: utm.utm_source,

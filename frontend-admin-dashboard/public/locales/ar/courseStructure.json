@@ -26,6 +26,11 @@
     "untitledSlide": "شريحة بلا عنوان",
     "courseStructureHeading": "هيكل الدورة",
     "scheduleUnlock": "جدولة فتح القفل",
+    "freePreview": {
+        "tag": "مجاني",
+        "button": "معاينة مجانية",
+        "buttonCount": "معاينة مجانية ({{count}})"
+    },
     "collapseAll": "طي الكل",
     "expandAll": "توسيع الكل",
     "actions": {

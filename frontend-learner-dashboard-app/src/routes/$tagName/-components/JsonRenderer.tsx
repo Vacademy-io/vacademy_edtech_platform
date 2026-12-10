@@ -113,6 +113,7 @@ import { TagFilterCatalog } from "./components/TagFilterCatalog";
 
 // Opt-in section: loaded only by pages that have a learningPath, so every
 // other page (and the logged-in app, which bundles this renderer) skips it.
+const FreeLessonsSection = lazyNamed(() => import("./free-preview/FreeLessonsSection"), "FreeLessonsSection");
 const LearningPathComponent = lazyNamed(() => import("./components/LearningPathComponent"), "LearningPathComponent");
 
 interface JsonRendererProps {
@@ -553,6 +554,13 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
             instituteId={instituteId}
             isPreviewMode={isPreviewMode}
           />
+        );
+      case "freeLessons":
+        // The lessons the institute opened to visitors, by course, read live.
+        return (
+          <Suspense key={id} fallback={null}>
+            <FreeLessonsSection {...props} instituteId={instituteId} tagName={tagName} globalSettings={globalSettings} />
+          </Suspense>
         );
       case "imageBlock":
         return <ImageBlockRenderer key={id} {...props} />;

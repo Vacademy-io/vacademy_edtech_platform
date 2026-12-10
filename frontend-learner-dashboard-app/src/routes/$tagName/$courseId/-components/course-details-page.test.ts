@@ -301,11 +301,13 @@ describe("CourseDetailsPage — a site without the new settings", () => {
     await renderPage({ courseId: c, packageSessionId: `${c}-en`, enrollInviteId: `${c}-inv-en`, level: "English" });
 
     expect(net.post).not.toHaveBeenCalled(); // no catalogue search
-    // Exactly the three reads the page always made: course-init, the student
-    // display settings and the link's invite — nothing new, nothing twice.
+    // Exactly the three reads the page always made (course-init, the student
+    // display settings and the link's invite) and the course's free lessons —
+    // nothing else, nothing twice.
     expect(net.get.mock.calls.map(([u]: unknown[]) => String(u).split("?")[0]).sort()).toEqual([
       "https://api.test/admin-core-service/open/institute/setting/v1/student-display",
       `https://api.test/admin-core-service/open/learner/enroll-invite/inst/${c}-inv-en`,
+      "https://api.test/admin-core-service/open/v1/free-preview/course",
       "https://api.test/admin-core-service/open/v1/learner-study-library/course-init",
     ]);
     expect(radios()).toHaveLength(0); // no Language picker

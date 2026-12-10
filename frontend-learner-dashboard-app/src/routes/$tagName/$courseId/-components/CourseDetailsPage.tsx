@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ImageFitProvider, siteImageFit } from "@/components/common/fit-image/FitImage";
 import { RouteMatcher } from "../../-services/route-matcher";
 import { catalogueListingPath } from "../../-utils/catalogue-page-routes";
@@ -26,7 +26,13 @@ import {
   resolveLearnerStructureVariant,
   type LearnerCourseDetailsSettings,
 } from "../../-utils/learner-course-details-settings";
-import { CourseStructureDetails } from "../../-components/CourseStructureDetails"; // Course structure component
+import { CourseStructureDetails, type FreePreviewRows } from "../../-components/CourseStructureDetails"; // Course structure component
+import { FREE_LESSONS_ROUTE, useCourseFreeLessons, useInstituteFreeLessons } from "../../-components/free-preview/free-preview-api";
+import { readGate } from "../../-components/free-preview/free-preview-gate";
+import { lessonIdFromHash } from "../../-components/free-preview/free-preview-page";
+import { bestFirstLesson } from "../../-components/free-preview/FreeTag";
+import { sendCatalogueEvent } from "../../-utils/catalogue-tracking";
+import { lazyNamed } from "@/lib/lazy-named";
 import { EnrollmentPaymentDialog } from "../../-components/EnrollmentPaymentDialog";
 import { AudienceFormModal } from "../../-components/AudienceFormModal";
 import {
@@ -122,6 +128,7 @@ import { headerOffsetClass } from "../../-components/header/header-chrome";
 import { categoryBarOffsetAt } from "../../-components/commerce/lazy";
 import { useCatalogueSkinIsolation } from "../../-utils/catalogue-skin-isolation";
 import {
+  PlayCircle,
   BookOpen,
   CaretDown,
   ChalkboardTeacher,
@@ -158,6 +165,7 @@ const displayLevelName = (raw?: string | null): string => {
 const enrolFlowSellsVersion = () => true;
 
 // The default layout's primary action (Figma "Button / Primary": 15/23, px 28, py 14).
+const FreeLessonPlayer = lazyNamed(() => import("../../-components/free-preview/FreeLessonPlayer"), "FreeLessonPlayer");
 const FIGMA_CTA =
   "w-full rounded-lg bg-palette-primary px-7 py-3.5 text-[15px] font-medium leading-[23px] text-white transition-all duration-200 hover:opacity-90 active:scale-[0.98] sm:whitespace-nowrap"; // design-lint-ignore: Figma primary button 15/23
 // Formats read as a book: the E-book design (Table of Contents, About the Author, "Order now").
@@ -667,6 +675,23 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     );
   };
   const [showLeadCollection, setShowLeadCollection] = useState(false);
+
+  // Free lessons: the ones the institute opens to visitors before they enrol.
+  const freeLessons = useCourseFreeLessons(courseId);
+  const [freeLessonId, setFreeLessonId] = useState<string | null>(null);
+  const { data: coursesWithFreeLessons } = useInstituteFreeLessons(freeLessonId ? instituteId : undefined);
+  useEffect(() => {
+    if (!instituteId || freeLessons.length === 0) return;
+    sendCatalogueEvent({ instituteId, pageRoute: "course", eventType: "COURSE_VIEW", entityId: courseId });
+    // A shared link to one lesson ("#free=<id>").
+    const openFromHash = () => {
+      const id = lessonIdFromHash(window.location.hash);
+      if (id && freeLessons.some((l) => l.slide_id === id)) setFreeLessonId(id);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, [instituteId, courseId, freeLessons]);
   // Teachers/Instructors section is hidden unless the institute opts in via
   // STUDENT_DISPLAY_SETTINGS. Fetched from the public (open) settings endpoint
   // because this catalogue page is unauthenticated.
@@ -1963,6 +1988,9 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   };
   enrollClickRef.current = handleEnrollClick;
 
+  const freePreviewRows: FreePreviewRows = { lessons: freeLessons, onOpen: setFreeLessonId };
+  const openBestFreeLesson = () => setFreeLessonId(bestFirstLesson(freeLessons)?.slide_id ?? null);
+
   // Honor the catalogue's light/dark mode, exactly like CourseCataloguePage.
   // Without this the details page kept light tokens under a dark catalogue:
   // the hero painted its configured dark background while the title still
@@ -2049,6 +2077,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
       levelId={courseData.levelId}
       variant={structureVariant}
       showContentHeading={contentHeadingOn}
+      freePreview={freePreviewRows}
     />
   );
 
@@ -2194,6 +2223,19 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             subjectIds={ebookSubjectIds}
             courseId={courseData.courseId || courseId}
             previewVideo={previewVideoOf(courseData.courseMediaRaw)}
+            freePreview={freePreviewRows}
+            freeLessonAction={
+              freeLessons.length > 0 && (
+                <button
+                  type="button"
+                  onClick={openBestFreeLesson}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-catalogue-md border border-primary-500 px-4 py-3 text-base font-semibold text-primary-500 transition-colors hover:bg-primary-50"
+                >
+                  <PlayCircle size={18} weight="fill" aria-hidden />
+                  {t("freePreview.tryBook", "Try it free")}
+                </button>
+              )
+            }
             actions={
               showCartActions ? (
                 <CourseCartActions
@@ -2296,6 +2338,21 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
                       })
                     : t("courseDetails.page.paidHint", "Instant access after payment"),
             }}
+            freeLessonAction={
+              freeLessons.length > 0 && (
+                <button
+                  type="button"
+                  onClick={openBestFreeLesson}
+                  className={cn(
+                    "inline-flex w-full items-center justify-center gap-2 rounded-lg border border-palette-primary bg-white px-6 py-3 text-sm font-semibold text-palette-primary transition-colors hover:bg-palette-sand",
+                    showModes ? "sm:w-72" : "sm:w-auto",
+                  )}
+                >
+                  <PlayCircle size={18} weight="fill" aria-hidden />
+                  {t("freePreview.try", "Try a free lesson")}
+                </button>
+              )
+            }
             heroActions={
               showCartActions ? (
                 <CourseCartActions
@@ -2878,6 +2935,37 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           }
           packageSessionId={courseData.packageSessionId}
         />
+      )}
+
+      {/* A free lesson, over the page. */}
+      {freeLessonId && (
+        <Suspense fallback={null}>
+          <FreeLessonPlayer
+            instituteId={instituteId}
+            courseId={courseId}
+            courseTitle={siteT(courseData.title)}
+            lessons={freeLessons}
+            lessonId={freeLessonId}
+            onLessonChange={setFreeLessonId}
+            gate={readGate(catalogueData?.globalSettings)}
+            coursePath={`${RouteMatcher.basePath(tagName)}/${courseId}`}
+            // After the player has closed: the page cannot scroll to the prices while it is open.
+            onJoin={() => window.setTimeout(() => enrollClickRef.current?.(), 80)}
+            joinLabel={
+              catalogueData?.globalSettings?.payment?.enabled !== false
+                ? t("freePreview.seeCourse", "See fees and join")
+                : t("courseDetails.getStarted")
+            }
+            priceText={
+              !showModes && !pricePending && courseData.price > 0 && catalogueData?.globalSettings?.payment?.enabled !== false
+                ? formatAmountLabel(courseData.price, courseData.currency, siteLocale.locale)
+                : undefined
+            }
+            allLessonsHref={
+              (coursesWithFreeLessons?.length ?? 0) > 1 ? RouteMatcher.pagePath(tagName, FREE_LESSONS_ROUTE) : undefined
+            }
+          />
+        </Suspense>
       )}
 
       {/* Enrollment Payment Dialog */}
