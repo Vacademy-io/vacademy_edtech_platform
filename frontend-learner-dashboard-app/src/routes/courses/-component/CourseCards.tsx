@@ -232,23 +232,26 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 </div>
 
                 <div className="flex items-center text-sm text-gray-600 mb-4">
-                    <div className="flex items-center space-x-1">
-                        {[...Array(5)].map((_, i) => (
-                            <Star
-                                key={i}
-                                className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                                    i < Math.floor(ratingValue)
-                                        ? "text-yellow-400"
-                                        : "text-gray-300"
-                                }`}
-                            />
-                        ))}
-                        <span className="ms-1 font-medium">
-                            {ratingValue.toFixed(1)}
-                        </span>
-                    </div>
+                    {/* Hidden until the course has approved reviews, so an unrated course never shows a made-up score. */}
+                    {ratingValue > 0 && (
+                        <div className="flex items-center space-x-1">
+                            {[...Array(5)].map((_, i) => (
+                                <Star
+                                    key={i}
+                                    className={`w-4 h-4 sm:w-5 sm:h-5 ${
+                                        i < Math.floor(ratingValue)
+                                            ? "text-yellow-400"
+                                            : "text-gray-300"
+                                    }`}
+                                />
+                            ))}
+                            <span className="ms-1 font-medium">
+                                {ratingValue.toFixed(1)}
+                            </span>
+                        </div>
+                    )}
                     {studentCount !== undefined && (
-                        <span className="ms-2 text-gray-500 text-xs sm:text-sm">
+                        <span className={`${ratingValue > 0 ? "ms-2 " : ""}text-gray-500 text-xs sm:text-sm`}>
                             ({studentCount}{" "}
                             {getTerminology(
                                 RoleTerms.Learner,
