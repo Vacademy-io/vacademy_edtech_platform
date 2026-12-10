@@ -39,7 +39,10 @@ import java.util.TreeMap;
  *       the first window gets the hour before and only the last the hour after.</li>
  * </ul>
  *
- * <p>Which classes count:
+ * <p>Only classes on Vacademy Meet (BBB) count: Google Meet, Zoom, Zoho, YouTube and
+ * recorded classes never use our server. See {@link #isVacademyMeet}.
+ *
+ * <p>Which of those count:
  * <ul>
  *   <li>A published class whose start time has passed, as scheduled.</li>
  *   <li>A deleted or cancelled class (or one in a session left as a draft) counts
@@ -83,6 +86,8 @@ public class LiveClassUsageService {
         List<ClassRow> rows = jdbcTemplate.query("""
                 SELECT ss.id, ls.id AS session_id, ls.title, ss.meeting_date, ss.start_time, ss.last_entry_time,
                        ls.timezone, ls.status AS session_status, ss.status AS schedule_status,
+                       ss.link_type AS schedule_link_type, ls.link_type AS session_link_type,
+                       ss.bbb_server_id, ss.provider_meeting_id, ss.custom_meeting_link,
                        ss.deleted_at AS schedule_deleted_at, ls.deleted_at AS session_deleted_at,
                        EXISTS (SELECT 1 FROM live_session_logs l
                                WHERE l.schedule_id = ss.id AND l.log_type = 'ATTENDANCE_RECORDED') AS has_attendance,
@@ -104,6 +109,11 @@ public class LiveClassUsageService {
             r.timezone = rs.getString("timezone");
             r.sessionStatus = rs.getString("session_status");
             r.scheduleStatus = rs.getString("schedule_status");
+            r.scheduleLinkType = rs.getString("schedule_link_type");
+            r.sessionLinkType = rs.getString("session_link_type");
+            r.bbbServerId = rs.getString("bbb_server_id");
+            r.providerMeetingId = rs.getString("provider_meeting_id");
+            r.meetingLink = rs.getString("custom_meeting_link");
             r.scheduleDeletedAt = rs.getTimestamp("schedule_deleted_at");
             r.sessionDeletedAt = rs.getTimestamp("session_deleted_at");
             r.hasAttendance = rs.getBoolean("has_attendance");
@@ -113,6 +123,7 @@ public class LiveClassUsageService {
 
         Map<LocalDate, List<CountedClass>> byDay = new TreeMap<>();
         for (ClassRow r : rows) {
+            if (!isVacademyMeet(r)) continue;
             CountedClass c = evaluate(r, zone, now);
             if (c == null) continue;
             LocalDate day = c.startLocal.toLocalDate();
@@ -181,6 +192,32 @@ public class LiveClassUsageService {
         resp.setTotalDeletedClasses(days.stream().mapToInt(DayUsage::getDeletedClasses).sum());
         resp.setDaysWithClasses(days.size());
         return resp;
+    }
+
+    /**
+     * Whether the class runs on our own server. The class's own meeting type decides;
+     * a blank or "UNKNOWN" one says nothing, so the session's is used. A class switched
+     * to RECORDED after it ran still counts when it had a room on our server.
+     */
+    static boolean isVacademyMeet(ClassRow r) {
+        String type = strip(r.scheduleLinkType);
+        boolean hadRoom = hasText(r.bbbServerId)
+                || (hasText(r.providerMeetingId) && r.meetingLink != null
+                && r.meetingLink.toLowerCase().contains("/bigbluebutton/"));
+        if (type.isEmpty() || "UNKNOWN".equalsIgnoreCase(type)) {
+            return hadRoom || isBbb(strip(r.sessionLinkType));
+        }
+        if ("RECORDED".equalsIgnoreCase(type)) return hadRoom;
+        return isBbb(type);
+    }
+
+    private static boolean isBbb(String type) {
+        return "bbb".equalsIgnoreCase(type) || "bigbluebutton".equalsIgnoreCase(type)
+                || "BBB_MEETING".equalsIgnoreCase(type);
+    }
+
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
     }
 
     /** Null when the class does not count; otherwise its times and why it counts. */
@@ -303,6 +340,7 @@ public class LiveClassUsageService {
 
     static class ClassRow {
         String scheduleId, sessionId, title, timezone, sessionStatus, scheduleStatus;
+        String scheduleLinkType, sessionLinkType, bbbServerId, providerMeetingId, meetingLink;
         Date meetingDate;
         Time startTime, endTime;
         Timestamp scheduleDeletedAt, sessionDeletedAt;

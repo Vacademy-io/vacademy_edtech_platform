@@ -97,7 +97,8 @@ export default function LiveClassUsageSettings() {
                         Hours your live class server was running each day. The server starts {pad} before the
                         day&apos;s first class and stops {pad} after the last one, so classes from 4 PM to 10 PM
                         count as 3 PM to 11 PM. Breaks of up to 2 hours between classes are counted; longer
-                        breaks are not. Classes deleted after they took place are still counted.
+                        breaks are not. Classes deleted after they took place are still counted. Only classes on
+                        Vacademy Meet are included; Google Meet, Zoom and YouTube classes are not.
                     </p>
                 </div>
                 <Select value={month} onValueChange={setMonth}>
@@ -178,7 +179,7 @@ export default function LiveClassUsageSettings() {
                     {data.days.length === 0 ? (
                         <Card>
                             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                                No live classes took place in {monthLabel(data.month)}.
+                                No Vacademy Meet classes took place in {monthLabel(data.month)}.
                             </CardContent>
                         </Card>
                     ) : (
