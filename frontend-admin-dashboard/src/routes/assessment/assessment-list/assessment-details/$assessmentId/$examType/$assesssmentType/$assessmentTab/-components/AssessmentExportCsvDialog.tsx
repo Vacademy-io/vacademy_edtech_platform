@@ -33,13 +33,14 @@ interface AssessmentExportCsvDialogProps {
     assessmentId: string;
     instituteId: string | undefined;
     assessmentType: string;
-    /** True on the Pending tab: export the learners who never attempted, not the results. */
+    /** True on the Pending tab (any sub-tab): export the participants who never attempted, not the results. */
     notAttempted?: boolean;
     /**
      * The Pending tab's on-screen scope, so the file matches what the admin was looking
-     * at when they clicked. Ignored unless notAttempted.
+     * at when they clicked. Ignored unless notAttempted. The registration source (batch,
+     * individual or external sub-tab) is taken from registrationSource below.
      */
-    notAttemptedScope?: { batches: string[]; name: string };
+    notAttemptedScope?: { batches: string[]; name: string; registrationSource?: string };
     /**
      * The participants slice currently on screen — 'BATCH_PREVIEW_REGISTRATION',
      * 'ADMIN_PRE_REGISTRATION' or 'OPEN_REGISTRATION'. The participants endpoint rejects
@@ -316,7 +317,9 @@ export const AssessmentExportCsvDialog = ({
                 // Column list unavailable → fall back to the full sheet rather
                 // than exporting an empty selection.
                 columnsQuery.isError ? undefined : selectedCustomFieldIds,
-                notAttempted ? notAttemptedScope ?? { batches: [], name: '' } : undefined,
+                notAttempted
+                    ? { batches: [], name: '', ...notAttemptedScope, registrationSource }
+                    : undefined,
                 // Hidden along with the rest of the tick-list when the column list failed,
                 // so nothing the admin could not see is added to their file.
                 columnsQuery.isError
