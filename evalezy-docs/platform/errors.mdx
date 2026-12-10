@@ -143,6 +143,7 @@ A `409` means the request is valid but clashes with the current state. Most carr
 | `submission_not_finalized` | You tried to unfinalize a submission that is not finalized. |
 | `evaluation_in_progress` | The submission or answer is still being graded. Wait until it is graded, or cancel it. |
 | `already_completed` | You tried to cancel an evaluation that has already finished. |
+| `ai_report_not_ready` | You asked for an AI report PDF before it was ready. `details.status` says where it is. | Poll the status, download when `ready`. See [AI reports](/guides/ai-reports). |
 | `upload_already_used` | This upload is already attached to another submission. Upload the file again for a new submission. |
 | `candidate_has_submission` | The candidate has a submission on this exam, so it cannot be unregistered. Delete the submission first. |
 | `rubric_locked` | The exam's rubric is locked, so rubrics and model answers cannot change. |
@@ -170,6 +171,7 @@ A `409` means the request is valid but clashes with the current state. Most carr
 | `exam_not_ready` | The exam cannot be opened yet. `details.problems` lists what to fix. |
 | `unknown_option_label` | An answer key or typed answer names an option label that the question does not have. |
 | `invalid_marks` | An override's `awarded` is below 0, above the question's maximum, or not a multiple of 0.5. `details` has `awarded` and `max`. |
+| `ai_report_unavailable` | The copy has no graded result to report on (it failed or was cancelled). | Re-send or re-evaluate the copy first. See [AI reports](/guides/ai-reports). |
 | `rubric_marks_mismatch` | A rubric's criteria do not add up to the question's maximum marks. `details` has `criteria_total` and `max_marks`. |
 | `rubric_duplicate_criterion` | Two criteria in one rubric have the same name. |
 | `rubric_guidance_has_marks` | A criterion's `guidance` text mentions marks. Put marks in `criteria[].marks` only. |

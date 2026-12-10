@@ -43,6 +43,7 @@ public final class ApiErrorCode {
     public static final String RUBRIC_LOCKED = "rubric_locked";
     public static final String CANDIDATE_HAS_SUBMISSION = "candidate_has_submission";
     public static final String ALREADY_COMPLETED = "already_completed";
+    public static final String AI_REPORT_NOT_READY = "ai_report_not_ready";
     public static final String UPLOAD_ALREADY_USED = "upload_already_used";
     // 412
     public static final String RUBRIC_VERSION_MISMATCH = "rubric_version_mismatch";
@@ -63,6 +64,7 @@ public final class ApiErrorCode {
     public static final String TOO_MANY_PAGES = "too_many_pages";
     public static final String UPLOAD_REJECTED = "upload_rejected";
     public static final String INVALID_MARKS = "invalid_marks";
+    public static final String AI_REPORT_UNAVAILABLE = "ai_report_unavailable";
     // 429
     public static final String RATE_LIMITED = "rate_limited";
     public static final String DAILY_QUOTA_EXCEEDED = "daily_quota_exceeded";
