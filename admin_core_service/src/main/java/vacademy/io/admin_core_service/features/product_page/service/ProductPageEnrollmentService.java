@@ -257,7 +257,10 @@ public class ProductPageEnrollmentService {
             // #ctx['user'] populated — same shape as LEARNER_BATCH_ENROLLMENT.
             StudentSessionInstituteGroupMapping entry = learnerEnrollmentEntryService
                     .createOnlyDetailsFilledEntry(user.getId(), invitedSession, actualSession,
-                            request.getInstituteId(), null, user);
+                            request.getInstituteId(), null, user,
+                            mapping.getPsInvitePaymentOption().getEnrollInvite() != null
+                                    ? mapping.getPsInvitePaymentOption().getEnrollInvite().getId()
+                                    : null);
 
             abandonedCartEntryIds.add(entry.getId());
         }

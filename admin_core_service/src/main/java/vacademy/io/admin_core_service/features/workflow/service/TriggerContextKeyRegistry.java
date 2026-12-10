@@ -70,7 +70,8 @@ public class TriggerContextKeyRegistry {
                 "liveSession", "createdBy"));
         // LearnerEnrollmentEntryService ~L170. `user` only when the account could be resolved.
         AUDITED.put(WorkflowTriggerEvent.ABANDONED_CART.name(), Set.of(
-                "userId", "userPlanId", "packageSessionId", "packageSessionIds", "packageId", "packageName", "user"));
+                "userId", "userPlanId", "packageSessionId", "packageSessionIds", "packageId", "packageName", "user",
+                "enrollInviteId"));
         // PaymentLogService ~L1815 (no `user`) + RenewalPaymentService.emitRenewalEvent (adds renewal, user when resolvable).
         AUDITED.put(WorkflowTriggerEvent.PAYMENT_FAILED.name(), Set.of(
                 "paymentLog", "userId", "userPlanId", "amount", "vendor", "enrollInviteId", "packageSessionIds",
