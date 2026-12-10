@@ -332,6 +332,15 @@ public class AdminExportManager {
             return handleNotAttemptedCsvExport(instituteId, assessmentId, filter);
         }
 
+        // Pending on the Individual / External sub-tabs: registered, never started. Those
+        // people DO have a registration row, so this is a slice of the attempt tables, but
+        // it still needs the same contact + profile columns the Pending sheet promises.
+        if (isPendingAttempt(filter) && (UserRegistrationSources.ADMIN_PRE_REGISTRATION.name()
+                .equals(filter.getRegistrationSource())
+                || UserRegistrationSources.OPEN_REGISTRATION.name().equals(filter.getRegistrationSource()))) {
+            return handleRegisteredPendingCsvExport(instituteId, assessmentId, filter);
+        }
+
         // Empty registration_source means "all sources" — used by the result
         // export feature to get every participant regardless of how they enrolled.
         if (filter.getRegistrationSource() == null || filter.getRegistrationSource().isEmpty()) {
@@ -594,6 +603,49 @@ public class AdminExportManager {
                     .append(escapeCsvField(learner.getUsername())).append(",")
                     .append(escapeCsvField(batch));
             appendProfileCells(csv, profile, learner.getUserId());
+            csv.append("\n");
+        }
+
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"not-attempted.csv\"")
+                .header("Content-Type", "text/plain")
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * CSV of the registered-but-never-started participants on the Individual (admin
+     * pre-registered) and External (open registration) Pending sub-tabs. Same columns as
+     * the batch sheet, so the Export dialog offers one tick-list for the whole Pending
+     * tab; Batch is blank because these participants are not enrolled through a batch.
+     * Profile columns are filled for anyone who is also an institute learner and left
+     * blank for walk-in participants, who have no learner profile.
+     */
+    private ResponseEntity<byte[]> handleRegisteredPendingCsvExport(String instituteId, String assessmentId,
+                                                                    AssessmentUserFilter filter) {
+        String needle = filter.getName() == null || filter.getName().isBlank()
+                ? null : filter.getName().trim().toLowerCase();
+        // The name box on screen narrows the list, so it narrows the file too.
+        List<ParticipantsDetailsDto> participants = assessmentUserRegistrationRepository
+                .findUserRegistrationWithFilterAdminPreRegistrationAndPendingExport(
+                        assessmentId, instituteId, filter.getStatus(), filter.getRegistrationSource())
+                .stream()
+                .filter(p -> needle == null
+                        || (p.getStudentName() != null && p.getStudentName().toLowerCase().contains(needle)))
+                .toList();
+
+        ProfileColumns profile = loadProfileColumns(instituteId, filter,
+                participants.stream().map(ParticipantsDetailsDto::getUserId).toList());
+
+        StringBuilder csv = new StringBuilder(String.join(",", NOT_ATTEMPTED_EXPORT_HEADERS));
+        appendProfileHeaders(csv, profile, new ArrayList<>(NOT_ATTEMPTED_EXPORT_HEADERS));
+        csv.append("\n");
+
+        for (ParticipantsDetailsDto p : participants) {
+            csv.append(escapeCsvField(p.getStudentName())).append(",")
+                    .append(escapeCsvField(p.getUserEmail())).append(",")
+                    .append(escapeCsvField(p.getPhoneNumber())).append(",")
+                    .append(escapeCsvField(p.getUsername())).append(",");
+            appendProfileCells(csv, profile, p.getUserId());
             csv.append("\n");
         }
 
