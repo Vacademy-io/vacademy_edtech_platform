@@ -40,7 +40,8 @@ public final class PrebuiltQueryOutputs {
                 "focusCount", "focusAmount", "invoiceCount", "invoiceZipUrl", "hasInvoiceZip", "paymentsCsvUrl",
                 "paymentsCsvRows", "hasPaymentsCsv", "linkValidDays", "downloadsHtml", "dueAmount", "dueLearners",
                 "upcomingAmount", "upcomingLearners", "upcomingDays", "outstandingAmount", "outstandingLearners",
-                "nextDueDate"));
+                "nextDueDate", "instituteLogoUrl", "instituteThemeColor", "instituteAddress", "instituteContact",
+                "instituteEmail", "instituteWebsite", "brandHeaderHtml", "brandFooterHtml"));
     }
 
     private PrebuiltQueryOutputs() {

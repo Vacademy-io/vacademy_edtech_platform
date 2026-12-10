@@ -336,6 +336,8 @@ export const PAYMENT_REPORT_TEMPLATE_KEYS = [
     'invoiceZipUrl', 'paymentsCsvUrl', 'downloadsHtml',
     'dueAmount', 'dueLearners', 'upcomingAmount', 'upcomingLearners', 'upcomingDays',
     'outstandingAmount', 'outstandingLearners', 'nextDueDate',
+    // The institute's logo, name and contact lines, as ready-made header and footer blocks.
+    'instituteLogoUrl', 'brandHeaderHtml', 'brandFooterHtml',
 ];
 
 const PAYMENT_REPORT_RECIPES: AutomationRecipe[] = [

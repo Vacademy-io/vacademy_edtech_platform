@@ -5,10 +5,14 @@
  * chosen instead.
  */
 import { useQuery } from '@tanstack/react-query';
+import { CheckCircle } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
+import { MyButton } from '@/components/design-system/button';
 import { getMessageTemplates } from '@/services/message-template-service';
 import type { SampleEmailTemplate } from '@/routes/workflow/create/-components/sample-email-templates';
-import { renderSamplePreview } from '@/routes/settings/-components/Automations/payment-report-preview';
+import { renderSamplePreview, type PreviewDownloads } from '@/routes/settings/-components/Automations/payment-report-preview';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { getPublicUrl } from '@/services/upload_file';
 
 /** Same query key and shape as the Settings recipe form, so the list is shared between them. */
 export function useEmailTemplateNames(enabled: boolean) {
@@ -36,6 +40,11 @@ interface Props {
     value: string;
     onChange: (value: string) => void;
     reportTitle: string;
+    /** Which download buttons this report's mail carries, for the preview. */
+    downloads: PreviewDownloads;
+    /** Adds the ready-made template to the institute's templates right now. */
+    onGenerate: () => void;
+    generating: boolean;
 }
 
 const SELECT_CLASS =
@@ -48,13 +57,49 @@ export function PaymentReportEmailTemplate({
     value,
     onChange,
     reportTitle,
+    downloads,
+    onGenerate,
+    generating,
 }: Props) {
+    // The institute's own name, logo and contact lines, so the preview is the mail it will really be.
+    const institute = useInstituteDetailsStore((s) => s.instituteDetails);
+    const { data: logoUrl } = useQuery({
+        queryKey: ['payment-report-preview-logo', institute?.institute_logo_file_id],
+        queryFn: () => getPublicUrl(institute?.institute_logo_file_id),
+        enabled: !!institute?.institute_logo_file_id,
+        staleTime: 10 * 60 * 1000,
+    });
+    const brand = {
+        name: institute?.institute_name,
+        logoUrl: logoUrl || undefined,
+        address: institute?.address,
+        contact: institute?.phone,
+        email: institute?.email,
+        website: institute?.website_url,
+    };
     const others = existing.filter((t) => t.value && t.value !== sample?.name);
     const alreadyAdded = !!sample && existing.some((t) => t.value === sample.name);
 
     return (
         <div className="flex flex-col gap-2">
-            <Label className="text-xs font-medium text-neutral-700">Email template</Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-xs font-medium text-neutral-700">Email template</Label>
+                {sample &&
+                    (alreadyAdded ? (
+                        <span className="flex items-center gap-1 text-2xs font-semibold text-success-700">
+                            <CheckCircle size={14} weight="fill" /> Default is in your templates
+                        </span>
+                    ) : (
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={onGenerate}
+                            disable={generating || loading}
+                        >
+                            {generating ? 'Adding…' : 'Generate default template'}
+                        </MyButton>
+                    ))}
+            </div>
             <select
                 className={SELECT_CLASS}
                 value={value}
@@ -79,12 +124,12 @@ export function PaymentReportEmailTemplate({
                         Preview (example numbers)
                     </summary>
                     <p className="mt-1 font-medium text-neutral-700">
-                        Subject: {renderSamplePreview(sample.subject, reportTitle)}
+                        Subject: {renderSamplePreview(sample.subject, reportTitle, brand)}
                     </p>
                     <iframe
                         title="Email preview"
                         sandbox=""
-                        srcDoc={renderSamplePreview(sample.html, reportTitle)}
+                        srcDoc={renderSamplePreview(sample.html, reportTitle, brand, downloads)}
                         className="mt-1 h-72 w-full rounded-md border border-neutral-200 bg-white"
                     />
                 </details>

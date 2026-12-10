@@ -583,14 +583,15 @@ export function buildSampleTemplates(t: TFunction): Record<string, SampleEmailTe
   // Automations recipes / Manage Payments, and a missing locale key would otherwise show the raw key
   // to the admin. Placeholders are filled from fetch_monthly_payment_export.
   admin_monthly_payment_export: {
-    name: 'Payments Summary Report',
+    name: 'Payments Summary Email',
     subject: '{{reportTitle}} for {{periodLabel}} — {{instituteName}}',
     variables: [
       'adminName', 'reportTitle', 'periodLabel', 'paidCount', 'paidAmount', 'pendingCount', 'pendingAmount',
       'failedCount', 'failedAmount', 'abandonedCount', 'abandonedAmount', 'invoiceCount', 'paymentsCsvRows',
-      'invoiceZipUrl', 'paymentsCsvUrl', 'downloadsHtml', 'instituteName',
+      'invoiceZipUrl', 'paymentsCsvUrl', 'downloadsHtml', 'instituteName', 'brandHeaderHtml', 'brandFooterHtml',
     ],
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
+  {{brandHeaderHtml}}
   <h2 style="color:#1a1a1a;margin-bottom:8px">{{reportTitle}} &ndash; {{periodLabel}}</h2>
   <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is how payments went at {{instituteName}} for {{periodLabel}}.</p>
   <table style="width:100%;border-collapse:collapse;margin:16px 0">
@@ -601,18 +602,19 @@ export function buildSampleTemplates(t: TFunction): Record<string, SampleEmailTe
     <tr><td style="padding:8px 0;color:#444">Invoices issued</td><td style="padding:8px 0;text-align:right;font-weight:bold">{{invoiceCount}}</td></tr>
   </table>
   {{downloadsHtml}}
-  <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>
+  {{brandFooterHtml}}
 </div>`,
   },
 
   admin_payment_status_report: {
-    name: 'Payment Status Report',
+    name: 'Payment Status Email',
     subject: '{{reportTitle}}: {{focusCount}} for {{periodLabel}} — {{instituteName}}',
     variables: [
       'adminName', 'reportTitle', 'periodLabel', 'focusCount', 'focusAmount', 'paidCount', 'pendingCount',
-      'failedCount', 'abandonedCount', 'downloadsHtml', 'instituteName',
+      'failedCount', 'abandonedCount', 'downloadsHtml', 'instituteName', 'brandHeaderHtml', 'brandFooterHtml',
     ],
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
+  {{brandHeaderHtml}}
   <h2 style="color:#1a1a1a;margin-bottom:8px">{{reportTitle}} &ndash; {{periodLabel}}</h2>
   <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is the update for {{instituteName}}.</p>
   <div style="margin:16px 0;padding:16px;background:#f3f4f6;border-radius:8px;text-align:center">
@@ -627,18 +629,20 @@ export function buildSampleTemplates(t: TFunction): Record<string, SampleEmailTe
     <tr><td style="padding:4px 0;color:#444">Abandoned</td><td style="padding:4px 0;text-align:right">{{abandonedCount}}</td></tr>
   </table>
   {{downloadsHtml}}
-  <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>
+  {{brandFooterHtml}}
 </div>`,
   },
 
   admin_payment_due_report: {
-    name: 'Instalments Due Report',
+    name: 'Instalments Due Email',
     subject: 'Instalments due: {{dueLearners}} learners owe {{dueAmount}} — {{instituteName}}',
     variables: [
       'adminName', 'periodLabel', 'dueAmount', 'dueLearners', 'upcomingAmount', 'upcomingLearners',
       'upcomingDays', 'outstandingAmount', 'outstandingLearners', 'nextDueDate', 'downloadsHtml', 'instituteName',
+      'brandHeaderHtml', 'brandFooterHtml',
     ],
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#ffffff">
+  {{brandHeaderHtml}}
   <h2 style="color:#1a1a1a;margin-bottom:8px">Instalments due &ndash; {{periodLabel}}</h2>
   <p style="color:#444;line-height:1.6">Hi {{adminName}}, here is where instalments stand at {{instituteName}}.</p>
   <table style="width:100%;border-collapse:collapse;margin:16px 0">
@@ -648,7 +652,7 @@ export function buildSampleTemplates(t: TFunction): Record<string, SampleEmailTe
     <tr><td style="padding:8px 0;color:#444">Next instalment date</td><td style="padding:8px 0;text-align:right">{{nextDueDate}}</td></tr>
   </table>
   {{downloadsHtml}}
-  <p style="color:#888;font-size:13px;margin-top:32px">{{instituteName}}</p>
+  {{brandFooterHtml}}
 </div>`,
   },
 

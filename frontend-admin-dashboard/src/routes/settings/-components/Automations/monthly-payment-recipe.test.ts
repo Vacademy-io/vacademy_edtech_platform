@@ -68,7 +68,7 @@ describe('schedules', () => {
 
     it('describes every cron it builds in words', () => {
         expect(describeCron('0 0 9 * * ?')).toBe('every day at 9:00 AM');
-        expect(describeCron('0 0 18 ? * FRI')).toBe('every FRI at 6:00 PM');
+        expect(describeCron('0 0 18 ? * FRI')).toBe('every Friday at 6:00 PM');
         expect(describeCron('0 0 9 1,16 * ?')).toBe('the 1st and 16th of every month at 9:00 AM');
         expect(describeCron('0 0 9 15 * ?')).toBe('day 15 of every month at 9:00 AM');
         expect(describeCron('0 0 9 2 1/3 ?')).toBe('day 2 of Jan, Apr, Jul and Oct at 9:00 AM');

@@ -251,4 +251,46 @@ class MonthlyPaymentExportServiceTest {
         assertTrue(lines[1].startsWith("\"Ravi, S\",r@example.com"));
         assertTrue(lines[1].contains("2026-12-20,INR"));
     }
+
+    // ── Institute branding in the mail ──────────────────────────────────────
+
+    @Test
+    void headerShowsLogoAndNameWithARuleInTheThemeColour() {
+        String h = MonthlyPaymentExportService.brandHeaderHtml("Sunrise Academy", "https://cdn.example/logo.png?a=1&b=2", "#0a7");
+        assertTrue(h.contains("<img src=\"https://cdn.example/logo.png?a=1&amp;b=2\""));
+        assertTrue(h.contains("alt=\"Sunrise Academy\""));
+        assertTrue(h.contains(">Sunrise Academy</td>"));
+        assertTrue(h.contains("border-bottom:3px solid #0a7"));
+    }
+
+    @Test
+    void headerFallsBackToNameOnlyAndToNothing() {
+        String nameOnly = MonthlyPaymentExportService.brandHeaderHtml("Sunrise Academy", "", "#0a7");
+        assertTrue(!nameOnly.contains("<img"));
+        assertTrue(nameOnly.contains("Sunrise Academy"));
+        assertEquals("", MonthlyPaymentExportService.brandHeaderHtml("", null, "#0a7"));
+        assertTrue(MonthlyPaymentExportService.brandHeaderHtml(null, "https://x/l.png", "#0a7").contains("<img"));
+    }
+
+    @Test
+    void anInstituteNameCannotInjectMarkupOrBreakOutOfAnAttribute() {
+        String h = MonthlyPaymentExportService.brandHeaderHtml("A<script>x</script>\"B", "https://x/l.png\" onerror=\"x", "red;background:url(x)");
+        assertTrue(!h.contains("<script>"));
+        assertTrue(!h.contains("onerror=\"x"));
+        assertTrue(h.contains("#007bff")); // an unsafe colour falls back
+        assertEquals("#007bff", MonthlyPaymentExportService.safeColor("javascript:alert(1)"));
+        assertEquals("#0a7", MonthlyPaymentExportService.safeColor("#0a7"));
+    }
+
+    @Test
+    void footerListsOnlyThePartsThatExist() {
+        String f = MonthlyPaymentExportService.brandFooterHtml("Sunrise Academy", "12 Main Road, Pune", "9876543210", "hello@sunrise.example", "");
+        assertTrue(f.contains("Sunrise Academy"));
+        assertTrue(f.contains("12 Main Road, Pune"));
+        assertTrue(f.contains("9876543210 &middot; hello@sunrise.example"));
+        // contact falling back to the email must not print the email twice
+        String same = MonthlyPaymentExportService.brandFooterHtml("S", "", "hello@sunrise.example", "hello@sunrise.example", "");
+        assertEquals(1, same.split("hello@sunrise.example", -1).length - 1);
+        assertEquals("", MonthlyPaymentExportService.brandFooterHtml("", "", "", "", ""));
+    }
 }
