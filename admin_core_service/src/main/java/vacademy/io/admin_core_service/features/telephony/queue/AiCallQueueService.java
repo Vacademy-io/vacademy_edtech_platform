@@ -171,6 +171,14 @@ public class AiCallQueueService {
                 isBlank(reason) ? "The lead asked not to be called again." : reason);
     }
 
+    /** Metadata key on an engine callback whose lead gave no time, so each lead gets only one. */
+    public static final String META_NO_TIME_CALLBACK = "noTimeCallback";
+
+    /** Whether the engine already scheduled a no-time callback for this lead since {@code since}. */
+    public boolean hadNoTimeCallback(String instituteId, String responseId, String userId, Instant since) {
+        return repository.countNoTimeCallbacks(instituteId, responseId, userId, since) > 0;
+    }
+
     /** Source tag of the calls the engine schedules itself when a lead asks to be called back. */
     public static final String SOURCE_ENGINE_CALLBACK = "ENGINE_CALLBACK";
 

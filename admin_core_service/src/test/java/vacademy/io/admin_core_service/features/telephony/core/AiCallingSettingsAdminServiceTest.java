@@ -78,6 +78,8 @@ class AiCallingSettingsAdminServiceTest {
         assertThrows(VacademyException.class, () -> AiCallingSettingsAdminService.validate(
                 data("{\"maxCallsPerDayPerLead\":0}"), Set.of("maxCallsPerDayPerLead"), PROVIDERS));
         assertThrows(VacademyException.class, () -> AiCallingSettingsAdminService.validate(
+                data("{\"callbackNoTimeDelayMinutes\":-1}"), Set.of("callbackNoTimeDelayMinutes"), PROVIDERS));
+        assertThrows(VacademyException.class, () -> AiCallingSettingsAdminService.validate(
                 data("{\"campaigns\":[{\"name\":\"x\"}]}"), Set.of("campaigns"), PROVIDERS));
     }
 

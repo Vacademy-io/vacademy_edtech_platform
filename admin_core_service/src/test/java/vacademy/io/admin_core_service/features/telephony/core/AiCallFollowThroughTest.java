@@ -37,6 +37,7 @@ class AiCallFollowThroughTest {
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private AiCallFollowThrough ft;
     private AiCallQueueService queue;
+    private AiCallingSettingsPojo instituteSettings;
     private TimelineEventService timeline;
     private EngagementPointsOfContact poc;
     private LLMService llm;
@@ -56,7 +57,8 @@ class AiCallFollowThroughTest {
         poc = mock(EngagementPointsOfContact.class);
         llm = mock(LLMService.class);
         AiCallingSettingsService settings = mock(AiCallingSettingsService.class);
-        when(settings.get(any())).thenReturn(AiCallingSettingsPojo.defaults());
+        instituteSettings = AiCallingSettingsPojo.defaults();
+        when(settings.get(any())).thenReturn(instituteSettings);
         ReflectionTestUtils.setField(ft, "queueService", queue);
         ReflectionTestUtils.setField(ft, "timelineEventService", timeline);
         ReflectionTestUtils.setField(ft, "pointsOfContact", poc);
@@ -228,6 +230,62 @@ class AiCallFollowThroughTest {
         verify(timeline).logJourneyEvent(eq("AUDIENCE_RESPONSE"), eq("resp1"), eq(LeadJourneyActionType.CALLBACK_REQUESTED),
                 any(), any(), any(), contains("no time"), any(), any(), eq("user1"));
         verify(poc).alert(eq("inst1"), eq("user1"), startsWith("Callback needs a time"), any(), eq("AI_CALLBACK"), eq("res1"));
+    }
+
+    private AiCallResult callbackWithNoTime() {
+        AiCallResult r = result();
+        r.setDisposition("Callback");
+        r.setCallback(true);
+        instituteSettings.setCallbackNoTimeDelayMinutes(120);
+        llmSays("{\"at\": null}");
+        return r;
+    }
+
+    @Test
+    @DisplayName("no time, and the institute turned the delay on: one AI call that long after, marked")
+    void noTimeWithDelay() {
+        ft.afterCall(callbackWithNoTime(), "resp1", "user1", "inst1");
+        var req = ArgumentCaptor.forClass(AiCallRequestDTO.class);
+        verify(queue).enqueueAt(req.capture(), eq(callAt.plus(Duration.ofMinutes(120))), eq("res1"), isNull());
+        assertEquals("agent1", req.getValue().getCampaignId());
+        assertEquals(true, req.getValue().getMetadata().get(AiCallQueueService.META_NO_TIME_CALLBACK));
+        verify(poc, never()).alert(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("no time reported but the summary names the agreed day: that day, not the delay")
+    void noTimeButSummaryNamesTheDay() {
+        AiCallResult r = callbackWithNoTime();
+        r.setAiSummary("The assistant agreed to call back on Saturday, 31 October.");
+        llmSays("{\"at\": \"2026-10-31T18:00:00+05:30\"}");
+        ft.afterCall(r, "resp1", "user1", "inst1");
+        verify(queue).enqueueAt(any(), eq(Instant.parse("2026-10-31T12:30:00Z")), eq("res1"), isNull());
+    }
+
+    @Test
+    @DisplayName("a lead who already had a no-time callback goes to a person, not another call")
+    void noTimeOnlyOnce() {
+        AiCallResult r = callbackWithNoTime();
+        when(queue.hadNoTimeCallback(eq("inst1"), eq("resp1"), eq("user1"), any())).thenReturn(true);
+        ft.afterCall(r, "resp1", "user1", "inst1");
+        verify(queue, never()).enqueueAt(any(), any(), any(), any());
+        verify(poc).alert(eq("inst1"), eq("user1"), startsWith("Callback needs a time"), any(), eq("AI_CALLBACK"), eq("res1"));
+    }
+
+    @Test
+    @DisplayName("the delay is only for a Callback with no time: not an interested or not-interested lead, nor unreadable words")
+    void delayOnlyForNoTime() {
+        for (String settled : new String[]{"Interested_No_Course", "Not_Interested"}) {
+            AiCallResult r = callbackWithNoTime();
+            r.setDisposition(settled);
+            when(templates.ensure(any(), any())).thenReturn(new EngagementSystemTemplates.State(
+                    EngagementSystemTemplates.Status.UNAVAILABLE, null, "en", java.util.List.of(), null));
+            ft.afterCall(r, "resp1", "user1", "inst1");
+        }
+        AiCallResult unreadable = callbackWithNoTime();
+        unreadable.setCallbackTimeText("once my son is home");
+        ft.afterCall(unreadable, "resp1", "user1", "inst1");
+        verify(queue, never()).enqueueAt(any(), any(), any(), any());
     }
 
     @Test
