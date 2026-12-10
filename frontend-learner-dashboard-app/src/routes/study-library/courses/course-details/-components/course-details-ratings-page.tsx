@@ -72,7 +72,9 @@ const transformRatingToReview = (rating: Rating): Review => {
         },
         createdAt: rating.created_at,
         rating: rating.points,
-        description: rating.text || "No review text provided",
+        // Keep the real text (empty when none). A placeholder here would be written back
+        // to the review by the like / dislike / delete handlers.
+        description: rating.text || "",
         likes: rating.likes,
         dislikes: rating.dislikes,
     };
