@@ -28,6 +28,9 @@ import type { CallActivity } from '@/components/shared/lead-calls/call-activity'
 
 interface LeadCallHistoryProps {
     userId: string;
+    /** Lead's audience response id — lets the Add-activity dialog opened from a
+     *  call row schedule a follow-up. */
+    audienceResponseId?: string | null;
     className?: string;
 }
 
@@ -142,7 +145,7 @@ export function CallRecordingPlayButton({
     );
 }
 
-export function LeadCallHistory({ userId, className }: LeadCallHistoryProps) {
+export function LeadCallHistory({ userId, audienceResponseId, className }: LeadCallHistoryProps) {
     const instituteId = getCurrentInstituteId() ?? '';
     const query = useQuery({
         queryKey: ['telephony-call-history', userId, instituteId],
@@ -170,7 +173,14 @@ export function LeadCallHistory({ userId, className }: LeadCallHistoryProps) {
                     <span>No calls yet</span>
                 </div>
             ) : (
-                items.map((c) => <CallHistoryRow key={c.id} item={c} instituteId={instituteId} />)
+                items.map((c) => (
+                    <CallHistoryRow
+                        key={c.id}
+                        item={c}
+                        instituteId={instituteId}
+                        audienceResponseId={audienceResponseId}
+                    />
+                ))
             )}
         </div>
     );
@@ -178,7 +188,15 @@ export function LeadCallHistory({ userId, className }: LeadCallHistoryProps) {
 
 const AI_CALL_PROVIDERS = new Set(['VACADEMY_AI', 'AAVTAAR', 'MOCK']);
 
-function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId: string }) {
+function CallHistoryRow({
+    item,
+    instituteId,
+    audienceResponseId,
+}: {
+    item: CallLogItem;
+    instituteId: string;
+    audienceResponseId?: string | null;
+}) {
     const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
     const [loadingUrl, setLoadingUrl] = useState(false);
     const [noteDialogOpen, setNoteDialogOpen] = useState(false);
@@ -357,6 +375,7 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                 open={noteDialogOpen}
                 onOpenChange={setNoteDialogOpen}
                 userId={item.userId}
+                audienceResponseId={audienceResponseId ?? undefined}
                 initialActionType="CALL_LOG"
                 initialCallActivity={initialCallActivity}
                 hideCallRecordingControls
