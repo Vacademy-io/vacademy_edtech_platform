@@ -56,6 +56,7 @@ public class FeeReminderService {
     @Autowired private WorkflowTriggerService workflowTriggerService;
     @Autowired private InstituteTimezoneService timezoneService;
     @Autowired private AuthService authService;
+    @Autowired private vacademy.io.admin_core_service.features.login_link.LoginLinkCodes loginLinkCodes;
     @Autowired(required = false) private EnrolmentBreakGuard breakGuard;
     @Autowired(required = false) private CommercePlans commercePlans;
     @Autowired private PlatformTransactionManager transactionManager;
@@ -171,7 +172,7 @@ public class FeeReminderService {
                 ctx.put("learnerMobile", user.getMobileNumber());
             }
             String payLink = payLink(inst.learnerPortal(), user);
-            if (payLink != null) ctx.put("payLink", payLink);
+            if (payLink != null) ctx.put("payLink", loginLinkCodes.onLink(payLink, inst.id(), user.getId()));
             String event = p.redList() ? WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_RED_LIST.name()
                     : WorkflowTriggerEvent.MEMBERSHIP_PAYMENT_DUE.name();
             try {

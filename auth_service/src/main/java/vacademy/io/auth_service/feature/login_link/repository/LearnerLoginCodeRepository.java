@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.auth_service.feature.login_link.entity.LearnerLoginCode;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface LearnerLoginCodeRepository extends JpaRepository<LearnerLoginCode, String> {
@@ -30,6 +32,17 @@ public interface LearnerLoginCodeRepository extends JpaRepository<LearnerLoginCo
             LIMIT 1
             """, nativeQuery = true)
     Optional<String> findLearnerIdByEmail(@Param("email") String email, @Param("instituteId") String instituteId);
+
+    /** Of {@code userIds}, those who are learners (STUDENT role, ACTIVE or INVITED) of the institute. */
+    @Query(value = """
+            SELECT DISTINCT ur.user_id FROM user_role ur
+            JOIN roles r ON r.id = ur.role_id
+            WHERE ur.user_id IN (:userIds)
+              AND ur.institute_id = :instituteId
+              AND ur.status IN ('ACTIVE', 'INVITED')
+              AND r.role_name = 'STUDENT'
+            """, nativeQuery = true)
+    List<String> findLearnerIds(@Param("userIds") Collection<String> userIds, @Param("instituteId") String instituteId);
 
     @Modifying
     @Transactional

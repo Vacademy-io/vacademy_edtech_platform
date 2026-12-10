@@ -83,6 +83,7 @@ public class LiveSessionNotificationProcessor {
     private final LiveClassGuestLinkBuilder guestLinkBuilder;
     private final LiveClassWhatsAppNotifier whatsAppNotifier;
     private final ClassPlaceService classPlaceService;
+    private final vacademy.io.admin_core_service.features.login_link.LoginLinkCodes loginLinkCodes;
     @Autowired
     private SessionScheduleRepository scheduleRepository;
 
@@ -504,6 +505,7 @@ public class LiveSessionNotificationProcessor {
     }
 
     private NotificationDTO buildOnLiveEmailNotification(LiveSession session, ScheduleNotification sn, SessionSchedule schedule, List<Object[]> rows) {
+        loginLinkCodes.prepare(session.getInstituteId(), extractUserIds(rows));
         ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_ON_LIVE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
@@ -544,7 +546,6 @@ public class LiveSessionNotificationProcessor {
             if (schedule != null) {
                 // Build live class URL based on access level and domain routing
                 String liveClassUrl = buildLiveClassUrl(session, session.getId(),userId);
-                System.out.println("DEBUG: Final live class URL: " + liveClassUrl);
                 placeholders.put("LINK", liveClassUrl);
 
                 // Format date and time for all configured timezones
@@ -573,6 +574,7 @@ public class LiveSessionNotificationProcessor {
         return dto;
     }
     private NotificationDTO buildBeforeLiveEmailNotification(LiveSession session, ScheduleNotification sn, SessionSchedule schedule, List<Object[]> rows) {
+        loginLinkCodes.prepare(session.getInstituteId(), extractUserIds(rows));
         ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_BEFORE_LIVE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
@@ -613,7 +615,6 @@ public class LiveSessionNotificationProcessor {
             if (schedule != null) {
                 // Build live class URL based on access level and domain routing
                 String liveClassUrl = buildLiveClassUrl(session, session.getId(),userId);
-                System.out.println("DEBUG: Final live class URL: " + liveClassUrl);
                 placeholders.put("LINK", liveClassUrl);
 
                 // Format date and time for all configured timezones
@@ -821,6 +822,7 @@ public class LiveSessionNotificationProcessor {
 
     private NotificationDTO buildOnEditEmailNotification(LiveSession session, SessionSchedule schedule, List<Object[]> rows,
                                                          String oldMeetingDate, String oldStartTime) {
+        loginLinkCodes.prepare(session.getInstituteId(), extractUserIds(rows));
         ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_ON_EDIT);
         String oldTime = formatOldTime(oldMeetingDate, oldStartTime);
         NotificationDTO dto = new NotificationDTO();
@@ -1018,6 +1020,7 @@ public class LiveSessionNotificationProcessor {
      * Builds ON_CREATE email notification
      */
     private NotificationDTO buildOnCreateEmailNotification(LiveSession session, SessionSchedule schedule, List<Object[]> rows) {
+        loginLinkCodes.prepare(session.getInstituteId(), extractUserIds(rows));
         ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_ON_CREATE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
@@ -1115,7 +1118,9 @@ public class LiveSessionNotificationProcessor {
 
             Student student=studentRepository.findTopByUserId(userId).orElse(null);
             if(student!=null){
-                return String.format("%s.%s/study-library/live-class/%s", subdomain, domain, student.getUsername());
+                return loginLinkCodes.onLink(
+                        String.format("%s.%s/study-library/live-class/%s", subdomain, domain, student.getUsername()),
+                        session.getInstituteId(), userId);
             }else{
                 return String.format("%s.%s/register/live-class?sessionId=%s", subdomain, domain, sessionId);
             }
@@ -1314,6 +1319,7 @@ public class LiveSessionNotificationProcessor {
 
     /** Learner / instructor rows as WhatsApp recipients, each with their own way into the class. */
     private List<LiveClassWhatsAppNotifier.Recipient> learnerWhatsAppRecipients(LiveSession session, List<Object[]> rows) {
+        loginLinkCodes.prepare(session.getInstituteId(), extractUserIds(rows));
         List<LiveClassWhatsAppNotifier.Recipient> recipients = new ArrayList<>();
         for (Object[] r : rows) {
             // Batch rows: [mapping_id, user_id, expiry_date, full_name, mobile_number, email, region, package_session_id]

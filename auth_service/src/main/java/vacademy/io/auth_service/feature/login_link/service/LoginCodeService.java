@@ -23,6 +23,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,6 +55,7 @@ public class LoginCodeService {
 
     public static final int DEFAULT_TTL_DAYS = 7;
     public static final int MAX_TTL_DAYS = 30;
+    public static final int MAX_BATCH = 1000;
     static final int CODE_BYTES = 16;
     private static final Pattern CODE_SHAPE = Pattern.compile("^[A-Za-z0-9_-]{16,64}$");
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -93,19 +98,68 @@ public class LoginCodeService {
         if (isBlank(instituteId)) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "institute_id is required");
         }
+        int days = checkedDays(expiresInDays);
+        User user = findLearner(instituteId, username, email, userId);
+
+        String code = newCode();
+        Instant now = clock.instant();
+        LearnerLoginCode row = newRow(code, user.getId(), instituteId, now, days, createdVia, createdBy);
+        codeRepository.save(row);
+        log.info("login-code: minted id={} user={} institute={} via={} by={} days={}",
+                row.getId(), user.getId(), instituteId, createdVia, createdBy, days);
+        return new MintedCode(code, row.getExpiresAt(), user.getId(), user.getUsername());
+    }
+
+    /**
+     * A code for each of these users who is a learner of the institute; anyone else is left out of
+     * the answer. For our own senders, which write one link per recipient of a message.
+     *
+     * @return user id to code, visible only here
+     */
+    @Transactional
+    public Map<String, String> mintMany(String instituteId, Collection<String> userIds, Integer expiresInDays,
+                                        String createdBy) {
+        if (isBlank(instituteId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "institute_id is required");
+        }
+        int days = checkedDays(expiresInDays);
+        List<String> asked = userIds == null ? List.of()
+                : userIds.stream().filter(id -> !isBlank(id)).distinct().toList();
+        if (asked.size() > MAX_BATCH) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "At most " + MAX_BATCH + " user_ids per call");
+        }
+        if (asked.isEmpty()) {
+            return Map.of();
+        }
+        Instant now = clock.instant();
+        Map<String, String> codes = new LinkedHashMap<>();
+        List<LearnerLoginCode> rows = new ArrayList<>();
+        for (String userId : codeRepository.findLearnerIds(asked, instituteId)) {
+            String code = newCode();
+            codes.put(userId, code);
+            rows.add(newRow(code, userId, instituteId, now, days, LearnerLoginCode.VIA_INTERNAL, createdBy));
+        }
+        codeRepository.saveAll(rows);
+        log.info("login-code: minted {} of {} asked institute={} by={} days={}",
+                rows.size(), asked.size(), instituteId, createdBy, days);
+        return codes;
+    }
+
+    private static int checkedDays(Integer expiresInDays) {
         int days = expiresInDays == null ? DEFAULT_TTL_DAYS : expiresInDays;
         if (days < 1 || days > MAX_TTL_DAYS) {
             throw new VacademyException(HttpStatus.BAD_REQUEST,
                     "expires_in_days must be between 1 and " + MAX_TTL_DAYS);
         }
-        User user = findLearner(instituteId, username, email, userId);
+        return days;
+    }
 
-        String code = newCode();
-        Instant now = clock.instant();
-        LearnerLoginCode row = LearnerLoginCode.builder()
+    private static LearnerLoginCode newRow(String code, String userId, String instituteId, Instant now, int days,
+                                           String createdVia, String createdBy) {
+        return LearnerLoginCode.builder()
                 .id(UUID.randomUUID().toString())
                 .codeHash(sha256Hex(code))
-                .userId(user.getId())
+                .userId(userId)
                 .instituteId(instituteId)
                 .expiresAt(now.plus(Duration.ofDays(days)))
                 .createdVia(createdVia)
@@ -113,10 +167,6 @@ public class LoginCodeService {
                 .createdAt(now)
                 .useCount(0)
                 .build();
-        codeRepository.save(row);
-        log.info("login-code: minted id={} user={} institute={} via={} by={} days={}",
-                row.getId(), user.getId(), instituteId, createdVia, createdBy, days);
-        return new MintedCode(code, row.getExpiresAt(), user.getId(), user.getUsername());
     }
 
     private User findLearner(String instituteId, String username, String email, String userId) {
