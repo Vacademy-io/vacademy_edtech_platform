@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { getStudentReportSnapshotQuery } from '@/services/student-report-snapshot';
 import { useStudentSidebar } from '../../../../-context/selected-student-sidebar-context';
-import { InitiateReportDialog } from './InitiateReportDialog';
 import {
     getStudentReports,
     getStudentReport,
@@ -43,12 +42,13 @@ import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-compone
 import {
     ProfileSectionCard,
     ProfileSkeleton,
-    ProfileEmpty,
     ProfileError,
     ProfileActionBar,
     ProfileHeroStat,
 } from '../profile-ui';
 import { cn } from '@/lib/utils';
+import { useBrandColor } from '@/components/common/report-visuals/palette';
+import { LearnerReportDialog } from './LearnerReportDocument';
 import { StudentReportSnapshot } from './StudentReportSnapshot';
 import { ALL_BATCHES, BatchPicker } from '../BatchPicker';
 import {
@@ -87,8 +87,7 @@ export const StudentReports = () => {
     const [pendingProcesses, setPendingProcesses] = useState<string[]>([]);
     const [statusCheckLoading, setStatusCheckLoading] = useState(false);
 
-    // Basic report filters. They also pre-fill "Generate report", so the detailed report
-    // covers what the admin is looking at.
+    // Report filters. "Generate report" uses them too, so it covers what the admin is looking at.
     const packageSessionIds = useMemo(
         () =>
             selectedStudent?.all_package_session_ids?.length
@@ -131,6 +130,19 @@ export const StudentReports = () => {
             endDate: range?.end ?? '',
         }),
     });
+    // What is on screen; the same query as StudentReportSnapshot, so it is fetched once.
+    const snapshot = useQuery({
+        ...getStudentReportSnapshotQuery({
+            userId: selectedStudent?.user_id ?? '',
+            instituteId: selectedStudent?.institute_id ?? '',
+            batchId,
+            startDate: range?.start ?? '',
+            endDate: range?.end ?? '',
+            assessmentIds,
+            liveSessionIds,
+        }),
+    });
+    const brand = useBrandColor(snapshot.data?.institute?.theme_color);
     const assessmentOptions = useMemo(
         () =>
             (unfiltered.data?.academics?.assessments ?? []).map((a) => ({
@@ -360,20 +372,30 @@ export const StudentReports = () => {
                             {statusCheckLoading ? t('actionBar.checking') : t('actionBar.checkStatus')}
                         </MyButton>
                     )}
-                    <InitiateReportDialog
-                        defaultStartDate={range?.start}
-                        defaultEndDate={range?.end}
-                        defaultBatchId={batchId}
-                        onSuccess={() => {
-                            fetchReports();
-                            checkPendingProcesses();
-                        }}
-                    />
+                    {selectedStudent?.user_id && (
+                        <LearnerReportDialog
+                            key={selectedStudent.user_id}
+                            userId={selectedStudent.user_id}
+                            instituteId={selectedStudent.institute_id}
+                            batchId={batchId}
+                            packageSessionIds={packageSessionIds}
+                            snapshot={snapshot.data}
+                            brand={brand}
+                            fallbackName={selectedStudent.full_name}
+                            range={range}
+                            filtered={
+                                assessmentIds.length > 0 ||
+                                liveSessionIds.length > 0 ||
+                                (!!batchId && packageSessionIds.length > 1)
+                            }
+                            onAiFinished={fetchReports}
+                        />
+                    )}
                 </div>
             </ProfileActionBar>
 
             {selectedStudent?.user_id && (
-                <ProfileSectionCard icon={ChartLineUp as PhosphorIcon} heading="Basic report">
+                <ProfileSectionCard icon={ChartLineUp as PhosphorIcon} heading="Report">
                     <div className="mb-3 flex flex-col gap-2">
                         <BatchPicker
                             packageSessionIds={packageSessionIds}
@@ -435,9 +457,11 @@ export const StudentReports = () => {
             {selectedStudent?.user_id && <LearnedFromChatsPanel userId={selectedStudent.user_id} />}
             {selectedStudent?.user_id && <LearnerHabitsPanel userId={selectedStudent.user_id} />}
 
-            <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-                Detailed reports
-            </span>
+            {(fetchError || reports.length > 0) && (
+                <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                    AI reports
+                </span>
+            )}
 
             {/* Hero stat tiles — visible once data is loaded and there are reports */}
             {!loading && !fetchError && reports.length > 0 && (
@@ -463,30 +487,15 @@ export const StudentReports = () => {
                 </div>
             )}
 
-            {/* Loading state */}
+            {/* Loading state: nothing until the learner is known to have AI reports */}
             {loading ? (
-                <ProfileSkeleton blocks={3} />
+                reports.length > 0 && <ProfileSkeleton blocks={3} />
             ) : fetchError ? (
                 /* Error state */
                 <ProfileError
                     title={t('error.title')}
                     hint={t('error.hint')}
                     onRetry={fetchReports}
-                />
-            ) : reports.length === 0 ? (
-                /* Empty state */
-                <ProfileEmpty
-                    icon={FileText as PhosphorIcon}
-                    title={t('empty.title')}
-                    hint={t('empty.hint')}
-                    action={
-                        <InitiateReportDialog
-                            defaultStartDate={range?.start}
-                            defaultEndDate={range?.end}
-                            defaultBatchId={batchId}
-                            onSuccess={fetchReports}
-                        />
-                    }
                 />
             ) : (
                 /* Report cards grouped by status */

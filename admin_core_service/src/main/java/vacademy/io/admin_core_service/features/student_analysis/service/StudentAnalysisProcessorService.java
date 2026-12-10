@@ -77,7 +77,7 @@ public class StudentAnalysisProcessorService {
          * Each DB write is handled by {@link StudentAnalysisPersistenceService}.
          */
         @Async
-        public void processStudentAnalysis(String processId, String actorUserId) {
+        public void processStudentAnalysis(String processId, String actorUserId, boolean notifyLearner) {
                 log.info("[Student-Analysis-Processor] Starting async processing for process ID: {}", processId);
 
                 // Commit PROCESSING immediately so pollers see it before the long work starts.
@@ -87,9 +87,9 @@ public class StudentAnalysisProcessorService {
                         boolean isV2 = "v2".equalsIgnoreCase(process.getReportVersion());
 
                         if (isV2) {
-                                processV2(process, actorUserId);
+                                processV2(process, actorUserId, notifyLearner);
                         } else {
-                                processV1(process);
+                                processV1(process, notifyLearner);
                         }
 
                 } catch (Exception e) {
@@ -100,7 +100,7 @@ public class StudentAnalysisProcessorService {
         }
 
         // ── v1 path (UNCHANGED from original) ────────────────────────────────────
-        private void processV1(StudentAnalysisProcess process) throws Exception {
+        private void processV1(StudentAnalysisProcess process, boolean notifyLearner) throws Exception {
                 // Step 1: Collect all student data
                 log.info("[Student-Analysis-Processor] [v1] Collecting student data");
                 StudentAnalysisData data = dataService.collectStudentData(
@@ -128,7 +128,7 @@ public class StudentAnalysisProcessorService {
                 log.info("[Student-Analysis-Processor] [v1] Successfully completed for processId={}", process.getId());
 
                 // Step 6: Notify the learner (best-effort) — runs AFTER COMPLETED is committed
-                notifyLearnerSafe(completed);
+                if (notifyLearner) notifyLearnerSafe(completed);
         }
 
         /** Rough prompt + reply estimate of one comprehensive-report narration, for the plan pre-check. */
@@ -139,7 +139,7 @@ public class StudentAnalysisProcessorService {
          * unreadable one does not block), plus, only for a known empty wallet, the institute's
          * LIVE AI plan.
          */
-        static boolean aiAffordable(CreditClient credits, String instituteId, String learnerUserId,
+        public static boolean aiAffordable(CreditClient credits, String instituteId, String learnerUserId,
                         String actorUserId) {
                 java.util.Optional<Double> balance = credits.readBalance(instituteId);
                 if (balance.isEmpty() || balance.get() > 0) {
@@ -154,7 +154,7 @@ public class StudentAnalysisProcessorService {
         }
 
         // ── v2 path (new comprehensive report) ───────────────────────────────────
-        private void processV2(StudentAnalysisProcess process, String actorUserId) throws Exception {
+        private void processV2(StudentAnalysisProcess process, String actorUserId, boolean notifyLearner) throws Exception {
                 log.info("[Student-Analysis-Processor] [v2] Collecting comprehensive data");
 
                 // Step 1: Layer-1 deterministic aggregation — only the admin-selected modules are queried
@@ -265,7 +265,7 @@ public class StudentAnalysisProcessorService {
                 log.info("[Student-Analysis-Processor] [v2] Successfully completed for processId={}", process.getId());
 
                 // Notify the learner (best-effort) — runs AFTER COMPLETED is committed
-                notifyLearnerSafe(completed);
+                if (notifyLearner) notifyLearnerSafe(completed);
         }
 
         /**

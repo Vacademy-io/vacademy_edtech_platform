@@ -304,6 +304,8 @@ public class BatchSummaryReportDTO {
         private String audience;
         private int sent;
         private int skipped;
+        /** True when a large batch is still going out; sent is then how many will be tried. */
+        private boolean queued;
         /** Why some recipients were skipped, e.g. "12 learners have no parent email". */
         private List<String> notes;
     }
