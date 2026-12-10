@@ -85,7 +85,8 @@
             "nextAction": "Next action",
             "activityNotes": "Activity & Notes",
             "leadJourney": "Lead Journey (disposition & notes)",
-            "followUpHistory": "Follow-up history"
+            "followUpHistory": "Follow-up history",
+            "stage": "Lead stage"
         },
         "progress": "Exporting follow-ups… {{done}} of {{total}}",
         "done_one": "Exported {{count}} follow-up",

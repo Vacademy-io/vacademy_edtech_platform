@@ -34,7 +34,13 @@ import { StudentSidebar } from '@/routes/manage-students/students-list/-componen
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
-import { NO_STATUS_KEY, useLeadStatuses, type LeadStatus } from '@/hooks/use-lead-statuses';
+import {
+    NO_STATUS_KEY,
+    buildStatusTree,
+    hasHierarchy,
+    useLeadStatuses,
+    type LeadStatus,
+} from '@/hooks/use-lead-statuses';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
@@ -300,10 +306,17 @@ const LeadBoardContent = () => {
     const { hiddenColumns, toggleColumn, resetColumns } = useLeadColumnPrefs(
         'crm-lead-board:hidden-statuses'
     );
+    const activeStatuses = useMemo(
+        () => leadStatusCatalog.filter((s) => s.is_active),
+        [leadStatusCatalog]
+    );
+    const grouped = hasHierarchy(activeStatuses);
     const orderedStatuses = useMemo(() => {
-        const catalog = [...leadStatusCatalog]
-            .filter((s) => s.is_active)
-            .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+        // Grouped catalog: one column per STAGE. The server expands a stage key to its
+        // sub-statuses, so a stage column also holds the leads on its sub-statuses.
+        const catalog = grouped
+            ? buildStatusTree(activeStatuses).map((node) => node.status)
+            : [...activeStatuses].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
         if (catalog.length === 0) return catalog;
         // Synthetic first column: leads that were never staged (no lead_status_id
         // and no legacy conversion_status) — the backend matches these via the
@@ -320,7 +333,7 @@ const LeadBoardContent = () => {
             is_system: true,
         };
         return [noStatusColumn, ...catalog];
-    }, [leadStatusCatalog, t]);
+    }, [activeStatuses, grouped, t]);
     const visibleStatuses = useMemo(
         () => orderedStatuses.filter((s) => !hiddenColumns.has(s.status_key)),
         [orderedStatuses, hiddenColumns]
@@ -894,6 +907,7 @@ const LeadBoardContent = () => {
                                 toVM={(raw) => recentLeadToVM(raw as RecentLeadDetail)}
                                 actions={actions}
                                 onStatusChanged={handleStatusChanged}
+                                allStatuses={grouped ? activeStatuses : undefined}
                             />
                         </div>
                     )}

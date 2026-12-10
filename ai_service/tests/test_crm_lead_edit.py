@@ -72,19 +72,12 @@ STATUSES = [{"id": "st-new", "status_key": "NEW", "label": "New"},
             {"id": "st-won", "status_key": "CONVERTED", "label": "Admitted"}]
 
 
-def _statuses(p, sql):
-    ids = [str(i).upper() for i in p["ids"]]
-    return [s for s in STATUSES if s["id"].upper() in ids or s["status_key"] in ids]
-
-
 @pytest.fixture
 def backend(monkeypatch):
     b = CrmBackend().install(monkeypatch)
     b.leads = Leads(lead_row("r-1", "u-1", status_key="NEW", lead_status_id="st-new", owner_id="c-1"))
     b.sql.on("FROM audience_response ar", b.leads)
-    b.sql.on("FROM lead_status st", _statuses)
-    b.sql.on("LOWER(st.label) = LOWER(:label)",
-             lambda p, sql: [s for s in STATUSES if s["label"].lower() == p["label"].lower()])
+    b.sql.on("FROM lead_status sc", STATUSES)          # crm_data.status_catalog (the status resolver)
     b.sql.on("FROM workflow_trigger", [])
     b.sql.on("FROM institute_custom_fields icf", [
         {"id": "cf-course", "field_key": "course", "field_name": "Course interested in", "field_type": "dropdown",
@@ -862,3 +855,63 @@ def test_no_course_sql_uses_the_admissions_report_rules():
     assert "up.status NOT IN " + adm._ENDED_PLAN in sql
     assert adm._COUNTED.format(m="s") in sql
     assert ":inst" in sql and "ANY(:lids)" in sql and "::" not in sql
+
+
+
+# ── statuses with sub-statuses (stage > sub-status) ──────────────────────
+
+SUB_STATUSES = STATUSES + [
+    {"id": "st-won-s", "status_key": "CONVERTED_SCHOLARSHIP", "label": "With scholarship", "parent_id": "st-won",
+     "group_key": "CONVERTED"},
+    {"id": "st-lost", "status_key": "LOST", "label": "Lost", "require_child": True},
+    {"id": "st-lost-f", "status_key": "LOST_FEES_TOO_HIGH", "label": "Fees too high", "parent_id": "st-lost",
+     "group_key": "LOST"},
+    {"id": "st-lost-d", "status_key": "LOST_TOO_FAR", "label": "Too far away", "parent_id": "st-lost",
+     "group_key": "LOST"},
+]
+
+
+async def test_set_status_takes_a_stage_and_sub_status_path(backend):
+    backend.lead_scope("ADMIN")
+    backend.sql.on("FROM lead_status sc", SUB_STATUSES)
+    shown = await run(m.EDIT_TOOL, admin(), action="set_status", lead_id="r-1", status="Lost > Fees too high")
+    assert shown["to"] == {"status": "LOST_FEES_TOO_HIGH", "label": "Fees too high", "stage": "LOST",
+                           "path": "Lost › Fees too high"}
+    done = await run(m.EDIT_TOOL, admin(), action="set_status", lead_id="r-1", status="Lost > Fees too high",
+                     confirm_token=shown["confirm_token"])
+    assert done["updated"] == 1
+    assert backend.admin_core.called(STATUS_ONE + "r-1", "POST")[0]["params"]["statusId"] == "st-lost-f"
+
+
+async def test_set_status_on_a_stage_that_requires_a_reason_lists_the_reasons(backend):
+    backend.lead_scope("ADMIN")
+    backend.sql.on("FROM lead_status sc", SUB_STATUSES)
+    out = await run(m.EDIT_TOOL, admin(), action="set_status", lead_id="r-1", status="Lost")
+    assert out["error"] == "sub_status_required"
+    assert [s["status"] for s in out["sub_statuses"]] == ["LOST_FEES_TOO_HIGH", "LOST_TOO_FAR"]
+    assert "Pick a reason under Lost" in out["message"]
+    out = await run(m.ACTIVITY_TOOL, admin(), action="log_interaction", lead_id="r-1", note="x", status="LOST")
+    assert out["error"] == "sub_status_required"
+    assert writes(backend) == []
+
+
+async def test_a_sub_status_of_converted_follows_the_admission_rule(backend, monkeypatch):
+    backend.lead_scope("ADMIN")
+    backend.sql.on("FROM lead_status sc", SUB_STATUSES)
+    _admission_rule(backend, monkeypatch, "BLOCK", {"r-1"})
+    out = await run(m.EDIT_TOOL, admin(), action="set_status", lead_id="r-1", status="Admitted > With scholarship")
+    assert out["error"] == "course_required" and out["to"]["status"] == "CONVERTED_SCHOLARSHIP"
+    assert backend.sql.matching("AS no_course_lead_id")
+    # a sub-status of another stage looks nothing up
+    backend.sql.calls.clear()
+    out = await run(m.EDIT_TOOL, admin(), action="set_status", lead_id="r-1", status="LOST_TOO_FAR")
+    assert out["to"]["status"] == "LOST_TOO_FAR" and not backend.sql.matching("AS no_course_lead_id")
+
+
+def test_intake_admission_counts_a_sub_status_of_converted(monkeypatch):
+    monkeypatch.setattr(isr, "load_institute_setting_data",
+                        lambda db, inst, key: {"admissionCourseRule": {"mode": "WARN"}})
+    rows = [(0, {"lead_status_key": "CONVERTED_SCHOLARSHIP"}), (1, {"lead_status_key": "NEW"})]
+    out = m._intake_admission(admin(), rows, {"CONVERTED_SCHOLARSHIP": "Admitted › With scholarship"},
+                              {"CONVERTED_SCHOLARSHIP": "CONVERTED", "NEW": "NEW"})
+    assert out == {"mode": "WARN", "rows": [0], "label": "Admitted › With scholarship"}

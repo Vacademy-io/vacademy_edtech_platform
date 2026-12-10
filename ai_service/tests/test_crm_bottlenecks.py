@@ -54,7 +54,8 @@ create table user_lead_profile(id text primary key, user_id text, institute_id t
     last_activity_at timestamp, first_response_at timestamp, merged_into_user_id text,
     unique (user_id, institute_id));
 create table lead_status(id text primary key, status_key varchar, institute_id varchar, label varchar,
-    display_order int4, is_default boolean default false, is_active boolean default true, deleted_at timestamp);
+    display_order int4, is_default boolean default false, is_active boolean default true, deleted_at timestamp,
+    parent_id text, group_key varchar, require_child boolean default false);
 create table lead_status_history(id text primary key, audience_response_id text, institute_id varchar,
     from_status_id text, to_status_id text, changed_by_user_id varchar, source varchar, changed_at timestamp);
 create table lead_tier(id text primary key, tier_key varchar, institute_id varchar, is_active boolean, min_score int4,

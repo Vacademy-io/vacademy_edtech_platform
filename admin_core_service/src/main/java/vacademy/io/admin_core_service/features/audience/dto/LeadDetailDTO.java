@@ -86,6 +86,10 @@ public class LeadDetailDTO {
     private String enquiryId;
     /** Custom pipeline status (from the linked enquiry's enquiry_status, e.g. NEW / INTERESTED). */
     private String leadStatus;
+    /** Key of that status. Two stages may each have an "Other", so screens match on this. */
+    private String leadStatusKey;
+    /** Label of the stage that status belongs to ("Lost" for "Fees too high"); same as leadStatus for a stage. */
+    private String leadStage;
 
     // ── Opt-Out Source ──
     private String sourceAudienceName; // name of the audience the user opted out FROM

@@ -17,6 +17,7 @@ import { leadMessagingContext } from './lead-messaging-context';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { groupedStatusRows, STATUS_OPTION_INDENT } from '@/components/shared/leads/lead-status-tree';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useAiCampaignOptions } from '@/hooks/use-ai-campaign-options';
 import {
@@ -164,7 +165,7 @@ function QueryRequiredParams({ params, config, onConfigChange, nodeId, institute
 
     return (
         <div className="space-y-2 border-t pt-2 mt-2">
-            <Label className="text-[10px] uppercase text-gray-400">{t('common.requiredParameters')}</Label>
+            <Label className="text-2xs uppercase text-gray-400">{t('common.requiredParameters')}</Label>
             {params.map((param) => {
                 const isSystemParam = param === 'instituteId';
                 const entityType = entityTypeMap[param];
@@ -371,7 +372,7 @@ export function NodeConfigPanel() {
                             ))}
                         </select>
                         {selectedTriggerEvent && (
-                            <p className="mt-1 text-[10px] text-gray-400">{selectedTriggerEvent.description}</p>
+                            <p className="mt-1 text-2xs text-gray-400">{selectedTriggerEvent.description}</p>
                         )}
                         <TriggerScopeSection instituteId={instituteId} />
                     </div>
@@ -444,15 +445,15 @@ export function NodeConfigPanel() {
                                         {currentOn && (() => {
                                             const selected = dataSources.find((ds) => ds.value === currentOn);
                                             return selected ? (
-                                                <p className="mt-1 text-[10px] text-gray-400">{selected.description}</p>
+                                                <p className="mt-1 text-2xs text-gray-400">{selected.description}</p>
                                             ) : (
-                                                <p className="mt-1 text-[10px] text-gray-400 font-mono">{currentOn}</p>
+                                                <p className="mt-1 text-2xs text-gray-400 font-mono">{currentOn}</p>
                                             );
                                         })()}
                                     </>
                                 ) : (
                                     <>
-                                        <p className="mt-1 text-[10px] text-gray-400 mb-1.5">
+                                        <p className="mt-1 text-2xs text-gray-400 mb-1.5">
                                             {t('email.connectUpstreamData')}
                                         </p>
                                         <VariablePicker
@@ -473,7 +474,7 @@ export function NodeConfigPanel() {
 
                             {/* Email template */}
                             <div>
-                                <Label className="text-xs">{t('email.emailTemplate')} <span className="text-gray-300 text-[10px]">{t('email.emailTemplateOptional')}</span></Label>
+                                <Label className="text-xs">{t('email.emailTemplate')} <span className="text-gray-300 text-2xs">{t('email.emailTemplateOptional')}</span></Label>
                                 <TemplateSearchableSelect
                                     className="mt-1"
                                     options={toTemplateOptions(emailTemplates ?? [])}
@@ -502,7 +503,7 @@ export function NodeConfigPanel() {
 
                             {/* Recipient email field — for choosing which email to send to */}
                             <div>
-                                <Label className="text-xs">{t('email.sendToField')} <span className="text-gray-300 text-[10px]">{t('email.sendToFieldHint')}</span></Label>
+                                <Label className="text-xs">{t('email.sendToField')} <span className="text-gray-300 text-2xs">{t('email.sendToFieldHint')}</span></Label>
                                 <select
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                     value={(data.config.recipientField as string) ?? ''}
@@ -590,15 +591,15 @@ export function NodeConfigPanel() {
 
                                 return (
                                     <div className="space-y-2 border-t pt-2 mt-2">
-                                        <Label className="text-[10px] uppercase text-gray-400">{t('common.templateVariables')}</Label>
-                                        <p className="text-[10px] text-gray-400">
+                                        <Label className="text-2xs uppercase text-gray-400">{t('common.templateVariables')}</Label>
+                                        <p className="text-2xs text-gray-400">
                                             {t('email.templateVariablesHint')}
                                         </p>
                                         {Object.entries(data.config._templateParams as Record<string, string>).map(([key, label]) => {
                                             const currentValue = ((data.config.templateVars as Record<string, string>)?.[key]) ?? '';
                                             return (
                                                 <div key={key}>
-                                                    <Label className="text-xs">{`{{${key}}}`} <span className="text-gray-400 text-[10px]">({label || key})</span></Label>
+                                                    <Label className="text-xs">{`{{${key}}}`} <span className="text-gray-400 text-2xs">({label || key})</span></Label>
                                                     {/* Always render the dropdown so triggers without a list (e.g. LEARNER_BATCH_ENROLLMENT)
                                                         still get to pick from CONTEXT_FIELDS. The Item Fields optgroup is only
                                                         rendered when the node iterates a list (`on` is set). */}
@@ -631,7 +632,7 @@ export function NodeConfigPanel() {
                                                     </select>
                                                     {/* Allow manual override if dropdown value doesn't fit */}
                                                     {availableFields.length > 0 && !availableFields.some((f) => f.value === currentValue) && currentValue && (
-                                                        <p className="mt-0.5 text-[10px] text-primary-500">{t('email.customValue', { value: currentValue })}</p>
+                                                        <p className="mt-0.5 text-2xs text-primary-500">{t('email.customValue', { value: currentValue })}</p>
                                                     )}
                                                     {hasCustomFieldsContext && (
                                                         <Input
@@ -762,15 +763,15 @@ export function NodeConfigPanel() {
                                     {currentOn && (() => {
                                         const selected = whatsappDataSources.find((ds) => ds.value === currentOn);
                                         return selected ? (
-                                            <p className="mt-1 text-[10px] text-gray-400">{selected.description}</p>
+                                            <p className="mt-1 text-2xs text-gray-400">{selected.description}</p>
                                         ) : (
-                                            <p className="mt-1 text-[10px] text-gray-400 font-mono">{currentOn}</p>
+                                            <p className="mt-1 text-2xs text-gray-400 font-mono">{currentOn}</p>
                                         );
                                     })()}
                                 </>
                             ) : (
                                 <>
-                                    <p className="mt-1 text-[10px] text-gray-400 mb-1.5">
+                                    <p className="mt-1 text-2xs text-gray-400 mb-1.5">
                                         {t('whatsapp.connectUpstreamRecipients')}
                                     </p>
                                     <VariablePicker
@@ -801,7 +802,7 @@ export function NodeConfigPanel() {
                             />
                         ) : Object.keys(templateParams).length > 0 && (
                             <div className="space-y-2 border-t pt-2 mt-2">
-                                <Label className="text-[10px] uppercase text-gray-400">{t('common.templateVariables')}</Label>
+                                <Label className="text-2xs uppercase text-gray-400">{t('common.templateVariables')}</Label>
                                 {Object.entries(templateParams).map(([key, label]) => (
                                     <div key={key}>
                                         <Label className="text-xs">{label || key}</Label>
@@ -875,7 +876,7 @@ export function NodeConfigPanel() {
 
                             {/* Headers */}
                             <div>
-                                <Label className="text-xs">{t('http.headers')} <span className="text-gray-300 text-[10px]">{t('http.optional')}</span></Label>
+                                <Label className="text-xs">{t('http.headers')} <span className="text-gray-300 text-2xs">{t('http.optional')}</span></Label>
                                 <textarea
                                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                     rows={3}
@@ -895,7 +896,7 @@ export function NodeConfigPanel() {
                             {/* Query Params — for GET requests */}
                             {((httpConfig.method as string) ?? 'GET') === 'GET' && (
                                 <div>
-                                    <Label className="text-xs">{t('http.queryParameters')} <span className="text-gray-300 text-[10px]">{t('http.optional')}</span></Label>
+                                    <Label className="text-xs">{t('http.queryParameters')} <span className="text-gray-300 text-2xs">{t('http.optional')}</span></Label>
                                     <textarea
                                         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                         rows={3}
@@ -916,7 +917,7 @@ export function NodeConfigPanel() {
                             {/* Request Body — for POST/PUT */}
                             {['POST', 'PUT'].includes((httpConfig.method as string) ?? 'GET') && (
                                 <div>
-                                    <Label className="text-xs">{t('http.requestBody')} <span className="text-gray-300 text-[10px]">{t('http.requestBodyJson')}</span></Label>
+                                    <Label className="text-xs">{t('http.requestBody')} <span className="text-gray-300 text-2xs">{t('http.requestBodyJson')}</span></Label>
                                     <textarea
                                         className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
                                         rows={5}
@@ -943,14 +944,14 @@ export function NodeConfigPanel() {
                                     className="mt-1"
                                     placeholder="httpResult"
                                 />
-                                <p className="mt-1 text-[10px] text-gray-400">
+                                <p className="mt-1 text-2xs text-gray-400">
                                     {t('http.resultKeyHint', { resultKey: (data.config.resultKey as string) || 'httpResult' })}
                                 </p>
                             </div>
 
                             {/* Condition — optional */}
                             <div>
-                                <Label className="text-xs">{t('http.condition')} <span className="text-gray-300 text-[10px]">{t('http.conditionHint')}</span></Label>
+                                <Label className="text-xs">{t('http.condition')} <span className="text-gray-300 text-2xs">{t('http.conditionHint')}</span></Label>
                                 <Input
                                     value={(httpConfig.condition as string) ?? ''}
                                     onChange={(e) => updateHttpConfig('condition', e.target.value)}
@@ -989,7 +990,7 @@ export function NodeConfigPanel() {
                                 ))}
                             </select>
                             {selectedQueryKey && (
-                                <p className="mt-1 text-[10px] text-gray-400">{selectedQueryKey.description}</p>
+                                <p className="mt-1 text-2xs text-gray-400">{selectedQueryKey.description}</p>
                             )}
                         </div>
                         {/* Dynamic required params — stored under params.{key} */}
@@ -1006,7 +1007,7 @@ export function NodeConfigPanel() {
                         {/* Optional params from catalog — also stored under params.{key} */}
                         {selectedQueryKey?.optional_params && selectedQueryKey.optional_params.length > 0 && (
                             <div className="space-y-2 border-t pt-2 mt-2">
-                                <Label className="text-[10px] uppercase text-gray-400">{t('query.optionalFilters')}</Label>
+                                <Label className="text-2xs uppercase text-gray-400">{t('query.optionalFilters')}</Label>
                                 {selectedQueryKey.optional_params.map((param) => {
                                     const entityTypeMap: Record<string, string> = {
                                         audienceId: 'AUDIENCE',
@@ -1303,7 +1304,7 @@ export function NodeConfigPanel() {
                                 className="mt-1"
                                 placeholder="item"
                             />
-                            <p className="mt-1 text-[10px] text-gray-400">
+                            <p className="mt-1 text-2xs text-gray-400">
                                 {t('loop.itemVariableHint')}
                             </p>
                         </div>
@@ -1330,7 +1331,7 @@ export function NodeConfigPanel() {
                                 className="mt-1"
                                 placeholder="node-id-1, node-id-2"
                             />
-                            <p className="mt-1 text-[10px] text-gray-400">
+                            <p className="mt-1 text-2xs text-gray-400">
                                 {t('merge.waitForHint')}
                             </p>
                         </div>
@@ -1359,7 +1360,7 @@ export function NodeConfigPanel() {
                                 className="mt-1"
                                 placeholder="PT1H, P3D, PT30M"
                             />
-                            <p className="mt-1 text-[10px] text-gray-400">
+                            <p className="mt-1 text-2xs text-gray-400">
                                 {t('scheduleTask.delayDurationHint')}
                             </p>
                         </div>
@@ -1494,11 +1495,17 @@ export function NodeConfigPanel() {
                             onChange={(e) => handleConfigChange('statusKey', e.target.value)}
                         >
                             <option value="">{t('leadStatus.selectStatus')}</option>
-                            {leadStatuses.map((s) => (
-                                <option key={s.status_key} value={s.status_key}>
-                                    {s.label}
-                                </option>
-                            ))}
+                            {/* Stages and sub-statuses are both valid automation targets;
+                                sub-statuses are indented under their stage. */}
+                            {groupedStatusRows(leadStatuses, { allowHeaderOnly: true }).map(
+                                ({ status: s, depth }) => (
+                                    <option key={s.status_key} value={s.status_key}>
+                                        {depth === 1
+                                            ? `${STATUS_OPTION_INDENT}${s.label}`
+                                            : s.label}
+                                    </option>
+                                )
+                            )}
                         </select>
                     </div>
                 )}

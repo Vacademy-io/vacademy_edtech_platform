@@ -95,7 +95,10 @@
         "showAll": "Show all {{count}} statuses",
         "showLess": "Show fewer",
         "more_one": "+{{count}} more status ({{leads}} leads)",
-        "more_other": "+{{count}} more statuses ({{leads}} leads)"
+        "more_other": "+{{count}} more statuses ({{leads}} leads)",
+        "hideSubStatuses": "Hide sub-statuses",
+        "showSubStatuses": "Show sub-statuses",
+        "noSubStatus": "{{stage}} (no sub-status)"
     },
     "sources": {
         "title": "Where leads come from",

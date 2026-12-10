@@ -505,7 +505,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- bucket may match them. Status = the same per-response-then-profile COALESCE the
                               -- status column and the lead-status filter use.
                               AND (COALESCE(:slaFilter, '') = ''
-                                   OR COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
+                                   OR COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
                               AND (COALESCE(:slaFilter, '') = ''
                                    OR ('TAT_OVERDUE' = ANY(STRING_TO_ARRAY(:slaFilter, ','))
                                        AND :tatMinutes IS NOT NULL
@@ -931,7 +931,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- bucket may match them. Status = the same per-response-then-profile COALESCE the
                               -- status column and the lead-status filter use.
                               AND (COALESCE(:slaFilter, '') = ''
-                                   OR COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
+                                   OR COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
                               AND (COALESCE(:slaFilter, '') = ''
                                    OR ('TAT_OVERDUE' = ANY(STRING_TO_ARRAY(:slaFilter, ','))
                                        AND :tatMinutes IS NOT NULL
@@ -1422,7 +1422,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- bucket may match them. Status = the same per-response-then-profile COALESCE the
                               -- status column and the lead-status filter use.
                               AND (COALESCE(:slaFilter, '') = ''
-                                   OR COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
+                                   OR COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
                               AND (COALESCE(:slaFilter, '') = ''
                                    OR ('TAT_OVERDUE' = ANY(STRING_TO_ARRAY(:slaFilter, ','))
                                        AND :tatMinutes IS NOT NULL
@@ -1915,7 +1915,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- bucket may match them. Status = the same per-response-then-profile COALESCE the
                               -- status column and the lead-status filter use.
                               AND (COALESCE(:slaFilter, '') = ''
-                                   OR COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
+                                   OR COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), ulp.conversion_status, '') NOT IN ('LOST', 'CONVERTED'))
                               AND (COALESCE(:slaFilter, '') = ''
                                    OR ('TAT_OVERDUE' = ANY(STRING_TO_ARRAY(:slaFilter, ','))
                                        AND :tatMinutes IS NOT NULL
@@ -2736,7 +2736,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
                             AND ar.audience_status = 'ACTIVE'
                             AND COALESCE(ulp.assigned_counselor_id, '') <> ''
-                            AND COALESCE(UPPER(COALESCE(ls.status_key, ulp.conversion_status)), '') <> 'LOST'
+                            AND COALESCE(UPPER(COALESCE(ls.group_key, ulp.conversion_status)), '') <> 'LOST'
                             ORDER BY ar.created_at DESC
                             LIMIT 1
                         """, nativeQuery = true)
@@ -2829,7 +2829,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             AND RIGHT(regexp_replace(ar.parent_mobile, '[^0-9]', '', 'g'), 10) = :last10
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
                             AND ar.audience_status = 'ACTIVE'
-                            AND COALESCE(UPPER(COALESCE(ls.status_key, ulp.conversion_status)), '') NOT IN ('CONVERTED', 'LOST')
+                            AND COALESCE(UPPER(COALESCE(ls.group_key, ulp.conversion_status)), '') NOT IN ('CONVERTED', 'LOST')
                             ORDER BY (COALESCE(ulp.assigned_counselor_id, '') <> '') DESC, ar.created_at DESC
                             LIMIT 1
                         """, nativeQuery = true)
@@ -2852,7 +2852,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             AND LOWER(TRIM(ar.parent_email)) = LOWER(TRIM(:email))
                             AND (ar.is_duplicate IS NULL OR ar.is_duplicate = false)
                             AND ar.audience_status = 'ACTIVE'
-                            AND COALESCE(UPPER(COALESCE(ls.status_key, ulp.conversion_status)), '') NOT IN ('CONVERTED', 'LOST')
+                            AND COALESCE(UPPER(COALESCE(ls.group_key, ulp.conversion_status)), '') NOT IN ('CONVERTED', 'LOST')
                             ORDER BY (COALESCE(ulp.assigned_counselor_id, '') <> '') DESC, ar.created_at DESC
                             LIMIT 1
                         """, nativeQuery = true)
@@ -2995,7 +2995,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             LEFT JOIN user_lead_profile ulp
                                 ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
                             WHERE ar.id IN (:ids)
-                              AND COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id),
+                              AND COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id),
                                            ulp.conversion_status, '') IN ('LOST', 'CONVERTED')
                         """, nativeQuery = true)
         List<String> findClosedLeadIds(@Param("ids") java.util.Collection<String> ids);
@@ -3055,7 +3055,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- Closed leads (lost or converted in EITHER the per-response status or the profile) are off
                               -- the SLA clock: no TAT / follow-up reminder, no OVERDUE stage stamped on the row.
                               AND (ulp.conversion_status IS NULL OR ulp.conversion_status NOT IN ('CONVERTED', 'LOST'))
-                              AND COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), '') NOT IN ('LOST', 'CONVERTED')
+                              AND COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), '') NOT IN ('LOST', 'CONVERTED')
                               AND COALESCE(lu.user_id, ulp.assigned_counselor_id) IS NOT NULL
                             ) c
                         """, nativeQuery = true)
@@ -3112,7 +3112,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                               -- Closed leads (lost or converted in EITHER the per-response status or the profile) are off
                               -- the SLA clock: no TAT / follow-up reminder, no OVERDUE stage stamped on the row.
                               AND (ulp.conversion_status IS NULL OR ulp.conversion_status NOT IN ('CONVERTED', 'LOST'))
-                              AND COALESCE((SELECT lst.status_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), '') NOT IN ('LOST', 'CONVERTED')
+                              AND COALESCE((SELECT lst.group_key FROM lead_status lst WHERE lst.id = ar.lead_status_id), '') NOT IN ('LOST', 'CONVERTED')
                               AND COALESCE(lu.user_id, ulp.assigned_counselor_id) IS NOT NULL
                               -- Narrowing for the 1-minute scan: still on the TAT clock, not yet
                               -- flagged overdue, and recent enough that its deadline can still be
@@ -3205,12 +3205,12 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         /** Single-row totals: total / converted / lost / active / currently-overdue counts. */
         @Query(value = """
                             SELECT COUNT(*)                                                                              AS totalLeads,
-                                   SUM(CASE WHEN COALESCE(lst.status_key, ulp.conversion_status) = 'CONVERTED' THEN 1 ELSE 0 END)                  AS convertedLeads,
-                                   SUM(CASE WHEN COALESCE(lst.status_key, ulp.conversion_status) = 'LOST'      THEN 1 ELSE 0 END)                  AS lostLeads,
-                                   SUM(CASE WHEN COALESCE(lst.status_key, ulp.conversion_status) IS NULL
-                                              OR COALESCE(lst.status_key, ulp.conversion_status) NOT IN ('CONVERTED','LOST') THEN 1 ELSE 0 END)    AS activeLeads,
+                                   SUM(CASE WHEN COALESCE(lst.group_key, ulp.conversion_status) = 'CONVERTED' THEN 1 ELSE 0 END)                  AS convertedLeads,
+                                   SUM(CASE WHEN COALESCE(lst.group_key, ulp.conversion_status) = 'LOST'      THEN 1 ELSE 0 END)                  AS lostLeads,
+                                   SUM(CASE WHEN COALESCE(lst.group_key, ulp.conversion_status) IS NULL
+                                              OR COALESCE(lst.group_key, ulp.conversion_status) NOT IN ('CONVERTED','LOST') THEN 1 ELSE 0 END)    AS activeLeads,
                                    SUM(CASE WHEN ar.tat_reminder_stage IN ('TAT_OVERDUE','FOLLOW_UP_OVERDUE')
-                                              AND (COALESCE(lst.status_key, ulp.conversion_status) IS NULL OR COALESCE(lst.status_key, ulp.conversion_status) NOT IN ('CONVERTED','LOST')) THEN 1 ELSE 0 END) AS overdueLeads
+                                              AND (COALESCE(lst.group_key, ulp.conversion_status) IS NULL OR COALESCE(lst.group_key, ulp.conversion_status) NOT IN ('CONVERTED','LOST')) THEN 1 ELSE 0 END) AS overdueLeads
                             FROM audience_response ar
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN LATERAL (
@@ -3344,7 +3344,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             SELECT (CASE WHEN NULLIF(TRIM(a.campaign_type), '') IS NOT NULL THEN TRIM(a.campaign_type) ELSE COALESCE(ar.source_type, 'UNKNOWN') END) AS sourceType,
                                    BOOL_OR(NULLIF(TRIM(a.campaign_type), '') IS NOT NULL) AS fromCampaignType,
                                    COUNT(*)                                                             AS totalCount,
-                                   SUM(CASE WHEN COALESCE(lst.status_key, ulp.conversion_status)='CONVERTED' THEN 1 ELSE 0 END)   AS convertedCount
+                                   SUM(CASE WHEN COALESCE(lst.group_key, ulp.conversion_status)='CONVERTED' THEN 1 ELSE 0 END)   AS convertedCount
                             FROM audience_response ar
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN LATERAL (
@@ -3426,7 +3426,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         @Query(value = """
                             SELECT DATE((ar.submitted_at AT TIME ZONE 'UTC') AT TIME ZONE :zone)    AS day,
                                    COUNT(*)                                                           AS submittedCount,
-                                   SUM(CASE WHEN COALESCE(lst.status_key, ulp.conversion_status)='CONVERTED' THEN 1 ELSE 0 END) AS convertedCount
+                                   SUM(CASE WHEN COALESCE(lst.group_key, ulp.conversion_status)='CONVERTED' THEN 1 ELSE 0 END) AS convertedCount
                             FROM audience_response ar
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN LATERAL (
@@ -3481,6 +3481,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                 SELECT ar.id, ar.user_id, ar.student_user_id, ar.submitted_at,
                                        ar.tat_due_override_at, ar.tat_reminder_stage,
                                        COALESCE(lst.status_key, ulp.conversion_status) AS status_key,
+                                       COALESCE(lst.group_key, ulp.conversion_status) AS group_key,
                                        (CASE WHEN NULLIF(TRIM(a.campaign_type), '') IS NOT NULL THEN TRIM(a.campaign_type) ELSE COALESCE(ar.source_type, 'UNKNOWN') END) AS source_key,
                                        (NULLIF(TRIM(a.campaign_type), '') IS NOT NULL) AS from_campaign_type,
                                        COALESCE(NULLIF(ulp.lead_tier, ''),
@@ -3527,11 +3528,11 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             )
                             SELECT 'TOTALS' AS kind, CAST(NULL AS text) AS groupKey, CAST(NULL AS boolean) AS flag,
                                    COUNT(*) AS n1,
-                                   SUM(CASE WHEN status_key = 'CONVERTED' THEN 1 ELSE 0 END) AS n2,
-                                   SUM(CASE WHEN status_key = 'LOST' THEN 1 ELSE 0 END) AS n3,
-                                   SUM(CASE WHEN status_key IS NULL OR status_key NOT IN ('CONVERTED','LOST') THEN 1 ELSE 0 END) AS n4,
+                                   SUM(CASE WHEN group_key = 'CONVERTED' THEN 1 ELSE 0 END) AS n2,
+                                   SUM(CASE WHEN group_key = 'LOST' THEN 1 ELSE 0 END) AS n3,
+                                   SUM(CASE WHEN group_key IS NULL OR group_key NOT IN ('CONVERTED','LOST') THEN 1 ELSE 0 END) AS n4,
                                    SUM(CASE WHEN tat_reminder_stage IN ('TAT_OVERDUE','FOLLOW_UP_OVERDUE')
-                                              AND (status_key IS NULL OR status_key NOT IN ('CONVERTED','LOST')) THEN 1 ELSE 0 END) AS n5,
+                                              AND (group_key IS NULL OR group_key NOT IN ('CONVERTED','LOST')) THEN 1 ELSE 0 END) AS n5,
                                    CAST(NULL AS double precision) AS d1, CAST(NULL AS double precision) AS d2
                             FROM base
                             UNION ALL
@@ -3539,14 +3540,14 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                             FROM base GROUP BY 2
                             UNION ALL
                             SELECT 'SOURCE', source_key, BOOL_OR(from_campaign_type), COUNT(*),
-                                   SUM(CASE WHEN status_key = 'CONVERTED' THEN 1 ELSE 0 END), NULL, NULL, NULL, NULL, NULL
+                                   SUM(CASE WHEN group_key = 'CONVERTED' THEN 1 ELSE 0 END), NULL, NULL, NULL, NULL, NULL
                             FROM base GROUP BY 2
                             UNION ALL
                             SELECT 'TIER', tier, NULL, COUNT(*), NULL, NULL, NULL, NULL, NULL, NULL
                             FROM base GROUP BY 2
                             UNION ALL
                             SELECT 'DAY', CAST(day AS text), NULL, COUNT(*),
-                                   SUM(CASE WHEN status_key = 'CONVERTED' THEN 1 ELSE 0 END), NULL, NULL, NULL, NULL, NULL
+                                   SUM(CASE WHEN group_key = 'CONVERTED' THEN 1 ELSE 0 END), NULL, NULL, NULL, NULL, NULL
                             FROM base GROUP BY day
                             UNION ALL
                             SELECT 'RESPONSE', NULL, NULL,
@@ -3585,7 +3586,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                        ar.submitted_at  AS submitted_at,
                                        ar.tat_due_override_at AS tat_due_override_at,
                                        ar.tat_reminder_stage AS tat_reminder_stage,
-                                       COALESCE(lst.status_key, ulp.conversion_status) AS conversion_status,
+                                       COALESCE(lst.group_key, ulp.conversion_status) AS conversion_status,
                                        (SELECT MIN(te.created_at) FROM timeline_event te
                                           WHERE (te.category = 'ACTIVITY' OR te.action_type = 'REACHOUT' OR (te.action_type IN ('STATUS_CHANGED','LEAD_CONVERTED','LEAD_LOST','COUNSELOR_ASSIGNED','COUNSELOR_UNASSIGNED','MANUAL_SCORE_UPDATE') AND te.actor_id IS NOT NULL))
                                             AND te.created_at >= ar.submitted_at

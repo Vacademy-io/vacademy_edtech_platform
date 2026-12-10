@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { cn } from '@/lib/utils';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import {
     fetchMetaCapi,
     fetchMetaCapiLog,
@@ -210,7 +210,10 @@ function SettingsTab({ instituteId, status }: { instituteId: string; status: Met
         onError: (err) => toast.error(apiError(err, t('capi.toasts.saveFailed'))),
     });
 
-    const activeStatuses = statuses.filter((s) => s.is_active);
+    // Meta events are sent per STAGE key, so only stages (top-level statuses) can be excluded.
+    const allActive = statuses.filter((s) => s.is_active);
+    const grouped = hasHierarchy(allActive);
+    const activeStatuses = grouped ? allActive.filter((s) => !s.parent_id) : allActive;
 
     return (
         <Form {...form}>
@@ -353,6 +356,13 @@ function SettingsTab({ instituteId, status }: { instituteId: string; status: Met
                                         initial: status.initialEventName,
                                     })}
                                 </p>
+                                {grouped && (
+                                    <p className="text-caption text-neutral-500">
+                                        {t('capi.form.stagesSubStatusHint', {
+                                            defaultValue: 'Sub-statuses are sent as their stage',
+                                        })}
+                                    </p>
+                                )}
                             </div>
                             {statusesLoading ? (
                                 <Skeleton className="h-20 w-full" />
@@ -392,7 +402,10 @@ function SettingsTab({ instituteId, status }: { instituteId: string; status: Met
                             )}
                             {!statusesLoading &&
                                 activeStatuses.length > 0 &&
-                                activeStatuses.length - field.value.length < 2 && (
+                                activeStatuses.length -
+                                    activeStatuses.filter((s) => field.value.includes(s.status_key))
+                                        .length <
+                                    2 && (
                                     <p className="text-caption text-warning-700">
                                         {t('capi.form.stagesTooFew')}
                                     </p>

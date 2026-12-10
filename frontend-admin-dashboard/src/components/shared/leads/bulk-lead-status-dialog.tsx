@@ -25,6 +25,7 @@ import {
     type BulkLeadStatusResult,
 } from './services/bulk-lead-status';
 import { useAdmissionCourseGuard } from './admission-course-guard';
+import { groupedStatusRows } from './lead-status-tree';
 
 interface BulkLeadStatusDialogProps {
     open: boolean;
@@ -53,6 +54,8 @@ export const BulkLeadStatusDialog = ({
     const options = statuses
         .filter((s) => s.is_active !== false)
         .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+    // Stage > sub-status when the institute groups statuses; flat otherwise.
+    const rows = groupedStatusRows(options);
 
     const mutation = useMutation({
         mutationFn: () => bulkChangeLeadStatus({ responseIds, statusId, instituteId }),
@@ -167,29 +170,49 @@ export const BulkLeadStatusDialog = ({
                     <div className="flex flex-col gap-2">
                         <p className="text-caption font-medium text-neutral-500">Move them to</p>
                         <RadioGroup value={statusId} onValueChange={setStatusId}>
-                            {options.map((status) => (
-                                <div
-                                    key={status.id}
-                                    className={cn(
-                                        'flex items-center gap-3 rounded-md border p-3',
-                                        statusId === status.id
-                                            ? 'border-primary-300 bg-primary-50'
-                                            : 'border-neutral-200'
-                                    )}
-                                >
-                                    <RadioGroupItem value={status.id} id={`bulk-status-${status.id}`} />
-                                    <Label
-                                        htmlFor={`bulk-status-${status.id}`}
-                                        className="flex flex-1 cursor-pointer items-center gap-2"
+                            {rows.map(({ status, depth, headerOnly }) =>
+                                headerOnly ? (
+                                    // A stage that needs a reason: pick one of its sub-statuses.
+                                    <div
+                                        key={status.id}
+                                        className="flex items-center gap-2 px-1 pt-1 text-caption font-medium text-neutral-500"
                                     >
                                         <span
                                             className="size-2.5 shrink-0 rounded-full"
-                                            style={{ backgroundColor: status.color || '#9ca3af' }}
+                                            style={{ backgroundColor: status.color || '#9ca3af' }} /* design-lint-ignore: fallback for a user-picked colour */
                                         />
-                                        <span className="text-body">{status.label}</span>
-                                    </Label>
-                                </div>
-                            ))}
+                                        {status.label}
+                                    </div>
+                                ) : (
+                                    <div
+                                        key={status.id}
+                                        className={cn(
+                                            'flex items-center gap-3 rounded-md border p-3',
+                                            depth === 1 && 'ms-6',
+                                            statusId === status.id
+                                                ? 'border-primary-300 bg-primary-50'
+                                                : 'border-neutral-200'
+                                        )}
+                                    >
+                                        <RadioGroupItem
+                                            value={status.id}
+                                            id={`bulk-status-${status.id}`}
+                                        />
+                                        <Label
+                                            htmlFor={`bulk-status-${status.id}`}
+                                            className="flex flex-1 cursor-pointer items-center gap-2"
+                                        >
+                                            <span
+                                                className="size-2.5 shrink-0 rounded-full"
+                                                style={{
+                                                    backgroundColor: status.color || '#9ca3af', // design-lint-ignore: fallback for a user-picked colour
+                                                }}
+                                            />
+                                            <span className="text-body">{status.label}</span>
+                                        </Label>
+                                    </div>
+                                )
+                            )}
                         </RadioGroup>
                     </div>
                 )}

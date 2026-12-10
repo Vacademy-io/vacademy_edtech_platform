@@ -95,8 +95,12 @@ _FILTER_SCHEMA: Dict[str, Any] = {
                    "leads are never included. " + cd.OPT_OUT_RULE_TEXT,
     "properties": {
         "status_keys": {"type": "array", "items": {"type": "string"},
-                        "description": "Status keys from catalog (e.g. NEW, CONVERTED, LOST)."},
-        "exclude_status_keys": {"type": "array", "items": {"type": "string"}},
+                        "description": "Status keys from catalog (e.g. NEW, CONVERTED, LOST). A stage key also "
+                                       "matches every sub-status under it (LOST = every loss reason); a "
+                                       "sub-status key matches only itself."},
+        "exclude_status_keys": {"type": "array", "items": {"type": "string"},
+                                "description": "Status keys to leave out; a stage key leaves out its sub-statuses "
+                                               "too."},
         "tier": {"type": "array", "items": {"type": "string"}, "description": "Tier keys, e.g. HOT, WARM, COLD."},
         "owner": {"type": "string", "description": "'me', 'unassigned', or a counsellor_id from catalog."},
         "list_ids": {"type": "array", "items": {"type": "string"}, "description": "list_id values from catalog."},
@@ -322,10 +326,16 @@ def _lead_rows(ctx: ToolContext, s: "cd.Scope", ids: Sequence[str]) -> Optional[
 
 
 def _status_labels(ctx: ToolContext) -> Dict[str, str]:
+    """status key → label; a sub-status's label is its path, e.g. "Lost › Fees too high"."""
     cached = getattr(ctx, "_crm_status_labels", None)
     if cached is None:
-        found, ok = cd.rows(ctx, _STATUS_LABELS_SQL, {"inst": ctx.principal.institute_id})
-        cached = {str(r["status_key"]): cd.clean(r.get("label")) or str(r["status_key"]) for r in found} if ok else {}
+        cat = cd.status_catalog(ctx)
+        if cat is not None and cat.rows:
+            cached = {r["status_key"]: r["path"] for r in cat.rows}
+        else:
+            found, ok = cd.rows(ctx, _STATUS_LABELS_SQL, {"inst": ctx.principal.institute_id})
+            cached = ({str(r["status_key"]): cd.clean(r.get("label")) or str(r["status_key"]) for r in found}
+                      if ok else {})
         try:
             setattr(ctx, "_crm_status_labels", cached)
         except Exception:  # noqa: BLE001
@@ -804,7 +814,7 @@ async def _action_get(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
                 "first_response_at": cd.iso(row.get("first_response_at")),
                 "overdue": bool(row.get("sla_due_at") and not row.get("first_response_at")
                                 and row["sla_due_at"] < _now_naive()
-                                and (row.get("status_key") or "") not in ("LOST", "CONVERTED"))},
+                                and (cd.status_group(ctx, row.get("status_key")) or "") not in cd.CLOSED_GROUPS)},
         "person_leads": lead.get("person_leads"),
         "status_history": [{"lead_id": h["lead_id"], "at": cd.iso(h.get("changed_at")), "from": h.get("from_key"),
                             "to": h.get("to_key"), "source": h.get("source"),
@@ -1346,6 +1356,20 @@ FROM call_disposition_catalog d JOIN lead_status s ON s.id = d.maps_to_lead_stat
 WHERE d.institute_id = :inst AND d.is_active = TRUE
 """
 
+def _catalog_status(cat: "cd.StatusCatalog", x: Dict[str, Any]) -> Dict[str, Any]:
+    """One status of the catalog, flat (tree order from admin-core) with its stage links."""
+    item = {"status_key": x.get("status_key"), "label": cd.clean(x.get("label")), "id": x.get("id"),
+            "is_default": bool(x.get("is_default")), "system": bool(x.get("is_system"))}
+    row = cat.get(x.get("status_key"))
+    if row:
+        item["group_key"] = row["group_key"]
+        if row["parent_key"]:
+            item.update(parent_key=row["parent_key"], path=row["path"])
+        if row["require_child"]:
+            item["require_child"] = True
+    return item
+
+
 CRM_FEATURES = ("crm.leads", "crm.admissions", "crm.calling", "crm.ai_calling", "crm.call_intelligence",
                 "crm.live_activity", "automation.workflows", "communications.whatsapp", "communications.email",
                 "live_classes.meetings")
@@ -1359,10 +1383,13 @@ async def _action_catalog(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, A
     statuses = await cd.ac(ctx, "GET", LEAD_STATUS_PATH, params={"instituteId": inst})
     tiers = await cd.ac(ctx, "GET", LEAD_TIER_PATH, params={"instituteId": inst})
     out: Dict[str, Any] = {}
-    out["statuses"] = ([{"status_key": x.get("status_key"), "label": cd.clean(x.get("label")),
-                         "id": x.get("id"), "is_default": bool(x.get("is_default")), "system": bool(x.get("is_system"))}
-                        for x in statuses if isinstance(x, dict)] if isinstance(statuses, list)
+    status_cat = cd.StatusCatalog([x for x in statuses if isinstance(x, dict)]) if isinstance(statuses, list) else None
+    out["statuses"] = ([_catalog_status(status_cat, x) for x in statuses if isinstance(x, dict) and x.get("status_key")]
+                       if status_cat is not None
                        else cd.err("query_failed", message="Statuses could not be loaded."))
+    if status_cat is not None and status_cat.has_sub_statuses():
+        # Grouped: stage, then its sub-statuses, so the model can pick the precise reason (e.g. Lost > Fees too high).
+        out["status_tree"] = status_cat.tree()
     out["tiers"] = ([{"tier_key": x.get("tier_key"), "label": cd.clean(x.get("label")), "min_score": x.get("min_score")}
                      for x in tiers if isinstance(x, dict)] if isinstance(tiers, list) and tiers
                     else [{"tier_key": k, "label": k.title(), "min_score": m}
@@ -1404,11 +1431,17 @@ async def _action_catalog(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, A
         disp = await cd.ac(ctx, "GET", DISPOSITIONS_PATH, params={"instituteId": inst})
         mapped, ok = cd.rows(ctx, _DISPOSITION_STATUS_SQL, {"inst": inst})
         to_status = {m["disposition_key"]: m.get("status_key") for m in mapped} if ok else {}
-        out["call_dispositions"] = ([{"disposition_key": d.get("disposition_key"), "label": cd.clean(d.get("label")),
-                                      "category": d.get("category"),
-                                      "sets_status": to_status.get(d.get("disposition_key"))
-                                      if d.get("maps_to_lead_status") else None}
-                                     for d in disp if isinstance(d, dict)] if isinstance(disp, list)
+
+        def _disp(d: Dict[str, Any]) -> Dict[str, Any]:
+            key = to_status.get(d.get("disposition_key")) if d.get("maps_to_lead_status") else None
+            item = {"disposition_key": d.get("disposition_key"), "label": cd.clean(d.get("label")),
+                    "category": d.get("category"), "sets_status": key}
+            st = status_cat.get(key) if key and status_cat is not None else None
+            if st and st["parent_key"]:
+                item["sets_status_path"] = st["path"]
+            return item
+
+        out["call_dispositions"] = ([_disp(d) for d in disp if isinstance(d, dict)] if isinstance(disp, list)
                                     else cd.err("query_failed", message="Dispositions could not be loaded."))
 
     out["features"] = {k: cd.feature_on(ctx, k) for k in CRM_FEATURES}
@@ -1417,6 +1450,12 @@ async def _action_catalog(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, A
     out["hourly_caps"] = {p: {k: v for k, v in cd.quota(ctx, p).items() if k != "purpose"} for p in cd.CAPS}
     out["notes"] = ["Use status_key / tier_key / list_id / counsellor_id / tag_id values exactly as listed.",
                     "hourly_caps: confirmed actions you can still make this hour, per tool action."]
+    if "status_tree" in out:
+        out["notes"].append("Statuses come in stages with sub-statuses (status_tree; each status lists its "
+                            "parent_key and group_key). Loss reasons are sub-statuses of Lost: when setting a status, "
+                            "pick the most specific sub-status that fits. A stage with require_child cannot be set "
+                            "bare. Filtering on a stage key includes its sub-statuses; reports count a sub-status "
+                            "under its stage (group_key).")
     return _fit(out, ("lists", "tags", "counsellors"))
 
 
@@ -1548,7 +1587,8 @@ async def _action_export(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, An
         owner = _owner(r, display)
         writer.writerow([_cell(v) for v in (
             r["lead_id"], r.get("lead_user_id"), _name(r, display), _phone(r), _email(r), cd.clean(r.get("list_name")),
-            labels.get(str(key)) or key if key else "", r.get("tier"), r.get("score"),
+            # ">" not "›": Excel opens a CSV without a UTF-8 marker as ANSI and garbles the arrow.
+            (labels.get(str(key)) or str(key)).replace(cd.PATH_SEPARATOR, " > ") if key else "", r.get("tier"), r.get("score"),
             (owner or {}).get("name") or (owner or {}).get("counsellor_id") or "", r.get("source_type"),
             cd.iso(r.get("submitted_at")), cd.iso(r.get("next_followup_at")),
             cd.iso(r.get("sla_due_at")) if not r.get("first_response_at") else "", cd.iso(r.get("converted_at")))])

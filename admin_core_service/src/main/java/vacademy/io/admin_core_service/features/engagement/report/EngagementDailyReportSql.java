@@ -390,7 +390,9 @@ final class EngagementDailyReportSql {
                                     AND m.institute_id = h.institute_id
             WHERE h.institute_id = :instituteId
               AND h.to_status_id IN (SELECT ls.id FROM lead_status ls
-                                      WHERE ls.institute_id = :instituteId AND ls.status_key = 'CONVERTED')
+                                      WHERE ls.institute_id = :instituteId AND ls.group_key = 'CONVERTED')
+              AND NOT EXISTS (SELECT 1 FROM lead_status prev
+                               WHERE prev.id = h.from_status_id AND prev.group_key = 'CONVERTED')
               AND h.changed_at >= :%1$s AND h.changed_at < :%2$s
               AND m.engine_id IN (:engineIds)
             UNION

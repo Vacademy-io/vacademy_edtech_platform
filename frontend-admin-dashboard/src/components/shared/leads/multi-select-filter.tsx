@@ -26,6 +26,13 @@ export interface MultiSelectOption {
     sublabel?: string;
     /** When true, selecting this clears all other selections (acts like "All"). */
     clearAll?: boolean;
+    /**
+     * Value of the option this one sits under (a lead sub-status under its stage). While the
+     * parent is ticked this option shows as included and can't be toggled on its own, and
+     * ticking the parent drops any of its children already picked — the parent value alone
+     * covers them.
+     */
+    parent?: string;
 }
 
 interface MultiSelectFilterProps {
@@ -95,7 +102,12 @@ export function MultiSelectFilter({
     const [open, setOpen] = useState(false);
     const { isCompact } = useCompactMode();
 
-    const toggle = (value: string, clearAll: boolean | undefined) => {
+    // Covered by a ticked parent option (only options that declare a parent).
+    const isIncluded = (opt: MultiSelectOption) => !!opt.parent && selected.includes(opt.parent);
+    const labelByValue = new Map(options.map((o) => [o.value, o.label]));
+
+    const toggle = (opt: MultiSelectOption) => {
+        const { value, clearAll } = opt;
         // The route owns this filter; the popover is a read-only view of it.
         if (locked) return;
         if (clearAll) {
@@ -103,10 +115,14 @@ export function MultiSelectFilter({
             onChange([]);
             return;
         }
+        if (isIncluded(opt)) return;
         if (selected.includes(value)) {
             onChange(selected.filter((v) => v !== value));
         } else {
-            onChange([...selected, value]);
+            const children = new Set(
+                options.filter((o) => o.parent === value).map((o) => o.value)
+            );
+            onChange([...selected.filter((v) => !children.has(v)), value]);
         }
     };
 
@@ -246,48 +262,57 @@ export function MultiSelectFilter({
                             </CommandItem>
                         )}
                         <CommandGroup>
-                            {options.map((opt) => (
-                                <CommandItem
-                                    key={opt.value}
-                                    value={
-                                        opt.sublabel ? `${opt.label} ${opt.sublabel}` : opt.label
-                                    }
-                                    onSelect={() => toggle(opt.value, opt.clearAll)}
-                                    className={cn(
-                                        locked ? 'cursor-default opacity-60' : 'cursor-pointer'
-                                    )}
-                                >
-                                    {/* A real box, not a tick that fades to nothing: with only
-                                        the tick, an unticked row showed blank space and the whole
-                                        control read as single-select. */}
-                                    <span
+                            {options.map((opt) => {
+                                const included = isIncluded(opt);
+                                const checked = opt.clearAll
+                                    ? count === 0
+                                    : included || selected.includes(opt.value);
+                                const parentLabel = opt.parent
+                                    ? labelByValue.get(opt.parent)
+                                    : undefined;
+                                return (
+                                    <CommandItem
+                                        key={opt.value}
+                                        value={[opt.label, opt.sublabel, parentLabel]
+                                            .filter(Boolean)
+                                            .join(' ')}
+                                        onSelect={() => toggle(opt)}
                                         className={cn(
-                                            'mr-2 flex size-4 shrink-0 items-center justify-center rounded border',
-                                            (
-                                                opt.clearAll
-                                                    ? count === 0
-                                                    : selected.includes(opt.value)
-                                            )
-                                                ? 'border-primary-500 bg-primary-500 text-white'
-                                                : 'border-neutral-300'
+                                            opt.parent && 'ps-6',
+                                            locked || included
+                                                ? 'cursor-default opacity-60'
+                                                : 'cursor-pointer'
                                         )}
+                                        title={
+                                            included && parentLabel
+                                                ? `Included in ${parentLabel}`
+                                                : undefined
+                                        }
                                     >
-                                        {(opt.clearAll
-                                            ? count === 0
-                                            : selected.includes(opt.value)) && (
-                                            <Check className="size-3" />
-                                        )}
-                                    </span>
-                                    <span className="flex min-w-0 flex-col">
-                                        <span className="truncate">{opt.label}</span>
-                                        {opt.sublabel && (
-                                            <span className="truncate text-xs text-neutral-500">
-                                                {opt.sublabel}
-                                            </span>
-                                        )}
-                                    </span>
-                                </CommandItem>
-                            ))}
+                                        {/* A real box, not a tick that fades to nothing: with only
+                                            the tick, an unticked row showed blank space and the whole
+                                            control read as single-select. */}
+                                        <span
+                                            className={cn(
+                                                'me-2 flex size-4 shrink-0 items-center justify-center rounded border',
+                                                checked
+                                                    ? 'border-primary-500 bg-primary-500 text-white'
+                                                    : 'border-neutral-300'
+                                            )}
+                                        >
+                                            {checked && <Check className="size-3" />}
+                                        </span>
+                                        <span className="flex min-w-0 flex-col">
+                                            <span className="truncate">{opt.label}</span>
+                                            {opt.sublabel && (
+                                                <span className="truncate text-xs text-neutral-500">
+                                                    {opt.sublabel}
+                                                </span>
+                                            )}
+                                        </span>
+                                    </CommandItem>
+                                );
+                            })}
                         </CommandGroup>
                     </CommandList>
                 </Command>

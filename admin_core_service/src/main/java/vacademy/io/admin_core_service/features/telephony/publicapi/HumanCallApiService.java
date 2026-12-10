@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.entity.LeadStatus;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.telephony.controller.TelephonyCounsellorEndpointController;
 import vacademy.io.admin_core_service.features.telephony.core.CallDispositionService;
@@ -464,8 +465,7 @@ public class HumanCallApiService {
             m.put("category", d.getCategory());
             LeadStatus target = d.getMapsToLeadStatusId() == null ? null : statuses.get(d.getMapsToLeadStatusId());
             m.put("changes_lead_status", target != null);
-            m.put("lead_status", target == null ? null : Map.of("key", String.valueOf(target.getStatusKey()),
-                    "label", String.valueOf(target.getLabel())));
+            m.put("lead_status", target == null ? null : leadStatusView(target, statuses));
             data.add(m);
         }
         Map<String, Object> out = new LinkedHashMap<>();
@@ -473,6 +473,21 @@ public class HumanCallApiService {
         out.put("data", data);
         out.put("has_more", false);
         return out;
+    }
+
+    /**
+     * The status a disposition moves the lead to. key and label as before; group_key is its stage
+     * (the key itself for a stage or a standalone status) and parent_label the stage's label, null
+     * unless the status is a sub-status (e.g. Lost › Fees too high).
+     */
+    private static Map<String, Object> leadStatusView(LeadStatus target, Map<String, LeadStatus> activeById) {
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("key", String.valueOf(target.getStatusKey()));
+        v.put("label", String.valueOf(target.getLabel()));
+        v.put("group_key", LeadStatusGroups.groupOf(target));
+        LeadStatus parent = target.getParentId() == null ? null : activeById.get(target.getParentId());
+        v.put("parent_label", parent != null ? parent.getLabel() : null);
+        return v;
     }
 
     /**

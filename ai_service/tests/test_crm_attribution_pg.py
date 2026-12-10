@@ -44,7 +44,7 @@ create table linked_users(id varchar primary key, user_id varchar, source varcha
 create table user_lead_profile(id text primary key, user_id text, institute_id text, conversion_status varchar,
     converted_at timestamp, assigned_counselor_id varchar, lead_tier varchar, best_score int4,
     unique (user_id, institute_id));
-create table lead_status(id text primary key, status_key varchar);
+create table lead_status(id text primary key, status_key varchar, group_key varchar);
 create table enroll_invite(id varchar primary key, institute_id varchar);
 create table user_plan(id varchar primary key, user_id varchar, enroll_invite_id varchar);
 create table invoice(id varchar primary key, institute_id varchar);

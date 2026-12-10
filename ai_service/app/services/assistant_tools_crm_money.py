@@ -686,7 +686,9 @@ LEFT JOIN LATERAL (
     JOIN audience_response r ON r.id = h.audience_response_id
     JOIN audience a ON a.id = r.audience_id AND a.institute_id = :inst
     JOIN lead_status ts ON ts.id = h.to_status_id
-    WHERE (r.user_id = ulp.user_id OR r.student_user_id = ulp.user_id) AND ts.status_key = 'CONVERTED' AND h.source = 'MANUAL'
+    LEFT JOIN lead_status pf ON pf.id = h.from_status_id
+    WHERE (r.user_id = ulp.user_id OR r.student_user_id = ulp.user_id) AND COALESCE(ts.group_key, ts.status_key) = 'CONVERTED' AND h.source = 'MANUAL'
+      AND COALESCE(pf.group_key, pf.status_key, '') <> 'CONVERTED'
     ORDER BY h.changed_at DESC LIMIT 1
 ) mk ON TRUE
 WHERE ulp.institute_id = :inst AND ulp.user_id = ANY(:pids) AND ulp.conversion_status = 'CONVERTED'"""

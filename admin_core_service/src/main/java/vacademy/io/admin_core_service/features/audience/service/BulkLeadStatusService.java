@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.dto.BulkLeadStatusRequestDTO;
 import vacademy.io.admin_core_service.features.audience.dto.BulkLeadStatusResponseDTO;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
+import vacademy.io.admin_core_service.features.audience.entity.LeadStatus;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -90,10 +91,16 @@ public class BulkLeadStatusService {
                         .map(AudienceResponse::getId)
                         .collect(Collectors.toList()));
 
+        // A stage that demands a sub-status refuses a human bulk move onto the bare stage. Checked
+        // once here so every lead lands in the failed bucket with one clear reason, instead of N
+        // identical errors (and BULK_MANUAL is not a source changeLeadStatus treats as manual).
+        String needsSubStatus = requireChildRefusal(request.getStatusId(), source);
+
         int updated = 0;
         int unchanged = 0;
         int failed = 0;
         int blocked = 0;
+        int needSubStatus = 0;
         List<String> errors = new ArrayList<>();
 
         for (String responseId : responseIds) {
@@ -112,6 +119,11 @@ public class BulkLeadStatusService {
             // and no second history row is written for it.
             if (alreadyOn(responseId, request.getStatusId())) {
                 unchanged++;
+                continue;
+            }
+            if (needsSubStatus != null) {
+                failed++;
+                if (++needSubStatus == 1) addError(errors, needsSubStatus);
                 continue;
             }
             if (refused.contains(responseId)) {
@@ -133,9 +145,9 @@ public class BulkLeadStatusService {
         }
 
         log.info("[BulkLeadStatus] institute={} actor={} target={} updated={} unchanged={} failed={} "
-                        + "needCourse={}",
+                        + "needCourse={} needSubStatus={}",
                 request.getInstituteId(), actorUserId, request.getStatusId(), updated, unchanged, failed,
-                blocked);
+                blocked, needSubStatus);
 
         return BulkLeadStatusResponseDTO.builder()
                 .updated(updated)
@@ -144,6 +156,29 @@ public class BulkLeadStatusService {
                 .blocked(blocked)
                 .errors(errors)
                 .build();
+    }
+
+    /**
+     * The refusal for a human bulk move onto a stage that requires a sub-status (and has live
+     * ones), else null. Automation sources may still land on the bare stage, as in
+     * {@link LeadStatusService#changeLeadStatus}.
+     */
+    private String requireChildRefusal(String statusId, String source) {
+        if (!isHumanSource(source)) return null;
+        try {
+            LeadStatus target = leadStatusRepository.findById(statusId).orElse(null);
+            if (target == null || !Boolean.TRUE.equals(target.getRequireChild())) return null;
+            if (leadStatusRepository.countByParentIdAndIsActiveTrue(target.getId()) == 0) return null;
+            return "Pick a reason under " + target.getLabel() + ".";
+        } catch (Exception e) {
+            return null; // changeLeadStatus still applies its own checks per lead
+        }
+    }
+
+    /** The leads list bulk action (BULK_MANUAL, the default) and the manual sources. */
+    static boolean isHumanSource(String source) {
+        return source == null || "BULK_MANUAL".equalsIgnoreCase(source)
+                || "MANUAL".equalsIgnoreCase(source) || "MANUAL_DISPOSITION".equalsIgnoreCase(source);
     }
 
     private boolean alreadyOn(String responseId, String statusId) {

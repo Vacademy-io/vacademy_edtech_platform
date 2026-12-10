@@ -55,6 +55,8 @@ public class LeadFollowupDto {
     /** The audience/campaign the lead came in on — the list's "Source" column. */
     private String leadSource;
     private String leadStatus;
+    /** Label of the stage that status belongs to ("Lost" for "Fees too high"). */
+    private String leadStage;
     private String leadTier;
     private String assignedCounselorName;
     /** Form answers keyed by custom_field_id, same shape as LeadDetailDTO. */

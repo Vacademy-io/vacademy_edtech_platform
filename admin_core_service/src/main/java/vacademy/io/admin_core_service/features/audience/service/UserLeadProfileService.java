@@ -239,7 +239,9 @@ public class UserLeadProfileService {
      * Valid statuses: LEAD, CONVERTED, LOST.
      * Setting to CONVERTED freezes score updates; setting back to LEAD unfreezes them.
      */
-    @Transactional
+    // noRollbackFor: the "pick a reason" refusal is raised before any write, so a caller that
+    // catches it inside its own transaction must still be able to commit.
+    @Transactional(noRollbackFor = VacademyException.class)
     public UserLeadProfile updateConversionStatus(String userId, String instituteId, String status, String actorUserId) {
         UserLeadProfile profile = userLeadProfileRepository
                 .findByUserIdAndInstituteId(userId, instituteId)
@@ -250,14 +252,27 @@ public class UserLeadProfileService {
 
         String oldStatus = profile.getConversionStatus();
         status = canonicalStatusKey(instituteId, status);
+        // The picked status may be a sub-status. The responses get the leaf (below); the profile
+        // gets the STAGE key, which is what every report reading conversion_status expects.
+        LeadStatus picked = status == null ? null
+                : leadStatusRepository.findByInstituteIdAndStatusKey(instituteId, status).orElse(null);
+        // Only a person is asked for a reason. The system (a repeat enquiry reset to New) may land on
+        // the bare stage: refusing it would leave the lead closed and the new enquiry unnoticed.
+        if (picked != null && isHumanActor(actorUserId) && Boolean.TRUE.equals(picked.getRequireChild())
+                && leadStatusRepository.countByParentIdAndIsActiveTrue(picked.getId()) > 0) {
+            throw new VacademyException("Pick a reason under " + picked.getLabel() + ".");
+        }
+        String profileStatus = picked != null ? LeadStatusGroups.profileKeyFor(picked) : status;
         Timestamp now = new Timestamp(System.currentTimeMillis());
-        profile.setConversionStatus(status);
+        profile.setConversionStatus(profileStatus);
         profile.setUpdatedAt(now);
 
-        if ("CONVERTED".equals(status)) {
-            profile.setConvertedAt(now);
-        } else {
+        if (!"CONVERTED".equals(profileStatus)) {
             profile.setConvertedAt(null);
+        } else if (!"CONVERTED".equals(oldStatus) || profile.getConvertedAt() == null) {
+            // Switching between sub-statuses of Converted keeps the original date. A new one would
+            // count the same person as converted again in this month's reports.
+            profile.setConvertedAt(now);
         }
         // Note: first_response_at is NOT stamped here. TAT is measured strictly as the time
         // the counsellor took to log their first activity (timeline_event by the assigned
@@ -283,7 +298,7 @@ public class UserLeadProfileService {
         }
 
         emitStatusChanged(saved, "CONVERSION_STATUS", oldStatus, status);
-        if ("CONVERTED".equals(status)) {
+        if ("CONVERTED".equals(profileStatus)) {
             afterConversion(userId, instituteId);
         }
         return saved;
@@ -313,6 +328,38 @@ public class UserLeadProfileService {
             log.warn("Status catalog lookup failed for institute {}: {}", instituteId, e.getMessage());
         }
         return Set.of("CONVERTED", "LOST", "LEAD").contains(wanted) ? wanted : status;
+    }
+
+    /** The stage key of a status key; unknown keys (and null) resolve to themselves. */
+    private String groupOfKey(String instituteId, String statusKey) {
+        if (statusKey == null || instituteId == null) return statusKey;
+        try {
+            return leadStatusRepository.findByInstituteIdAndStatusKey(instituteId, statusKey)
+                    .map(LeadStatusGroups::groupOf).orElse(statusKey);
+        } catch (Exception e) {
+            return statusKey;
+        }
+    }
+
+    /** Display name of a status given as a key or a label, for timeline text. */
+    public String statusLabel(String instituteId, String status) {
+        return labelOfKey(instituteId, canonicalStatusKey(instituteId, status));
+    }
+
+    /** The catalog label of a status key; unknown keys (and null) resolve to themselves. */
+    private String labelOfKey(String instituteId, String statusKey) {
+        if (statusKey == null || instituteId == null) return statusKey;
+        try {
+            return leadStatusRepository.findByInstituteIdAndStatusKey(instituteId, statusKey)
+                    .map(LeadStatus::getLabel).orElse(statusKey);
+        } catch (Exception e) {
+            return statusKey;
+        }
+    }
+
+    /** A signed-in user, as opposed to the system (no actor, or the SYSTEM marker). */
+    private static boolean isHumanActor(String actorUserId) {
+        return actorUserId != null && !actorUserId.isBlank() && !"SYSTEM".equalsIgnoreCase(actorUserId);
     }
 
     static String normalizeStatus(String value) {
@@ -420,6 +467,12 @@ public class UserLeadProfileService {
         leadTriggerContextBuilder.put(ctx, "changeType", changeType);
         leadTriggerContextBuilder.put(ctx, "oldStatus", oldStatus);
         leadTriggerContextBuilder.put(ctx, "newStatus", newStatus);
+        if ("CONVERSION_STATUS".equals(changeType)) {
+            // Same stage variables as the per-response emit in LeadStatusService.
+            leadTriggerContextBuilder.put(ctx, "oldStatusGroup", groupOfKey(profile.getInstituteId(), oldStatus));
+            leadTriggerContextBuilder.put(ctx, "newStatusGroup", groupOfKey(profile.getInstituteId(), newStatus));
+            leadTriggerContextBuilder.put(ctx, "newStatusLabel", labelOfKey(profile.getInstituteId(), newStatus));
+        }
         enrichWithLeadContact(ctx, profile.getUserId());
         enrichTatInfo(ctx, profile.getInstituteId());
         safeEmit(WorkflowTriggerEvent.LEAD_STATUS_CHANGED.name(), profile.getUserId(),
@@ -666,7 +719,31 @@ public class UserLeadProfileService {
     public Optional<UserLeadProfileDTO> getProfileDTO(String userId, String instituteId) {
         return userLeadProfileRepository
                 .findByUserIdAndInstituteId(userId, instituteId)
-                .map(this::toDTO);
+                .map(p -> {
+                    UserLeadProfileDTO dto = toDTO(p);
+                    dto.setCurrentStatusKey(currentSubStatusKey(userId, instituteId, p.getConversionStatus()));
+                    return dto;
+                });
+    }
+
+    /**
+     * The sub-status of the latest enquiry when it belongs to the profile stage (the profile
+     * holds the stage key for sub-statuses of Converted / Lost). Null otherwise, and on any error:
+     * the side view then simply shows the stage.
+     */
+    private String currentSubStatusKey(String userId, String instituteId, String profileKey) {
+        if (profileKey == null) return null;
+        try {
+            return leadStatusRepository.findLatestLeadStatusForUser(instituteId, userId)
+                    .filter(s -> s.getParentId() != null)
+                    .filter(s -> profileKey.equals(LeadStatusGroups.groupOf(s)) || profileKey.equals(s.getStatusKey()))
+                    .map(LeadStatus::getStatusKey)
+                    .orElse(null);
+        } catch (Exception e) {
+            log.warn("Could not read the current sub-status for user={} institute={}: {}",
+                    userId, instituteId, e.getMessage());
+            return null;
+        }
     }
 
     /**

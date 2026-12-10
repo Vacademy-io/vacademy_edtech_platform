@@ -10,6 +10,8 @@
  * paced so a big institute never spikes the server. Off unless the institute
  * turns on "Per-lead report exports" in Lead settings → Follow-up fields.
  */
+import { exportStatusCells } from '@/components/shared/leads/lead-status-tree';
+import { hasHierarchy, useLeadStatuses, type LeadStatus } from '@/hooks/use-lead-statuses';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { format } from 'date-fns';
@@ -124,8 +126,16 @@ function buildExport(
     t: TFunction,
     props: ReportTabProps,
     hideLost: boolean,
-    overdueByDate = false
+    overdueByDate = false,
+    statuses: LeadStatus[] = []
 ): ExportDef {
+    // The stage gets its own column once the institute groups statuses into stages.
+    const withStage = hasHierarchy(statuses);
+    const stageHeader = withStage ? [t('columns.leadStage', { defaultValue: 'Lead stage' })] : [];
+    const statusCells = (l: RecentLeadDetail) => {
+        const cells = exportStatusCells(l, statuses);
+        return withStage ? [cells.status, cells.stage] : [cells.status];
+    };
     // Report range is in the viewer's days; the leads query takes instants.
     const submittedRange = {
         submitted_from_local: props.fromDate
@@ -171,6 +181,7 @@ function buildExport(
                 t('columns.source'),
                 t('columns.counsellor'),
                 t('columns.leadStatus'),
+                ...stageHeader,
                 t('columns.enquiredAt'),
                 t('columns.tatDueAt'),
                 t('columns.firstResponseAt'),
@@ -185,7 +196,7 @@ function buildExport(
                 ...leadCells(l),
                 l.campaign_name ?? '',
                 l.assigned_counselor_name ?? '',
-                l.lead_status ?? '',
+                ...statusCells(l),
                 dateTime(l.submitted_at_local),
                 dateTime(l.tat_due_at),
                 dateTime(l.first_response_at),
@@ -205,6 +216,7 @@ function buildExport(
             t('columns.source'),
             t('columns.counsellor'),
             t('columns.leadStatus'),
+            ...stageHeader,
             t('columns.followUpDueAt'),
             t('columns.daysOverdue'),
             t('columns.interestLevel'),
@@ -228,7 +240,7 @@ function buildExport(
             ...leadCells(l),
             l.campaign_name ?? '',
             l.assigned_counselor_name ?? '',
-            l.lead_status ?? '',
+            ...statusCells(l),
             dateTime(l.follow_up_due_at),
             daysOverdue(l.follow_up_due_at, overdueByDate),
             l.follow_up_interest_level ?? '',
@@ -242,6 +254,7 @@ function buildExport(
 function PerLeadExportButton({ kind, props }: { kind: PerLeadExportKind; props: ReportTabProps }) {
     const { t } = useTranslation('audienceManagerPerLeadExports');
     const leadSettings = useLeadSettings();
+    const { statuses } = useLeadStatuses();
     const busy = useIsExporting(EXPORT_KEY(kind));
     // The leads query has no team filter; exporting the whole institute while a
     // team is selected would hand out rows the manager did not ask for.
@@ -253,7 +266,8 @@ function PerLeadExportButton({ kind, props }: { kind: PerLeadExportKind; props: 
             t,
             props,
             leadSettings.hideLostInFollowUps,
-            leadSettings.followUpFields.overdueByDate
+            leadSettings.followUpFields.overdueByDate,
+            statuses
         );
         const scope: Partial<RecentLeadsRequest> = {
             institute_id: props.instituteId,
