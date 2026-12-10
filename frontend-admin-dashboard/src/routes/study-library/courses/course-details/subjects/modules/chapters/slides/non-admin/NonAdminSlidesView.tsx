@@ -22,7 +22,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { CaretLeft, CaretRight, Eye, UserGear, Lock } from '@phosphor-icons/react';
 import React, { useEffect, useRef, useState, useMemo, useCallback, Suspense } from 'react';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { isTeacherOnlyRoles } from '@/lib/auth/teacher-only';
 import { TokenKey } from '@/constants/auth/tokens';
 import { SaveDraftProvider } from '../-context/saveDraftContext';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
@@ -36,7 +35,7 @@ import { SendForApprovalButton } from '@/components/study-library/approval-workf
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PreviewChangesButton } from '@/components/study-library/course-comparison/PreviewChangesButton';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
-import { getActiveRoleDisplaySettingsKey, getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { useTranslation } from 'react-i18next';
 import { useLectureScope } from '@/services/content-scope';
 import {
@@ -84,34 +83,26 @@ export function NonAdminSlidesView({
     const courseData = studyLibraryData?.find((item) => item.course.id === courseId);
     const courseStatus = courseData?.course?.status;
     const originalCourseId = courseData?.course?.originalCourseId || null;
-    // A teacher (TEACHER is their only staff role, not an admin) can edit a draft here only if they created it. Without
-    // this a teacher could edit the slides of ANY draft course, including one an admin
-    // made. A draft with no recorded creator stays open, as in the structure view
-    // (course-structure-details.tsx canEditStructureBase). Other non-admin roles
-    // (Content Creator, custom roles) keep editing any draft, as before. The server
-    // enforces the same rule (TeacherEditPolicy).
+    // "Can edit slide content" (coursePage.canEditSlides) is ON unless an admin switched it OFF
+    // for the role, which is how every institute works today. When it is OFF, the user can edit
+    // slides only in a draft course they created (a draft with no recorded creator counts as
+    // theirs, as in the structure view: course-structure-details.tsx canEditStructureBase).
+    // The server enforces the same rule (TeacherEditPolicy).
+    const roleCoursePage = getDisplaySettingsFromCache(
+        getActiveRoleDisplaySettingsKey()
+    )?.coursePage;
+    const slideEditSwitchedOff = roleCoursePage?.canEditSlides === false;
     const draftCreatorId = courseData?.course?.createdByUserId;
-    const tokenData = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
-    const currentUserId = tokenData?.user;
-    const rolesHere: string[] =
-        tokenData?.authorities?.[courseData?.course?.institute_id ?? getCurrentInstituteId() ?? '']
-            ?.roles ?? [];
-    const isTeacherOnly = isTeacherOnlyRoles(rolesHere);
+    const currentUserId = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken))?.user;
     const isDraftCourse =
         courseStatus === 'DRAFT' &&
-        (!isTeacherOnly || !draftCreatorId || draftCreatorId === currentUserId);
+        (!slideEditSwitchedOff || !draftCreatorId || draftCreatorId === currentUserId);
 
     // When the role's display settings allow direct edit of published courses,
     // bypass the read-only lock and surface the manual Publish/Unpublish UI by
     // forwarding hidePublishButtons={false} to SlideMaterial.
-    // "Can edit slide content in any course" (canEditSlides) gives a teacher the same in-place
-    // editing here, for a published course and for a draft somebody else made.
-    const roleCoursePage = getDisplaySettingsFromCache(
-        getActiveRoleDisplaySettingsKey()
-    )?.coursePage;
     const roleAllowsDirectEditPublished =
-        roleCoursePage?.directEditPublishedCourse === true ||
-        (isTeacherOnly && roleCoursePage?.canEditSlides === true);
+        !slideEditSwitchedOff && roleCoursePage?.directEditPublishedCourse === true;
 
     // Branch lectures. 'default' (feature off, or this user is not limited to
     // their own batches) leaves everything below exactly as it was. Otherwise
@@ -126,8 +117,11 @@ export function NonAdminSlidesView({
     }, [modulesWithChaptersData, chapterId]);
     const lectureAccess = useLectureScope({ courseId }).resolve(lectureBatchIds).access;
     const isSharedLecture = lectureAccess === 'shared';
-    const allowDirectEditPublished =
-        lectureAccess === 'default' ? roleAllowsDirectEditPublished : lectureAccess === 'own';
+    const allowDirectEditPublished = slideEditSwitchedOff
+        ? false
+        : lectureAccess === 'default'
+          ? roleAllowsDirectEditPublished
+          : lectureAccess === 'own';
     const canChangeSlides = !isSharedLecture && (isDraftCourse || allowDirectEditPublished);
     const isReadOnlyMode = !canChangeSlides;
 

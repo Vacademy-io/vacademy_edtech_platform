@@ -174,7 +174,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         requireCourseApproval: true,
         canEditCourseStructure: false,
         canDeleteCourseStructure: false,
-        canEditSlides: false,
+        // ON = how every institute works today. An admin switches it OFF per role.
+        canEditSlides: true,
         showBulkUpload: false,
         showAddSubject: true,
         showAddModule: true,
@@ -360,7 +361,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         showApprovalToggle: false,
         // Opt-in: changing credentials signs the learner out of their session.
         allowEditCredentials: false,
-        allowEditStudentDetails: false,
+        // ON = how every institute works today. An admin switches it OFF per role.
+        allowEditStudentDetails: true,
         allowDeletePayments: false,
         canApplyDiscounts: false,
     },

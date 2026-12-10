@@ -256,7 +256,7 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     allowSendResetPasswordMail: true,
     showApprovalToggle: false,
     allowEditCredentials: false,
-    allowEditStudentDetails: false,
+    allowEditStudentDetails: true,
     // Permanent delete of payments & invoices — OFF by default for every role.
     allowDeletePayments: false,
     // Admin discounts on enroll, bulk assign and invoices — opt-in for non-admin roles.
@@ -289,7 +289,7 @@ function getLearnerManagementOptions(
         {
             key: 'allowEditStudentDetails',
             label: t('learnerManagementOptions.allowEditStudentDetails'),
-            defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditStudentDetails ?? false,
+            defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditStudentDetails ?? true,
         },
         {
             key: 'allowSendResetPasswordMail',
@@ -944,7 +944,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             {t('cards.coursePermission.editSlides')}
                         </div>
                         <Switch
-                            checked={settings.coursePage?.canEditSlides === true}
+                            checked={settings.coursePage?.canEditSlides !== false}
                             onCheckedChange={(checked) =>
                                 updateSettings((prev) => ({
                                     ...prev,
