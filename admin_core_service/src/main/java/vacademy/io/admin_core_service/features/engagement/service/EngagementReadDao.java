@@ -308,7 +308,8 @@ public class EngagementReadDao {
      * phone10 is the last 10 digits of the lead's phone (null when it has fewer digits or is one
      * digit repeated, a placeholder), so the reconcile can collapse two rows of the same person.
      * The 4th column says the CRM marked the lead Converted (pipeline status or profile), or Lost /
-     * Not interested ('LOST').
+     * Not interested ('LOST'). The pipeline status is read on its stage (lead_status.group_key), so
+     * a sub-status such as Lost › Fees too high counts as Lost.
      * Oldest rows first, so the row kept for a phone stays the same across reconciles.
      */
     /**
@@ -338,9 +339,9 @@ public class EngagementReadDao {
                 SELECT ar.id, ar.user_id,
                        CASE WHEN length(d.digits) >= 10 AND d.digits !~ '^(.)\\1*$'
                             THEN RIGHT(d.digits, 10) END AS phone10,
-                       CASE WHEN ls.status_key = 'CONVERTED' OR ulp.conversion_status = 'CONVERTED'
+                       CASE WHEN ls.group_key = 'CONVERTED' OR ulp.conversion_status = 'CONVERTED'
                             THEN 'CONVERTED'
-                            WHEN ls.status_key IN ('LOST', 'NOT_INTERESTED')
+                            WHEN ls.group_key IN ('LOST', 'NOT_INTERESTED')
                             THEN 'LOST' END AS lead_stage
                 FROM audience_response ar
                 JOIN audience a ON a.id = ar.audience_id
@@ -403,7 +404,8 @@ public class EngagementReadDao {
      * to it; the lead row itself carries its consent (overall_status) and whether the admin
      * removed it (audience_status). lead_stage is 'CONVERTED' when the CRM marked the lead
      * Converted (pipeline status or profile), 'LOST' when its pipeline status is Lost or Not
-     * interested (L2), else null. A row missing from the result no longer
+     * interested (L2), else null. Both compare the status's stage (group_key), so a sub-status
+     * behaves like its stage. A row missing from the result no longer
      * exists in this institute.
      */
     public List<Object[]> leadConsentRows(String instituteId, java.util.Collection<String> audienceResponseIds) {
@@ -411,9 +413,9 @@ public class EngagementReadDao {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
                 SELECT ar.id, ar.overall_status, ar.audience_status,
-                       CASE WHEN ls.status_key = 'CONVERTED' OR ulp.conversion_status = 'CONVERTED'
+                       CASE WHEN ls.group_key = 'CONVERTED' OR ulp.conversion_status = 'CONVERTED'
                             THEN 'CONVERTED'
-                            WHEN ls.status_key IN ('LOST', 'NOT_INTERESTED')
+                            WHEN ls.group_key IN ('LOST', 'NOT_INTERESTED')
                             THEN 'LOST' END AS lead_stage
                 FROM audience_response ar
                 JOIN audience a ON a.id = ar.audience_id

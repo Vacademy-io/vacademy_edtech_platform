@@ -138,8 +138,8 @@ public class AdmissionCourseRuleService {
     }
 
     /**
-     * Throws the BLOCK refusal when staff move this lead to CONVERTED and its person has no
-     * course here. Leaves every other change alone, including a lead already on the status.
+     * Throws the BLOCK refusal when staff move this lead to CONVERTED (or a sub-status of it) and
+     * its person has no course here. Leaves every other change alone, including a lead already on the status.
      */
     public void requireAllowedForStaff(String responseId, String statusId) {
         if (responseId == null || statusId == null) return;
@@ -184,14 +184,19 @@ public class AdmissionCourseRuleService {
     public void requireAllowedForProfile(String userId, String instituteId, String status) {
         if (userId == null || instituteId == null || status == null) return;
         List<LeadStatus> catalog = leadStatusRepository.findByInstituteIdOrderByDisplayOrderAsc(instituteId);
-        if (!CONVERTED_KEY.equals(resolveKey(status, catalog))) return;
+        String resolvedKey = resolveKey(status, catalog);
+        LeadStatus resolved = catalog == null ? null : catalog.stream()
+                .filter(st -> resolvedKey != null && resolvedKey.equals(st.getStatusKey())).findFirst().orElse(null);
+        // On the stage: a sub-status of Converted (Converted › Paid in full) is an admission too.
+        String group = resolved != null ? LeadStatusGroups.groupOf(resolved) : resolvedKey;
+        if (!CONVERTED_KEY.equals(group)) return;
         boolean already = userLeadProfileRepository.findByUserIdAndInstituteId(userId, instituteId)
                 .map(p -> CONVERTED_KEY.equals(p.getConversionStatus())).orElse(false);
         if (already) return;
         if (modeFor(instituteId) != Mode.BLOCK) return;
         if (!admissionCourseDao.personHasCourse(instituteId, userId)) {
-            LeadStatus target = catalog.stream().filter(st -> CONVERTED_KEY.equals(st.getStatusKey()))
-                    .findFirst().orElse(null);
+            LeadStatus target = resolved != null ? resolved
+                    : catalog.stream().filter(st -> CONVERTED_KEY.equals(st.getStatusKey())).findFirst().orElse(null);
             throw new VacademyException(HttpStatus.CONFLICT, refusalMessage(target));
         }
     }
@@ -200,6 +205,8 @@ public class AdmissionCourseRuleService {
      * The status key a status given as a key or label resolves to, the same way the profile
      * endpoint stores it (UserLeadProfileService.canonicalStatusKey): an exact key, then a key
      * or a label ignoring case, spaces, hyphens and underscores ("Admission Taken" → CONVERTED).
+     * Sub-statuses are in the catalog like any status, so their keys and labels match too; the
+     * caller maps the result to its stage.
      */
     static String resolveKey(String status, List<LeadStatus> catalog) {
         if (status == null || status.isBlank()) return status;
@@ -221,8 +228,9 @@ public class AdmissionCourseRuleService {
         return value.trim().toUpperCase(Locale.ROOT).replaceAll("[\\s_-]+", "_");
     }
 
+    /** Converted or any sub-status of it (compared on the stage key). */
     static boolean isConverted(LeadStatus status) {
-        return status != null && CONVERTED_KEY.equals(status.getStatusKey()) && status.getInstituteId() != null;
+        return status != null && LeadStatusGroups.isConverted(status) && status.getInstituteId() != null;
     }
 
     private static List<String> cleanIds(Collection<String> ids) {

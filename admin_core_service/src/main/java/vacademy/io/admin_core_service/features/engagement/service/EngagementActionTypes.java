@@ -40,9 +40,15 @@ public final class EngagementActionTypes {
         return type != null && CRM_TYPES.contains(type);
     }
 
-    /** Lead statuses the engine may never set: Converted is a person's call (a payment, an enrolment). */
+    /**
+     * Lead stages the engine may never set: Converted is a person's call (a payment, an enrolment).
+     * Compared on the status's stage (group key), so every sub-status of Converted is forbidden too.
+     */
     public static final Set<String> FORBIDDEN_STATUS_KEYS = Set.of("CONVERTED");
 
-    /** Lead statuses the engine may set only with a note that explains why (it ends the lead's pipeline). */
+    /**
+     * Lead stages the engine may set only with a note that explains why (it ends the lead's
+     * pipeline). Compared on the stage (group key), so Lost › Fees too high needs the note too.
+     */
     public static final Set<String> STATUS_KEYS_NEEDING_NOTE = Set.of("LOST", "NOT_INTERESTED");
 }

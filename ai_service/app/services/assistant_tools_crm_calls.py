@@ -1295,7 +1295,7 @@ async def _dial_ai_call(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any
             return cd.err("insufficient_credits", message="The institute is out of AI calling credits. Top up first.")
         status = _status_of(row)
         warnings = []
-        if status in ("CONVERTED", "LOST"):
+        if (cd.status_group(ctx, status) or "") in cd.CLOSED_GROUPS:
             warnings.append(f"This lead's status is {status}.")
         if row.get("human_touched_24h"):
             warnings.append("A counsellor called or logged activity on this lead in the last 24 hours.")

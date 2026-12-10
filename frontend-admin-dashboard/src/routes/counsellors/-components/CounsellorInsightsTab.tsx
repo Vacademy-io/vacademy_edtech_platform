@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { CallIntelligencePanel } from '@/components/shared/leads';
 import { fetchCounsellorCoaching } from '@/components/shared/leads/services/call-intelligence';
 import { fetchDispositions } from '@/routes/audience-manager/reports/-services/get-crm-reports';
+import { hasHierarchy, rollUpByStage, useLeadStatuses } from '@/hooks/use-lead-statuses';
 
 /**
  * CounsellorInsightsTab — the team-head coaching view for one counsellor. Two
@@ -79,6 +80,8 @@ function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: T
         enabled: !!instituteId && !!counsellorUserId,
         staleTime: 60 * 1000,
     });
+    // Catalog incl. retired rows: with grouped statuses, changes read by stage.
+    const { statuses: catalog } = useLeadStatuses({ includeInactive: true });
 
     if (!data) return null;
     const row = data.rows.find((r) => r.user_id === counsellorUserId);
@@ -91,7 +94,47 @@ function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: T
     if (totalChanges === 0 && dials === 0) return null;
 
     const statusLabel = new Map(data.statuses.map((s) => [s.status_key, s.label]));
-    const changeRows = Object.entries(changes).sort((a, b) => b[1] - a[1]);
+    // One bar per status; with stages, one bar per stage and its sub-statuses listed under it.
+    const changeRows: Array<{
+        key: string;
+        label: string;
+        count: number;
+        subs: Array<{ key: string; label: string; count: number }>;
+    }> = hasHierarchy(catalog)
+        ? rollUpByStage(
+              Object.entries(changes),
+              catalog,
+              ([key]) => key,
+              ([, n]) => n
+          )
+              .filter((r) => r.total > 0)
+              .map((r) => {
+                  const subs = r.children
+                      .filter((c) => c.count > 0)
+                      .map((c) => ({ key: c.key, label: c.label, count: c.count }));
+                  if (subs.length > 0 && r.direct > 0) {
+                      subs.push({
+                          key: r.key,
+                          label: t('workSummary.noSubStatus', { defaultValue: 'No sub-status' }),
+                          count: r.direct,
+                      });
+                  }
+                  return {
+                      key: r.key,
+                      label: r.label === r.key ? statusLabel.get(r.key) ?? prettify(r.key) : r.label,
+                      count: r.total,
+                      subs,
+                  };
+              })
+              .sort((a, b) => b.count - a.count)
+        : Object.entries(changes)
+              .sort((a, b) => b[1] - a[1])
+              .map(([key, count]) => ({
+                  key,
+                  label: statusLabel.get(key) ?? prettify(key),
+                  count,
+                  subs: [],
+              }));
 
     return (
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -126,13 +169,14 @@ function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: T
                         <PhoneCall size={13} /> {t('workSummary.statusesMovedTo')}
                     </p>
                     <div className="space-y-2">
-                        {changeRows.map(([key, count]) => {
+                        {changeRows.map(({ key, label, count, subs }) => {
                             const pct =
                                 totalChanges > 0 ? Math.max(4, (count / totalChanges) * 100) : 0;
                             return (
-                                <div key={key} className="flex items-center gap-3">
+                                <div key={key} className="flex flex-col gap-1">
+                                <div className="flex items-center gap-3">
                                     <span className="w-40 shrink-0 truncate text-caption text-neutral-600">
-                                        {statusLabel.get(key) ?? prettify(key)}
+                                        {label}
                                     </span>
                                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100">
                                         <div
@@ -143,6 +187,12 @@ function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: T
                                     <span className="w-8 shrink-0 text-right text-caption font-medium text-neutral-700">
                                         {count}
                                     </span>
+                                </div>
+                                {subs.length > 0 && (
+                                    <p className="ms-4 truncate text-caption text-neutral-400">
+                                        {subs.map((sub) => `${sub.label} ${sub.count}`).join(' · ')}
+                                    </p>
+                                )}
                                 </div>
                             );
                         })}

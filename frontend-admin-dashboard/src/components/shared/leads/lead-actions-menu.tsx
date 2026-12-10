@@ -22,6 +22,8 @@ import type { LeadCardVM } from './lead-view-model';
 import type { LeadActionHandlers, LeadStatus } from './lead-actions';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
+import { useMemo } from 'react';
+import { buildStatusTree, useLeadStatuses } from '@/hooks/use-lead-statuses';
 
 /**
  * LeadActionsMenu — the overflow (⋮) menu shared by the list rows and board
@@ -56,6 +58,9 @@ export function LeadActionsMenu({
     // Tier options come from the institute catalog (custom tiers included).
     const { tiers } = useLeadTiers();
     const terminology = useLeadTerminology();
+    // Sub-statuses of Converted / Lost (e.g. loss reasons) appear as a nested pick.
+    const { statuses } = useLeadStatuses({ skip: !(showOps && actions.onSetStatus) });
+    const tree = useMemo(() => buildStatusTree(statuses), [statuses]);
     const canOps = showOps && !!userId;
     const extra = actions.renderExtraActions?.(vm);
 
@@ -117,20 +122,68 @@ export function LeadActionsMenu({
                             Set status
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
-                            {STATUSES.map((s) => (
-                                <DropdownMenuItem
-                                    key={s.value}
-                                    disabled={(currentStatus ?? '').toUpperCase() === s.value}
-                                    onClick={() => actions.onSetStatus!(userId!, name, s.value)}
-                                >
-                                    {s.label}
-                                    {(currentStatus ?? '').toUpperCase() === s.value && (
-                                        <span className="ml-auto text-xs text-neutral-400">
-                                            Current
-                                        </span>
-                                    )}
-                                </DropdownMenuItem>
-                            ))}
+                            {STATUSES.map((s) => {
+                                const isCurrent = (currentStatus ?? '').toUpperCase() === s.value;
+                                const node = tree.find((n) => n.status.status_key === s.value);
+                                const children = node?.children ?? [];
+                                // No sub-statuses: the plain item, exactly as before.
+                                if (children.length === 0) {
+                                    return (
+                                        <DropdownMenuItem
+                                            key={s.value}
+                                            disabled={isCurrent}
+                                            onClick={() =>
+                                                actions.onSetStatus!(userId!, name, s.value)
+                                            }
+                                        >
+                                            {s.label}
+                                            {isCurrent && (
+                                                <span className="ml-auto text-xs text-neutral-400">
+                                                    Current
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    );
+                                }
+                                // With sub-statuses (e.g. loss reasons): pick the reason here. The
+                                // bare stage is offered only when the stage does not require one.
+                                return (
+                                    <DropdownMenuSub key={s.value}>
+                                        <DropdownMenuSubTrigger>{s.label}</DropdownMenuSubTrigger>
+                                        <DropdownMenuSubContent>
+                                            {!node?.status.require_child && (
+                                                <DropdownMenuItem
+                                                    disabled={isCurrent}
+                                                    onClick={() =>
+                                                        actions.onSetStatus!(userId!, name, s.value)
+                                                    }
+                                                >
+                                                    {s.label} (no reason)
+                                                </DropdownMenuItem>
+                                            )}
+                                            {children.map((c) => (
+                                                <DropdownMenuItem
+                                                    key={c.status_key}
+                                                    onClick={() =>
+                                                        actions.onSetStatus!(
+                                                            userId!,
+                                                            name,
+                                                            c.status_key
+                                                        )
+                                                    }
+                                                >
+                                                    <span
+                                                        className="me-2 size-2 shrink-0 rounded-full"
+                                                        // User-picked status colour: no token equivalent.
+                                                        style={{ backgroundColor: c.color }}
+                                                    />
+                                                    {c.label}
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuSubContent>
+                                    </DropdownMenuSub>
+                                );
+                            })}
                         </DropdownMenuSubContent>
                     </DropdownMenuSub>
                 )}

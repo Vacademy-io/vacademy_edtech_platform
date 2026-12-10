@@ -102,6 +102,8 @@ public class CustomReportService {
         // conversion_status holds the lead's CURRENT status_key — the bidirectional
         // list↔side-view mirror keeps it in sync with audience_response.lead_status_id,
         // so this is the "current status" field. Values hydrate to catalog labels in run().
+        // For a lead on a sub-status it holds the STAGE key: this report is
+        // user-grained (one row per profile), so there is no single response to read the leaf from.
         DIMENSIONS.put(STATUS_KEY, new Dim("Current status", "ulp.conversion_status"));
         DIMENSIONS.put(COUNSELLOR_KEY, new Dim("Counsellor", "ulp.assigned_counselor_id"));
         DIMENSIONS.put("acquisition_month", new Dim("Acquisition month",
@@ -236,7 +238,11 @@ public class CustomReportService {
             if (values.isEmpty()) continue;
             require(FILTERS.containsKey(field), "Unknown filter field: " + field);
             String param = "f" + (fi++);
-            sql.append(" AND ").append(FILTERS.get(field).expr()).append(" IN (:").append(param).append(')');
+            if (STATUS_KEY.equals(field)) {
+                sql.append(" AND ").append(LeadStatusGroups.profileOnStatusSql(":" + param));
+            } else {
+                sql.append(" AND ").append(FILTERS.get(field).expr()).append(" IN (:").append(param).append(')');
+            }
             p.addValue(param, values);
         }
 
@@ -358,20 +364,32 @@ public class CustomReportService {
      * followed by any extra conversion_status values actually present on this institute's leads
      * (legacy / now-inactive keys), so every stored value stays filterable. Values are the raw
      * status_keys the filter binds on; labels come from the catalog when it knows the key.
+     * <p>A stage matches everyone in it; a sub-status is matched on the person's enquiries
+     * (LeadStatusGroups.profileOnStatusSql), because the profile holds only the stage.
      */
     private List<CustomReportCatalogDTO.Option> statusOptions(String instituteId) {
         try {
             MapSqlParameterSource p = new MapSqlParameterSource("instituteId", instituteId);
             List<CustomReportCatalogDTO.Option> out = new ArrayList<>();
             Map<String, String> labels = statusLabels(instituteId);
-            List<String> catalogKeys = jdbc.queryForList(
-                    "SELECT status_key FROM lead_status WHERE institute_id = :instituteId "
-                            + "AND is_active = true ORDER BY display_order, status_key",
-                    p, String.class);
-            for (String key : catalogKeys) {
+            // Tree order (stage, then its sub-statuses), each option carrying parent_id / group_key
+            // so the UI can group sub-statuses under their stage.
+            List<String> catalogKeys = new ArrayList<>();
+            org.springframework.jdbc.core.RowCallbackHandler catalogCollector = rs -> {
+                String key = rs.getString("status_key");
+                catalogKeys.add(key);
                 out.add(CustomReportCatalogDTO.Option.builder()
-                        .value(key).label(labels.getOrDefault(key, key)).build());
-            }
+                        .value(key).label(labels.getOrDefault(key, key))
+                        .parentId(rs.getString("parent_id"))
+                        .groupKey(rs.getString("group_key"))
+                        .build());
+            };
+            jdbc.query("SELECT ls.status_key, ls.parent_id, ls.group_key FROM lead_status ls "
+                            + "LEFT JOIN lead_status p ON p.id = ls.parent_id "
+                            + "WHERE ls.institute_id = :instituteId AND ls.is_active = true "
+                            + "ORDER BY COALESCE(p.display_order, ls.display_order), COALESCE(p.status_key, ls.status_key), "
+                            + "(ls.parent_id IS NOT NULL), ls.display_order, ls.status_key",
+                    p, catalogCollector);
             List<String> present = jdbc.queryForList(
                     "SELECT DISTINCT conversion_status FROM user_lead_profile "
                             + "WHERE institute_id = :instituteId AND conversion_status IS NOT NULL "

@@ -101,7 +101,10 @@ DIMENSIONS: Dict[str, str] = {
     "owner": ("The lead's counsellor: the latest enquiry-linked counsellor, else the lead profile's assigned "
               "counsellor; (unassigned) when neither. For activity metrics too this is the LEAD's counsellor, not "
               "the person who placed the call or did the work (per-person figures: action=calling or activity)."),
-    "status": "The lead's status key now (the response's status, else the lead profile's conversion status).",
+    "status": ("The lead's status key now (the response's status, else the lead profile's conversion status). A "
+               "sub-status is its own row; use status_stage to roll sub-statuses up into their stage."),
+    "status_stage": ("The stage of the lead's status now: a sub-status (e.g. Lost > Fees too high) counts under its "
+                     "stage (Lost); a status with no stage is its own."),
     "tier": "The lead's tier now (profile tier, else the institute's score bands, else HOT >= 80, WARM >= 50, COLD).",
     "created_day": ("Day (institute timezone) the lead was submitted; for activity metrics, the day of the event. "
                     "Alias: day."),
@@ -158,8 +161,9 @@ METRICS: Dict[str, Metric] = {
     "converted": Metric(LEAD, "Leads submitted in the window whose current status is CONVERTED (outcome as of now; "
                               "for conversions made in the window use conversions).", ("converted",)),
     "conversion_pct": Metric(LEAD, "converted ÷ leads, %.", ("leads", "converted")),
-    "lost": Metric(LEAD, "Leads whose current status is LOST.", ("lost",)),
-    "open": Metric(LEAD, "Leads whose current status is neither CONVERTED nor LOST.", ("open",)),
+    "lost": Metric(LEAD, "Leads whose current status is LOST or one of its sub-statuses.", ("lost",)),
+    "open": Metric(LEAD, "Leads whose current status is neither CONVERTED nor LOST, nor a sub-status of either.",
+                   ("open",)),
     "avg_score": Metric(LEAD, "Mean lead score (lead_score.raw_score) of the leads that have one.", ("avg_score",)),
     "median_first_response_minutes": Metric(
         LEAD, "Median minutes from submission to the first staff response, over the leads contacted.",
@@ -238,6 +242,7 @@ _LEAD_AGG: Dict[str, str] = {
     "leads": "COUNT(*)",
     "people": "COUNT(DISTINCT person)",
     "contacted": "COUNT(first_at)",
+    # st is the status's group (crm_data.STATUS_GROUP_SQL): a sub-status of Converted / Lost counts as its stage.
     "converted": "COUNT(*) FILTER (WHERE st = 'CONVERTED')",
     "lost": "COUNT(*) FILTER (WHERE st = 'LOST')",
     "open": "COUNT(*) FILTER (WHERE COALESCE(st, '') NOT IN ('CONVERTED', 'LOST'))",
@@ -664,7 +669,9 @@ async def _catalog(rq: "rep._Req", cache: Dict[str, Any], kind: str) -> Any:
         cache["profile_keys"] = rep._sql(rq, PROFILE_KEYS_SQL, {"inst": rq.inst})
     profile = cache["profile_keys"]
     if kind == "statuses":
-        found = rep._sql(rq, rep.STATUS_CATALOG_SQL, {"inst": rq.inst})
+        cat = cd.status_catalog(rq.ctx)
+        # A sub-status is labelled with its path ("Lost › Fees too high").
+        found = None if cat is None else [{"status_key": r["status_key"], "label": r["path"]} for r in cat.rows]
         key_col, defaults = "status_key", ("CONVERTED", "LOST")
     else:
         found = rep._sql(rq, TIERS_SQL, {"inst": rq.inst})
@@ -750,6 +757,10 @@ async def _parse_filters(rq: "rep._Req", raw: Any, cache: Dict[str, Any]) -> Any
             keys = await _resolve_keys(rq, cache, kind, vals)
             if cd.is_error(keys):
                 return keys
+            if kind == "statuses":
+                # A stage stands for itself and every sub-status under it.
+                cat = cd.status_catalog(rq.ctx)
+                keys = cat.expand(keys) if cat is not None else keys
             setattr(f, key, keys)
     ctx, s = rq.ctx, rq.scope
     lists = _str_list(raw.get("list_ids"))
@@ -998,6 +1009,8 @@ def _dim_sql(dim: str, n: int, ts: Optional[str], plan: Plan, params: Dict[str, 
         return cd.owner_display_sql(), none, ""
     if dim == "status":
         return cd.STATUS_KEY_SQL, none, ""
+    if dim == "status_stage":
+        return cd.STATUS_GROUP_SQL, none, ""
     if dim == "tier":
         return f"({_tier_sql(plan, params)})", none, ""
     if dim in TIME_DIMS:
@@ -1187,7 +1200,7 @@ def lead_sql(rq: "rep._Req", plan: Plan, keep: Optional[Keep] = None) -> Tuple[s
     extra = ["ar.id AS lid"]
     cohort = bool(cols & {"cw7", "mat7", "cw30", "mat30"})
     if cols & {"converted", "lost", "open"} or cohort:
-        extra.append(f"{cd.STATUS_KEY_SQL} AS st")
+        extra.append(f"{cd.STATUS_GROUP_SQL} AS st")
     if "people" in cols:
         extra.append("COALESCE(ar.user_id, ar.id) AS person")
     first_response = bool(cols & {"contacted", "median_first_response_minutes"})
@@ -1505,11 +1518,11 @@ def _dim_value(dim: str, n: int, key: Optional[str], grid: Grid, names: Dict[str
             text = "(other values)" if other else "(no lead)" if no_lead else "(no ad)"
             return {f"{dim}_id": None, dim: text}
         return {f"{dim}_id": key, dim: cd.clean(grid.label(n, key), 120) or key}
-    if dim in ("status", "tier"):
+    if dim in ("status", "status_stage", "tier"):
         if other or no_lead:
             return {dim: None, "label": "(other values)" if other else "(no lead)"}
         if key is None:
-            return {dim: None, "label": "(none)" if dim == "status" else "(no lead profile)"}
+            return {dim: None, "label": "(no lead profile)" if dim == "tier" else "(none)"}
         return {dim: key, "label": (labels.get(dim) or {}).get(key)}
     if other:
         return "(other values)"
@@ -1725,9 +1738,19 @@ def _format(rq: "rep._Req", plan: Plan, grid: Grid, names: Dict[str, str],
     return rows, totals, more, [k for k, _ in shown], notes
 
 
+def _option_status(r: Dict[str, Any]) -> Dict[str, Any]:
+    """A status for custom_options: key and label, and for a sub-status its stage (group_key) and path."""
+    out: Dict[str, Any] = {"status": r["status_key"], "label": r["label"]}
+    if r.get("parent_key"):
+        out.update(stage=r["parent_key"], path=r["path"])
+    if not r.get("is_active", True):
+        out["active"] = False
+    return out
+
+
 async def _labels(rq: "rep._Req", plan: Plan, cache: Dict[str, Any]) -> Dict[str, Dict[str, Optional[str]]]:
     out: Dict[str, Dict[str, Optional[str]]] = {}
-    for dim, kind in (("status", "statuses"), ("tier", "tiers")):
+    for dim, kind in (("status", "statuses"), ("status_stage", "statuses"), ("tier", "tiers")):
         if dim in plan.dims:
             cat = await _catalog(rq, cache, kind)
             out[dim] = {} if cd.is_error(cat) else cat
@@ -1998,9 +2021,9 @@ async def run_options(rq: "rep._Req") -> Result:
         form.append(entry)
     hidden = [{"field_key": k, "label": f.label, "reason": "contact"}
               for k, f in sorted(fields.items()) if f.contact]
-    statuses = rep._sql(rq, rep.STATUS_CATALOG_SQL, {"inst": rq.inst})
+    status_cat = cd.status_catalog(rq.ctx)
     tiers = rep._sql(rq, TIERS_SQL, {"inst": rq.inst})
-    if statuses is None or tiers is None:
+    if status_cat is None or tiers is None:
         return cd.err("query_failed")
     tags = list_tags(rq)
     present = cd.institute_sources(rq.ctx)
@@ -2025,7 +2048,8 @@ async def run_options(rq: "rep._Req") -> Result:
         "metrics": metrics,
         "default_metrics": list(DEFAULT_METRICS),
         "filters": {
-            "status_keys": "Status keys or labels (statuses below). exclude_status_keys: the same, excluded.",
+            "status_keys": ("Status keys or labels (statuses below); a stage key also matches its sub-statuses. "
+                            "exclude_status_keys: the same, excluded."),
             "tiers": "Tier keys or labels (tiers below).",
             "list_ids": f"Up to {MAX_ID_FILTERS} list_id values from crm_leads(action='catalog').",
             "sources": "Source aliases (source_aliases below) or raw source keys.",
@@ -2038,7 +2062,7 @@ async def run_options(rq: "rep._Req") -> Result:
             "combine": ("Filters are combined with AND. Do not pass list_id / counsellor_id / source together with "
                         "filters.list_ids / owner_ids / sources."),
         },
-        "statuses": [{"status": r["status_key"], "label": cd.clean(r.get("label"))} for r in statuses],
+        "statuses": [_option_status(r) for r in status_cat.rows],
         "tiers": ([{"tier": r["tier_key"], "label": cd.clean(r.get("label"))} for r in tiers]
                   or [{"tier": t} for t in ("HOT", "WARM", "COLD")]),
         "source_aliases": [{"alias": a, "raw_keys": [k for k in keys if k in present]}

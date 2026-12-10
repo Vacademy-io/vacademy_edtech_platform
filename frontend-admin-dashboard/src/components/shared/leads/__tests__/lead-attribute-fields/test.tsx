@@ -17,7 +17,8 @@ vi.mock('@/hooks/use-lead-settings', () => ({
         },
     }),
 }));
-vi.mock('@/hooks/use-lead-statuses', () => ({
+vi.mock('@/hooks/use-lead-statuses', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/hooks/use-lead-statuses')>()),
     useLeadStatuses: () => ({
         statuses: [
             { id: 's1', status_key: 'CALL_BACK', label: 'Call Back', is_active: true },

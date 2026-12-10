@@ -54,6 +54,10 @@ export interface CampaignLeadUser {
     sla_closed?: boolean | null;
     /** Custom pipeline status (enquiry_status), e.g. NEW / INTERESTED. */
     lead_status?: string | null;
+    /** Key of that status; names can repeat under different stages. */
+    lead_status_key?: string | null;
+    /** Stage of that status: "Lost" for "Fees too high". Same as lead_status for a stage. */
+    lead_stage?: string | null;
 }
 
 export interface CampaignLeadsResponse {

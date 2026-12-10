@@ -684,12 +684,20 @@ public class AudienceController {
         var updatedProfile = userLeadProfileService.updateConversionStatus(userId, instituteId, status,
                 user != null ? user.getUserId() : null);
         try {
-            LeadJourneyActionType actionType = "CONVERTED".equals(status) ? LeadJourneyActionType.LEAD_CONVERTED
-                    : "LOST".equals(status) ? LeadJourneyActionType.LEAD_LOST
+            // The profile holds the stage, so a sub-status of Converted / Lost is read off it. A move
+            // inside the same stage is a plain status change, not a second conversion.
+            String stage = updatedProfile.getConversionStatus();
+            boolean entersStage = stage != null && !stage.equals(oldStatus);
+            LeadJourneyActionType actionType = entersStage && "CONVERTED".equals(stage) ? LeadJourneyActionType.LEAD_CONVERTED
+                    : entersStage && "LOST".equals(stage) ? LeadJourneyActionType.LEAD_LOST
                     : LeadJourneyActionType.STATUS_CHANGED;
-            String title = "CONVERTED".equals(status) ? "Lead converted"
-                    : "LOST".equals(status) ? "Lead marked as lost"
-                    : "Status changed to " + status;
+            String label = userLeadProfileService.statusLabel(instituteId, status);
+            String title = actionType == LeadJourneyActionType.LEAD_CONVERTED ? "Lead converted"
+                    : actionType == LeadJourneyActionType.LEAD_LOST ? "Lead marked as lost"
+                    : "Status changed to " + label;
+            if (actionType != LeadJourneyActionType.STATUS_CHANGED && !stage.equals(status)) {
+                title += " · " + label;
+            }
             Map<String, Object> meta = new java.util.LinkedHashMap<>();
             if (oldStatus != null) meta.put("old_status", oldStatus);
             meta.put("new_status", status);

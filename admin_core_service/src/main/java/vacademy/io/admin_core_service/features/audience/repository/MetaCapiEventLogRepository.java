@@ -18,24 +18,30 @@ import java.util.List;
  * MetaCapiSenderService.toCandidate:
  * 0 response id, 1 platform lead id, 2 parent email, 3 parent mobile, 4 ad form id,
  * 5 history id (null for the initial stage), 6 event name, 7 event time, 8 attempts so far.
+ * The status query adds 9, the status key actually reached (the leaf), so a sub-status the
+ * admin excluded can be left out while its stage is still sent.
  */
 @Repository
 public interface MetaCapiEventLogRepository extends JpaRepository<MetaCapiEventLog, String> {
 
     /**
      * Status changes still to send. One row per lead and status key, at the first time
-     * the lead reached it inside the window. Leads are found by the Meta form they came
-     * from (ad_form_id), so a lead routed to another list still counts for its form.
+     * the lead reached it inside the window. The event name is the stage of that status
+     * (lead_status.group_key), so the sub-statuses of one stage share one Meta event and
+     * one log row: the sender keeps the earliest row per lead and stage. Leads are found
+     * by the Meta form they came from (ad_form_id), so a lead routed to another list still
+     * counts for its form.
      * A stage is skipped once its log row is SENT or SKIPPED. FAILED rows come back for
      * a retry, together with their attempt count.
      */
     @Query(nativeQuery = true, value =
         "SELECT c.response_id, c.platform_lead_id, c.parent_email, c.parent_mobile, c.ad_form_id, " +
-        "       c.history_id, c.event_name, c.event_time, COALESCE(l.attempts, 0) " +
+        "       c.history_id, c.event_name, c.event_time, COALESCE(l.attempts, 0), c.status_key " +
         "FROM ( " +
         "    SELECT DISTINCT ON (ar.id, ls.status_key) " +
         "           ar.id AS response_id, ar.platform_lead_id, ar.parent_email, ar.parent_mobile, " +
-        "           ar.ad_form_id, h.id AS history_id, ls.status_key AS event_name, h.changed_at AS event_time " +
+        "           ar.ad_form_id, h.id AS history_id, COALESCE(ls.group_key, ls.status_key) AS event_name, " +
+        "           ls.status_key, h.changed_at AS event_time " +
         "    FROM audience_response ar " +
         "    JOIN lead_status_history h ON h.audience_response_id = ar.id " +
         "    JOIN lead_status ls ON ls.id = h.to_status_id " +

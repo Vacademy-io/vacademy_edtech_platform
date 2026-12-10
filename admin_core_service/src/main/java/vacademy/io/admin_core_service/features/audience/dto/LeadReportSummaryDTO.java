@@ -70,6 +70,8 @@ public class LeadReportSummaryDTO {
         private String label;       // resolved from lead_status catalog (fallback = key)
         private String color;       // resolved from lead_status catalog
         private long count;
+        private String parentId;    // lead_status.parent_id, null for a stage or standalone status
+        private String groupKey;    // stage key to roll up into (own key for a stage, fallback = key)
     }
 
     @Data

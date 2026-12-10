@@ -13,6 +13,7 @@ import vacademy.io.admin_core_service.features.audience.dto.LeadStatusDTO;
 import vacademy.io.admin_core_service.features.audience.service.AdmissionCourseRuleService;
 import vacademy.io.admin_core_service.features.audience.service.BulkLeadStatusService;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusStarterService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -28,17 +29,68 @@ import java.util.stream.Collectors;
 public class LeadStatusController {
 
     private final LeadStatusService leadStatusService;
+    private final LeadStatusStarterService leadStatusStarterService;
     private final BulkLeadStatusService bulkLeadStatusService;
     private final AdmissionCourseRuleService admissionCourseRuleService;
     private final InstituteAccessValidator instituteAccessValidator;
 
-    /** List the institute's statuses (seeds the starter set on first access). */
+    /**
+     * List the institute's statuses (seeds the starter set on first access), in tree order:
+     * each stage followed by its sub-statuses. {@code includeInactive=true} also returns
+     * deleted rows, for report rollups of leads still parked on a retired sub-status.
+     */
     @GetMapping
-    public ResponseEntity<List<LeadStatusDTO>> list(@RequestParam String instituteId) {
-        List<LeadStatusDTO> dtos = leadStatusService.listForInstitute(instituteId).stream()
+    public ResponseEntity<List<LeadStatusDTO>> list(@RequestParam String instituteId,
+                                                    @RequestParam(required = false, defaultValue = "false") boolean includeInactive) {
+        List<LeadStatusDTO> dtos = leadStatusService.listForInstitute(instituteId, includeInactive).stream()
                 .map(LeadStatusDTO::from)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(dtos);
+    }
+
+    /** A status with its active lead count, for the settings move / delete confirmations. */
+    @GetMapping("/{id}/usage")
+    public ResponseEntity<LeadStatusDTO> usage(@PathVariable String id,
+                                               @RequestAttribute("user") CustomUserDetails user) {
+        LeadStatusDTO dto = leadStatusService.usage(id);
+        instituteAccessValidator.requireInstituteStaff(user, dto.getInstituteId());
+        return ResponseEntity.ok(dto);
+    }
+
+    /** Ready-made status sets (loss reasons, admission pipeline, call back) and how much of each is missing. */
+    @GetMapping("/starter-packs")
+    public ResponseEntity<List<LeadStatusStarterService.PackInfo>> starterPacks(
+            @RequestParam String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        return ResponseEntity.ok(leadStatusStarterService.listPacks(instituteId));
+    }
+
+    /** Add a starter pack. Idempotent: statuses that already exist are skipped. */
+    @PostMapping("/starter-packs/{code}")
+    @Auditable(
+            entityType = "LEAD_STATUS",
+            action = "CREATE",
+            descriptionExpr = "'added lead status pack ' + #code")
+    public ResponseEntity<LeadStatusStarterService.PackResult> applyStarterPack(
+            @PathVariable String code,
+            @RequestParam String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        return ResponseEntity.ok(leadStatusStarterService.applyPack(instituteId, code,
+                user != null ? user.getUserId() : null));
+    }
+
+    /**
+     * Read-only: statuses whose labels already encode a stage ("Not Interested - Fees") and the
+     * stage each would move under. Applied by the settings page via create / update.
+     */
+    @GetMapping("/group-suggestions")
+    public ResponseEntity<List<LeadStatusStarterService.GroupSuggestion>> groupSuggestions(
+            @RequestParam String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        return ResponseEntity.ok(leadStatusStarterService.suggestGroups(instituteId));
     }
 
     @PostMapping

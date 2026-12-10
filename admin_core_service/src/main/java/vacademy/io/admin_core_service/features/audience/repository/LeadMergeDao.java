@@ -406,7 +406,7 @@ public class LeadMergeDao {
                       AND COALESCE(a.campaign_type, '') NOT LIKE '%OPT_OUT%'
                       AND ar.user_id IS NOT NULL
                       AND ulp.merged_into_user_id IS NULL
-                      AND COALESCE(ls.status_key, ulp.conversion_status, '') NOT IN ('CONVERTED', 'LOST')
+                      AND COALESCE(ls.group_key, ulp.conversion_status, '') NOT IN ('CONVERTED', 'LOST')
                     ORDER BY ar.user_id, ar.submitted_at DESC NULLS LAST, ar.id
                 )
                 SELECT * FROM hit ORDER BY (same_phone AND same_email) DESC, submitted_at DESC NULLS LAST, id

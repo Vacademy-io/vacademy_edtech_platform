@@ -217,7 +217,8 @@ public class WorkflowAiCatalogController {
                         + "as a processed success — verify created data, don't trust the success counter."));
         nodes.add(node("SET_LEAD_STATUS", "Sets a CRM lead's status.", false, true,
                 "{\"statusKey\":\"INTERESTED\",\"routing\":[{\"type\":\"end\"}]}",
-                "Resolves lead by responseId/leadId. NO dryRun gate — mutates in Test Run."));
+                "Resolves lead by responseId/leadId. statusKey may be a sub-status key (e.g. LOST_FEES_TOO_HIGH) or a "
+                        + "stage key; a stage that requires a sub-status is still allowed from a workflow. NO dryRun gate — mutates in Test Run."));
         nodes.add(node("SET_LEAD_TIER", "Sets a CRM lead's tier (HOT/WARM/COLD or a custom tier key).", false, true,
                 "{\"tierKey\":\"HOT\",\"routing\":[{\"type\":\"end\"}]}",
                 "Resolves the lead user by responseId/leadId (else leadUserId/userId). Typical: CALL_AI -> "
@@ -348,6 +349,16 @@ public class WorkflowAiCatalogController {
         t.add(trigger("LEAD_ASSIGNED_TO_COUNSELOR", "AUDIENCE", "audienceId or poolId",
                 keysOf("LEAD_ASSIGNED_TO_COUNSELOR"),
                 "Flat lead keys (leadName, leadEmail, leadMobile, counselorEmail...) — no 'user' object. Idempotency person = #ctx['leadId']."));
+        t.add(trigger("LEAD_STATUS_CHANGED", "AUDIENCE", "audienceId (or null=all)",
+                keysOf("LEAD_STATUS_CHANGED"),
+                "Fires when a lead's status changes. oldStatus/newStatus are the exact status keys; statuses can sit under a stage "
+                        + "(Lost > Fees too high has key LOST_FEES_TOO_HIGH), and oldStatusGroup/newStatusGroup are the stage keys "
+                        + "(the key itself for a top-level status). To react to a lead lost for ANY reason use the stage: "
+                        + "CONDITION \"#ctx['newStatusGroup'] == 'LOST'\" (newStatus == 'LOST' misses every reason under Lost); "
+                        + "to fire only on a stage change add \"#ctx['oldStatusGroup'] != #ctx['newStatusGroup']\". newStatusLabel is the "
+                        + "display name for messages. statusChangeSource tells a human change (MANUAL) from automation; a graph that "
+                        + "sets a status must check it to avoid re-triggering itself. Flat lead keys, no 'user' object; "
+                        + "idempotency person = #ctx['leadId']."));
         t.add(trigger("LEAD_REATTEMPT", "AUDIENCE", "audienceId of the list the new enquiry came in on (or null=all), or poolId",
                 keysOf("LEAD_REATTEMPT"),
                 "An existing lead enquired again (repeat / duplicate from any source). Same flat lead keys as LEAD_ASSIGNED_TO_COUNSELOR; counselorEmail is the lead's owner, so a send to the counsellor uses #ctx['counselorEmail']. reattemptSource / reattemptEmail / reattemptMobile describe the new enquiry. Fires once per new enquiry: idempotency = #ctx['reattemptResponseId']."));

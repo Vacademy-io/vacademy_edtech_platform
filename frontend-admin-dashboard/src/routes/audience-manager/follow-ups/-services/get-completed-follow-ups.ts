@@ -35,6 +35,8 @@ export interface CompletedFollowUp {
     lead_email: string | null;
     lead_source: string | null;
     lead_status: string | null;
+    /** Stage of that status: "Lost" for "Fees too high". */
+    lead_stage?: string | null;
     lead_tier: string | null;
     assigned_counselor_name: string | null;
     /** Form answers keyed by custom_field_id, same shape as the leads endpoint. */

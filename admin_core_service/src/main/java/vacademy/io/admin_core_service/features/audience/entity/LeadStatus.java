@@ -65,6 +65,34 @@ public class LeadStatus {
     @Builder.Default
     private Boolean isSystem = false;
 
+    /**
+     * The stage this row sits under (e.g. Lost for "Fees too high"); null for a stage or a
+     * standalone status. Two levels only: a row with a parent never has children.
+     */
+    @Column(name = "parent_id")
+    private String parentId;
+
+    /**
+     * The row's own status_key when top-level, else its parent's status_key. Outcome checks
+     * (closed / converted / lost) compare on this so a sub-status behaves like its stage;
+     * breakdowns keep grouping on status_key. Changes only when the row is moved.
+     */
+    @Column(name = "group_key", nullable = false, length = 100)
+    private String groupKey;
+
+    /** Manual status changes must pick a sub-status of this stage, not the stage itself. */
+    @Column(name = "require_child", nullable = false)
+    @Builder.Default
+    private Boolean requireChild = false;
+
+    /** Every insert path (seeding, imports, disposition/AI seeding) gets a group_key without setting one. */
+    @PrePersist
+    void defaultGroupKey() {
+        if (groupKey == null || groupKey.isBlank()) {
+            groupKey = statusKey;
+        }
+    }
+
     /** User who created the row; null for rows seeded by the system. */
     @Column(name = "created_by")
     private String createdBy;

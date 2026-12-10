@@ -3,7 +3,8 @@ import type { LeadCardVM } from './lead-view-model';
 
 /** A tier_key from the institute's lead_tier catalog (HOT / WARM / COLD by default). */
 export type LeadTier = string;
-export type LeadStatus = 'LEAD' | 'CONVERTED' | 'LOST';
+/** LEAD / CONVERTED / LOST, or the key of one of their sub-statuses (e.g. LOST_FEES_TOO_HIGH). */
+export type LeadStatus = 'LEAD' | 'CONVERTED' | 'LOST' | (string & {});
 
 /**
  * The single set of callbacks every leads view (list / card / board) wires up.

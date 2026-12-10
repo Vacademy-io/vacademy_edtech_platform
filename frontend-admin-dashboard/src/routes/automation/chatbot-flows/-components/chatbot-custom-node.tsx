@@ -3,7 +3,7 @@ import { Handle, Position, NodeProps } from 'reactflow';
 import { useTranslation } from 'react-i18next';
 import { useChatbotFlowStore } from '../-stores/chatbot-flow-store';
 import { CRM_LEAD_CHECK_BRANCHES } from '@/types/chatbot-flow/chatbot-flow-types';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { statusPathLabel, useLeadStatuses } from '@/hooks/use-lead-statuses';
 
 interface ChatbotNodeData {
     nodeType: string;
@@ -45,14 +45,20 @@ function ChatbotCustomNode({ id, data, selected }: NodeProps<ChatbotNodeData>) {
     const { statuses } = useLeadStatuses({ skip: data.nodeType !== 'SAVE_TO_CRM' });
     const saveStatusKey =
         data.nodeType === 'SAVE_TO_CRM' ? (data.config.statusKey as string | null) : null;
+    // "Lost › Fees too high" for a sub-status, so the card says which stage it lands in.
+    const saveStatus = saveStatusKey
+        ? statuses.find((s) => s.status_key === saveStatusKey)
+        : undefined;
     const saveStatusLabel = saveStatusKey
-        ? statuses.find((s) => s.status_key === saveStatusKey)?.label ?? saveStatusKey
+        ? saveStatus
+            ? statusPathLabel(saveStatus, statuses)
+            : saveStatusKey
         : null;
 
     return (
         <div
             onClick={() => selectNode(id)}
-            className={`rounded-lg border-2 bg-white shadow-md min-w-[200px] cursor-pointer transition-all ${
+            className={`rounded-lg border-2 bg-white shadow-md min-w-52 cursor-pointer transition-all ${
                 selected ? 'ring-2 ring-blue-500 border-blue-500' : 'border-gray-200'
             }`}
             style={{ borderLeftColor: data.color, borderLeftWidth: '4px' }}
@@ -129,7 +135,7 @@ function ChatbotCustomNode({ id, data, selected }: NodeProps<ChatbotNodeData>) {
                 <div className="flex justify-around px-2 pb-2 pt-1 border-t border-gray-100">
                     {branches.map((branch, i) => (
                         <div key={branch.id} className="flex flex-col items-center relative" style={{ minWidth: 50 }}>
-                            <span className="text-[9px] text-gray-500 mb-1 truncate max-w-[60px]">
+                            <span className="text-2xs text-gray-500 mb-1 truncate max-w-16">
                                 {branch.label || (branch.isDefault ? t('branch.default') : t('branch.numbered', { number: i + 1 }))}
                             </span>
                             <Handle
@@ -138,7 +144,7 @@ function ChatbotCustomNode({ id, data, selected }: NodeProps<ChatbotNodeData>) {
                                 id={branch.id}
                                 className="!w-2.5 !h-2.5 !relative !transform-none !inset-auto"
                                 style={{
-                                    background: branch.isDefault ? '#9ca3af' : data.color,
+                                    background: branch.isDefault ? '#9ca3af' : data.color, // design-lint-ignore: node colour is data
                                     position: 'relative',
                                 }}
                             />

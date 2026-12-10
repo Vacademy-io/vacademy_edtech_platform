@@ -69,7 +69,8 @@ import { useStudentSidebar } from '@/routes/manage-students/students-list/-conte
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { CallAllWithAiButton } from './call-all-ai-button';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { exportStatusCells, leadStatusFilterOptions } from '@/components/shared/leads/lead-status-tree';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { useLeadProfiles, fetchBatchProfiles } from '@/hooks/use-lead-profiles';
@@ -399,6 +400,9 @@ const CampaignUsersContent = ({
     const leadSettings = useLeadSettings();
     const showOps = !leadSettings.isLoading && leadSettings.enabled;
 
+    const { statuses: leadStatusCatalog, filterStatuses: leadStatusFilterStatuses } =
+        useLeadStatuses();
+
     // Columns available for the export picker — built from known fields so the
     // user can toggle them before the async fetch runs.
     const exportColumnOptions = useMemo<ExportColumnOption[]>(() => {
@@ -438,6 +442,15 @@ const CampaignUsersContent = ({
         if (showOps) {
             cols.push(
                 { key: 'lead_status', label: t('exportColumns.leadStatus') },
+                // Only once the institute groups statuses: the file then says which stage it is.
+                ...(hasHierarchy(leadStatusCatalog)
+                    ? [
+                          {
+                              key: 'lead_stage',
+                              label: t('exportColumns.leadStage', { defaultValue: 'Lead stage' }),
+                          },
+                      ]
+                    : []),
                 { key: 'counsellor', label: t('exportColumns.counsellor') },
                 { key: 'activity_notes', label: t('exportColumns.activityNotes') },
                 { key: 'notes_count', label: t('exportColumns.notesCount') },
@@ -445,7 +458,7 @@ const CampaignUsersContent = ({
             );
         }
         return cols;
-    }, [customFields, customFieldSetup, showOps, t]);
+    }, [customFields, customFieldSetup, showOps, t, leadStatusCatalog]);
 
     // ── Server query ─────────────────────────────────────────
     const leadsPayload = useMemo(() => {
@@ -530,8 +543,6 @@ const CampaignUsersContent = ({
 
     // ── Settings + per-row data ──────────────────────────────
     const showScore = showOps && leadSettings.showScoreInEnquiryTable;
-    const { statuses: leadStatusCatalog, filterStatuses: leadStatusFilterOptions } =
-        useLeadStatuses();
 
     const leadUserIds = useMemo(
         () =>
@@ -620,6 +631,7 @@ const CampaignUsersContent = ({
                 _sla_closed: lead.sla_closed ?? null,
                 _first_response_at: lead.first_response_at ?? null,
                 _lead_status: lead.lead_status ?? null,
+                _lead_status_key: lead.lead_status_key ?? null,
                 _response_id: lead.response_id ?? null,
                 _response_fields: responseFields,
                 // The submitted_at_local ISO is needed for the VM's relative time + sort.
@@ -1092,6 +1104,8 @@ const CampaignUsersContent = ({
             });
             if (showOps && selectedExportCols.has('lead_status'))
                 csvHeaders.push(t('csv.headers.leadStatus'));
+            if (showOps && selectedExportCols.has('lead_stage'))
+                csvHeaders.push(t('csv.headers.leadStage', { defaultValue: 'Lead stage' }));
             if (showOps && selectedExportCols.has('counsellor'))
                 csvHeaders.push(t('csv.headers.counsellor'));
             if (showOps && selectedExportCols.has('activity_notes'))
@@ -1145,8 +1159,9 @@ const CampaignUsersContent = ({
                             ].join('\n');
                         })
                         .join('\n\n');
-                    if (selectedExportCols.has('lead_status'))
-                        row.push(csvSafe(lead.lead_status ?? ''));
+                    const statusCells = exportStatusCells(lead, leadStatusCatalog);
+                    if (selectedExportCols.has('lead_status')) row.push(csvSafe(statusCells.status));
+                    if (selectedExportCols.has('lead_stage')) row.push(csvSafe(statusCells.stage));
                     if (selectedExportCols.has('counsellor')) row.push(csvSafe(counsellor));
                     if (selectedExportCols.has('activity_notes')) row.push(csvSafe(notesBlock));
                     if (selectedExportCols.has('notes_count'))
@@ -1283,10 +1298,7 @@ const CampaignUsersContent = ({
                                           },
                                       ]
                                     : []),
-                                ...leadStatusFilterOptions.map((s) => ({
-                                    value: s.status_key,
-                                    label: s.label,
-                                })),
+                                ...leadStatusFilterOptions(leadStatusFilterStatuses),
                             ]}
                             selected={leadStatusFilters}
                             onChange={handleLeadStatusChange}

@@ -1099,3 +1099,179 @@ async def test_ambiguous_candidates_mask_a_name_that_holds_contact(backend, stor
     backend.sql.on("FROM audience_response ar", [lead_row("r-1", "u-1", name=stored), lead_row("r-2", "u-2")])
     out = await cd.resolve_lead(make_ctx(), phone="9876543210")
     assert out["error"] == "ambiguous_lead" and out["candidates"][0]["name"] == shown
+
+
+
+# ── status hierarchy: stages and sub-statuses ────────────────────────────
+
+#: Lost (stage, requires a reason) with two loss reasons, one inactive; Converted with one sub-status; a stage
+#: whose label repeats under another stage ("Other").
+HIERARCHY = [
+    {"id": "st-new", "status_key": "NEW", "label": "New", "parent_id": None, "group_key": "NEW",
+     "require_child": False, "is_active": True, "display_order": 1},
+    {"id": "st-int", "status_key": "INTERESTED", "label": "Interested", "parent_id": None, "group_key": "INTERESTED",
+     "require_child": False, "is_active": True, "display_order": 2},
+    {"id": "st-int-o", "status_key": "INTERESTED_OTHER", "label": "Other", "parent_id": "st-int",
+     "group_key": "INTERESTED", "require_child": False, "is_active": True, "display_order": 3},
+    {"id": "st-won", "status_key": "CONVERTED", "label": "Admitted", "parent_id": None, "group_key": "CONVERTED",
+     "require_child": False, "is_active": True, "display_order": 4},
+    {"id": "st-won-s", "status_key": "CONVERTED_SCHOLARSHIP", "label": "With scholarship", "parent_id": "st-won",
+     "group_key": "CONVERTED", "require_child": False, "is_active": True, "display_order": 5},
+    {"id": "st-lost", "status_key": "LOST", "label": "Lost", "parent_id": None, "group_key": "LOST",
+     "require_child": True, "is_active": True, "display_order": 6},
+    {"id": "st-lost-f", "status_key": "LOST_FEES_TOO_HIGH", "label": "Fees too high", "parent_id": "st-lost",
+     "group_key": "LOST", "require_child": False, "is_active": True, "display_order": 7},
+    {"id": "st-lost-o", "status_key": "LOST_OTHER", "label": "Other", "parent_id": "st-lost",
+     "group_key": "LOST", "require_child": False, "is_active": True, "display_order": 8},
+    {"id": "st-lost-x", "status_key": "LOST_OLD_REASON", "label": "Old reason", "parent_id": "st-lost",
+     "group_key": "LOST", "require_child": False, "is_active": False, "display_order": 9},
+]
+
+
+def _catalog():
+    return cd.StatusCatalog(HIERARCHY)
+
+
+def test_status_catalog_links_sub_statuses_to_their_stage():
+    cat = _catalog()
+    fees = cat.get("lost_fees_too_high")
+    assert fees["parent_key"] == "LOST" and fees["group_key"] == "LOST" and fees["path"] == "Lost › Fees too high"
+    assert cat.group_of("LOST_FEES_TOO_HIGH") == "LOST" and cat.group_of("NEW") == "NEW"
+    assert cat.group_of("LEGACY_PROFILE_KEY") == "LEGACY_PROFILE_KEY"          # a key the catalog does not list
+    assert cat.get("LOST")["require_child"] is True and cat.get("LOST_OTHER")["require_child"] is False
+    assert [s["status_key"] for s in cat.stages()] == ["NEW", "INTERESTED", "CONVERTED", "LOST"]
+    tree = cat.tree()
+    lost = next(s for s in tree if s["status_key"] == "LOST")
+    assert lost["require_child"] is True
+    assert [c["status_key"] for c in lost["sub_statuses"]] == ["LOST_FEES_TOO_HIGH", "LOST_OTHER"]  # inactive left out
+    assert "sub_statuses" not in next(s for s in tree if s["status_key"] == "NEW")
+
+
+def test_group_key_defaults_to_the_parent_then_the_own_key():
+    cat = cd.StatusCatalog([{"id": "a", "status_key": "LOST", "label": "Lost"},
+                            {"id": "b", "status_key": "LOST_X", "label": "X", "parent_id": "a"}])
+    assert cat.group_of("LOST_X") == "LOST" and cat.group_of("LOST") == "LOST"
+    assert not cat.get("LOST")["require_child"]
+
+
+def test_closed_compares_on_the_group():
+    cat = _catalog()
+    assert cat.is_closed("LOST_FEES_TOO_HIGH") and cat.is_closed("CONVERTED_SCHOLARSHIP") and cat.is_closed("LOST")
+    assert not cat.is_closed("INTERESTED_OTHER") and not cat.is_closed("NEW") and not cat.is_closed(None)
+    assert "COALESCE(lst.group_key, lst.status_key)" in cd.STATUS_GROUP_SQL and "ulp.conversion_status" in cd.STATUS_GROUP_SQL
+    assert sorted(cat.keys_in_groups(["LOST"])) == ["LOST", "LOST_FEES_TOO_HIGH", "LOST_OLD_REASON", "LOST_OTHER"]
+
+
+def test_expand_adds_a_stages_sub_statuses_inactive_included():
+    cat = _catalog()
+    assert cat.expand(["LOST"]) == ["LOST", "LOST_FEES_TOO_HIGH", "LOST_OTHER", "LOST_OLD_REASON"]
+    assert cat.expand(["LOST_OTHER", "NEW"]) == ["LOST_OTHER", "NEW"]               # a leaf matches only itself
+    assert cat.expand(["NEW", "UNKNOWN_KEY", "", "NEW"]) == ["NEW", "UNKNOWN_KEY"]
+
+
+@pytest.mark.parametrize("ref, key", [
+    ("st-lost-f", "LOST_FEES_TOO_HIGH"),                 # id
+    ("lost_fees_too_high", "LOST_FEES_TOO_HIGH"),        # key, any case
+    ("Fees too high", "LOST_FEES_TOO_HIGH"),             # a sub-status's own label
+    ("  fees   TOO high ", "LOST_FEES_TOO_HIGH"),
+    ("Lost > Fees too high", "LOST_FEES_TOO_HIGH"),      # paths
+    ("Lost › Fees too high", "LOST_FEES_TOO_HIGH"),
+    ("Lost - Fees too high", "LOST_FEES_TOO_HIGH"),
+    ("Lost / Other", "LOST_OTHER"),
+    ("LOST > LOST_OTHER", "LOST_OTHER"),
+    ("Interested › Other", "INTERESTED_OTHER"),
+    ("Admitted", "CONVERTED"),
+])
+def test_match_status_by_id_key_label_or_path(ref, key):
+    assert cd.match_status(_catalog(), ref)["status_key"] == key
+
+
+def test_match_status_refuses_ambiguous_unknown_and_inactive():
+    cat = _catalog()
+    amb = cd.match_status(cat, "Other")
+    assert amb["error"] == "ambiguous_status"
+    assert {o["status"] for o in amb["options"]} == {"LOST_OTHER", "INTERESTED_OTHER"}
+    miss = cd.match_status(cat, "Lost > Too far away")
+    assert miss["error"] == "unknown_status" and miss["stage"] == "LOST"
+    assert [o["status"] for o in miss["sub_statuses"]] == ["LOST_FEES_TOO_HIGH", "LOST_OTHER"]
+    assert cd.match_status(cat, "Old reason")["error"] == "unknown_status"           # inactive
+    assert cd.match_status(cat, "WON")["error"] == "unknown_status"
+
+
+async def test_resolve_status_refuses_a_stage_that_requires_a_sub_status(backend):
+    backend.lead_scope("ADMIN")
+    backend.sql.on("FROM lead_status sc", HIERARCHY)
+    out = await cd.resolve_status(make_ctx(), "Lost")
+    assert out["error"] == "sub_status_required" and out["status"] == "LOST"
+    assert [o["status"] for o in out["sub_statuses"]] == ["LOST_FEES_TOO_HIGH", "LOST_OTHER"]
+    assert "Pick a reason under Lost" in out["message"] and "Fees too high" in out["message"]
+    leaf = await cd.resolve_status(make_ctx(), "Lost > Fees too high")
+    assert leaf["id"] == "st-lost-f" and leaf["group_key"] == "LOST" and leaf["path"] == "Lost › Fees too high"
+    # a read (not a manual change) may name the bare stage
+    assert (await cd.resolve_status(make_ctx(), "LOST", for_change=False))["status_key"] == "LOST"
+    _, params = backend.sql.matching("FROM lead_status sc")[0]
+    assert params == {"inst": "inst-1"}
+
+
+async def test_resolve_status_with_no_active_sub_status_lets_the_stage_through(backend):
+    backend.lead_scope("ADMIN")
+    backend.sql.on("FROM lead_status sc", [r for r in HIERARCHY if r["parent_id"] != "st-lost" or not r["is_active"]])
+    assert (await cd.resolve_status(make_ctx(), "Lost"))["status_key"] == "LOST"
+
+
+async def test_status_catalog_falls_back_before_the_hierarchy_columns_exist(backend, monkeypatch):
+    backend.lead_scope("ADMIN")
+
+    def rows(ctx_, sql, params=None, **_kw):
+        if "group_key" in sql:                                  # the columns are not there yet: the read fails
+            return [], False
+        return [{"id": "st-new", "status_key": "NEW", "label": "New", "is_active": True}], True
+
+    monkeypatch.setattr(cd, "rows", rows)
+    cat = cd.status_catalog(make_ctx())
+    assert cat.get("NEW")["group_key"] == "NEW" and not cat.has_sub_statuses()
+
+
+async def test_resolve_filter_expands_a_stage_to_its_sub_statuses(backend):
+    backend.lead_scope("ADMIN")
+    backend.sql.on("FROM lead_status sc", HIERARCHY)
+    backend.sql.on("COUNT(*) OVER ()", [])
+    await cd.resolve_filter(make_ctx(), {"status_keys": ["lost", "interested_other"],
+                                         "exclude_status_keys": ["CONVERTED"]})
+    _, params = backend.sql.matching("COUNT(*) OVER ()")[0]
+    assert params["f_status"] == ["LOST", "LOST_FEES_TOO_HIGH", "LOST_OTHER", "LOST_OLD_REASON", "INTERESTED_OTHER"]
+    assert params["f_exclude"] == ["CONVERTED", "CONVERTED_SCHOLARSHIP"]
+    assert len(backend.sql.matching("FROM lead_status sc")) == 1                  # one catalog read per call
+
+
+async def test_resolve_filter_catalog_failure_is_query_failed(backend, monkeypatch):
+    backend.lead_scope("ADMIN")
+    fake = cd.rows
+    monkeypatch.setattr(cd, "rows", lambda ctx_, sql, params=None, **kw:
+                        ([], False) if "FROM lead_status sc" in sql else fake(ctx_, sql, params, **kw))
+    ids, e = await cd.resolve_filter(make_ctx(), {"status_keys": ["LOST"]})
+    assert ids is None and e["error"] == "query_failed"
+    assert not backend.sql.matching("COUNT(*) OVER ()")
+
+
+async def test_resolve_filter_sla_closes_on_the_group(backend):
+    backend.lead_scope("ADMIN")
+    await cd.resolve_filter(make_ctx(), {"sla": "overdue"})
+    sql, _ = backend.sql.matching("COUNT(*) OVER ()")[0]
+    assert f"COALESCE({cd.STATUS_GROUP_SQL}, '') NOT IN ('CONVERTED', 'LOST')" in sql
+    assert f"COALESCE({cd.STATUS_KEY_SQL}, '') NOT IN" not in sql
+
+
+def test_roll_up_statuses_counts_each_lead_once_under_its_stage():
+    out = cd.roll_up_statuses(_catalog(), {"LOST_FEES_TOO_HIGH": 5, "LOST": 2, "LOST_OLD_REASON": 1, "NEW": 7,
+                                           "CONVERTED_SCHOLARSHIP": 0, "PROFILE_ONLY": 3, None: 1})
+    by = {r["status"]: r for r in out}
+    assert [r["status"] for r in out] == ["NEW", "LOST", "PROFILE_ONLY", "UNKNOWN"]   # catalog order, then the rest
+    lost = by["LOST"]
+    assert lost["count"] == 8 and lost["no_sub_status"] == 2 and lost["label"] == "Lost"
+    assert lost["sub_statuses"] == [{"status": "LOST_FEES_TOO_HIGH", "label": "Fees too high", "count": 5},
+                                    {"status": "LOST_OLD_REASON", "label": "Old reason", "count": 1}]
+    assert by["NEW"] == {"status": "NEW", "label": "New", "count": 7}                 # no sub-statuses: plain row
+    assert by["PROFILE_ONLY"] == {"status": "PROFILE_ONLY", "label": None, "count": 3}
+    assert sum(r["count"] for r in out) == 5 + 2 + 1 + 7 + 3 + 1
+    assert cd.roll_up_statuses(None, {"NEW": 1}) == [{"status": "NEW", "label": None, "count": 1}]

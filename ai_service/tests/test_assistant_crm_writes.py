@@ -59,9 +59,7 @@ def backend(monkeypatch):
     b = CrmBackend().install(monkeypatch)
     b.leads = le.Leads(lead_row("r-1", "u-1", status_key="NEW", lead_status_id="st-new", owner_id="c-1"))
     b.sql.on("FROM audience_response ar", b.leads)
-    b.sql.on("FROM lead_status st", le._statuses)
-    b.sql.on("LOWER(st.label) = LOWER(:label)",
-             lambda p, sql: [s for s in le.STATUSES if s["label"].lower() == p["label"].lower()])
+    b.sql.on("FROM lead_status sc", le.STATUSES)
     b.sql.on("FROM workflow_trigger", [])
     b.admin_core.on("POST", TIMELINE, {"id": "ev-1"})
     b.admin_core.on("POST", FOLLOWUP, lambda mth, path, params, body: {"id": "fu-new", "status": "PENDING"})

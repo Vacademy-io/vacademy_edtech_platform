@@ -35,9 +35,11 @@ import java.util.regex.Pattern;
  *   <li>{@value #INITIAL_EVENT_NAME} at the lead's creation time: the raw-lead stage
  *       Meta requires. Named apart from the website Pixel's standard {@code Lead} event
  *       so the two never mix in one dataset.</li>
- *   <li>each lead status the lead reached (lead_status.status_key, which stays the same
- *       when an admin renames the label), at the first time it reached it. Statuses the
- *       admin excluded are not sent.</li>
+ *   <li>each lead stage the lead reached (lead_status.group_key: the status key of a stage
+ *       or standalone status, the stage key for a sub-status, so fifteen loss reasons under
+ *       Lost are one LOST event, not fifteen), at the first time it reached any status of
+ *       the stage. Keys stay the same when an admin renames a label. An excluded key leaves
+ *       out that status: a stage key the whole stage, a sub-status key only that reason.</li>
  * </ul>
  * Only events from the last 7 days (Meta discards older ones), each (lead, stage) once.
  *
@@ -109,12 +111,13 @@ public class MetaCapiSenderService {
                     EVENT_WINDOW_HOURS, budget).forEach(r -> candidates.add(toCandidate(r)));
             eventLogRepository.findPendingStatusEvents(ctx.connectorByFormId().keySet(), leadLookbackDays,
                     EVENT_WINDOW_HOURS, budget).forEach(r -> candidates.add(toCandidate(r)));
-            candidates.removeIf(c -> ctx.excludedStatusKeys().contains(c.eventName()));
-            if (candidates.isEmpty()) continue;
+            candidates.removeIf(c -> isExcluded(c, ctx.excludedStatusKeys()));
+            List<Candidate> unique = earliestPerLeadAndEvent(candidates);
+            if (unique.isEmpty()) continue;
 
             // Oldest first, so a lead's raw stage always goes before its later stages.
-            candidates.sort(Comparator.comparing(Candidate::eventTime));
-            List<Candidate> list = candidates.size() > budget ? candidates.subList(0, budget) : candidates;
+            unique.sort(Comparator.comparing(Candidate::eventTime));
+            List<Candidate> list = unique.size() > budget ? unique.subList(0, budget) : unique;
             budget -= list.size();
             institutes++;
             accepted += sendForInstitute(ctx, list);
@@ -353,6 +356,27 @@ public class MetaCapiSenderService {
         }
     }
 
+    /** Excluded by its stage key (the event name) or by the sub-status key it actually reached. */
+    static boolean isExcluded(Candidate c, Set<String> excluded) {
+        if (excluded == null || excluded.isEmpty()) return false;
+        return excluded.contains(c.eventName()) || (c.statusKey() != null && excluded.contains(c.statusKey()));
+    }
+
+    /**
+     * One candidate per (lead, event name), the earliest. Two sub-statuses of one stage come
+     * back as two rows with the same stage event name; Meta gets the stage once, at the first
+     * time the lead reached it, and the log keeps one row per (lead, event name).
+     */
+    static List<Candidate> earliestPerLeadAndEvent(List<Candidate> candidates) {
+        Map<String, Candidate> byKey = new LinkedHashMap<>();
+        for (Candidate c : candidates) {
+            String key = c.responseId() + "|" + c.eventName();
+            Candidate seen = byKey.get(key);
+            if (seen == null || c.eventTime().before(seen.eventTime())) byKey.put(key, c);
+        }
+        return new ArrayList<>(byKey.values());
+    }
+
     /** Status keys the admin chose not to send, from {"excluded_status_keys":[...]}. */
     Set<String> excludedStatusKeys(String json) {
         Set<String> out = new HashSet<>();
@@ -367,10 +391,11 @@ public class MetaCapiSenderService {
         return out;
     }
 
-    /** Row shape documented on MetaCapiEventLogRepository. */
+    /** Row shape documented on MetaCapiEventLogRepository (column 9, the leaf status key, is optional). */
     static Candidate toCandidate(Object[] r) {
         return new Candidate((String) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4],
-                (String) r[5], (String) r[6], toTimestamp(r[7]), r[8] == null ? 0 : ((Number) r[8]).intValue());
+                (String) r[5], (String) r[6], toTimestamp(r[7]), r[8] == null ? 0 : ((Number) r[8]).intValue(),
+                r.length > 9 ? (String) r[9] : null);
     }
 
     private static Timestamp toTimestamp(Object o) {
@@ -391,8 +416,18 @@ public class MetaCapiSenderService {
         @Override public String toString() { return "InstituteContext[" + instituteId + "]"; }
     }
 
+    /**
+     * eventName: the Meta event (CRM_LEAD, or the stage key of the status reached). statusKey:
+     * the status actually reached, null for the raw-lead stage and test sends.
+     */
     record Candidate(String responseId, String platformLeadId, String email, String phone, String formId,
-                     String historyId, String eventName, Timestamp eventTime, int attempts) {}
+                     String historyId, String eventName, Timestamp eventTime, int attempts, String statusKey) {
+
+        Candidate(String responseId, String platformLeadId, String email, String phone, String formId,
+                  String historyId, String eventName, Timestamp eventTime, int attempts) {
+            this(responseId, platformLeadId, email, phone, formId, historyId, eventName, eventTime, attempts, null);
+        }
+    }
 
     record Prepared(Candidate candidate, JsonNode event, String matchKey) {}
 

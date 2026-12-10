@@ -978,7 +978,7 @@ create table admission_package(id varchar primary key, institute_id varchar, fee
     discount_total numeric);
 create table admission_package_course(id varchar primary key, admission_package_id varchar,
     user_plan_id varchar unique);
-create table lead_status(id text primary key, status_key varchar);
+create table lead_status(id text primary key, status_key varchar, group_key varchar);
 create table lead_status_history(id text primary key, audience_response_id text, to_status_id text,
     changed_by_user_id varchar, source varchar, changed_at timestamp);
 create table mcp_file_export(id varchar primary key, institute_id varchar, created_by_user_id varchar,

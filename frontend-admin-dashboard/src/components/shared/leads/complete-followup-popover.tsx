@@ -128,8 +128,8 @@ export function CompleteFollowUpPopover({
         markDoneLeadStatusAndTier,
     } = useFollowUpFeatures();
     const markDoneAttributes = markDoneLeadStatusAndTier && leadAttributes.visible;
-    // Discarding the lead (its LOST status) means there is nothing to follow up.
-    const discarding = markDoneAttributes && leadAttributes.statusKey === LOST_STATUS_KEY;
+    // Discarding the lead (LOST, or any reason under it) means there is nothing to follow up.
+    const discarding = markDoneAttributes && leadAttributes.statusGroupKey === LOST_STATUS_KEY;
     const scheduleNext = !discarding && (scheduleNextChoice ?? scheduleNextByDefault);
     useEffect(() => {
         if (discarding) setScheduleNextChoice(false);

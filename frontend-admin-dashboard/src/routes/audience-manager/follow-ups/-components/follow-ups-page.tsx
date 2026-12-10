@@ -50,7 +50,8 @@ import { followUpStatusFilter, useLeadSettings } from '@/hooks/use-lead-settings
 import { useLeadProfiles } from '@/hooks/use-lead-profiles';
 import { fetchLatestNotesBatch, useLatestNotesBatch } from '@/hooks/use-latest-notes-batch';
 import { fetchLeadJourneyBatch } from '@/components/shared/leads/lead-journey-export';
-import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { exportStatusCells } from '@/components/shared/leads/lead-status-tree';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { useCustomFieldSetup } from '@/routes/audience-manager/list/-hooks/useCustomFieldSetup';
 import {
@@ -831,6 +832,8 @@ const FollowUpsContent = () => {
     // institute with a "Courses" field gets Courses without this file naming it.
     const { data: customFieldSetup } = useCustomFieldSetup(instituteId ?? undefined);
     const exportFields = useMemo(() => exportCustomFields(customFieldSetup), [customFieldSetup]);
+    // The stage column appears only once the institute groups its statuses.
+    const exportStage = hasHierarchy(leadStatusCatalog);
     const exportHeader = buildExportHeader(
         {
             name: t('export.columns.name'),
@@ -839,6 +842,9 @@ const FollowUpsContent = () => {
             source: t('export.columns.source'),
             leadOwner: t('export.columns.leadOwner'),
             status: t('export.columns.status'),
+            stage: exportStage
+                ? t('export.columns.stage', { defaultValue: 'Lead stage' })
+                : undefined,
             interestLevel: t('export.columns.interestLevel'),
             dueAt: t('export.columns.dueAt'),
             followUpNote: t('export.columns.followUpNote'),
@@ -905,7 +911,13 @@ const FollowUpsContent = () => {
                         showOps
                     ),
                 rowKey: ({ row }) => row.id,
-                toRow: ({ row, activity }) => completedToExportRow(row, exportFields, activity),
+                toRow: ({ row, activity }) => 
+                    completedToExportRow(
+                        row,
+                        exportFields,
+                        activity,
+                        exportStage ? exportStatusCells(row, leadStatusCatalog) : undefined
+                    ),
                 labels,
             });
             return;
@@ -936,7 +948,8 @@ const FollowUpsContent = () => {
                     vm.phone,
                     vm.audience,
                     exportFields,
-                    activity
+                    activity,
+                    exportStage ? exportStatusCells(lead, leadStatusCatalog) : undefined
                 );
             },
             labels,

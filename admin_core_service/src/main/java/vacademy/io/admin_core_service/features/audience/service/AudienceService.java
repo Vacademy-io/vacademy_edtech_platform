@@ -260,6 +260,10 @@ public class AudienceService {
     @Autowired
     private vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository leadStatusRepository;
 
+    /** Stage resolution for the lead status hierarchy (sub-status of Lost counts as Lost). */
+    @Autowired
+    private LeadStatusGroups leadStatusGroups;
+
     @Autowired
     private vacademy.io.admin_core_service.features.counselor_pool.service.CounselorAssignmentService counselorAssignmentService;
 
@@ -2168,7 +2172,7 @@ public class AudienceService {
         try {
             AudienceResponseRepository.PrimaryLeadRow primary = leadDeduplicationService.findPrimaryLead(
                     instituteId, savedResponse.getAudienceId(), email, phone, savedResponse.getId()).orElse(null);
-            if (primary == null || !isLostLeadStatus(primary.getStatusKey())) {
+            if (primary == null || !isLostLeadStatus(statusGroupOf(instituteId, primary.getStatusKey()))) {
                 return false;
             }
             Set<String> previousOwners = new HashSet<>();
@@ -2217,7 +2221,7 @@ public class AudienceService {
         try {
             AudienceResponseRepository.PrimaryLeadRow primary = leadDeduplicationService.findPrimaryLead(
                     instituteId, savedResponse.getAudienceId(), email, phone, savedResponse.getId()).orElse(null);
-            if (primary == null || !isLostLeadStatus(primary.getStatusKey())) {
+            if (primary == null || !isLostLeadStatus(statusGroupOf(instituteId, primary.getStatusKey()))) {
                 return Set.of();
             }
             Set<String> owners = new HashSet<>();
@@ -2277,7 +2281,20 @@ public class AudienceService {
         }
     }
 
-    /** A discarded lead: status key LOST. */
+    /**
+     * The stage of a status key, so a sub-status of Lost / Converted is treated as Lost /
+     * Converted. Unknown keys, and a missing helper (unit tests with field mocks), give the key back.
+     */
+    private String statusGroupOf(String instituteId, String statusKey) {
+        if (leadStatusGroups == null || !StringUtils.hasText(statusKey)) return statusKey;
+        try {
+            return leadStatusGroups.groupOfKey(instituteId, statusKey);
+        } catch (Exception e) {
+            return statusKey;
+        }
+    }
+
+    /** A discarded lead: status key LOST (pass the stage key, see statusGroupOf). */
     static boolean isLostLeadStatus(String statusKey) {
         return StringUtils.hasText(statusKey) && "LOST".equals(statusKey.trim().toUpperCase());
     }
@@ -2568,7 +2585,7 @@ public class AudienceService {
                 try {
                     boolean earlierLeadOpen = leadDeduplicationService.findPrimaryLead(instituteId,
                                     savedResponse.getAudienceId(), email, phone, savedResponse.getId())
-                            .map(p -> isOpenLeadStatus(p.getStatusKey()))
+                            .map(p -> isOpenLeadStatus(statusGroupOf(instituteId, p.getStatusKey())))
                             .orElse(false);
                     if (earlierLeadOpen) {
                         return;
@@ -2637,7 +2654,8 @@ public class AudienceService {
         // or the repeat itself when it took a closed lead's place (closedRepeatTakesOver).
         String leadResponseId = primary.getResponseId();
         if (!sameListRepeat && reattempt.markDuplicate()) {
-            if (!reattempt.duplicateOpenOnly() || isOpenLeadStatus(primary.getStatusKey())) {
+            if (!reattempt.duplicateOpenOnly()
+                    || isOpenLeadStatus(statusGroupOf(instituteId, primary.getStatusKey()))) {
                 try {
                     audienceResponseRepository.markDuplicateOf(savedResponse.getId(), primary.getResponseId());
                     refreshEnquiryDates(primary.getResponseId());
@@ -4174,6 +4192,16 @@ public class AudienceService {
                     .ifPresent(filterDTO::setInstituteId);
         }
 
+        // Status filters are key CSVs. A stage key also matches its sub-statuses ("Lost"
+        // includes "Lost › Fees too high"), for include, exclude and the marked-in-window
+        // filter alike. Expanded here once, so none of the list queries need to know.
+        if (leadStatusGroups != null && StringUtils.hasText(filterDTO.getInstituteId())) {
+            String inst = filterDTO.getInstituteId();
+            filterDTO.setLeadStatusId(leadStatusGroups.expandStatusCsv(inst, filterDTO.getLeadStatusId()));
+            filterDTO.setLeadStatusExcludeId(leadStatusGroups.expandStatusCsv(inst, filterDTO.getLeadStatusExcludeId()));
+            filterDTO.setStatusMarkedKeys(leadStatusGroups.expandStatusCsv(inst, filterDTO.getStatusMarkedKeys()));
+        }
+
         // Caller-level lead visibility — sub-org admin scope, counsellor-hierarchy
         // RBAC and the institute's AUDIENCE_ROLE_ACCESS modes — resolved by
         // LeadVisibilityResolver (shared with GET /v1/audience/lead-scope, so the
@@ -4677,12 +4705,19 @@ public class AudienceService {
                                 vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getStatusKey,
                                 vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getLabel,
                                 (a, b) -> a));
-        // id → status_key (leadStatusIdToKey above actually carries labels): decides whether a
-        // lead is closed (LOST / CONVERTED) and therefore off the SLA clock.
-        Map<String, String> leadStatusIdToStatusKey = fetchedStatuses.stream()
+        Map<String, String> leadStatusIdToLeafKey = fetchedStatuses.stream()
                         .collect(Collectors.toMap(
                                 vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getId,
                                 vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getStatusKey,
+                                (a, b) -> a));
+        Map<String, String> leadStatusIdToStageLabel = leadStatusGroups != null
+                ? leadStatusGroups.stageLabelById(fetchedStatuses) : leadStatusIdToKey;
+        // id → STAGE key (leadStatusIdToKey above actually carries labels): decides whether a
+        // lead is closed (LOST / CONVERTED, or a sub-status of either) and therefore off the SLA clock.
+        Map<String, String> leadStatusIdToStatusKey = fetchedStatuses.stream()
+                        .collect(Collectors.toMap(
+                                vacademy.io.admin_core_service.features.audience.entity.LeadStatus::getId,
+                                LeadStatusGroups::groupOf,
                                 (a, b) -> a));
 
         // Batch fetch all custom field values for these responses
@@ -4834,6 +4869,21 @@ public class AudienceService {
                             response.getLeadStatusId() != null
                                     && leadStatusIdToKey.containsKey(response.getLeadStatusId())
                                             ? leadStatusIdToKey.get(response.getLeadStatusId())
+                                            : (profile != null && profile.getConversionStatus() != null
+                                                    ? leadStatusKeyToLabel.getOrDefault(
+                                                            profile.getConversionStatus(),
+                                                            profile.getConversionStatus())
+                                                    : null))
+                    .leadStatusKey(
+                            response.getLeadStatusId() != null
+                                    && leadStatusIdToLeafKey.containsKey(response.getLeadStatusId())
+                                            ? leadStatusIdToLeafKey.get(response.getLeadStatusId())
+                                            : (profile != null ? profile.getConversionStatus() : null))
+                    // Without a status of its own the lead shows the profile's, which is a stage.
+                    .leadStage(
+                            response.getLeadStatusId() != null
+                                    && leadStatusIdToStageLabel.containsKey(response.getLeadStatusId())
+                                            ? leadStatusIdToStageLabel.get(response.getLeadStatusId())
                                             : (profile != null && profile.getConversionStatus() != null
                                                     ? leadStatusKeyToLabel.getOrDefault(
                                                             profile.getConversionStatus(),

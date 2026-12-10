@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.entity.LeadStatus;
 import vacademy.io.admin_core_service.features.audience.service.AudienceOptOutService;
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
 import vacademy.io.admin_core_service.features.engagement.entity.EngagementAction;
 import vacademy.io.admin_core_service.features.engagement.entity.EngagementEngine;
@@ -274,7 +275,8 @@ public class EngagementLeadOutcomeService {
 
     /**
      * Move these lead rows to the institute's Not interested status (else the system Lost status).
-     * A row already Converted is left alone: a "not interested" reply never undoes a sale.
+     * A row already Converted (or on a sub-status of it) is left alone: a "not interested" reply
+     * never undoes a sale. The target is always the stage row itself, never one of its sub-statuses.
      *
      * @return the label of the status used, or null when no row moved
      */
@@ -285,11 +287,14 @@ public class EngagementLeadOutcomeService {
             LeadStatus target = statuses.stream().filter(s -> "NOT_INTERESTED".equals(s.getStatusKey())).findFirst()
                     .orElseGet(() -> statuses.stream().filter(s -> "LOST".equals(s.getStatusKey())).findFirst().orElse(null));
             if (target == null) return null;
-            Map<String, String> current = crmDao.leadStatusKeys(instituteId, leadRows);
+            // Stage keys: a row on any sub-status of Converted is a sale, and a row already under the
+            // target stage (Lost › Fees too high) keeps its more precise reason.
+            Map<String, String> currentGroup = crmDao.leadStatusKeys(instituteId, leadRows);
+            String targetGroup = LeadStatusGroups.groupOf(target);
             String moved = null;
             for (String row : leadRows) {
-                String key = current.get(row);
-                if ("CONVERTED".equals(key) || target.getStatusKey().equals(key)) continue;
+                String group = currentGroup.get(row);
+                if ("CONVERTED".equals(group) || targetGroup.equals(group)) continue;
                 try {
                     leadStatusService.changeLeadStatus(row, target.getId(), null, STATUS_SOURCE);
                     moved = target.getLabel();

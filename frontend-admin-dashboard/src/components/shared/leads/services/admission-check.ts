@@ -7,6 +7,17 @@ export type AdmissionCourseMode = 'OFF' | 'WARN' | 'BLOCK';
 /** status_key of the institute's admission status; the label is the institute's own. */
 export const CONVERTED_STATUS_KEY = 'CONVERTED';
 
+/**
+ * Whether a move to this status is a move to the admission status: CONVERTED itself or any
+ * sub-status under it (the server applies the rule by stage, so the check must too).
+ */
+export function isAdmissionStatus<T extends { status_key: string; group_key?: string }>(
+    target: T | null | undefined
+): target is T {
+    if (!target) return false;
+    return (target.group_key || target.status_key) === CONVERTED_STATUS_KEY;
+}
+
 export interface AdmissionCheckResult {
     mode: AdmissionCourseMode;
     status_key: string;

@@ -953,16 +953,34 @@ public class AiCallOutcomeProcessor {
      */
     static LeadStatus statusForDisposition(List<LeadStatus> statuses, String disposition) {
         String norm = normalizeKey(disposition);
-        LeadStatus exact = statuses.stream()
+        List<LeadStatus> exacts = statuses.stream()
                 .filter(s -> norm.equals(normalizeKey(s.getStatusKey())) || norm.equals(normalizeKey(s.getLabel())))
-                .findFirst()
-                .orElse(null);
+                .toList();
+        LeadStatus exact = preferredExactMatch(exacts);
         if (exact != null) return exact;
         if (EngagementCallOutcomeService.verdict(disposition) != EngagementCallOutcomeService.Verdict.BOOKED) return null;
         return statuses.stream()
                 .filter(s -> "INTERESTED".equals(normalizeKey(s.getStatusKey())))
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * Among statuses whose key or label matches the disposition exactly, in catalog order: a
+     * sub-status first (the more precise reason, e.g. Lost › Not interested), then a status that
+     * does not demand a sub-status, then anything. So a require_child stage is never picked while
+     * one of its sub-statuses matches the same name. Null for no match.
+     */
+    static LeadStatus preferredExactMatch(List<LeadStatus> exacts) {
+        if (exacts == null || exacts.isEmpty()) return null;
+        if (exacts.size() == 1) return exacts.get(0);
+        for (LeadStatus s : exacts) {
+            if (s.getParentId() != null) return s;
+        }
+        for (LeadStatus s : exacts) {
+            if (!Boolean.TRUE.equals(s.getRequireChild())) return s;
+        }
+        return exacts.get(0);
     }
 
     /**

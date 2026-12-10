@@ -18,6 +18,7 @@
  * sheet doesn't auto-open; a toast with a "Log disposition" action is shown
  * instead (same sheet, on demand).
  */
+import { groupedStatusRows } from './lead-status-tree';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { createRoot } from 'react-dom/client';
@@ -57,6 +58,7 @@ import { useAdmissionCourseGuard } from './admission-course-guard';
 import { serverRefusal } from './services/admission-check';
 import {
     fetchLeadStatuses,
+    statusPathLabel,
     setLeadStatusForLead,
     LEAD_STATUSES_QUERY_KEY,
     type LeadStatus,
@@ -285,7 +287,7 @@ function PostCallDispositionSheet({
     // Pipeline statuses — shared cache with the rest of the leads UI.
     const { data: statuses = [], isLoading: statusesLoading } = useQuery({
         queryKey: LEAD_STATUSES_QUERY_KEY,
-        queryFn: fetchLeadStatuses,
+        queryFn: () => fetchLeadStatuses(),
         staleTime: 5 * 60 * 1000,
     });
 
@@ -296,6 +298,7 @@ function PostCallDispositionSheet({
                 label: s.label,
                 color: s.color,
                 order: s.display_order,
+                path: s.parent_id ? statusPathLabel(s, statuses) : undefined,
             })),
         [statuses]
     );
@@ -305,9 +308,11 @@ function PostCallDispositionSheet({
     const initialStatusId = useMemo(() => {
         const norm = payload.currentStatus ? normalizeStatus(payload.currentStatus) : null;
         if (!norm) return null;
+        // Key first: sub-statuses under different stages may share a name ("Other").
         return (
-            statuses.find(
-                (s) => normalizeStatus(s.status_key) === norm || normalizeStatus(s.label) === norm
+            (
+                statuses.find((s) => normalizeStatus(s.status_key) === norm) ??
+                statuses.find((s) => normalizeStatus(s.label) === norm)
             )?.id ?? null
         );
     }, [statuses, payload.currentStatus]);
@@ -477,8 +482,26 @@ function PostCallDispositionSheet({
                                 </PopoverTrigger>
                                 <PopoverContent align="start" className="w-64 p-1">
                                     <div className="flex max-h-64 flex-col overflow-y-auto">
-                                        {statuses.map((s) => {
+                                        {groupedStatusRows(statuses).map((row) => {
+                                            const s = row.status;
                                             const active = s.id === effectiveStatusId;
+                                            // A stage that asks for a reason is a heading here: the
+                                            // server refuses it as a pick.
+                                            if (row.headerOnly) {
+                                                return (
+                                                    <span
+                                                        key={s.id}
+                                                        className="flex items-center gap-2 px-2 py-1.5 text-xs text-neutral-500"
+                                                    >
+                                                        <span
+                                                            className="size-2 shrink-0 rounded-full"
+                                                            // Status colour is arbitrary user-picked hex — no token equivalent.
+                                                            style={{ backgroundColor: s.color }}
+                                                        />
+                                                        {s.label}
+                                                    </span>
+                                                );
+                                            }
                                             return (
                                                 <button
                                                     key={s.id}
@@ -486,6 +509,7 @@ function PostCallDispositionSheet({
                                                     onClick={() => handleStatusPick(s)}
                                                     className={cn(
                                                         'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-neutral-100',
+                                                        row.depth === 1 && 'ps-6',
                                                         active
                                                             ? 'font-medium text-neutral-900'
                                                             : 'text-neutral-700'

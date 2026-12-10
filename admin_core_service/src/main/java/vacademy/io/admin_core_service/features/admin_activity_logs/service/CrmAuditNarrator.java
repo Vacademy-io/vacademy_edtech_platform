@@ -242,16 +242,18 @@ public class CrmAuditNarrator {
         return leadFor(ids.get(0));
     }
 
-    /** Human label of a lead status id ("Interested"), falling back to the id. */
+    /**
+     * Human label of a lead status id ("Interested"), falling back to the id. A sub-status reads
+     * with its stage ("Lost › Fees too high").
+     */
     public String leadStatusFor(String leadStatusId) {
         if (isBlank(leadStatusId)) {
             return null;
         }
         try {
             return leadStatusRepository.findById(leadStatusId)
-                    .map(LeadStatus::getLabel)
+                    .map(this::statusDisplayLabel)
                     .filter(label -> !isBlank(label))
-                    .map(String::trim)
                     .orElse(leadStatusId);
         } catch (Exception e) {
             logger.warn("Could not resolve lead status label for {}: {}", leadStatusId, e.getMessage());
@@ -269,8 +271,11 @@ public class CrmAuditNarrator {
                     .map(status -> {
                         Map<String, Object> snapshot = new LinkedHashMap<>();
                         snapshot.put("id", status.getId());
-                        snapshot.put("name", status.getLabel());
+                        snapshot.put("name", statusDisplayLabel(status));
                         snapshot.put("status_key", status.getStatusKey());
+                        snapshot.put("parent_id", status.getParentId());
+                        snapshot.put("group_key", status.getGroupKey());
+                        snapshot.put("require_child", status.getRequireChild());
                         snapshot.put("color", status.getColor());
                         snapshot.put("display_order", status.getDisplayOrder());
                         snapshot.put("is_default", status.getIsDefault());
@@ -282,6 +287,24 @@ public class CrmAuditNarrator {
         } catch (Exception e) {
             logger.warn("Could not snapshot lead status {}: {}", leadStatusId, e.getMessage());
             return null;
+        }
+    }
+
+    /** The status label, prefixed with its stage label for a sub-status ("Lost › Fees too high"). */
+    private String statusDisplayLabel(LeadStatus status) {
+        String label = status.getLabel() == null ? null : status.getLabel().trim();
+        if (isBlank(label) || isBlank(status.getParentId())) {
+            return label;
+        }
+        try {
+            String stage = leadStatusRepository.findById(status.getParentId())
+                    .map(LeadStatus::getLabel)
+                    .filter(l -> !isBlank(l))
+                    .map(String::trim)
+                    .orElse(null);
+            return stage == null ? label : stage + " › " + label;
+        } catch (Exception e) {
+            return label;
         }
     }
 
