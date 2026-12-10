@@ -46,6 +46,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
     const { t } = useTranslation('manageStudentsOverview');
     const canEditStudentDetails = useCanEditStudentDetails();
     const { selectedStudent } = useStudentSidebar();
+    const isLeadRow = !!(selectedStudent as unknown as Record<string, unknown>)?._response_id;
 
     const [overviewData, setOverviewData] = useState<OverviewDetailsType[] | null>(null);
     const [copiedField, setCopiedField] = useState<string>('');
@@ -294,13 +295,11 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                 lead mapped into StudentTable shape. A lead has no `student` row, so the
                 learner-profile endpoint 404s for it; rows carrying a `_response_id`
                 marker therefore get the lead-shaped editor instead. */}
-            {canEditStudentDetails && (
+            {/* The learner switch gates only the learner editor. Lead editing is a different route
+                the server does not gate by it, so it stays as it was. */}
+            {(isLeadRow || canEditStudentDetails) && (
                 <div className="flex justify-end">
-                    {(selectedStudent as unknown as Record<string, unknown>)?._response_id ? (
-                        <EditLeadDetails />
-                    ) : (
-                        <EditStudentDetails />
-                    )}
+                    {isLeadRow ? <EditLeadDetails /> : <EditStudentDetails />}
                 </div>
             )}
 
