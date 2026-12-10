@@ -346,6 +346,18 @@ class LeadStatusServiceHierarchyTest {
     }
 
     @Test
+    @DisplayName("an institute without any sub-status still gets its whole list, in order")
+    void treeOrderWithoutSubStatuses() {
+        LeadStatus fresh = LeadStatus.builder().id("n").label("New").displayOrder(1).build();
+        LeadStatus converted = LeadStatus.builder().id("c").label("Converted").displayOrder(2).build();
+        LeadStatus lost = LeadStatus.builder().id("l").label("Lost").displayOrder(3).build();
+
+        assertThat(LeadStatusService.treeOrder(List.of(lost, fresh, converted)))
+                .extracting(LeadStatus::getId).containsExactly("n", "c", "l");
+        assertThat(LeadStatusService.treeOrder(List.of())).isEmpty();
+    }
+
+    @Test
     @DisplayName("manual sources are MANUAL, MANUAL_DISPOSITION and none")
     void manualSources() {
         assertThat(LeadStatusService.isManualSource(null)).isTrue();
