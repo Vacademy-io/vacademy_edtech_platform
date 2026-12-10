@@ -28,19 +28,12 @@ export interface LearnerAiScope {
     range: { start: string; end: string } | null;
 }
 
-/** The latest AI analysis made for other dates, offered when there is none for these dates. */
-export interface EarlierAiReport {
-    id: string;
-    generatedAt: string;
-    start: string;
-    end: string;
-}
-
 export type LearnerAiStatus = 'LOADING' | 'NONE' | 'RUNNING' | 'FAILED' | 'NO_TEXT' | 'READY';
 
 /**
- * The AI report of one learner, batch and dates. One that already exists is reused at no cost;
- * a new one only starts from {@code run}, which uses AI credits.
+ * The AI report of one learner, batch and dates. One that already exists is reused at no cost,
+ * else the latest one of the same batch for other dates. A new one only starts from {@code run},
+ * which uses AI credits.
  */
 export const useLearnerAiReport = (
     { userId, instituteId, batchId, range }: LearnerAiScope,
@@ -72,18 +65,11 @@ export const useLearnerAiReport = (
             r.institute_id === instituteId &&
             (r.batch_id ?? '') === (batchId ?? '')
     );
-    const [chosen, setChosen] = useState<{ scope: string; processId: string } | null>(null);
-    const chosenId = chosen?.scope === scope ? chosen.processId : undefined;
-    const processId = startedId ?? match?.process_id ?? chosenId;
-    const earlier: EarlierAiReport | null =
-        !processId && latest
-            ? {
-                  id: latest.process_id,
-                  generatedAt: latest.created_at,
-                  start: latest.start_date_iso,
-                  end: latest.end_date_iso,
-              }
-            : null;
+    // None for these dates: the latest one is used, and its own dates are shown and printed.
+    const processId = startedId ?? match?.process_id ?? latest?.process_id;
+    const usesEarlier = !startedId && !match && !!latest;
+    const [failedScope, setFailedScope] = useState<string | null>(null);
+    const runFailed = failedScope === scope;
 
     const report = useQuery({
         queryKey: ['LEARNER_AI_REPORT', processId],
@@ -100,6 +86,11 @@ export const useLearnerAiReport = (
         !!startedId && (report.data?.status === 'COMPLETED' || report.data?.status === 'FAILED');
     useEffect(() => {
         if (!finished) return;
+        if (report.data?.status === 'FAILED') {
+            // Back to the analysis that was there before this run.
+            setFailedScope(scope);
+            setStarted(null);
+        }
         queryClient.invalidateQueries({ queryKey: ['LEARNER_AI_REPORTS', userId] });
         onFinished?.();
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once per finished run
@@ -124,6 +115,8 @@ export const useLearnerAiReport = (
             if (!response.process_id) throw new Error(response.message);
             return { scope, processId: response.process_id };
         },
+        onMutate: () => setFailedScope(null),
+        onError: () => setFailedScope(scope),
         onSuccess: (run) => {
             rememberRun(run.processId);
             setStarted(run);
@@ -140,22 +133,27 @@ export const useLearnerAiReport = (
 
     let status: LearnerAiStatus;
     if (start.isPending) status = 'RUNNING';
-    else if (start.isError) status = 'FAILED';
-    else if (!processId) status = existing.isLoading ? 'LOADING' : 'NONE';
-    else if (report.data?.status === 'FAILED') status = 'FAILED';
-    else if (data) status = written ? 'READY' : 'NO_TEXT';
-    else if (startedId) status = 'RUNNING';
-    else status = report.isError ? 'FAILED' : 'LOADING';
+    else if (!processId && existing.isLoading) status = 'LOADING';
+    else if (written) status = 'READY';
+    else if (startedId && !data) status = 'RUNNING';
+    else if (processId && !data && !report.isError && report.data?.status !== 'FAILED')
+        status = 'LOADING';
+    else if (runFailed) status = 'FAILED';
+    // An earlier analysis that cannot be used is the same as none.
+    else if (!processId || usesEarlier) status = 'NONE';
+    else status = data ? 'NO_TEXT' : 'FAILED';
 
     return {
         status,
         data: status === 'READY' ? data : null,
         generatedAt: data?.meta?.generated_at,
         run: () => start.mutate(),
-        earlier,
-        pickEarlier: () => {
-            if (earlier) setChosen({ scope, processId: earlier.id });
-        },
+        /** The dates of the analysis, when it was made for others than the picked ones. */
+        covers:
+            status === 'READY' && usesEarlier && latest
+                ? { start: latest.start_date_iso, end: latest.end_date_iso }
+                : null,
+        runFailed,
     };
 };
 

@@ -52,7 +52,10 @@ import {
 const DEFAULT_EMAIL = '__default__';
 const DEFAULT_SENDER = 'UTILITY_EMAIL';
 
-/** The AI analysis of one report: reused when it was already run, started only by {@code run}. */
+/**
+ * The AI analysis of one report: reused when it was already run, else the latest one of the same
+ * batches for other dates. A new one only starts from {@code run}.
+ */
 const useBatchReportAi = (request: BatchSummaryRequest | null, enabled: boolean) => {
     const queryClient = useQueryClient();
     const queryKey = ['BATCH_REPORT_AI', request];
@@ -68,40 +71,25 @@ const useBatchReportAi = (request: BatchSummaryRequest | null, enabled: boolean)
     });
     const state = status.data?.status;
     const offer = status.data?.earlier;
-    const [chosen, setChosen] = useState<{ id: string; generatedAt: string } | null>(null);
-    useEffect(() => {
-        if (!enabled) setChosen(null);
-    }, [enabled]);
-    // An analysis for these very dates always wins over the earlier one.
-    const usesEarlier = !!chosen && !!offer && chosen.id === offer.id;
+    // None for these dates: the latest one is used, and its own dates are shown and printed.
+    const usesEarlier = !!offer && (state === 'NONE' || state === 'FAILED');
+    const runFailed = start.isError || state === 'FAILED';
     return {
         status:
             start.isPending || state === 'PROCESSING'
                 ? ('RUNNING' as const)
-                : usesEarlier
+                : usesEarlier || state === 'COMPLETED'
                   ? ('READY' as const)
-                : start.isError || status.isError || state === 'FAILED'
-                  ? ('FAILED' as const)
-                  : state === 'COMPLETED'
-                    ? ('READY' as const)
+                  : runFailed || status.isError
+                    ? ('FAILED' as const)
                     : state === 'NONE'
                       ? ('NONE' as const)
                       : ('LOADING' as const),
-        generatedAt: (usesEarlier ? chosen?.generatedAt : status.data?.generated_at) ?? undefined,
+        generatedAt: (usesEarlier ? offer?.generated_at : status.data?.generated_at) ?? undefined,
         run: () => start.mutate(),
-        earlierId: usesEarlier ? chosen?.id : undefined,
-        earlier:
-            offer && !usesEarlier
-                ? {
-                      id: offer.id,
-                      generatedAt: offer.generated_at,
-                      start: offer.start_date,
-                      end: offer.end_date,
-                  }
-                : null,
-        pickEarlier: () => {
-            if (offer) setChosen({ id: offer.id, generatedAt: offer.generated_at });
-        },
+        earlierId: usesEarlier ? offer?.id : undefined,
+        covers: usesEarlier && offer ? { start: offer.start_date, end: offer.end_date } : null,
+        runFailed,
     };
 };
 
