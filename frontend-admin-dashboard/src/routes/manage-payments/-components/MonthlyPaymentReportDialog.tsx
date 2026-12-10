@@ -45,6 +45,11 @@ import {
 } from '@/routes/settings/-components/Automations/buildRecipeWorkflow';
 import { ensureSampleTemplate } from '@/routes/settings/-components/Automations/RecipeConfigureForm';
 import {
+    ensureDefaultWhatsAppTemplate,
+    type DefaultWhatsAppTemplate,
+} from '@/routes/settings/-components/Automations/payment-report-whatsapp-default';
+import type { TemplateItem } from '@/services/workflow-service';
+import {
     ScheduleFields,
     timezoneOptions,
     type ScheduleFieldsValue,
@@ -58,7 +63,6 @@ import {
     type Channel,
     type TeamMember,
 } from './PaymentReportRecipients';
-import { PaymentReportTiles } from './PaymentReportTiles';
 import { PaymentReportEmailTemplate, useEmailTemplateNames } from './PaymentReportEmailTemplate';
 import {
     PaymentReportWhatsApp,
@@ -109,6 +113,24 @@ async function fetchTeamMembers(instituteId: string): Promise<TeamMember[]> {
 function paymentReportRecipes(): AutomationRecipe[] {
     const feature = AUTOMATION_FEATURES.find((f) => f.id === 'admin_payment_reports');
     return (feature?.recipes ?? []).filter((r) => PAYMENT_REPORT_RECIPE_IDS.includes(r.id));
+}
+
+/** Drops the "On the schedule you pick, the admin team gets" lead-in the recipe text starts with. */
+function shortText(text: string): string {
+    const t = text.replace(/^On the schedule you pick, (the admin team )?(gets )?/i, '').replace(/\.$/, '');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** A template we just created, in the shape the picker lists (it may still be waiting for Meta). */
+function toTemplateItem(t: DefaultWhatsAppTemplate): TemplateItem {
+    return {
+        id: `generated:${t.name}`,
+        name: t.name,
+        content: t.body,
+        status: t.status,
+        type: 'WHATSAPP',
+        dynamic_parameters: JSON.stringify(t.labels),
+    };
 }
 
 function initialSchedule(recipe: AutomationRecipe | undefined, timezone: string): ScheduleFieldsValue {
@@ -245,8 +267,19 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
     const waConnection = useWhatsAppConnection(open);
     const whatsappAvailable = waConnection === 'connected' || waConnection === 'unknown';
     const wantsWhatsApp = waPicked.size > 0 && whatsappAvailable;
-    const { data: waTemplates = [], isLoading: waLoading, refetch: refetchWa } =
+    const { data: approvedWaTemplates = [], isLoading: waLoading, refetch: refetchWa } =
         useApprovedWhatsAppTemplates(instituteId, open && wantsWhatsApp);
+    // Defaults generated in this dialog, by template name: listed even while Meta has not approved
+    // them yet, so the automation can be saved straight away.
+    const [waGenerated, setWaGenerated] = useState<Record<string, DefaultWhatsAppTemplate>>({});
+    const generatedForReport = recipe?.whatsappSuggestion
+        ? waGenerated[recipe.whatsappSuggestion.name]
+        : undefined;
+    const waTemplates =
+        generatedForReport && !approvedWaTemplates.some((t) => t.name === generatedForReport.name)
+            ? [...approvedWaTemplates, toTemplateItem(generatedForReport)]
+            : approvedWaTemplates;
+    const [generatingWa, setGeneratingWa] = useState(false);
     const [waTemplateName, setWaTemplateName] = useState('');
     const [waOverrides, setWaOverrides] = useState<Record<string, string>>({});
     const waTemplate = waTemplates.find((t) => t.name === waTemplateName);
@@ -276,6 +309,51 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
     const sampleTemplate = recipe
         ? buildSampleTemplates(tSample)[recipe.defaultSampleTemplateKey ?? recipe.id]
         : undefined;
+
+    const [generatingEmail, setGeneratingEmail] = useState(false);
+    const handleGenerateEmail = async () => {
+        if (!recipe) return;
+        setGeneratingEmail(true);
+        try {
+            const name = await ensureSampleTemplate(
+                recipe.defaultSampleTemplateKey ?? recipe.id,
+                buildSampleTemplates(tSample)
+            );
+            await queryClient.invalidateQueries({ queryKey: ['wizard-email-templates'] });
+            if (name) toast.success(`“${name}” is in your email templates.`);
+            else toast.error('Could not add the email template.');
+        } catch {
+            toast.error('Could not add the email template.');
+        } finally {
+            setGeneratingEmail(false);
+        }
+    };
+
+    const handleGenerateWhatsApp = async () => {
+        const suggestion = recipe?.whatsappSuggestion;
+        if (!suggestion || !instituteId) return;
+        setGeneratingWa(true);
+        try {
+            const result = await ensureDefaultWhatsAppTemplate(instituteId, suggestion);
+            setWaGenerated((g) => ({ ...g, [result.name]: result }));
+            setWaTemplateName(result.name);
+            setWaOverrides({});
+            await refetchWa();
+            toast.success(
+                result.status.toUpperCase() === 'APPROVED'
+                    ? `“${result.name}” is ready to use.`
+                    : result.created
+                      ? `“${result.name}” was sent to Meta for approval.`
+                      : `“${result.name}” is already in your templates (${result.status.toLowerCase()}).`
+            );
+        } catch (err) {
+            toast.error(
+                err instanceof Error ? err.message : 'Could not create the WhatsApp template.'
+            );
+        } finally {
+            setGeneratingWa(false);
+        }
+    };
 
     const canCreate =
         !!recipe && (emailIds.size > 0 || wantsWhatsApp) && (!wantsWhatsApp || whatsapp !== null);
@@ -505,12 +583,20 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                     ) : (
                         <div className="flex flex-col gap-6">
                             <Step n={1} title="Which report?">
-                                <PaymentReportTiles
-                                    recipes={recipes}
-                                    runningIds={runningIds}
-                                    selectedId={recipe.id}
-                                    onSelect={setChosenId}
-                                />
+                                <select
+                                    className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm shadow-sm"
+                                    value={recipe.id}
+                                    onChange={(e) => setChosenId(e.target.value)}
+                                    aria-label="Report"
+                                >
+                                    {recipes.map((r) => (
+                                        <option key={r.id} value={r.id} disabled={runningIds.has(r.id)}>
+                                            {r.icon} {r.label}
+                                            {runningIds.has(r.id) ? ' (already running)' : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-2xs text-neutral-500">{shortText(recipe.whatHappens)}</p>
                             </Step>
 
                             <Step n={2} title="How often?">
@@ -527,6 +613,11 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                     showTimezone
                                     hideLabel
                                     hideCoverText={recipe.id === 'admin_payment_report_due'}
+                                    coverTextOverride={
+                                        recipe.id === 'admin_payment_report_due'
+                                            ? 'Each mail shows what is overdue and what falls due soon on the day it is sent.'
+                                            : undefined
+                                    }
                                 />
                             </Step>
 
@@ -563,6 +654,8 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                         value={emailTemplate}
                                         onChange={setEmailTemplate}
                                         reportTitle={recipe.label.replace(/ report.*$/i, '')}
+                                        onGenerate={() => void handleGenerateEmail()}
+                                        generating={generatingEmail}
                                     />
                                 )}
                                 {wantsWhatsApp && recipe.whatsappSuggestion && (
@@ -580,6 +673,8 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                         onMappingChange={(k, v) =>
                                             setWaOverrides((o) => ({ ...o, [k]: v }))
                                         }
+                                        onGenerate={() => void handleGenerateWhatsApp()}
+                                        generating={generatingWa}
                                     />
                                 )}
                             </Step>

@@ -5,7 +5,9 @@
  * chosen instead.
  */
 import { useQuery } from '@tanstack/react-query';
+import { CheckCircle } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
+import { MyButton } from '@/components/design-system/button';
 import { getMessageTemplates } from '@/services/message-template-service';
 import type { SampleEmailTemplate } from '@/routes/workflow/create/-components/sample-email-templates';
 import { renderSamplePreview } from '@/routes/settings/-components/Automations/payment-report-preview';
@@ -36,6 +38,9 @@ interface Props {
     value: string;
     onChange: (value: string) => void;
     reportTitle: string;
+    /** Adds the ready-made template to the institute's templates right now. */
+    onGenerate: () => void;
+    generating: boolean;
 }
 
 const SELECT_CLASS =
@@ -48,13 +53,32 @@ export function PaymentReportEmailTemplate({
     value,
     onChange,
     reportTitle,
+    onGenerate,
+    generating,
 }: Props) {
     const others = existing.filter((t) => t.value && t.value !== sample?.name);
     const alreadyAdded = !!sample && existing.some((t) => t.value === sample.name);
 
     return (
         <div className="flex flex-col gap-2">
-            <Label className="text-xs font-medium text-neutral-700">Email template</Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-xs font-medium text-neutral-700">Email template</Label>
+                {sample &&
+                    (alreadyAdded ? (
+                        <span className="flex items-center gap-1 text-2xs font-semibold text-success-700">
+                            <CheckCircle size={14} weight="fill" /> Default is in your templates
+                        </span>
+                    ) : (
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={onGenerate}
+                            disable={generating || loading}
+                        >
+                            {generating ? 'Adding…' : 'Generate default template'}
+                        </MyButton>
+                    ))}
+            </div>
             <select
                 className={SELECT_CLASS}
                 value={value}

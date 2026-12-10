@@ -113,6 +113,16 @@ export function periodFor(schedule?: ScheduleAnswers): string {
     }
 }
 
+const WEEKDAYS: Record<string, string> = {
+    MON: 'Monday',
+    TUE: 'Tuesday',
+    WED: 'Wednesday',
+    THU: 'Thursday',
+    FRI: 'Friday',
+    SAT: 'Saturday',
+    SUN: 'Sunday',
+};
+
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function hourText(h: number): string {
@@ -147,7 +157,7 @@ export function describeCron(cron: string | null | undefined): string {
     if (!Number.isInteger(hour) || hour < 0 || hour > 23) return cron ?? 'a custom schedule';
     const at = ` at ${hourText(hour)}`;
     if (dom === '*' && mon === '*') return `every day${at}`;
-    if (dom === '?' && mon === '*') return `every ${dow}${at}`;
+    if (dom === '?' && mon === '*') return `every ${WEEKDAYS[dow ?? ''] ?? dow}${at}`;
     if (dom === '1,16' && mon === '*') return `the 1st and 16th of every month${at}`;
     if (/^\d+$/.test(dom ?? '')) {
         if (mon === '*') return `day ${dom} of every month${at}`;
