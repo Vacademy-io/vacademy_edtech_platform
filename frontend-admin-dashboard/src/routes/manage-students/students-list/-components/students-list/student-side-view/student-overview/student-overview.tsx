@@ -28,6 +28,7 @@ import { ProfileSectionCard, ProfileFieldRow, ProfileEmpty } from '../profile-ui
 import { ContactCallButton } from '@/components/shared/telephony/contact-call-button';
 import { EditStudentDetails } from './EditStudentDetails';
 import { EditLeadDetails } from './EditLeadDetails';
+import { useCanEditStudentDetails } from './use-can-edit-student-details';
 import { StudentAttribution } from '../student-attribution/student-attribution';
 import { StudentReferral } from '../student-referral/student-referral';
 import { OverviewRemarks } from './overview-remarks';
@@ -43,7 +44,9 @@ import { OverviewOtherContacts } from './overview-other-contacts';
  */
 export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean }) => {
     const { t } = useTranslation('manageStudentsOverview');
+    const canEditStudentDetails = useCanEditStudentDetails();
     const { selectedStudent } = useStudentSidebar();
+    const isLeadRow = !!(selectedStudent as unknown as Record<string, unknown>)?._response_id;
 
     const [overviewData, setOverviewData] = useState<OverviewDetailsType[] | null>(null);
     const [copiedField, setCopiedField] = useState<string>('');
@@ -292,13 +295,13 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                 lead mapped into StudentTable shape. A lead has no `student` row, so the
                 learner-profile endpoint 404s for it; rows carrying a `_response_id`
                 marker therefore get the lead-shaped editor instead. */}
-            <div className="flex justify-end">
-                {(selectedStudent as unknown as Record<string, unknown>)?._response_id ? (
-                    <EditLeadDetails />
-                ) : (
-                    <EditStudentDetails />
-                )}
-            </div>
+            {/* The learner switch gates only the learner editor. Lead editing is a different route
+                the server does not gate by it, so it stays as it was. */}
+            {(isLeadRow || canEditStudentDetails) && (
+                <div className="flex justify-end">
+                    {isLeadRow ? <EditLeadDetails /> : <EditStudentDetails />}
+                </div>
+            )}
 
             {/* Overview header, with Remarks + Call inside it. The academic-staff loop (call
                 the learner, note the outcome) lives at the top so it is reachable without

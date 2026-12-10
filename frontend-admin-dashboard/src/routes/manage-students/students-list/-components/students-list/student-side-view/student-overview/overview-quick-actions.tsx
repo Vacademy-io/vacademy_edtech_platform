@@ -9,6 +9,7 @@ import { getInstituteId } from '@/constants/helper';
 import { IndividualSendDialog } from '../student-email-notifications/individual-send-dialog';
 import { InitiateReportDialog } from '../student-reports/InitiateReportDialog';
 import { EditStudentDetails } from './EditStudentDetails';
+import { useCanEditStudentDetails } from './use-can-edit-student-details';
 
 type ActiveDialog = 'none' | 'email' | 'whatsapp';
 
@@ -38,6 +39,7 @@ export const OverviewQuickActions = ({
     const { t } = useTranslation('manageStudentsOverviewQuickActions');
     const { getCredentials } = useStudentCredentialsStore();
     const [active, setActive] = useState<ActiveDialog>('none');
+    const canEditStudentDetails = useCanEditStudentDetails();
 
     if (!student) return null;
 
@@ -65,7 +67,7 @@ export const OverviewQuickActions = ({
     return (
         <>
             <div className="flex flex-wrap items-center gap-1.5">
-                <EditStudentDetails />
+                {canEditStudentDetails && <EditStudentDetails />}
                 {hasEmail && (
                     <MyButton
                         buttonType="secondary"

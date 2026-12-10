@@ -99,6 +99,37 @@ public class BranchScope {
         }
     }
 
+    /**
+     * The roles the request's token holds, by institute; null when there is no end-user token or it
+     * cannot be read (internal and scheduled callers), so callers can pass those over.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, List<String>> tokenRolesByInstitute() {
+        try {
+            HttpServletRequest request = currentRequest();
+            String header = request == null ? null : request.getHeader("Authorization");
+            if (header == null || !header.startsWith("Bearer ")) {
+                return null;
+            }
+            Map<String, Object> authorities = jwtService.extractClaim(header.substring(7),
+                    claims -> (Map<String, Object>) claims.get("authorities"));
+            if (authorities == null) {
+                return null;
+            }
+            Map<String, List<String>> out = new java.util.HashMap<>();
+            authorities.forEach((instituteId, value) -> {
+                if (value instanceof Map<?, ?> forInstitute && forInstitute.get("roles") instanceof List<?> roles) {
+                    out.put(instituteId, roles.stream().filter(String.class::isInstance).map(String.class::cast).toList());
+                } else {
+                    out.put(instituteId, List.of());
+                }
+            });
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** The batches of the institute the caller's active faculty mappings name; never null. */
     public List<String> grantedBatchIds(CustomUserDetails user, String instituteId) {
         List<String> allowed = facultyMappingRepository
@@ -106,7 +137,12 @@ public class BranchScope {
         return allowed == null ? List.of() : allowed;
     }
 
-    private boolean hasFacultyAssigned(CustomUserDetails user) {
+    /**
+     * Whether the user is faculty-assigned (the HAS_FACULTY_ASSIGNED permission, or an active
+     * faculty mapping). The admin app reads a faculty-assigned user's own role card and everyone
+     * else's TEACHER card, so the server must pick the card the same way.
+     */
+    public boolean hasFacultyAssigned(CustomUserDetails user) {
         boolean fromAuthorities = user.getAuthorities() != null && user.getAuthorities().stream()
                 .anyMatch(a -> a != null && "HAS_FACULTY_ASSIGNED".equalsIgnoreCase(a.getAuthority()));
         if (fromAuthorities) {

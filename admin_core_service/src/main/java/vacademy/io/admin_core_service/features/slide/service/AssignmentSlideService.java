@@ -44,7 +44,7 @@ public class AssignmentSlideService {
 
     public String addOrUpdateAssignmentSlide(SlideDTO slideDTO, String chapterId, String packageSessionId,
             String moduleId, String subjectId, CustomUserDetails userDetails) {
-        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addAssignmentSlide(slideDTO, chapterId);
         }

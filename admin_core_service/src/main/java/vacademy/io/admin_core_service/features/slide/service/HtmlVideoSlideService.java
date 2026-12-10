@@ -36,7 +36,7 @@ public class HtmlVideoSlideService {
             String packageSessionId,
             String moduleId, String subjectId,
             CustomUserDetails userDetails) {
-        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         String slideId = slideDTO.getId();
         if (slideDTO.isNewSlide()) {
             return addHtmlVideoSlide(slideDTO, chapterId);

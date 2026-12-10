@@ -58,7 +58,7 @@ public class VideoSlideService {
                                         String packageSessionId,
                                         String moduleId,String subjectId,
                                         CustomUserDetails userDetails) {
-        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         String slideId = slideDTO.getId();
         if (slideDTO.isNewSlide()) {
             return addVideoSlide(slideDTO, chapterId);

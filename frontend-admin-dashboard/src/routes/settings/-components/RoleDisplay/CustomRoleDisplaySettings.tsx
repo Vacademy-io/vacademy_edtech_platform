@@ -251,6 +251,7 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     allowSendResetPasswordMail: true,
     showApprovalToggle: false,
     allowEditCredentials: false,
+    allowEditStudentDetails: true,
     // Permanent delete of payments & invoices — OFF by default for every role.
     allowDeletePayments: false,
     // Admin discounts on enroll, bulk assign and invoices — opt-in for non-admin roles.
@@ -280,6 +281,11 @@ const buildLearnerManagementOptions = (
         key: 'allowEditCredentials',
         label: t('learnerManagement.allowEditCredentials'),
         defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditCredentials ?? false,
+    },
+    {
+        key: 'allowEditStudentDetails',
+        label: t('learnerManagement.allowEditStudentDetails'),
+        defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditStudentDetails ?? true,
     },
     {
         key: 'allowSendResetPasswordMail',
@@ -939,6 +945,29 @@ export default function CustomRoleDisplaySettings({
                                         showAddChapter: prev.coursePage?.showAddChapter ?? true,
                                         showAddSlide: prev.coursePage?.showAddSlide ?? true,
                                         canDeleteCourseStructure: checked,
+                                    },
+                                }))
+                            }
+                        />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0">
+                        <div className="text-sm font-medium text-neutral-800">
+                            {t('coursePermission.canEditSlides')}
+                        </div>
+                        <Switch
+                            checked={settings.coursePage?.canEditSlides !== false}
+                            onCheckedChange={(checked) =>
+                                updateSettings((prev) => ({
+                                    ...prev,
+                                    coursePage: {
+                                        ...prev.coursePage,
+                                        viewInviteLinks: prev.coursePage?.viewInviteLinks ?? true,
+                                        viewShortInviteLinks: prev.coursePage?.viewShortInviteLinks ?? false,
+                                        viewCourseConfiguration:
+                                            prev.coursePage?.viewCourseConfiguration ?? true,
+                                        viewCourseOverviewItem: prev.coursePage?.viewCourseOverviewItem ?? true,
+                                        viewContentNumbering: prev.coursePage?.viewContentNumbering ?? true,
+                                        canEditSlides: checked,
                                     },
                                 }))
                             }

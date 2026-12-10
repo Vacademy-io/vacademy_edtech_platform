@@ -44,7 +44,7 @@ public class QuestionSlideService {
     private ContentScopeGuard contentScopeGuard;
 
     public String addOrUpdateQuestionSlide(SlideDTO slideDTO, String chapterId,String moduleId,String subjectId,String packageSessionId, CustomUserDetails userDetails) {
-        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addQuestionSlide(slideDTO, chapterId);
         }

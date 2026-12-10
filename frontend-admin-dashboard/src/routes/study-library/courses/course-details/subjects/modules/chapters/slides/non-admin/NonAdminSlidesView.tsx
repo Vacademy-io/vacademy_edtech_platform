@@ -21,6 +21,8 @@ import { getSubjectName } from '@/utils/helpers/study-library-helpers.ts/get-nam
 import { useNavigate } from '@tanstack/react-router';
 import { CaretLeft, CaretRight, Eye, UserGear, Lock } from '@phosphor-icons/react';
 import React, { useEffect, useRef, useState, useMemo, useCallback, Suspense } from 'react';
+import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
 import { SaveDraftProvider } from '../-context/saveDraftContext';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { useModulesWithChaptersStore } from '@/stores/study-library/use-modules-with-chapters-store';
@@ -81,14 +83,26 @@ export function NonAdminSlidesView({
     const courseData = studyLibraryData?.find((item) => item.course.id === courseId);
     const courseStatus = courseData?.course?.status;
     const originalCourseId = courseData?.course?.originalCourseId || null;
-    const isDraftCourse = courseStatus === 'DRAFT';
+    // "Can edit slide content" (coursePage.canEditSlides) is ON unless an admin switched it OFF
+    // for the role, which is how every institute works today. When it is OFF, the user can edit
+    // slides only in a draft course they created (a draft with no recorded creator counts as
+    // theirs, as in the structure view: course-structure-details.tsx canEditStructureBase).
+    // The server enforces the same rule (TeacherEditPolicy).
+    const roleCoursePage = getDisplaySettingsFromCache(
+        getActiveRoleDisplaySettingsKey()
+    )?.coursePage;
+    const slideEditSwitchedOff = roleCoursePage?.canEditSlides === false;
+    const draftCreatorId = courseData?.course?.createdByUserId;
+    const currentUserId = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken))?.user;
+    const isDraftCourse =
+        courseStatus === 'DRAFT' &&
+        (!slideEditSwitchedOff || !draftCreatorId || draftCreatorId === currentUserId);
 
     // When the role's display settings allow direct edit of published courses,
     // bypass the read-only lock and surface the manual Publish/Unpublish UI by
     // forwarding hidePublishButtons={false} to SlideMaterial.
     const roleAllowsDirectEditPublished =
-        getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey())?.coursePage
-            ?.directEditPublishedCourse === true;
+        !slideEditSwitchedOff && roleCoursePage?.directEditPublishedCourse === true;
 
     // Branch lectures. 'default' (feature off, or this user is not limited to
     // their own batches) leaves everything below exactly as it was. Otherwise
@@ -103,8 +117,11 @@ export function NonAdminSlidesView({
     }, [modulesWithChaptersData, chapterId]);
     const lectureAccess = useLectureScope({ courseId }).resolve(lectureBatchIds).access;
     const isSharedLecture = lectureAccess === 'shared';
-    const allowDirectEditPublished =
-        lectureAccess === 'default' ? roleAllowsDirectEditPublished : lectureAccess === 'own';
+    const allowDirectEditPublished = slideEditSwitchedOff
+        ? false
+        : lectureAccess === 'default'
+          ? roleAllowsDirectEditPublished
+          : lectureAccess === 'own';
     const canChangeSlides = !isSharedLecture && (isDraftCourse || allowDirectEditPublished);
     const isReadOnlyMode = !canChangeSlides;
 
