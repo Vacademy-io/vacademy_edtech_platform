@@ -13,6 +13,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import DummyProfile from '@/assets/svgs/dummy_profile_photo.svg';
 import { StatusChips } from '@/components/design-system/chips';
 import { StudentOverview } from './student-overview/student-overview';
+import { EditLeadDetails } from './student-overview/EditLeadDetails';
 import { StudentCourses } from './student-courses/student-courses';
 import { StudentLearningProgress } from './student-learning-progress/student-learning-progress';
 import { StudentTestRecord } from './student-test-records/student-test-record';
@@ -508,6 +509,10 @@ export const StudentSidebar = ({
                                 evaluation submission tabs — don't supply `openOverlay`,
                                 so we hide the expand affordance there instead of crashing
                                 on click (TypeError: openOverlay is not a function). */}
+                            {/* Edit Lead sits in the header so every role reaches it in one click,
+                                whichever tab the panel opened on. The server allows any staff
+                                member of the institute to edit a lead. */}
+                            {leadResponseId && <EditLeadDetails compact />}
                             {/* Delete is offered only for leads (rows carrying a `_response_id`)
                                 and only to admins — a contact's row here is a real enrolled
                                 learner, which this endpoint deliberately can't touch. */}
