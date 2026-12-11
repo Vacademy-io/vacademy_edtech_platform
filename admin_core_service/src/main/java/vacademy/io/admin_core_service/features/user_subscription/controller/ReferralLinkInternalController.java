@@ -27,10 +27,36 @@ public class ReferralLinkInternalController {
                 request.getInstituteId(), request.getUserIds(), request.getEnrollInviteId()));
     }
 
+    /**
+     * One members referral details keyed on their phone, for the chatbot flow. An inbound
+     * WhatsApp message carries a phone and nothing else, and the chatbot session user_id is
+     * almost never populated, so the bulk links endpoint above cannot serve that path.
+     *
+     * 204 No Content when the number matches no ACTIVE member of the institute. The caller
+     * turns that into no message rather than one with a blank code -- fail closed.
+     */
+    @PostMapping("/links-by-phone")
+    public ResponseEntity<Map<String, String>> linksByPhone(
+            @RequestBody ReferralLinksByPhoneRequest request) {
+        Map<String, String> links = referralLinkService.linksForPhone(
+                request.getInstituteId(), request.getPhone(), request.getEnrollInviteId());
+        if (links == null || links.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(links);
+    }
+
     @Data
     public static class ReferralLinksRequest {
         private String instituteId;
         private List<String> userIds;
+        private String enrollInviteId;
+    }
+
+    @Data
+    public static class ReferralLinksByPhoneRequest {
+        private String instituteId;
+        private String phone;
         private String enrollInviteId;
     }
 }
