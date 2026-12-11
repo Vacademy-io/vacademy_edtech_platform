@@ -7,6 +7,8 @@ export interface StudentFilterRequest {
     gender?: string[];
     session_expiry_days?: number[];
     sort_columns?: Record<string, string>;
+    /** Export only: ask the server to attach each learner's password to the rows. */
+    include_credentials?: boolean;
     sub_org_user_types?: string[];
     payment_statuses?: string[];
     sources?: string[];
