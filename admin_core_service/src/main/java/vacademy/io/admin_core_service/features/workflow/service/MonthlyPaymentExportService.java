@@ -79,6 +79,12 @@ public class MonthlyPaymentExportService {
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH_SHORT = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
+    /**
+     * "All time" starts here. No payment can predate the platform, so one fixed floor avoids a
+     * lookup for the first payment of each institute; it is never shown (see {@link Window#allTime}).
+     */
+    static final LocalDate ALL_TIME_FLOOR = LocalDate.of(2020, 1, 1);
+
     private static final Pattern LAST_DAYS = Pattern.compile("LAST_(\\d{1,3})_DAYS");
     private static final Pattern PREVIOUS_MONTHS = Pattern.compile("PREVIOUS_(\\d{1,2})_MONTHS?");
 
@@ -119,7 +125,17 @@ public class MonthlyPaymentExportService {
     }
 
     /** A reporting window in the institute's zone: {@code [startDate, endDateExclusive)}. */
-    record Window(LocalDate startDate, LocalDate endDateExclusive, ZoneId zone, String label) {
+    record Window(LocalDate startDate, LocalDate endDateExclusive, ZoneId zone, String label, boolean allTime) {
+
+        Window(LocalDate startDate, LocalDate endDateExclusive, ZoneId zone, String label) {
+            this(startDate, endDateExclusive, zone, label, false);
+        }
+
+        /** "2026-11-01_to_2026-11-30", or "all-time_to_2026-12-09" so a file never shows the floor date. */
+        String fileRange() {
+            String end = endDateExclusive.minusDays(1).toString();
+            return allTime ? "all-time_to_" + end : startDate + "_to_" + end;
+        }
 
         /** UTC wall-clock start, the shape the payment and invoice filters take. */
         LocalDateTime startUtc() {
@@ -137,7 +153,7 @@ public class MonthlyPaymentExportService {
      * Tokens (case-insensitive): TODAY (so far), PREVIOUS_DAY, LAST_N_DAYS (the N days ending
      * yesterday), PREVIOUS_HALF_MONTH (the 16th to month end, or the 1st to the 15th, whichever
      * half just finished), PREVIOUS_MONTH, PREVIOUS_N_MONTHS (whole calendar months ending last
-     * month). Default PREVIOUS_MONTH. An explicit {@code from}/{@code to} (both inclusive) wins.
+     * month), ALL_TIME (the very first payment up to yesterday). Default PREVIOUS_MONTH. An explicit {@code from}/{@code to} (both inclusive) wins.
      */
     static Window resolveWindow(String period, LocalDate from, LocalDate to, LocalDate today, ZoneId zone) {
         if (from != null && to != null) {
@@ -154,6 +170,8 @@ public class MonthlyPaymentExportService {
             case "PREVIOUS_DAY":
             case "YESTERDAY":
                 return window(today.minusDays(1), today, zone);
+            case "ALL_TIME":
+                return new Window(ALL_TIME_FLOOR, today, zone, "All time, up to " + DAY.format(today.minusDays(1)), true);
             case "PREVIOUS_MONTH":
                 return window(firstOfThisMonth.minusMonths(1), firstOfThisMonth, zone);
             case "PREVIOUS_HALF_MONTH":
@@ -227,7 +245,7 @@ public class MonthlyPaymentExportService {
         boolean wantCsv = flag(params.get("includePaymentsCsv"), true);
 
         out.put("periodLabel", window.label());
-        out.put("periodStart", window.startDate().toString());
+        out.put("periodStart", window.allTime() ? "" : window.startDate().toString());
         out.put("periodEnd", window.endDateExclusive().minusDays(1).toString());
 
         PaymentLogFilterRequestDTO filter = PaymentLogFilterRequestDTO.builder()
@@ -540,7 +558,7 @@ public class MonthlyPaymentExportService {
             try (OutputStream os = Files.newOutputStream(tmp.toPath())) {
                 invoiceBulkExportService.writeZip(plan, os);
             }
-            String name = "invoices-" + window.startDate() + "_to_" + window.endDateExclusive().minusDays(1) + ".zip";
+            String name = "invoices-" + window.fileRange() + ".zip";
             out.put("invoiceZipUrl", uploadAndLink(tmp, name, "application/zip"));
         } catch (Exception e) {
             log.error("[payment-report] invoice ZIP failed for institute {}", instituteId, e);
@@ -570,7 +588,7 @@ public class MonthlyPaymentExportService {
 
             tmp = File.createTempFile("report-payments-", ".csv");
             Files.writeString(tmp.toPath(), toCsv(rows, window.zone()), StandardCharsets.UTF_8);
-            String name = "payments-" + window.startDate() + "_to_" + window.endDateExclusive().minusDays(1) + ".csv";
+            String name = "payments-" + window.fileRange() + ".csv";
             out.put("paymentsCsvUrl", uploadAndLink(tmp, name, "text/csv"));
         } catch (Exception e) {
             log.error("[payment-report] payments CSV failed for institute {}", instituteId, e);

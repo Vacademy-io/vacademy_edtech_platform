@@ -144,6 +144,7 @@ const PAYMENT_REPORT_FREQUENCIES: ScheduleFrequency[] = [
     'every_n_days',
     'fortnightly',
     'monthly',
+    'bimonthly',
     'quarterly',
     'half_yearly',
     'yearly',

@@ -35,6 +35,7 @@ import {
 import type { AutomationRecipe } from './automation-recipes';
 import { buildRecipeWorkflow, type RecipeFormAnswers, type ScheduleFrequency } from './buildRecipeWorkflow';
 import { ScheduleFields, type ScheduleFieldsValue } from './ScheduleFields';
+import type { ReportCovers } from './schedule-model';
 
 function useBatchOptions(instituteId: string) {
     return useQuery({
@@ -191,6 +192,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     const [month, setMonth] = useState(1);
     const [everyDays, setEveryDays] = useState(15);
     const [dailyCovers, setDailyCovers] = useState<'TODAY' | 'PREVIOUS_DAY'>('PREVIOUS_DAY');
+    const [covers, setCovers] = useState<ReportCovers>('AUTO');
     const [daysAfter, setDaysAfter] = useState(3);
     const [daysBefore, setDaysBefore] = useState(7);
     const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
@@ -238,7 +240,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
             templateSlotAnswers: recipe.templateSlots ? slotAnswers : undefined,
             schedule:
                 recipe.mode === 'scheduled'
-                    ? { frequency, timeOfDay, dayOfWeek, dayOfMonth, month, dailyCovers, everyDays }
+                    ? { frequency, timeOfDay, dayOfWeek, dayOfMonth, month, dailyCovers, everyDays, covers }
                     : undefined,
             daysAfterSubmission: recipe.extraQuestions?.includes('days_after_submission')
                 ? daysAfter
@@ -504,6 +506,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         dailyCovers,
                         everyDays,
                         timezone: 'Asia/Kolkata',
+                        covers,
                     }}
                     onChange={(patch: Partial<ScheduleFieldsValue>) => {
                         if (patch.frequency) setFrequency(patch.frequency);
@@ -513,9 +516,11 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         if (patch.month) setMonth(patch.month);
                         if (patch.dailyCovers) setDailyCovers(patch.dailyCovers);
                         if (patch.everyDays !== undefined) setEveryDays(patch.everyDays);
+                        if (patch.covers) setCovers(patch.covers);
                     }}
                     frequencies={recipe.frequencies}
                     showDailyCovers={recipe.dailyCoverChoice}
+                    showCovers={recipe.id !== 'admin_payment_report_due'}
                     hideCoverText={recipe.id === 'admin_payment_report_due'}
                 />
             )}

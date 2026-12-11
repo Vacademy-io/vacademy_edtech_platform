@@ -178,6 +178,19 @@ class MonthlyPaymentExportServiceTest {
     }
 
     @Test
+    void allTimeRunsFromTheFloorUpToYesterdayAndNeverShowsTheFloor() {
+        var w = MonthlyPaymentExportService.resolveWindow("all_time", null, null, LocalDate.of(2026, 12, 10), IST);
+        assertEquals(MonthlyPaymentExportService.ALL_TIME_FLOOR, w.startDate());
+        assertEquals(LocalDate.of(2026, 12, 10), w.endDateExclusive());
+        assertEquals("All time, up to 9 Dec 2026", w.label());
+        assertEquals("all-time_to_2026-12-09", w.fileRange());
+        // A normal window keeps its dates in the file name.
+        var m = MonthlyPaymentExportService.resolveWindow("PREVIOUS_2_MONTHS", null, null, LocalDate.of(2027, 1, 1), IST);
+        assertEquals(LocalDate.of(2026, 11, 1), m.startDate());
+        assertEquals("2026-11-01_to_2026-12-31", m.fileRange());
+    }
+
+    @Test
     void unknownOrOutOfRangePeriodsAreRefused() {
         LocalDate d = LocalDate.of(2026, 12, 10);
         assertThrows(RuntimeException.class, () -> MonthlyPaymentExportService.resolveWindow("NEXT_WEEK", null, null, d, IST));
