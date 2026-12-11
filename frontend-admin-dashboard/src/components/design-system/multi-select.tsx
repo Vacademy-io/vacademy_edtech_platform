@@ -99,11 +99,11 @@ export function MultiSelect({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className={cn('w-full justify-between', className)}
+                    className={cn('h-auto min-h-9 w-full justify-between', className)}
                     onClick={() => setOpen(!open)}
                     disabled={disabled}
                 >
-                    <div className="flex max-w-[90%] flex-wrap gap-1">
+                    <div className="flex min-w-0 max-w-[90%] flex-wrap gap-1 overflow-hidden">
                         {selected.length === 0 ? (
                             <span className="text-muted-foreground">{placeholder}</span>
                         ) : selected.length > 2 ? (
@@ -115,7 +115,8 @@ export function MultiSelect({
                                 <Badge
                                     variant="secondary"
                                     key={label}
-                                    className="rounded-sm px-1 font-normal"
+                                    title={label}
+                                    className="min-w-0 max-w-full rounded-sm px-1 font-normal"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         const value = options.find(
@@ -124,8 +125,8 @@ export function MultiSelect({
                                         if (value) handleUnselect(value);
                                     }}
                                 >
-                                    {label}
-                                    <X className="ml-1 size-3" />
+                                    <span className="truncate">{label}</span>
+                                    <X className="ml-1 size-3 shrink-0" />
                                 </Badge>
                             ))
                         )}
