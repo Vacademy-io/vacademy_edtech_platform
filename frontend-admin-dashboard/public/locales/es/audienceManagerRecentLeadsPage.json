@@ -38,7 +38,7 @@
         "calledWithin": {"placeholder": "Llamado en", "any": "Llamado: en cualquier momento"},
         "workedWithin": {"placeholder": "Trabajado en", "any": "Trabajado: en cualquier momento"},
         "duplicates": {"all": "Duplicados: todos", "only": "Solo duplicados", "exclude": "Ocultar duplicados"},
-        "statusMarked": {"label": "Marcado como", "placeholder": "Marcado en", "any": "Marcado: en cualquier momento"}
+        "statusMarked": {"label": "Marcado como", "placeholder": "Marcado en", "any": "Marcado: en cualquier momento", "stillCurrent": "Sigue en este estado (pendiente)"}
     },
     "toolbar": {
         "leadSettings": "Ajustes de leads",
@@ -81,6 +81,7 @@
         "duplicatesOnly": "Solo duplicados",
         "duplicatesExcluded": "Duplicados ocultos",
         "statusMarked": "Marcado {{statuses}}: {{window}}",
+        "statusMarkedStill": "Marcado {{statuses}}, sin cambios: {{window}}",
         "statusMarkedAnyStatus": "cualquier estado",
         "statusMarkedAnyTime": "en cualquier momento"
     },
