@@ -21,6 +21,7 @@ public class UserServiceDTO {
     /** See {@link vacademy.io.common.auth.util.LoginCutoff}; null when no login was ended. */
     private Long loginsValidAfter;
     private String keptLogin;
+    private List<String> endedLogins;
 
     public UserServiceDTO() {
         // Default constructor

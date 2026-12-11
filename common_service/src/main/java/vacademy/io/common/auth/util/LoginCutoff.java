@@ -32,6 +32,16 @@ public final class LoginCutoff {
         return user.getKeptLogin() == null || !user.getKeptLogin().equals(fingerprint(jwt));
     }
 
+    /** True when this one login was ended: "Log out", or the device-limit popup. */
+    public static boolean loggedOut(String jwt, CustomUserDetails user) {
+        return user != null && user.getEndedLogins() != null && user.getEndedLogins().contains(key(jwt));
+    }
+
+    /** Names one login among a user's own; also the tail of its user_session.session_token. */
+    public static String key(String jwt) {
+        return Integer.toHexString(jwt.hashCode());
+    }
+
     public static String fingerprint(String jwt) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jwt.getBytes(StandardCharsets.UTF_8)));

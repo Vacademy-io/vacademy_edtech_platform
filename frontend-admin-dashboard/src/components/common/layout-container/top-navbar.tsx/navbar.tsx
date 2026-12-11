@@ -36,7 +36,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { removeCookiesAndLogout } from '@/lib/auth/sessionUtility';
+import { endLoginOnServer, removeCookiesAndLogout } from '@/lib/auth/sessionUtility';
 import { useNavigate } from '@tanstack/react-router';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import useInstituteLogoStore from '../sidebar/institutelogo-global-zustand';
@@ -265,6 +265,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
         resetSelectedSessionStore();
         resetChapterSidebarStore();
 
+        endLoginOnServer();
         removeCookiesAndLogout(); // Ensure logout completes
         navigate({
             to: '/login',

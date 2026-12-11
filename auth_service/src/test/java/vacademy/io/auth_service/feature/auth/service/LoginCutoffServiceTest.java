@@ -155,4 +155,48 @@ class LoginCutoffServiceTest {
         filtered(token(user), System.currentTimeMillis() - 5_000, null);
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
     }
+
+    @Test
+    void loggingOutEndsOnlyThatLoginAndItsRefreshToken() {
+        String jwt = token(user);
+        service.logOut(jwt);
+        verify(jdbc).update(contains("INSERT INTO user_ended_login"), eq("u-1"), eq(LoginCutoff.key(jwt)),
+                eq(LoginCutoffService.LOGGED_OUT), any());
+        verify(refreshTokens).deleteIfIssuedBy(eq(user), any());
+        verify(refreshTokens, never()).deleteAllRefreshToken(any());
+    }
+
+    @Test
+    void aTokenThatIsNotOursEndsNothing() {
+        service.logOut("a.b.c");
+        service.logOut("");
+        verifyNoInteractions(jdbc, refreshTokens);
+    }
+
+    @Test
+    void aLoggedOutLoginIsAnsweredWith460AndOthersGoThrough() throws Exception {
+        String jwt = token(user);
+        CustomUserDetails details = new CustomUserDetails(user, "inst-a", List.of());
+        details.setEndedLogins(List.of(LoginCutoff.key(jwt)));
+        assertEquals(460, statusOf(jwt, details));
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        details.setEndedLogins(List.of("another"));
+        assertEquals(200, statusOf(jwt, details));
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    private int statusOf(String jwt, CustomUserDetails details) throws Exception {
+        UserDetailsService lookup = mock(UserDetailsService.class);
+        when(lookup.loadUserByUsername(any())).thenReturn(details);
+        JwtAuthFilter filter = new JwtAuthFilter();
+        ReflectionTestUtils.setField(filter, "userDetailsService", lookup);
+        ReflectionTestUtils.setField(filter, "jwtService", jwtService);
+        ReflectionTestUtils.setField(filter, "serviceName", "test");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/auth-service/v1/anything");
+        request.addHeader("Authorization", "Bearer " + jwt);
+        request.addHeader("clientId", "inst-a");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, mock(FilterChain.class));
+        return response.getStatus();
+    }
 }

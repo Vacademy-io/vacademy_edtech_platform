@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.auth.service;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,7 +36,12 @@ public class LoginCutoffService {
 
     public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
     public static final String LOGGED_OUT_EVERYWHERE = "LOGGED_OUT_EVERYWHERE";
+    public static final String LOGGED_OUT = "LOGGED_OUT";
+    public static final String DEVICE_LIMIT = "DEVICE_LIMIT";
     private static final String AUTH_USER_DETAILS_CACHE = "authUserDetails";
+
+    /** A sign-in makes its refresh token and its access token within this time of each other. */
+    private static final long MINTED_TOGETHER_SECONDS = 5;
 
     private final JdbcTemplate jdbc;
     private final UserRepository userRepository;
@@ -58,9 +64,53 @@ public class LoginCutoffService {
 
     /** Puts the user's cutoff, if any, on the details every token check is made with. */
     public void apply(CustomUserDetails user) {
-        jdbc.query("SELECT valid_after, kept_login FROM user_login_cutoff WHERE user_id = ?", rs -> {
-            user.setLoginCutoff(rs.getTimestamp("valid_after").getTime(), rs.getString("kept_login"));
-        }, user.getUserId());
+        List<String> ended = new ArrayList<>();
+        jdbc.query("""
+                SELECT valid_after, kept_login, NULL AS login_key FROM user_login_cutoff WHERE user_id = ?
+                UNION ALL
+                SELECT NULL, NULL, login_key FROM user_ended_login WHERE user_id = ? AND expires_at > now()
+                """, rs -> {
+            String key = rs.getString("login_key");
+            if (key != null) {
+                ended.add(key);
+            } else {
+                user.setLoginCutoff(rs.getTimestamp("valid_after").getTime(), rs.getString("kept_login"));
+            }
+        }, user.getUserId(), user.getUserId());
+        user.setEndedLogins(ended.isEmpty() ? null : ended);
+    }
+
+    /** "Log out": ends the login this access token belongs to. Anything but a live token of ours is ignored. */
+    @Transactional
+    public void logOut(String jwt) {
+        Claims claims;
+        try {
+            claims = JwtService.parseSignedClaims(jwt);
+        } catch (RuntimeException e) {
+            return; // ran out or not ours: nothing to end
+        }
+        if (claims.get("user") instanceof String userId && claims.getIssuedAt() != null && claims.getExpiration() != null) {
+            endOne(userId, LoginCutoff.key(jwt), claims.getIssuedAt().toInstant(), claims.getExpiration().toInstant(), LOGGED_OUT);
+        }
+    }
+
+    /**
+     * Ends one login of a user and leaves their other devices alone. {@code since} is when its access
+     * token was issued. A user has one refresh token, that of their latest login, and only that login
+     * can renew; so it goes too when {@code since} is not older than it.
+     */
+    @Transactional
+    public void endOne(String userId, String loginKey, Instant since, Instant expires, String reason) {
+        userRepository.findById(userId).ifPresent(user -> {
+            jdbc.update("DELETE FROM user_ended_login WHERE user_id = ? AND expires_at <= now()", userId);
+            jdbc.update("""
+                    INSERT INTO user_ended_login (user_id, login_key, reason, expires_at) VALUES (?, ?, ?, ?)
+                    ON CONFLICT (user_id, login_key) DO NOTHING
+                    """, userId, loginKey, reason, Timestamp.from(expires));
+            refreshTokenService.deleteIfIssuedBy(user, since.plusSeconds(MINTED_TOGETHER_SECONDS));
+            forget(userId, user.getUsername());
+            log.info("login ended: user={} reason={}", userId, reason);
+        });
     }
 
     @Transactional

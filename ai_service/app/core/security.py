@@ -117,12 +117,23 @@ def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
         logger.error(f"JWT Validation failed: {e}")
         return None
 
+def _login_key(token: str) -> str:
+    """LoginCutoff.key in common_service: Java's String.hashCode, as unsigned hex."""
+    value = 0
+    for char in token:
+        value = (31 * value + ord(char)) & 0xFFFFFFFF
+    return format(value, "x")
+
+
 def _login_was_ended(token: str, claims: dict, user: dict) -> bool:
     """
     Same rule as common_service LoginCutoff: auth-service's answer for the user carries the
     moment their older logins were ended (password change, "log out everywhere"), and the
-    fingerprint of the one login that was kept. Whole seconds, as tokens carry them.
+    fingerprint of the one login that was kept, and the single logins that were logged out.
+    Whole seconds, as tokens carry them.
     """
+    if _login_key(token) in (user.get("endedLogins") or ()):
+        return True
     valid_after = user.get("loginsValidAfter")
     issued_at = claims.get("iat")
     if not isinstance(valid_after, (int, float)) or not isinstance(issued_at, (int, float)):

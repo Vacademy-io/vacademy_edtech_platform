@@ -148,6 +148,10 @@ public class AssessmentJwtAuthFilter extends OncePerRequestFilter {
                     // a downstream handler throws.
                     throw new IllegalStateException("user resolution failed", lookupFailure);
                 }
+                if (LoginCutoff.loggedOut(jwt, userDetails)) {
+                    JwtAuthFilter.writeSessionTerminated(response);
+                    return;
+                }
                 // A login ended by a password change or "log out everywhere"; see JwtAuthFilter. Users
                 // loaded from this service's own database (saving and submitting an attempt) carry no
                 // cutoff, so an attempt in progress can still be handed in.
