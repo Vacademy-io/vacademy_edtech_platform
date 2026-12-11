@@ -39,6 +39,9 @@ export interface CallingEligibility {
     permissionExpiresAt?: number;
     canStartCall: boolean;
     canRequestPermission: boolean;
+    /** WhatsApp refused a permission request we just sent (e.g. 131047: outside the 24-hour window). */
+    permissionRequestErrorCode?: string;
+    permissionRequestErrorMessage?: string;
 }
 
 /** A refusal from WhatsApp (or from us) with the code the UI explains. */
@@ -74,10 +77,11 @@ async function run<T>(request: Promise<{ data: T }>): Promise<T> {
 
 export const FINISHED_STATUSES: CallStatus[] = ['COMPLETED', 'MISSED', 'REJECTED', 'FAILED'];
 
-export function getCallingEligibility(instituteId: string, phone: string) {
+/** `askedAfter` (epoch ms) = when a permission request went out, so a later refusal is reported. */
+export function getCallingEligibility(instituteId: string, phone: string, askedAfter?: number) {
     return run<CallingEligibility>(
         authenticatedAxiosInstance.get(`${CALLS_BASE}/eligibility`, {
-            params: { instituteId, phone },
+            params: { instituteId, phone, ...(askedAfter ? { askedAfter } : {}) },
         })
     );
 }

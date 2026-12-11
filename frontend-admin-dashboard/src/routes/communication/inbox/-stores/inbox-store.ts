@@ -20,6 +20,9 @@ interface InboxState {
     hasMoreConversations: boolean;
     hasMoreMessages: boolean;
     conversationOffset: number;
+    /** Bumped to ask the reply box to open its template picker (e.g. from the call dialog). */
+    templatePickerRequests: number;
+    requestTemplatePicker: () => void;
 
     setConversations: (conversations: InboxConversation[]) => void;
     appendConversations: (conversations: InboxConversation[]) => void;
@@ -57,6 +60,9 @@ export const useInboxStore = create<InboxState>((set) => ({
     hasMoreConversations: true,
     hasMoreMessages: true,
     conversationOffset: 0,
+    templatePickerRequests: 0,
+    requestTemplatePicker: () =>
+        set((state) => ({ templatePickerRequests: state.templatePickerRequests + 1 })),
 
     setConversations: (conversations) => set({ conversations }),
     appendConversations: (newConvos) =>
