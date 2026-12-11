@@ -197,7 +197,8 @@ public class PipelineReportService {
 
     /**
      * People who enquired in the window, per centre and source, per centre, and overall: a person
-     * counts once in each, so the sources of a centre can add up to more than the centre.
+     * counts once in each, so the sources of a centre can add up to more than the centre. Deleted
+     * leads are left out, as on the Overview.
      */
     private static final String CENTRE_LEADS_SQL = """
             WITH base AS (
@@ -212,6 +213,7 @@ public class PipelineReportService {
                 WHERE a.institute_id = :instituteId
                   AND ar.submitted_at >= :fromTs
                   AND ar.submitted_at <  :toTs
+                  AND ar.audience_status = 'ACTIVE'
                 """ + LEAD_SCOPE_PREDICATES + """
             )
             SELECT b.centre_id, b.source_type,
