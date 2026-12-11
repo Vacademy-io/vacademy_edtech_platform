@@ -39,6 +39,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
 import {
@@ -533,6 +534,16 @@ export function TriggerWorkflowDialog({
                                     </p>
                                 )}
                             </div>
+                            {channel === 'EMAIL' && (
+                                <EmailTemplatePreview
+                                    subject={
+                                        templates.find((tpl) => tpl.name === selectedTemplate)?.subject
+                                    }
+                                    content={
+                                        templates.find((tpl) => tpl.name === selectedTemplate)?.content
+                                    }
+                                />
+                            )}
                             {channel === 'EMAIL' ? (
                                 <EmailDeliveryFields
                                     value={delivery}
