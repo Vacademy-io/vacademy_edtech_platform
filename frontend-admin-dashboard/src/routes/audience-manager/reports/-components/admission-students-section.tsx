@@ -40,6 +40,7 @@ interface AdmissionStudentsSectionProps {
     toDate?: string;
     teamId?: string;
     counsellorUserId?: string;
+    subOrgIds?: string[];
 }
 
 export function AdmissionStudentsSection({
@@ -48,9 +49,10 @@ export function AdmissionStudentsSection({
     toDate,
     teamId,
     counsellorUserId,
+    subOrgIds,
 }: AdmissionStudentsSectionProps) {
     const { t } = useTranslation('audienceManagerAdmissionsTab');
-    const params = { instituteId, fromDate, toDate, teamId, counsellorUserId };
+    const params = { instituteId, fromDate, toDate, teamId, counsellorUserId, subOrgIds };
     const [open, setOpen] = useState(false);
     const [visible, setVisible] = useState(PAGE_SIZE);
     const [sort, setSort] = useState<SortKey>('admission_date');

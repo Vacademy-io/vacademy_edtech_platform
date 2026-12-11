@@ -21,6 +21,7 @@ import { BASE_URL } from '@/constants/urls';
 // authenticatedAxiosInstance has no baseURL and there's no Vite dev proxy for
 // /admin-core-service, so endpoints must include the backend host.
 const SOURCE_PERFORMANCE_URL = `${BASE_URL}/admin-core-service/v1/reports/source-performance`;
+const CENTRE_PERFORMANCE_URL = `${BASE_URL}/admin-core-service/v1/reports/centre-performance`;
 const FUNNEL_VELOCITY_URL = `${BASE_URL}/admin-core-service/v1/reports/funnel-velocity`;
 const FOLLOWUP_AGING_URL = `${BASE_URL}/admin-core-service/v1/reports/followup-aging`;
 const DISPOSITIONS_URL = `${BASE_URL}/admin-core-service/v1/reports/dispositions`;
@@ -37,6 +38,8 @@ export interface CrmReportParams {
     counsellorUserId?: string;
     /** Campaign (audience) id — scopes the report to a single campaign. */
     audienceId?: string;
+    /** Centre (sub-org) ids; NONE = no centre. Read by the reports that know a lead's centre. */
+    subOrgIds?: string[];
 }
 
 function toRequestParams(p: CrmReportParams) {
@@ -47,11 +50,20 @@ function toRequestParams(p: CrmReportParams) {
         teamId: p.teamId,
         counsellorUserId: p.counsellorUserId,
         audienceId: p.audienceId,
+        sub_org_ids: p.subOrgIds?.length ? p.subOrgIds.join(',') : undefined,
     };
 }
 
 const paramsKey = (p: CrmReportParams) =>
-    [p.instituteId, p.fromDate, p.toDate, p.teamId, p.counsellorUserId, p.audienceId] as const;
+    [
+        p.instituteId,
+        p.fromDate,
+        p.toDate,
+        p.teamId,
+        p.counsellorUserId,
+        p.audienceId,
+        p.subOrgIds?.join(','),
+    ] as const;
 
 // ── Error classification ───────────────────────────────────────────────
 
@@ -66,6 +78,46 @@ export function isReportEndpointMissing(error: unknown): boolean {
     return (
         isAxiosError(error) && (error.response?.status === 404 || error.response?.status === 403)
     );
+}
+
+// ── GET /v1/reports/centre-performance ─────────────────────────────────
+
+export interface CentreSourceRow {
+    source_type: string;
+    /** Set when source_type is the leads' campaign type. */
+    campaign_type?: string | null;
+    leads: number;
+    enrolments: number;
+    /** % ; null when leads = 0. */
+    conversion_rate: number | null;
+}
+
+export interface CentrePerformanceRow {
+    /** Null = leads and enrolments of no centre (and on the totals). */
+    centre_id: string | null;
+    centre_name: string | null;
+    leads: number;
+    enrolments: number;
+    conversion_rate: number | null;
+    sources: CentreSourceRow[] | null;
+}
+
+export interface CentrePerformanceReport {
+    rows: CentrePerformanceRow[];
+    totals: CentrePerformanceRow | null;
+}
+
+export const centrePerformanceQueryKey = (p: CrmReportParams) =>
+    ['crm-reports-centre-performance', ...paramsKey(p)] as const;
+
+export async function fetchCentrePerformance(p: CrmReportParams): Promise<CentrePerformanceReport> {
+    const { data } = await authenticatedAxiosInstance.get(CENTRE_PERFORMANCE_URL, {
+        params: toRequestParams(p),
+    });
+    return {
+        rows: Array.isArray(data?.rows) ? data.rows : [],
+        totals: data?.totals ?? null,
+    };
 }
 
 // ── GET /v1/reports/source-performance ─────────────────────────────────

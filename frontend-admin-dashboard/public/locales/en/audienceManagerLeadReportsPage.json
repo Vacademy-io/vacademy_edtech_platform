@@ -11,10 +11,12 @@
         "to": "To",
         "apply": "Apply",
         "reset": "Reset",
+        "centreListsNote": "The figures are for the {{centre}} you picked. Lead lists you open from here are not filtered by {{centre}}.",
         "noInstitute": "Pick an institute to view reports."
     },
     "tabs": {
         "overview": "Overview",
+        "centres": "By {{centre}}",
         "sources": "Sources",
         "funnel": "Funnel",
         "dispositions": "Dispositions",
@@ -44,6 +46,7 @@
     },
     "descriptions": {
         "overview": "Leads received, how many converted, response speed and where they came from.",
+        "centres": "Leads, enrolments and conversion rate of each {{centre}}. Open one to see its sources.",
         "funnel": "How leads move from stage to stage and where they drop off.",
         "dispositions": "What happened on each lead — call outcomes and statuses set by counsellors.",
         "followups": "Open follow-ups right now, grouped by how overdue they are.",

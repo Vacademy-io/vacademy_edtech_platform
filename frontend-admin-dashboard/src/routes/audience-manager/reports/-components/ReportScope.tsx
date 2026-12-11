@@ -2,7 +2,7 @@ import { Check, X } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
-type ScopeFilter = 'dates' | 'team' | 'counsellor' | 'list';
+type ScopeFilter = 'dates' | 'team' | 'counsellor' | 'list' | 'centre';
 
 /**
  * Which shared filters each report actually reads (checked against each tab's query).
@@ -22,13 +22,23 @@ const NOTE: Record<string, string> = {
  * Reports: "This report uses: ✓ Dates ✓ Team ✗ Lead list" under the filter
  * bar, so nobody reads a number as filtered when that report ignores the filter.
  */
-export function ReportScope({ tab, listApplies }: { tab: string; listApplies: boolean }) {
+export function ReportScope({
+    tab,
+    listApplies,
+    centre,
+}: {
+    tab: string;
+    listApplies: boolean;
+    /** Left out for an institute without centres. */
+    centre?: { label: string; applies: boolean };
+}) {
     const { t } = useTranslation('crmPages');
-    const uses: Record<ScopeFilter, boolean> = {
+    const uses: Partial<Record<ScopeFilter, boolean>> = {
         dates: !NO_DATES.has(tab),
         team: !NO_PEOPLE.has(tab),
         counsellor: !NO_PEOPLE.has(tab),
         list: listApplies,
+        ...(centre && { centre: centre.applies }),
     };
     const note = NOTE[tab];
     return (
@@ -45,7 +55,9 @@ export function ReportScope({ tab, listApplies }: { tab: string; listApplies: bo
                     )}
                 >
                     {uses[k] ? <Check size={11} weight="bold" /> : <X size={11} weight="bold" />}
-                    <span className="text-caption">{t(`reports.scope.${k}`)}</span>
+                    <span className="text-caption">
+                        {k === 'centre' ? centre?.label : t(`reports.scope.${k}`)}
+                    </span>
                 </span>
             ))}
             {note && <span className="text-caption">· {t(`reports.scope.note.${note}`)}</span>}

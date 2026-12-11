@@ -37,11 +37,15 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
+import { CentreFilterSelect } from '@/components/common/centre-filter-select';
+import type { SelectOption } from '@/components/design-system/SelectChips';
+import { useInstituteCentres } from '@/routes/financial-management/manage-finances/-hooks/useInstituteCentres';
 import { TeamPicker } from '@/components/shared/crm/TeamPicker';
 import { fetchCounsellors } from '@/routes/counsellors/-services/counsellor-workbench-services';
 import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-services/get-campaigns-list';
 import type { ReportTab } from '../index';
 import { OverviewTab } from './overview-tab';
+import { CentresTab } from './centres-tab';
 import { SourcesTab } from './sources-tab';
 import { UtmTab } from './utm-tab';
 import { FunnelTab } from './funnel-tab';
@@ -101,6 +105,7 @@ const ALL_AUDIENCES_VALUE = '__ALL_AUDIENCES__';
 // data with no clean campaign link, so a picker there would mislead.
 const CAMPAIGN_FILTERABLE_TABS = new Set<string>([
     'overview',
+    'centres',
     'sources',
     'lead-calls',
     'funnel',
@@ -110,6 +115,9 @@ const CAMPAIGN_FILTERABLE_TABS = new Set<string>([
     'counsellors',
     'manager',
 ]);
+
+// Tabs whose reports can tell which centre a lead or an admission belongs to.
+const CENTRE_FILTERABLE_TABS = new Set<string>(['overview', 'centres', 'sources', 'admissions']);
 
 // ── Main page ──────────────────────────────────────────────────────────
 
@@ -148,6 +156,9 @@ export function LeadReportsPage() {
     const pageTopRef = useRef<HTMLDivElement>(null);
     const [audienceId, setAudienceId] = useState<string | undefined>(undefined);
 
+    const [pickedCentres, setPickedCentres] = useState<SelectOption[]>([]);
+    const { hasCentres, centreTerm } = useInstituteCentres();
+
     const activePreset = PRESETS.find((p) => {
         const r = computeRange(p.days);
         return applied.from === r.from && applied.to === r.to;
@@ -168,6 +179,7 @@ export function LeadReportsPage() {
         setCounsellorUserId(undefined);
         setCounsellorName(undefined);
         setAudienceId(undefined);
+        setPickedCentres([]);
     };
 
     // Team change invalidates the counsellor choice — the selected counsellor
@@ -202,6 +214,8 @@ export function LeadReportsPage() {
     // Only forward the campaign scope to tabs that can filter by it — keeps the
     // excluded tabs' query keys stable when a campaign is selected elsewhere.
     const campaignApplies = CAMPAIGN_FILTERABLE_TABS.has(activeTab);
+    const centreApplies = hasCentres && CENTRE_FILTERABLE_TABS.has(activeTab);
+    const centreFiltered = centreApplies && pickedCentres.length > 0;
     // Drill from a report row to one counsellor. The team filter is cleared so a team
     // that counsellor is not in cannot zero the numbers; the page scrolls back up so the
     // filter bar shows who is selected.
@@ -220,6 +234,7 @@ export function LeadReportsPage() {
         teamId,
         counsellorUserId,
         audienceId: campaignApplies ? audienceId : undefined,
+        subOrgIds: centreFiltered ? pickedCentres.map((c) => c.value) : undefined,
         onCounsellorFilter: handleCounsellorFilter,
     };
 
@@ -234,6 +249,7 @@ export function LeadReportsPage() {
                 active={activeTab}
                 onSelect={setActiveTab}
                 showIntelligence={!!callIntelligenceEnabled}
+                centreTerm={hasCentres ? centreTerm : undefined}
                 actions={
                     <Button
                         onClick={refresh}
@@ -289,6 +305,13 @@ export function LeadReportsPage() {
                         </Button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                        {centreApplies && (
+                            <CentreFilterSelect
+                                selected={pickedCentres}
+                                onChange={setPickedCentres}
+                                className="w-48"
+                            />
+                        )}
                         {campaignApplies && (
                             <CampaignScopePicker
                                 instituteId={instituteId}
@@ -316,13 +339,28 @@ export function LeadReportsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-neutral-100 pt-3">
                     <p className="min-w-0 text-sm text-neutral-600">
                         <span className="font-semibold text-neutral-900">
-                            {t(`tabs.${LABEL_KEY[activeTab] ?? 'overview'}`)}
+                            {t(`tabs.${LABEL_KEY[activeTab] ?? 'overview'}`, {
+                                centre: centreTerm.toLowerCase(),
+                            })}
                         </span>
                         <span className="text-neutral-400"> · </span>
-                        {t(`descriptions.${LABEL_KEY[activeTab] ?? 'overview'}`)}
+                        {t(`descriptions.${LABEL_KEY[activeTab] ?? 'overview'}`, {
+                            centre: centreTerm.toLowerCase(),
+                        })}
                     </p>
-                    <ReportScope tab={activeTab} listApplies={campaignApplies} />
+                    <ReportScope
+                        tab={activeTab}
+                        listApplies={campaignApplies}
+                        centre={
+                            hasCentres ? { label: centreTerm, applies: centreApplies } : undefined
+                        }
+                    />
                 </div>
+                {centreFiltered && (
+                    <p className="text-sm text-neutral-500">
+                        {t('filters.centreListsNote', { centre: centreTerm.toLowerCase() })}
+                    </p>
+                )}
             </div>
 
             {!instituteId && (
@@ -336,6 +374,9 @@ export function LeadReportsPage() {
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
                     <TabsContent value="overview">
                         <OverviewTab {...tabProps} />
+                    </TabsContent>
+                    <TabsContent value="centres">
+                        <CentresTab {...tabProps} />
                     </TabsContent>
                     <TabsContent value="sources">
                         <SourcesTab {...tabProps} />

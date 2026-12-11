@@ -45,6 +45,9 @@ export interface ReportTabProps {
      *  "clean" lead-based tabs (whose queries join audience_response) honour it;
      *  the shared bar hides the picker on tabs where it can't filter cleanly. */
     audienceId?: string;
+    /** Centre (sub-org) ids picked in the shared bar; NONE = no centre. Only the reports that
+     *  can tell a lead's centre honour it. */
+    subOrgIds?: string[];
     /** Drill to one counsellor: sets the shared counsellor filter (undefined clears it)
      *  and, when `tab` is given, opens that report. Same filter the bar's picker sets. */
     onCounsellorFilter?: (userId: string | undefined, name?: string, tab?: string) => void;

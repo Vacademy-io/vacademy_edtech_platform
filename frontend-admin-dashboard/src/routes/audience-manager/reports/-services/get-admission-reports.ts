@@ -50,7 +50,7 @@ export interface AdmissionReport {
 
 type AdmissionParams = Pick<
     CrmReportParams,
-    'instituteId' | 'fromDate' | 'toDate' | 'teamId' | 'counsellorUserId'
+    'instituteId' | 'fromDate' | 'toDate' | 'teamId' | 'counsellorUserId' | 'subOrgIds'
 >;
 
 export const admissionsQueryKey = (p: AdmissionParams) =>
@@ -61,6 +61,7 @@ export const admissionsQueryKey = (p: AdmissionParams) =>
         p.toDate,
         p.teamId,
         p.counsellorUserId,
+        p.subOrgIds?.join(','),
     ] as const;
 
 export async function fetchAdmissions(p: AdmissionParams): Promise<AdmissionReport> {
@@ -71,6 +72,7 @@ export async function fetchAdmissions(p: AdmissionParams): Promise<AdmissionRepo
             toDate: p.toDate || undefined,
             teamId: p.teamId || undefined,
             counsellorUserId: p.counsellorUserId || undefined,
+            sub_org_ids: p.subOrgIds?.join(',') || undefined,
         },
     });
     return data;
@@ -123,6 +125,7 @@ export const admissionStudentsQueryKey = (p: AdmissionParams) =>
         p.toDate,
         p.teamId,
         p.counsellorUserId,
+        p.subOrgIds?.join(','),
     ] as const;
 
 export async function fetchAdmissionStudents(p: AdmissionParams): Promise<AdmissionStudents> {
@@ -133,6 +136,7 @@ export async function fetchAdmissionStudents(p: AdmissionParams): Promise<Admiss
             toDate: p.toDate || undefined,
             teamId: p.teamId || undefined,
             counsellorUserId: p.counsellorUserId || undefined,
+            sub_org_ids: p.subOrgIds?.join(',') || undefined,
         },
     });
     return data;
