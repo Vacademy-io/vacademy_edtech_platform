@@ -132,7 +132,7 @@ const PHONE_INPUT_OVERRIDE_CSS = `
 .elp-phone .react-tel-input .selected-flag { height: 36px !important; }
 `;
 
-export const EditLeadDetails = () => {
+export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
     const { t } = useTranslation('manageStudentsEditLeadDetails');
     const { selectedStudent, setSelectedStudent } = useStudentSidebar();
     const queryClient = useQueryClient();
@@ -378,10 +378,21 @@ export const EditLeadDetails = () => {
     return (
         <MyDialog
             trigger={
-                <MyButton buttonType="secondary" scale="medium">
-                    <PencilSimple className="size-4" />
-                    {t('trigger')}
-                </MyButton>
+                compact ? (
+                    <button
+                        type="button"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                        aria-label={t('trigger')}
+                        title={t('trigger')}
+                    >
+                        <PencilSimple className="size-5" />
+                    </button>
+                ) : (
+                    <MyButton buttonType="secondary" scale="medium">
+                        <PencilSimple className="size-4" />
+                        {t('trigger')}
+                    </MyButton>
+                )
             }
             footer={footer}
             heading={t('dialogHeading')}
