@@ -15,7 +15,8 @@
         "optionalHoliday": "Optional holiday",
         "optionalHolidayDescription": "Employees choose whether to take it, up to the allowance your leave policy sets — it isn't a closed day for everyone.",
         "description": "Description",
-        "descriptionPlaceholder": "Anything staff should know about the day"
+        "descriptionPlaceholder": "Anything staff should know about the day",
+        "appliesTo": "Who has the day off"
     },
     "toast": {
         "updated": "Holiday updated",
@@ -28,5 +29,10 @@
         "nameRequired": "Give the holiday a name",
         "dateRequired": "Pick the date",
         "descriptionTooLong": "Keep the description under 500 characters"
+    },
+    "appliesTo": {
+        "EVERYONE": "Everyone: no classes, staff off",
+        "STUDENTS": "Students only: no classes, staff work",
+        "STAFF": "Staff only: classes run"
     }
 }

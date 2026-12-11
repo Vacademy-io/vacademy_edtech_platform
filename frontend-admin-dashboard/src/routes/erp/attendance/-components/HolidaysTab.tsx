@@ -204,6 +204,17 @@ export const HolidaysTab = ({ isHrAdmin }: { isHrAdmin: boolean }) => {
                                                         showIcon={false}
                                                     />
                                                 )}
+                                                {holiday.applies_to &&
+                                                    holiday.applies_to !== 'EVERYONE' && (
+                                                        <StatusChip
+                                                            text={t(
+                                                                `holiday.${holiday.applies_to}`
+                                                            )}
+                                                            textSize="text-caption"
+                                                            status="INFO"
+                                                            showIcon={false}
+                                                        />
+                                                    )}
                                                 {holiday.is_optional && (
                                                     <StatusChip
                                                         text={t('holiday.optional')}

@@ -50,6 +50,8 @@ export interface LiveSessionStep1RequestDTO {
     tutor_feedback_enabled?: boolean;
     delivery_mode?: string;
     venue_id?: string;
+    // True leaves out the institute's holidays when creating dates.
+    skip_holidays?: boolean;
     // Why an admin saves a class although the institute blocks its clash.
     clash_override_reason?: string;
     is_live?: boolean;

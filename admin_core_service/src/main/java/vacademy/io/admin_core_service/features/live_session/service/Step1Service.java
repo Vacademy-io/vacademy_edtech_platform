@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.class_timetable.service.ClassScheduleGuard;
+import vacademy.io.admin_core_service.features.hr_attendance.entity.Holiday;
+import vacademy.io.admin_core_service.features.hr_attendance.repository.HolidayRepository;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
@@ -28,6 +30,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -56,6 +60,9 @@ public class Step1Service {
 
     @Autowired
     private LiveSessionInstructorService instructorService;
+
+    @Autowired
+    private HolidayRepository holidayRepository;
 
     public LiveSession step1AddService(LiveSessionStep1RequestDTO request, CustomUserDetails user) {
         return step1AddService(request, user, true);
@@ -270,6 +277,8 @@ public class Step1Service {
                         .toList();
             }
 
+            Set<LocalDate> holidays = holidaysToSkip(request, newStartDate, newEndDate);
+
             // Step 5: Process each day pattern in the request
             for (LiveSessionStep1RequestDTO.ScheduleDTO dto : request.getAddedSchedules()) {
                 // If schedule has an ID and exists in DB, treat it as a single schedule update
@@ -323,6 +332,10 @@ public class Step1Service {
                 if (createFrom != null) {
                     LocalDate current = createFrom;
                     while (!current.isAfter(newEndDate)) {
+                        if (holidays.contains(current)) {
+                            current = current.plusWeeks(1);
+                            continue;
+                        }
                         // Use properties from the DTO (which should match last week's data)
                         SessionSchedule schedule = new SessionSchedule();
                         schedule.setSessionId(session.getId());
@@ -370,6 +383,10 @@ public class Step1Service {
                     if (firstExpectedDate.isBefore(firstExistingDate)) {
                         LocalDate current = firstExpectedDate;
                         while (current.isBefore(firstExistingDate)) {
+                            if (holidays.contains(current)) {
+                                current = current.plusWeeks(1);
+                                continue;
+                            }
                             SessionSchedule schedule = new SessionSchedule();
                             schedule.setSessionId(session.getId());
                             schedule.setRecurrenceType(request.getRecurrenceType());
@@ -714,6 +731,7 @@ public class Step1Service {
                     .toLocalDate();
             LocalDate endDate = LocalDate.parse(request.getSessionEndDate(), DateTimeFormatter.ISO_DATE);
 
+            Set<LocalDate> holidays = holidaysToSkip(request, startDate, endDate);
             for (LiveSessionStep1RequestDTO.ScheduleDTO dto : request.getAddedSchedules()) {
                 // If schedule has an ID and exists in DB, treat it as an update instead
                 if (dto.getId() != null && !dto.getId().isEmpty() && scheduleRepository.existsById(dto.getId())) {
@@ -725,6 +743,10 @@ public class Step1Service {
 
                 LocalDate current = getNextOrSameDay(startDate, dayOfWeek);
                 while (!current.isAfter(endDate)) {
+                    if (holidays.contains(current)) {
+                        current = current.plusWeeks(1);
+                        continue;
+                    }
                     SessionSchedule schedule = new SessionSchedule();
                     schedule.setSessionId(session.getId());
                     schedule.setRecurrenceType(request.getRecurrenceType());
@@ -907,6 +929,14 @@ public class Step1Service {
             return requestLinkType;
         }
         return fromUrl;
+    }
+
+    private Set<LocalDate> holidaysToSkip(LiveSessionStep1RequestDTO request, LocalDate from, LocalDate to) {
+        if (!Boolean.TRUE.equals(request.getSkipHolidays()) || !StringUtils.hasText(request.getInstituteId())) {
+            return Set.of();
+        }
+        return holidayRepository.findClassHolidays(request.getInstituteId(), from, to).stream()
+                .map(Holiday::getDate).collect(Collectors.toSet());
     }
 
     private LocalDate getNextOrSameDay(LocalDate startDate, String dayOfWeekStr) {
