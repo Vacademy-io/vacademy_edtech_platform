@@ -12,6 +12,7 @@ type FormApi<T, U> = {
     getState: () => { values: T };
 };
 import AssetPicker from './AssetPicker';
+import { applyBrandFontFallback } from './brandFontFallback';
 import { registerTextBorderFrame } from './textBorderFrame';
 import { registerTextAttributePanel } from './TextAttributePanel';
 import { registerContactLinks } from './ContactLinks';
@@ -288,6 +289,7 @@ const EditorToolbar: React.FC<{
     previewText?: string;
     onPreviewTextChange?: (text: string) => void;
     mergeTags?: Record<string, Record<string, string>>;
+    brand?: EmailBrandSettings | null;
 }> = ({
     onBack,
     templateName,
@@ -299,6 +301,7 @@ const EditorToolbar: React.FC<{
     previewText = '',
     onPreviewTextChange,
     mergeTags = defaultMergeTags,
+    brand,
 }) => {
     const form = useForm();
     const { dirty, values } = useFormState({
@@ -356,7 +359,7 @@ const EditorToolbar: React.FC<{
                 console.warn('MJML compilation errors:', errors);
             }
 
-            navigator.clipboard.writeText(html);
+            navigator.clipboard.writeText(applyBrandFontFallback(html, brand?.font));
             toast.success('Copied full HTML to clipboard!');
         } catch (e) {
             console.error('Failed to generate HTML:', e);
@@ -765,7 +768,9 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
                 }
 
                 // 3. Process and upload images to S3
-                const processedHtml = await processHtmlImages(html);
+                const processedHtml = await processHtmlImages(
+                    applyBrandFontFallback(html, brand?.font)
+                );
 
                 // 4. Serialize MJML JSON for storage in settingJson
                 const mjmlJsonString = JSON.stringify(values.content);
@@ -815,7 +820,7 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
                 setIsSaving(false);
             }
         },
-        [template, templateName, templateType, previewText, onSave]
+        [template, templateName, templateType, previewText, onSave, brand]
     );
 
     // Handle image upload — upload to S3 and return the public URL.
@@ -937,6 +942,7 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
                                 previewText={previewText}
                                 onPreviewTextChange={setPreviewText}
                                 mergeTags={mergeTags}
+                                brand={brand}
                             />
                             <div style={{ flex: 1, overflow: 'hidden' }}>
                                 <SimpleLayout showSourceCode={true} mjmlReadOnly={false}>
