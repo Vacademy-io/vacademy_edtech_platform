@@ -41,7 +41,14 @@ const seedStudent = (lead: ReportLeadRef): StudentTable => {
     return seed as unknown as StudentTable;
 };
 
-export function ReportLeadSheetProvider({ children }: { children: ReactNode }) {
+export function ReportLeadSheetProvider({
+    children,
+    openOnboarding = false,
+}: {
+    children: ReactNode;
+    /** Start on the Onboarding tab instead of the lead profile. */
+    openOnboarding?: boolean;
+}) {
     const { setSelectedStudent } = useStudentSidebar();
     const [open, setOpen] = useState(false);
 
@@ -74,7 +81,8 @@ export function ReportLeadSheetProvider({ children }: { children: ReactNode }) {
                         selectedTab="overview"
                         examType="EXAM"
                         isStudentList={false}
-                        defaultLeadProfile
+                        defaultLeadProfile={!openOnboarding}
+                        defaultOnboarding={openOnboarding}
                     />
                 )}
             </SidebarProvider>

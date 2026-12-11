@@ -1,0 +1,146 @@
+/** Put one person in a batch: the batches of the course they took first, then the rest of the intake. */
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { CheckCircle } from '@phosphor-icons/react';
+import { AsyncSearchableSelect } from '@/components/design-system/async-searchable-select';
+import { MyButton } from '@/components/design-system/button';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
+import { courseName, refreshApplications } from '@/components/shared/applications/applications';
+import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
+import { Label } from '@/components/ui/label';
+import {
+    completeStepInstance,
+    searchPackageSessions,
+} from '@/routes/audience-manager/onboarding/-services/onboarding-service';
+import { serverMessage } from '@/routes/audience-manager/onboarding/-services/step-types';
+import {
+    fetchOnboardingEnrol,
+    onboardingEnrolKey,
+    type OnboardingEnrol,
+} from '@/routes/audience-manager/onboarding/-services/step-work-types';
+import { StepDialogShell, type StepDialogProps } from './onboarding-step-dialog-parts';
+
+/** The only batch of the course they took is picked already; otherwise staff choose. */
+export function startingBatch(enrol: OnboardingEnrol | undefined): string {
+    const batches = (enrol?.programmes ?? []).filter((p) => p.chosen).flatMap((p) => p.batches);
+    return batches.length === 1 ? batches[0]!.id : '';
+}
+
+export function OnboardingEnrolDialog({
+    stepInstanceId,
+    stepName,
+    stepStatus,
+    onClose,
+    onChanged,
+}: StepDialogProps) {
+    const { t } = useTranslation('audienceManagerOnboardingStepTypes');
+    const terms = instituteTerms();
+    const queryClient = useQueryClient();
+    const { data: enrol, ...query } = useQuery({
+        queryKey: onboardingEnrolKey(stepInstanceId),
+        queryFn: () => fetchOnboardingEnrol(stepInstanceId),
+        refetchOnWindowFocus: false,
+    });
+    const [picked, setPicked] = useState<{ id: string; label?: string } | null>(null);
+    const batchId = picked?.id ?? startingBatch(enrol);
+
+    const save = useMutation({
+        mutationFn: () => completeStepInstance(stepInstanceId, { package_session_id: batchId }),
+        onSuccess: () => {
+            toast.success(t('staffEnrol.enrolled'));
+            void queryClient.invalidateQueries({ queryKey: onboardingEnrolKey(stepInstanceId) });
+            refreshApplications(queryClient);
+            onChanged();
+            onClose();
+        },
+        onError: (error) => toast.error(serverMessage(error, t('common.failed'))),
+    });
+
+    const options = (enrol?.programmes ?? []).flatMap((p) =>
+        p.batches.map((b) => ({
+            value: b.id,
+            label: [courseName(p), b.name].filter(Boolean).join(' · '),
+            description: p.chosen ? t('staffEnrol.theirChoice') : undefined,
+        }))
+    );
+    const done = stepStatus === 'COMPLETED' || !!enrol?.enrolled_batch_name;
+
+    return (
+        <StepDialogShell heading={stepName} onClose={onClose} query={query} loaded={!!enrol}>
+            {done ? (
+                <p className="flex items-center gap-2 text-body text-neutral-800">
+                    <CheckCircle size={20} weight="fill" className="shrink-0 text-success-500" />
+                    {enrol?.enrolled_batch_name
+                        ? t('staffEnrol.joined', { batch: enrol.enrolled_batch_name })
+                        : t('staffEnrol.enrolled')}
+                </p>
+            ) : (
+                <>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                        <Label>{terms.batch}</Label>
+                        {enrol?.has_application ? (
+                            <SearchableSelect
+                                modal
+                                options={options}
+                                value={batchId}
+                                onChange={(id) => setPicked({ id })}
+                                placeholder={t('staffEnrol.choose', {
+                                    batch: terms.batch.toLowerCase(),
+                                })}
+                                searchPlaceholder={t('common.search')}
+                                emptyText={t('staffEnrol.none', {
+                                    batches: terms.batches.toLowerCase(),
+                                })}
+                            />
+                        ) : (
+                            <AsyncSearchableSelect
+                                value={batchId}
+                                selectedLabel={picked?.label}
+                                onChange={(id, option) => setPicked({ id, label: option?.label })}
+                                loadOptions={async (search, page) => {
+                                    const found = await searchPackageSessions(search, page);
+                                    return {
+                                        hasMore: found.hasMore,
+                                        options: found.options.map((o) => ({
+                                            value: o.package_session_id,
+                                            label: o.label,
+                                        })),
+                                    };
+                                }}
+                                placeholder={t('staffEnrol.choose', {
+                                    batch: terms.batch.toLowerCase(),
+                                })}
+                                searchPlaceholder={t('common.search')}
+                                emptyText={t('staffEnrol.none', {
+                                    batches: terms.batches.toLowerCase(),
+                                })}
+                            />
+                        )}
+                        {enrol?.has_application && options.length === 0 && (
+                            <p className="text-caption text-warning-700">
+                                {t('staffEnrol.noBatches', {
+                                    batches: terms.batches.toLowerCase(),
+                                })}
+                            </p>
+                        )}
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <MyButton buttonType="secondary" scale="medium" onClick={onClose}>
+                            {t('common.cancel')}
+                        </MyButton>
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            disable={!batchId || save.isPending}
+                            onClick={() => save.mutate()}
+                        >
+                            {t('staffEnrol.enrol')}
+                        </MyButton>
+                    </div>
+                </>
+            )}
+        </StepDialogShell>
+    );
+}

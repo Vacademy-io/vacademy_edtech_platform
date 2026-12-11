@@ -1,6 +1,6 @@
 /** Create or edit an intake. Also opens pre-filled for next year from an existing one. */
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { X } from '@phosphor-icons/react';
 import { toast } from 'sonner';
@@ -19,11 +19,16 @@ import {
 } from '@/components/shared/intakes/intakes';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
     audienceListTerm,
     toOptions,
     type FlowRuleOptions,
 } from '@/routes/audience-manager/onboarding/-services/flow-rules';
+import {
+    fetchOnboardingFlows,
+    onboardingFlowsKey,
+} from '@/routes/audience-manager/onboarding/-services/onboarding-service';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 
 const NONE = '__none__';
@@ -35,6 +40,7 @@ export const EMPTY_INTAKE: SaveIntake = {
     opens_on: null,
     closes_on: null,
     programmes: [],
+    applications: { flow_id: null, max_choices: 3, fill_online: false },
 };
 
 const keyOf = (p: { package_id: string; level_id: string }) => `${p.package_id}|${p.level_id}`;
@@ -121,6 +127,7 @@ export function IntakeDialog({
         onSuccess: () => {
             toast.success(t('form.saved'));
             void queryClient.invalidateQueries({ queryKey: intakesKey(instituteId) });
+            void queryClient.invalidateQueries({ queryKey: ['admission-applications'] });
             onOpenChange(false);
         },
         onError: (error) =>
@@ -128,6 +135,17 @@ export function IntakeDialog({
                 (error as { response?: { data?: { ex?: string } } })?.response?.data?.ex ??
                     t('form.saveError')
             ),
+    });
+
+    const applications = form.applications ?? EMPTY_INTAKE.applications!;
+    const setApplications = (patch: Partial<typeof applications>) =>
+        set({ applications: { ...applications, ...patch } });
+    const flows = useQuery({
+        queryKey: onboardingFlowsKey(instituteId, 'ACTIVE'),
+        queryFn: () => fetchOnboardingFlows(instituteId, 'ACTIVE'),
+        enabled: open && !!instituteId,
+        staleTime: 60 * 1000,
+        retry: false,
     });
 
     const datesWrong = !!form.opens_on && !!form.closes_on && form.closes_on < form.opens_on;
@@ -308,6 +326,85 @@ export function IntakeDialog({
                         </div>
                     )}
                 </div>
+                {((flows.data?.length ?? 0) > 0 || applications.flow_id) && (
+                    <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-4 sm:col-span-2">
+                        <div className="flex flex-col gap-2">
+                            <Label className="text-body font-medium text-neutral-700">
+                                {t('applications.flow')}
+                            </Label>
+                            <SearchableSelect
+                                options={[
+                                    { value: NONE, label: t('applications.off') },
+                                    ...(flows.data ?? []).map((f) => ({
+                                        value: f.id,
+                                        label: f.name,
+                                    })),
+                                ]}
+                                value={applications.flow_id ?? NONE}
+                                onChange={(id) =>
+                                    setApplications({ flow_id: id === NONE ? null : id })
+                                }
+                                modal
+                            />
+                            <p className="text-caption text-neutral-500">
+                                {t('applications.flowHint')}
+                            </p>
+                        </div>
+                        {applications.flow_id && (
+                            <>
+                                <div className="flex items-center justify-between gap-4">
+                                    <Label htmlFor="intake-max" className="text-body">
+                                        {t('applications.max', {
+                                            courses: terms.courses.toLowerCase(),
+                                        })}
+                                    </Label>
+                                    <Input
+                                        id="intake-max"
+                                        type="number"
+                                        min={1}
+                                        max={10}
+                                        value={applications.max_choices ?? ''}
+                                        onChange={(e) =>
+                                            setApplications({
+                                                max_choices:
+                                                    e.target.value === ''
+                                                        ? null
+                                                        : Math.min(
+                                                              10,
+                                                              Math.max(
+                                                                  1,
+                                                                  Math.floor(Number(e.target.value))
+                                                              )
+                                                          ),
+                                            })
+                                        }
+                                        className="w-24"
+                                    />
+                                </div>
+                                <div className="flex items-center justify-between gap-4">
+                                    <div className="min-w-0">
+                                        <Label
+                                            htmlFor="intake-online"
+                                            className="cursor-pointer text-body"
+                                        >
+                                            {t('applications.online')}
+                                        </Label>
+                                        <p className="text-caption text-neutral-500">
+                                            {t('applications.onlineHint')}
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="intake-online"
+                                        checked={applications.fill_online}
+                                        onCheckedChange={(fill_online) =>
+                                            setApplications({ fill_online })
+                                        }
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
         </MyDialog>
     );

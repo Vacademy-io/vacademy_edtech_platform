@@ -47,7 +47,13 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { StepDialog } from './step-dialog';
 import { STEP_TYPE_ICON } from './step-type-editors';
 import { readDocumentsConfig, readPaymentConfig } from '../-services/step-types';
-import { readExamConfig, readInterviewConfig, readTaskConfig } from '../-services/step-work-types';
+import {
+    readEnrolConfig,
+    readExamConfig,
+    readInterviewConfig,
+    readSelectionConfig,
+    readTaskConfig,
+} from '../-services/step-work-types';
 import { FlowWhoWhenDialog } from './flow-who-when-dialog';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
@@ -604,6 +610,15 @@ function stepTypeSummary(t: TFunction, step: OnboardingStepDTO): string {
         return readInterviewConfig(step.step_type_config).booking_page_id
             ? t('summary.familyBooks')
             : t('interview.byHand');
+    }
+    if (step.step_type === 'SELECTION') {
+        const days = readSelectionConfig(step.step_type_config).offer_valid_days;
+        return days ? t('summary.offer', { count: Number(days) }) : t('summary.offerOpen');
+    }
+    if (step.step_type === 'ENROL') {
+        return readEnrolConfig(step.step_type_config).auto
+            ? t('summary.enrolAuto')
+            : t('summary.enrolStaff');
     }
     if (step.step_type === 'TASK') {
         const count = readTaskConfig(step.step_type_config).checklist.length;

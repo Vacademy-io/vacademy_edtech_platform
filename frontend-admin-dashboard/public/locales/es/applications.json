@@ -1,0 +1,131 @@
+{
+    "title": "Solicitudes",
+    "subtitle": "Todas las personas que solicitaron plaza en una convocatoria, en qué punto están y a quién se le ofrece plaza.",
+    "loading": "Cargando…",
+    "loadError": "No se pudieron cargar las solicitudes.",
+    "retry": "Reintentar",
+    "failed": "No funcionó. Inténtelo de nuevo.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "chooseIntake": "Elegir una convocatoria",
+    "everyone": "Todos",
+    "noName": "Sin nombre",
+    "noCourses": "Aún no se han elegido cursos",
+    "noMarks": "Sin notas",
+    "noneYet": "Aún no hay solicitudes.",
+    "noMatch": "No hay coincidencias.",
+    "search": "Buscar por nombre, teléfono, correo o número",
+    "select": "Seleccionar {{name}}",
+    "appliedOn": "Solicitud del {{date}}",
+    "offeredUntil": "Plaza ofrecida hasta el {{date}}",
+    "atStep": "En: {{step}}",
+    "tabs": {
+        "applicants": "Solicitantes",
+        "merit": "Lista de méritos"
+    },
+    "columns": {
+        "applicant": "Solicitante",
+        "state": "En qué punto está",
+        "applied": "Fecha",
+        "rank": "Puesto",
+        "score": "Puntuación",
+        "preference": "Preferencia",
+        "decision": "Decisión"
+    },
+    "seats": {
+        "seats": "Plazas",
+        "applicants": "Solicitantes",
+        "offered": "Ofrecidas",
+        "accepted": "Aceptadas",
+        "waitlisted": "Lista de espera",
+        "left": "Plazas libres"
+    },
+    "state": {
+        "IN_PROGRESS": "En curso",
+        "OFFERED": "Plaza ofrecida",
+        "ACCEPTED": "Aceptada",
+        "ENROLLED": "Matriculado",
+        "WAITLISTED": "Lista de espera",
+        "OFFER_EXPIRED": "Oferta vencida",
+        "DECLINED": "Rechazada por el solicitante",
+        "NOT_SELECTED": "No seleccionado",
+        "COMPLETED": "Terminada",
+        "CLOSED": "Cerrada"
+    },
+    "decision": {
+        "PENDING": "Sin decidir",
+        "OFFERED": "Plaza ofrecida",
+        "WAITLISTED": "Lista de espera",
+        "NOT_SELECTED": "No seleccionado",
+        "ACCEPTED": "Aceptada",
+        "DECLINED": "Rechazada por el solicitante",
+        "RELEASED": "Eligió otro curso",
+        "ENROLLED": "Matriculado"
+    },
+    "empty": {
+        "title": "Ninguna convocatoria recibe solicitudes todavía",
+        "hint": "Abra una convocatoria, pulse Editar y elija el proceso de incorporación que seguirán los solicitantes. Quienes pregunten por esa convocatoria y empiecen el proceso aparecerán aquí.",
+        "open": "Ir a convocatorias"
+    },
+    "card": {
+        "title": "Solicitudes",
+        "add": "Añadir una solicitud",
+        "none": "Aún no hay solicitudes."
+    },
+    "dialog": {
+        "start": "Nueva solicitud",
+        "startNow": "Iniciar solicitud",
+        "change": "Cambiar cursos",
+        "started": "Solicitud iniciada",
+        "changed": "Cursos cambiados",
+        "who": "Quién solicita",
+        "choosePerson": "Elegir a una persona",
+        "searchPerson": "Escriba un nombre, teléfono o correo",
+        "nobody": "No se encontró a nadie. Escriba al menos 3 letras.",
+        "whoHint": "Leads y alumnos. Si es alguien nuevo, añádalo antes como lead.",
+        "courses": "Solicita",
+        "coursesHint": "Por orden de preferencia. Máximo: {{count}}.",
+        "tooMany": "Demasiadas opciones. Máximo: {{count}}."
+    },
+    "merit": {
+        "hint": "Ordenada por la media de las notas de examen y entrevista.",
+        "readyOnly": "Solo quienes terminaron exámenes y entrevistas",
+        "pickCourse": "Elija una opción ({{course}}) arriba para ver su lista de méritos.",
+        "noneReady": "Nadie ha llegado aún al paso de la oferta.",
+        "none": "Aún nadie ha solicitado esto.",
+        "chosen": "Seleccionados: {{count}}",
+        "selectNext": "Seleccionar los {{count}} siguientes por puesto"
+    },
+    "decide": {
+        "OFFERED": {
+            "action": "Ofrecer plaza",
+            "hint": "Pueden aceptarla o rechazarla desde su cuenta, o usted puede hacerlo por ellos."
+        },
+        "WAITLISTED": {
+            "action": "Lista de espera",
+            "hint": "Verán que están en lista de espera. Puede ofrecer una plaza más adelante."
+        },
+        "NOT_SELECTED": {
+            "action": "No seleccionado",
+            "hint": "No se les envía nada, así que avíseles usted. Puede cambiarlo más adelante."
+        },
+        "PENDING": {
+            "action": "Borrar decisión",
+            "hint": "Retira una oferta, un lugar en lista de espera o un rechazo."
+        },
+        "until": "Último día para aceptar (opcional)",
+        "untilHint": "Déjelo vacío para usar los días definidos en el paso de la oferta.",
+        "tell": "Avisar por correo y en su cuenta",
+        "overSeats": "Supera las plazas libres: {{count}}.",
+        "confirm": "Confirmar ({{count}})",
+        "done": "Actualizadas: {{count}}.",
+        "skipped": "Omitidas, ya respondidas o cerradas: {{count}}."
+    },
+    "close": {
+        "action": "Cerrar solicitudes ({{count}})",
+        "hint": "Su incorporación termina aquí. No verán el motivo.",
+        "reason": "Motivo",
+        "confirm": "Cerrar",
+        "done": "Cerradas: {{count}}"
+    }
+}

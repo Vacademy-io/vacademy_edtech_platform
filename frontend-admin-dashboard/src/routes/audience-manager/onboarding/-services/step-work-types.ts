@@ -1,9 +1,10 @@
 /**
- * Task, exam and interview steps: what each one asks for, the calls staff use to work one, and
+ * Task, exam, interview, offer and enrolment steps: what each one asks for, the calls staff use to work one, and
  * the to-do list every kind of step appears on.
  */
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ONBOARDING_STEP_INSTANCES_BASE } from '@/constants/urls';
+import type { ApplicationChoice } from '@/components/shared/applications/applications';
 import { newKey } from './step-types';
 
 // ── Step settings (onboarding_step.step_type_config) ────────────────────────
@@ -28,6 +29,17 @@ export interface InterviewStepConfig {
     place: string;
     max_score: string;
     instructions: string;
+}
+
+export interface SelectionStepConfig {
+    /** Empty = an offer stays open until staff withdraw it. */
+    offer_valid_days: string;
+    offer_message: string;
+}
+
+export interface EnrolStepConfig {
+    /** Enrols by itself when the course they took has exactly one batch. */
+    auto: boolean;
 }
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
@@ -58,6 +70,15 @@ export const readInterviewConfig = (raw?: Record<string, unknown> | null): Inter
     instructions: text(raw?.instructions),
 });
 
+export const readSelectionConfig = (raw?: Record<string, unknown> | null): SelectionStepConfig => ({
+    offer_valid_days: raw ? text(raw.offer_valid_days) : '7',
+    offer_message: text(raw?.offer_message),
+});
+
+export const readEnrolConfig = (raw?: Record<string, unknown> | null): EnrolStepConfig => ({
+    auto: raw?.auto !== false,
+});
+
 /** Translation key of what is wrong with the settings, or null when they can be saved. */
 export const taskConfigProblem = (config: TaskStepConfig) =>
     config.checklist.some((item) => !item.label.trim()) ? 'task.problems.item' : null;
@@ -76,6 +97,13 @@ export function interviewConfigProblem(config: InterviewStepConfig): string | nu
     const max = config.max_score.trim();
     return max && (!isNumber(max) || Number(max) <= 0 || Number(max) > 1000)
         ? 'interview.problems.score'
+        : null;
+}
+
+export function selectionConfigProblem(config: SelectionStepConfig): string | null {
+    const days = config.offer_valid_days.trim();
+    return days && (!/^\d+$/.test(days) || Number(days) < 1 || Number(days) > 365)
+        ? 'selection.problems.days'
         : null;
 }
 
@@ -98,6 +126,15 @@ export const interviewConfigPayload = (config: InterviewStepConfig): Record<stri
     place: config.place.trim(),
     max_score: numberOrNull(config.max_score),
     instructions: config.instructions.trim(),
+});
+
+export const selectionConfigPayload = (config: SelectionStepConfig): Record<string, unknown> => ({
+    offer_valid_days: numberOrNull(config.offer_valid_days),
+    offer_message: config.offer_message.trim(),
+});
+
+export const enrolConfigPayload = (config: EnrolStepConfig): Record<string, unknown> => ({
+    auto: config.auto,
 });
 
 // ── Working a step for one person ───────────────────────────────────────────
@@ -151,6 +188,30 @@ export interface OnboardingInterview {
     can_edit: boolean;
 }
 
+export interface OnboardingSelection {
+    /** False when the flow was started without an application. */
+    has_application: boolean;
+    intake_name: string | null;
+    number: number | null;
+    message: string | null;
+    choices: ApplicationChoice[];
+    can_respond: boolean;
+}
+
+export interface OnboardingEnrol {
+    has_application: boolean;
+    programmes: Array<{
+        id: string;
+        programme_name: string | null;
+        level_name: string | null;
+        /** The course they took. */
+        chosen: boolean;
+        batches: Array<{ id: string; name: string }>;
+    }>;
+    automatic: boolean;
+    enrolled_batch_name: string | null;
+}
+
 const base = (stepInstanceId: string) => `${ONBOARDING_STEP_INSTANCES_BASE}/${stepInstanceId}`;
 const get = async <T>(url: string, params?: Record<string, unknown>): Promise<T> =>
     (await authenticatedAxiosInstance.get(url, { params })).data;
@@ -160,6 +221,13 @@ const post = async <T>(url: string, body: unknown = {}): Promise<T> =>
 export const onboardingTaskKey = (id: string) => ['onboarding-step-task', id] as const;
 export const onboardingExamKey = (id: string) => ['onboarding-step-exam', id] as const;
 export const onboardingInterviewKey = (id: string) => ['onboarding-step-interview', id] as const;
+
+export const onboardingSelectionKey = (id: string) => ['onboarding-step-selection', id] as const;
+export const onboardingEnrolKey = (id: string) => ['onboarding-step-enrol', id] as const;
+
+export const fetchOnboardingSelection = (id: string) =>
+    get<OnboardingSelection>(`${base(id)}/selection`);
+export const fetchOnboardingEnrol = (id: string) => get<OnboardingEnrol>(`${base(id)}/enrol`);
 
 export const fetchOnboardingTask = (id: string) => get<OnboardingTask>(`${base(id)}/task`);
 

@@ -81,9 +81,14 @@ import {
     examConfigProblem,
     interviewConfigPayload,
     interviewConfigProblem,
+    enrolConfigPayload,
+    readEnrolConfig,
     readExamConfig,
     readInterviewConfig,
+    readSelectionConfig,
     readTaskConfig,
+    selectionConfigPayload,
+    selectionConfigProblem,
     taskConfigPayload,
     taskConfigProblem,
 } from '../-services/step-work-types';
@@ -94,8 +99,10 @@ import {
     StepTypePicker,
 } from './step-type-editors';
 import {
+    EnrolStepEditor,
     ExamStepEditor,
     InterviewStepEditor,
+    SelectionStepEditor,
     StepOwnerEditor,
     TaskStepEditor,
     ownerProblem,
@@ -110,6 +117,8 @@ const readSettings = (raw?: Record<string, unknown> | null) => ({
     DOCUMENTS: readDocumentsConfig(raw),
     EXAM: readExamConfig(raw),
     INTERVIEW: readInterviewConfig(raw),
+    SELECTION: readSelectionConfig(raw),
+    ENROL: readEnrolConfig(raw),
     TASK: readTaskConfig(raw),
 });
 type StepSettings = ReturnType<typeof readSettings>;
@@ -124,8 +133,11 @@ function settingsProblem(type: OnboardingStepType, settings: StepSettings): stri
             return examConfigProblem(settings.EXAM);
         case 'INTERVIEW':
             return interviewConfigProblem(settings.INTERVIEW);
+        case 'SELECTION':
+            return selectionConfigProblem(settings.SELECTION);
         case 'TASK':
             return taskConfigProblem(settings.TASK);
+        case 'ENROL':
         case 'FORM':
             return null;
     }
@@ -144,6 +156,10 @@ function settingsPayload(
             return examConfigPayload(settings.EXAM);
         case 'INTERVIEW':
             return interviewConfigPayload(settings.INTERVIEW);
+        case 'SELECTION':
+            return selectionConfigPayload(settings.SELECTION);
+        case 'ENROL':
+            return enrolConfigPayload(settings.ENROL);
         case 'TASK':
             return taskConfigPayload(settings.TASK);
     }
@@ -427,9 +443,9 @@ export function StepDialog({
 
     const chooseType = (type: OnboardingStepType) => {
         setStepType(type);
-        // The family has nothing to do on a task; everything else but a form starts open to them.
+        // The family has nothing to do on a task or an enrolment; all but a form start open to them.
         setRoleAccess(
-            type === 'FORM' || type === 'TASK' ? defaultRoleAccess() : familyRoleAccess()
+            ['FORM', 'TASK', 'ENROL'].includes(type) ? defaultRoleAccess() : familyRoleAccess()
         );
         form.setValue('is_optional', type === 'FORM');
         if (type !== 'FORM') form.setValue('create_student', false);
@@ -573,6 +589,18 @@ export function StepDialog({
                                     instituteId={instituteId}
                                     value={settings.INTERVIEW}
                                     onChange={(v) => setSettings((s) => ({ ...s, INTERVIEW: v }))}
+                                />
+                            )}
+                            {stepType === 'SELECTION' && (
+                                <SelectionStepEditor
+                                    value={settings.SELECTION}
+                                    onChange={(v) => setSettings((s) => ({ ...s, SELECTION: v }))}
+                                />
+                            )}
+                            {stepType === 'ENROL' && (
+                                <EnrolStepEditor
+                                    value={settings.ENROL}
+                                    onChange={(v) => setSettings((s) => ({ ...s, ENROL: v }))}
                                 />
                             )}
                             {stepType === 'TASK' && (

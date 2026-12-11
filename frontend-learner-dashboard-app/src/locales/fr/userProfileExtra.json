@@ -332,5 +332,31 @@
     "join": "Rejoindre la réunion",
     "waiting": "L’heure de l’entretien est passée. Votre établissement reviendra vers vous.",
     "done": "Entretien terminé"
+  },
+  "onboardingOffer": {
+    "loadError": "Impossible de charger cette page. Réessayez.",
+    "failed": "Cela n’a pas fonctionné. Réessayez.",
+    "waiting": "Votre candidature est complète. Votre établissement vous informera de sa décision.",
+    "offered": "Une place vous est proposée.",
+    "offeredUntil": "Une place vous est proposée. Répondez avant le {{date}} inclus.",
+    "expired": "Cette offre a expiré. Demandez à votre établissement si elle peut être prolongée.",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "accepted": "Place acceptée",
+    "declined": "Offre refusée",
+    "acceptTitle": "Accepter votre place en {{course}} ?",
+    "acceptText": "Votre place est confirmée et l’étape suivante s’ouvre.",
+    "acceptOneText": "Votre place est confirmée et l’étape suivante s’ouvre. Vous renoncez à vos autres choix.",
+    "declineTitle": "Refuser la place en {{course}} ?",
+    "declineText": "La place pourra être proposée à quelqu’un d’autre.",
+    "back": "Retour",
+    "decision": {
+      "PENDING": "Pas encore décidé",
+      "WAITLISTED": "Vous êtes sur liste d’attente",
+      "ACCEPTED": "Place acceptée",
+      "DECLINED": "Vous avez refusé cette place",
+      "RELEASED": "Abandonné",
+      "ENROLLED": "Inscrit"
+    }
   }
 }

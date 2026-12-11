@@ -10,9 +10,11 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { OnboardingDocumentsDialog } from './onboarding-documents-dialog';
+import { OnboardingEnrolDialog } from './onboarding-enrol-dialog';
 import { OnboardingExamDialog } from './onboarding-exam-dialog';
 import { OnboardingInterviewDialog } from './onboarding-interview-dialog';
 import { OnboardingPaymentDialog } from './onboarding-payment-dialog';
+import { OnboardingSelectionDialog } from './onboarding-selection-dialog';
 import {
     AssignStepDialog,
     StopOnboardingDialog,
@@ -33,6 +35,10 @@ export function OnboardingStepDialog({
             return <OnboardingExamDialog {...props} />;
         case 'INTERVIEW':
             return <OnboardingInterviewDialog {...props} />;
+        case 'SELECTION':
+            return <OnboardingSelectionDialog {...props} />;
+        case 'ENROL':
+            return <OnboardingEnrolDialog {...props} />;
         case 'TASK':
             return <OnboardingTaskDialog {...props} />;
         default:

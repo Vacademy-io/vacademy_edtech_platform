@@ -31,6 +31,8 @@ export type OnboardingStepType =
   | "PAYMENT"
   | "EXAM"
   | "INTERVIEW"
+  | "SELECTION"
+  | "ENROL"
   | "TASK"
   | (string & {});
 
@@ -75,17 +77,17 @@ export interface CurrentStepInfo {
    *  distinct from there being no current step at all. Lets callers show "this step is being
    *  handled by your admin" instead of just silently having nothing to show. */
   isActionable: boolean;
-  /** Papers being checked, an exam being marked and a booked interview still show, so the
+  /** Papers being checked, an exam being marked, a booked interview and a waiting list still show, so the
    *  family can see where each one stands. */
   showsWhileWaiting: boolean;
-  /** Takes over the dashboard until it is done. Fees, exams and interviews have dates of
+  /** Takes over the dashboard until it is done. Fees, exams, interviews and offers have dates of
    *  their own, so those are asked for in a banner and never lock the app. */
   locksDashboard: boolean;
 }
 
 const LOCKING_STEP_TYPES = ["FORM", "DOCUMENTS"];
-const DATED_STEP_TYPES = ["PAYMENT", "EXAM", "INTERVIEW"];
-const SHOWN_WHILE_WAITING = ["DOCUMENTS", "EXAM", "INTERVIEW"];
+const DATED_STEP_TYPES = ["PAYMENT", "EXAM", "INTERVIEW", "SELECTION"];
+const SHOWN_WHILE_WAITING = ["DOCUMENTS", "EXAM", "INTERVIEW", "SELECTION"];
 
 /**
  * The instance's current in-progress/pending step, if any — regardless of whether the caller
@@ -327,6 +329,41 @@ export function uploadProblem(files: File[]): "tooMany" | "tooBig" | "wrongType"
     return "wrongType";
   return null;
 }
+
+// ── Offers ──────────────────────────────────────────────────────────────────
+
+/** The institute tells people itself when they were not selected: here that reads PENDING. */
+export interface OfferChoiceDTO {
+  id: string;
+  programme_name: string | null;
+  level_name: string | null;
+  decision:
+    | "PENDING"
+    | "OFFERED"
+    | "WAITLISTED"
+    | "ACCEPTED"
+    | "DECLINED"
+    | "RELEASED"
+    | "ENROLLED";
+  offer_expires_on: string | null;
+  expired: boolean;
+}
+
+export interface OnboardingSelectionDTO {
+  intake_name: string | null;
+  message: string | null;
+  choices: OfferChoiceDTO[];
+  can_respond: boolean;
+}
+
+export const getOnboardingSelection = async (
+  stepInstanceId: string
+): Promise<OnboardingSelectionDTO> =>
+  (
+    await authenticatedAxiosInstance.get<OnboardingSelectionDTO>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/selection`
+    )
+  ).data;
 
 // ── Exam and interview steps ────────────────────────────────────────────────
 

@@ -12,6 +12,8 @@ export const ONBOARDING_STEP_TYPES: OnboardingStepType[] = [
     'PAYMENT',
     'EXAM',
     'INTERVIEW',
+    'SELECTION',
+    'ENROL',
     'TASK',
 ];
 

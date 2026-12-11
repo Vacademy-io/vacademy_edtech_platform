@@ -1,0 +1,131 @@
+{
+    "title": "Applications",
+    "subtitle": "Everyone who applied to an intake, how far they are, and who is offered a place.",
+    "loading": "Loading…",
+    "loadError": "Could not load the applications.",
+    "retry": "Try again",
+    "failed": "That did not work. Please try again.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "chooseIntake": "Choose an intake",
+    "everyone": "Everyone",
+    "noName": "No name",
+    "noCourses": "No courses chosen yet",
+    "noMarks": "No marks",
+    "noneYet": "Nobody has applied yet.",
+    "noMatch": "Nobody matches this.",
+    "search": "Search by name, phone, email or number",
+    "select": "Select {{name}}",
+    "appliedOn": "Applied on {{date}}",
+    "offeredUntil": "Offered until {{date}}",
+    "atStep": "At: {{step}}",
+    "tabs": {
+        "applicants": "Applicants",
+        "merit": "Merit list"
+    },
+    "columns": {
+        "applicant": "Applicant",
+        "state": "Where they are",
+        "applied": "Applied",
+        "rank": "Rank",
+        "score": "Score",
+        "preference": "Preference",
+        "decision": "Decision"
+    },
+    "seats": {
+        "seats": "Seats",
+        "applicants": "Applicants",
+        "offered": "Offered",
+        "accepted": "Accepted",
+        "waitlisted": "Waiting list",
+        "left": "Seats left"
+    },
+    "state": {
+        "IN_PROGRESS": "In progress",
+        "OFFERED": "Offered",
+        "ACCEPTED": "Accepted",
+        "ENROLLED": "Enrolled",
+        "WAITLISTED": "Waiting list",
+        "OFFER_EXPIRED": "Offer expired",
+        "DECLINED": "Declined",
+        "NOT_SELECTED": "Not selected",
+        "COMPLETED": "Finished",
+        "CLOSED": "Closed"
+    },
+    "decision": {
+        "PENDING": "Undecided",
+        "OFFERED": "Offered",
+        "WAITLISTED": "Waiting list",
+        "NOT_SELECTED": "Not selected",
+        "ACCEPTED": "Accepted",
+        "DECLINED": "Declined",
+        "RELEASED": "Took another",
+        "ENROLLED": "Enrolled"
+    },
+    "empty": {
+        "title": "No intake takes applications yet",
+        "hint": "Open an intake, choose Edit, and pick the onboarding flow applicants go through. People who enquire about that intake and start the flow appear here.",
+        "open": "Go to intakes"
+    },
+    "card": {
+        "title": "Applications",
+        "add": "Add an application",
+        "none": "No application yet."
+    },
+    "dialog": {
+        "start": "New application",
+        "startNow": "Start application",
+        "change": "Change courses",
+        "started": "Application started",
+        "changed": "Courses changed",
+        "who": "Who is applying",
+        "choosePerson": "Choose a person",
+        "searchPerson": "Type a name, phone or email",
+        "nobody": "No one found. Type at least 3 letters.",
+        "whoHint": "Leads and learners. Add somebody new as a lead first.",
+        "courses": "Applying for",
+        "coursesHint": "In order of preference. At most: {{count}}.",
+        "tooMany": "Too many chosen. At most: {{count}}."
+    },
+    "merit": {
+        "hint": "Ranked on the average of their exam and interview marks.",
+        "readyOnly": "Only people who finished exams and interviews",
+        "pickCourse": "Choose a {{course}} above to see its merit list.",
+        "noneReady": "Nobody has reached the offer step yet.",
+        "none": "Nobody has applied for this yet.",
+        "chosen": "Selected: {{count}}",
+        "selectNext": "Select the next {{count}} by rank"
+    },
+    "decide": {
+        "OFFERED": {
+            "action": "Offer a place",
+            "hint": "They can accept or decline it in their own login, or you can do it for them."
+        },
+        "WAITLISTED": {
+            "action": "Waiting list",
+            "hint": "They see that they are on the waiting list. You can offer a place later."
+        },
+        "NOT_SELECTED": {
+            "action": "Not selected",
+            "hint": "Nothing is sent to them, so tell them yourself. You can change this later."
+        },
+        "PENDING": {
+            "action": "Clear decision",
+            "hint": "Takes back an offer, waiting list place or refusal."
+        },
+        "until": "Last day to accept (optional)",
+        "untilHint": "Leave empty to use the days set on the offer step.",
+        "tell": "Tell them by email and in their login",
+        "overSeats": "This is more than the seats left: {{count}}.",
+        "confirm": "Confirm ({{count}})",
+        "done": "Updated: {{count}}.",
+        "skipped": "Skipped, already answered or closed: {{count}}."
+    },
+    "close": {
+        "action": "Close applications ({{count}})",
+        "hint": "Their onboarding stops here. They do not see your reason.",
+        "reason": "Reason",
+        "confirm": "Close",
+        "done": "Closed: {{count}}"
+    }
+}

@@ -92,5 +92,14 @@
         "existing": "Also add this to leads already in the list that have no intake",
         "saved": "Lead list saved",
         "saveError": "Could not save the lead list. Please try again."
+    },
+    "applications": {
+        "flow": "How people apply",
+        "off": "Not taking applications",
+        "flowHint": "The steps applicants go through: forms, papers, fees, exams, interviews, the offer and enrolment. Built in Onboarding.",
+        "max": "Most {{courses}} in one application",
+        "online": "Applicants fill it in themselves",
+        "onlineHint": "They get a login by email when their application starts.",
+        "open": "See applications"
     }
 }

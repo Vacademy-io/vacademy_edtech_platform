@@ -37,7 +37,9 @@
         "DOCUMENTS": "Documents",
         "EXAM": "Examen",
         "INTERVIEW": "Entretien",
-        "TASK": "Tâche du personnel"
+        "TASK": "Tâche du personnel",
+        "SELECTION": "Offre",
+        "ENROL": "Inscription"
     },
     "deleteDialog": {
         "title": "Supprimer cette étape ?",

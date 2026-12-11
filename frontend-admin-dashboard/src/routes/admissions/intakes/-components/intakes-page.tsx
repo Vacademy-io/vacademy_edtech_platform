@@ -48,6 +48,7 @@ const toSave = (i: Intake): SaveIntake => ({
         level_id,
         seats,
     })),
+    applications: i.applications,
 });
 
 /** All Leads, narrowed to one intake, course or "not decided", whatever the date. */
@@ -341,6 +342,17 @@ export function IntakesPage() {
                                     </MyButton>
                                 )}
                             </div>
+                            {intake.applications?.flow_id && (
+                                <div className="border-t border-neutral-100 px-4 py-3">
+                                    <Link
+                                        to="/admissions/applications"
+                                        search={{ intake: intake.id }}
+                                        className="text-body font-medium text-primary-500 hover:underline"
+                                    >
+                                        {t('applications.open')}
+                                    </Link>
+                                </div>
+                            )}
                         </section>
                     );
                 })

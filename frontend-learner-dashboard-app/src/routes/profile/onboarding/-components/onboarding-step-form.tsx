@@ -29,6 +29,7 @@ import { OnboardingPaymentStep } from "./onboarding-payment-step";
 import { OnboardingDocumentsStep } from "./onboarding-documents-step";
 import { OnboardingExamStep } from "./onboarding-exam-step";
 import { OnboardingInterviewStep } from "./onboarding-interview-step";
+import { OnboardingOfferStep } from "./onboarding-offer-step";
 
 export { ONBOARDING_INSTANCES_QUERY_KEY };
 
@@ -44,6 +45,8 @@ export const OnboardingStepForm = (props: OnboardingStepFormProps) => {
     return <OnboardingExamStep stepInstance={props.stepInstance} />;
   if (props.stepInstance.step_type === "INTERVIEW")
     return <OnboardingInterviewStep stepInstance={props.stepInstance} />;
+  if (props.stepInstance.step_type === "SELECTION")
+    return <OnboardingOfferStep stepInstance={props.stepInstance} />;
   return <OnboardingFormStep {...props} />;
 };
 

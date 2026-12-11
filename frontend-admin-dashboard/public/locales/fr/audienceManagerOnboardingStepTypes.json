@@ -27,6 +27,16 @@
             "hint": "Un rendez-vous et une décision",
             "placeholder": "ex. Rencontre avec la direction"
         },
+        "SELECTION": {
+            "name": "Offre",
+            "hint": "Vous décidez, puis ils acceptent",
+            "placeholder": "ex. Offre d’admission"
+        },
+        "ENROL": {
+            "name": "Inscription",
+            "hint": "Les place dans un groupe",
+            "placeholder": "ex. Inscription"
+        },
         "TASK": {
             "name": "Tâche du personnel",
             "hint": "Un travail pour votre équipe",
@@ -38,14 +48,20 @@
         "PAYMENT": "Ouvrir le paiement",
         "EXAM": "Ouvrir l’examen",
         "INTERVIEW": "Ouvrir l’entretien",
-        "TASK": "Ouvrir la tâche"
+        "TASK": "Ouvrir la tâche",
+        "SELECTION": "Ouvrir l’offre",
+        "ENROL": "Ouvrir l’inscription"
     },
     "summary": {
         "documents": "Documents : {{count}}",
         "payment": "{{amount}} · Jours pour payer : {{count}}",
         "pass": "Seuil de réussite {{percent}} %",
         "familyBooks": "La famille choisit l’horaire",
-        "task": "Liste : {{count}}"
+        "task": "Liste : {{count}}",
+        "offer": "Jours pour accepter : {{count}}",
+        "offerOpen": "Sans date limite",
+        "enrolAuto": "Inscription automatique",
+        "enrolStaff": "L’équipe choisit le groupe"
     },
     "common": {
         "instructions": "Note pour la famille (facultatif)",
@@ -349,5 +365,40 @@
         "noOwner": "Personne",
         "open": "Ouvrir",
         "empty": "Rien à faire ici."
+    },
+    "selection": {
+        "section": "L’offre",
+        "sectionHint": "Les personnes attendent ici jusqu’à ce que vous leur proposiez une place depuis le classement, dans Candidatures. L’étape se termine quand elles acceptent.",
+        "days": "Jours pour accepter (facultatif)",
+        "daysHint": "Laissez vide pour des offres sans expiration.",
+        "message": "Note jointe à l’offre (facultatif)",
+        "problems": {
+            "days": "Le nombre de jours doit être compris entre 1 et 365."
+        }
+    },
+    "enrol": {
+        "section": "L’inscription",
+        "sectionHint": "Fait de la personne un apprenant du groupe qu’elle rejoint. Placez avant cette étape tout ce qu’elle doit payer ou remettre.",
+        "auto": "Inscrire automatiquement s’il n’y a qu’un groupe",
+        "autoHint": "S’il y en a plusieurs, ou aucun, votre équipe choisit."
+    },
+    "staffSelection": {
+        "noApplication": "Cette personne n’a pas de candidature, il n’y a donc rien à proposer. Vous pouvez la faire avancer.",
+        "moveOn": "Passer à l’étape suivante",
+        "accept": "Accepter pour la personne",
+        "decline": "La personne a refusé",
+        "accepted": "Passé à l’étape suivante",
+        "declined": "Offre refusée",
+        "noCourses": "Aucun cours sur cette candidature pour le moment.",
+        "hint": "Les offres se font depuis le classement, dans Candidatures. Accepter ici fonctionne aussi sans offre."
+    },
+    "staffEnrol": {
+        "choose": "Choisir : {{batch}}",
+        "none": "Aucun résultat ({{batches}}).",
+        "noBatches": "Rien d’ouvert pour cette rentrée ({{batches}}). Créez-en d’abord.",
+        "theirChoice": "Son choix",
+        "enrol": "Inscrire",
+        "enrolled": "Inscription effectuée",
+        "joined": "Inscription effectuée : {{batch}}"
     }
 }

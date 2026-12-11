@@ -92,5 +92,14 @@
         "existing": "Ajouter aussi aux prospects déjà dans la liste qui n'ont pas de rentrée",
         "saved": "Liste de prospects enregistrée",
         "saveError": "Impossible d'enregistrer la liste. Réessayez."
+    },
+    "applications": {
+        "flow": "Comment postuler",
+        "off": "Pas de candidatures",
+        "flowHint": "Les étapes suivies par les candidats : formulaires, documents, frais, examens, entretiens, offre et inscription. À créer dans Intégration.",
+        "max": "Nombre maximal de {{courses}} par candidature",
+        "online": "Les candidats remplissent eux-mêmes",
+        "onlineHint": "Ils reçoivent leurs identifiants par e-mail au début de la candidature.",
+        "open": "Voir les candidatures"
     }
 }

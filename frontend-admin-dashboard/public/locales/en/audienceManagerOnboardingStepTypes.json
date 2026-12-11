@@ -27,6 +27,16 @@
             "hint": "A meeting and a decision",
             "placeholder": "e.g. Meet the principal"
         },
+        "SELECTION": {
+            "name": "Offer",
+            "hint": "Decide, then they accept",
+            "placeholder": "e.g. Offer of admission"
+        },
+        "ENROL": {
+            "name": "Enrolment",
+            "hint": "Puts them in a batch",
+            "placeholder": "e.g. Enrol"
+        },
         "TASK": {
             "name": "Staff task",
             "hint": "Work your team does",
@@ -38,14 +48,20 @@
         "PAYMENT": "Open payment",
         "EXAM": "Open exam",
         "INTERVIEW": "Open interview",
-        "TASK": "Open task"
+        "TASK": "Open task",
+        "SELECTION": "Open offer",
+        "ENROL": "Open enrolment"
     },
     "summary": {
         "documents": "Documents: {{count}}",
         "payment": "{{amount}} · Days to pay: {{count}}",
         "pass": "Pass mark {{percent}}%",
         "familyBooks": "The family picks a time",
-        "task": "Checklist: {{count}}"
+        "task": "Checklist: {{count}}",
+        "offer": "Days to accept: {{count}}",
+        "offerOpen": "No last day to accept",
+        "enrolAuto": "Enrols by itself",
+        "enrolStaff": "Staff choose the batch"
     },
     "common": {
         "instructions": "Note for the family (optional)",
@@ -349,5 +365,40 @@
         "noOwner": "No one",
         "open": "Open",
         "empty": "Nothing to do here."
+    },
+    "selection": {
+        "section": "The offer",
+        "sectionHint": "People wait here until you offer them a place on the merit list, under Applications. The step finishes when they accept.",
+        "days": "Days to accept (optional)",
+        "daysHint": "Leave empty for offers that do not expire.",
+        "message": "Note with the offer (optional)",
+        "problems": {
+            "days": "Days to accept must be between 1 and 365."
+        }
+    },
+    "enrol": {
+        "section": "The enrolment",
+        "sectionHint": "Makes them a learner in the batch they join. Put everything they must pay or hand in before this step.",
+        "auto": "Enrol by itself when there is one batch",
+        "autoHint": "With several batches, or none, your staff choose."
+    },
+    "staffSelection": {
+        "noApplication": "This person has no application, so there is nothing to offer. You can move them on.",
+        "moveOn": "Move to the next step",
+        "accept": "Accept for them",
+        "decline": "They declined",
+        "accepted": "Moved to the next step",
+        "declined": "Offer declined",
+        "noCourses": "No courses on this application yet.",
+        "hint": "Offers are made on the merit list, under Applications. Accepting here also works without an offer."
+    },
+    "staffEnrol": {
+        "choose": "Choose a {{batch}}",
+        "none": "No {{batches}} found.",
+        "noBatches": "There are no open {{batches}} for this intake. Create one first.",
+        "theirChoice": "What they chose",
+        "enrol": "Enrol",
+        "enrolled": "Enrolled",
+        "joined": "Enrolled in {{batch}}"
     }
 }

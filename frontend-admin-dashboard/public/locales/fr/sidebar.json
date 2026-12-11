@@ -12,7 +12,7 @@
     "allContacts": "Tous les contacts",
     "announcementApproval": "Approbation des annonces",
     "announcementHistory": "Historique des annonces",
-    "application": "Candidature",
+    "application": "Candidatures (ancien)",
     "assessmentsAndTests": "Évaluations et tests",
     "attendance": "Présence",
     "automations": "Automatisations",
@@ -175,5 +175,6 @@
     "website": "Site web",
     "whatsappChatbot": "Chatbot WhatsApp",
     "websiteAnalytics": "Statistiques du site",
-    "adsCampaigns": "Publicités et campagnes"
+    "adsCampaigns": "Publicités et campagnes",
+    "applications": "Candidatures"
 }

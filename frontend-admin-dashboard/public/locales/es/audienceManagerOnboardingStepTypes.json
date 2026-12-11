@@ -27,6 +27,16 @@
             "hint": "Una reunión y una decisión",
             "placeholder": "p. ej. Reunión con la dirección"
         },
+        "SELECTION": {
+            "name": "Oferta",
+            "hint": "Usted decide y ellos aceptan",
+            "placeholder": "p. ej. Oferta de admisión"
+        },
+        "ENROL": {
+            "name": "Matrícula",
+            "hint": "Los asigna a un grupo",
+            "placeholder": "p. ej. Matricular"
+        },
         "TASK": {
             "name": "Tarea del personal",
             "hint": "Trabajo de su equipo",
@@ -38,14 +48,20 @@
         "PAYMENT": "Abrir pago",
         "EXAM": "Abrir examen",
         "INTERVIEW": "Abrir entrevista",
-        "TASK": "Abrir tarea"
+        "TASK": "Abrir tarea",
+        "SELECTION": "Abrir oferta",
+        "ENROL": "Abrir matrícula"
     },
     "summary": {
         "documents": "Documentos: {{count}}",
         "payment": "{{amount}} · Días para pagar: {{count}}",
         "pass": "Nota mínima {{percent}} %",
         "familyBooks": "La familia elige la hora",
-        "task": "Lista: {{count}}"
+        "task": "Lista: {{count}}",
+        "offer": "Días para aceptar: {{count}}",
+        "offerOpen": "Sin fecha límite",
+        "enrolAuto": "Matrícula automática",
+        "enrolStaff": "El personal elige el grupo"
     },
     "common": {
         "instructions": "Nota para la familia (opcional)",
@@ -349,5 +365,40 @@
         "noOwner": "Nadie",
         "open": "Abrir",
         "empty": "No hay nada pendiente."
+    },
+    "selection": {
+        "section": "La oferta",
+        "sectionHint": "Las personas esperan aquí hasta que les ofrezca plaza desde la lista de méritos, en Solicitudes. El paso termina cuando aceptan.",
+        "days": "Días para aceptar (opcional)",
+        "daysHint": "Déjelo vacío para ofertas que no vencen.",
+        "message": "Nota con la oferta (opcional)",
+        "problems": {
+            "days": "Los días para aceptar deben estar entre 1 y 365."
+        }
+    },
+    "enrol": {
+        "section": "La matrícula",
+        "sectionHint": "Los convierte en alumnos del grupo al que se unen. Ponga antes de este paso todo lo que deban pagar o entregar.",
+        "auto": "Matricular automáticamente si hay un solo grupo",
+        "autoHint": "Si hay varios grupos, o ninguno, elige su personal."
+    },
+    "staffSelection": {
+        "noApplication": "Esta persona no tiene solicitud, así que no hay nada que ofrecer. Puede pasarla al siguiente paso.",
+        "moveOn": "Pasar al siguiente paso",
+        "accept": "Aceptar en su nombre",
+        "decline": "La rechazó",
+        "accepted": "Pasó al siguiente paso",
+        "declined": "Oferta rechazada",
+        "noCourses": "Esta solicitud aún no tiene cursos.",
+        "hint": "Las ofertas se hacen en la lista de méritos, en Solicitudes. Aquí también se puede aceptar sin oferta."
+    },
+    "staffEnrol": {
+        "choose": "Elegir: {{batch}}",
+        "none": "Sin resultados ({{batches}}).",
+        "noBatches": "No hay nada abierto para esta convocatoria ({{batches}}). Cree uno primero.",
+        "theirChoice": "Lo que eligió",
+        "enrol": "Matricular",
+        "enrolled": "Matrícula realizada",
+        "joined": "Matrícula realizada en {{batch}}"
     }
 }

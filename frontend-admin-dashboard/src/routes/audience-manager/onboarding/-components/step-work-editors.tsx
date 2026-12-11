@@ -1,4 +1,4 @@
-/** Settings of task, exam and interview steps, and who looks after a step of any kind. */
+/** Settings of task, exam, interview, offer and enrolment steps, and who looks after a step of any kind. */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash } from '@phosphor-icons/react';
@@ -13,6 +13,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { GET_ASSESSMENT_LISTS } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -21,8 +23,10 @@ import { fetchBookingPages } from '@/routes/meetings/-services/meetings-services
 import type { OnboardingOwnerRule, OnboardingStepType } from '../-services/onboarding-service';
 import { newKey } from '../-services/step-types';
 import type {
+    EnrolStepConfig,
     ExamStepConfig,
     InterviewStepConfig,
+    SelectionStepConfig,
     TaskStepConfig,
 } from '../-services/step-work-types';
 import { Field } from './step-type-editors';
@@ -50,6 +54,64 @@ function NoteField({
                 maxLength={1000}
             />
         </Field>
+    );
+}
+
+export function SelectionStepEditor({
+    value,
+    onChange,
+}: {
+    value: SelectionStepConfig;
+    onChange: (value: SelectionStepConfig) => void;
+}) {
+    const { t } = useTranslation(NS);
+    return (
+        <div className="flex flex-col gap-4">
+            <Field id="offer-days" label={t('selection.days')} hint={t('selection.daysHint')}>
+                <MyInput
+                    id="offer-days"
+                    inputType="text"
+                    inputMode="numeric"
+                    inputPlaceholder="7"
+                    input={value.offer_valid_days}
+                    onChangeFunction={(e) =>
+                        onChange({ ...value, offer_valid_days: e.target.value })
+                    }
+                    className="sm:w-40"
+                />
+            </Field>
+            <NoteField
+                id="offer-message"
+                label={t('selection.message')}
+                value={value.offer_message}
+                onChange={(offer_message) => onChange({ ...value, offer_message })}
+            />
+        </div>
+    );
+}
+
+export function EnrolStepEditor({
+    value,
+    onChange,
+}: {
+    value: EnrolStepConfig;
+    onChange: (value: EnrolStepConfig) => void;
+}) {
+    const { t } = useTranslation(NS);
+    return (
+        <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+                <Label htmlFor="enrol-auto" className="cursor-pointer text-body">
+                    {t('enrol.auto')}
+                </Label>
+                <p className="text-caption text-neutral-500">{t('enrol.autoHint')}</p>
+            </div>
+            <Switch
+                id="enrol-auto"
+                checked={value.auto}
+                onCheckedChange={(auto) => onChange({ auto })}
+            />
+        </div>
     );
 }
 

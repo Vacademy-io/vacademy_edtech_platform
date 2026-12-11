@@ -13,7 +13,7 @@
     "allContacts": "Барлық контактілер",
     "announcementApproval": "Хабарландыруларды мақұлдау",
     "announcementHistory": "Хабарландырулар тарихы",
-    "application": "Өтінім",
+    "application": "Өтінім (ескі)",
     "assessmentsAndTests": "Бағалаулар мен тесттер",
     "attendance": "Қатысу",
     "automations": "Автоматтандырулар",
@@ -177,5 +177,6 @@
     "website": "Веб-сайт",
     "whatsappChatbot": "WhatsApp чатботы",
     "websiteAnalytics": "Сайт аналитикасы",
-    "adsCampaigns": "Жарнама және науқандар"
+    "adsCampaigns": "Жарнама және науқандар",
+    "applications": "Өтініштер"
 }

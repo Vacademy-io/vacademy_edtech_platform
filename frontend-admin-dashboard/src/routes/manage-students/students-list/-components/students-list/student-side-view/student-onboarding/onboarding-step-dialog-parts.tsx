@@ -21,6 +21,7 @@ const NS = 'audienceManagerOnboardingStepTypes';
 export interface StepDialogProps {
     stepInstanceId: string;
     stepName: string;
+    stepStatus?: string;
     onClose: () => void;
     onChanged: () => void;
 }

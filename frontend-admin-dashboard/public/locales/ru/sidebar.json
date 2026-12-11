@@ -13,7 +13,7 @@
     "allContacts": "Все контакты",
     "announcementApproval": "Согласование объявлений",
     "announcementHistory": "История объявлений",
-    "application": "Заявки",
+    "application": "Заявки (старое)",
     "assessmentsAndTests": "Тесты и оценивание",
     "attendance": "Посещаемость",
     "automations": "Автоматизации",
@@ -177,5 +177,6 @@
     "website": "Сайт",
     "whatsappChatbot": "Чат-бот WhatsApp",
     "websiteAnalytics": "Аналитика сайта",
-    "adsCampaigns": "Реклама и кампании"
+    "adsCampaigns": "Реклама и кампании",
+    "applications": "Заявления"
 }
