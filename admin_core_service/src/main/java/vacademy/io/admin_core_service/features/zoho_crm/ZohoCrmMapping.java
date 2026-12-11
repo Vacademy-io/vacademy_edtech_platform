@@ -144,7 +144,9 @@ final class ZohoCrmMapping {
             line(b, "Result", o.get("disposition"));
             line(b, "Interest (1-10)", o.get("lead_rating"));
             line(b, "Summary", o.get("summary"));
-            if (o.get("answers") instanceof Map<?, ?> answers) answers.forEach((q, a) -> line(b, String.valueOf(q), a));
+            if (o.get("answers") instanceof Map<?, ?> answers) answers.forEach((q, a) -> {
+                if (!"mock".equals(q)) line(b, String.valueOf(q), a);
+            });
             line(b, "Callback", o.get("callback_time_text"));
             line(b, "Next step", o.get("follow_up_note"));
             line(b, "Length (seconds)", call.get("duration_seconds"));
@@ -169,7 +171,11 @@ final class ZohoCrmMapping {
         m.put("Call_Type", "Outbound");
         Object at = call.get("dialed_at") != null ? call.get("dialed_at") : call.get("created_at");
         Instant start = at == null ? Instant.now() : Instant.parse(String.valueOf(at));
+        // Zoho refuses a call that ends in the future. A test call "lasts" a minute but finishes at once.
+        Instant latest = Instant.now().minusSeconds(seconds + 10L);
+        if (start.isAfter(latest)) start = latest;
         m.put("Call_Start_Time", zohoTime(start));
+        // Minutes and seconds: Zoho reads "10:00" back as 600 seconds, though its docs say HH:mm.
         m.put("Call_Duration", String.format("%02d:%02d", seconds / 60, seconds % 60));
         link(m, module, recordId);
         Object summary = outcome(call).get("summary");

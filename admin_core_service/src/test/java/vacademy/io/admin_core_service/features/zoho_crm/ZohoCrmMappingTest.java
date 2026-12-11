@@ -86,4 +86,15 @@ class ZohoCrmMappingTest {
         c.put("status", "no_answer");
         assertTrue(String.valueOf(ZohoCrmMapping.note("Leads", "9", c).get("Note_Content")).contains("Not connected: no answer"));
     }
+
+    @Test
+    void aTestCallThatEndedAtOnceIsNotLoggedAsEndingInTheFuture() {
+        Map<String, Object> call = new java.util.HashMap<>(call(Map.of("summary", "Keen", "answers", Map.of("mock", true, "City", "Pune"))));
+        call.put("dialed_at", java.time.Instant.now().toString());
+        Map<String, Object> m = ZohoCrmMapping.callActivity("Leads", "9", "Asha", call);
+        java.time.Instant start = java.time.OffsetDateTime.parse(String.valueOf(m.get("Call_Start_Time"))).toInstant();
+        assertTrue(start.plusSeconds(ZohoCrmMapping.seconds(call)).isBefore(java.time.Instant.now()));
+        String note = String.valueOf(ZohoCrmMapping.note("Leads", "9", call).get("Note_Content"));
+        assertTrue(note.contains("City: Pune") && !note.contains("mock"));
+    }
 }
