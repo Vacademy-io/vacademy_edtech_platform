@@ -33,10 +33,17 @@ public class LIveSessionAttendanceService {
     @Autowired
     private LiveSessionRepository liveSessionRepository;
 
-    public void markAttendance(MarkAttendanceRequestDTO request , CustomUserDetails user) {
-        String userId = request.getUserSourceId().isEmpty() ? user.getUserId() : request.getUserSourceId();
+    @Autowired
+    private AttendanceMarkAuthorizer markAuthorizer;
 
-        String previousStatus = upsertPresent(request, userId);
+    public void markAttendance(MarkAttendanceRequestDTO request , CustomUserDetails user) {
+        AttendanceMarkAuthorizer.Mark mark = markAuthorizer.forSignedInUser(request, user);
+        String previousStatus = upsertPresent(mark, request.getDetails());
+
+        // A guest registration id is not a user id, so there is nobody to notify.
+        if (!AttendanceMarkAuthorizer.USER.equals(mark.sourceType())) {
+            return;
+        }
 
         // Notify only when the attendance state actually moved. The learner
         // waiting room re-marks on a 30s poll (and again on every rejoin or
@@ -48,17 +55,13 @@ public class LIveSessionAttendanceService {
         // "you were marked present" is not yet true. The provider callback
         // decides, and notifies once with the real verdict — otherwise a learner
         // who leaves early is told PRESENT and then ABSENT for the same class.
-        if (isStatusChange(previousStatus, "PRESENT") && !criteriaDecidesLater(request.getSessionId())) {
-            notificationProcessor.sendAttendanceNotification(request.getSessionId(), userId, "PRESENT");
+        if (isStatusChange(previousStatus, "PRESENT") && !criteriaDecidesLater(mark.sessionId())) {
+            notificationProcessor.sendAttendanceNotification(mark.sessionId(), mark.sourceId(), "PRESENT");
         }
     }
 
-    public void markGuestAttendance(MarkAttendanceRequestDTO request ) {
-        upsertPresent(request, request.getUserSourceId());
-    }
-
     public void markAttendanceForGuest(MarkAttendanceRequestDTO request ) {
-        upsertPresent(request, request.getUserSourceId());
+        upsertPresent(markAuthorizer.forGuest(request), request.getDetails());
     }
 
     /**
@@ -67,16 +70,16 @@ public class LIveSessionAttendanceService {
      * hold a connection across multiple statements or race on the existence
      * check (which historically produced duplicate attendance rows).
      */
-    private String upsertPresent(MarkAttendanceRequestDTO request, String userSourceId) {
+    private String upsertPresent(AttendanceMarkAuthorizer.Mark mark, String details) {
         return liveSessionLogRepository.upsertAttendanceReturningPreviousStatus(
                 UUID.randomUUID().toString(),
-                request.getSessionId(),
-                request.getScheduleId(),
-                request.getUserSourceType(),
-                userSourceId,
+                mark.sessionId(),
+                mark.scheduleId(),
+                mark.sourceType(),
+                mark.sourceId(),
                 "PRESENT",
                 "ONLINE",
-                request.getDetails());
+                details);
     }
 
     /**

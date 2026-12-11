@@ -638,4 +638,54 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
             """, nativeQuery = true)
     List<SessionSchedule> findStartedInLastMinutes(@Param("lookbackMinutes") int lookbackMinutes);
 
+    /** What a self-marked attendance request is checked against; see AttendanceMarkAuthorizer. */
+    interface MarkContext {
+        String getSessionId();
+
+        String getInstituteId();
+
+        String getAccessLevel();
+
+        String getTimezone();
+
+        String getMeetingDate();
+
+        String getStartTime();
+
+        String getEndTime();
+
+        Boolean getBelongs();
+    }
+
+    /**
+     * The class behind a schedule and whether userId belongs to it: its creator, a teacher, an added
+     * person, or someone in one of its batches. One statement, because a whole batch marks at once.
+     * Any batch membership that was not deleted counts, so a learner whose access has just lapsed but
+     * who still sees the class keeps being marked as before.
+     */
+    @Query(value = """
+            SELECT ls.id                             AS sessionId,
+                   ls.institute_id                   AS instituteId,
+                   ls.access_level                   AS accessLevel,
+                   ls.timezone                       AS timezone,
+                   CAST(ss.meeting_date AS varchar)    AS meetingDate,
+                   CAST(ss.start_time AS varchar)      AS startTime,
+                   CAST(ss.last_entry_time AS varchar) AS endTime,
+                   (COALESCE(ls.created_by_user_id = :userId, FALSE)
+                    OR EXISTS (
+                        SELECT 1 FROM live_session_instructors i
+                        WHERE i.session_id = ls.id AND i.user_id = :userId AND i.status = 'ACTIVE')
+                    OR EXISTS (
+                        SELECT 1 FROM live_session_participants p
+                        WHERE p.session_id = ls.id AND p.source_type = 'USER' AND p.source_id = :userId)
+                    OR EXISTS (
+                        SELECT 1 FROM live_session_participants p
+                        JOIN student_session_institute_group_mapping m ON m.package_session_id = p.source_id
+                        WHERE p.session_id = ls.id AND p.source_type = 'BATCH'
+                          AND m.user_id = :userId AND m.status IS DISTINCT FROM 'DELETED')) AS belongs
+            FROM session_schedules ss
+            JOIN live_session ls ON ls.id = ss.session_id
+            WHERE ss.id = :scheduleId
+            """, nativeQuery = true)
+    Optional<MarkContext> findMarkContext(@Param("scheduleId") String scheduleId, @Param("userId") String userId);
 }

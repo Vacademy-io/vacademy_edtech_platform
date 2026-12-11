@@ -44,6 +44,7 @@ public class ZoomAttendanceService {
     private final SessionScheduleRepository scheduleRepository;
     private final vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository liveSessionRepository;
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
+    private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
 
     /**
      * Polling fallback: pulls Zoom's post-meeting participant report and records
@@ -124,6 +125,8 @@ public class ZoomAttendanceService {
         if (criteriaActive) {
             attendanceCriteriaEvaluator.evaluate(criteriaSession, schedule, roster, adminMarked);
         }
+
+        classCheckinService.recordZoomReport(schedule, attendees);
 
         schedule.setLastAttendanceSyncAt(new Date());
         scheduleRepository.save(schedule);

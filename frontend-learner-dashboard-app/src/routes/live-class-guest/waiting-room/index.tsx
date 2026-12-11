@@ -55,7 +55,8 @@ function GuestWaitingRoomComponent() {
   // One mark per join. Reset on failure so a mark that genuinely did not land
   // can still be retried by the next tick.
   const markAttendanceOnce = useCallback(async () => {
-    if (hasMarkedRef.current || !sessionDetails) return;
+    // No registration means there is nobody to mark.
+    if (hasMarkedRef.current || !sessionDetails || !guestId) return;
     hasMarkedRef.current = true;
     try {
       await markAttendance({

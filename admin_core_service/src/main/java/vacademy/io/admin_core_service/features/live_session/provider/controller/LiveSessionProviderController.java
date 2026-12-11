@@ -69,6 +69,7 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
     private final BbbActivenessTokenService activenessTokenService;
     private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
+    private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
 
     /** Largest activeness report accepted — the real payload is ~200 bytes. */
     private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
@@ -600,6 +601,10 @@ public class LiveSessionProviderController {
         // concurrent first-joins all seeing count=0) and keeps lifecycle
         // emissions in one place.
         markBbbAttendance(schedule.getSessionId(), scheduleId, user.getUserId(), fullName, role, providerMeetingId);
+        if ("MODERATOR".equalsIgnoreCase(role)) {
+            classCheckinService.recordHostJoinIfStaff(schedule, user,
+                    vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService.PROVIDER_BBB);
+        }
 
         // Only spend the extra BBB lookup when the app asked (client given).
         String openMode = client == null || client.isBlank()
@@ -747,6 +752,8 @@ public class LiveSessionProviderController {
                 attendanceCriteriaEvaluator.evaluate(criteriaSession, schedule, roster, adminMarked,
                         callback.getDuration());
             }
+
+            classCheckinService.recordBbbReport(schedule, callback);
 
             schedule.setLastAttendanceSyncAt(new java.util.Date());
             scheduleRepository.save(schedule);

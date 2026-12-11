@@ -42,6 +42,8 @@ class ZoomAttendanceServiceTest {
     @Mock private vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository liveSessionRepository;
     @Mock private vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
 
+    @Mock private vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
+
     @InjectMocks private ZoomAttendanceService service;
 
     private SessionSchedule schedule() {
