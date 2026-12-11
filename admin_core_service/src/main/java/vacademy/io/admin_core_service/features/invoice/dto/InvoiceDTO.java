@@ -95,6 +95,24 @@ public class InvoiceDTO {
         this.productLink = null;
         return this;
     }
+
+    /**
+     * Copy for the shareable payment link, which opens without a login: only what that page
+     * shows (number, dates, amounts, status, line items) plus the institute that owns the gateway.
+     */
+    public InvoiceDTO forPaymentLink() {
+        withoutInternalDiscountNotes();
+        this.userId = null;
+        this.userPlanId = null;
+        this.paymentLogId = null;
+        this.paymentLogIds = null;
+        this.pdfFileId = null;
+        this.pdfUrl = null;
+        this.source = null;
+        this.sourceId = null;
+        this.subOrgId = null;
+        this.subOrgName = null;
+        this.notes = null;
+        return this;
+    }
 }
-
-

@@ -25,8 +25,8 @@ public class OpenInvoiceController {
     @GetMapping("/{invoiceId}")
     public ResponseEntity<InvoiceDTO> getInvoicePublic(@PathVariable String invoiceId) {
         InvoiceDTO invoice = invoiceService.getInvoiceById(invoiceId);
-        // Public (learner payment link): never expose the admin's discount notes.
-        return ResponseEntity.ok(invoice.withoutInternalDiscountNotes());
+        // Opens without a login, so it carries only what the payment page shows.
+        return ResponseEntity.ok(invoice.forPaymentLink());
     }
 
     /**
