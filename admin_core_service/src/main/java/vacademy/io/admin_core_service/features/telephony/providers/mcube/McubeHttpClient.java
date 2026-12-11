@@ -40,7 +40,8 @@ import java.util.Map;
  *       token is an empty HTTP 500.</li>
  * </ul>
  * The token field name matches ExternalCallLog's redaction pattern ("authorization"),
- * so it never lands in the vendor-call log.
+ * so it never lands in the vendor-call log. The body is sent as pre-encoded bytes because
+ * RestTemplate's DEBUG line prints the body object, which would put the token in the app log.
  */
 @Component
 public class McubeHttpClient {
@@ -84,11 +85,18 @@ public class McubeHttpClient {
         headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
         headers.setBearerAuth(token.trim());
 
+        byte[] json;
+        try {
+            json = JSON.writeValueAsBytes(body);
+        } catch (IOException e) {
+            throw new VacademyException("Could not build the MCUBE request");
+        }
+
         String text;
         try {
             ResponseEntity<String> resp = restTemplate.exchange(
                     URI.create(base(creds) + "/Restmcube-api/outbound-calls"),
-                    HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+                    HttpMethod.POST, new HttpEntity<>(json, headers), String.class);
             text = resp.getBody();
         } catch (RestClientResponseException e) {
             String b = e.getResponseBodyAsString();
