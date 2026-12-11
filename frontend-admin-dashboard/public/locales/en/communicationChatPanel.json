@@ -4,6 +4,7 @@
         "subtitle": "Choose a contact from the left to view messages"
     },
     "backToConversations": "Back to conversations",
+    "callButton": "Call on WhatsApp",
     "idLabel": "ID: {{id}}",
     "escalation": {
         "title": "Waiting for your reply",

@@ -1,0 +1,98 @@
+{
+    "title": "WhatsApp call",
+    "close": "Close",
+    "tryAgain": "Try again",
+    "status": {
+        "checking": "Checking if this number can be called…",
+        "connecting": "Connecting…",
+        "ringing": "Ringing…"
+    },
+    "unavailable": {
+        "noMeta": "Calling needs this institute's own WhatsApp Cloud API connection.",
+        "browser": "This browser cannot make calls. Use a current Chrome, Edge or Safari."
+    },
+    "needEnable": {
+        "body": "Calling is not switched on for this WhatsApp number yet. Turn it on to show the call button to learners and place calls from here.",
+        "cta": "Turn on calling",
+        "working": "Turning on…"
+    },
+    "permission": {
+        "body": "WhatsApp only lets you call someone who has agreed to it. Ask this person, and they will see an Allow button in the chat.",
+        "alreadyAsked": "You have already asked this person. Try again once they have answered, or after a day.",
+        "cta": "Ask permission to call",
+        "asking": "Asking…",
+        "waiting": "Waiting for them to tap Allow in WhatsApp. This window updates by itself.",
+        "requestText": "We would like to call you on WhatsApp. Tap Allow if that is okay."
+    },
+    "ready": {
+        "cta": "Call now"
+    },
+    "active": {
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "hangUp": "End call"
+    },
+    "outcome": {
+        "COMPLETED": "Call ended",
+        "MISSED": "Not answered",
+        "REJECTED": "Call declined",
+        "FAILED": "Call could not connect",
+        "INITIATED": "Call ended",
+        "RINGING": "Call ended",
+        "ACCEPTED": "Call ended"
+    },
+    "incoming": {
+        "calling": "{{who}} is calling on WhatsApp",
+        "accept": "Answer",
+        "decline": "Decline"
+    },
+    "line": {
+        "BUSINESS_INITIATED": {
+            "COMPLETED": "Call",
+            "MISSED": "No answer",
+            "REJECTED": "Call declined",
+            "FAILED": "Call failed",
+            "INITIATED": "Calling…",
+            "RINGING": "Calling…",
+            "ACCEPTED": "Call in progress"
+        },
+        "USER_INITIATED": {
+            "COMPLETED": "Incoming call",
+            "MISSED": "Missed call",
+            "REJECTED": "Call declined",
+            "FAILED": "Call failed",
+            "INITIATED": "Incoming call",
+            "RINGING": "Incoming call",
+            "ACCEPTED": "Call in progress"
+        }
+    },
+    "errors": {
+        "UNKNOWN": "The call could not be set up. Try again in a moment.",
+        "SETTINGS": "WhatsApp did not tell us whether calling is on for this number. Try again in a moment.",
+        "MIC_DENIED": "The browser blocked the microphone. Allow microphone access for this site, then try again.",
+        "MIC_MISSING": "No microphone was found. Connect one and try again.",
+        "CALLING_NOT_AVAILABLE": "Calling needs this institute's own WhatsApp Cloud API connection.",
+        "CALL_NOT_RINGING": "This call is not ringing any more.",
+        "BAD_SDP": "The browser could not prepare the call. Reload the page and try again.",
+        "PROVIDER_UNREACHABLE": "WhatsApp did not answer. Try again in a moment.",
+        "131047": "This person has not messaged in the last 24 hours, so the permission request cannot be sent as a free message. Send them a template first.",
+        "131026": "This person's WhatsApp is too old to receive a call request.",
+        "138000": "Calling is not switched on for this WhatsApp number.",
+        "138001": "This person cannot receive WhatsApp calls.",
+        "138002": "Too many calls are running at once on this number. Try again shortly.",
+        "138003": "A call to this person is already in progress.",
+        "138005": "Too many calls were placed too quickly. Wait a moment and try again.",
+        "138006": "This person has not given permission to be called yet. Ask for permission first.",
+        "138009": "A permission request was already sent recently. WhatsApp allows one a day and two a week. Try again later.",
+        "138012": "The limit of 100 connected calls a day to this person has been reached.",
+        "138013": "WhatsApp does not allow this number to start calls in its country.",
+        "138014": "WhatsApp has paused calling on this number because of low quality ratings.",
+        "138015": "WhatsApp only allows calling once the number can message at least 2,000 different people a day. This number is not there yet.",
+        "138017": "This person has already given permanent permission, so no request is needed.",
+        "138018": "This number does not meet WhatsApp's technical requirements for calling.",
+        "138037": "This number has reached its daily limit for calling people who have not given permission.",
+        "138039": "This number is not eligible for this calling mode.",
+        "131044": "WhatsApp needs a valid payment method on the account before calls can be placed.",
+        "131055": "Calls cannot be placed through the API while calling is routed to a SIP phone system."
+    }
+}
