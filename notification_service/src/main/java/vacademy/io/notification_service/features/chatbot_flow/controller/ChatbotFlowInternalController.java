@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.notification_service.features.chatbot_flow.dto.FlowStartRequest;
+import vacademy.io.notification_service.features.chatbot_flow.dto.StartableFlow;
 import vacademy.io.notification_service.features.chatbot_flow.service.ChatbotFlowStartService;
 
 import java.util.List;
@@ -27,8 +28,17 @@ public class ChatbotFlowInternalController {
     private final ChatbotFlowStartService service;
 
     @GetMapping("/startable")
-    public List<Map<String, String>> startable(@RequestParam String instituteId) {
+    public List<StartableFlow> startable(@RequestParam String instituteId) {
         return service.startable(instituteId);
+    }
+
+    @GetMapping("/outcome")
+    public ResponseEntity<Object> outcome(@RequestParam String instituteId, @RequestParam String sessionId) {
+        try {
+            return ResponseEntity.ok(service.outcome(instituteId, sessionId));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", String.valueOf(e.getReason())));
+        }
     }
 
     @PostMapping("/start")

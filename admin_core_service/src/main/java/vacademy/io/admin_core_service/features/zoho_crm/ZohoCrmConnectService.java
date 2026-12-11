@@ -20,10 +20,14 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Connecting a Zoho account and its settings.
@@ -46,6 +50,8 @@ public class ZohoCrmConnectService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final ZohoCrmStore store;
+    private final ZohoCrmChatStore chats;
+    private final ZohoWhatsAppClient whatsapp;
     private final ZohoCrmClient zoho;
     private final ZohoCrmAccess access;
     private final OAuthConnectStateRepository states;
@@ -146,35 +152,72 @@ public class ZohoCrmConnectService {
         m.put("status_map", c.statusMap());
         m.put("last_polled_at", c.lastPolledAt() == null ? null : c.lastPolledAt().toString());
         m.put("last_error", c.lastError());
+        m.put("wa_new_lead_flow", c.newLeadFlow());
+        m.put("wa_result_flows", c.resultFlows());
+        m.put("wa_answer_map", c.answerMap());
         List<Map<String, Object>> recent = new ArrayList<>();
         for (ZohoCrmStore.CallRow r : store.recent(instituteId, 20)) {
-            Map<String, Object> x = new LinkedHashMap<>();
-            x.put("id", r.id());
-            x.put("name", r.recordName());
-            x.put("state", r.state());
-            x.put("reason", r.reason());
-            x.put("created_at", r.createdAt().toString());
-            recent.add(x);
+            recent.add(recent("CALL", r.id(), r.recordName(), r.state(), r.reason(), r.createdAt()));
         }
-        m.put("recent", recent);
+        for (ZohoCrmChatStore.ChatRow r : chats.recent(instituteId, 20)) {
+            recent.add(recent("WHATSAPP", r.id(), r.recordName(), r.state(), r.reason(), r.createdAt()));
+        }
+        recent.sort(Comparator.comparing((Map<String, Object> x) -> Instant.parse((String) x.get("created_at"))).reversed());
+        m.put("recent", recent.size() > 20 ? recent.subList(0, 20) : recent);
         return m;
     }
 
-    Map<String, Object> save(String instituteId, ZohoCrmStore.Settings s) {
-        requireConnected(instituteId);
+    private static Map<String, Object> recent(String kind, String id, String name, String state, String reason, Instant at) {
+        Map<String, Object> x = new LinkedHashMap<>();
+        x.put("id", id);
+        x.put("kind", kind);
+        x.put("name", name);
+        x.put("state", state);
+        x.put("reason", reason);
+        x.put("created_at", at.toString());
+        return x;
+    }
+
+    JsonNode whatsappFlows(String instituteId) {
+        requireAvailable(instituteId);
+        return whatsapp.startable(instituteId);
+    }
+
+    /** A newly chosen flow must be one that can be started. One chosen earlier may have been switched off since. */
+    private void requireFlows(ZohoCrmConnection saved, ZohoCrmStore.Settings s) {
+        Set<String> chosen = new HashSet<>(s.resultFlows().values());
+        if (s.newLeadFlow() != null) chosen.add(s.newLeadFlow());
+        chosen.removeAll(saved.resultFlows().values());
+        chosen.remove(saved.newLeadFlow());
+        if (chosen.isEmpty()) return;
+        whatsapp.startable(saved.instituteId()).forEach(f -> chosen.remove(f.path("id").asText()));
+        if (!chosen.isEmpty()) {
+            throw bad("That WhatsApp flow cannot be used. It must be switched on and begin with an approved template.");
+        }
+    }
+
+    Map<String, Object> save(String instituteId, ZohoCrmStore.Settings given) {
+        ZohoCrmConnection saved = requireConnected(instituteId);
+        ZohoCrmStore.Settings s = new ZohoCrmStore.Settings(given.module(), given.agentId(), given.countryCode(),
+                given.autoCall(), given.testMode(), given.dailyLimit(), given.createTasks(), given.variableMap(),
+                given.statusMap(), given.newLeadFlow() == null || given.newLeadFlow().isBlank() ? null : given.newLeadFlow(),
+                filled(given.resultFlows()), filled(given.answerMap()));
         if (!ZohoCrmMapping.MODULES.contains(String.valueOf(s.module()))) throw bad("Choose Leads or Contacts.");
         if (s.countryCode() == null || !s.countryCode().matches("^[1-9][0-9]{0,2}$")) throw bad("Country code must be 1 to 3 digits, like 91.");
         if (s.dailyLimit() < 1 || s.dailyLimit() > 1000) throw bad("Daily limit must be between 1 and 1000.");
         boolean hasAgent = s.agentId() != null && !s.agentId().isBlank();
         if (s.autoCall() && !hasAgent) throw bad("Choose an AI agent first.");
         if (hasAgent && agents.findByIdAndInstituteId(s.agentId(), instituteId).isEmpty()) throw bad("That AI agent no longer exists.");
-        if (s.variableMap().size() > 30 || s.statusMap().size() > 50) throw bad("Too many mappings.");
+        if (s.variableMap().size() > 30 || s.statusMap().size() > 50 || s.resultFlows().size() > 50
+                || s.answerMap().size() > 50) throw bad("Too many mappings.");
         // These names go into a Zoho request, so only real API names are accepted.
-        if (s.variableMap().values().stream().anyMatch(f -> f == null || !f.matches("^[A-Za-z][A-Za-z0-9_]{0,99}$"))) {
+        if (Stream.concat(s.variableMap().values().stream(), s.answerMap().values().stream()).anyMatch(f -> f == null || !f.matches("^[A-Za-z][A-Za-z0-9_]{0,99}$"))) {
             throw bad("One of the Zoho fields is not valid.");
         }
+        requireFlows(saved, s);
         store.saveSettings(instituteId, new ZohoCrmStore.Settings(s.module(), hasAgent ? s.agentId() : null,
-                s.countryCode(), s.autoCall(), s.testMode(), s.dailyLimit(), s.createTasks(), s.variableMap(), s.statusMap()));
+                s.countryCode(), s.autoCall(), s.testMode(), s.dailyLimit(), s.createTasks(), s.variableMap(), s.statusMap(),
+                s.newLeadFlow(), s.resultFlows(), s.answerMap()));
         return view(instituteId);
     }
 
@@ -219,6 +262,12 @@ public class ZohoCrmConnectService {
         requireAvailable(instituteId);
         return store.connection(instituteId).filter(ZohoCrmConnection::isConnected)
                 .orElseThrow(() -> bad("Connect Zoho CRM first."));
+    }
+
+    private static Map<String, String> filled(Map<String, String> m) {
+        Map<String, String> out = new LinkedHashMap<>(m);
+        out.values().removeIf(v -> v == null || v.isBlank());
+        return out;
     }
 
     private void end(OAuthConnectState s, String status) {

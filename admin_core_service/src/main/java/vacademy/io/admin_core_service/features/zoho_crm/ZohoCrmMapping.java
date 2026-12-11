@@ -28,7 +28,7 @@ final class ZohoCrmMapping {
     static final Set<String> API_HOSTS = Set.of("www.zohoapis.com", "www.zohoapis.in", "www.zohoapis.eu",
             "www.zohoapis.com.au", "www.zohoapis.com.cn", "www.zohoapis.jp", "www.zohoapis.sa", "www.zohoapis.ca");
 
-    private static final int MAX_NOTE = 8000;
+    static final int MAX_NOTE = 8000;
     private static final int MAX_VARIABLE = 500;
 
     private ZohoCrmMapping() {
@@ -223,6 +223,11 @@ final class ZohoCrmMapping {
 
     /** The Zoho status the admin mapped this result to, or null to leave the record alone. */
     static String mappedStatus(Map<String, Object> call, Map<String, String> statusMap) {
+        return mapped(call, statusMap);
+    }
+
+    /** What the admin chose for this call's result, or null when nothing. */
+    static String mapped(Map<String, Object> call, Map<String, String> statusMap) {
         Object d = outcome(call).get("disposition");
         if (d == null || "failed".equals(outcome(call).get("call_quality"))) return null;
         for (Map.Entry<String, String> e : statusMap.entrySet()) {
@@ -231,6 +236,70 @@ final class ZohoCrmMapping {
             }
         }
         return null;
+    }
+
+    // ── WhatsApp chats. `chat` is notification_service's flow outcome. ───────────
+
+    static Instant instant(JsonNode n, Instant fallback) {
+        try {
+            return n.isNumber() ? Instant.ofEpochMilli((long) (n.asDouble() * 1000)) : Instant.parse(n.asText());
+        } catch (RuntimeException e) {
+            return fallback;
+        }
+    }
+
+    /** The chat from message {@code from} on. The newest lines are kept when it is too long for a note. */
+    static Map<String, Object> chatNote(String module, String recordId, JsonNode chat, int from) {
+        StringBuilder b = new StringBuilder();
+        if (from == 0) {
+            chat.path("answers").forEach(a -> line(b, a.path("label").asText(), text(a.path("value"))));
+            if (b.length() > 0) b.append('\n');
+        }
+        if (!chat.path("replied").asBoolean()) b.append("No reply yet.\n\n");
+        StringBuilder talk = new StringBuilder();
+        JsonNode messages = chat.path("messages");
+        for (int i = from; i < messages.size(); i++) {
+            String who = switch (messages.get(i).path("from").asText()) {
+                case "CONTACT" -> "Customer";
+                case "TEAM" -> "Team";
+                default -> "Assistant";
+            };
+            line(talk, who, cut(text(messages.get(i).path("text")), 1000));
+        }
+        int room = MAX_NOTE - b.length() - 40;
+        if (talk.length() > room) {
+            int at = talk.indexOf("\n", talk.length() - room);
+            b.append("(earlier messages left out)\n").append(talk, at < 0 ? talk.length() - room : at + 1, talk.length());
+        } else {
+            b.append(talk);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("Parent_Id", Map.of("module", Map.of("api_name", module), "id", recordId));
+        m.put("Note_Title", from == 0 ? "WhatsApp chat" : "WhatsApp chat (continued)");
+        m.put("Note_Content", cut(b.toString().trim(), MAX_NOTE));
+        return m;
+    }
+
+    static Map<String, Object> chatTask(String module, String recordId, String name, String message, LocalDate today) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("Subject", cut("Reply on WhatsApp" + (name == null ? "" : " to " + name), 250));
+        m.put("Due_Date", today.toString());
+        m.put("Status", "Not Started");
+        link(m, module, recordId);
+        m.put("Description", cut("The WhatsApp assistant needs a person to take over. Reply from the WhatsApp inbox in Vacademy."
+                + (message == null ? "" : "\n\nThey wrote: " + message), 2000));
+        return m;
+    }
+
+    /** Answers the admin gave a Zoho field. */
+    static Map<String, Object> answers(JsonNode answers, Map<String, String> map) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        answers.forEach(a -> {
+            String field = map.get(a.path("key").asText());
+            String value = text(a.path("value"));
+            if (field != null && !field.isBlank() && value != null) out.put(field, value);
+        });
+        return out;
     }
 
     /** Contacts link through Who_Id; every other module through What_Id plus its name. */

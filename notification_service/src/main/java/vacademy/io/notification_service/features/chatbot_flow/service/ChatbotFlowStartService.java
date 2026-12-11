@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.chatbot_flow.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -7,10 +8,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import vacademy.io.notification_service.features.chatbot_flow.dto.FlowOutcome;
 import vacademy.io.notification_service.features.chatbot_flow.dto.FlowStartRequest;
 import vacademy.io.notification_service.features.chatbot_flow.dto.FlowStartResult;
 import vacademy.io.notification_service.features.chatbot_flow.dto.FlowStartResult.Status;
+import vacademy.io.notification_service.features.chatbot_flow.dto.StartableFlow;
 import vacademy.io.notification_service.features.chatbot_flow.engine.ChatbotFlowEngine;
+import vacademy.io.notification_service.features.chatbot_flow.engine.executors.CrmLeadNodeSupport;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlow;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowEdge;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowNode;
@@ -18,18 +22,23 @@ import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlow
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotFlowStatus;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeType;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotSessionStatus;
+import vacademy.io.notification_service.features.chatbot_flow.enums.EscalationStatus;
 import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotDelayTaskRepository;
+import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotEscalationRepository;
 import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowEdgeRepository;
 import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowNodeRepository;
 import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowRepository;
 import vacademy.io.notification_service.features.chatbot_flow.repository.ChatbotFlowSessionRepository;
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +60,8 @@ public class ChatbotFlowStartService {
 
     /** Conversations never time out on their own, so one nobody has touched for this long is over. */
     static final Duration ABANDONED_AFTER = Duration.ofHours(24);
+    private static final String OUTGOING = "WHATSAPP_MESSAGE_OUTGOING";
+    private static final String INCOMING = "WHATSAPP_MESSAGE_INCOMING";
     private static final int MAX_VARIABLES = 50;
     private static final int MAX_VALUE = 1000;
 
@@ -60,17 +71,74 @@ public class ChatbotFlowStartService {
     private final ChatbotFlowSessionRepository sessionRepository;
     private final ChatbotDelayTaskRepository delayTaskRepository;
     private final ChannelToInstituteMappingRepository channelRepository;
+    private final ChatbotEscalationRepository escalationRepository;
+    private final NotificationLogRepository logRepository;
     private final WhatsAppOptOutStore optOuts;
     private final ChatbotFlowEngine engine;
     private final ObjectMapper objectMapper;
 
     /** The institute's live flows that begin with a template, for a "start this flow" picker. */
-    public List<Map<String, String>> startable(String instituteId) {
+    public List<StartableFlow> startable(String instituteId) {
         return flowRepository.findByInstituteIdOrderByUpdatedAtDesc(instituteId).stream()
                 .filter(f -> ChatbotFlowStatus.ACTIVE.name().equals(f.getStatus()))
                 .filter(f -> opening(f.getId()).isPresent())
-                .map(f -> Map.of("id", f.getId(), "name", f.getName() == null ? "" : f.getName()))
+                .map(f -> new StartableFlow(f.getId(), f.getName() == null ? "" : f.getName(), questions(f.getId())))
                 .toList();
+    }
+
+    private List<StartableFlow.Question> questions(String flowId) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (ChatbotFlowNode n : nodeRepository.findByFlowIdAndNodeType(flowId, ChatbotNodeType.ASK_FIELD.name())) {
+            Map<String, Object> config = read(n.getConfig());
+            boolean system = "SYSTEM_FIELD".equals(config.get("fieldSource"));
+            Object key = config.get(system ? "systemField" : "customFieldId");
+            if (key == null || key.toString().isBlank()) continue;
+            Object label = config.get("fieldName");
+            out.putIfAbsent(key.toString(), label == null || label.toString().isBlank()
+                    ? systemLabel(key.toString()) : label.toString());
+        }
+        return out.entrySet().stream().map(e -> new StartableFlow.Question(e.getKey(), e.getValue())).toList();
+    }
+
+    private static String systemLabel(String key) {
+        return switch (key) {
+            case "full_name" -> "Name";
+            case "email" -> "Email";
+            default -> key;
+        };
+    }
+
+    /** What has happened in a chat this service started: messages, answers, and whether a person is needed. */
+    public FlowOutcome outcome(String instituteId, String sessionId) {
+        ChatbotFlowSession s = sessionRepository.findById(sessionId)
+                .filter(x -> x.getSource() != null && x.getInstituteId().equals(instituteId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This chat no longer exists."));
+        Instant started = s.getStartedAt() == null ? Instant.EPOCH : s.getStartedAt().toInstant();
+        List<FlowOutcome.Message> messages = logRepository.findByChannelIdAndNotificationTypeInOrderByNotificationDateAsc(
+                        s.getUserPhone(), List.of(OUTGOING, INCOMING)).stream()
+                .filter(l -> instituteId.equals(l.getInstituteId()) && l.getNotificationDate() != null
+                        && !l.getNotificationDate().isBefore(started))
+                .map(l -> new FlowOutcome.Message(INCOMING.equals(l.getNotificationType()) ? "CONTACT"
+                        : "INBOX".equals(l.getSource()) ? "TEAM" : "BOT", l.getBody(), l.getNotificationDate()))
+                .toList();
+
+        Map<String, Object> context = read(s.getContext());
+        List<FlowOutcome.Answer> answers = new ArrayList<>();
+        CrmLeadNodeSupport.stringMap(context, CrmLeadNodeSupport.KEY_SYSTEM)
+                .forEach((k, v) -> answers.add(new FlowOutcome.Answer(k, systemLabel(k), v)));
+        Map<String, String> labels = CrmLeadNodeSupport.stringMap(context, CrmLeadNodeSupport.KEY_FIELD_LABELS);
+        CrmLeadNodeSupport.stringMap(context, CrmLeadNodeSupport.KEY_FIELDS)
+                .forEach((k, v) -> answers.add(new FlowOutcome.Answer(k, labels.getOrDefault(k, k), v)));
+
+        return new FlowOutcome(s.getId(), ChatbotSessionStatus.ACTIVE.name().equals(s.getStatus()),
+                messages.stream().anyMatch(m -> "CONTACT".equals(m.from())), started,
+                messages.isEmpty() ? started : messages.get(messages.size() - 1).at(), messages, answers,
+                // One open hand-over is kept per person, so this chat's may sit on an earlier row.
+                escalationRepository.findFirstBySessionIdOrderByCreatedAtDesc(sessionId)
+                        .or(() -> escalationRepository.findFirstByInstituteIdAndUserPhoneAndStatusOrderByCreatedAtDesc(
+                                instituteId, s.getUserPhone(), EscalationStatus.PENDING.name())
+                                .filter(e -> e.getUpdatedAt() != null && !e.getUpdatedAt().toInstant().isBefore(started)))
+                        .map(e -> new FlowOutcome.Handover(e.getReason(), e.getUserMessage())).orElse(null));
     }
 
     public FlowStartResult start(FlowStartRequest r) {
@@ -101,7 +169,7 @@ public class ChatbotFlowStartService {
                 .findFirstByInstituteIdAndUserPhoneAndStatusOrderByLastActivityAtDesc(
                         r.instituteId(), phone, ChatbotSessionStatus.ACTIVE.name());
         if (open.isPresent()) {
-            if (!abandoned(open.get())) {
+            if (!abandoned(open.get()) && !unanswered(open.get())) {
                 return new FlowStartResult(Status.BUSY, null, "This person is in the middle of another WhatsApp chat.");
             }
             open.get().setStatus(ChatbotSessionStatus.TIMED_OUT.name());
@@ -153,6 +221,11 @@ public class ChatbotFlowStartService {
                 && !delayTaskRepository.existsBySessionIdAndStatus(s.getId(), "PENDING");
     }
 
+    /** We wrote, they have not: a newer message (say, after a phone call) may take its place. */
+    private boolean unanswered(ChatbotFlowSession s) {
+        return s.getSource() != null && !read(s.getContext()).containsKey(ChatbotFlowEngine.KEY_CONTACT_REPLIED);
+    }
+
     private Map<String, Object> variables(FlowStartRequest r) {
         Map<String, Object> out = new HashMap<>();
         if (r.variables() != null) {
@@ -165,6 +238,15 @@ public class ChatbotFlowStartService {
         }
         if (!blank(r.name())) out.put("name", r.name());
         return out;
+    }
+
+    private Map<String, Object> read(String json) {
+        try {
+            return json == null || json.isBlank() ? Map.of() : objectMapper.readValue(json, new TypeReference<>() {
+            });
+        } catch (Exception e) {
+            return Map.of();
+        }
     }
 
     private String write(Map<String, Object> m) {

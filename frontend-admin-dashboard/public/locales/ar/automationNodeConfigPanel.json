@@ -14,7 +14,8 @@
         "type": {
             "keywordMatch": "مطابقة كلمة مفتاحية",
             "firstContact": "أول تواصل (مستخدم جديد)",
-            "buttonReply": "الرد بزر"
+            "buttonReply": "الرد بزر",
+            "external": "يبدأ من Zoho أو نظام آخر"
         },
         "keywordsLabel": "الكلمات المفتاحية (مفصولة بفواصل)",
         "keywordsPlaceholder": "hello, hi, start",
@@ -24,7 +25,8 @@
             "contains": "يحتوي على",
             "regex": "نمط Regex"
         },
-        "priorityLabel": "الأولوية (كلما زادت، فُحصت أولًا)"
+        "priorityLabel": "الأولوية (كلما زادت، فُحصت أولًا)",
+        "externalHint": "الرسائل الواردة لا تبدأ هذا المسار أبدًا. يجب أن تكون الخطوة التالية قالبًا معتمدًا."
     },
     "sendMessage": {
         "sectionLabel": "رسالة الجلسة",

@@ -32,7 +32,8 @@ public class ZohoCrmStore {
 
     record Settings(String module, String agentId, String countryCode, boolean autoCall, boolean testMode,
                     int dailyLimit, boolean createTasks, Map<String, String> variableMap,
-                    Map<String, String> statusMap) {
+                    Map<String, String> statusMap, String newLeadFlow, Map<String, String> resultFlows,
+                    Map<String, String> answerMap) {
     }
 
     private final JdbcTemplate jdbc;
@@ -45,10 +46,12 @@ public class ZohoCrmStore {
                 .stream().findFirst();
     }
 
-    List<ZohoCrmConnection> autoCalling() {
+    /** Accounts whose new records we act on: called, messaged on WhatsApp, or both. */
+    List<ZohoCrmConnection> watched() {
         return jdbc.query("""
                 SELECT * FROM zoho_crm_connection
-                 WHERE status = 'CONNECTED' AND auto_call AND agent_id IS NOT NULL
+                 WHERE status = 'CONNECTED'
+                   AND ((auto_call AND agent_id IS NOT NULL) OR wa_new_lead_flow IS NOT NULL)
                  ORDER BY last_polled_at ASC NULLS FIRST LIMIT 200
                 """, connectionMapper());
     }
@@ -77,17 +80,25 @@ public class ZohoCrmStore {
         jdbc.update("DELETE FROM zoho_crm_connection WHERE institute_id = ?", instituteId);
     }
 
-    /** Turning automatic calling on (or changing the module) starts from now: older records are never called. */
+    /**
+     * Turning automatic calling or the new-lead message on (or changing the module) starts from
+     * now: older records are never contacted.
+     */
     void saveSettings(String instituteId, Settings s) {
         jdbc.update("""
                 UPDATE zoho_crm_connection
                    SET auto_call_since = CASE WHEN ? AND (NOT auto_call OR module <> ? OR auto_call_since IS NULL)
                                               THEN now() ELSE auto_call_since END,
+                       wa_new_lead_since = CASE WHEN ?::text IS NULL THEN NULL
+                                                WHEN wa_new_lead_flow IS NULL OR module <> ? OR wa_new_lead_since IS NULL
+                                                THEN now() ELSE wa_new_lead_since END,
+                       wa_new_lead_flow = ?, wa_result_flows = ?, wa_answer_map = ?,
                        cursor_at = CASE WHEN ? AND (NOT auto_call OR module <> ?) THEN NULL ELSE cursor_at END,
                        module = ?, agent_id = ?, country_code = ?, auto_call = ?, test_mode = ?, daily_limit = ?,
                        create_tasks = ?, variable_map = ?, status_map = ?, updated_at = now()
                  WHERE institute_id = ?
-                """, s.autoCall(), s.module(), s.autoCall(), s.module(), s.module(), s.agentId(), s.countryCode(),
+                """, s.autoCall(), s.module(), s.newLeadFlow(), s.module(), s.newLeadFlow(), write(s.resultFlows()),
+                write(s.answerMap()), s.autoCall(), s.module(), s.module(), s.agentId(), s.countryCode(),
                 s.autoCall(), s.testMode(), s.dailyLimit(), s.createTasks(), write(s.variableMap()),
                 write(s.statusMap()), instituteId);
     }
@@ -190,19 +201,21 @@ public class ZohoCrmStore {
                 r.getString("module"), r.getString("agent_id"), r.getString("country_code"), r.getBoolean("auto_call"),
                 at(r, "auto_call_since"), r.getBoolean("test_mode"), r.getInt("daily_limit"),
                 r.getBoolean("create_tasks"), read(r.getString("variable_map")), read(r.getString("status_map")),
-                at(r, "cursor_at"), at(r, "last_polled_at"), r.getString("last_error"), r.getString("connected_by"));
+                at(r, "cursor_at"), at(r, "last_polled_at"), r.getString("last_error"), r.getString("connected_by"),
+                r.getString("wa_new_lead_flow"), at(r, "wa_new_lead_since"), read(r.getString("wa_result_flows")),
+                read(r.getString("wa_answer_map")));
     }
 
-    private static Instant at(ResultSet r, String column) throws SQLException {
+    static Instant at(ResultSet r, String column) throws SQLException {
         Timestamp t = r.getTimestamp(column);
         return t == null ? null : t.toInstant();
     }
 
-    private static Timestamp ts(Instant i) {
+    static Timestamp ts(Instant i) {
         return i == null ? null : Timestamp.from(i);
     }
 
-    private String write(Map<String, String> m) {
+    String write(Map<String, String> m) {
         try {
             return json.writeValueAsString(m == null ? Map.of() : m);
         } catch (Exception e) {
@@ -210,7 +223,7 @@ public class ZohoCrmStore {
         }
     }
 
-    private Map<String, String> read(String s) {
+    Map<String, String> read(String s) {
         try {
             return s == null || s.isBlank() ? Map.of() : json.readValue(s, new TypeReference<LinkedHashMap<String, String>>() {
             });
