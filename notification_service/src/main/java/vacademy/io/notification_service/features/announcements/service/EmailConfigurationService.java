@@ -157,6 +157,7 @@ public class EmailConfigurationService {
                             .type(emailType)
                             .description("Email configuration for " + formatEmailTypeName(emailType))
                             .displayText(displayName + " (" + fromEmail + ")")
+                            .verified(configNode.path(NotificationConstants.VERIFIED).isBoolean() ? configNode.path(NotificationConstants.VERIFIED).asBoolean() : null)
                             .maxPerDay(configNode.has(NotificationConstants.MAX_PER_DAY) ? configNode.path(NotificationConstants.MAX_PER_DAY).asInt(0) : null)
                             .timezone(configNode.hasNonNull(NotificationConstants.TIMEZONE) ? configNode.path(NotificationConstants.TIMEZONE).asText() : null)
                             .sendAfterHour(configNode.has(NotificationConstants.SEND_AFTER_HOUR) ? configNode.path(NotificationConstants.SEND_AFTER_HOUR).asInt(0) : null)

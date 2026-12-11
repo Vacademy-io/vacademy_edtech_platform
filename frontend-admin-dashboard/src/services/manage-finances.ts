@@ -10,7 +10,8 @@ import {
     InstituteAdjustmentHistoryFilter,
     EnrichedAdjustmentHistoryPageResponse,
 } from '@/types/manage-finances';
-import { BASE_URL, NOTIFICATION_SERVICE_BASE } from '@/constants/urls';
+import { BASE_URL } from '@/constants/urls';
+import { sendNotification } from '@/services/unified-send-service';
 
 // ─── Fee Types for Institute ───────────────────────────────────────────────
 
@@ -367,6 +368,25 @@ const buildEmailHtml = (opts: {
     `.trim();
 };
 
+/**
+ * Sends one fee email from the institute's own sender. A refused recipient comes back inside a
+ * 200, so it is turned into an error here: callers tell the admin the email went.
+ */
+const sendFeeEmail = async (email: string, subject: string, body: string, source: string) => {
+    const result = await sendNotification({
+        instituteId: getInstituteId() ?? '',
+        channel: 'EMAIL',
+        recipients: [{ email }],
+        options: { emailSubject: subject, emailBody: body, emailType: 'UTILITY_EMAIL', source },
+    });
+    const refused = result.results?.find((r) => !r.success);
+    // Over the sender's daily limit: queued for the next day, not lost.
+    if (refused?.status === 'DEFERRED') return;
+    if (refused || result.failed > 0 || result.status === 'FAILED') {
+        throw new Error(refused?.error ?? 'Email not sent');
+    }
+};
+
 // ─── Send Invoice Email ─────────────────────────────────────────────────────
 
 export const sendInvoiceEmail = async (
@@ -384,17 +404,8 @@ export const sendInvoiceEmail = async (
         primaryColor,
     });
 
-    await authenticatedAxiosInstance.post(`${NOTIFICATION_SERVICE_BASE}/send`, {
-        instituteId: '',
-        channel: 'EMAIL',
-        recipients: [{ email }],
-        options: {
-            emailSubject: `Fee Invoice - ${studentName}`,
-            emailBody: htmlBody,
-            emailType: 'UTILITY_EMAIL',
-            source: 'fee-invoice',
-        },
-    });
+    // INVOICE: follows the institute's CC settings for invoices, and is never held back for credits.
+    await sendFeeEmail(email, `Fee Invoice - ${studentName}`, htmlBody, 'INVOICE');
 };
 
 // ─── Send Payment Link Email ────────────────────────────────────────────────
@@ -418,17 +429,7 @@ export const sendPaymentLinkEmail = async (
         primaryColor,
     });
 
-    await authenticatedAxiosInstance.post(`${NOTIFICATION_SERVICE_BASE}/send`, {
-        instituteId: '',
-        channel: 'EMAIL',
-        recipients: [{ email }],
-        options: {
-            emailSubject: `Payment Link - ${feeName}`,
-            emailBody: htmlBody,
-            emailType: 'UTILITY_EMAIL',
-            source: 'payment-link',
-        },
-    });
+    await sendFeeEmail(email, `Payment Link - ${feeName}`, htmlBody, 'payment-link');
 };
 // ─── Collection Dashboard ──────────────────────────────────────────────────
 

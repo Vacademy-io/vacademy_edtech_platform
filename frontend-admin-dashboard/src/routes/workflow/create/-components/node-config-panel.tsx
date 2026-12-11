@@ -30,6 +30,9 @@ import {
     getTemplatesByTypeQuery,
     fetchContextSchema,
 } from '@/services/workflow-service';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { deliveryFromConfig, MAIN_SENDER } from '@/lib/messaging/email-delivery';
 import { whatsappTemplateParamSpec } from '@/components/shared/leads/lead-template-variables';
 
 /**
@@ -501,6 +504,30 @@ export function NodeConfigPanel() {
                                 />
                             </div>
 
+                            <EmailDeliveryFields
+                                key={selectedNode.id}
+                                value={deliveryFromConfig(data.config)}
+                                onChange={(patch) => {
+                                    const next = { ...deliveryFromConfig(data.config), ...patch };
+                                    // Unset choices stay off the step, as on one saved before this.
+                                    const rest = { ...data.config };
+                                    delete rest.emailType;
+                                    delete rest.cc;
+                                    delete rest.ccMode;
+                                    updateNodeConfig(selectedNode.id, {
+                                        ...rest,
+                                        ...(next.emailType !== MAIN_SENDER
+                                            ? { emailType: next.emailType }
+                                            : {}),
+                                        ...(next.cc.length > 0 || next.ccMode === 'CC'
+                                            ? { cc: next.cc, ccMode: next.ccMode }
+                                            : {}),
+                                    });
+                                }}
+                                copies
+                                copiesHint="They get a copy of each email this step sends."
+                            />
+
                             {/* Recipient email field — for choosing which email to send to */}
                             <div>
                                 <Label className="text-xs">{t('email.sendToField')} <span className="text-gray-300 text-2xs">{t('email.sendToFieldHint')}</span></Label>
@@ -717,6 +744,7 @@ export function NodeConfigPanel() {
                             : whatsappTemplateParamSpec(selectedWhatsappTemplate);
                     return (
                     <>
+                        <WhatsAppSenderLine />
                         <div>
                             <Label className="text-xs">{t('whatsapp.template')}</Label>
                             <TemplateSearchableSelect

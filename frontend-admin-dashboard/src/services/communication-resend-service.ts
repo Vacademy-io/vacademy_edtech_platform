@@ -32,6 +32,8 @@ export interface ResendCommunicationRequest {
     emailSubject?: string;
     /** EMAIL only. */
     emailBody?: string;
+    /** EMAIL only: sender key, when the admin picked one. Unset = the main sender. */
+    emailType?: string;
     /** WhatsApp only: IMAGE / VIDEO / DOCUMENT. */
     headerType?: string;
     /** WhatsApp only. */

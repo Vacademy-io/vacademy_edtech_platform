@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import {
     Select,
     SelectContent,
@@ -703,6 +704,7 @@ export function SendMessageDialog({
         if (channel === 'WHATSAPP') {
             return (
                 <div className="space-y-4">
+                    <WhatsAppSenderLine />
                     <div className="space-y-2">
                         <Label>{t('whatsappStep.templateLabel')}</Label>
                         {loadingTemplates ? (

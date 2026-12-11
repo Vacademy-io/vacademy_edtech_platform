@@ -117,7 +117,7 @@ public class MultiChannelDeliveryService {
                 : ReferralsEmailBody.REFERRER_EMAIL_BODY;
 
         String finalBody = (benefitValue.getBody() != null && !benefitValue.getBody().isBlank())
-                ? benefitValue.getBody()
+                ? withContentLinks(benefitValue.getBody())
                 : defaultBody;
         Institute institute = instituteRepository.findById(instituteId).get();
         String instituteLogoUrl = mediaService.getFileUrlById(institute.getLogoFileId());
@@ -127,6 +127,11 @@ public class MultiChannelDeliveryService {
         placeholders.put("REFEREE_NAME", refereeUser.getFullName());
         placeholders.put("USER_NAME", targetUser.getFullName());
         placeholders.put("CONTENT_LINKS", contentLinks);
+        // The names the institute's own email templates use.
+        placeholders.put("content_links", contentLinks);
+        placeholders.put("name", targetUser.getFullName());
+        placeholders.put("full_name", targetUser.getFullName());
+        placeholders.put("institute_name", institute.getInstituteName());
         placeholders.put("INSTITUTE_LOGO_URL",instituteLogoUrl);
         placeholders.put("INSTITUTE_NAME",institute.getInstituteName());
         placeholders.put("INSTITUTE_URL",institute.getWebsiteUrl());
@@ -151,6 +156,19 @@ public class MultiChannelDeliveryService {
         } catch (Exception e) {
             log.error("Failed to send email benefit to user {}: {}", targetUser.getId(), e.getMessage(), e);
         }
+    }
+
+    /**
+     * A template picked by the admin may not mention the reward itself. The links are then added at
+     * the end, so the learner always receives what they earned.
+     */
+    static String withContentLinks(String body) {
+        if (body.contains("{{CONTENT_LINKS}}") || body.contains("{{content_links}}")) {
+            return body;
+        }
+        int end = body.toLowerCase(java.util.Locale.ROOT).lastIndexOf("</body>");
+        String links = "<div>{{CONTENT_LINKS}}</div>";
+        return end < 0 ? body + links : body.substring(0, end) + links + body.substring(end);
     }
 
     /**

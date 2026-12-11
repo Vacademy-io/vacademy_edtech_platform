@@ -16,6 +16,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
 import { Textarea } from '@/components/ui/textarea';
 import { LeadTemplateVariablesMapper } from '@/components/shared/leads/lead-template-variables-mapper';
 import {
@@ -114,6 +117,7 @@ export function ConfigureAudienceWorkflowDialog({
     const [description, setDescription] = useState('');
     const [daysAgo, setDaysAgo] = useState<number>(3);
     const [templateName, setTemplateName] = useState('');
+    const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     const [waTemplateName, setWaTemplateName] = useState('');
     const [waVarChoices, setWaVarChoices] = useState<Record<string, LeadVarChoice | undefined>>({});
     const [nameTouched, setNameTouched] = useState(false);
@@ -129,6 +133,7 @@ export function ConfigureAudienceWorkflowDialog({
             setDescription('');
             setDaysAgo(3);
             setTemplateName('');
+            setDelivery(DEFAULT_EMAIL_DELIVERY);
             setWaTemplateName('');
             setWaVarChoices({});
             setNameTouched(false);
@@ -266,7 +271,10 @@ export function ConfigureAudienceWorkflowDialog({
             const dto = kind === 'confirmation'
                 ? buildConfirmationDTO(t, common)
                 : buildFollowupDTO(t, { ...common, daysAgo });
-            return createWorkflow(dto, getUserId());
+            return createWorkflow(
+                { ...dto, nodes: withEmailDelivery(dto.nodes, delivery) },
+                getUserId()
+            );
         },
         onSuccess: () => {
             // Invalidate the workflow list so the count badge on the audience
@@ -431,12 +439,19 @@ export function ConfigureAudienceWorkflowDialog({
                                     {t('fields.template.noneFound')}
                                 </p>
                             )}
+                            <EmailDeliveryFields
+                                value={delivery}
+                                onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
+                                copies
+                                copiesHint="They get a copy of each lead’s email."
+                            />
                         </div>
                     )}
 
                     {/* WhatsApp template */}
                     {usesWhatsapp && (
                         <div className="space-y-1.5">
+                            <WhatsAppSenderLine />
                             <Label className="text-sm font-medium text-gray-700">
                                 {t('fields.whatsappTemplate.label')} <span className="text-red-400">*</span>
                             </Label>
