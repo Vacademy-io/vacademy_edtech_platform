@@ -378,9 +378,9 @@
     },
     "enrol": {
         "section": "La matrícula",
-        "sectionHint": "Los convierte en alumnos del grupo al que se unen. Ponga antes de este paso todo lo que deban pagar o entregar.",
+        "sectionHint": "Los convierte en alumnos del grupo y los pone en su plan de pagos. Coloque antes de este paso todo lo que deban pagar o entregar primero.",
         "auto": "Matricular automáticamente si hay un solo grupo",
-        "autoHint": "Si hay varios grupos, o ninguno, elige su personal."
+        "autoHint": "Con varios grupos o varios planes de pagos, elige su equipo."
     },
     "staffSelection": {
         "noApplication": "Esta persona no tiene solicitud, así que no hay nada que ofrecer. Puede pasarla al siguiente paso.",
@@ -399,6 +399,10 @@
         "theirChoice": "Lo que eligió",
         "enrol": "Matricular",
         "enrolled": "Matrícula realizada",
-        "joined": "Matrícula realizada en {{batch}}"
+        "joined": "Matrícula realizada en {{batch}}",
+        "feePlan": "Plan de pagos",
+        "chooseFeePlan": "Elija un plan de pagos",
+        "billsHint": "Sus cuotas se crean al matricularlos.",
+        "noFeePlan": "Este {{batch}} no tiene plan de pagos, así que no se crean cuotas. Para cobrar, asigne primero un plan de pagos al {{batch}}."
     }
 }

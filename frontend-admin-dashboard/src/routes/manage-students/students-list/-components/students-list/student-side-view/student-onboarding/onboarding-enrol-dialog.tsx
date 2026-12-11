@@ -10,12 +10,17 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { courseName, refreshApplications } from '@/components/shared/applications/applications';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { Label } from '@/components/ui/label';
+import { formatCurrency } from '@/lib/formatters';
+import { fallbackCurrency } from '@/utils/institute-currency';
 import {
     completeStepInstance,
     searchPackageSessions,
 } from '@/routes/audience-manager/onboarding/-services/onboarding-service';
 import { serverMessage } from '@/routes/audience-manager/onboarding/-services/step-types';
 import {
+    enrolFeePlansKey,
+    feePlanToUse,
+    fetchEnrolFeePlans,
     fetchOnboardingEnrol,
     onboardingEnrolKey,
     type OnboardingEnrol,
@@ -45,9 +50,24 @@ export function OnboardingEnrolDialog({
     });
     const [picked, setPicked] = useState<{ id: string; label?: string } | null>(null);
     const batchId = picked?.id ?? startingBatch(enrol);
+    const [pickedPlan, setPickedPlan] = useState('');
+    const plans = useQuery({
+        queryKey: enrolFeePlansKey(stepInstanceId, batchId),
+        queryFn: () => fetchEnrolFeePlans(stepInstanceId, batchId),
+        enabled: !!batchId,
+        refetchOnWindowFocus: false,
+    });
+    const planId = feePlanToUse(plans.data, pickedPlan);
+    const needsPlan = (plans.data?.length ?? 0) > 1 && !planId;
+    const planLabel = (plan: { name: string; total: number | null }) =>
+        plan.total ? `${plan.name} · ${formatCurrency(plan.total, fallbackCurrency())}` : plan.name;
 
     const save = useMutation({
-        mutationFn: () => completeStepInstance(stepInstanceId, { package_session_id: batchId }),
+        mutationFn: () =>
+            completeStepInstance(stepInstanceId, {
+                package_session_id: batchId,
+                ...(planId ? { fee_plan_id: planId } : {}),
+            }),
         onSuccess: () => {
             toast.success(t('staffEnrol.enrolled'));
             void queryClient.invalidateQueries({ queryKey: onboardingEnrolKey(stepInstanceId) });
@@ -126,6 +146,40 @@ export function OnboardingEnrolDialog({
                             </p>
                         )}
                     </div>
+                    {batchId && plans.data && (
+                        <div className="flex min-w-0 flex-col gap-1.5">
+                            <Label>{t('staffEnrol.feePlan')}</Label>
+                            {plans.data.length === 0 ? (
+                                <p className="text-caption text-warning-700">
+                                    {t('staffEnrol.noFeePlan', {
+                                        batch: terms.batch.toLowerCase(),
+                                    })}
+                                </p>
+                            ) : plans.data.length === 1 ? (
+                                <p className="text-body text-neutral-800">
+                                    {planLabel(plans.data[0]!)}
+                                </p>
+                            ) : (
+                                <SearchableSelect
+                                    modal
+                                    options={plans.data.map((plan) => ({
+                                        value: plan.id,
+                                        label: planLabel(plan),
+                                    }))}
+                                    value={planId ?? ''}
+                                    onChange={setPickedPlan}
+                                    placeholder={t('staffEnrol.chooseFeePlan')}
+                                    searchPlaceholder={t('common.search')}
+                                    emptyText={t('staffEnrol.chooseFeePlan')}
+                                />
+                            )}
+                            {plans.data.length > 0 && (
+                                <p className="text-caption text-neutral-500">
+                                    {t('staffEnrol.billsHint')}
+                                </p>
+                            )}
+                        </div>
+                    )}
                     <div className="flex justify-end gap-2">
                         <MyButton buttonType="secondary" scale="medium" onClick={onClose}>
                             {t('common.cancel')}
@@ -133,7 +187,7 @@ export function OnboardingEnrolDialog({
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            disable={!batchId || save.isPending}
+                            disable={!batchId || plans.isLoading || needsPlan || save.isPending}
                             onClick={() => save.mutate()}
                         >
                             {t('staffEnrol.enrol')}

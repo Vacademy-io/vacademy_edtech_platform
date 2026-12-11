@@ -13,6 +13,7 @@ import {
     readTaskConfig,
     taskConfigPayload,
     taskConfigProblem,
+    feePlanToUse,
 } from './step-work-types';
 
 describe('exam step settings', () => {
@@ -65,5 +66,21 @@ describe('task step settings', () => {
         expect(taskConfigProblem(readTaskConfig({ checklist: [{ key: 'k', label: ' ' }] }))).toBe(
             'task.problems.item'
         );
+    });
+});
+
+describe('feePlanToUse', () => {
+    const plan = (id: string) => ({ id, name: id, total: 1000 });
+    it('bills nothing when the batch has no plan', () => {
+        expect(feePlanToUse([], '')).toBeNull();
+        expect(feePlanToUse(undefined, 'a')).toBeNull();
+    });
+    it('uses the only plan without asking', () => {
+        expect(feePlanToUse([plan('a')], '')).toBe('a');
+    });
+    it('waits for a choice when there are several, and ignores one from another batch', () => {
+        expect(feePlanToUse([plan('a'), plan('b')], '')).toBeNull();
+        expect(feePlanToUse([plan('a'), plan('b')], 'b')).toBe('b');
+        expect(feePlanToUse([plan('a'), plan('b')], 'zzz')).toBeNull();
     });
 });

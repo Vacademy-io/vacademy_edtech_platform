@@ -378,9 +378,9 @@
     },
     "enrol": {
         "section": "The enrolment",
-        "sectionHint": "Makes them a learner in the batch they join. Put everything they must pay or hand in before this step.",
+        "sectionHint": "Makes them a learner in the batch they join and puts them on its fee plan. Put everything they must pay or hand in first before this step.",
         "auto": "Enrol by itself when there is one batch",
-        "autoHint": "With several batches, or none, your staff choose."
+        "autoHint": "With several batches or several fee plans, your staff choose."
     },
     "staffSelection": {
         "noApplication": "This person has no application, so there is nothing to offer. You can move them on.",
@@ -399,6 +399,10 @@
         "theirChoice": "What they chose",
         "enrol": "Enrol",
         "enrolled": "Enrolled",
-        "joined": "Enrolled in {{batch}}"
+        "joined": "Enrolled in {{batch}}",
+        "feePlan": "Fee plan",
+        "chooseFeePlan": "Choose a fee plan",
+        "billsHint": "Their fee bills are made when you enrol them.",
+        "noFeePlan": "This {{batch}} has no fee plan, so no fee bills are made. To bill them, attach a fee plan to the {{batch}} first."
     }
 }

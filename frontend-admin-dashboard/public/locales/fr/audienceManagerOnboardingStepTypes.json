@@ -378,9 +378,9 @@
     },
     "enrol": {
         "section": "L’inscription",
-        "sectionHint": "Fait de la personne un apprenant du groupe qu’elle rejoint. Placez avant cette étape tout ce qu’elle doit payer ou remettre.",
+        "sectionHint": "En fait des apprenants du groupe rejoint et les place sur son plan de frais. Placez avant cette étape tout ce qui doit être payé ou remis d'abord.",
         "auto": "Inscrire automatiquement s’il n’y a qu’un groupe",
-        "autoHint": "S’il y en a plusieurs, ou aucun, votre équipe choisit."
+        "autoHint": "Avec plusieurs groupes ou plusieurs plans de frais, votre équipe choisit."
     },
     "staffSelection": {
         "noApplication": "Cette personne n’a pas de candidature, il n’y a donc rien à proposer. Vous pouvez la faire avancer.",
@@ -399,6 +399,10 @@
         "theirChoice": "Son choix",
         "enrol": "Inscrire",
         "enrolled": "Inscription effectuée",
-        "joined": "Inscription effectuée : {{batch}}"
+        "joined": "Inscription effectuée : {{batch}}",
+        "feePlan": "Plan de frais",
+        "chooseFeePlan": "Choisir un plan de frais",
+        "billsHint": "Leurs échéances sont créées à l'inscription.",
+        "noFeePlan": "Ce {{batch}} n'a pas de plan de frais : aucune échéance ne sera créée. Pour facturer, associez d'abord un plan de frais au {{batch}}."
     }
 }

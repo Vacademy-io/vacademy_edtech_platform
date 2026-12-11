@@ -22,6 +22,7 @@ import java.util.Map;
 public class EnrolStepTypeHandler implements OnboardingStepTypeHandler {
 
     static final String BATCH = "package_session_id";
+    static final String FEE_PLAN = "fee_plan_id";
 
     private final EnrolService enrolService;
     private final ApplicationEventPublisher eventPublisher;
@@ -49,7 +50,8 @@ public class EnrolStepTypeHandler implements OnboardingStepTypeHandler {
         if (!requireComplete) return OnboardingStepInstanceStatus.IN_PROGRESS;
         String batchId = payload == null || payload.get(BATCH) == null ? null : String.valueOf(payload.get(BATCH));
         if (!StringUtils.hasText(batchId)) throw new InvalidRequestException("Choose the batch they join.");
-        enrolService.enrol(stepInstance, batchId);
+        Object plan = payload.get(FEE_PLAN);
+        enrolService.enrol(stepInstance, batchId, plan == null ? null : String.valueOf(plan));
         return OnboardingStepInstanceStatus.COMPLETED;
     }
 }
