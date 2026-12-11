@@ -13,6 +13,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -35,7 +36,15 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { AsyncSearchableSelect } from '@/components/design-system/async-searchable-select';
 import PhoneNumberInput from '@/components/design-system/phone-number-input';
 import { getCurrentInstituteId, getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
@@ -50,7 +59,7 @@ import {
 import {
     fetchOnboardingSideView,
     fetchOnboardingSteps,
-    fetchOnboardingFlows,
+    fetchOnboardingFlowsForPerson,
     fetchStepInstanceFields,
     fetchSubmittedFieldValues,
     completeStepInstance,
@@ -61,7 +70,6 @@ import {
     fetchPackageSessionPoolOptions,
     onboardingSideViewKey,
     onboardingStepsKey,
-    onboardingFlowsKey,
     onboardingStepInstanceFieldsKey,
     type OnboardingInstanceDTO,
     type OnboardingStepInstanceDTO,
@@ -207,11 +215,12 @@ function StartOnboardingDialog({
     onStarted: () => void;
 }) {
     const { t } = useTranslation('manageStudentsOnboardingProfile');
+    const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
     const [flowId, setFlowId] = useState('');
 
     const flowsQuery = useQuery({
-        queryKey: onboardingFlowsKey(instituteId, 'ACTIVE'),
-        queryFn: () => fetchOnboardingFlows(instituteId, 'ACTIVE'),
+        queryKey: ['onboarding-flows-for-person', instituteId, subjectUserId],
+        queryFn: () => fetchOnboardingFlowsForPerson(instituteId, subjectUserId),
         enabled: open && !!instituteId,
         staleTime: 60 * 1000,
     });
@@ -224,10 +233,20 @@ function StartOnboardingDialog({
             onOpenChange(false);
             onStarted();
         },
-        onError: () => toast.error(t('startOnboarding.startFailed')),
+        onError: (error) =>
+            toast.error(
+                isAxiosError(error) && error.response?.status === 409
+                    ? tRules('start.alreadyOn')
+                    : t('startOnboarding.startFailed')
+            ),
     });
 
     const flows = flowsQuery.data ?? [];
+    // Flows meant for this person first; the rest stay available, staff can always choose.
+    const groups = [
+        { key: 'suggested', flows: flows.filter((f) => f.suggested !== false) },
+        { key: 'other', flows: flows.filter((f) => f.suggested === false) },
+    ].filter((g) => g.flows.length > 0);
 
     return (
         <MyDialog
@@ -266,10 +285,15 @@ function StartOnboardingDialog({
                                 <SelectValue placeholder={t('startOnboarding.pickFlowPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
-                                {flows.map((f) => (
-                                    <SelectItem key={f.id} value={f.id}>
-                                        {f.name}
-                                    </SelectItem>
+                                {groups.map((group) => (
+                                    <SelectGroup key={group.key}>
+                                        <SelectLabel>{tRules(`start.${group.key}`)}</SelectLabel>
+                                        {group.flows.map((f) => (
+                                            <SelectItem key={f.id} value={f.id}>
+                                                {f.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
                                 ))}
                             </SelectContent>
                         </Select>

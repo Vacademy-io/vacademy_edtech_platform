@@ -23,6 +23,7 @@ import {
     COURSE_CATALOG_URL,
     ROLES_BASE,
 } from '@/constants/urls';
+import type { OnboardingAudienceRule, OnboardingStartRule } from './flow-rules';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getInstituteId } from '@/constants/helper';
 
@@ -175,19 +176,30 @@ export interface OnboardingFlowDTO {
     created_at?: string;
     updated_at?: string;
     steps?: OnboardingStepDTO[] | null;
+    /** Who the flow is for; absent = everyone. */
+    audience_rule?: OnboardingAudienceRule | null;
+    /** What starts it on its own; absent = by hand only. */
+    start_rule?: OnboardingStartRule | null;
+    people_in_progress?: number | null;
+    people_completed?: number | null;
+    /** Waiting on the same step for more than 7 days. */
+    people_stuck?: number | null;
+    /** Only on {@link fetchOnboardingFlowsForPerson}: whether the flow is meant for them. */
+    suggested?: boolean | null;
 }
 
 export interface CreateFlowPayload {
     name: string;
     description?: string;
-    start_mode?: OnboardingStartMode;
 }
 
 export interface UpdateFlowPayload {
     name?: string;
     description?: string;
     status?: OnboardingFlowStatus;
-    start_mode?: OnboardingStartMode;
+    /** Left out = unchanged; an empty object clears the rule. */
+    audience_rule?: OnboardingAudienceRule;
+    start_rule?: OnboardingStartRule;
 }
 
 // ── Instance ─────────────────────────────────────────────────────────────────
@@ -253,6 +265,17 @@ export async function fetchOnboardingFlows(
 ): Promise<OnboardingFlowDTO[]> {
     const { data } = await authenticatedAxiosInstance.get(ONBOARDING_FLOWS_BASE, {
         params: { instituteId, status },
+    });
+    return Array.isArray(data) ? data : [];
+}
+
+/** Active flows, each marked with whether it is meant for this person. */
+export async function fetchOnboardingFlowsForPerson(
+    instituteId: string,
+    subjectUserId: string
+): Promise<OnboardingFlowDTO[]> {
+    const { data } = await authenticatedAxiosInstance.get(ONBOARDING_FLOWS_BASE, {
+        params: { instituteId, status: 'ACTIVE', forUserId: subjectUserId },
     });
     return Array.isArray(data) ? data : [];
 }

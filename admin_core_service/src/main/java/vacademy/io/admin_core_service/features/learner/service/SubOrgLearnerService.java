@@ -1254,6 +1254,7 @@ public class SubOrgLearnerService {
         // see SubOrgMemberEnrollmentContext for why 'user' is published alongside 'member'.
         Map<String, Object> contextData = SubOrgMemberEnrollmentContext.build(
                 userDTO, subOrgLeader, enrolledBy, optionalPackageSession.get(), mayEditExistingLmsUser);
+        if (StringUtils.hasText(subOrgId)) contextData.put("subOrgId", subOrgId);
         workflowTriggerService.handleTriggerEvents(WorkflowTriggerEvent.SUB_ORG_MEMBER_ENROLLMENT.name(),
                 packageSessionId, instituteId, contextData);
     }

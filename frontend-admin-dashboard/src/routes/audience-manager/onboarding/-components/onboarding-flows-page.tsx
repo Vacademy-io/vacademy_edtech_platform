@@ -30,6 +30,7 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 import { CreateFlowDialog } from './create-flow-dialog';
+import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     archiveOnboardingFlow,
     fetchOnboardingFlows,
@@ -58,6 +59,7 @@ function StatusBadge({ status, t }: { status: string; t: TFunction }) {
 
 export function OnboardingFlowsPage() {
     const { t, i18n } = useTranslation('audienceManagerOnboardingFlowsPage');
+    const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => {
         setNavHeading(<h1 className="text-lg">{t('navHeading.onboarding')}</h1>);
@@ -70,6 +72,7 @@ export function OnboardingFlowsPage() {
     const [createOpen, setCreateOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<OnboardingFlowDTO | null>(null);
     const queryClient = useQueryClient();
+    const ruleOptions = useFlowRuleOptions(onboardingEnabled ? instituteId : '');
 
     const flowsQuery = useQuery({
         queryKey: onboardingFlowsKey(instituteId),
@@ -105,7 +108,7 @@ export function OnboardingFlowsPage() {
             {
                 accessorKey: 'name',
                 header: t('columns.name'),
-                size: 520,
+                size: 230,
                 cell: ({ row }) => (
                     <div className="flex min-w-0 flex-col gap-0.5 py-1">
                         <button
@@ -130,15 +133,65 @@ export function OnboardingFlowsPage() {
                 ),
             },
             {
+                id: 'who',
+                header: tRules('who.title'),
+                size: 220,
+                cell: ({ row }) => {
+                    const parts = describeAudience(row.original.audience_rule, ruleOptions, tRules);
+                    return (
+                        <div className="flex flex-col gap-0.5 py-1 text-caption text-neutral-700">
+                            {parts.length === 0 ? (
+                                <span>{tRules('who.everyone')}</span>
+                            ) : (
+                                parts.map((part) => <span key={part}>{part}</span>)
+                            )}
+                        </div>
+                    );
+                },
+            },
+            {
+                id: 'when',
+                header: tRules('when.title'),
+                size: 180,
+                cell: ({ row }) => (
+                    <span className="text-caption text-neutral-700">
+                        {describeStart(row.original.start_rule, ruleOptions, tRules)}
+                    </span>
+                ),
+            },
+            {
                 accessorKey: 'status',
                 header: t('columns.status'),
-                size: 140,
+                size: 100,
                 cell: ({ row }) => <StatusBadge status={row.original.status} t={t} />,
+            },
+            {
+                id: 'people',
+                header: tRules('people.column'),
+                size: 160,
+                cell: ({ row }) => {
+                    const stuck = row.original.people_stuck ?? 0;
+                    return (
+                        <div className="flex flex-col gap-0.5 text-caption text-neutral-700">
+                            <span>
+                                {tRules('people.summary', {
+                                    inProgress: row.original.people_in_progress ?? 0,
+                                    completed: row.original.people_completed ?? 0,
+                                })}
+                            </span>
+                            {stuck > 0 && (
+                                <span className="font-medium text-warning-700">
+                                    {tRules('people.stuck', { count: stuck })}
+                                </span>
+                            )}
+                        </div>
+                    );
+                },
             },
             {
                 id: 'stepCount',
                 header: t('columns.steps'),
-                size: 160,
+                size: 90,
                 cell: ({ row }) => {
                     const count = row.original.steps?.length ?? 0;
                     return count === 0 ? (
@@ -163,7 +216,7 @@ export function OnboardingFlowsPage() {
             {
                 id: 'updated',
                 header: t('columns.updated'),
-                size: 140,
+                size: 110,
                 cell: ({ row }) => {
                     const v = row.original.updated_at ?? row.original.created_at;
                     const d = v ? new Date(v) : null;
@@ -210,7 +263,7 @@ export function OnboardingFlowsPage() {
                 ),
             },
         ],
-        [navigate, t, i18n.language]
+        [navigate, t, tRules, i18n.language, ruleOptions]
     );
 
     if (settingsLoading) {
@@ -242,6 +295,7 @@ export function OnboardingFlowsPage() {
     const flows = (flowsQuery.data ?? []).filter((f) => f.status !== 'ARCHIVED');
     const activeFlows = flows.filter((f) => f.status === 'ACTIVE').length;
     const draftFlows = flows.filter((f) => f.status === 'DRAFT').length;
+    const stuckPeople = flows.reduce((sum, f) => sum + (f.people_stuck ?? 0), 0);
     const counts = countsQuery.data;
     const countsLoading = countsQuery.isLoading;
 
@@ -305,12 +359,13 @@ export function OnboardingFlowsPage() {
                             loading: countsLoading,
                         },
                         {
-                            key: 'abandoned',
+                            key: 'stuck',
                             icon: PauseCircle,
                             tint: 'warning',
-                            label: t('summary.abandoned'),
-                            value: counts ? counts.ABANDONED ?? 0 : undefined,
-                            loading: countsLoading,
+                            label: tRules('people.stuckTitle'),
+                            value: flowsQuery.isLoading ? undefined : stuckPeople,
+                            detail: tRules('people.stuckDetail'),
+                            loading: flowsQuery.isLoading,
                         },
                     ]}
                 />

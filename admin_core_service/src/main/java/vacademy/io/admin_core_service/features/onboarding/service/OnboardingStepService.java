@@ -17,10 +17,12 @@ import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingStepFiel
 import vacademy.io.admin_core_service.features.onboarding.dto.ReorderStepsRequest;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStep;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStepTypeEnum;
+import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingFlowRepository;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingStepRepository;
 import vacademy.io.common.exceptions.ResourceNotFoundException;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 public class OnboardingStepService {
 
     private final OnboardingStepRepository onboardingStepRepository;
+    private final OnboardingFlowRepository onboardingFlowRepository;
     private final InstituteCustomFieldRepository instituteCustomFieldRepository;
     private final InstituteCustomFiledService instituteCustomFiledService;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -59,6 +62,7 @@ public class OnboardingStepService {
         // Inline "new_field" creation needs the step's own id (institute_custom_fields.type_id),
         // which only exists after the first save -- resolve fields now and persist them.
         step.setFieldsConfig(toJson(resolveFieldConfigs(instituteId, step.getId(), request.getFields())));
+        onboardingFlowRepository.touch(flowId, new Date());
         return onboardingStepRepository.save(step);
     }
 
@@ -77,6 +81,7 @@ public class OnboardingStepService {
             step.setFieldsConfig(toJson(resolved));
             deactivateMappingsNotIn(instituteId, stepId, resolved);
         }
+        onboardingFlowRepository.touch(step.getFlowId(), new Date());
         return onboardingStepRepository.save(step);
     }
 
@@ -118,6 +123,7 @@ public class OnboardingStepService {
         OnboardingStep step = getStep(stepId);
         step.setStatus("ARCHIVED");
         onboardingStepRepository.save(step);
+        onboardingFlowRepository.touch(step.getFlowId(), new Date());
     }
 
     /**
@@ -145,6 +151,8 @@ public class OnboardingStepService {
             step.setStepOrder(request.getSteps().get(i).getOrder());
             onboardingStepRepository.save(step);
         }
+        steps.stream().map(OnboardingStep::getFlowId).distinct()
+                .forEach(flowId -> onboardingFlowRepository.touch(flowId, new Date()));
     }
 
     public OnboardingStep getStep(String stepId) {

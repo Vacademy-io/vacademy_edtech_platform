@@ -35,12 +35,21 @@ public class OnboardingFlow {
     @Column(name = "start_mode", nullable = false)
     private String startMode; // MANUAL, AUTO, BOTH -- UI metadata only
 
+    /** JSON: who the flow is for. Null = everyone. Read through OnboardingFlowRules. */
+    @Column(name = "audience_rule")
+    private String audienceRule;
+
+    /** JSON: what starts the flow on its own. Null = by hand only. Read through OnboardingFlowRules. */
+    @Column(name = "start_rule")
+    private String startRule;
+
     @Column(name = "created_by_user_id")
     private String createdByUserId;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private Date createdAt;
 
-    @Column(name = "updated_at", insertable = false, updatable = false)
+    /** Null on insert lets the column default apply; every later edit of the flow or a step sets it. */
+    @Column(name = "updated_at", insertable = false)
     private Date updatedAt;
 }

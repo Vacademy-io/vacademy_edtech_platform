@@ -52,4 +52,25 @@ public interface OnboardingInstanceRepository extends JpaRepository<OnboardingIn
     @Query("SELECT o.status, COUNT(o) FROM OnboardingInstance o WHERE o.instituteId = :instituteId " +
             "AND (:flowId IS NULL OR o.flowId = :flowId) GROUP BY o.status")
     List<Object[]> countByStatus(@Param("instituteId") String instituteId, @Param("flowId") String flowId);
+
+    /** Held until the transaction ends: one person cannot be put on the same flow twice at once. */
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(hashtext(:key))", nativeQuery = true)
+    Integer lockStart(@Param("key") String key);
+
+    /** Runs of one flow for one person, whichever side of a parent / student pair they are. */
+    @Query("SELECT o FROM OnboardingInstance o WHERE o.flowId = :flowId "
+            + "AND (o.subjectUserId = :userId OR o.resolvedSubjectUserId = :userId)")
+    List<OnboardingInstance> findRuns(@Param("flowId") String flowId, @Param("userId") String userId);
+
+    /** [flow_id, status, count] for every flow of the institute. */
+    @Query("SELECT o.flowId, o.status, COUNT(o) FROM OnboardingInstance o WHERE o.instituteId = :instituteId "
+            + "GROUP BY o.flowId, o.status")
+    List<Object[]> countByFlowAndStatus(@Param("instituteId") String instituteId);
+
+    /** [flow_id, count] of people who have been waiting on their current step since before the cutoff. */
+    @Query("SELECT o.flowId, COUNT(o) FROM OnboardingInstance o WHERE o.instituteId = :instituteId "
+            + "AND o.status = 'IN_PROGRESS' AND EXISTS (SELECT s.id FROM OnboardingStepInstance s "
+            + "WHERE s.onboardingInstanceId = o.id AND s.stepId = o.currentStepId "
+            + "AND s.status = 'IN_PROGRESS' AND s.enteredAt < :before) GROUP BY o.flowId")
+    List<Object[]> countStuckByFlow(@Param("instituteId") String instituteId, @Param("before") java.util.Date before);
 }
