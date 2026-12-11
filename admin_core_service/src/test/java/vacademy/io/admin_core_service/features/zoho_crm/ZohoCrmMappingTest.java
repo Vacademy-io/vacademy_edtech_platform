@@ -97,4 +97,16 @@ class ZohoCrmMappingTest {
         String note = String.valueOf(ZohoCrmMapping.note("Leads", "9", call).get("Note_Content"));
         assertTrue(note.contains("City: Pune") && !note.contains("mock"));
     }
+
+    @Test
+    void theNoteReadsAsPlainWords() {
+        assertEquals("What does their business do",
+                ZohoCrmMapping.questionLabel("What does their business do (type of business, what they sell or offer)?"));
+        assertEquals("City", ZohoCrmMapping.questionLabel("City"));
+        assertEquals("Fee (yearly) agreed", ZohoCrmMapping.questionLabel("Fee (yearly) agreed?"));
+        assertEquals("(?)", ZohoCrmMapping.questionLabel("(?)"));
+        String note = String.valueOf(ZohoCrmMapping.note("Leads", "9", call(Map.of("disposition", "Likely_Interested",
+                "answers", Map.of("Budget (in rupees)?", "5000")))).get("Note_Content"));
+        assertTrue(note.contains("Result: Likely Interested") && note.contains("Budget: 5000"), note);
+    }
 }
