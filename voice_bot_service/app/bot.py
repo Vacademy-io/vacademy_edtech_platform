@@ -90,6 +90,7 @@ from .callstate import (CallState, WatchdogConfig, Decision, watchdog_decide,
                         LLM_BRIDGE,
                         HEARING_FAILED, ARM_STOP, DUCK_RESUME)
 from .config import get_settings
+from .opening_test import SEPARATOR, choose as choose_opening
 from .agent_domain import is_general_agent
 from .ambience import AmbienceDucker
 from .voice_eq import build_voice_eq, make_voice_eq_processor
@@ -7244,6 +7245,12 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     flags = CallState(t=time.time())
     diag = diag_mod.CallDiagnostics()
     outcome.diagnostics = diag
+
+    # Two openings on trial ("A || B", app/opening_test): settled here, before the
+    # prompt, the speech cache and the greeting each read agent["openingLine"].
+    if SEPARATOR in (agent.get("openingLine") or ""):
+        agent["openingLine"], diag.opening_variant = choose_opening(agent["openingLine"], corr)
+        logger.info("opening variant %s corr=%s", diag.opening_variant, corr)
 
     def on_activity(user: bool = True):
         flags["t"] = time.time()
