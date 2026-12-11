@@ -518,6 +518,37 @@ public interface StudentSessionInstituteGroupMappingRepository
       @Param("userIds") Collection<String> userIds);
 
   /**
+   * ACTIVE members of one institute whose phone ends in the given ten digits, the most
+   * recently enrolled first.
+   *
+   * Phones are compared on the last ten digits because a student record may carry a country
+   * code, spaces or a leading plus. That is the same rule auth_service and the phone
+   * identifier guard use, so a number resolves to the same member everywhere.
+   *
+   * Only ACTIVE mappings count, so an expired or terminated membership never answers for a
+   * live one. Grouped by user so a re-enrolled member appears once, ordered by their newest
+   * enrolment.
+   *
+   * Returns a list rather than one row on purpose: at an institute that identifies members
+   * by phone, one number can carry several accounts. The caller decides which to use, and can
+   * see that it was ambiguous, instead of this query silently picking one.
+   */
+  @Query(value = """
+      SELECT m.user_id
+      FROM student_session_institute_group_mapping m
+      JOIN student s ON s.user_id = m.user_id
+      WHERE m.institute_id = :instituteId
+        AND m.status = 'ACTIVE'
+        AND length(regexp_replace(COALESCE(s.mobile_number, ''), '[^0-9]', '', 'g')) >= 10
+        AND right(regexp_replace(s.mobile_number, '[^0-9]', '', 'g'), 10) = :last10
+      GROUP BY m.user_id
+      ORDER BY MAX(m.enrolled_date) DESC
+      """, nativeQuery = true)
+  List<String> findActiveUserIdsByPhoneInInstitute(
+      @Param("instituteId") String instituteId,
+      @Param("last10") String last10);
+
+  /**
    * All package_session_ids a learner is enrolled in within one institute, filtered
    * by status. Used by the parent-portal guard's enrolment leg (empty = the child is
    * not enrolled in this institute, so the guardian may not read institute-scoped data)
