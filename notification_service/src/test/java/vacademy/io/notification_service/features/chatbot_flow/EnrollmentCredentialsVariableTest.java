@@ -39,7 +39,7 @@ class EnrollmentCredentialsVariableTest {
         when(client.fetchCredentialsText(PHONE)).thenReturn(
                 "Hi Manish Yadav,\n\nUsername: manishyadav838509@gmail.com\nPassword: abcd1234");
 
-        String out = new VariableResolver(client).resolve("{{credsText}}", credsVar(), ctx());
+        String out = new VariableResolver(client, null).resolve("{{credsText}}", credsVar(), ctx());
 
         assertThat(out).contains("Username: manishyadav838509@gmail.com");
         assertThat(out).contains("Password: abcd1234");
@@ -53,7 +53,7 @@ class EnrollmentCredentialsVariableTest {
         EnrollmentCredentialsClient client = mock(EnrollmentCredentialsClient.class);
         when(client.fetchCredentialsText(PHONE)).thenReturn("real text");
 
-        String out = new VariableResolver(client).resolve("{{credsText}}", credsVar(), ctx());
+        String out = new VariableResolver(client, null).resolve("{{credsText}}", credsVar(), ctx());
 
         assertThat(out).isEqualTo("real text");
     }
@@ -64,7 +64,7 @@ class EnrollmentCredentialsVariableTest {
         EnrollmentCredentialsClient client = mock(EnrollmentCredentialsClient.class);
         when(client.fetchCredentialsText(PHONE)).thenReturn(null);
 
-        String out = new VariableResolver(client).resolve("{{credsText}}", credsVar(), ctx());
+        String out = new VariableResolver(client, null).resolve("{{credsText}}", credsVar(), ctx());
 
         // SendMessageNodeExecutor refuses to send a blank body, so this is fail-closed:
         // a number with no in-scope enrollment gets no message at all.
