@@ -446,6 +446,11 @@ public class StudentListManager {
         }
 
         List<StudentV2DTO> content = slimRows(pagedUserIds, studentListFilter);
+        // Only the CSV export asks for passwords; the read-only demo user never gets one.
+        if (Boolean.TRUE.equals(studentListFilter.getIncludeCredentials()) && !content.isEmpty()
+                && !vacademy.io.common.auth.demo.DemoReadOnlyGate.isDemoCaller(user)) {
+            enrichWithUserCredentials(content);
+        }
 
         long totalElements = idPage.getTotalElements();
         int totalPages = (int) Math.ceil((double) totalElements / pageSize);

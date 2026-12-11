@@ -137,11 +137,27 @@ export const getStudentExportColumns = (t: TFunction): ExportColumn[] => {
             getValue: (s) => str(s.username),
         },
         {
+            // Not in the list's rows by default: the server only attaches it when the export
+            // asks (include_credentials), which the dialog does when this column is ticked.
+            id: 'password',
+            label: t('manageStudentsExportUtil:columns.password'),
+            group: t('manageStudentsExportUtil:groups.identity'),
+            defaultSelected: false,
+            getValue: (s) => str(s.password),
+        },
+        {
             id: 'email',
             label: t('manageStudentsExportUtil:columns.email'),
             group: t('manageStudentsExportUtil:groups.identity'),
             defaultSelected: true,
             getValue: (s) => str(s.email),
+        },
+        {
+            id: 'sub_org_name',
+            label: t('manageStudentsExportUtil:columns.subOrg'),
+            group: t('manageStudentsExportUtil:groups.identity'),
+            defaultSelected: false,
+            getValue: (s) => str(s.sub_org_name),
         },
         {
             id: 'mobile_number',
@@ -426,9 +442,11 @@ export const downloadCsv = (filename: string, csv: string): void => {
 export const fetchAllStudentsForExport = async (
     filters: StudentFilterRequest,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _totalElements?: number
+    _totalElements?: number,
+    options?: { includeCredentials?: boolean }
 ): Promise<StudentTable[]> => {
     const exportFilters: StudentFilterRequest = { ...filters };
+    if (options?.includeCredentials) exportFilters.include_credentials = true;
     const accessibleFilters = getAccessiblePackageFilters();
     if (accessibleFilters?.package_session_ids?.length) {
         const allowed = new Set(accessibleFilters.package_session_ids);

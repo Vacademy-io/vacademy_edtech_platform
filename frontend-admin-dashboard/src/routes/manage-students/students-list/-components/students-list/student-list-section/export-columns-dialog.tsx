@@ -84,7 +84,9 @@ export const ExportColumnsDialog = ({
         setIsExporting(true);
         nudgeAssistant('learners');
         try {
-            const students = await fetchAllStudentsForExport(appliedFilters, totalElements);
+            const students = await fetchAllStudentsForExport(appliedFilters, totalElements, {
+                includeCredentials: chosen.some((col) => col.id === 'password'),
+            });
             if (students.length === 0) {
                 toast.error('No data to export for the current filters');
                 return;
