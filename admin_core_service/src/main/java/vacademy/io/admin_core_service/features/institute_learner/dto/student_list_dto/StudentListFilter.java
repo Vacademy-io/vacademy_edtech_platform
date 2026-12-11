@@ -34,6 +34,11 @@ public class StudentListFilter {
     // Sub-org filter (from request body) — restricts to learners enrolled under these sub-orgs
     // (matched on ssigm.sub_org_id).
     private List<String> subOrgIds;
+    /**
+     * Set by the learner-list CSV export when the Password column is picked: attach each row's
+     * login password. The normal list never carries it.
+     */
+    private Boolean includeCredentials;
     private Map<String, List<String>> customFieldFilters;
     // Operator-aware custom-field filters ([{field_id, operator, values}] —
     // CONTAINS / IS_EMPTY / NOT_EMPTY / BETWEEN / GTE / LTE; see
