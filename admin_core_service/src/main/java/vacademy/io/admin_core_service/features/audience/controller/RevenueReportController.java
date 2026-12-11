@@ -41,10 +41,11 @@ public class RevenueReportController {
             @RequestParam(required = false) String toDate,
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
+            @RequestParam(name = "sub_org_ids", required = false) java.util.List<String> subOrgIds,
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("crmReports.getAdmissions", user, instituteId);
         return ResponseEntity.ok(admissionReportService.getAdmissions(
-                instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
+                instituteId, fromDate, toDate, teamId, counsellorUserId, subOrgIds, user.getUserId()));
     }
 
     /** The students behind the Admissions report: one row per admission, with fee / paid / due. */
@@ -55,10 +56,11 @@ public class RevenueReportController {
             @RequestParam(required = false) String toDate,
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
+            @RequestParam(name = "sub_org_ids", required = false) java.util.List<String> subOrgIds,
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("crmReports.getAdmissionStudents", user, instituteId);
         return ResponseEntity.ok(admissionReportService.getAdmissionStudents(
-                instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
+                instituteId, fromDate, toDate, teamId, counsellorUserId, subOrgIds, user.getUserId()));
     }
 
     /** Course tags and custom fields offered by the Admissions report settings. */

@@ -131,7 +131,7 @@ public class CallSearchService {
     public Page<CallRowDTO> search(CallSearchFilterDTO f, String callerUserId, boolean unmaskNumbers) {
         LeadReportSettingService.ReportSettings settings = leadReportSettingService.get(f.getInstituteId());
         ZoneId tz = safeZone(settings);
-        String scopeCsv = reportScopeResolver.resolveScopeUsersCsv(
+        String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
 
         MapSqlParameterSource params = new MapSqlParameterSource();
@@ -170,7 +170,7 @@ public class CallSearchService {
     public List<CallRowDTO> exportRows(CallSearchFilterDTO f, String callerUserId, boolean unmaskNumbers, int cap) {
         LeadReportSettingService.ReportSettings settings = leadReportSettingService.get(f.getInstituteId());
         ZoneId tz = safeZone(settings);
-        String scopeCsv = reportScopeResolver.resolveScopeUsersCsv(
+        String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
 
         MapSqlParameterSource params = new MapSqlParameterSource();
@@ -207,7 +207,7 @@ public class CallSearchService {
     public CallMetricsDTO metrics(CallSearchFilterDTO f, String callerUserId) {
         LeadReportSettingService.ReportSettings settings = leadReportSettingService.get(f.getInstituteId());
         ZoneId tz = safeZone(settings);
-        String scopeCsv = reportScopeResolver.resolveScopeUsersCsv(
+        String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
 
         MapSqlParameterSource params = new MapSqlParameterSource();
@@ -375,7 +375,7 @@ public class CallSearchService {
     public List<DispositionCountDTO> dispositionCounts(CallSearchFilterDTO f, String callerUserId) {
         LeadReportSettingService.ReportSettings settings = leadReportSettingService.get(f.getInstituteId());
         ZoneId tz = safeZone(settings);
-        String scopeCsv = reportScopeResolver.resolveScopeUsersCsv(
+        String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
         MapSqlParameterSource params = new MapSqlParameterSource();
         // Chips excluded and the disposition filter itself excluded: the strip is

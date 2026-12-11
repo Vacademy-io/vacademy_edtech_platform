@@ -2095,7 +2095,7 @@ class CommerceM1DatabaseProofIT {
         leadMoney.put("RevenueReportService.getRevenue", dump(revenueReportService.getRevenue(instA, day0, day1, null, null, adminA.getUserId())));
         leadMoney.put("RevenueReportService.getRevenuePayments", dump(invokeRevenuePayments(day0, day1)));
         leadMoney.put("RevenueReportService.getCohortAnalysis", dump(revenueReportService.getCohortAnalysis(instA, day0, day1, null, null, adminA.getUserId())));
-        leadMoney.put("PipelineReportService.getSourcePerformance", dump(pipelineReportService.getSourcePerformance(instA, day0, day1, null, null, null, adminA.getUserId())));
+        leadMoney.put("PipelineReportService.getSourcePerformance", dump(pipelineReportService.getSourcePerformance(instA, day0, day1, null, null, null, null, adminA.getUserId())));
         org.springframework.beans.BeanWrapperImpl custom = new org.springframework.beans.BeanWrapperImpl(
                 new vacademy.io.admin_core_service.features.audience.dto.reports.custom.CustomReportRequest());
         custom.setPropertyValue("instituteId", instA);

@@ -41,6 +41,7 @@ public class CallIntelligenceQueryService {
 
     private final CallIntelligenceRepository repo;
     private final CounsellorScopeService counsellorScopeService;
+    private final vacademy.io.admin_core_service.features.audience.service.ReportScopeResolver reportScopeResolver;
     private final AuthService authService;
     private final TelephonyCallLogRepository callLogRepo;
 
@@ -320,6 +321,8 @@ public class CallIntelligenceQueryService {
      * <ul>
      *   <li><b>Scoped caller</b> (non-admin COUNSELLOR): their reporting line
      *       (self + reports) — unchanged.</li>
+     *   <li><b>Centre staff</b> (not an admin): of the admin cohort below, the people of
+     *       their own centres.</li>
      *   <li><b>Pure admin</b>: the counsellor roster UNION everyone who actually has
      *       analyzed calls in the institute.</li>
      * </ul>
@@ -338,6 +341,8 @@ public class CallIntelligenceQueryService {
         LinkedHashSet<String> ids = new LinkedHashSet<>(
                 counsellorScopeService.allCounsellorUserIds(instituteId));
         ids.addAll(repo.findDistinctCounsellorUserIdsByInstituteId(instituteId));
+        java.util.Set<String> visible = reportScopeResolver.visibleUserIds(instituteId, callerUserId);
+        if (visible != null) ids.retainAll(visible);
         return new ArrayList<>(ids);
     }
 

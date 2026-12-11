@@ -128,7 +128,8 @@ public class UtmAttributionController {
             @RequestParam(required = false) String fromDate,
             @RequestParam(required = false) String toDate) {
         requireStaffAccess(user, instituteId);
-        return ResponseEntity.ok(dashboardService.dashboard(instituteId, fromDate, toDate));
+        return ResponseEntity.ok(dashboardService.dashboard(instituteId, fromDate, toDate,
+                user == null ? null : user.getUserId()));
     }
 
     /** Campaign roll-up over the last {@code days} days. */

@@ -70,7 +70,7 @@ public class StudentFeesAccess {
         if (own != null) {
             centres.addAll(own);
         }
-        cards.forEach(card -> centres.addAll(assignedCentres(card)));
+        cards.forEach(card -> centres.addAll(CentreScopeGuard.centresOfRoleCard(card)));
         return new Scope(true, centres.isEmpty() ? null : centres);
     }
 
@@ -146,19 +146,5 @@ public class StudentFeesAccess {
             return !switchedOff && !listedOnly;
         }
         return false;
-    }
-
-    /** Centres a role is given as a whole ({@code subOrganizations.assignedSubOrgIds}). */
-    static Set<String> assignedCentres(Object card) {
-        Set<String> out = new LinkedHashSet<>();
-        if (card instanceof Map<?, ?> map && map.get("subOrganizations") instanceof Map<?, ?> section
-                && section.get("assignedSubOrgIds") instanceof List<?> ids) {
-            for (Object id : ids) {
-                if (id != null && !id.toString().isBlank()) {
-                    out.add(id.toString());
-                }
-            }
-        }
-        return out;
     }
 }
