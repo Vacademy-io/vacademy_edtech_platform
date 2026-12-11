@@ -14,6 +14,7 @@ import {
     getScopedInvites,
     getInvoicesByUser,
     type SubOrgFinanceDetail,
+    type SubOrgLearnerRow,
     type InvoiceSummary,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import {
@@ -57,6 +58,11 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, Copy, CopySimple, Eye, PencilSimple, Plus, XCircle, ArrowCircleUp, ArrowCircleDown, ClockCounterClockwise } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { GET_STUDENTS_BY_USER_IDS } from '@/constants/urls';
+import type { StudentTable } from '@/types/student-table-types';
+import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
+import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
@@ -130,13 +136,24 @@ function resolveInvoiceUrl(inv: InvoiceSummary): string | null {
  * Renders four tiles + a learner roster + an invoice list. Click "View ledger"
  * to expand the admin's CPO installment table.
  */
-export function SubOrgAnalyticsPanel({
+export function SubOrgAnalyticsPanel(props: Props) {
+    // The Learners tab opens the same learner profile the Students list opens, which needs this
+    // provider (it also mounts the profile overlay).
+    return (
+        <StudentSidebarProvider>
+            <SubOrgAnalyticsPanelBody {...props} />
+        </StudentSidebarProvider>
+    );
+}
+
+function SubOrgAnalyticsPanelBody({
     subOrgId,
     subOrgName,
     restrictedView = false,
     variant = 'panel',
 }: Props) {
     const { t } = useTranslation('manageSuborgTeamsSubOrgAnalyticsPanel');
+    const { openOverlay } = useStudentSidebar();
     const pageChrome = variant === 'page';
     // Institutes rename this concept via Settings → Naming (Channel Partner,
     // Branch, Franchise, VLE …); user-facing labels must follow that.
@@ -285,6 +302,33 @@ export function SubOrgAnalyticsPanel({
     });
     const ledgerEntries: UserAccountLedgerEntryDTO[] = ledgerData?.content ?? [];
     const ledgerTotalPages = ledgerData?.totalPages ?? 1;
+
+    // Opens the same full-screen learner profile the Students list opens. Loads the learner's real
+    // list row first so the profile has what the list gives it; if that fails, the profile still
+    // opens from the user id alone and fills itself in.
+    const openLearnerProfile = async (l: SubOrgLearnerRow) => {
+        const psId = l.package_session_ids?.[0] ?? l.package_session_id;
+        const seed = {
+            id: l.user_id,
+            user_id: l.user_id,
+            full_name: l.full_name ?? '',
+            package_session_id: psId ?? '',
+            institute_id: instituteId ?? '',
+            sub_org_id: subOrgId,
+            status: 'ACTIVE',
+        } as unknown as StudentTable;
+        try {
+            const { data } = await authenticatedAxiosInstance.post<StudentTable[]>(
+                GET_STUDENTS_BY_USER_IDS,
+                { filter: { institute_ids: instituteId ? [instituteId] : [] }, user_ids: [l.user_id] }
+            );
+            const rows = data ?? [];
+            const row = rows.find((r) => r.package_session_id === psId) ?? rows[0];
+            openOverlay(row ? { ...row, id: row.id ?? l.user_id } : seed);
+        } catch {
+            openOverlay(seed);
+        }
+    };
 
     const [showLedger, setShowLedger] = useState(false);
     const [activeTab, setActiveTab] = useState<
@@ -998,22 +1042,7 @@ export function SubOrgAnalyticsPanel({
                                             type="button"
                                             key={l.user_id}
                                             onClick={() => {
-                                                const psIds =
-                                                    l.package_session_ids &&
-                                                    l.package_session_ids.length > 0
-                                                        ? l.package_session_ids
-                                                        : l.package_session_id
-                                                          ? [l.package_session_id]
-                                                          : [];
-                                                setDrawer({
-                                                    userId: l.user_id,
-                                                    name: l.full_name || l.user_id,
-                                                    subtitle: t('learnersTab.learnerSubtitle'),
-                                                    courses: psIds.map((psId) => ({
-                                                        id: psId,
-                                                        label: courseLabelFor(psId),
-                                                    })),
-                                                });
+                                                void openLearnerProfile(l);
                                             }}
                                             className="flex w-full items-center justify-between border-b border-muted px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-muted/40"
                                         >
