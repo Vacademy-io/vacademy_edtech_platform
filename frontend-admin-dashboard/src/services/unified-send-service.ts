@@ -24,7 +24,11 @@ export interface UnifiedSendOptions {
     // Email
     emailSubject?: string;
     emailBody?: string;
-    emailType?: 'UTILITY_EMAIL' | 'PROMOTIONAL_EMAIL' | 'TRANSACTIONAL_EMAIL';
+    /** Sender key from the institute's email settings (EMAIL_SETTING.data.<type>). */
+    emailType?: string;
+    /** Copies for this send only, each recipient's email copied once. Unset = the CC settings. */
+    cc?: string[];
+    ccMode?: 'CC' | 'BCC';
     commercialBulk?: boolean;
     fromEmail?: string;
     fromName?: string;

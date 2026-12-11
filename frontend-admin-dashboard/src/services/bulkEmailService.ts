@@ -62,6 +62,11 @@ export interface BulkEmailOptions {
     notificationType: 'EMAIL' | 'WHATSAPP';
     source: string;
     sourceId: string;
+    /** Sender key from the institute's email settings. Defaults to the main (utility) sender. */
+    emailType?: string;
+    /** Copies for this send; each recipient's email is copied, so only for a single recipient. */
+    cc?: string[];
+    ccMode?: 'CC' | 'BCC';
     enrichmentOptions?: DataEnrichmentOptions;
     /** Large sends go out in parts; called as each part is queued. */
     onQueueProgress?: (queued: number, total: number) => void;
@@ -397,6 +402,9 @@ export class BulkEmailService {
             notificationType,
             source,
             sourceId,
+            emailType = 'UTILITY_EMAIL',
+            cc,
+            ccMode,
             enrichmentOptions = {},
             onQueueProgress,
             studentsAreLearners = false,
@@ -558,7 +566,8 @@ export class BulkEmailService {
                 options: {
                     emailSubject: subject,
                     emailBody: template,
-                    emailType: 'UTILITY_EMAIL' as const,
+                    emailType,
+                    ...(cc?.length && toSend.length === 1 ? { cc, ccMode } : {}),
                     commercialBulk: toSend.length > 1,
                     source: source,
                     sourceId: sendId,

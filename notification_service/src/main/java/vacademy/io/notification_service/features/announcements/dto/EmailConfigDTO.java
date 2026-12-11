@@ -30,6 +30,12 @@ public class EmailConfigDTO {
     private String description;
     private String displayText; // For frontend dropdown display
 
+    /**
+     * Read only. False when the address was set up but is not verified yet: mail from it goes out
+     * from the platform address instead. Null for senders saved before verification existed.
+     */
+    private Boolean verified;
+
     // Sending controls (optional; null = leave unchanged on update, absent on read = not set)
     private Integer maxPerDay;        // 0/null = unlimited
     private String timezone;          // IANA zone for the daily boundary, e.g. America/New_York

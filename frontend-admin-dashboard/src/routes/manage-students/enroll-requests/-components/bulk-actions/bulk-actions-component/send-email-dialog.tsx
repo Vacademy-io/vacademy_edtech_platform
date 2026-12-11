@@ -15,6 +15,8 @@ import {
 import { PaperPlaneTilt, Spinner, Eye } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useEnrollRequestsDialogStore } from '../bulk-actions-store';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { copyOptions, DEFAULT_EMAIL_DELIVERY } from '@/lib/messaging/email-delivery';
 import { bulkEmailService, type BulkEmailResult } from '@/services/bulkEmailService';
 
 // Define email templates. The subject/content strings contain the app's own
@@ -80,6 +82,7 @@ export const SendEmailDialog = () => {
     const { isSendEmailOpen, bulkActionInfo, selectedStudent, isBulkAction, closeAllDialogs } =
         useEnrollRequestsDialogStore();
     const [emailSubject, setEmailSubject] = useState('');
+    const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     const [emailBody, setEmailBody] = useState('');
     const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
     const [studentEmailStatuses, setStudentEmailStatuses] = useState<StudentEmailStatus[]>([]);
@@ -239,6 +242,8 @@ export const SendEmailDialog = () => {
                 notificationType: 'EMAIL',
                 source: 'STUDENT_MANAGEMENT_BULK_EMAIL',
                 sourceId: 'enroll-requests',
+                emailType: delivery.emailType,
+                ...copyOptions(delivery),
             });
 
             if (result.success) {
@@ -291,6 +296,7 @@ export const SendEmailDialog = () => {
         setEmailBody('');
         setSelectedTemplateId('');
         setStudentEmailStatuses([]);
+        setDelivery(DEFAULT_EMAIL_DELIVERY);
         closeAllDialogs();
     };
 
@@ -365,6 +371,13 @@ export const SendEmailDialog = () => {
                     <div className="mb-4 text-sm text-neutral-600">
                         {t('composeNotice', { count: recipientCount })}
                     </div>
+
+                    <EmailDeliveryFields
+                        value={delivery}
+                        onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
+                        copies={studentEmailStatuses.length === 1}
+                        disabled={isBulkEmailSending}
+                    />
 
                     {/* Template Selection */}
                     <div>

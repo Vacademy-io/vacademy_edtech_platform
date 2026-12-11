@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import {
     Select,
     SelectContent,
@@ -844,12 +845,6 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
         });
     }, [contentType, contentOption, onChange]);
 
-    const templateOptions = [
-        { value: 'template_1', label: t('contentEditor.template1') },
-        { value: 'template_2', label: t('contentEditor.template2') },
-        { value: 'template_3', label: t('contentEditor.template3') },
-    ];
-
     return (
         <div className="space-y-4 rounded-lg border bg-gray-50 p-4">
             <div className="space-y-2">
@@ -975,27 +970,6 @@ const ContentEditor: React.FC<ContentEditorProps> = ({ content, onChange }) => {
                             />
                         </Form>
                     </div>
-
-                    <div className="space-y-2">
-                        <Label>{t('contentEditor.selectTemplateLabel')}</Label>
-                        <Select
-                            value={contentOption.template || ''}
-                            onValueChange={(value) =>
-                                setContentOption({ ...contentOption, template: value })
-                            }
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder={t('contentEditor.chooseTemplatePlaceholder')} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {templateOptions.map((template) => (
-                                    <SelectItem key={template.value} value={template.value}>
-                                        {template.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
                 </div>
             )}
 
@@ -1112,6 +1086,8 @@ const DeliveryOptionsEditor: React.FC<DeliveryOptionsEditorProps> = ({ delivery,
                         <Checkbox
                             id="whatsapp-delivery"
                             checked={delivery.whatsapp}
+                            // Not sent yet on the server. Can be unticked, not newly ticked.
+                            disabled={!delivery.whatsapp}
                             onCheckedChange={(checked) =>
                                 onChange({ ...delivery, whatsapp: checked as boolean })
                             }
@@ -1126,6 +1102,17 @@ const DeliveryOptionsEditor: React.FC<DeliveryOptionsEditorProps> = ({ delivery,
                     </div>
                 </div>
             </div>
+
+            <p
+                className={cn(
+                    'text-caption',
+                    delivery.whatsapp ? 'text-warning-700' : 'text-neutral-500'
+                )}
+            >
+                {delivery.whatsapp && !delivery.email
+                    ? 'WhatsApp delivery isn’t available yet, so this reward reaches nobody. Tick Email.'
+                    : 'WhatsApp delivery isn’t available yet. Rewards go by email.'}
+            </p>
 
             {/* Email Template Selection */}
             {delivery.email && (

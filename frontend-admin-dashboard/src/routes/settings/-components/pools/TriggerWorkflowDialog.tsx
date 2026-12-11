@@ -38,6 +38,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
 import {
     TemplateSearchableSelect,
     toTemplateOptions,
@@ -126,6 +129,7 @@ export function TriggerWorkflowDialog({
     // Who should receive the notification — defaults to the assigned counsellor.
     const [recipient, setRecipient] = useState<Recipient>('counselor');
     const [selectedTemplate, setSelectedTemplate] = useState('');
+    const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
 
@@ -141,6 +145,7 @@ export function TriggerWorkflowDialog({
             setChannel('EMAIL');
             setRecipient('counselor');
             setSelectedTemplate('');
+            setDelivery(DEFAULT_EMAIL_DELIVERY);
             setName('');
             setDescription('');
             setPayloadUrl('');
@@ -338,7 +343,7 @@ export function TriggerWorkflowDialog({
             status: 'ACTIVE',
             workflow_type: 'EVENT_DRIVEN',
             institute_id: instituteId,
-            nodes: [triggerNode, actionNode],
+            nodes: withEmailDelivery([triggerNode, actionNode], delivery),
             edges: [
                 {
                     id: uuidv4(),
@@ -528,6 +533,17 @@ export function TriggerWorkflowDialog({
                                     </p>
                                 )}
                             </div>
+                            {channel === 'EMAIL' ? (
+                                <EmailDeliveryFields
+                                    value={delivery}
+                                    onChange={(patch) =>
+                                        setDelivery((prev) => ({ ...prev, ...patch }))
+                                    }
+                                    copies
+                                />
+                            ) : (
+                                <WhatsAppSenderLine />
+                            )}
                         </>
                     )}
 

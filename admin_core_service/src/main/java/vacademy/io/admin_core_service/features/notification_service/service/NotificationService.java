@@ -111,6 +111,8 @@ public class NotificationService {
                         .source(dto.getSource())
                         .sourceId(dto.getSourceId())
                         .logTemplateName(dto.getTemplateName())
+                        .cc(dto.getCc())
+                        .ccMode(dto.getCcMode())
                         .build())
                 .build());
     }
@@ -424,6 +426,8 @@ public class NotificationService {
                         .emailType(emailType)
                         .source(first.getSource())
                         .sourceId(first.getSourceId())
+                        .cc(first.getCc())
+                        .ccMode(first.getCcMode())
                         .build())
                 .build());
     }
