@@ -103,6 +103,28 @@ public class LearnerProfileEditGuard {
     }
 
     /**
+     * The per-role Display Settings switch "Allow editing lead profile". The caller is already known
+     * to be staff of {@code instituteId}; this only refuses when an admin switched the edit off for
+     * their role. Nothing changes until an admin does: an absent switch means allowed, and a failed
+     * role lookup also allows (an opt-in restriction must not stop counsellors during an outage).
+     */
+    public void requireCanEditLead(CustomUserDetails caller, String instituteId) {
+        if (teacherEditPolicy == null || caller == null || !StringUtils.hasText(caller.getUserId())
+                || !StringUtils.hasText(instituteId) || isSuperAdmin(caller)) {
+            return;
+        }
+        Set<String> roles;
+        try {
+            roles = memberships(caller.getUserId()).activeRoleNames.getOrDefault(instituteId, Set.of());
+        } catch (VacademyException e) {
+            return;
+        }
+        if (!teacherEditPolicy.mayEditLeadProfile(caller, instituteId, roles)) {
+            throw forbidden(TeacherEditPolicy.LEAD_EDIT_REFUSED);
+        }
+    }
+
+    /**
      * For a change made from one institute that applies to the whole account, wherever it is
      * used: its sign-in e-mail or mobile number, or its guardian link. Besides the user
      * themselves and a platform super-admin, the caller must be ADMIN of every institute the

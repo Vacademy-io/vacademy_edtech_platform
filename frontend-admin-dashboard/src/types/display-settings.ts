@@ -345,6 +345,10 @@ export interface LearnerManagementSettings {
     // and custom-field answers. ON when absent, which is how every institute works today; an
     // admin switches it OFF per role. Admins always have it. The server enforces the same rule.
     allowEditStudentDetails?: boolean;
+    // Edit Lead on a lead's side panel (CRM): rewrites name, email, phone, guardian and form
+    // answers. ON when absent; an admin switches it OFF per role. Admins always have it. The
+    // server enforces the same rule.
+    allowEditLeadProfile?: boolean;
     // Lets the role PERMANENTLY delete an offline/manual payment or an invoice from the learner's
     // payment tab and Manage Payments. OFF by default for every role, including admin — an institute
     // opts in here. Absent (every settings blob saved before this flag) means OFF, and the server

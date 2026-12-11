@@ -29,6 +29,7 @@ import java.util.Set;
  * differently after this ships. Only an explicit {@code false} restricts.
  * <ul>
  *   <li>{@code learnerManagement.allowEditStudentDetails}: editing a learner's profile.</li>
+ *   <li>{@code learnerManagement.allowEditLeadProfile}: editing a lead's profile in the CRM.</li>
  *   <li>{@code coursePage.canEditSlides}: writing slide content in the course editor. When OFF
  *       the user may write slides only into a DRAFT course they created (or a draft with no
  *       recorded creator, as in the admin app). Their own drafts keep working so teachers can
@@ -47,9 +48,12 @@ import java.util.Set;
 public class TeacherEditPolicy {
 
     public static final String LEARNER_DETAILS_FLAG = "allowEditStudentDetails";
+    public static final String LEAD_PROFILE_FLAG = "allowEditLeadProfile";
     public static final String SLIDES_FLAG = "canEditSlides";
 
     public static final String LEARNER_EDIT_REFUSED = "Editing learner details is turned off for your role. "
+            + "An admin can turn it on under Settings → Display Settings → Learner Management.";
+    public static final String LEAD_EDIT_REFUSED = "Editing a lead's profile is turned off for your role. "
             + "An admin can turn it on under Settings → Display Settings → Learner Management.";
     public static final String SLIDE_EDIT_REFUSED = "Editing slide content is turned off for your role, except in "
             + "draft courses you created. An admin can turn it on under Settings → Display Settings → Course Permission.";
@@ -86,6 +90,14 @@ public class TeacherEditPolicy {
             return true;
         }
         return !switchedOff(caller, instituteId, LEARNER_MANAGEMENT, LEARNER_DETAILS_FLAG);
+    }
+
+    /** May this staff user edit a lead's profile in the CRM? Same rule as learner details, own switch. */
+    public boolean mayEditLeadProfile(CustomUserDetails caller, String instituteId, Collection<String> activeRoleNames) {
+        if (holds(activeRoleNames, ADMIN)) {
+            return true;
+        }
+        return !switchedOff(caller, instituteId, LEARNER_MANAGEMENT, LEAD_PROFILE_FLAG);
     }
 
     // ------------------------------------------------------------------------- slides

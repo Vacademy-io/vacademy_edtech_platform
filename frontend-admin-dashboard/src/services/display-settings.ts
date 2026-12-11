@@ -905,6 +905,10 @@ export function mergeDisplayWithDefaults(
         allowEditStudentDetails:
             incoming?.learnerManagement?.allowEditStudentDetails ??
             defLearnerManagement.allowEditStudentDetails,
+        // Same pass-through, or a saved OFF is dropped on read. ON unless switched OFF.
+        allowEditLeadProfile:
+            incoming?.learnerManagement?.allowEditLeadProfile ??
+            defLearnerManagement.allowEditLeadProfile,
         // Explicit pass-through, or the flag is dropped on read and can never be switched on.
         // Anything but an explicit `true` is OFF.
         allowDeletePayments: incoming?.learnerManagement?.allowDeletePayments === true,
