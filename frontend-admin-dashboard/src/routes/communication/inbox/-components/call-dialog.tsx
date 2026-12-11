@@ -12,6 +12,7 @@ import {
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { getInstituteId } from '@/constants/helper';
+import { ensureNotificationPermission } from '../-utils/call-notify';
 import {
     CallApiError,
     FINISHED_STATUSES,
@@ -244,6 +245,7 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
     useEffect(() => {
         if (bootedRef.current) return;
         bootedRef.current = true;
+        ensureNotificationPermission();
         if (!browserCanCall()) {
             go('unavailable');
             return;
