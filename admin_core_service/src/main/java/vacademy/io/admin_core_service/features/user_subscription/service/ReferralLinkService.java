@@ -157,6 +157,55 @@ public class ReferralLinkService {
     }
 
     /**
+     * One members referral details keyed on their PHONE rather than their user id, for the
+     * chatbot flow: an inbound WhatsApp message carries a phone number and nothing else.
+     *
+     * The chatbot session has a user_id column but it is almost never filled (3 of 6859 rows
+     * platform wide when this was written), so a referral lookup keyed on it resolves to
+     * nothing. Keying on the phone is also the correct identity at an institute where the
+     * phone IS the member, which is where this flow is used.
+     *
+     * Resolves only ACTIVE memberships, so a tap from someone whose membership has ended
+     * mints no code. Returns null when the number matches no ACTIVE member, which the caller
+     * turns into no message rather than a message with a blank code.
+     *
+     * When one number carries several ACTIVE accounts the most recently enrolled wins, and the
+     * ambiguity is logged. Picking the newest is the membership the person is actually using,
+     * and the alternative of refusing would deny a real member their code because of
+     * duplicates they did not create.
+     *
+     * @return {@code referral_code}, {@code short_referral_link} and {@code referral_link} for
+     *         that member, or null when the number resolves to no ACTIVE member or has no
+     *         usable enroll invite
+     */
+    public Map<String, String> linksForPhone(String instituteId, String phone, String enrollInviteId) {
+        if (!StringUtils.hasText(instituteId) || phone == null) {
+            return null;
+        }
+        String digits = phone.replaceAll("[^0-9]", "");
+        if (digits.length() < 10) {
+            // An unidentifiable caller gets nothing rather than someone elses code.
+            log.info("Referral lookup skipped: phone has fewer than ten digits");
+            return null;
+        }
+        String last10 = digits.substring(digits.length() - 10);
+        List<String> userIds = mappingRepository.findActiveUserIdsByPhoneInInstitute(instituteId, last10);
+        if (userIds == null || userIds.isEmpty()) {
+            log.info("No ACTIVE member at institute {} for phone ending {}", instituteId,
+                    last10.substring(6));
+            return null;
+        }
+        if (userIds.size() > 1) {
+            log.warn("Phone ending {} has {} ACTIVE members at institute {} -- using the most "
+                    + "recently enrolled, {}", last10.substring(6), userIds.size(), instituteId,
+                    userIds.get(0));
+        }
+        String userId = userIds.get(0);
+        Map<String, Map<String, String>> links = linksFor(instituteId, List.of(userId), enrollInviteId);
+        return links.get(userId);
+    }
+
+    /**
      * One member's referral details for the admin student profile, available only when a
      * course the member is actively enrolled in is sold through an invite with a referral
      * programme ({@code NO_REFERRAL_COURSE} otherwise, and no code is created). The link opens
