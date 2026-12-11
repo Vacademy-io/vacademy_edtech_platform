@@ -5678,6 +5678,11 @@ public class AudienceService {
         AudienceResponse response = audienceResponseRepository.findById(responseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
 
+        // An admin can switch "Allow editing lead profile" off for a role in Display Settings.
+        if (learnerProfileEditGuard != null) {
+            learnerProfileEditGuard.requireCanEditLead(caller, getInstituteIdOfLead(responseId));
+        }
+
         UserDTO updates = request.getUserDetails();
 
         // 1) The lead's identity lives on the auth user — merge the edits over the

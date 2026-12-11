@@ -363,6 +363,7 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         allowEditCredentials: false,
         // ON = how every institute works today. An admin switches it OFF per role.
         allowEditStudentDetails: true,
+        allowEditLeadProfile: true,
         allowDeletePayments: false,
         canApplyDiscounts: false,
     },
