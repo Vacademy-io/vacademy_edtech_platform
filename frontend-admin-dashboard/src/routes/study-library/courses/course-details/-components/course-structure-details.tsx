@@ -5762,6 +5762,7 @@ export const CourseStructureDetails = ({
                                 session_id={selectedSession}
                                 level_id={selectedLevel}
                                 subject_id={chapterItem.subjectId}
+                                open_package_session_id={packageSessionIds}
                                 hideSubmitButton={true}
                                 onFormReady={handleChapterFormReady}
                             />

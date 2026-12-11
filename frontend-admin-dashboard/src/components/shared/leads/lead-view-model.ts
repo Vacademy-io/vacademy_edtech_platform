@@ -15,6 +15,7 @@
 
 import { format } from 'date-fns';
 import type { RecentLeadDetail } from '@/routes/audience-manager/list/-services/get-recent-leads';
+import type { LeadInterest } from '@/components/shared/intakes/intakes';
 import type { CampaignUserTable } from '@/routes/audience-manager/list/-components/campaign-users/campaign-users-columns';
 import type { StudentTable } from '@/types/student-table-types';
 
@@ -36,6 +37,8 @@ export interface LeadCardVM {
     utmSource: string;
     /** utm_content for the same row ('-' when untagged). */
     utmContent: string;
+    /** The intake and courses this lead asked about. */
+    interest?: LeadInterest | null;
     /** Human-readable submitted date, already formatted for display ('-' when unknown). */
     submittedDisplay: string;
     /** Raw ISO submitted timestamp (when available) for relative-time + sorting. */
@@ -305,6 +308,7 @@ export const recentLeadToVM = (lead: RecentLeadDetail): LeadCardVM => {
         utmCampaign: recentLeadUtmCampaign(lead),
         utmSource: recentLeadUtmSource(lead),
         utmContent: recentLeadUtmContent(lead),
+        interest: lead.interest,
         submittedDisplay: formatSubmitted(lead.submitted_at_local),
         submittedIso: lead.submitted_at_local,
         fieldValues: lead.custom_field_values,
@@ -348,6 +352,7 @@ export const campaignRowToVM = (row: CampaignUserTable): LeadCardVM => {
         utmCampaign: (row._utm_campaign as string) || '-',
         utmSource: (row._utm_source as string) || '-',
         utmContent: (row._utm_content as string) || '-',
+        interest: (row._interest as LeadInterest | null) ?? null,
         submittedDisplay: row.submittedAt || '-',
         // `row.submittedAt` is the formatted display string. The raw ISO lives
         // on `_submitted_iso` (set by the campaign-users row transformation);

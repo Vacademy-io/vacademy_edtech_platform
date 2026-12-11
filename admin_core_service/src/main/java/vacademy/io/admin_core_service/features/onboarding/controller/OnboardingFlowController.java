@@ -50,7 +50,7 @@ public class OnboardingFlowController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId,
             @RequestBody CreateOnboardingFlowRequest request) {
-        instituteAccessValidator.requireAdminAccess(userDetails, instituteId);
+        instituteAccessValidator.requireInstituteAdminOrSuperAdmin(userDetails, instituteId);
         OnboardingFlow flow = onboardingFlowService.createFlow(instituteId, userDetails.getUserId(), request);
         return ResponseEntity.ok(OnboardingFlowDTO.fromEntity(flow));
     }
@@ -61,8 +61,8 @@ public class OnboardingFlowController {
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "forUserId", required = false) String forUserId) {
-        instituteAccessValidator.requireStaffAccess(userDetails, instituteId);
-        boolean admin = instituteAccessValidator.isInstituteAdmin(userDetails);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
+        boolean admin = instituteAccessValidator.isInstituteAdminOrSuperAdmin(userDetails);
         // Populate `steps` so the flow list's step-count column is accurate -- fromEntity()
         // alone never sets it, since OnboardingFlow itself carries no steps relationship.
         //
@@ -99,7 +99,7 @@ public class OnboardingFlowController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @PathVariable("flowId") String flowId,
             @RequestBody UpdateOnboardingFlowRequest request) {
-        instituteAccessValidator.requireAdminAccess(userDetails, onboardingFlowService.getFlow(flowId).getInstituteId());
+        instituteAccessValidator.requireInstituteAdminOrSuperAdmin(userDetails, onboardingFlowService.getFlow(flowId).getInstituteId());
         return ResponseEntity.ok(OnboardingFlowDTO.fromEntity(onboardingFlowService.updateFlow(flowId, request)));
     }
 
@@ -107,14 +107,14 @@ public class OnboardingFlowController {
     public ResponseEntity<Void> archiveFlow(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @PathVariable("flowId") String flowId) {
-        instituteAccessValidator.requireAdminAccess(userDetails, onboardingFlowService.getFlow(flowId).getInstituteId());
+        instituteAccessValidator.requireInstituteAdminOrSuperAdmin(userDetails, onboardingFlowService.getFlow(flowId).getInstituteId());
         onboardingFlowService.archiveFlow(flowId);
         return ResponseEntity.noContent().build();
     }
 
     /** Staff, plus a grant somewhere in this flow. ADMIN always passes. */
     private void requireFlowRead(CustomUserDetails userDetails, OnboardingFlow flow) {
-        instituteAccessValidator.requireStaffAccess(userDetails, flow.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, flow.getInstituteId());
         if (!roleAccessResolutionService.hasAnyGrantInFlow(userDetails, flow.getInstituteId(), flow.getId())) {
             throw new ForbiddenException("Access denied: your role has no access to this onboarding flow");
         }

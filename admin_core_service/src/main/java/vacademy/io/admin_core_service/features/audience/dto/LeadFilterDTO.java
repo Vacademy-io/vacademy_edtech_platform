@@ -191,6 +191,9 @@ public class LeadFilterDTO {
     // so the native queries below are untouched. See UtmListFilterDTO.
     private vacademy.io.admin_core_service.features.utm_attribution.dto.UtmListFilterDTO utmFilters;
 
+    // Leads that asked about these intakes / programmes. Resolved up-front like utmFilters.
+    private vacademy.io.admin_core_service.features.intake.dto.LeadIntakeFilterDTO intakeFilter;
+
     // Pagination
     private Integer page;
     private Integer size;

@@ -112,6 +112,9 @@ public class StudentListManager {
     @Autowired
     vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
 
+    @Autowired
+    vacademy.io.admin_core_service.features.content_scope.service.TeacherEditPolicy teacherEditPolicy;
+
 
     @Value("${auth.server.baseurl}")
     private String authServerBaseUrl;
@@ -164,6 +167,12 @@ public class StudentListManager {
         }
 
         if (instituteId == null) {
+            return;
+        }
+
+        // A custom role an admin switched "see learners of all classes" ON for (Display Settings >
+        // Learner Management): lists every class's learners, not just the assigned ones.
+        if (teacherEditPolicy.seesLearnersOfAllClasses(user, instituteId)) {
             return;
         }
 
@@ -437,6 +446,11 @@ public class StudentListManager {
         }
 
         List<StudentV2DTO> content = slimRows(pagedUserIds, studentListFilter);
+        // Only the CSV export asks for passwords; the read-only demo user never gets one.
+        if (Boolean.TRUE.equals(studentListFilter.getIncludeCredentials()) && !content.isEmpty()
+                && !vacademy.io.common.auth.demo.DemoReadOnlyGate.isDemoCaller(user)) {
+            enrichWithUserCredentials(content);
+        }
 
         long totalElements = idPage.getTotalElements();
         int totalPages = (int) Math.ceil((double) totalElements / pageSize);

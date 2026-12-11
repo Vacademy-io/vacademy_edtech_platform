@@ -72,6 +72,12 @@
             },
             "errors": {
                 "title": "Veuillez compléter les champs signalés"
+            },
+            "intake": {
+                "label": "Qu'est-ce qui vous intéresse ? ({{intake}})",
+                "nextLabel": "Choix {{number}} (facultatif)",
+                "notSure": "Je ne sais pas encore",
+                "noOther": "Pas d'autre choix"
             }
         }
     },

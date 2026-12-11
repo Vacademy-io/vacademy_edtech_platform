@@ -85,7 +85,10 @@ import {
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
-import type { PlatformKey } from '@/services/live-session-settings';
+import { teachesInPerson, type PlatformKey } from '@/services/live-session-settings';
+import { apiMessage, isClashRefusal, type DeliveryMode } from '@/services/class-timetable';
+import { ClashOverrideDialog } from '../../-components/classes/ClashOverrideDialog';
+import { PlaceFields } from '../../-components/classes/PlaceFields';
 import { BBB_LAYOUTS, bbbLayoutChoices } from '../../-constants/enums';
 import { SectionCard } from './SectionCard';
 import { useTranslation } from 'react-i18next';
@@ -955,6 +958,8 @@ export default function ScheduleStep1() {
             allowPause: schedule.allow_play_pause ?? false,
             showToLearners: schedule.show_to_learners ?? false,
             tutorFeedbackEnabled: schedule.tutor_feedback_enabled ?? false,
+            deliveryMode: (schedule.delivery_mode as DeliveryMode | null) ?? 'ONLINE',
+            venueId: schedule.venue_id ?? '',
             events: '1',
             learner_button_config: topLevelLearnerButtonConfig,
             bbbRecord: schedule.bbb_config?.record ?? true,
@@ -1074,6 +1079,23 @@ export default function ScheduleStep1() {
         }
     }, [detectedPlatform, defaultLinkWatch]);
 
+    const inPersonEnabled = teachesInPerson(liveSessionSettings);
+    const deliveryModeWatch = useWatch({ control, name: 'deliveryMode' });
+    const isInPersonOnly = inPersonEnabled && deliveryModeWatch === 'IN_PERSON';
+    const [clashRefusal, setClashRefusal] = useState<{
+        message: string;
+        retry: (reason: string) => void;
+    } | null>(null);
+    // A new class of an institute that only teaches in rooms starts as one.
+    useEffect(() => {
+        if (
+            !isEdit &&
+            liveSessionSettings.deliveryMode === 'OFFLINE' &&
+            !form.getValues('deliveryMode')
+        ) {
+            form.setValue('deliveryMode', 'IN_PERSON');
+        }
+    }, [form, isEdit, liveSessionSettings.deliveryMode]);
     const isMeetPlatform = sessionPlatformWatch === StreamingPlatform.MEET;
     const isZoomPlatform = sessionPlatformWatch === StreamingPlatform.ZOOM;
     const isZohoPlatform = sessionPlatformWatch === StreamingPlatform.ZOHO;
@@ -1448,7 +1470,8 @@ export default function ScheduleStep1() {
 
     const executeSubmission = async (
         data: z.infer<typeof sessionFormSchema>,
-        updateRecurrenceScope: 'ONLY_THIS' | 'ALL_FUTURE' | 'CURRENT_DAY_ALL_SESSIONS' | 'ALL_FUTURE_ALL_SESSIONS' | null = null
+        updateRecurrenceScope: 'ONLY_THIS' | 'ALL_FUTURE' | 'CURRENT_DAY_ALL_SESSIONS' | 'ALL_FUTURE_ALL_SESSIONS' | null = null,
+        clashOverrideReason?: string
     ) => {
         if (isSubmitting) return; // Prevent multiple submissions
 
@@ -1461,6 +1484,13 @@ export default function ScheduleStep1() {
             }
 
             const updatedData = buildMergedFormData(data);
+            if (isInPersonOnly) {
+                // No meeting is made for a class held only in a room, whatever platform was picked.
+                data = { ...data, sessionPlatform: StreamingPlatform.OTHER, defaultLink: '' };
+                updatedData.sessionPlatform = StreamingPlatform.OTHER;
+                updatedData.defaultLink = '';
+                updatedData.enableWaitingRoom = false;
+            }
 
             const thumbnailsUploaded = await uploadRecurringSessionThumbnails(updatedData);
             if (!thumbnailsUploaded) {
@@ -1491,12 +1521,25 @@ export default function ScheduleStep1() {
             if (!liveSessionSettings.tutorFeedbackEnabled) {
                 delete body.tutor_feedback_enabled;
             }
+            // And the place of a class: only institutes that teach in person send one.
+            if (inPersonEnabled) {
+                body.delivery_mode = updatedData.deliveryMode ?? 'ONLINE';
+                body.venue_id = updatedData.venueId ?? '';
+                body.clash_override_reason = clashOverrideReason;
+            }
 
             const response = await createLiveSessionStep1(body);
             setSessionId(response.id);
             setStep1Data(data);
             navigate({ to: '/study-library/live-session/schedule/step2' });
         } catch (error) {
+            if (isClashRefusal(error)) {
+                setClashRefusal({
+                    message: apiMessage(error) ?? '',
+                    retry: (reason) => executeSubmission(data, updateRecurrenceScope, reason),
+                });
+                return;
+            }
             console.error('Error saving session:', error);
             toast.error(t('toasts.saveSessionFailed'));
         } finally {
@@ -3907,6 +3950,15 @@ export default function ScheduleStep1() {
                                 </div>
                             </SectionCard>
 
+                            {inPersonEnabled && (
+                                <PlaceFields
+                                    editingSessionId={
+                                        isEdit ? sessionDetails?.schedule?.session_id : undefined
+                                    }
+                                />
+                            )}
+
+                            {!isInPersonOnly && (
                             <SectionCard
                                 icon={<VideoCamera size={18} />}
                                 title={t('sections.streamingTitle')}
@@ -3917,7 +3969,9 @@ export default function ScheduleStep1() {
                                     {renderStreamingChoices()}
                                 </div>
                             </SectionCard>
+                            )}
 
+                            {!isInPersonOnly && (
                             <SectionCard
                                 icon={<UsersThree size={18} />}
                                 title={t('sections.waitingTitle')}
@@ -3925,6 +3979,7 @@ export default function ScheduleStep1() {
                             >
                                 {renderWaitingRoomAndUpload()}
                             </SectionCard>
+                            )}
 
                             {(liveSessionSettings.feedbackEnabled || isEdit) && (
                                 <SectionCard
@@ -3965,6 +4020,8 @@ export default function ScheduleStep1() {
                     </form>
                 </FormProvider>
             )}
+
+            <ClashOverrideDialog refusal={clashRefusal} onClose={() => setClashRefusal(null)} />
 
             {/* Default Link Copy Dialog */}
             <MyDialog

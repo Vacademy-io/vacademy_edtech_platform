@@ -25,13 +25,16 @@ import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingSubmitte
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingInstance;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStep;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStepInstance;
+import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingInstanceStatus;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingRoleKey;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStepInstanceStatus;
+import vacademy.io.admin_core_service.features.onboarding.owner.OnboardingStepOwners;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingInstanceRepository;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingStepInstanceRepository;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingStepRepository;
 import vacademy.io.admin_core_service.features.onboarding.steptype.OnboardingStepTypeHandler;
 import vacademy.io.admin_core_service.features.onboarding.steptype.OnboardingStepTypeHandlerRegistry;
+import vacademy.io.admin_core_service.features.onboarding.steptype.StepData;
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowTriggerService;
 import vacademy.io.common.auth.dto.UserDTO;
@@ -44,6 +47,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -67,8 +71,9 @@ public class OnboardingStepInstanceService {
     private final CustomFieldValuesRepository customFieldValuesRepository;
     private final OnboardingStudentCreationService onboardingStudentCreationService;
     private final OnboardingRoleAccessResolutionService roleAccessResolutionService;
+    private final OnboardingStepOwners owners;
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private static final String AUTO_COMPLETE_ACTOR = "SYSTEM_AUTO";
+    public static final String AUTO_COMPLETE_ACTOR = "SYSTEM_AUTO";
 
     /**
      * @Lazy breaks the same init-time bean cycle CallAiNodeHandler/SetLeadStatusNodeHandler guard
@@ -92,12 +97,14 @@ public class OnboardingStepInstanceService {
 
         stepInstance.setStatus(OnboardingStepInstanceStatus.IN_PROGRESS.name());
         stepInstance.setEnteredAt(new Date());
+        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
+        owners.onEnter(instance, step, stepInstance, handler);
         OnboardingStepInstance savedStepInstance = stepInstanceRepository.save(stepInstance);
+        owners.announce(savedStepInstance, null);
 
         instance.setCurrentStepId(step.getId());
         onboardingInstanceRepository.save(instance);
 
-        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
         if (handler != null) {
             try {
                 handler.onEnter(savedStepInstance, step);
@@ -158,7 +165,7 @@ public class OnboardingStepInstanceService {
 
     private OnboardingStepInstance submitStep(String stepInstanceId, Map<String, Object> payload,
                                                String actorRoleKey, String actorUserId, boolean requireComplete) {
-        OnboardingStepInstance stepInstance = getStepInstance(stepInstanceId);
+        OnboardingStepInstance stepInstance = lock(stepInstanceId);
         OnboardingStep step = onboardingStepRepository.findById(stepInstance.getStepId())
                 .orElseThrow(() -> new ResourceNotFoundException("Onboarding step not found: " + stepInstance.getStepId()));
 
@@ -251,7 +258,7 @@ public class OnboardingStepInstanceService {
 
     @Transactional
     public OnboardingStepInstance skipStep(String stepInstanceId, String reason, String actorUserId) {
-        OnboardingStepInstance stepInstance = getStepInstance(stepInstanceId);
+        OnboardingStepInstance stepInstance = lock(stepInstanceId);
 
         // Idempotent no-op on a step already finalized -- see completeStep for why (double-click /
         // retry must not re-fire triggers or re-advance an already-COMPLETED next step).
@@ -270,6 +277,9 @@ public class OnboardingStepInstanceService {
         OnboardingInstance instance = onboardingInstanceRepository.findById(stepInstance.getOnboardingInstanceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Onboarding instance not found: " + stepInstance.getOnboardingInstanceId()));
 
+        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
+        if (handler != null) handler.onSkip(stepInstance, step, reason, actorUserId);
+
         stepInstance.setStatus(OnboardingStepInstanceStatus.SKIPPED.name());
         stepInstance.setSkipReason(reason);
         stepInstance.setCompletedAt(new Date());
@@ -280,6 +290,66 @@ public class OnboardingStepInstanceService {
         fireTrigger(instance, step, WorkflowTriggerEvent.ONBOARDING_STEP_SKIPPED);
         advanceToNextStep(instance, step);
         return savedStepInstance;
+    }
+
+    /** Ends the whole run here, e.g. someone who was not selected. Nothing after this step opens.
+     *  The reason is kept on the run, which the family is not shown, not as the step's skip reason. */
+    @Transactional
+    public OnboardingStepInstance stop(String stepInstanceId, String reason, String actorUserId) {
+        String why = StepData.note(reason);
+        if (why == null) throw new InvalidRequestException("Say why this onboarding is being stopped.");
+        OnboardingStepInstance stepInstance = lockOpen(stepInstanceId);
+        OnboardingStep step = getStepDefinition(stepInstance);
+        OnboardingInstance instance = onboardingInstanceRepository.findById(stepInstance.getOnboardingInstanceId())
+                .orElseThrow(() -> new ResourceNotFoundException("Onboarding instance not found: " + stepInstance.getOnboardingInstanceId()));
+        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
+        if (handler != null) handler.onSkip(stepInstance, step, why, actorUserId);
+
+        Date now = new Date();
+        stepInstance.setStatus(OnboardingStepInstanceStatus.SKIPPED.name());
+        stepInstance.setCompletedAt(now);
+        stepInstance.setCompletedByUserId(actorUserId);
+        stepInstance.setCompletedByRole(OnboardingRoleKey.ADMIN.name());
+
+        instance.setStatus(OnboardingInstanceStatus.CANCELLED.name());
+        instance.setStopReason(why);
+        instance.setStoppedByUserId(actorUserId);
+        instance.setCompletedAt(now);
+        instance.setCurrentStepId(null);
+        onboardingInstanceRepository.save(instance);
+        return stepInstanceRepository.save(stepInstance);
+    }
+
+    /** Hands an open step to someone and sets when it should be done. Null clears either. */
+    @Transactional
+    public OnboardingStepInstance assign(String stepInstanceId, String ownerUserId, Date dueAt, String actorUserId) {
+        OnboardingStepInstance stepInstance = lockOpen(stepInstanceId);
+        String owner = StringUtils.hasText(ownerUserId) ? ownerUserId.trim() : null;
+        boolean handedOver = !Objects.equals(owner, stepInstance.getOwnerUserId());
+        stepInstance.setOwnerUserId(owner);
+        stepInstance.setDueAt(dueAt);
+        OnboardingStepInstance saved = stepInstanceRepository.save(stepInstance);
+        if (handedOver) owners.announce(saved, actorUserId);
+        return saved;
+    }
+
+    private OnboardingStepInstance lock(String stepInstanceId) {
+        return stepInstanceRepository.findByIdForUpdate(stepInstanceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Onboarding step instance not found: " + stepInstanceId));
+    }
+
+    private OnboardingStepInstance lockOpen(String stepInstanceId) {
+        OnboardingStepInstance stepInstance = lock(stepInstanceId);
+        if (!OnboardingStepInstanceStatus.IN_PROGRESS.name().equals(stepInstance.getStatus())) {
+            throw new InvalidRequestException("This step is not open.");
+        }
+        return stepInstance;
+    }
+
+    /** Whether an open step is waiting on the person or their family rather than on staff. */
+    public boolean waitsOnFamily(OnboardingStepInstance stepInstance, OnboardingStep step) {
+        return learnerCanAct(stepInstance, step, OnboardingRoleKey.STUDENT.name())
+                || learnerCanAct(stepInstance, step, OnboardingRoleKey.PARENT.name());
     }
 
     private void applyCompletionSideEffects(OnboardingInstance instance, OnboardingStep step) {
@@ -357,7 +427,19 @@ public class OnboardingStepInstanceService {
     /** Enriches a single step instance with its step's name/type -- prefer this over the bare DTO mapper. */
     public OnboardingStepInstanceDTO toDto(OnboardingStepInstance stepInstance) {
         OnboardingStep step = onboardingStepRepository.findById(stepInstance.getStepId()).orElse(null);
-        return OnboardingStepInstanceDTO.fromEntity(stepInstance, step);
+        return withOwners(List.of(stepInstance), List.of(OnboardingStepInstanceDTO.fromEntity(stepInstance, step))).get(0);
+    }
+
+    /** Who looks after each step; for staff answers only. */
+    private List<OnboardingStepInstanceDTO> withOwners(List<OnboardingStepInstance> stepInstances,
+                                                       List<OnboardingStepInstanceDTO> dtos) {
+        Map<String, String> names = owners.names(stepInstances.stream().map(OnboardingStepInstance::getOwnerUserId).toList());
+        for (int i = 0; i < dtos.size(); i++) {
+            String owner = stepInstances.get(i).getOwnerUserId();
+            dtos.get(i).setOwnerUserId(owner);
+            dtos.get(i).setOwnerName(owner == null ? null : names.get(owner));
+        }
+        return dtos;
     }
 
     /** Batch variant of {@link #toDto} -- one step lookup query regardless of list size. */
@@ -367,9 +449,9 @@ public class OnboardingStepInstanceService {
                 .findAllById(stepInstances.stream().map(OnboardingStepInstance::getStepId).distinct().toList())
                 .stream()
                 .collect(Collectors.toMap(OnboardingStep::getId, s -> s));
-        return stepInstances.stream()
+        return withOwners(stepInstances, stepInstances.stream()
                 .map(si -> OnboardingStepInstanceDTO.fromEntity(si, stepsById.get(si.getStepId())))
-                .toList();
+                .toList());
     }
 
     /** Learner-facing variant of {@link #toDto}: also sets learner_can_act for {@code roleKey}. */
@@ -377,7 +459,7 @@ public class OnboardingStepInstanceService {
         OnboardingStep step = onboardingStepRepository.findById(stepInstance.getStepId()).orElse(null);
         OnboardingStepInstanceDTO dto = OnboardingStepInstanceDTO.fromEntity(stepInstance, step);
         if (step != null) {
-            dto.setLearnerCanAct(isActionableForRole(step, roleKey));
+            dto.setLearnerCanAct(learnerCanAct(stepInstance, step, roleKey));
         }
         return dto;
     }
@@ -394,11 +476,18 @@ public class OnboardingStepInstanceService {
                     OnboardingStep step = stepsById.get(si.getStepId());
                     OnboardingStepInstanceDTO dto = OnboardingStepInstanceDTO.fromEntity(si, step);
                     if (step != null) {
-                        dto.setLearnerCanAct(isActionableForRole(step, roleKey));
+                        dto.setLearnerCanAct(learnerCanAct(si, step, roleKey));
                     }
                     return dto;
                 })
                 .toList();
+    }
+
+    private boolean learnerCanAct(OnboardingStepInstance stepInstance, OnboardingStep step, String roleKey) {
+        if (!isActionableForRole(step, roleKey)) return false;
+        boolean open = OnboardingStepInstanceStatus.IN_PROGRESS.name().equals(stepInstance.getStatus());
+        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
+        return !open || handler == null || handler.awaitsLearner(stepInstance, step);
     }
 
     /**

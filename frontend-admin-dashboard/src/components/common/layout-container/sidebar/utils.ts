@@ -417,6 +417,11 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         category: 'ADMISSIONS',
         subItems: [
             {
+                subItem: sidebarT('sidebar:intakes'),
+                subItemLink: '/admissions/intakes',
+                subItemId: 'intakes',
+            },
+            {
                 subItem: sidebarT('sidebar:dashboard'),
                 subItemLink: '/admissions/dashboard',
                 subItemId: 'dashboard',
@@ -1275,6 +1280,11 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 }),
                 subItemLink: '/study-library/live-session',
                 subItemId: 'scheduled-sessions',
+            },
+            {
+                subItem: sidebarT('sidebar:classTimetable'),
+                subItemLink: '/study-library/live-session/timetable',
+                subItemId: 'class-timetable',
             },
             {
                 subItem: sidebarT('sidebar:createNew'),

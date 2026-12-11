@@ -116,7 +116,8 @@ class ChatbotEngineCrmNodesTest {
         UserLookupService lookup = mock(UserLookupService.class);
         return new ChatbotFlowEngine(flowRepository, nodeRepository, edgeRepository, sessionRepository,
                 mock(ChatbotDelayTaskRepository.class), logRepository, List.of(executors), new ObjectMapper(),
-                lookup, mock(WhatsAppSendFailureService.class));
+                lookup, mock(WhatsAppSendFailureService.class),
+                mock(vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore.class));
     }
 
     private boolean send(ChatbotFlowEngine engine, String text) {

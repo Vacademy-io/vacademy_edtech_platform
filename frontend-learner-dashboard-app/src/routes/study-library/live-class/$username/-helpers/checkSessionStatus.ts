@@ -1,5 +1,6 @@
 import { SessionDetails } from "../../-types/types";
 import { convertSessionTimeToUserTimezone } from "@/utils/timezone";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 export interface SessionStatus {
   isActive: boolean; // Either in waiting room or live (and not ended)
@@ -93,6 +94,8 @@ export const getActiveSessions = (
   sessions: SessionDetails[]
 ): Array<{ session: SessionDetails; status: SessionStatus }> => {
   return sessions
+    // Nothing to join: the learner gets the class list, which names the room.
+    .filter((session) => !isInPersonOnly(session))
     .map((session) => ({
       session,
       status: getSessionStatus(session),

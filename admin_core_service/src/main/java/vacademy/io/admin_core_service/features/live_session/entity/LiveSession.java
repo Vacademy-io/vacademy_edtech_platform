@@ -178,6 +178,14 @@ public class LiveSession {
     @Column(name = "tutor_feedback_enabled")
     private Boolean tutorFeedbackEnabled;
 
+    /** IN_PERSON or BOTH (in a room and online); NULL is an online class. A single date may differ. */
+    @Column(name = "delivery_mode")
+    private String deliveryMode;
+
+    /** {@code class_venue.id} of the room. */
+    @Column(name = "venue_id")
+    private String venueId;
+
     private String timezone;
 
     @PrePersist

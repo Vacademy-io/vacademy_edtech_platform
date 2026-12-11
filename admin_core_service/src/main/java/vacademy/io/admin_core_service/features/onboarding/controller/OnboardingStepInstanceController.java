@@ -1,10 +1,30 @@
 package vacademy.io.admin_core_service.features.onboarding.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsDTO;
+import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsService;
+import vacademy.io.admin_core_service.features.onboarding.documents.ReviewDocumentRequest;
+import vacademy.io.admin_core_service.features.onboarding.dto.AssignStepRequest;
 import vacademy.io.admin_core_service.features.onboarding.dto.CompleteStepInstanceRequest;
+import vacademy.io.admin_core_service.features.onboarding.dto.StopOnboardingRequest;
+import vacademy.io.admin_core_service.features.onboarding.exam.ExamMarksRequest;
+import vacademy.io.admin_core_service.features.onboarding.exam.OnboardingExamDTO;
+import vacademy.io.admin_core_service.features.onboarding.exam.OnboardingExamService;
+import vacademy.io.admin_core_service.features.onboarding.interview.InterviewTimeRequest;
+import vacademy.io.admin_core_service.features.onboarding.interview.OnboardingInterviewDTO;
+import vacademy.io.admin_core_service.features.onboarding.interview.OnboardingInterviewService;
+import vacademy.io.admin_core_service.features.onboarding.task.OnboardingTaskDTO;
+import vacademy.io.admin_core_service.features.onboarding.task.TaskStepTypeHandler;
+import vacademy.io.admin_core_service.features.onboarding.todo.OnboardingTodoCounts;
+import vacademy.io.admin_core_service.features.onboarding.todo.OnboardingTodoDTO;
+import vacademy.io.admin_core_service.features.onboarding.todo.OnboardingTodoService;
+import vacademy.io.admin_core_service.features.booking.dto.PublicBookingDTOs;
+import org.springframework.data.domain.Page;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingResolvedFieldDTO;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingStepInstanceDTO;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingSubmittedFieldDTO;
@@ -12,11 +32,15 @@ import vacademy.io.admin_core_service.features.onboarding.dto.SkipStepInstanceRe
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingInstance;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStepInstance;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingRoleKey;
+import vacademy.io.admin_core_service.features.onboarding.payment.ChangeOnboardingPaymentRequest;
+import vacademy.io.admin_core_service.features.onboarding.payment.OnboardingPaymentDTO;
+import vacademy.io.admin_core_service.features.onboarding.payment.OnboardingPaymentService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingInstanceService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingRoleAccessResolutionService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingStepInstanceService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
+import vacademy.io.common.exceptions.InvalidRequestException;
 
 import java.util.List;
 
@@ -46,6 +70,12 @@ public class OnboardingStepInstanceController {
     private final OnboardingInstanceService onboardingInstanceService;
     private final OnboardingRoleAccessResolutionService roleAccessResolutionService;
     private final InstituteAccessValidator instituteAccessValidator;
+    private final OnboardingPaymentService onboardingPaymentService;
+    private final OnboardingDocumentsService onboardingDocumentsService;
+    private final TaskStepTypeHandler taskStepTypeHandler;
+    private final OnboardingExamService onboardingExamService;
+    private final OnboardingInterviewService onboardingInterviewService;
+    private final OnboardingTodoService onboardingTodoService;
 
     @PostMapping("/{stepInstanceId}/complete")
     public ResponseEntity<OnboardingStepInstanceDTO> completeStep(
@@ -128,19 +158,238 @@ public class OnboardingStepInstanceController {
                 onboardingStepInstanceService.getSubmittedFieldValuesForRole(stepInstanceId, roleKey));
     }
 
+    @GetMapping("/{stepInstanceId}/payment")
+    public ResponseEntity<OnboardingPaymentDTO> getPayment(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canManage = canEdit(stepInstanceId, requireStepAccess(userDetails, stepInstanceId, false));
+        onboardingPaymentService.refresh(stepInstanceId);
+        return ResponseEntity.ok(onboardingPaymentService.view(stepInstanceId, canManage));
+    }
+
+    /** Another amount or due date for this one person, e.g. a concession. */
+    @PostMapping("/{stepInstanceId}/payment/change")
+    public ResponseEntity<OnboardingPaymentDTO> changePayment(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody ChangeOnboardingPaymentRequest request) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingPaymentService.change(stepInstanceId, request.getAmount(), request.getDueDate(), userDetails.getUserId());
+        return ResponseEntity.ok(onboardingPaymentService.view(stepInstanceId, true));
+    }
+
+    @GetMapping("/{stepInstanceId}/documents")
+    public ResponseEntity<OnboardingDocumentsDTO> getDocuments(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = canEdit(stepInstanceId, requireStepAccess(userDetails, stepInstanceId, false));
+        return ResponseEntity.ok(onboardingDocumentsService.view(stepInstanceId, canEdit, true));
+    }
+
+    /** Staff handing a paper in for someone who brought it to the office. */
+    @PostMapping(value = "/{stepInstanceId}/documents/{documentKey}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<OnboardingDocumentsDTO> handInDocument(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @PathVariable("documentKey") String documentKey,
+            @RequestParam("files") List<MultipartFile> files) {
+        String roleKey = requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingDocumentsService.handIn(stepInstanceId, documentKey, files, true, roleKey, userDetails.getUserId());
+        return ResponseEntity.ok(onboardingDocumentsService.view(stepInstanceId, true, true));
+    }
+
+    @PostMapping("/{stepInstanceId}/documents/{documentId}/review")
+    public ResponseEntity<OnboardingDocumentsDTO> reviewDocument(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @PathVariable("documentId") String documentId,
+            @RequestBody ReviewDocumentRequest request) {
+        String roleKey = requireStepAccess(userDetails, stepInstanceId, true);
+        if (request.getApprove() == null) throw new InvalidRequestException("Approve the document or send it back.");
+        onboardingDocumentsService.review(stepInstanceId, documentId, request.getApprove(), request.getNote(),
+                roleKey, userDetails.getUserId());
+        return ResponseEntity.ok(onboardingDocumentsService.view(stepInstanceId, true, true));
+    }
+
+    @PostMapping("/{stepInstanceId}/documents/{documentId}/read-again")
+    public ResponseEntity<OnboardingDocumentsDTO> readDocumentAgain(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @PathVariable("documentId") String documentId) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingDocumentsService.readAgain(stepInstanceId, documentId);
+        return ResponseEntity.ok(onboardingDocumentsService.view(stepInstanceId, true, true));
+    }
+
+    @GetMapping("/{stepInstanceId}/documents/{documentId}/files/{index}")
+    public ResponseEntity<byte[]> openDocument(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @PathVariable("documentId") String documentId,
+            @PathVariable("index") int index) {
+        requireStepAccess(userDetails, stepInstanceId, false);
+        return DocumentFileResponse.of(
+                onboardingDocumentsService.open(stepInstanceId, documentId, index, userDetails.getUserId()));
+    }
+
+    @GetMapping("/{stepInstanceId}/task")
+    public ResponseEntity<OnboardingTaskDTO> getTask(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = canEdit(stepInstanceId, requireStepAccess(userDetails, stepInstanceId, false));
+        OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
+        return ResponseEntity.ok(taskStepTypeHandler.view(
+                stepInstance, onboardingStepInstanceService.getStepDefinition(stepInstance), canEdit));
+    }
+
+    @GetMapping("/{stepInstanceId}/exam")
+    public ResponseEntity<OnboardingExamDTO> getExam(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = canEdit(stepInstanceId, requireStepAccess(userDetails, stepInstanceId, false));
+        onboardingExamService.refresh(stepInstanceId);
+        return ResponseEntity.ok(onboardingExamService.view(stepInstanceId, true, canEdit));
+    }
+
+    /** Marks of an exam taken in person. */
+    @PostMapping("/{stepInstanceId}/exam/marks")
+    public ResponseEntity<OnboardingExamDTO> recordExamMarks(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody ExamMarksRequest request) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingExamService.recordMarks(stepInstanceId, request, userDetails.getUserId());
+        return ResponseEntity.ok(onboardingExamService.view(stepInstanceId, true, true));
+    }
+
+    @PostMapping("/{stepInstanceId}/exam/another-attempt")
+    public ResponseEntity<OnboardingExamDTO> giveAnotherAttempt(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingExamService.giveAnotherAttempt(stepInstanceId);
+        return ResponseEntity.ok(onboardingExamService.view(stepInstanceId, true, true));
+    }
+
+    @GetMapping("/{stepInstanceId}/interview")
+    public ResponseEntity<OnboardingInterviewDTO> getInterview(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = canEdit(stepInstanceId, requireStepAccess(userDetails, stepInstanceId, false));
+        onboardingInterviewService.refresh(stepInstanceId);
+        return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, true, canEdit));
+    }
+
+    @GetMapping("/{stepInstanceId}/interview/slots")
+    public ResponseEntity<PublicBookingDTOs.SlotsResponseDTO> getInterviewSlots(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestParam("from") String from,
+            @RequestParam("to") String to,
+            @RequestParam(value = "tz", required = false) String timezone) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        return ResponseEntity.ok(onboardingInterviewService.slots(stepInstanceId, from, to, timezone));
+    }
+
+    @PostMapping("/{stepInstanceId}/interview/book")
+    public ResponseEntity<OnboardingInterviewDTO> bookInterview(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody InterviewTimeRequest request) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingInterviewService.book(stepInstanceId, request);
+        return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, true, true));
+    }
+
+    /** A time set by hand, without a booking page. */
+    @PostMapping("/{stepInstanceId}/interview/time")
+    public ResponseEntity<OnboardingInterviewDTO> setInterviewTime(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody InterviewTimeRequest request) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingInterviewService.setTime(stepInstanceId, request);
+        return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, true, true));
+    }
+
+    @PostMapping("/{stepInstanceId}/interview/cancel")
+    public ResponseEntity<OnboardingInterviewDTO> cancelInterviewTime(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        onboardingInterviewService.cancelTime(stepInstanceId);
+        return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, true, true));
+    }
+
+    /** Who looks after the step and by when. */
+    @PostMapping("/{stepInstanceId}/assign")
+    public ResponseEntity<OnboardingStepInstanceDTO> assign(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody AssignStepRequest request) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        return ResponseEntity.ok(onboardingStepInstanceService.toDto(onboardingStepInstanceService.assign(
+                stepInstanceId, request.ownerUserId(), request.dueAt(), userDetails.getUserId())));
+    }
+
+    /** Ends the whole onboarding at this step. */
+    @PostMapping("/{stepInstanceId}/stop")
+    public ResponseEntity<OnboardingStepInstanceDTO> stop(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody StopOnboardingRequest request) {
+        requireStepAccess(userDetails, stepInstanceId, true);
+        return ResponseEntity.ok(onboardingStepInstanceService.toDto(
+                onboardingStepInstanceService.stop(stepInstanceId, request.reason(), userDetails.getUserId())));
+    }
+
+    /**
+     * Open steps the caller can work on. Any staff member may ask: the list itself holds only what
+     * is theirs, or what their role was given.
+     */
+    @GetMapping("/todo")
+    public ResponseEntity<Page<OnboardingTodoDTO>> todo(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "scope", defaultValue = "ALL") String scope,
+            @RequestParam(value = "flowId", required = false) String flowId,
+            @RequestParam(value = "pageNo", defaultValue = "0") int pageNo,
+            @RequestParam(value = "pageSize", defaultValue = "20") int pageSize) {
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
+        return ResponseEntity.ok(onboardingTodoService.list(userDetails, instituteId, scope, flowId, pageNo, pageSize));
+    }
+
+    @GetMapping("/todo/counts")
+    public ResponseEntity<OnboardingTodoCounts> todoCounts(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "flowId", required = false) String flowId) {
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
+        return ResponseEntity.ok(onboardingTodoService.counts(userDetails, instituteId, flowId));
+    }
+
+    private boolean canEdit(String stepInstanceId, String roleKey) {
+        return OnboardingRoleKey.ADMIN.name().equals(roleKey) || onboardingStepInstanceService.isActionableForRole(
+                onboardingStepInstanceService.getStepDefinition(
+                        onboardingStepInstanceService.getStepInstance(stepInstanceId)), roleKey);
+    }
+
     /**
      * Institute membership + staff, then the caller's resolved role on this step. Returns the
      * role key to act as. {@code requireEdit} additionally demands that role hold edit rights
      * somewhere on the step; ADMIN always passes both.
      *
-     * <p>Staff (not merely "member of the institute"): {@code requireStaffAccess} refuses a
+     * <p>Staff (not merely "member of the institute"): {@code requireInstituteStaffOrSuperAdmin} refuses a
      * learner/parent principal, who has their own separately-scoped LearnerOnboardingController
      * and must never reach these endpoints by holding a stray authority.
      */
     private String requireStepAccess(CustomUserDetails userDetails, String stepInstanceId, boolean requireEdit) {
         OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
         OnboardingInstance instance = onboardingInstanceService.getInstance(stepInstance.getOnboardingInstanceId());
-        instituteAccessValidator.requireStaffAccess(userDetails, instance.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instance.getInstituteId());
+
+        // Being handed a step is enough to work on it, whatever the step's role grid says.
+        if (userDetails.getUserId().equals(stepInstance.getOwnerUserId())) return OnboardingRoleKey.ADMIN.name();
 
         String roleKey = roleAccessResolutionService.resolveStaffRoleKeyForStep(
                 userDetails, instance.getInstituteId(), stepInstance.getStepId());

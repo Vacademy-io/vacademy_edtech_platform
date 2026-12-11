@@ -60,6 +60,9 @@ public interface BookingInstanceRepository extends JpaRepository<BookingInstance
     long countByBookingPageIdAndInviteeEmailIgnoreCaseAndCreatedAtAfter(
             String bookingPageId, String inviteeEmail, Timestamp after);
 
+    /** The meeting this one was moved to. */
+    Optional<BookingInstance> findFirstByRescheduleOfInstanceIdOrderByCreatedAtDesc(String bookingId);
+
     Optional<BookingInstance> findByLiveSessionId(String liveSessionId);
 
     /** Upcoming-session candidates for the mentorship reminder scheduler (all institutes). */

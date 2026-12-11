@@ -33,6 +33,9 @@ export interface SubmitLeadRequest {
     counsellor_name?: string;
     /** Optional pipeline status key (e.g. "NEW") — sets the lead's status chip. */
     lead_status_key?: string;
+    /** What the lead is interested in: an intake and courses of it, first choice first. */
+    intake_id?: string;
+    programme_ids?: string[];
 }
 
 export interface SubmitLeadResponse {

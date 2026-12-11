@@ -35,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MyRadioButton } from '@/components/design-system/radio';
 import { useContentScope, wasContentScopeRefusal } from '@/services/content-scope';
+import { editChapterBatchIds } from './utils/edit-chapter-batch-ids';
 import { keepLectureBatchIds, lectureBatchOptions } from '@/lib/content-scope';
 
 const buildFormSchema = (t: TFunction) =>
@@ -70,6 +71,11 @@ interface AddChapterFormProps {
      * the generic session+level mapping.
      */
     package_session_id_override?: string;
+    /**
+     * The batch open on the page that shows this form. Unlike the override it does not limit the
+     * chapter to this batch; it only replaces the session + level guess, which can be another batch.
+     */
+    open_package_session_id?: string;
     hideSubmitButton?: boolean;
     onFormReady?: (submitFn: () => void, isPending: boolean) => void;
 }
@@ -83,16 +89,19 @@ export const AddChapterForm = ({
     level_id,
     subject_id,
     package_session_id_override,
+    open_package_session_id,
     hideSubmitButton = false,
     onFormReady,
 }: AddChapterFormProps) => {
     const { t } = useTranslation(['studyLibraryAddChapterForm', 'contentScope', 'batchContent']);
     const router = useRouter();
     const courseId: string = router.state.location.search.courseId || '';
-    const subjectId: string = router.state.location.search.subjectId || subject_id || '';
-    const levelId: string = router.state.location.search.levelId || level_id || '';
-    const sessionId: string = router.state.location.search.sessionId || session_id || '';
-    const moduleId: string = router.state.location.search.moduleId || module_id || '';
+    // What the page passes wins over the URL: the course page does not update the URL when another
+    // batch is picked, so the URL can still name the batch that was open before.
+    const subjectId: string = subject_id || router.state.location.search.subjectId || '';
+    const levelId: string = level_id || router.state.location.search.levelId || '';
+    const sessionId: string = session_id || router.state.location.search.sessionId || '';
+    const moduleId: string = module_id || router.state.location.search.moduleId || '';
     const addChapterMutation = useAddChapter();
     const updateChapterMutation = useUpdateChapter();
     // Try to get packageSessionId from course-init API first (new approach)
@@ -107,7 +116,10 @@ export const AddChapterForm = ({
     // Prefer explicit override from parent (Batch/Subgroup selection). When not
     // provided, fall back to session+level mapping as before.
     const package_session_id =
-        package_session_id_override || packageSessionIdFromCourseInit || packageSessionIdFromInstitute;
+        package_session_id_override ||
+        open_package_session_id ||
+        packageSessionIdFromCourseInit ||
+        packageSessionIdFromInstitute;
 
     // When a specific Batch/Subgroup is driving this form (override present),
     // we treat the chapter as belonging ONLY to that package_session_id and
@@ -529,6 +541,13 @@ export const AddChapterForm = ({
                     selectedPackageSessionIds = [...new Set(Object.values(data.visibility).flat())].join(
                         ','
                     );
+                } else if (mode === 'edit') {
+                    // No picker on screen: an edit must not move the chapter to another batch.
+                    const knownBatchIds = initialValues?.chapter_in_package_sessions?.length
+                        ? initialValues.chapter_in_package_sessions
+                        : completeChapterData?.chapter_in_package_sessions;
+                    selectedPackageSessionIds =
+                        editChapterBatchIds(knownBatchIds, package_session_id).join(',') || null;
                 } else {
                     selectedPackageSessionIds = package_session_id || null;
                 }
@@ -606,6 +625,7 @@ export const AddChapterForm = ({
             isPerBatchMode,
             requirePackageSelection,
             package_session_id,
+            completeChapterData,
             t,
             branchOptions,
             branchBatchChoice,

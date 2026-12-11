@@ -354,6 +354,10 @@ export interface LearnerManagementSettings {
     // opts in here. Absent (every settings blob saved before this flag) means OFF, and the server
     // enforces the same rule, so hiding the button is not the only guard.
     allowDeletePayments?: boolean;
+    // Custom roles only: list the learners of EVERY class, not just the classes the person is
+    // assigned to (a coordinator who manages all classes). OFF when absent; an admin switches it
+    // ON per role. The server enforces the same rule, so new classes show up without re-assigning.
+    viewAllClassLearners?: boolean;
     // May this role apply admin discounts (manual enroll, bulk assign, admin invoice).
     // Admin defaults to ON.
     canApplyDiscounts?: boolean;

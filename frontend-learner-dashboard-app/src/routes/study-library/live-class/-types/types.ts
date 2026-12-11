@@ -1,3 +1,5 @@
+import type { ClassPlace } from "@/lib/live-class/class-place";
+
 export interface LiveSession {
   id: string;
   title: string;
@@ -89,6 +91,11 @@ export interface SessionDetails {
   provider_meeting_id?: string | null;
   /** Who is taking the class. Absent on older responses. */
   instructors?: SessionInstructor[] | null;
+  /** True when `instructors` names a substitute for this date. */
+  substitute_teacher?: boolean;
+  /** IN_PERSON or BOTH; absent for an online class. Read it through lib/live-class/class-place. */
+  delivery_mode?: string | null;
+  place?: ClassPlace | null;
 }
 
 export interface DaySession {
@@ -136,6 +143,8 @@ export interface SessionDetailsResponse {
   providerMeetingId: string | null;
   providerEmbedToken: string | null;
   providerHostUrl: string | null;
+  deliveryMode?: string | null;
+  place?: ClassPlace | null;
 }
 
 // Feedback types

@@ -73,6 +73,9 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { LiveSessionParticipantsTab } from './LiveSessionParticipantsTab';
 import { SectionCard } from './SectionCard';
 import { InstructorPicker } from '../../-components/InstructorPicker';
+import { ClashNotice } from '../../-components/classes/ClashNotice';
+import { CLASH_KINDS, clashPolicyOf } from '@/services/live-session-settings';
+import { apiMessage, isClashRefusal } from '@/services/class-timetable';
 import { getUserId } from '@/utils/userDetails';
 import {
     LiveSessionPreviewDialog,
@@ -948,23 +951,27 @@ export default function ScheduleStep2() {
         }
     };
 
+    const [clashReason, setClashReason] = useState('');
+    const checksClashes = CLASH_KINDS.some(
+        (kind) => clashPolicyOf(liveSessionSettings, kind) !== 'OFF'
+    );
+    const batchIdsOf = (levels: z.infer<typeof addParticipantsSchema>['selectedLevels']) =>
+        levels.map(
+            (level) =>
+                instituteDetails?.batches_for_sessions.find(
+                    (batch) =>
+                        batch.package_dto.id === level.courseId &&
+                        batch.session.id === level.sessionId &&
+                        batch.level.id === level.levelId
+                )?.id || ''
+        );
+
     const onSubmitClick = async (data: z.infer<typeof addParticipantsSchema>) => {
         if (isSubmitting) return; // Prevent multiple submissions
 
         setIsSubmitting(true);
         try {
-            const packageSessionIds = data.selectedLevels.map((level) => {
-                if (!instituteDetails) return '';
-
-                const matchingBatch = instituteDetails.batches_for_sessions.find(
-                    (batch) =>
-                        batch.package_dto.id === level.courseId &&
-                        batch.session.id === level.sessionId &&
-                        batch.level.id === level.levelId
-                );
-
-                return matchingBatch?.id || '';
-            });
+            const packageSessionIds = batchIdsOf(data.selectedLevels);
 
             // Batches that were linked when this class was opened but are no
             // longer selected. Without this the backend never unlinks anything
@@ -1011,6 +1018,7 @@ export default function ScheduleStep2() {
                         deletedPackageSessionIds,
                         savedFieldIds
                     );
+                    if (clashReason.trim()) body.clash_override_reason = clashReason.trim();
                     await createLiveSessionStep2(body);
                     fanOutResults.push({ id: targetId, ok: true });
                 } catch (err) {
@@ -1273,6 +1281,10 @@ export default function ScheduleStep2() {
                 navigate({ to: '/study-library/live-session' });
             }
         } catch (error) {
+            if (isClashRefusal(error)) {
+                toast.error(apiMessage(error) ?? 'This clashes with another class.');
+                return;
+            }
             // Capture to Sentry (feature-tagged) + show a toast in one call so
             // create failures are no longer console-only.
             reportApiError(error, {
@@ -1498,6 +1510,20 @@ export default function ScheduleStep2() {
                             )}
                         />
                     </SectionCard>
+
+                    {checksClashes && (
+                        <ClashNotice
+                            sessionIds={isBulkFlow ? bulkSessionIds : [sessionId]}
+                            teacherUserIds={watch('instructorUserIds') ?? []}
+                            batchIds={
+                                watch('batchSelectionType') === 'batch'
+                                    ? batchIdsOf(watch('selectedLevels'))
+                                    : []
+                            }
+                            reason={clashReason}
+                            onReasonChange={setClashReason}
+                        />
+                    )}
 
                     <SectionCard
                         icon={<LockKey size={18} />}

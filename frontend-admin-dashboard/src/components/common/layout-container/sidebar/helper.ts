@@ -366,7 +366,12 @@ function sidebarLinkPathMatches(link: string | undefined, currentPath: string): 
 function sidebarLinkIdentity(
     search: Record<string, unknown> | undefined
 ): Record<string, unknown> | undefined {
-    if (!search || search.lock == null || search.lock === '') return search;
+    if (!search) return search;
+    if (search.lock == null || search.lock === '') {
+        // `menu` only says which side menu a settings page keeps (team-settings.ts);
+        // the same screen opened from a plain link is still this entry.
+        return Object.fromEntries(Object.entries(search).filter(([key]) => key !== 'menu'));
+    }
     const pinned = new Set(['lock', ...splitSearchList(search.lock)]);
     return Object.fromEntries(Object.entries(search).filter(([key]) => pinned.has(key)));
 }

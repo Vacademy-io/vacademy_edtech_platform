@@ -13,6 +13,8 @@ public interface ChatbotFlowSessionRepository extends JpaRepository<ChatbotFlowS
     Optional<ChatbotFlowSession> findFirstByInstituteIdAndUserPhoneAndStatusOrderByLastActivityAtDesc(
             String instituteId, String userPhone, String status);
 
+    Optional<ChatbotFlowSession> findByInstituteIdAndExternalRef(String instituteId, String externalRef);
+
     List<ChatbotFlowSession> findByFlowIdAndStatus(String flowId, String status);
 
     List<ChatbotFlowSession> findByFlowIdOrderByStartedAtDesc(String flowId);

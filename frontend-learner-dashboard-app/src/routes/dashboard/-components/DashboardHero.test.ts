@@ -80,4 +80,28 @@ describe("DashboardHero", () => {
   it("renders nothing for a returning learner with no slot held", () => {
     expect(render({})).toBe("");
   });
+
+  it("names the room instead of offering Join for a class held only there", () => {
+    const start = new Date(Date.now() - 5 * 60_000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const live = (delivery_mode?: string) =>
+      render({
+        liveSessions: [
+          {
+            session_id: "c",
+            title: "Physics",
+            meeting_date: `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`,
+            start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}:00`,
+            last_entry_time: `${pad((start.getHours() + 1) % 24)}:${pad(start.getMinutes())}:00`,
+            delivery_mode,
+            place: delivery_mode ? { name: "Room 4" } : undefined,
+          } as never,
+        ],
+      });
+    expect(live()).toContain("hero.join");
+    expect(live("BOTH")).toContain("hero.join");
+    const room = live("IN_PERSON");
+    expect(room).toContain("Room 4");
+    expect(room).not.toContain("hero.join");
+  });
 });

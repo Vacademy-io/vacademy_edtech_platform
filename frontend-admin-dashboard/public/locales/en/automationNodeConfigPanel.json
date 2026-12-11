@@ -14,7 +14,8 @@
         "type": {
             "keywordMatch": "Keyword Match",
             "firstContact": "First Contact (new user)",
-            "buttonReply": "Button Reply"
+            "buttonReply": "Button Reply",
+            "external": "Started by Zoho or another system"
         },
         "keywordsLabel": "Keywords (comma-separated)",
         "keywordsPlaceholder": "hello, hi, start",
@@ -24,7 +25,8 @@
             "contains": "Contains",
             "regex": "Regex pattern"
         },
-        "priorityLabel": "Priority (higher = checked first)"
+        "priorityLabel": "Priority (higher = checked first)",
+        "externalHint": "Incoming messages never start this flow. The next step must be an approved template."
     },
     "sendMessage": {
         "sectionLabel": "Session Message",

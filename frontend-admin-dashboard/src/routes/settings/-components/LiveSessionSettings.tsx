@@ -50,6 +50,7 @@ import {
     type PlatformKey,
     getLiveSessionSettings,
     saveLiveSessionSettings,
+    teachesInPerson,
 } from '@/services/live-session-settings';
 import { LIVE_SESSION_SETTINGS_QUERY_KEY } from '@/hooks/useLiveSessionSettings';
 import {
@@ -62,6 +63,7 @@ import { ZoomIntegrationCard } from './zoom/ZoomIntegrationCard';
 import { GoogleMeetIntegrationCard } from './google/GoogleMeetIntegrationCard';
 import { listGoogleAccounts, updateGoogleAccountSettings } from '@/services/google-accounts';
 import { DefaultRecordingDestinationPicker } from './DefaultRecordingDestinationPicker';
+import { InPersonClassesCard } from './InPersonClassesCard';
 import { LiveSessionVisibilityCard } from './LiveSessionVisibilityCard';
 import { CameraBackgroundCard } from './CameraBackgroundCard';
 import { LiveClassWhatsAppTemplatesCard } from './LiveClassWhatsAppTemplatesCard';
@@ -317,6 +319,10 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                 </TabsList>
 
                 <TabsContent value="general" className="mt-5 flex flex-col gap-5">
+                    <InPersonClassesCard
+                        settings={settings}
+                        onChange={(change) => setSettings((prev) => ({ ...prev, ...change }))}
+                    />
                     {/* Default timezone */}
                     <Card className="border-neutral-200 shadow-none">
                         <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">
@@ -1492,6 +1498,7 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                     <LiveClassWhatsAppTemplatesCard
                         instituteId={getInstituteId() ?? ''}
                         value={settings.whatsappTemplates}
+                        withInPerson={teachesInPerson(settings)}
                         onChange={(whatsappTemplates) =>
                             setSettings((prev) => ({ ...prev, whatsappTemplates }))
                         }

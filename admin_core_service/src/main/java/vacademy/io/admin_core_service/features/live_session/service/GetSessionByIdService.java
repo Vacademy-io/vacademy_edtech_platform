@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.live_session.service;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassPlaceService;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionListDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
@@ -47,6 +49,9 @@ public class GetSessionByIdService {
 
     @Autowired
     private final LiveSessionInstructorService instructorService;
+
+    @Autowired
+    private final ClassPlaceService classPlaceService;
 
     @Autowired
     private final vacademy.io.admin_core_service.features.live_session.repository.LiveSessionNotificationConfigRepository notificationConfigRepository;
@@ -207,6 +212,8 @@ public class GetSessionByIdService {
             liveSessionRepository.findById(first.getSessionId()).ifPresent(liveSession -> {
                 dto.setShowToLearners(liveSession.getShowToLearners());
                 dto.setTutorFeedbackEnabled(liveSession.getTutorFeedbackEnabled());
+                dto.setDeliveryMode(liveSession.getDeliveryMode());
+                dto.setVenueId(liveSession.getVenueId());
                 if (liveSession.getBbbConfigJson() != null && !liveSession.getBbbConfigJson().isBlank()) {
                     try {
                         Map<String, Object> bbbCfg = new com.fasterxml.jackson.databind.ObjectMapper()
@@ -326,7 +333,7 @@ public class GetSessionByIdService {
     }
 
     public GetSessionDetailsBySessionIdResponseDTO getSessionByScheduleId(String scheduleId) {
-        return scheduleRepository.findScheduleDetailsById(scheduleId)
+        return withPlace(scheduleRepository.findScheduleDetailsById(scheduleId)
                 .map(p -> GetSessionDetailsBySessionIdResponseDTO.builder()
                         .sessionId(p.getSessionId())
                         .scheduleId(p.getScheduleId())
@@ -368,12 +375,12 @@ public class GetSessionByIdService {
                         .providerHostUrl(p.getProviderHostUrl())
                         .providerMeetingId(p.getProviderMeetingId())
                         .build())
-                .orElseThrow(() -> new EntityNotFoundException("Schedule not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Schedule not found")));
     }
 
     public GetSessionDetailsBySessionIdResponseDTO getSessionByScheduleIdForGuestUser(String scheduleId) {
 
-        return scheduleRepository.findScheduleDetailsById(scheduleId)
+        return withPlace(scheduleRepository.findScheduleDetailsById(scheduleId)
                 .map(p -> GetSessionDetailsBySessionIdResponseDTO.builder()
                         .sessionId(p.getSessionId())
                         .scheduleId(p.getScheduleId())
@@ -415,7 +422,16 @@ public class GetSessionByIdService {
                         .providerHostUrl(p.getProviderHostUrl())
                         .providerMeetingId(p.getProviderMeetingId())
                         .build())
-                .orElseThrow(() -> new EntityNotFoundException("Schedule not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Schedule not found")));
+    }
+
+    private GetSessionDetailsBySessionIdResponseDTO withPlace(GetSessionDetailsBySessionIdResponseDTO details) {
+        ClassPlaceService.Place place = classPlaceService.placeOfDate(details.getScheduleId());
+        if (place.mode().hasRoom()) {
+            details.setDeliveryMode(place.mode().name());
+            details.setPlace(LiveSessionListDTO.PlaceInfo.of(place.venue()));
+        }
+        return details;
     }
 
     public String findEarliestSchedule(String sessionId) {

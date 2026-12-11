@@ -71,6 +71,12 @@
       },
       "errors": {
         "title": "Please complete the highlighted fields"
+      },
+      "intake": {
+        "label": "What are you interested in? ({{intake}})",
+        "nextLabel": "Choice {{number}} (optional)",
+        "notSure": "I am not sure yet",
+        "noOther": "No other choice"
       }
     }
   },

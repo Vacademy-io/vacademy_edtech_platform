@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CircleNotch, PlugsConnected, Warning } from '@phosphor-icons/react';
+import { CircleNotch, Phone, PlugsConnected, Warning, WhatsappLogo } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -33,16 +34,22 @@ import {
     ZOHO_AGENTS_QUERY_KEY,
     ZOHO_CRM_QUERY_KEY,
     ZOHO_FIELDS_QUERY_KEY,
+    ZOHO_FLOWS_QUERY_KEY,
+    NOT_CONNECTED,
+    WHATSAPP_REPLIED,
     completeZohoConnect,
     disconnectZoho,
     fetchZoho,
     fetchZohoAgents,
     fetchZohoFields,
+    fetchZohoFlows,
     parseZohoReturn,
     saveZohoSettings,
     startZohoConnect,
     toZohoForm,
     toZohoPayload,
+    usedQuestions,
+    usesWhatsApp,
     type ZohoCallState,
     type ZohoModule,
     type ZohoSettings,
@@ -55,6 +62,7 @@ const NONE = '__none__';
 const STATE_STYLE: Record<ZohoCallState, string> = {
     NEW: 'bg-neutral-100 text-neutral-600',
     CALLING: 'bg-primary-50 text-primary-500',
+    CHATTING: 'bg-primary-50 text-primary-500',
     WRITTEN: 'bg-success-50 text-success-600',
     SKIPPED: 'bg-warning-50 text-warning-600',
     FAILED: 'bg-danger-50 text-danger-600',
@@ -126,7 +134,8 @@ export function ZohoCrmCard() {
         queryKey,
         queryFn: () => fetchZoho(instituteId),
         enabled: Boolean(instituteId),
-        refetchInterval: (q) => (q.state.data?.auto_call ? 30_000 : false),
+        refetchInterval: (q) =>
+            q.state.data?.auto_call || q.state.data?.wa_new_lead_flow ? 30_000 : false,
         retry: false,
     });
     const view = viewQuery.data;
@@ -299,6 +308,16 @@ function ZohoSettingsForm({
         retry: false,
     });
 
+    const flowsQuery = useQuery({
+        queryKey: [ZOHO_FLOWS_QUERY_KEY, instituteId],
+        queryFn: () => fetchZohoFlows(instituteId),
+        staleTime: 0,
+        retry: false,
+    });
+
+    const flows = flowsQuery.data ?? [];
+    const questions = usedQuestions(form, flows);
+    const whatsapp = usesWhatsApp(form);
     const agents = agentsQuery.data ?? [];
     const agent = agents.find((a) => a.id === form.agent_id);
     const fields = fieldsQuery.data ?? [];
@@ -331,8 +350,11 @@ function ZohoSettingsForm({
             toast.error(t('zohoCard.agentRequired'));
             return;
         }
-        const live = form.auto_call && !form.test_mode;
-        const wasLive = view.auto_call === true && view.test_mode === false;
+        // Anything that newly reaches real people is confirmed, whether it is calls or messages.
+        const calls = form.auto_call && !view.auto_call;
+        const messages = whatsapp && !usesWhatsApp(toZohoForm(view));
+        const live = (form.auto_call || whatsapp) && !form.test_mode;
+        const wasLive = view.test_mode === false && !calls && !messages;
         if (live && !wasLive) setConfirmLive(true);
         else saveMutation.mutate(payload());
     };
@@ -347,6 +369,15 @@ function ZohoSettingsForm({
         ...values,
         ...(current && !values.some((v) => v.value === current)
             ? [{ value: current, label: current }]
+            : []),
+    ];
+
+    /** A flow chosen earlier but switched off since still shows, so it can be changed. */
+    const flowOptions = (current?: string | null) => [
+        { value: NONE, label: t('zohoCard.noMessage') },
+        ...flows.map((f) => ({ value: f.id, label: f.name })),
+        ...(current && !flows.some((f) => f.id === current)
+            ? [{ value: current, label: t('zohoCard.flowOff') }]
             : []),
     ];
 
@@ -374,7 +405,8 @@ function ZohoSettingsForm({
                     ]}
                     // The two modules have different fields, so earlier choices do not carry over.
                     onChange={(m) =>
-                        m !== form.module && set({ module: m as ZohoModule, variable_map: {} })
+                        m !== form.module &&
+                        set({ module: m as ZohoModule, variable_map: {}, wa_answer_map: {} })
                     }
                 />
                 <div className="space-y-1">
@@ -465,7 +497,109 @@ function ZohoSettingsForm({
                 </section>
             )}
 
-            {agent && form.module === 'Leads' && (
+            <section className="space-y-3">
+                <div>
+                    <h4 className="flex items-center gap-2 text-body font-semibold text-neutral-700">
+                        <WhatsappLogo className="size-4 text-success-600" />
+                        {t('zohoCard.whatsappTitle')}
+                    </h4>
+                    <p className="text-caption text-neutral-500">{t('zohoCard.whatsappHint')}</p>
+                </div>
+                {flowsQuery.isError && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-md bg-danger-50 p-3 text-body text-danger-600">
+                        {t('zohoCard.flowsError')}
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => void flowsQuery.refetch()}
+                        >
+                            {t('zohoCard.retry')}
+                        </MyButton>
+                    </div>
+                )}
+                {flowsQuery.isSuccess && flows.length === 0 && !whatsapp ? (
+                    <p className="rounded-md border border-neutral-200 p-3 text-body text-neutral-600">
+                        {t('zohoCard.flowsEmpty')}{' '}
+                        <Link to="/automation/chatbot-flows" className="text-primary-500 underline">
+                            {t('zohoCard.flowsOpen')}
+                        </Link>
+                    </p>
+                ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <Pick
+                            id="zoho-wa-new"
+                            label={t('zohoCard.whatsappNewLead')}
+                            value={form.wa_new_lead_flow || NONE}
+                            disabled={!flowsQuery.isSuccess}
+                            options={flowOptions(form.wa_new_lead_flow)}
+                            onChange={(f) => set({ wa_new_lead_flow: f === NONE ? null : f })}
+                        />
+                        {agent &&
+                            [...agent.dispositions, NOT_CONNECTED].map((d) => (
+                                <Pick
+                                    key={d}
+                                    id={`zoho-wa-${d}`}
+                                    label={
+                                        d === NOT_CONNECTED
+                                            ? t('zohoCard.whatsappNotConnected')
+                                            : t('zohoCard.whatsappAfter', {
+                                                  result: d.replace(/_/g, ' '),
+                                              })
+                                    }
+                                    value={form.wa_result_flows[d] || NONE}
+                                    disabled={!flowsQuery.isSuccess}
+                                    options={flowOptions(form.wa_result_flows[d])}
+                                    onChange={(f) =>
+                                        set({
+                                            wa_result_flows: {
+                                                ...form.wa_result_flows,
+                                                [d]: f === NONE ? '' : f,
+                                            },
+                                        })
+                                    }
+                                />
+                            ))}
+                    </div>
+                )}
+            </section>
+
+            {questions.length > 0 && (
+                <section className="space-y-3">
+                    <div>
+                        <h4 className="text-body font-semibold text-neutral-700">
+                            {t('zohoCard.answersTitle')}
+                        </h4>
+                        <p className="text-caption text-neutral-500">{t('zohoCard.answersHint')}</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {questions.map((q) => (
+                            <Pick
+                                key={q.key}
+                                id={`zoho-answer-${q.key}`}
+                                label={q.label}
+                                value={form.wa_answer_map[q.key] || NONE}
+                                disabled={fieldsQuery.isLoading}
+                                options={withNone(
+                                    t('zohoCard.noteOnly'),
+                                    fields.map((f) => ({ value: f.api_name, label: f.label })),
+                                    form.wa_answer_map[q.key]
+                                )}
+                                onChange={(f) =>
+                                    set({
+                                        wa_answer_map: {
+                                            ...form.wa_answer_map,
+                                            [q.key]: f === NONE ? '' : f,
+                                        },
+                                    })
+                                }
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {(agent || whatsapp) && form.module === 'Leads' && (
                 <section className="space-y-3">
                     <div>
                         <h4 className="text-body font-semibold text-neutral-700">
@@ -474,11 +608,18 @@ function ZohoSettingsForm({
                         <p className="text-caption text-neutral-500">{t('zohoCard.statusHint')}</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        {agent.dispositions.map((d) => (
+                        {[
+                            ...(agent?.dispositions ?? []),
+                            ...(whatsapp ? [WHATSAPP_REPLIED] : []),
+                        ].map((d) => (
                             <Pick
                                 key={d}
                                 id={`zoho-status-${d}`}
-                                label={d.replace(/_/g, ' ')}
+                                label={
+                                    d === WHATSAPP_REPLIED
+                                        ? t('zohoCard.whatsappReplied')
+                                        : d.replace(/_/g, ' ')
+                                }
                                 value={form.status_map[d] || NONE}
                                 disabled={fieldsQuery.isLoading}
                                 options={withNone(
@@ -582,8 +723,21 @@ function RecentCalls({ view }: { view: ZohoView }) {
                     {recent.map((r) => (
                         <li key={r.id} className="flex items-start justify-between gap-3 p-3">
                             <div className="min-w-0">
-                                <p className="truncate text-body text-neutral-800">
-                                    {r.name || t('zohoCard.unnamed')}
+                                <p className="flex items-center gap-2 text-body text-neutral-800">
+                                    {r.kind === 'WHATSAPP' ? (
+                                        <WhatsappLogo
+                                            className="size-4 shrink-0 text-success-600"
+                                            aria-label={t('zohoCard.whatsappTitle')}
+                                        />
+                                    ) : (
+                                        <Phone
+                                            className="size-4 shrink-0 text-neutral-500"
+                                            aria-label={t('zohoCard.kindCall')}
+                                        />
+                                    )}
+                                    <span className="truncate">
+                                        {r.name || t('zohoCard.unnamed')}
+                                    </span>
                                 </p>
                                 <p className="text-caption text-neutral-500">
                                     {formatRelative(r.created_at)}

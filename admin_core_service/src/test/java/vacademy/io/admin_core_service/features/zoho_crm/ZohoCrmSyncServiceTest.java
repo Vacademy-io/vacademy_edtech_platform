@@ -25,13 +25,15 @@ class ZohoCrmSyncServiceTest {
     private final AiCallingApiService calls = mock(AiCallingApiService.class);
     private final AiCallingApiViews views = mock(AiCallingApiViews.class);
     private final AiCallApiCallRepository repo = mock(AiCallApiCallRepository.class);
-    private final ZohoCrmSyncService service = new ZohoCrmSyncService(store, zoho, new ZohoCrmAccess("*"), calls, views, repo);
+    private final ZohoCrmChatService chats = mock(ZohoCrmChatService.class);
+    private final ZohoCrmSyncService service = new ZohoCrmSyncService(store, zoho, new ZohoCrmAccess("*"), calls, views, repo, chats);
     private final Instant now = Instant.now();
 
     private ZohoCrmConnection conn(int limit, Instant since, Instant cursor) {
         return new ZohoCrmConnection("inst", "CONNECTED", "org", "Org", "https://accounts.zoho.com",
                 "https://www.zohoapis.com", "r", "a", now, "Leads", "agent", "91", true, since, true, limit, true,
-                Map.of("city", "City"), Map.of("Interested", "Contacted"), cursor, null, null, "u");
+                Map.of("city", "City"), Map.of("Interested", "Contacted"), cursor, null, null, "u", null, null,
+                Map.of("Interested", "flow"), Map.of());
     }
 
     private JsonNode page(String... idAgeMinutesPhone) {
@@ -123,6 +125,7 @@ class ZohoCrmSyncServiceTest {
         verify(zoho).update(any(), eq("Leads"), eq("9"), eq(Map.of("Lead_Status", "Contacted")));
         verify(zoho).create(any(), eq("Tasks"), any());
         verify(store).finish("row", "WRITTEN", null);
+        verify(chats, times(1)).afterCall(any(), any(), any());
     }
 
     @Test
@@ -130,13 +133,14 @@ class ZohoCrmSyncServiceTest {
         finishedCall();
         doThrow(new ZohoCrmException("busy", false, true)).when(zoho).create(any(), eq("Calls"), any());
         service.writeBack(row(""));
-        verify(store).stepDone("row", "note");
+        verify(store).stepDone("row", "whatsapp,note");
         verify(store).retryAt(eq("row"), eq(1), any(), eq("busy"));
         clearInvocations(zoho);
         doNothing().when(zoho).create(any(), eq("Calls"), any());
-        service.writeBack(row("note"));
+        service.writeBack(row("whatsapp,note"));
         verify(zoho, never()).create(any(), eq("Notes"), any());
         verify(store).finish("row", "WRITTEN", null);
+        verify(chats, times(1)).afterCall(any(), any(), any());
     }
 
     @Test
@@ -146,5 +150,33 @@ class ZohoCrmSyncServiceTest {
         service.writeBack(row(""));
         verify(zoho).create(any(), eq("Tasks"), any());
         verify(store).finish(eq("row"), eq("WRITTEN"), contains("bad status"));
+    }
+
+    private ZohoCrmConnection messaging(boolean alsoCalls, Instant callsSince, Instant messagesSince) {
+        return new ZohoCrmConnection("inst", "CONNECTED", "org", "Org", "https://accounts.zoho.com",
+                "https://www.zohoapis.com", "r", "a", now, "Leads", alsoCalls ? "agent" : null, "91", alsoCalls, callsSince,
+                false, 50, true, Map.of(), Map.of(), null, null, null, "u", "flow", messagesSince, Map.of(), Map.of());
+    }
+
+    @Test
+    void whatsappAloneMessagesNewLeadsWithoutCallingThem() {
+        when(zoho.newest(any(), anyList(), eq(1))).thenReturn(page("a", "1", "9876543210", "old", "90", "9876543211"));
+        service.pollOne(messaging(false, null, now.minus(Duration.ofMinutes(30))));
+        verify(chats, times(1)).newRecord(any(), argThat(r -> "a".equals(r.path("id").asText())));
+        verifyNoInteractions(calls);
+        verify(store).recordPoll(eq("inst"), notNull(), isNull());
+    }
+
+    @Test
+    void eachOfTheTwoStartsFromWhenItWasSwitchedOn() {
+        when(zoho.newest(any(), anyList(), eq(1))).thenReturn(page("new", "1", "9876543210", "before", "20", "9876543211"));
+        service.pollOne(messaging(true, now.minus(Duration.ofHours(1)), now.minus(Duration.ofMinutes(10))));
+        verify(chats, times(1)).newRecord(any(), any());
+        verify(calls, times(2)).createCall(any(), any(), anyBoolean(), any());
+
+        clearInvocations(chats, calls);
+        service.pollOne(messaging(true, now.minus(Duration.ofMinutes(10)), now.minus(Duration.ofHours(1))));
+        verify(chats, times(2)).newRecord(any(), any());
+        verify(calls, times(1)).createCall(any(), any(), anyBoolean(), any());
     }
 }

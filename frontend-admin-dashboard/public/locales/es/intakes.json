@@ -1,0 +1,96 @@
+{
+    "title": "Convocatorias",
+    "subtitle": "Una convocatoria es un periodo para el que aceptas personas nuevas. Añade las fechas, los {{courses}} disponibles y las plazas, y conecta las listas de leads que captan para ella.",
+    "intake": "Convocatoria",
+    "loading": "Cargando…",
+    "loadError": "No se pudieron cargar las convocatorias.",
+    "retry": "Reintentar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "copyNext": "Copiar para el próximo año",
+    "archive": "Archivar",
+    "restore": "Restaurar",
+    "showArchived": "Mostrar archivadas",
+    "hideArchived": "Ocultar archivadas",
+    "undecided": "Sin decidir",
+    "everyone": "Todos",
+    "peopleInterested": "Personas interesadas",
+    "leadLists": "Listas de leads:",
+    "noLeadLists": "Ninguna todavía. Conecta una para que sus leads se cuenten aquí.",
+    "connectList": "Conectar una lista de leads",
+    "state": {
+        "open": "Abierta",
+        "upcoming": "Abre más adelante",
+        "closed": "Cerrada",
+        "archived": "Archivada"
+    },
+    "dates": {
+        "both": "Del {{from}} al {{to}}",
+        "from": "Desde el {{from}}",
+        "until": "Hasta el {{to}}",
+        "always": "Sin fechas"
+    },
+    "empty": {
+        "title": "Todavía no hay convocatorias",
+        "hint": "Crea una para el próximo periodo que vas a llenar, por ejemplo 2027-28. Así verás cuántas personas se interesan por cada uno de tus {{courses}}."
+    },
+    "form": {
+        "new": "Nueva convocatoria",
+        "edit": "Editar convocatoria",
+        "name": "Nombre",
+        "namePlaceholder": "Admisiones 2027-28",
+        "opens": "Abre el",
+        "closes": "Cierra el",
+        "datesWrong": "La fecha de cierre es anterior a la de apertura.",
+        "noSession": "Aún sin {{session}}",
+        "everywhere": "Toda la institución",
+        "programmes": "{{courses}} disponibles",
+        "seats": "Plazas",
+        "seatsFor": "Plazas de {{name}}",
+        "saved": "Convocatoria guardada",
+        "saveError": "No se pudo guardar la convocatoria. Inténtalo de nuevo."
+    },
+    "choice": {
+        "interestedIn": "{{courses}} que le interesan",
+        "pick": "Elegir {{courses}}",
+        "remove": "Quitar {{name}}",
+        "undecidedHint": "Déjalo vacío si no lo ha decidido. Elige varios por orden de preferencia.",
+        "noIntake": "Sin convocatoria"
+    },
+    "interest": {
+        "title": "Interés",
+        "column": "Interés",
+        "none": "Nada elegido todavía.",
+        "add": "Añadir",
+        "change": "Cambiar",
+        "saved": "Guardado",
+        "saveError": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "filter": {
+        "any": "Cualquier convocatoria"
+    },
+    "list": {
+        "title": "Convocatoria de esta lista de leads",
+        "leadList": "Lista de leads",
+        "pickList": "Elige una lista de leads",
+        "noIntake": "Sin convocatoria",
+        "collectsFor": "Capta para {{name}}",
+        "choose": "Elegir una convocatoria",
+        "ask": {
+            "title": "Preguntar en el formulario",
+            "hint": "El formulario muestra los {{courses}} y cada persona elige."
+        },
+        "same": {
+            "title": "Igual para todos los leads",
+            "hint": "No se pregunta nada. Úsalo para una lista sobre ciertos {{courses}}, como un anuncio."
+        },
+        "offered": "{{courses}} que se muestran en el formulario",
+        "given": "{{courses}} para cada lead",
+        "all": "Todos los {{courses}} de la convocatoria",
+        "howMany": "¿Cuántos {{courses}} pueden elegir?",
+        "existing": "Añadirlo también a los leads que ya están en la lista y no tienen convocatoria",
+        "saved": "Lista de leads guardada",
+        "saveError": "No se pudo guardar la lista. Inténtalo de nuevo."
+    }
+}

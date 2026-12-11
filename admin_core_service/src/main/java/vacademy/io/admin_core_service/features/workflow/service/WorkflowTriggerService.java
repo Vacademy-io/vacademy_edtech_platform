@@ -2,8 +2,11 @@ package vacademy.io.admin_core_service.features.workflow.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
@@ -42,6 +45,11 @@ public class WorkflowTriggerService {
     @Autowired
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
+    /** This bean through its proxy, so runTriggers really gets its own transaction. */
+    @Lazy
+    @Autowired
+    private WorkflowTriggerService self;
+
     /** Lead sources whose leads never fall back to institute-wide triggers. */
     static final String LEAD_AGENT_SOURCE = "LEAD_AGENT";
 
@@ -72,28 +80,49 @@ public class WorkflowTriggerService {
 
     /**
      * Every platform event passes through here, so this is where an onboarding flow hears about
-     * the enrolment, payment or lead it waits for. Only publishes; the listener does the work
-     * later and on another thread, so it can neither slow nor fail this call.
+     * the enrolment, payment or lead it waits for. The flow is chosen from what the caller saved,
+     * so the signal waits for the caller's own transaction and is dropped if that rolls back. The
+     * listener works on another thread and can neither slow nor fail this call.
      */
-    private void signalOnboarding(String eventName, String eventId, String instituteId,
+    public void signalOnboarding(String eventName, String eventId, String instituteId,
             Map<String, Object> contextData) {
         if (eventPublisher == null) return;
         try {
+            // Built now: a context can hold entities that are unsafe to read once the transaction is over.
             vacademy.io.admin_core_service.features.onboarding.autostart.OnboardingStartSignal
                     .from(eventName, eventId, instituteId, contextData, isLeadAgentLead(contextData))
-                    .ifPresent(eventPublisher::publishEvent);
+                    .ifPresent(this::publishOnceSaved);
         } catch (Exception e) {
             log.warn("Could not signal onboarding for event '{}': {}", eventName, e.getMessage());
         }
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    private void publishOnceSaved(Object signal) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            eventPublisher.publishEvent(signal);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) eventPublisher.publishEvent(signal);
+            }
+        });
+    }
+
+    /** Runs the workflows in a transaction of their own; the onboarding signal stays with the caller's. */
     public Map<String, Object> handleTriggerEvents(String eventName, String eventId, String instituteId,
+            Map<String, Object> contextData) {
+        signalOnboarding(eventName, eventId, instituteId, contextData);
+        return (self != null ? self : this).runTriggers(eventName, eventId, instituteId, contextData);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public Map<String, Object> runTriggers(String eventName, String eventId, String instituteId,
             Map<String, Object> contextData) {
         log.info("---- Workflow Trigger Event START ----");
         log.info("Incoming trigger params: eventName='{}', eventId='{}', instituteId='{}'", eventName, eventId,
                 instituteId);
-        signalOnboarding(eventName, eventId, instituteId, contextData);
         Map<String, Object> response = new HashMap<>();
         try {
             // Log context data if present

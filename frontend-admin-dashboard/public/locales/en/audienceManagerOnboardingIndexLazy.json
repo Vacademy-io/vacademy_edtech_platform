@@ -2,6 +2,7 @@
     "tablistAriaLabel": "Onboarding sections",
     "tabs": {
         "flows": "Flows",
-        "dashboard": "Dashboard"
+        "dashboard": "Dashboard",
+        "todo": "To do"
     }
 }

@@ -80,8 +80,7 @@ public class LiveSessionJoinAuthorizer {
             throw new VacademyException(HttpStatus.FORBIDDEN, "This session belongs to a different institute");
         }
 
-        boolean isCreator = Objects.equals(user.getUserId(), session.getCreatedByUserId());
-        if (isCreator || isStaffOfInstitute(user, instituteId)) {
+        if (isHost(user, session)) {
             return new JoinAuthorization(JoinRole.HOST, instituteId);
         }
 
@@ -104,6 +103,12 @@ public class LiveSessionJoinAuthorizer {
         return new JoinAuthorization(JoinRole.PARTICIPANT, instituteId);
     }
 
+    /** True when the caller created the session or is staff of its institute. */
+    public boolean isHost(CustomUserDetails user, LiveSession session) {
+        return Objects.equals(user.getUserId(), session.getCreatedByUserId())
+                || isStaffOfInstitute(user, session.getInstituteId());
+    }
+
     /**
      * HOST-by-authority: the caller holds an admin/teacher authority AND that
      * authority is for THIS session's institute. Authorities are minted per the
@@ -112,7 +117,7 @@ public class LiveSessionJoinAuthorizer {
      * admin of institute A could host institute B's meeting. The creator path
      * (handled separately) is institute-agnostic and unforgeable.
      */
-    private boolean isStaffOfInstitute(CustomUserDetails user, String instituteId) {
+    public boolean isStaffOfInstitute(CustomUserDetails user, String instituteId) {
         if (!hasHostAuthority(user)) {
             return false;
         }

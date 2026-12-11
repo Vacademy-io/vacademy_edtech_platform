@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassScheduleGuard;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
@@ -42,6 +43,9 @@ public class Step1Service {
     private LiveSessionRepository sessionRepository;
 
     @Autowired
+    private ClassScheduleGuard classScheduleGuard;
+
+    @Autowired
     private SessionScheduleRepository scheduleRepository;
 
     @Autowired
@@ -69,7 +73,12 @@ public class Step1Service {
                                        boolean fireWorkflow) {
         boolean isCreate = !StringUtils.hasText(request.getSessionId());
         LiveSession session = getOrCreateSession(request, user);
+        // Both before any change: a refused save must leave the class as it was.
+        ClassScheduleGuard.Place place = classScheduleGuard.placeAfter(session, request);
+        classScheduleGuard.beforeEdit(session, request, place, user);
         updateSessionFields(session, request, user);
+        session.setDeliveryMode(place.mode());
+        session.setVenueId(place.venueId());
         LiveSession savedSession = sessionRepository.save(session);
 
         if (isCreate) {

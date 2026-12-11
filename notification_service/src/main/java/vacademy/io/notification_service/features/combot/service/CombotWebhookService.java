@@ -3,6 +3,7 @@ package vacademy.io.notification_service.features.combot.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,6 +62,7 @@ public class CombotWebhookService {
     private final UserAnnouncementPreferenceService preferenceService;
     private final FlowActionRouter flowActionRouter;
     private final AdminCoreServiceClient adminCoreServiceClient;
+    private final WhatsAppOptOutStore whatsAppOptOutStore;
 
     /** Inbound types that can carry a user-typed caption. */
     private static final Set<String> MEDIA_TYPES = Set.of("image", "video", "document");
@@ -467,6 +469,12 @@ public class CombotWebhookService {
 
     private void handleOptOut(String userPhone, String instituteId) {
         try {
+            // By phone first: someone with no account here must be remembered too.
+            whatsAppOptOutStore.optOut(instituteId, userPhone);
+        } catch (Exception e) {
+            log.error("Could not save the WhatsApp opt-out by phone: {}", e.getMessage());
+        }
+        try {
             // 1. Get User ID from Phone
             Map<String, Object> userDetails = getUserDetailsByPhoneNumber(userPhone);
             Object userObj = userDetails.get("user");
@@ -495,7 +503,17 @@ public class CombotWebhookService {
         }
     }
 
+    /** START / OPT IN / SUBSCRIBE on the paths that keep routing the message to a flow afterwards. */
+    public void clearOptOutOnKeyword(String userText, String userPhone, String instituteId) {
+        if (isOptInKeyword(userText)) whatsAppOptOutStore.optIn(instituteId, userPhone);
+    }
+
     private void handleOptIn(String userPhone, String instituteId) {
+        try {
+            whatsAppOptOutStore.optIn(instituteId, userPhone);
+        } catch (Exception e) {
+            log.error("Could not clear the WhatsApp opt-out by phone: {}", e.getMessage());
+        }
         try {
             Map<String, Object> userDetails = getUserDetailsByPhoneNumber(userPhone);
             Object userObj = userDetails.get("user");

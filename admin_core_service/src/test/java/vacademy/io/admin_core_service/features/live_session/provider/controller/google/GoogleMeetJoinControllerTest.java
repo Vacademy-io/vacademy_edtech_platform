@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.security.Li
 import vacademy.io.admin_core_service.features.live_session.provider.service.google.GoogleAccountStore;
 import vacademy.io.admin_core_service.features.live_session.provider.service.google.GoogleAttendanceService;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
+import vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -47,8 +48,9 @@ class GoogleMeetJoinControllerTest {
     private final GoogleAccountStore accounts = mock(GoogleAccountStore.class);
     private final AuthService auth = mock(AuthService.class);
     private final GoogleMeetManager meet = mock(GoogleMeetManager.class);
+    private final ClassCheckinService checkins = mock(ClassCheckinService.class);
     private final GoogleMeetJoinController controller =
-            new GoogleMeetJoinController(schedules, authorizer, attendance, accounts, auth, meet);
+            new GoogleMeetJoinController(schedules, authorizer, attendance, accounts, auth, meet, checkins);
 
     private final GoogleAccount account = GoogleAccount.builder().id("acc-1").organizerEmail("team@org.in").build();
 
@@ -86,6 +88,7 @@ class GoogleMeetJoinControllerTest {
         assertNull(r.getCohostEmail());
         verify(attendance).markPresent("ses-1", "sch-1", "u-1", "Teacher One", "spaces/abc");
         verify(meet, never()).ensureCohost(any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(checkins);
     }
 
     @Test
@@ -103,6 +106,8 @@ class GoogleMeetJoinControllerTest {
         assertEquals("teacher@gmail.com", r.getCohostEmail());
         assertTrue(r.isCohostJustAdded());
         verify(attendance, never()).markPresent(any(), any(), any(), any(), any());
+        verify(checkins).recordHostJoin(any(), org.mockito.ArgumentMatchers.eq("inst-1"),
+                org.mockito.ArgumentMatchers.eq("u-1"), org.mockito.ArgumentMatchers.eq("GOOGLE_MEET"));
     }
 
     @Test

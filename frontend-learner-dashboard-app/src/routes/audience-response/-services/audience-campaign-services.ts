@@ -171,6 +171,8 @@ export const extractRespondentIdentity = (
 });
 
 export interface SubmitAudienceLeadRequest {
+  /** Courses picked on the form, first choice first. */
+  programme_ids?: string[];
   audience_id: string;
   source_type: string;
   source_id: string;

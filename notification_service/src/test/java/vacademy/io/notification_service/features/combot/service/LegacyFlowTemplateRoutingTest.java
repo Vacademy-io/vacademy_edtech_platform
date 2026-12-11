@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.combot.service;
 
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class LegacyFlowTemplateRoutingTest {
         service = new CombotWebhookService(mock(InternalClientUtils.class), mock(NotificationLogRepository.class),
                 mock(ChannelToInstituteMappingRepository.class), mock(ChannelFlowConfigRepository.class),
                 new ObjectMapper(), mock(UserAnnouncementPreferenceService.class), mock(FlowActionRouter.class),
-                mock(AdminCoreServiceClient.class));
+                mock(AdminCoreServiceClient.class), mock(WhatsAppOptOutStore.class));
     }
 
     private NotificationLog row(String source, String payload) {

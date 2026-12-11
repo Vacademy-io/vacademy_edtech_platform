@@ -1,3 +1,4 @@
+import { LeadInterestCard } from '@/components/shared/intakes/lead-interest-card';
 import { useState, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -1651,6 +1652,8 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
                             </div>
                         )}
                     </dl>
+
+                    <LeadInterestCard userId={userId} responseId={effectiveResponseId} />
 
                     {profile.best_score_response_id && (
                         <div className="flex flex-col gap-1 rounded-xl border border-neutral-100 p-3">

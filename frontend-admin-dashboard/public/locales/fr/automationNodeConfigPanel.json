@@ -14,7 +14,8 @@
         "type": {
             "keywordMatch": "Correspondance de mot-clé",
             "firstContact": "Premier contact (nouvel utilisateur)",
-            "buttonReply": "Réponse par bouton"
+            "buttonReply": "Réponse par bouton",
+            "external": "Lancé par Zoho ou un autre système"
         },
         "keywordsLabel": "Mots-clés (séparés par des virgules)",
         "keywordsPlaceholder": "hello, hi, start",
@@ -24,7 +25,8 @@
             "contains": "Contient",
             "regex": "Motif regex"
         },
-        "priorityLabel": "Priorité (plus élevé = vérifié en premier)"
+        "priorityLabel": "Priorité (plus élevé = vérifié en premier)",
+        "externalHint": "Les messages entrants ne lancent jamais ce flux. L’étape suivante doit être un modèle approuvé."
     },
     "sendMessage": {
         "sectionLabel": "Message de session",

@@ -433,6 +433,12 @@ export const RAIL_SECTIONS: Partial<Record<SidebarCategory, { id: string; tabIds
     ],
 };
 
+/**
+ * Id of the "Settings" entry at the end of a team's menu (settings/-utils/team-settings.ts).
+ * Not a catalogue tab, so it has no role toggles.
+ */
+export const TEAM_SETTINGS_ITEM_ID = 'team-settings';
+
 export interface RailSection<T> {
     /** null when the group has no sections (draw the items without a heading). */
     id: string | null;
@@ -448,6 +454,15 @@ export function sectionsForGroup<T extends { id: string }>(
     items: T[],
     group: string
 ): RailSection<T>[] {
+    // The team's "Settings" entry (team-settings.ts) closes the menu on its own.
+    const settings = items.filter((i) => i.id === TEAM_SETTINGS_ITEM_ID);
+    if (settings.length > 0) {
+        const rest = items.filter((i) => i.id !== TEAM_SETTINGS_ITEM_ID);
+        return [
+            ...(rest.length > 0 ? sectionsForGroup(rest, group) : []),
+            { id: null, items: settings },
+        ];
+    }
     const sections = RAIL_SECTIONS[resolveGroup(group)];
     if (!sections) return [{ id: null, items }];
     const out: RailSection<T>[] = sections.map((sec) => ({

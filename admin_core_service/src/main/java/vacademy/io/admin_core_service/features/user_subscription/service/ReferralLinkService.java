@@ -165,18 +165,25 @@ public class ReferralLinkService {
      * nothing. Keying on the phone is also the correct identity at an institute where the
      * phone IS the member, which is where this flow is used.
      *
-     * Resolves only ACTIVE memberships, so a tap from someone whose membership has ended
-     * mints no code. Returns null when the number matches no ACTIVE member, which the caller
-     * turns into no message rather than a message with a blank code.
+     * Resolves only live MEMBERSHIPS: an ACTIVE mapping AND an ACTIVE plan. An ACTIVE mapping
+     * on its own is not a membership, because an abandoned checkout leaves one in the invite
+     * holding batch with no plan, so the looser rule handed codes to people who had never
+     * paid. Returns null when the number matches no member, which the caller turns into no
+     * message rather than a message with a blank code.
      *
-     * When one number carries several ACTIVE accounts the most recently enrolled wins, and the
-     * ambiguity is logged. Picking the newest is the membership the person is actually using,
-     * and the alternative of refusing would deny a real member their code because of
-     * duplicates they did not create.
+     * When one number carries several memberships the most recently enrolled wins, with the
+     * user id as a tiebreak so the answer is stable, and the ambiguity is logged. Picking one
+     * is better than refusing, which would deny a real member their code because of duplicate
+     * accounts they did not create.
      *
-     * @return {@code referral_code}, {@code short_referral_link} and {@code referral_link} for
-     *         that member, or null when the number resolves to no ACTIVE member or has no
-     *         usable enroll invite
+     * Also returns {@code member_name}, so the caller can greet the same person whose code it
+     * is. Blank when the stored name carries no letters at all -- phone numbers and stray
+     * characters typed into the name field are common, and a greeting like Hi 919682419977
+     * reads like a scam. The caller falls back to its own neutral default.
+     *
+     * @return {@code referral_code}, {@code short_referral_link}, {@code referral_link} and
+     *         {@code member_name}, or null when the number resolves to no member or the member
+     *         has no usable enroll invite
      */
     public Map<String, String> linksForPhone(String instituteId, String phone, String enrollInviteId) {
         if (!StringUtils.hasText(instituteId) || phone == null) {
@@ -189,20 +196,43 @@ public class ReferralLinkService {
             return null;
         }
         String last10 = digits.substring(digits.length() - 10);
-        List<String> userIds = mappingRepository.findActiveUserIdsByPhoneInInstitute(instituteId, last10);
-        if (userIds == null || userIds.isEmpty()) {
-            log.info("No ACTIVE member at institute {} for phone ending {}", instituteId,
+        List<Object[]> members = mappingRepository.findActiveMembersByPhoneInInstitute(instituteId, last10);
+        if (members == null || members.isEmpty()) {
+            log.info("No live membership at institute {} for phone ending {}", instituteId,
                     last10.substring(6));
             return null;
         }
-        if (userIds.size() > 1) {
-            log.warn("Phone ending {} has {} ACTIVE members at institute {} -- using the most "
-                    + "recently enrolled, {}", last10.substring(6), userIds.size(), instituteId,
-                    userIds.get(0));
+        String userId = members.get(0)[0] == null ? null : members.get(0)[0].toString();
+        if (userId == null) {
+            return null;
         }
-        String userId = userIds.get(0);
+        if (members.size() > 1) {
+            log.warn("Phone ending {} has {} live memberships at institute {} -- using the most "
+                    + "recently enrolled, {}", last10.substring(6), members.size(), instituteId, userId);
+        }
         Map<String, Map<String, String>> links = linksFor(instituteId, List.of(userId), enrollInviteId);
-        return links.get(userId);
+        Map<String, String> mine = links.get(userId);
+        if (mine == null) {
+            return null;
+        }
+        // linksFor hands back its own map, so copy before adding the name to it.
+        Map<String, String> out = new LinkedHashMap<>(mine);
+        String fullName = members.get(0)[1] == null ? null : members.get(0)[1].toString();
+        out.put("member_name", hasLetter(fullName) ? fullName.trim() : "");
+        return out;
+    }
+
+    /** Whether a stored name has any letter in it, as opposed to digits or punctuation only. */
+    private static boolean hasLetter(String s) {
+        if (s == null) {
+            return false;
+        }
+        for (char ch : s.toCharArray()) {
+            if (Character.isLetter(ch)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

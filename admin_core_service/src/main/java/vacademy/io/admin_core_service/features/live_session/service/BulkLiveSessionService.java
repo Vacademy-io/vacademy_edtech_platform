@@ -216,6 +216,7 @@ public class BulkLiveSessionService {
         // identifiers list is deliberately NOT carried over — re-resolving it
         // per row would repeat the directory fetch for every row.
         copy.setInstructorUserIds(template.getInstructorUserIds());
+        copy.setClashOverrideReason(template.getClashOverrideReason());
         return copy;
     }
 

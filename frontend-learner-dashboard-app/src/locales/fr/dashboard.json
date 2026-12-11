@@ -421,7 +421,10 @@
         "finishSetupGeneric": "Terminez la configuration de votre compte",
         "completeStepsPrompt": "Terminez les étapes ci-dessous pour accéder à votre tableau de bord.",
         "progressLabel": "Progression",
-        "waitingOnAdminSuffix": "est pris en charge par l'administrateur de votre établissement — vous n'avez rien à faire ici."
+        "waitingOnAdminSuffix": "est pris en charge par l'administrateur de votre établissement — vous n'avez rien à faire ici.",
+        "feeDueSuffix": "attend votre paiement.",
+        "feeDueAction": "Voir le détail",
+        "nextStepSuffix": "est votre prochaine étape."
     },
     "dashboardPage": {
         "pageTitle": "Tableau de bord",

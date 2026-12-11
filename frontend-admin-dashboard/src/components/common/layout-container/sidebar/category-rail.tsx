@@ -40,6 +40,9 @@ import { categoriesWithItems } from '@/lib/capabilities/nav-access';
 import { itemsForGroup, RAIL_GROUP_PRODUCT, RAIL_GROUPS } from '@/lib/capabilities/rail-groups';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { NavItemMenu } from './nav-item-menu';
+import { useTeamSettings } from './use-team-settings';
+import { canOpenSettings } from '@/routes/settings/-utils/team-settings';
+import { SETTINGS_MENU_ALL } from '@/routes/settings/-utils/settings-tab-aliases';
 
 export type CategoryId = SidebarCategory | 'RECENT' | 'SETTINGS';
 
@@ -104,13 +107,10 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     const { t } = useTranslation('categoryRail');
     const groupLabel = useRailGroupLabel();
 
-    // Check if Settings should be shown (it exists in finalSidebarItems only for admins)
-    const hasSettings = sidebarItems.some((item) => item.id === 'settings');
-
     // The pinned Status link defaults visible for every role; an explicit
     // `false` hides it.
     const showStatusLink = roleDisplay?.ui?.showStatus !== false;
-    // Settings gear visibility. `hasSettings` is true only for admins — the
+    // Settings gear visibility (canOpenSettings). Only admins' items hold the
     // 'settings' item is stripped for every non-admin role by
     // filterSidebarByRole. So:
     //   - Admins: shown unless explicitly hidden (showSettings !== false).
@@ -118,9 +118,8 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     //     default; it appears only when the role is explicitly opted in
     //     (showSettings === true). Opting in also gives that role a doorway
     //     into the full settings page, so it stays deliberate/opt-in.
-    const showSettingsButton = hasSettings
-        ? roleDisplay?.ui?.showSettings !== false
-        : roleDisplay?.ui?.showSettings === true;
+    const showSettingsButton = canOpenSettings(sidebarItems, roleDisplay);
+    const addTeamSettings = useTeamSettings(sidebarItems, roleDisplay);
 
     // Sort categories by display settings order
     const sortedCategories = [...buildBaseCategories(groupLabel)].sort((a, b) => {
@@ -160,9 +159,11 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
 
     // Get items for a specific category (excluding settings from CRM)
     const getItemsForCategory = (catId: SidebarCategory) =>
-        itemsForGroup(sidebarItems, catId, instituteId);
+        addTeamSettings(itemsForGroup(sidebarItems, catId, instituteId), catId);
 
-    const isSettingsActive = currentRoute.startsWith('/settings');
+    // The gear is lit only for the full settings list; a screen opened from a team's
+    // menu keeps that team lit (team-settings.ts).
+    const isSettingsActive = currentRoute.startsWith('/settings') && activeCategory === 'SETTINGS';
 
     const renderCategoryButton = (cat: CategoryConfig) => {
         const isActive = activeCategory === cat.id && !isSettingsActive;
@@ -318,7 +319,10 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                             'hover:bg-white/10'
                         )}
                         onClick={() => {
-                            navigate({ to: '/settings', search: { selectedTab: 'tab' } });
+                            navigate({
+                                to: '/settings',
+                                search: { selectedTab: 'tab', menu: SETTINGS_MENU_ALL },
+                            });
                             onCategoryChange('SETTINGS');
                         }}
                     >

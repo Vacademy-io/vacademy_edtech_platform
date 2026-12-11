@@ -5,14 +5,15 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { OnboardingFlowsPage } from './-components/onboarding-flows-page';
+import { OnboardingTodoPage } from './-components/onboarding-todo-page';
 import { OnboardingDashboardPage } from './-components/onboarding-dashboard-page';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 
 /**
  * Building flows is admin-only server-side; working the instances on them is not — a role a
- * step's access grid names (a COUNSELLOR, a custom role) reaches the Dashboard but would get a
- * 403 from every builder call. So non-admins are shown the Dashboard only.
+ * step's access grid names (a COUNSELLOR, a custom role) reaches the to-do list and the Dashboard
+ * but would get a 403 from every builder call. So non-admins are not shown the flows.
  *
  * Deliberately case-INSENSITIVE, unlike `isUserAdmin()`: role_id 1 is spelled "Admin" in some
  * institutes, and the backend's own admin test is equalsIgnoreCase — matching it here keeps an
@@ -32,7 +33,7 @@ export const Route = createLazyFileRoute('/audience-manager/onboarding/')({
     component: OnboardingRoute,
 });
 
-type OnboardingTab = 'flows' | 'dashboard';
+type OnboardingTab = 'flows' | 'todo' | 'dashboard';
 
 function OnboardingRoute() {
     const { t } = useTranslation('audienceManagerOnboardingIndexLazy');
@@ -40,15 +41,19 @@ function OnboardingRoute() {
     const instituteId = instituteDetails?.id ?? '';
     const isAdmin = useMemo(() => callerIsInstituteAdmin(instituteId), [instituteId]);
 
-    const [tab, setTab] = useState<OnboardingTab>(isAdmin ? 'flows' : 'dashboard');
+    const [tab, setTab] = useState<OnboardingTab>(isAdmin ? 'flows' : 'todo');
 
     const tabs = (
         isAdmin
             ? [
                   { id: 'flows', label: t('tabs.flows') },
+                  { id: 'todo', label: t('tabs.todo') },
                   { id: 'dashboard', label: t('tabs.dashboard') },
               ]
-            : [{ id: 'dashboard', label: t('tabs.dashboard') }]
+            : [
+                  { id: 'todo', label: t('tabs.todo') },
+                  { id: 'dashboard', label: t('tabs.dashboard') },
+              ]
     ) as ReadonlyArray<{ id: OnboardingTab; label: string }>;
 
     return (
@@ -79,6 +84,8 @@ function OnboardingRoute() {
                 </div>
                 {tab === 'flows' && isAdmin ? (
                     <OnboardingFlowsPage />
+                ) : tab === 'todo' ? (
+                    <OnboardingTodoPage instituteId={instituteId} />
                 ) : (
                     <OnboardingDashboardPage instituteId={instituteId} />
                 )}

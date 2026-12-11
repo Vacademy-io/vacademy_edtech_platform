@@ -15,6 +15,8 @@ import vacademy.io.admin_core_service.features.live_session.enums.NotificationSt
 import vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum;
 import vacademy.io.admin_core_service.features.live_session.constants.AttendanceEmailBody;
 import vacademy.io.admin_core_service.features.live_session.constants.LiveClassEmailBody;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassPlaceService;
+import vacademy.io.admin_core_service.features.live_session.constants.InPersonClassEmail;
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassTemplateService;
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassTemplateService.ResolvedTemplate;
 import vacademy.io.admin_core_service.features.notification.enums.NotificationEventType;
@@ -80,6 +82,7 @@ public class LiveSessionNotificationProcessor {
     private final LiveClassGuestRecipientService guestRecipientService;
     private final LiveClassGuestLinkBuilder guestLinkBuilder;
     private final LiveClassWhatsAppNotifier whatsAppNotifier;
+    private final ClassPlaceService classPlaceService;
     @Autowired
     private SessionScheduleRepository scheduleRepository;
 
@@ -195,6 +198,7 @@ public class LiveSessionNotificationProcessor {
                 if (!rows.isEmpty()) {
                     Set<String> channels = parseChannels(sn.getChannel());
                     String sessionTitle = session.getTitle() != null ? session.getTitle() : "Live Class";
+                    ClassPlaceService.Place place = placeOf(session, schedule);
 
                     // Email notifications (existing behavior)
                     if (channels.contains("EMAIL")) {
@@ -224,6 +228,10 @@ public class LiveSessionNotificationProcessor {
                                 ? "Live Class Started" : "Live Class Starting Soon";
                         String pushBody = sessionTitle + (sn.getType().equals(NotificationTypeEnum.ON_LIVE.name())
                                 ? " has started – Join now!" : " begins shortly. Get ready!");
+                        if (place.inPersonOnly()) {
+                            pushTitle = inPersonTitle(sn);
+                            pushBody = inPersonBody(sn, sessionTitle, place);
+                        }
                         notificationService.sendPushViaUnified(
                                 session.getInstituteId(), userIds, pushTitle, pushBody,
                                 Map.of("sessionId", session.getId(), "type", "LIVE_CLASS"));
@@ -236,6 +244,10 @@ public class LiveSessionNotificationProcessor {
                                 ? "Live Class Started" : "Live Class Starting Soon";
                         String alertBody = sessionTitle + (sn.getType().equals(NotificationTypeEnum.ON_LIVE.name())
                                 ? " has started – Join now!" : " begins shortly.");
+                        if (place.inPersonOnly()) {
+                            alertTitle = inPersonTitle(sn);
+                            alertBody = inPersonBody(sn, sessionTitle, place);
+                        }
                         notificationService.sendSystemAlertViaUnified(
                                 session.getInstituteId(), userIds, alertTitle, alertBody);
                     }
@@ -467,8 +479,32 @@ public class LiveSessionNotificationProcessor {
         }
     }
 
+    private static String inPersonTitle(ScheduleNotification sn) {
+        return NotificationTypeEnum.ON_LIVE.name().equals(sn.getType()) ? "Class Started" : "Class Starting Soon";
+    }
+
+    private static String inPersonBody(ScheduleNotification sn, String title, ClassPlaceService.Place place) {
+        return title + (NotificationTypeEnum.ON_LIVE.name().equals(sn.getType()) ? " has started" : " begins shortly")
+                + (place.label().isEmpty() ? "." : " in " + place.label() + ".");
+    }
+
+    /** The institute's template, or the in-person email when the class is held only in a room that date. */
+    private ResolvedTemplate emailTemplate(LiveSession session, SessionSchedule schedule, NotificationEventType event) {
+        ClassPlaceService.Place place = placeOf(session, schedule);
+        if (place.inPersonOnly()) {
+            InPersonClassEmail.Content email = InPersonClassEmail.of(event, place.label());
+            return new ResolvedTemplate(email.subject(), email.body());
+        }
+        return liveClassTemplateService.resolveTemplate(session.getInstituteId(), event);
+    }
+
+    private ClassPlaceService.Place placeOf(LiveSession session, SessionSchedule schedule) {
+        return classPlaceService.placeOf(session.getDeliveryMode(), session.getVenueId(),
+                schedule == null ? null : schedule.getId());
+    }
+
     private NotificationDTO buildOnLiveEmailNotification(LiveSession session, ScheduleNotification sn, SessionSchedule schedule, List<Object[]> rows) {
-        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), NotificationEventType.LIVE_CLASS_ON_LIVE);
+        ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_ON_LIVE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
         dto.setSubject(template.subject());
@@ -537,7 +573,7 @@ public class LiveSessionNotificationProcessor {
         return dto;
     }
     private NotificationDTO buildBeforeLiveEmailNotification(LiveSession session, ScheduleNotification sn, SessionSchedule schedule, List<Object[]> rows) {
-        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), NotificationEventType.LIVE_CLASS_BEFORE_LIVE);
+        ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_BEFORE_LIVE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
         dto.setSubject(template.subject());
@@ -689,7 +725,7 @@ public class LiveSessionNotificationProcessor {
     }
 
     private NotificationDTO buildDeleteEmailNotification(LiveSession session, SessionSchedule schedule, List<Object[]> rows) {
-        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), NotificationEventType.LIVE_CLASS_DELETE);
+        ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_DELETE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
         dto.setSubject(template.subject());
@@ -785,7 +821,7 @@ public class LiveSessionNotificationProcessor {
 
     private NotificationDTO buildOnEditEmailNotification(LiveSession session, SessionSchedule schedule, List<Object[]> rows,
                                                          String oldMeetingDate, String oldStartTime) {
-        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), NotificationEventType.LIVE_CLASS_ON_EDIT);
+        ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_ON_EDIT);
         String oldTime = formatOldTime(oldMeetingDate, oldStartTime);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
@@ -982,7 +1018,7 @@ public class LiveSessionNotificationProcessor {
      * Builds ON_CREATE email notification
      */
     private NotificationDTO buildOnCreateEmailNotification(LiveSession session, SessionSchedule schedule, List<Object[]> rows) {
-        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), NotificationEventType.LIVE_CLASS_ON_CREATE);
+        ResolvedTemplate template = emailTemplate(session, schedule, NotificationEventType.LIVE_CLASS_ON_CREATE);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
         dto.setSubject(template.subject());
@@ -1397,7 +1433,7 @@ public class LiveSessionNotificationProcessor {
     private NotificationDTO buildGuestEmailNotification(LiveSession session, SessionSchedule schedule,
                                                 NotificationEventType eventType, LiveClassAction action,
                                                 List<GuestRecipient> guests) {
-        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), eventType);
+        ResolvedTemplate template = emailTemplate(session, schedule, eventType);
         NotificationDTO dto = new NotificationDTO();
         dto.setBody(template.body());
         dto.setSubject(template.subject());
