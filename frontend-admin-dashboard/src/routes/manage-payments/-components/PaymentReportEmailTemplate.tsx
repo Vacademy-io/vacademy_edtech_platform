@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckCircle } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { getMessageTemplates } from '@/services/message-template-service';
 import type { SampleEmailTemplate } from '@/routes/workflow/create/-components/sample-email-templates';
 import { renderSamplePreview, type PreviewDownloads } from '@/routes/settings/-components/Automations/payment-report-preview';
@@ -134,10 +135,13 @@ export function PaymentReportEmailTemplate({
                     />
                 </details>
             ) : (
-                <p className="text-2xs text-neutral-500">
-                    Uses your template “{value}”. Make sure it reads the report’s fields, or pick
-                    the ready-made one.
-                </p>
+                <>
+                    <p className="text-2xs text-neutral-500">
+                        Uses your template “{value}”. Make sure it reads the report’s fields, or
+                        pick the ready-made one.
+                    </p>
+                    <SavedEmailTemplatePreview name={value} />
+                </>
             )}
         </div>
     );

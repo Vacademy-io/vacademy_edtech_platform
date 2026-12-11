@@ -60,7 +60,7 @@ public class HrNotificationService {
                 return;
             }
             notificationService.sendHtmlEmailViaUnified(
-                    email, subject, bodyHtml, instituteId, null, null, EMAIL_TYPE);
+                    email, subject, bodyHtml, instituteId, null, null, EMAIL_TYPE, "HR_NOTICE");
         } catch (Exception e) {
             log.warn("[hr-notify] failed to send '{}' to user {}: {}", subject, userId, e.getMessage());
         }
@@ -82,7 +82,7 @@ public class HrNotificationService {
             for (String email : recipients) {
                 try {
                     notificationService.sendHtmlEmailViaUnified(
-                            email, subject, bodyHtml, instituteId, null, null, EMAIL_TYPE);
+                            email, subject, bodyHtml, instituteId, null, null, EMAIL_TYPE, "HR_NOTICE");
                 } catch (Exception e) {
                     log.warn("[hr-notify] failed to send '{}' to {}: {}", subject, email, e.getMessage());
                 }

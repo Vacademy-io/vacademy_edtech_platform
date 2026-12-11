@@ -40,6 +40,14 @@ export const isPlatformSender = (sender?: EmailConfiguration) =>
 
 const COMMERCIAL_TYPES = new Set(['PROMOTIONAL_EMAIL', 'MARKETING_EMAIL']);
 
+/** True when mail from this address can wait, or be skipped for people who unsubscribed. */
+export const isLimitedSender = (sender: EmailConfiguration) =>
+    !!sender.rampEnabled ||
+    (sender.maxPerDay ?? 0) > 0 ||
+    !!sender.skipWeekends ||
+    !!sender.listUnsubscribe ||
+    COMMERCIAL_TYPES.has(sender.type.trim().toUpperCase());
+
 /** What sending from this address changes, in the admin's words. Empty when nothing does. */
 export const senderNotes = (sender?: EmailConfiguration): string[] => {
     if (!sender) return [];
@@ -94,3 +102,20 @@ export const deliveryFromConfig = (config: Record<string, unknown>): EmailDelive
     cc: Array.isArray(config.cc) ? config.cc.filter((c): c is string => typeof c === 'string') : [],
     ccMode: config.ccMode === 'CC' ? 'CC' : 'BCC',
 });
+
+/** The step's config with a changed sender or copies. Unset choices are left off it. */
+export const configWithDelivery = (
+    config: Record<string, unknown>,
+    patch: Partial<EmailDelivery>
+): Record<string, unknown> => {
+    const next = { ...deliveryFromConfig(config), ...patch };
+    const rest = { ...config };
+    delete rest.emailType;
+    delete rest.cc;
+    delete rest.ccMode;
+    return {
+        ...rest,
+        ...(next.emailType !== MAIN_SENDER ? { emailType: next.emailType } : {}),
+        ...(next.cc.length > 0 || next.ccMode === 'CC' ? { cc: next.cc, ccMode: next.ccMode } : {}),
+    };
+};

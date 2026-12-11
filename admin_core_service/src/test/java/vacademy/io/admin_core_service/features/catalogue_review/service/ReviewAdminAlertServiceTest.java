@@ -100,7 +100,7 @@ class ReviewAdminAlertServiceTest {
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
         verify(notifications, times(2)).sendHtmlEmailViaUnified(anyString(), subject.capture(), body.capture(),
-                eq(INST), eq("support@vacademy.io"), isNull(), eq("UTILITY_EMAIL"));
+                eq(INST), eq("support@vacademy.io"), isNull(), eq("UTILITY_EMAIL"), eq("REVIEW_ALERT"));
         assertEquals("New 4-star review from Asha &lt;b&gt;", subject.getValue());
         String html = body.getValue();
         assertTrue(html.contains("Great &lt;script&gt;x&lt;/script&gt;<br>teacher"), html);
@@ -114,7 +114,7 @@ class ReviewAdminAlertServiceTest {
         when(workflows.hasActiveWorkflow(eq("REVIEW_SUBMITTED"), eq("r1"), eq(INST))).thenReturn(true);
         service.notifyAdmins(review(), null);
         verify(notifications).createSystemAlertAnnouncement(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
-        verify(notifications, never()).sendHtmlEmailViaUnified(any(), any(), any(), any(), any(), any(), any());
+        verify(notifications, never()).sendHtmlEmailViaUnified(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -123,7 +123,7 @@ class ReviewAdminAlertServiceTest {
                 .thenReturn(Optional.of(template("Custom {{reviewer_name}}", "custom")));
         service.notifyAdmins(review(), null);
         verify(notifications, times(2)).sendHtmlEmailViaUnified(anyString(), eq("Custom Asha &lt;b&gt;"), eq("custom"),
-                any(), any(), any(), any());
+                any(), any(), any(), any(), any());
     }
 
     @Test
@@ -142,7 +142,7 @@ class ReviewAdminAlertServiceTest {
         when(workflows.hasActiveWorkflow(any(), any(), any())).thenThrow(new RuntimeException("db"));
         assertDoesNotThrow(() -> service.notifyAdmins(review(), null));
         // Unknown workflow state: the default email still goes.
-        verify(notifications, times(2)).sendHtmlEmailViaUnified(any(), any(), any(), any(), any(), any(), any());
+        verify(notifications, times(2)).sendHtmlEmailViaUnified(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test

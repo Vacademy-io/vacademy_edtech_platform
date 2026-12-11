@@ -176,6 +176,15 @@ public class NotificationService {
                 request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL");
     }
 
+    /** As above, labelled with the kind of message, so the institute can pick its sender. */
+    public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId,
+                                                             String source) {
+        return sendHtmlEmailViaUnified(
+                request.getTo(), request.getSubject(), request.getBody(),
+                instituteId, null, null,
+                request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL", source);
+    }
+
     /**
      * Bridge: GenericEmailRequest without instituteId.
      */

@@ -98,6 +98,28 @@ public class EmailCcResolver {
         }
     }
 
+    /**
+     * The sender the institute picked for this kind of email, or null when it goes from the main
+     * one. Like {@link #resolve}, called once per send and never throws.
+     */
+    public String resolveSender(String instituteId, String eventKey) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(eventKey)) {
+            return null;
+        }
+        try {
+            EmailCcSettings config = loadConfig(instituteId);
+            if (config == null || config.getSenders() == null) {
+                return null;
+            }
+            String sender = config.getSenders().get(normalizeEventKey(eventKey));
+            return StringUtils.hasText(sender) ? sender.trim() : null;
+        } catch (Exception e) {
+            log.warn("Failed to resolve the sender for institute {} event {} — using the main one: {}",
+                    instituteId, eventKey, e.getMessage());
+            return null;
+        }
+    }
+
     private EmailCcSettings loadConfig(String instituteId) {
         Optional<InstituteAnnouncementSettings> row = settingsRepository.findByInstituteId(instituteId);
         if (row.isEmpty() || row.get().getSettings() == null) {

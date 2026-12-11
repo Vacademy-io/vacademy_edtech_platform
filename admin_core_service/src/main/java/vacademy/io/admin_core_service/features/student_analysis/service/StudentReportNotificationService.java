@@ -132,7 +132,8 @@ public class StudentReportNotificationService {
                 try {
                     String subject = "Your report \"" + reportName + "\" is ready";
                     String emailBody = StudentReportEmailBody.build(themeColor, instituteName, studentName, reportName, reportUrl);
-                    notificationService.sendHtmlEmailViaUnified(email, subject, emailBody, instituteId, null, null, "UTILITY_EMAIL");
+                    notificationService.sendHtmlEmailViaUnified(email, subject, emailBody, instituteId,
+                            null, null, "UTILITY_EMAIL", "STUDENT_REPORT");
                 } catch (Exception e) {
                     log.warn("[ReportNotify] Email failed for userId={} process={}: {}", userId, processId, e.getMessage());
                 }

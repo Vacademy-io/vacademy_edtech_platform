@@ -33,7 +33,7 @@ import {
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
 import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
-import { deliveryFromConfig, MAIN_SENDER } from '@/lib/messaging/email-delivery';
+import { configWithDelivery, deliveryFromConfig } from '@/lib/messaging/email-delivery';
 import { whatsappTemplateParamSpec } from '@/components/shared/leads/lead-template-variables';
 
 /**
@@ -520,23 +520,12 @@ export function NodeConfigPanel() {
                             <EmailDeliveryFields
                                 key={selectedNode.id}
                                 value={deliveryFromConfig(data.config)}
-                                onChange={(patch) => {
-                                    const next = { ...deliveryFromConfig(data.config), ...patch };
-                                    // Unset choices stay off the step, as on one saved before this.
-                                    const rest = { ...data.config };
-                                    delete rest.emailType;
-                                    delete rest.cc;
-                                    delete rest.ccMode;
-                                    updateNodeConfig(selectedNode.id, {
-                                        ...rest,
-                                        ...(next.emailType !== MAIN_SENDER
-                                            ? { emailType: next.emailType }
-                                            : {}),
-                                        ...(next.cc.length > 0 || next.ccMode === 'CC'
-                                            ? { cc: next.cc, ccMode: next.ccMode }
-                                            : {}),
-                                    });
-                                }}
+                                onChange={(patch) =>
+                                    updateNodeConfig(
+                                        selectedNode.id,
+                                        configWithDelivery(data.config, patch)
+                                    )
+                                }
                                 copies
                                 copiesHint="They get a copy of each email this step sends."
                             />

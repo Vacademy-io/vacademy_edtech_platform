@@ -19,6 +19,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Label } from '@/components/ui/label';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
@@ -443,6 +444,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                             slot.sampleTemplateKey,
                             slot.answerKey,
                         )}
+                        <SavedEmailTemplatePreview name={slotAnswers[slot.answerKey]} collapsed />
                     </div>
                 ))
             ) : (
@@ -456,6 +458,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         recipe.defaultSampleTemplateKey ?? recipe.useCaseTemplateId,
                         'primary',
                     )}
+                    <SavedEmailTemplatePreview name={primaryTemplate} collapsed />
                 </div>
             )}
 

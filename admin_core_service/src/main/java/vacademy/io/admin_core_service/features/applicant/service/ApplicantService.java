@@ -2413,7 +2413,8 @@ public class ApplicantService {
                                 emailRequest.setSubject(emailTypeLabel + " Submitted Successfully - " + sessionName);
                                 emailRequest.setBody(emailBody);
 
-                                notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+                                notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId,
+                                                "APPLICATION_FORM_SUBMISSION");
                                 logger.info("Sent default application confirmation email to: {}",
                                                 parentUser.getEmail());
                         }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { TemplateSelector } from '@/components/templates';
 import {
     TemplateSearchableSelect,
@@ -171,6 +172,7 @@ function ResultWhatsAppChannel({ audience = 'LEARNER' }: { audience?: ResultAudi
         <div className="flex flex-col gap-2">
             <Label>{label}</Label>
             <p className="text-caption text-neutral-500">{t(`${keys}.description`)}</p>
+            <WhatsAppSenderLine />
             {listError ? (
                 <p className="text-caption text-danger-600">{t('whatsapp.loadFailed')}</p>
             ) : (
@@ -184,6 +186,11 @@ function ResultWhatsAppChannel({ audience = 'LEARNER' }: { audience?: ResultAudi
                     emptyText={t(`${keys}.empty`)}
                     noneOption={{ value: 'none', label: t(`${keys}.placeholder`) }}
                 />
+            )}
+            {current?.preview && (
+                <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                    {current.preview}
+                </p>
             )}
             {!listLoading && !listError && options.length === 0 && (
                 <p className="text-caption text-neutral-500">{t(`${keys}.empty`)}</p>

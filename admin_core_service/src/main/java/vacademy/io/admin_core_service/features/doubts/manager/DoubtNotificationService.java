@@ -261,7 +261,7 @@ public class DoubtNotificationService {
         try {
             notificationService.sendHtmlEmailViaUnified(
                     doubt.getGuestEmail(), subject, body, instituteId,
-                    ctx.fromEmail, ctx.fromName, EMAIL_TYPE);
+                    ctx.fromEmail, ctx.fromName, EMAIL_TYPE, "DOUBT");
         } catch (Exception e) {
             log.warn("Failed to send guest doubt email to {}: {}", doubt.getGuestEmail(), e.getMessage());
         }
@@ -401,7 +401,7 @@ public class DoubtNotificationService {
             try {
                 notificationService.sendHtmlEmailViaUnified(
                         user.getEmail(), subject, body, instituteId,
-                        ctx.fromEmail, ctx.fromName, EMAIL_TYPE);
+                        ctx.fromEmail, ctx.fromName, EMAIL_TYPE, "DOUBT");
             } catch (Exception e) {
                 log.warn("Failed to send doubt email to {}: {}", user.getEmail(), e.getMessage());
             }

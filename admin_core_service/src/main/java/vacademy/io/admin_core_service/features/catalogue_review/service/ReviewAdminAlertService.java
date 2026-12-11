@@ -168,7 +168,7 @@ public class ReviewAdminAlertService {
             try {
                 notificationService.sendHtmlEmailViaUnified(admin.getEmail(),
                         apply(template.get().getSubject(), perAdmin), apply(template.get().getContent(), perAdmin),
-                        r.getInstituteId(), fromEmail, fromName, EMAIL_TYPE);
+                        r.getInstituteId(), fromEmail, fromName, EMAIL_TYPE, "REVIEW_ALERT");
             } catch (Exception e) {
                 log.warn("Review {}: email to {} failed: {}", r.getId(), admin.getEmail(), e.getMessage());
             }

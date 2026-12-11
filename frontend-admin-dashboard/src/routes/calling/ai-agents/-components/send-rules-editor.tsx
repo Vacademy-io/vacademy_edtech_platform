@@ -14,6 +14,7 @@ import { Plus, Trash, WhatsappLogo, EnvelopeSimple, CalendarCheck } from '@phosp
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MyButton } from '@/components/design-system/button';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -655,6 +656,7 @@ Namaste {{name}}, ...`}
                             </div>
                         </div>
 
+                        {isWhatsApp && <WhatsAppSenderLine />}
                         {isWhatsApp &&
                             rule.template &&
                             (() => {
@@ -699,16 +701,26 @@ Namaste {{name}}, ...`}
                                 chosen?.components?.find((c) => c.type === 'BODY')?.text || '';
                             const count = templatePlaceholders(body);
                             if (!chosen) return null;
+                            const wording = body && (
+                                <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                                    {body}
+                                </p>
+                            );
                             if (count === 0) {
                                 return (
-                                    <p className="text-caption text-neutral-500">
-                                        This template takes no variables — nothing else to fill in.
-                                    </p>
+                                    <div className="space-y-1.5">
+                                        {wording}
+                                        <p className="text-caption text-neutral-500">
+                                            This template takes no variables — nothing else to fill
+                                            in.
+                                        </p>
+                                    </div>
                                 );
                             }
                             const params = rule.templateParams || [];
                             return (
                                 <div className="space-y-1.5">
+                                    {wording}
                                     <Label className="text-caption">
                                         What goes in the template&apos;s {count} blank
                                         {count > 1 ? 's' : ''}
