@@ -70,7 +70,11 @@ import {
     filterSettingsTabs,
     resolveSettingsTab,
 } from '@/routes/settings/-utils/settings-entitlements';
-import { validateSettingsSearch } from '@/routes/settings/-utils/settings-tab-aliases';
+import {
+    SETTINGS_MENU_ALL,
+    validateSettingsSearch,
+} from '@/routes/settings/-utils/settings-tab-aliases';
+import { useTeamSettings } from './use-team-settings';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useRouter, useRouterState } from '@tanstack/react-router';
@@ -81,6 +85,7 @@ import {
     RAIL_GROUP_PRODUCT,
     railSectionLabelKey,
     sectionsForGroup,
+    TEAM_SETTINGS_ITEM_ID,
 } from '@/lib/capabilities/rail-groups';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -144,6 +149,8 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     const groupProduct =
         RAIL_GROUP_PRODUCT[activeCategory as keyof typeof RAIL_GROUP_PRODUCT] ?? null;
 
+    const addTeamSettings = useTeamSettings(sidebarItems, roleDisplay);
+
     // Filter items by active category
     const filteredItems =
         activeCategory === 'RECENT'
@@ -151,7 +158,10 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
             : activeCategory === 'SETTINGS'
               ? []
               : // A tab two teams use is listed in both groups (rail-groups.ts).
-                itemsForGroup(sidebarItems, activeCategory, instituteId);
+                addTeamSettings(
+                    itemsForGroup(sidebarItems, activeCategory, instituteId),
+                    activeCategory
+                );
 
     // Recent offers only what the sidebar shows right now and is not locked: an
     // entry recorded before a tab was hidden, locked or left the plan would
@@ -350,7 +360,14 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                     <div className="flex flex-col gap-2">
                         {/* Long groups are split into short labelled sections (rail-groups.ts). */}
                         {sectionsForGroup(filteredItems, activeCategory).map((section) => (
-                            <div key={section.id ?? 'all'} className="flex flex-col">
+                            <div
+                                key={section.id ?? section.items[0]?.id ?? 'all'}
+                                className={cn(
+                                    'flex flex-col',
+                                    section.items[0]?.id === TEAM_SETTINGS_ITEM_ID &&
+                                        'mt-1 border-t border-neutral-200 pt-2'
+                                )}
+                            >
                                 {section.id && (
                                     <div className="px-3 pb-1 pt-1 text-caption font-semibold uppercase tracking-wider text-neutral-400">
                                         {tRail(railSectionLabelKey(section.id))}
@@ -361,19 +378,24 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                                         <SidebarMenuItem
                                             key={obj.id}
                                             id={obj.id}
-                                            onClick={() => {
-                                                if (!obj.subItems) {
-                                                    onItemClick?.();
-                                                }
+                                            onClick={(e) => {
+                                                // A sub-page link closes the phone drawer too: moving
+                                                // between settings screens does not reload the menu.
+                                                const onLink = (e.target as HTMLElement).closest('a');
+                                                if (!obj.subItems || onLink) onItemClick?.();
                                             }}
                                         >
                                             {/* Right-click / long-press: who sees this tab, or hide it for me */}
-                                            <NavItemMenu
-                                                target={{ kind: 'tab', id: obj.id }}
-                                                label={obj.title}
-                                            >
+                                            {obj.id === TEAM_SETTINGS_ITEM_ID ? (
                                                 <SidebarItem {...obj} />
-                                            </NavItemMenu>
+                                            ) : (
+                                                <NavItemMenu
+                                                    target={{ kind: 'tab', id: obj.id }}
+                                                    label={obj.title}
+                                                >
+                                                    <SidebarItem {...obj} />
+                                                </NavItemMenu>
+                                            )}
                                         </SidebarMenuItem>
                                     ))}
                                 </SidebarMenu>
@@ -710,7 +732,10 @@ const SettingsTabsList: React.FC<SettingsTabsListProps> = ({ tabs, activeTab, on
                                             <Link
                                                 key={tab.tab}
                                                 to="/settings"
-                                                search={{ selectedTab: tab.tab }}
+                                                search={{
+                                                    selectedTab: tab.tab,
+                                                    menu: SETTINGS_MENU_ALL,
+                                                }}
                                                 onClick={() => onItemClick?.()}
                                                 className={cn(
                                                     'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-all duration-150',
