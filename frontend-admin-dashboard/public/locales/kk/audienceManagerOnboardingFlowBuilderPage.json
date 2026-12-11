@@ -34,7 +34,10 @@
     "stepTypeLabels": {
         "FORM": "Форма",
         "PAYMENT": "Төлем",
-        "DOCUMENTS": "Құжаттар"
+        "DOCUMENTS": "Құжаттар",
+        "EXAM": "Емтихан",
+        "INTERVIEW": "Сұхбат",
+        "TASK": "Қызметкер тапсырмасы"
     },
     "deleteDialog": {
         "title": "Бұл қадамды жою керек пе?",

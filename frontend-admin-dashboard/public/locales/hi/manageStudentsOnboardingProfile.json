@@ -52,7 +52,8 @@
         "pending": "लंबित",
         "inProgress": "जारी है",
         "completed": "पूर्ण",
-        "skipped": "छोड़ा गया"
+        "skipped": "छोड़ा गया",
+        "stopped": "रोकी गई"
     },
     "skipDialog": {
         "heading": "क्या यह चरण छोड़ें?",

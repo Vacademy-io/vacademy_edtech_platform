@@ -34,7 +34,10 @@
     "stepTypeLabels": {
         "FORM": "Форма",
         "PAYMENT": "Оплата",
-        "DOCUMENTS": "Документы"
+        "DOCUMENTS": "Документы",
+        "EXAM": "Экзамен",
+        "INTERVIEW": "Собеседование",
+        "TASK": "Задача для сотрудников"
     },
     "deleteDialog": {
         "title": "Удалить этот шаг?",

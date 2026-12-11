@@ -32,12 +32,49 @@ export function MentorSlotPicker({
     onChange: (slot: string | null) => void;
 }) {
     const { t } = useTranslation('mentorshipMentorSlotPicker');
+    const week = useSlotWeek();
+    const query = useMentorSlots({ instituteId, slug, duration, ...week.params });
+
+    if (!slug) {
+        return (
+            <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
+                <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
+                <p className="text-caption text-neutral-600">
+                    {t('noBookingPage')}
+                </p>
+            </div>
+        );
+    }
+    return <SlotPicker week={week} query={query} value={value} onChange={onChange} />;
+}
+
+/** The 7 days on screen, and what to ask the server for them. */
+export function useSlotWeek() {
     const tz = useMemo(() => browserTimezone(), []);
     const [weekOffset, setWeekOffset] = useState(0);
-    const [dayKey, setDayKey] = useState<string | null>(null);
-
     const range = useMemo(() => slotWindow(weekOffset), [weekOffset]);
-    const query = useMentorSlots({ instituteId, slug, from: range.from, to: range.to, tz, duration });
+    return { weekOffset, setWeekOffset, range, params: { from: range.from, to: range.to, tz } };
+}
+
+/** The week strip and the times, for free slots from any source. */
+export function SlotPicker({
+    week: { weekOffset, setWeekOffset, range, params },
+    query,
+    value,
+    onChange,
+}: {
+    week: ReturnType<typeof useSlotWeek>;
+    query: {
+        data?: { slots?: string[]; timezone?: string | null };
+        isLoading: boolean;
+        isError: boolean;
+        refetch: () => void;
+    };
+    value: string | null;
+    onChange: (slot: string | null) => void;
+}) {
+    const { t } = useTranslation('mentorshipMentorSlotPicker');
+    const [dayKey, setDayKey] = useState<string | null>(null);
 
     const byDay = useMemo(() => groupSlotsByDay(query.data?.slots ?? []), [query.data]);
 
@@ -50,17 +87,6 @@ export function MentorSlotPicker({
             return range.days.map(isoDate).find((key) => (byDay[key]?.length ?? 0) > 0) ?? null;
         });
     }, [byDay, range.days]);
-
-    if (!slug) {
-        return (
-            <div className="flex items-start gap-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
-                <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
-                <p className="text-caption text-neutral-600">
-                    {t('noBookingPage')}
-                </p>
-            </div>
-        );
-    }
 
     const daySlots = dayKey ? byDay[dayKey] ?? [] : [];
 
@@ -84,7 +110,7 @@ export function MentorSlotPicker({
                     {' – '}
                     {range.days[6]?.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                     {' · '}
-                    {query.data?.timezone || tz}
+                    {query.data?.timezone || params.tz}
                 </span>
                 <MyButton
                     type="button"

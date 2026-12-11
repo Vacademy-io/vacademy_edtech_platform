@@ -47,6 +47,7 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { StepDialog } from './step-dialog';
 import { STEP_TYPE_ICON } from './step-type-editors';
 import { readDocumentsConfig, readPaymentConfig } from '../-services/step-types';
+import { readExamConfig, readInterviewConfig, readTaskConfig } from '../-services/step-work-types';
 import { FlowWhoWhenDialog } from './flow-who-when-dialog';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
@@ -583,12 +584,30 @@ function stepTypeLabel(t: TFunction, stepType: string): string {
     return translated === key ? stepType : translated;
 }
 
-/** "3 documents" or "1,500 · 7 days to pay". */
+/** What the step asks for, in a few words: "3 documents", "1,500 · 7 days to pay". */
 function stepTypeSummary(t: TFunction, step: OnboardingStepDTO): string {
     if (step.step_type === 'DOCUMENTS') {
         return t('summary.documents', {
             count: readDocumentsConfig(step.step_type_config).documents.length,
         });
+    }
+    if (step.step_type === 'EXAM') {
+        const exam = readExamConfig(step.step_type_config);
+        return [
+            exam.mode === 'ONLINE' ? exam.assessment_name : t('exam.modes.IN_PERSON'),
+            exam.pass_percent && t('summary.pass', { percent: exam.pass_percent }),
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+    if (step.step_type === 'INTERVIEW') {
+        return readInterviewConfig(step.step_type_config).booking_page_id
+            ? t('summary.familyBooks')
+            : t('interview.byHand');
+    }
+    if (step.step_type === 'TASK') {
+        const count = readTaskConfig(step.step_type_config).checklist.length;
+        return count > 0 ? t('summary.task', { count }) : '';
     }
     const config = readPaymentConfig(step.step_type_config);
     return t('summary.payment', {

@@ -22,7 +22,7 @@ export const StepCard = ({
   >
     <div className="mb-6 flex items-start gap-3">
       <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 ring-1 ring-primary-200/60">
-        <StepIcon className="size-5 text-primary-600" weight="fill" />
+        <StepIcon className="size-5 text-primary-500" weight="fill" />
       </div>
       <div className="min-w-0">
         <h2 className="text-lg font-semibold leading-tight text-neutral-800">{title}</h2>

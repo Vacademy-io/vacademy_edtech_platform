@@ -1,6 +1,16 @@
 /** The parts of the step dialog that differ by kind of step. */
 import { useTranslation } from 'react-i18next';
-import { CreditCard, Files, ListChecks, Plus, Trash, type Icon } from '@phosphor-icons/react';
+import {
+    CalendarCheck,
+    CheckSquare,
+    CreditCard,
+    Exam,
+    Files,
+    ListChecks,
+    Plus,
+    Trash,
+    type Icon,
+} from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +41,9 @@ export const STEP_TYPE_ICON: Record<OnboardingStepType, Icon> = {
     FORM: ListChecks,
     DOCUMENTS: Files,
     PAYMENT: CreditCard,
+    EXAM: Exam,
+    INTERVIEW: CalendarCheck,
+    TASK: CheckSquare,
 };
 
 const NS = 'audienceManagerOnboardingStepTypes';
@@ -80,7 +93,7 @@ export function StepTypePicker({
     );
 }
 
-function Field({
+export function Field({
     id,
     label,
     hint,

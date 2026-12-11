@@ -412,7 +412,8 @@
         "progressLabel": "प्रगति",
         "waitingOnAdminSuffix": "आपके स्कूल के एडमिन द्वारा देखा जा रहा है — आपको यहां कुछ करने की ज़रूरत नहीं है।",
         "feeDueSuffix": "के लिए आपका भुगतान बाकी है।",
-        "feeDueAction": "विवरण देखें"
+        "feeDueAction": "विवरण देखें",
+        "nextStepSuffix": "आपका अगला चरण है।"
     },
     "dashboardPage": {
         "pageTitle": "डैशबोर्ड",

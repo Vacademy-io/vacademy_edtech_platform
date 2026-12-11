@@ -34,7 +34,10 @@
     "stepTypeLabels": {
         "FORM": "Formulario",
         "PAYMENT": "Pago",
-        "DOCUMENTS": "Documentos"
+        "DOCUMENTS": "Documentos",
+        "EXAM": "Examen",
+        "INTERVIEW": "Entrevista",
+        "TASK": "Tarea del personal"
     },
     "deleteDialog": {
         "title": "¿Quitar este paso?",

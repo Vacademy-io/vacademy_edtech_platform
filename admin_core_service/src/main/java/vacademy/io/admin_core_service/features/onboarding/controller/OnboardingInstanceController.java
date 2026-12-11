@@ -62,8 +62,13 @@ public class OnboardingInstanceController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @PathVariable("instanceId") String instanceId) {
         OnboardingInstance instance = onboardingInstanceService.getInstance(instanceId);
-        requireFlowAccess(userDetails, instance.getInstituteId(), instance.getFlowId());
-        return ResponseEntity.ok(toDto(instance));
+        OnboardingInstanceDTO dto = toDto(instance);
+        if (!looksAfterAStep(userDetails, List.of(dto))) {
+            requireFlowAccess(userDetails, instance.getInstituteId(), instance.getFlowId());
+        } else {
+            instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instance.getInstituteId());
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping
@@ -71,10 +76,11 @@ public class OnboardingInstanceController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("subjectUserId") String subjectUserId,
             @RequestParam("instituteId") String instituteId) {
-        // Spans whatever flows this subject happens to be on, so the check is institute-wide.
-        requireInstituteAccess(userDetails, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
         List<OnboardingInstanceDTO> instances = onboardingInstanceService.listBySubject(subjectUserId, instituteId)
                 .stream().map(this::toDto).toList();
+        // Spans whatever flows this subject happens to be on, so the check is institute-wide.
+        if (!looksAfterAStep(userDetails, instances)) requireInstituteAccess(userDetails, instituteId);
         return ResponseEntity.ok(instances);
     }
 
@@ -131,8 +137,15 @@ public class OnboardingInstanceController {
         }
     }
 
+    /** Somebody handed one of these steps may see the onboarding it belongs to, whatever their role. */
+    private static boolean looksAfterAStep(CustomUserDetails userDetails, List<OnboardingInstanceDTO> instances) {
+        return instances.stream().flatMap(i -> i.getStepInstances().stream())
+                .anyMatch(s -> userDetails.getUserId().equals(s.getOwnerUserId()));
+    }
+
     private OnboardingInstanceDTO toDto(OnboardingInstance instance) {
         OnboardingInstanceDTO dto = OnboardingInstanceDTO.fromEntity(instance);
+        dto.setStopReason(instance.getStopReason());
         dto.setStepInstances(onboardingStepInstanceService.toDtos(
                 onboardingStepInstanceService.listStepInstances(instance.getId())));
         if (StringUtils.hasText(instance.getResolvedSubjectUserId())) {

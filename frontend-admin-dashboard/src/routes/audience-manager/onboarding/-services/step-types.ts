@@ -6,7 +6,14 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ONBOARDING_STEP_INSTANCES_BASE } from '@/constants/urls';
 import type { OnboardingRoleAccess, OnboardingStepType } from './onboarding-service';
 
-export const ONBOARDING_STEP_TYPES: OnboardingStepType[] = ['FORM', 'DOCUMENTS', 'PAYMENT'];
+export const ONBOARDING_STEP_TYPES: OnboardingStepType[] = [
+    'FORM',
+    'DOCUMENTS',
+    'PAYMENT',
+    'EXAM',
+    'INTERVIEW',
+    'TASK',
+];
 
 // ── Step settings (onboarding_step.step_type_config) ────────────────────────
 

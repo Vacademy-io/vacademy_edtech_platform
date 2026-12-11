@@ -2,6 +2,7 @@
     "tablistAriaLabel": "Разделы онбординга",
     "tabs": {
         "flows": "Потоки",
-        "dashboard": "Панель"
+        "dashboard": "Панель",
+        "todo": "Список дел"
     }
 }

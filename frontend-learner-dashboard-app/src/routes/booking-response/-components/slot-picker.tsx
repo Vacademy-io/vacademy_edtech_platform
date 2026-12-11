@@ -5,12 +5,18 @@ import { formatInTimeZone } from "date-fns-tz";
 import { CaretLeft, CaretRight, CircleNotch, GlobeHemisphereEast } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { MyButton } from "@/components/design-system/button";
-import { handleGetBookingSlots } from "../-services/booking-services";
+import { handleGetBookingSlots, type BookingSlotsResponse } from "../-services/booking-services";
 import { useTranslation } from "react-i18next";
 
 interface SlotPickerProps {
-  instituteId: string;
-  slug: string;
+  instituteId?: string;
+  slug?: string;
+  /** Free times from somewhere other than a public booking page (then no institute or slug). */
+  slotsQuery?: (range: { from: string; to: string; tz: string }) => {
+    queryKey: unknown[];
+    queryFn: () => Promise<BookingSlotsResponse>;
+    staleTime: number;
+  };
   /** The booking page's own timezone (offered as an alternative to the browser tz). */
   pageTimezone: string;
   bookingHorizonDays: number;
@@ -40,8 +46,9 @@ const DAYS_PER_PAGE = 7;
  * manage-booking reschedule flow. All UI state is controlled by the parent.
  */
 const SlotPicker = ({
-  instituteId,
-  slug,
+  instituteId = "",
+  slug = "",
+  slotsQuery,
   pageTimezone,
   bookingHorizonDays,
   onSelect,
@@ -93,7 +100,11 @@ const SlotPicker = ({
     data: slotsData,
     isLoading: slotsLoading,
     isError: slotsError,
-  } = useQuery(handleGetBookingSlots({ instituteId, slug, from, to, tz, duration }));
+  } = useQuery<BookingSlotsResponse>(
+    slotsQuery
+      ? slotsQuery({ from, to, tz })
+      : handleGetBookingSlots({ instituteId, slug, from, to, tz, duration })
+  );
 
   // Group returned slots by day (in the selected timezone).
   const slotsByDay = useMemo(() => {

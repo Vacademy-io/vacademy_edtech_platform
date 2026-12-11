@@ -52,6 +52,6 @@ class OnboardingQueriesParseTest {
                 }
             }
         }
-        assertTrue(parsed >= 9, "expected the onboarding queries to be found, parsed " + parsed);
+        assertTrue(parsed >= 11, "expected the onboarding queries to be found, parsed " + parsed);
     }
 }

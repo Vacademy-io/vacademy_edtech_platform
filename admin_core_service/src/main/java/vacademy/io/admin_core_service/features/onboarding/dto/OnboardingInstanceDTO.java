@@ -35,6 +35,8 @@ public class OnboardingInstanceDTO {
     private String startedBy;
     private Date startedAt;
     private Date completedAt;
+    /** Staff only: why the run was ended early. */
+    private String stopReason;
 
     private List<OnboardingStepInstanceDTO> stepInstances;
 

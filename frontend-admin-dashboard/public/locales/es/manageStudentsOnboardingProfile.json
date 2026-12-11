@@ -52,7 +52,8 @@
         "pending": "Pendiente",
         "inProgress": "En curso",
         "completed": "Completado",
-        "skipped": "Omitido"
+        "skipped": "Omitido",
+        "stopped": "Detenido"
     },
     "skipDialog": {
         "heading": "¿Omitir este paso?",

@@ -2,6 +2,7 @@
     "tablistAriaLabel": "Sections d'intégration",
     "tabs": {
         "flows": "Parcours",
-        "dashboard": "Tableau de bord"
+        "dashboard": "Tableau de bord",
+        "todo": "À faire"
     }
 }

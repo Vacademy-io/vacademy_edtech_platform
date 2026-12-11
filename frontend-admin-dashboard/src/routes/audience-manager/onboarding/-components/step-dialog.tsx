@@ -45,7 +45,13 @@ import { StepWorkflowTriggersCard } from './step-workflow-triggers-card';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import type { Icon } from '@phosphor-icons/react';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
-import { ClipboardText, GraduationCap, ListBullets, ShieldCheck } from '@phosphor-icons/react';
+import {
+    ClipboardText,
+    GraduationCap,
+    ListBullets,
+    ShieldCheck,
+    UserFocus,
+} from '@phosphor-icons/react';
 import {
     createOnboardingStep,
     updateOnboardingStep,
@@ -63,8 +69,6 @@ import {
 import {
     documentsConfigPayload,
     documentsConfigProblem,
-    emptyDocumentsConfig,
-    emptyPaymentConfig,
     familyRoleAccess,
     paymentConfigPayload,
     paymentConfigProblem,
@@ -73,11 +77,77 @@ import {
     serverMessage,
 } from '../-services/step-types';
 import {
+    examConfigPayload,
+    examConfigProblem,
+    interviewConfigPayload,
+    interviewConfigProblem,
+    readExamConfig,
+    readInterviewConfig,
+    readTaskConfig,
+    taskConfigPayload,
+    taskConfigProblem,
+} from '../-services/step-work-types';
+import {
     DocumentsStepEditor,
     PaymentStepEditor,
     STEP_TYPE_ICON,
     StepTypePicker,
 } from './step-type-editors';
+import {
+    ExamStepEditor,
+    InterviewStepEditor,
+    StepOwnerEditor,
+    TaskStepEditor,
+    ownerProblem,
+    type StepOwnerValue,
+} from './step-work-editors';
+
+const NO_OWNER: StepOwnerValue = { rule: 'NONE', userId: '', days: '' };
+
+/** One draft per kind, so trying another kind while adding a step loses nothing typed. */
+const readSettings = (raw?: Record<string, unknown> | null) => ({
+    PAYMENT: readPaymentConfig(raw),
+    DOCUMENTS: readDocumentsConfig(raw),
+    EXAM: readExamConfig(raw),
+    INTERVIEW: readInterviewConfig(raw),
+    TASK: readTaskConfig(raw),
+});
+type StepSettings = ReturnType<typeof readSettings>;
+
+function settingsProblem(type: OnboardingStepType, settings: StepSettings): string | null {
+    switch (type) {
+        case 'PAYMENT':
+            return paymentConfigProblem(settings.PAYMENT);
+        case 'DOCUMENTS':
+            return documentsConfigProblem(settings.DOCUMENTS);
+        case 'EXAM':
+            return examConfigProblem(settings.EXAM);
+        case 'INTERVIEW':
+            return interviewConfigProblem(settings.INTERVIEW);
+        case 'TASK':
+            return taskConfigProblem(settings.TASK);
+        case 'FORM':
+            return null;
+    }
+}
+
+function settingsPayload(
+    type: Exclude<OnboardingStepType, 'FORM'>,
+    settings: StepSettings
+): Record<string, unknown> {
+    switch (type) {
+        case 'PAYMENT':
+            return paymentConfigPayload(settings.PAYMENT);
+        case 'DOCUMENTS':
+            return documentsConfigPayload(settings.DOCUMENTS);
+        case 'EXAM':
+            return examConfigPayload(settings.EXAM);
+        case 'INTERVIEW':
+            return interviewConfigPayload(settings.INTERVIEW);
+        case 'TASK':
+            return taskConfigPayload(settings.TASK);
+    }
+}
 
 const buildStepSchema = (t: TFunction) =>
     z.object({
@@ -139,8 +209,8 @@ export function StepDialog({
     });
 
     const [stepType, setStepType] = useState<OnboardingStepType>('FORM');
-    const [paymentConfig, setPaymentConfig] = useState(emptyPaymentConfig);
-    const [documentsConfig, setDocumentsConfig] = useState(emptyDocumentsConfig);
+    const [settings, setSettings] = useState(() => readSettings());
+    const [owner, setOwner] = useState<StepOwnerValue>(NO_OWNER);
     const [fieldRows, setFieldRows] = useState<FieldRow[]>([]);
     const [roleAccess, setRoleAccess] = useState<OnboardingRoleAccess[]>(defaultRoleAccess());
     // The course POOL for "create student from this step" — empty means the
@@ -193,8 +263,12 @@ export function StepDialog({
     useEffect(() => {
         if (!open) return;
         setStepType(editingStep?.step_type ?? 'FORM');
-        setPaymentConfig(readPaymentConfig(editingStep?.step_type_config));
-        setDocumentsConfig(readDocumentsConfig(editingStep?.step_type_config));
+        setSettings(readSettings(editingStep?.step_type_config));
+        setOwner({
+            rule: editingStep?.owner_rule ?? 'NONE',
+            userId: editingStep?.owner_user_id ?? '',
+            days: String(editingStep?.due_in_days ?? ''),
+        });
         if (editingStep) {
             const config = (editingStep.step_type_config ?? {}) as Record<string, unknown>;
             const configuredPool = Array.isArray(config.package_session_ids)
@@ -299,24 +373,25 @@ export function StepDialog({
                 step_name: values.step_name,
                 step_type: stepType,
                 step_type_config:
-                    stepType === 'PAYMENT'
-                        ? paymentConfigPayload(paymentConfig)
-                        : stepType === 'DOCUMENTS'
-                          ? documentsConfigPayload(documentsConfig)
-                          : values.create_student
-                            ? {
-                                  create_student: 'true',
-                                  package_session_ids: packageSessionIds,
-                                  skip_if_already_enrolled: values.skip_if_already_enrolled
-                                      ? 'true'
-                                      : 'false',
-                              }
-                            : { create_student: 'false' },
+                    stepType !== 'FORM'
+                        ? settingsPayload(stepType, settings)
+                        : values.create_student
+                          ? {
+                                create_student: 'true',
+                                package_session_ids: packageSessionIds,
+                                skip_if_already_enrolled: values.skip_if_already_enrolled
+                                    ? 'true'
+                                    : 'false',
+                            }
+                          : { create_student: 'false' },
                 is_optional: values.is_optional,
                 grants_student_role: values.grants_student_role,
                 sends_login_credentials: values.sends_login_credentials,
                 fields,
                 role_access: roleAccess,
+                owner_rule: owner.rule,
+                owner_user_id: owner.rule === 'PERSON' ? owner.userId : null,
+                due_in_days: owner.days.trim() ? Number(owner.days) : null,
             };
             return editingStep
                 ? updateOnboardingStep(instituteId, flowId, editingStep.id, payload)
@@ -342,12 +417,7 @@ export function StepDialog({
             toast.warning(t('toasts.pendingFieldSelection'));
             return;
         }
-        const problem =
-            stepType === 'PAYMENT'
-                ? paymentConfigProblem(paymentConfig)
-                : stepType === 'DOCUMENTS'
-                  ? documentsConfigProblem(documentsConfig)
-                  : null;
+        const problem = settingsProblem(stepType, settings) ?? ownerProblem(owner);
         if (problem) {
             toast.warning(tTypes(problem));
             return;
@@ -357,9 +427,13 @@ export function StepDialog({
 
     const chooseType = (type: OnboardingStepType) => {
         setStepType(type);
-        setRoleAccess(type === 'FORM' ? defaultRoleAccess() : familyRoleAccess());
+        // The family has nothing to do on a task; everything else but a form starts open to them.
+        setRoleAccess(
+            type === 'FORM' || type === 'TASK' ? defaultRoleAccess() : familyRoleAccess()
+        );
         form.setValue('is_optional', type === 'FORM');
         if (type !== 'FORM') form.setValue('create_student', false);
+        if (type === 'PAYMENT') setOwner((o) => ({ ...o, days: '' }));
     };
 
     const loadingFields = isEditing && existingFieldsQuery.isLoading;
@@ -469,25 +543,44 @@ export function StepDialog({
                         </div>
                     </DialogSection>
 
-                    {stepType === 'PAYMENT' && (
+                    {stepType !== 'FORM' && (
                         <DialogSection
-                            icon={STEP_TYPE_ICON.PAYMENT}
-                            title={tTypes('payment.section')}
-                            description={tTypes('payment.sectionHint')}
+                            icon={STEP_TYPE_ICON[stepType]}
+                            title={tTypes(`${stepType.toLowerCase()}.section`)}
+                            description={tTypes(`${stepType.toLowerCase()}.sectionHint`)}
                         >
-                            <PaymentStepEditor value={paymentConfig} onChange={setPaymentConfig} />
-                        </DialogSection>
-                    )}
-                    {stepType === 'DOCUMENTS' && (
-                        <DialogSection
-                            icon={STEP_TYPE_ICON.DOCUMENTS}
-                            title={tTypes('documents.section')}
-                            description={tTypes('documents.sectionHint')}
-                        >
-                            <DocumentsStepEditor
-                                value={documentsConfig}
-                                onChange={setDocumentsConfig}
-                            />
+                            {stepType === 'PAYMENT' && (
+                                <PaymentStepEditor
+                                    value={settings.PAYMENT}
+                                    onChange={(v) => setSettings((s) => ({ ...s, PAYMENT: v }))}
+                                />
+                            )}
+                            {stepType === 'DOCUMENTS' && (
+                                <DocumentsStepEditor
+                                    value={settings.DOCUMENTS}
+                                    onChange={(v) => setSettings((s) => ({ ...s, DOCUMENTS: v }))}
+                                />
+                            )}
+                            {stepType === 'EXAM' && (
+                                <ExamStepEditor
+                                    instituteId={instituteId}
+                                    value={settings.EXAM}
+                                    onChange={(v) => setSettings((s) => ({ ...s, EXAM: v }))}
+                                />
+                            )}
+                            {stepType === 'INTERVIEW' && (
+                                <InterviewStepEditor
+                                    instituteId={instituteId}
+                                    value={settings.INTERVIEW}
+                                    onChange={(v) => setSettings((s) => ({ ...s, INTERVIEW: v }))}
+                                />
+                            )}
+                            {stepType === 'TASK' && (
+                                <TaskStepEditor
+                                    value={settings.TASK}
+                                    onChange={(v) => setSettings((s) => ({ ...s, TASK: v }))}
+                                />
+                            )}
                         </DialogSection>
                     )}
 
@@ -524,6 +617,19 @@ export function StepDialog({
                             />
                         </DialogSection>
                     )}
+
+                    <DialogSection
+                        icon={UserFocus}
+                        title={tTypes('owner.section')}
+                        description={tTypes('owner.sectionHint')}
+                    >
+                        <StepOwnerEditor
+                            instituteId={instituteId}
+                            stepType={stepType}
+                            value={owner}
+                            onChange={setOwner}
+                        />
+                    </DialogSection>
 
                     <DialogSection icon={ShieldCheck} title={t('sections.stepAccess')}>
                         <RoleAccessGrid

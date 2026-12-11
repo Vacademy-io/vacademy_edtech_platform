@@ -1,5 +1,6 @@
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { BASE_URL } from "@/constants/urls";
+import type { BookingSlotsResponse } from "@/routes/booking-response/-services/booking-services";
 
 /**
  * Learner-facing Onboarding API client.
@@ -24,7 +25,14 @@ export type OnboardingStepStatus =
   | "SKIPPED";
 
 /** Open-ended so a type this build does not know yet still type-checks. */
-export type OnboardingStepType = "FORM" | "DOCUMENTS" | "PAYMENT" | (string & {});
+export type OnboardingStepType =
+  | "FORM"
+  | "DOCUMENTS"
+  | "PAYMENT"
+  | "EXAM"
+  | "INTERVIEW"
+  | "TASK"
+  | (string & {});
 
 export interface OnboardingStepInstanceDTO {
   id: string;
@@ -67,9 +75,17 @@ export interface CurrentStepInfo {
    *  distinct from there being no current step at all. Lets callers show "this step is being
    *  handled by your admin" instead of just silently having nothing to show. */
   isActionable: boolean;
-  /** Papers being checked still show, so the family can see where each one stands. */
+  /** Papers being checked, an exam being marked and a booked interview still show, so the
+   *  family can see where each one stands. */
   showsWhileWaiting: boolean;
+  /** Takes over the dashboard until it is done. Fees, exams and interviews have dates of
+   *  their own, so those are asked for in a banner and never lock the app. */
+  locksDashboard: boolean;
 }
+
+const LOCKING_STEP_TYPES = ["FORM", "DOCUMENTS"];
+const DATED_STEP_TYPES = ["PAYMENT", "EXAM", "INTERVIEW"];
+const SHOWN_WHILE_WAITING = ["DOCUMENTS", "EXAM", "INTERVIEW"];
 
 /**
  * The instance's current in-progress/pending step, if any — regardless of whether the caller
@@ -84,9 +100,14 @@ export function getCurrentStepInfo(instance: OnboardingInstanceDTO): CurrentStep
   if (!step) return null;
   if (step.status !== "IN_PROGRESS" && step.status !== "PENDING") return null;
   const isActionable =
-    ["FORM", "DOCUMENTS", "PAYMENT"].includes(step.step_type) &&
+    [...LOCKING_STEP_TYPES, ...DATED_STEP_TYPES].includes(step.step_type) &&
     step.learner_can_act !== false;
-  return { step, isActionable, showsWhileWaiting: step.step_type === "DOCUMENTS" };
+  return {
+    step,
+    isActionable,
+    showsWhileWaiting: SHOWN_WHILE_WAITING.includes(step.step_type),
+    locksDashboard: isActionable && LOCKING_STEP_TYPES.includes(step.step_type),
+  };
 }
 
 /** Fetches every onboarding instance in progress (or completed) for the caller. */
@@ -306,3 +327,85 @@ export function uploadProblem(files: File[]): "tooMany" | "tooBig" | "wrongType"
     return "wrongType";
   return null;
 }
+
+// ── Exam and interview steps ────────────────────────────────────────────────
+
+export interface OnboardingExamDTO {
+  step_instance_id: string;
+  mode: "ONLINE" | "IN_PERSON";
+  /** MARKING covers every result the institute has yet to speak to the family about. */
+  state: "PREPARING" | "NOT_TAKEN" | "MARKING" | "PASSED";
+  instructions: string | null;
+  assessment_id: string | null;
+  assessment_name: string | null;
+  opens_at: string | null;
+  closes_at: string | null;
+  /** False for a parent: the exam is on the student's own login. */
+  can_edit: boolean;
+}
+
+export interface OnboardingInterviewDTO {
+  step_instance_id: string;
+  state: "TO_BOOK" | "SCHEDULED" | "AWAITING_DECISION" | "DECIDED";
+  instructions: string | null;
+  can_pick_time: boolean;
+  duration_minutes: number | null;
+  timezone: string | null;
+  booking_horizon_days: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  awaiting_approval: boolean;
+  place: string | null;
+  link: string | null;
+  host_name: string | null;
+  can_edit: boolean;
+}
+
+export const getOnboardingExam = async (stepInstanceId: string): Promise<OnboardingExamDTO> =>
+  (
+    await authenticatedAxiosInstance.get<OnboardingExamDTO>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/exam`
+    )
+  ).data;
+
+/** Where somebody stands with the exam's opening hours. */
+export function examWindow(
+  exam: Pick<OnboardingExamDTO, "opens_at" | "closes_at">,
+  now: Date = new Date()
+): "NOT_YET" | "OPEN" | "CLOSED" {
+  if (exam.opens_at && new Date(exam.opens_at) > now) return "NOT_YET";
+  if (exam.closes_at && new Date(exam.closes_at) <= now) return "CLOSED";
+  return "OPEN";
+}
+
+export const getOnboardingInterview = async (
+  stepInstanceId: string
+): Promise<OnboardingInterviewDTO> =>
+  (
+    await authenticatedAxiosInstance.get<OnboardingInterviewDTO>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/interview`
+    )
+  ).data;
+
+export const getInterviewSlots = async (
+  stepInstanceId: string,
+  range: { from: string; to: string; tz: string }
+): Promise<BookingSlotsResponse> =>
+  (
+    await authenticatedAxiosInstance.get<BookingSlotsResponse>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/interview/slots`,
+      { params: range }
+    )
+  ).data;
+
+/** Books the time, or moves the meeting there when one is already booked. */
+export const bookInterview = async (
+  stepInstanceId: string,
+  time: { start_time: string; timezone: string }
+): Promise<OnboardingInterviewDTO> =>
+  (
+    await authenticatedAxiosInstance.post<OnboardingInterviewDTO>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/interview/book`,
+      time
+    )
+  ).data;
