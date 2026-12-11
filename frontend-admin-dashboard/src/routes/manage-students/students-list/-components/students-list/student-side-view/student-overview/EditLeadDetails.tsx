@@ -1,3 +1,4 @@
+import { useCanEditLeadProfile } from './use-can-edit-lead-profile';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -133,6 +134,7 @@ const PHONE_INPUT_OVERRIDE_CSS = `
 `;
 
 export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
+    const canEditLeadProfile = useCanEditLeadProfile();
     const { t } = useTranslation('manageStudentsEditLeadDetails');
     const { selectedStudent, setSelectedStudent } = useStudentSidebar();
     const queryClient = useQueryClient();
@@ -374,6 +376,9 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
             </MyButton>
         </div>
     );
+
+    // Hidden for a role an admin switched "Allow editing lead profile" OFF for; the server refuses too.
+    if (!canEditLeadProfile) return null;
 
     return (
         <MyDialog

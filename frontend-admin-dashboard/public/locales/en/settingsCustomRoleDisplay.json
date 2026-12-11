@@ -159,6 +159,7 @@
         "allowViewPassword": "Allow Viewing Learner Password",
         "allowEditCredentials": "Allow Editing Learner Username & Password",
         "allowEditStudentDetails": "Allow editing learner details (name, email, phone, custom fields)",
+        "allowEditLeadProfile": "Allow editing lead profile (name, email, phone, guardian, form answers)",
         "allowSendResetPasswordMail": "Allow Sending Reset Password Mail",
         "showApprovalToggle": "Show Approval Requests toggle on Learners list",
         "allowDeletePayments": "Allow permanently deleting payments & invoices (cannot be undone)",

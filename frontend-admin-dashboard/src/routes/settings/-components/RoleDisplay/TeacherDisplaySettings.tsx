@@ -257,6 +257,7 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     showApprovalToggle: false,
     allowEditCredentials: false,
     allowEditStudentDetails: true,
+    allowEditLeadProfile: true,
     // Permanent delete of payments & invoices — OFF by default for every role.
     allowDeletePayments: false,
     // Admin discounts on enroll, bulk assign and invoices — opt-in for non-admin roles.
@@ -290,6 +291,11 @@ function getLearnerManagementOptions(
             key: 'allowEditStudentDetails',
             label: t('learnerManagementOptions.allowEditStudentDetails'),
             defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditStudentDetails ?? true,
+        },
+        {
+            key: 'allowEditLeadProfile',
+            label: t('learnerManagementOptions.allowEditLeadProfile'),
+            defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditLeadProfile ?? true,
         },
         {
             key: 'allowSendResetPasswordMail',
