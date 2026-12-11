@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Resolves the effective view/edit access for a role at step and field level.
@@ -44,6 +45,8 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class OnboardingRoleAccessResolutionService {
+
+    private static final Set<String> FAMILY_ROLES = Set.of(OnboardingRoleKey.STUDENT.name(), OnboardingRoleKey.PARENT.name());
 
     private final OnboardingStepRepository onboardingStepRepository;
     private final OnboardingFlowRepository onboardingFlowRepository;
@@ -88,13 +91,20 @@ public class OnboardingRoleAccessResolutionService {
         return bestGrantedRole(step.get(), callerRoles);
     }
 
-    /** Uppercased role names the caller holds in this institute (JWT-fallback included). */
+    /**
+     * Uppercased role names the caller holds in this institute (JWT-fallback included), without the
+     * family roles: a step's grid lets STUDENT/PARENT act on their OWN step through the learner
+     * surface, and must never open the staff one (other people's papers, approving, waiving). The
+     * staff check before this cannot be relied on for that, as learner logins can carry is_root_user.
+     */
     public Set<String> staffRoles(CustomUserDetails user, String instituteId) {
         if (user == null) return Set.of();
         // resolvedCallerRoles mixes role names with permission names -- harmless here, since a
         // name only matters when it also appears in a step's role_access grid, and that grid is
         // populated from the institute's role list.
-        return audienceRoleAccessService.resolvedCallerRoles(user, instituteId);
+        return audienceRoleAccessService.resolvedCallerRoles(user, instituteId).stream()
+                .filter(role -> !FAMILY_ROLES.contains(role))
+                .collect(Collectors.toSet());
     }
 
     /**

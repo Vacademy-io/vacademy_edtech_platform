@@ -224,14 +224,14 @@ public class OnboardingStepInstanceController {
      * role key to act as. {@code requireEdit} additionally demands that role hold edit rights
      * somewhere on the step; ADMIN always passes both.
      *
-     * <p>Staff (not merely "member of the institute"): {@code requireStaffAccess} refuses a
+     * <p>Staff (not merely "member of the institute"): {@code requireInstituteStaffOrSuperAdmin} refuses a
      * learner/parent principal, who has their own separately-scoped LearnerOnboardingController
      * and must never reach these endpoints by holding a stray authority.
      */
     private String requireStepAccess(CustomUserDetails userDetails, String stepInstanceId, boolean requireEdit) {
         OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
         OnboardingInstance instance = onboardingInstanceService.getInstance(stepInstance.getOnboardingInstanceId());
-        instituteAccessValidator.requireStaffAccess(userDetails, instance.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instance.getInstituteId());
 
         String roleKey = roleAccessResolutionService.resolveStaffRoleKeyForStep(
                 userDetails, instance.getInstituteId(), stepInstance.getStepId());

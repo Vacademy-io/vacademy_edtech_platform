@@ -58,7 +58,7 @@ public class OnboardingStepController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @PathVariable("flowId") String flowId) {
         OnboardingFlow flow = onboardingFlowService.getFlow(flowId);
-        instituteAccessValidator.requireStaffAccess(userDetails, flow.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, flow.getInstituteId());
         if (!roleAccessResolutionService.hasAnyGrantInFlow(userDetails, flow.getInstituteId(), flowId)) {
             throw new ForbiddenException("Access denied: your role has no access to this onboarding flow");
         }
@@ -130,7 +130,7 @@ public class OnboardingStepController {
 
     private OnboardingFlow requireAdminForFlow(CustomUserDetails userDetails, String flowId) {
         OnboardingFlow flow = onboardingFlowService.getFlow(flowId);
-        instituteAccessValidator.requireAdminAccess(userDetails, flow.getInstituteId());
+        instituteAccessValidator.requireInstituteAdminOrSuperAdmin(userDetails, flow.getInstituteId());
         return flow;
     }
 
