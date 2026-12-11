@@ -5,7 +5,7 @@ import { z } from "zod";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import { Preferences } from "@capacitor/preferences";
 import { applyTabBranding } from "@/utils/branding";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { handleGetPublicInstituteDetails } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
 import { useInstituteDetailsStore } from "@/stores/study-library/useInstituteDetails";
 import { getDynamicSchema } from "@/routes/register/-utils/helper";
@@ -18,6 +18,8 @@ import { CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import PhoneInputField from "@/components/design-system/phone-input-field";
 import ContactCodeCheck from "./contact-code-check";
+import { IntakeChoiceFields } from "./intake-choice-fields";
+import { intakeChoicesQuery } from "../-services/intake-choices-service";
 import { parseListVerification } from "../-services/contact-verification-service";
 import {
   FieldRenderType,
@@ -147,6 +149,9 @@ const AudienceResponseForm = ({
   audienceId,
 }: AudienceResponseFormProps) => {
   const { t } = useTranslation("liveClassGuest");
+  // Never blocks the form: while this loads, or if it fails, the form is simply without the question.
+  const { data: intakeChoices } = useQuery(intakeChoicesQuery(instituteId, audienceId));
+  const [pickedProgrammes, setPickedProgrammes] = useState<string[]>([]);
   const domainRouting = useDomainRouting();
   const { setInstituteDetails } = useInstituteDetailsStore();
   const [loading, setLoading] = useState(false);
@@ -483,7 +488,10 @@ const AudienceResponseForm = ({
         customFieldsOrder
       );
 
-      await submitAudienceLead(payload);
+      await submitAudienceLead({
+        ...payload,
+        ...(pickedProgrammes.length > 0 ? { programme_ids: pickedProgrammes } : {}),
+      });
 
       // Attribute the lead to the campaign that produced it. Fired after the
       // submit succeeded and before the reset, while the identity is still in
@@ -517,6 +525,7 @@ const AudienceResponseForm = ({
       );
 
       setIsSubmitted(true);
+      setPickedProgrammes([]);
       form.reset();
     } catch (error: unknown) {
       console.error("Error submitting audience response:", error);
@@ -1057,6 +1066,15 @@ const AudienceResponseForm = ({
                 );
               })}
             </div>
+          )}
+
+          {(intakeChoices?.programmes?.length ?? 0) > 1 && intakeChoices && (
+            <IntakeChoiceFields
+              choices={intakeChoices}
+              picked={pickedProgrammes}
+              onChange={setPickedProgrammes}
+              disabled={loading}
+            />
           )}
 
           {invalidFieldNames.length > 0 && (

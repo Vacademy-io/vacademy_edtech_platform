@@ -20,9 +20,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class LeadInterestReader {
 
-    /** Filter value for leads whose intake is known but whose programme is not. */
-    public static final String UNDECIDED = "UNDECIDED";
-
     private static final String SELECT = """
             SELECT li.response_id, li.intake_id, i.name AS intake_name, li.programme_id, p.package_name, l.level_name
             FROM lead_interest li
@@ -68,19 +65,20 @@ public class LeadInterestReader {
     /** The matching lead ids, in the shape the leads list combines with its other filters. */
     public Resolution filter(String instituteId, LeadIntakeFilterDTO filter) {
         if (filter == null || !filter.hasAny()) return new Resolution(null, null);
-        List<String> programmeIds = filter.getProgrammeIds() == null ? List.of() : filter.getProgrammeIds();
-        boolean allIntakes = filter.getIntakeIds() == null || filter.getIntakeIds().isEmpty();
         return new Resolution(new HashSet<>(jdbc.queryForList("""
                 SELECT DISTINCT li.response_id FROM lead_interest li
                 WHERE li.institute_id = :instituteId
-                  AND (:allIntakes OR li.intake_id IN (:intakeIds))
-                  AND (:anyProgramme OR li.programme_id IN (:programmeIds) OR (:undecided AND li.programme_id IS NULL))
+                  AND (li.intake_id IN (:intakeIds) OR li.programme_id IN (:programmeIds)
+                       OR (li.programme_id IS NULL AND li.intake_id IN (:undecidedIntakeIds)))
                 """, new MapSqlParameterSource("instituteId", instituteId)
-                .addValue("allIntakes", allIntakes)
-                .addValue("intakeIds", allIntakes ? List.of("") : filter.getIntakeIds())
-                .addValue("anyProgramme", programmeIds.isEmpty())
-                .addValue("programmeIds", programmeIds.isEmpty() ? List.of("") : programmeIds)
-                .addValue("undecided", programmeIds.contains(UNDECIDED)), String.class)), null);
+                .addValue("intakeIds", orNone(filter.getIntakeIds()))
+                .addValue("programmeIds", orNone(filter.getProgrammeIds()))
+                .addValue("undecidedIntakeIds", orNone(filter.getUndecidedIntakeIds())), String.class)), null);
+    }
+
+    /** IN () is not valid SQL; no id is blank, so this matches nothing. */
+    private static List<String> orNone(List<String> ids) {
+        return ids == null || ids.isEmpty() ? List.of("") : ids;
     }
 
     /** People (not leads) per intake, total and per programme. A null programme id is the undecided ones. */

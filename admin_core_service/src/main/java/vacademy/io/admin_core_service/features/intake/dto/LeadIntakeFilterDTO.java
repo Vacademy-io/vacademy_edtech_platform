@@ -7,14 +7,19 @@ import lombok.Data;
 
 import java.util.List;
 
-/** Any of the programmes, or with none named any lead of the intakes. */
+/** A lead matches when it is in any of the intakes, asked for any of the programmes, or is undecided in one of undecidedIntakeIds. */
 @Data
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class LeadIntakeFilterDTO {
     private List<String> intakeIds;
     private List<String> programmeIds;
+    private List<String> undecidedIntakeIds;
+
+    private static boolean has(List<String> ids) {
+        return ids != null && !ids.isEmpty();
+    }
 
     public boolean hasAny() {
-        return (intakeIds != null && !intakeIds.isEmpty()) || (programmeIds != null && !programmeIds.isEmpty());
+        return has(intakeIds) || has(programmeIds) || has(undecidedIntakeIds);
     }
 }

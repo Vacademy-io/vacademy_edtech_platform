@@ -199,6 +199,7 @@ import { Route as AnnouncementApprovalIndexRouteImport } from "./routes/announce
 import { Route as AiCenterMyResourcesIndexRouteImport } from "./routes/ai-center/my-resources/index"
 import { Route as AiCenterAiToolsIndexRouteImport } from "./routes/ai-center/ai-tools/index"
 import { Route as AdmissionsNewEnquiryIndexRouteImport } from "./routes/admissions/new-enquiry/index"
+import { Route as AdmissionsIntakesIndexRouteImport } from "./routes/admissions/intakes/index"
 import { Route as AdmissionsEnquiriesIndexRouteImport } from "./routes/admissions/enquiries/index"
 import { Route as AdmissionsDashboardIndexRouteImport } from "./routes/admissions/dashboard/index"
 import { Route as AdmissionsApplicationIndexRouteImport } from "./routes/admissions/application/index"
@@ -1761,6 +1762,13 @@ const AdmissionsNewEnquiryIndexRoute =
     path: "/admissions/new-enquiry/",
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdmissionsIntakesIndexRoute = AdmissionsIntakesIndexRouteImport.update({
+  id: "/admissions/intakes/",
+  path: "/admissions/intakes/",
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import("./routes/admissions/intakes/index.lazy").then((d) => d.Route),
+)
 const AdmissionsEnquiriesIndexRoute =
   AdmissionsEnquiriesIndexRouteImport.update({
     id: "/admissions/enquiries/",
@@ -2944,6 +2952,7 @@ export interface FileRoutesByFullPath {
   "/admissions/application/": typeof AdmissionsApplicationIndexRoute
   "/admissions/dashboard/": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries/": typeof AdmissionsEnquiriesIndexRoute
+  "/admissions/intakes/": typeof AdmissionsIntakesIndexRoute
   "/admissions/new-enquiry/": typeof AdmissionsNewEnquiryIndexRoute
   "/ai-center/ai-tools/": typeof AiCenterAiToolsIndexRoute
   "/ai-center/my-resources/": typeof AiCenterMyResourcesIndexRoute
@@ -3265,6 +3274,7 @@ export interface FileRoutesByTo {
   "/admissions/application": typeof AdmissionsApplicationIndexRoute
   "/admissions/dashboard": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries": typeof AdmissionsEnquiriesIndexRoute
+  "/admissions/intakes": typeof AdmissionsIntakesIndexRoute
   "/admissions/new-enquiry": typeof AdmissionsNewEnquiryIndexRoute
   "/ai-center/ai-tools": typeof AiCenterAiToolsIndexRoute
   "/ai-center/my-resources": typeof AiCenterMyResourcesIndexRoute
@@ -3589,6 +3599,7 @@ export interface FileRoutesById {
   "/admissions/application/": typeof AdmissionsApplicationIndexRoute
   "/admissions/dashboard/": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries/": typeof AdmissionsEnquiriesIndexRoute
+  "/admissions/intakes/": typeof AdmissionsIntakesIndexRoute
   "/admissions/new-enquiry/": typeof AdmissionsNewEnquiryIndexRoute
   "/ai-center/ai-tools/": typeof AiCenterAiToolsIndexRoute
   "/ai-center/my-resources/": typeof AiCenterMyResourcesIndexRoute
@@ -3914,6 +3925,7 @@ export interface FileRouteTypes {
     | "/admissions/application/"
     | "/admissions/dashboard/"
     | "/admissions/enquiries/"
+    | "/admissions/intakes/"
     | "/admissions/new-enquiry/"
     | "/ai-center/ai-tools/"
     | "/ai-center/my-resources/"
@@ -4235,6 +4247,7 @@ export interface FileRouteTypes {
     | "/admissions/application"
     | "/admissions/dashboard"
     | "/admissions/enquiries"
+    | "/admissions/intakes"
     | "/admissions/new-enquiry"
     | "/ai-center/ai-tools"
     | "/ai-center/my-resources"
@@ -4558,6 +4571,7 @@ export interface FileRouteTypes {
     | "/admissions/application/"
     | "/admissions/dashboard/"
     | "/admissions/enquiries/"
+    | "/admissions/intakes/"
     | "/admissions/new-enquiry/"
     | "/ai-center/ai-tools/"
     | "/ai-center/my-resources/"
@@ -4873,6 +4887,7 @@ export interface RootRouteChildren {
   AdmissionsApplicationIndexRoute: typeof AdmissionsApplicationIndexRoute
   AdmissionsDashboardIndexRoute: typeof AdmissionsDashboardIndexRoute
   AdmissionsEnquiriesIndexRoute: typeof AdmissionsEnquiriesIndexRoute
+  AdmissionsIntakesIndexRoute: typeof AdmissionsIntakesIndexRoute
   AdmissionsNewEnquiryIndexRoute: typeof AdmissionsNewEnquiryIndexRoute
   AiCenterAiToolsIndexRoute: typeof AiCenterAiToolsIndexRoute
   AiCenterMyResourcesIndexRoute: typeof AiCenterMyResourcesIndexRoute
@@ -6444,6 +6459,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AdmissionsNewEnquiryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/admissions/intakes/": {
+      id: "/admissions/intakes/"
+      path: "/admissions/intakes"
+      fullPath: "/admissions/intakes/"
+      preLoaderRoute: typeof AdmissionsIntakesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/admissions/enquiries/": {
       id: "/admissions/enquiries/"
       path: "/admissions/enquiries"
@@ -7480,6 +7502,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdmissionsApplicationIndexRoute: AdmissionsApplicationIndexRoute,
   AdmissionsDashboardIndexRoute: AdmissionsDashboardIndexRoute,
   AdmissionsEnquiriesIndexRoute: AdmissionsEnquiriesIndexRoute,
+  AdmissionsIntakesIndexRoute: AdmissionsIntakesIndexRoute,
   AdmissionsNewEnquiryIndexRoute: AdmissionsNewEnquiryIndexRoute,
   AiCenterAiToolsIndexRoute: AiCenterAiToolsIndexRoute,
   AiCenterMyResourcesIndexRoute: AiCenterMyResourcesIndexRoute,

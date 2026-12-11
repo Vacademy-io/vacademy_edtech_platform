@@ -11,6 +11,8 @@ export interface RecentLeadDetail {
     response_id?: string;
     audience_id?: string;
     campaign_name?: string;
+    /** The intake and courses this lead asked about. */
+    interest?: import('@/components/shared/intakes/intakes').LeadInterest | null;
     /** The audience's campaign type — the channel the lead came in through. */
     campaign_type?: string;
     /** Latest UTM tagging on this lead. */
@@ -194,6 +196,8 @@ export interface RecentLeadsRequest {
     /** Campaign (UTM) attribution filter — same wire shape on every list
      *  surface; see services/utm-list-filters. Omitted = none. */
     utm_filters?: import('@/services/utm-list-filters').UtmListFiltersPayload;
+    /** Leads that asked about these intakes / courses. Omitted = everyone. */
+    intake_filter?: import('@/components/shared/intakes/intakes').LeadIntakeFilter;
     /** Column to sort by — SUBMITTED_AT (default) | LEAD_SCORE | LEAD_TIER | STATUS. */
     sort_by?: string;
     sort_direction?: 'ASC' | 'DESC';

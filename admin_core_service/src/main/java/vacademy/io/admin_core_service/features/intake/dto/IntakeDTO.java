@@ -10,10 +10,15 @@ import java.util.List;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record IntakeDTO(String id, String name, String sessionId, String sessionName, String subOrgId,
                         LocalDate opensOn, LocalDate closesOn, String status, Long people, Long undecided,
-                        List<Programme> programmes) {
+                        List<Programme> programmes, List<LeadList> leadLists) {
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Programme(String id, String packageId, String packageName, String levelId, String levelName,
                             Integer seats, Long people) {
+    }
+
+    /** A lead list that collects for this intake. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record LeadList(String id, String name) {
     }
 }
