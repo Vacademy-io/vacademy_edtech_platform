@@ -51,14 +51,15 @@
         "noneAvailable": "No other courses available to link."
     },
     "roles": {
-        "authRolesHeading": "Auth roles (assigned on invite acceptance)",
+        "authRolesHeading": "Role of the {{term}} admin",
+        "authRolesDescription": "The role the {{term}} admin gets in the system, i.e. what kind of user they are. Need something specific? Create a custom role in Settings → Role Display and it will appear here.",
         "noRolesFound": "No roles found",
-        "allowedTeamRolesHeading": "Allowed team roles ({{term}} admin's pick-list)",
-        "emptyMeansNoRestriction": "Empty = no restriction."
+        "allowedTeamRolesHeading": "Roles the {{term}} admin can give to their team",
+        "emptyMeansNoRestriction": "When the {{term}} admin adds people to their own team and gives them access, they can only choose from the roles ticked here. Leave all unticked to let them choose any role. Custom roles created in Settings → Role Display show up here too."
     },
     "permissions": {
         "heading": "Admin permissions",
-        "description": "Stamped on the {{term}} admin's FSPSSM rows. Empty falls back to FULL. Applies only to admins enrolled after this save."
+        "description": "How much the {{term}} admin can do: FULL = every feature, CREATE_COURSE = can create courses. Empty = FULL. Applies only to admins who join after this save."
     },
     "paymentOption": {
         "heading": "Admin payment option",
