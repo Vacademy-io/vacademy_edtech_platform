@@ -7211,8 +7211,11 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
 
 async def run_bot(transport, corr: str, context: Dict[str, Any],
                   outcome: CallOutcome, *, aiohttp_session,
-                  providers: Optional[Dict[str, Any]] = None) -> CallOutcome:
-    """Run one call end-to-end on an already-connected Plivo <Stream> transport.
+                  providers: Optional[Dict[str, Any]] = None,
+                  recorder=None) -> CallOutcome:
+    """Run one call end-to-end on an already-connected transport: a Plivo <Stream>,
+    or a WhatsApp call's WebRTC peer. `recorder` is a processor placed after the
+    output; only WhatsApp calls pass one (Plivo records on its side).
     Mutates the caller-owned CallOutcome in place (crash-safe reporting).
 
     pipecat 1.4 architecture (migration 2026-08-05): the USER AGGREGATOR owns the
@@ -8323,6 +8326,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                           drift_period_secs=settings.ambience_drift_period_secs)]
           if settings.ambience_enabled else []),
         transport.output(),
+        *([recorder] if recorder is not None else []),
         played_transcript,
         LateReplyCommitter(diag),   # every heard sentence reaches the history
         aggregators.assistant(),

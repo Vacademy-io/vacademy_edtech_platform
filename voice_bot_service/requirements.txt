@@ -35,3 +35,8 @@ scipy>=1.11
 praat-parselmouth>=0.4.7
 # Navana (Bodhi) TTS — ships its own Pipecat service (verified on pipecat 1.4.0).
 bodhi-api-sdk[tts]==1.2.0
+# WhatsApp calls (app/whatsapp_call.py): pipecat's SmallWebRTC transport. Listed
+# here instead of the `webrtc` extra because that extra pulls opencv-python, which
+# needs libGL on a slim image; the headless build has the same cv2 module.
+aiortc>=1.14.0,<2
+opencv-python-headless>=4.11.0.86,<5

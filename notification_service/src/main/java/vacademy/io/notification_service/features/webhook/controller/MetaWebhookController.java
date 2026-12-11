@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
 import vacademy.io.notification_service.features.webhook.handler.MetaWebhookHandler;
 import vacademy.io.notification_service.features.webhook.service.WebhookEventProcessor;
+import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallAiHandoff;
 import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
 
 import java.time.LocalDateTime;
@@ -119,7 +120,8 @@ public class MetaWebhookController {
             if (payload != null && (payload.contains("\"calls\"") || payload.contains("\"call\""))) {
                 JsonNode root = objectMapper.readTree(payload);
                 if (WhatsAppCallingService.isCallingPayload(root)) {
-                    callingService.handleWebhook(root);
+                    callingService.handleWebhook(root, new WhatsAppCallAiHandoff.Signed(
+                            payload, headers.getFirst("X-Hub-Signature-256")));
                     // A body that carried only calls is done. One that also carried messages still
                     // goes through the normal path below, exactly as before.
                     if (WhatsAppCallingService.isCallingOnly(root)) {

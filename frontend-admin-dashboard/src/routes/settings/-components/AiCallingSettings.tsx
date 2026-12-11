@@ -35,6 +35,7 @@ import { fetchAiVoiceCarrier } from '@/routes/settings/telephony/-services/ai-vo
 import { AiAgentsCard, type AiAgent } from './AiAgentsCard';
 import { fetchAgents } from '@/routes/calling/ai-agents/-services/ai-agents';
 import { AiCallingApiCard } from './AiCallingApiCard';
+import { WhatsAppCallsCard, type WhatsAppCallsSettings } from './WhatsAppCallsCard';
 import { ZohoCrmCard } from './ZohoCrmCard';
 import { noAutofillProps } from '@/lib/no-autofill';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
@@ -132,6 +133,9 @@ export interface AiCallingSettingsData {
      * call is followable in Recent Leads + the Call Log. Off by default.
      */
     inboundLeadCapture: { enabled: boolean };
+
+    /** Calls people place to the institute's own WhatsApp number. Off by default. */
+    whatsappCalls: WhatsAppCallsSettings;
 }
 
 const DISPOSITIONS = [
@@ -188,6 +192,7 @@ const DEFAULT_AI_CALLING_SETTINGS: AiCallingSettingsData = {
     assignExhaustedToHuman: true,
     reassignQualifiedToPool: false,
     inboundLeadCapture: { enabled: false },
+    whatsappCalls: { enabled: false, agentId: null, record: true },
 };
 
 type AiCallingTabKey = 'general' | 'agents' | 'retries' | 'outcomes' | 'assignment';
@@ -973,6 +978,13 @@ export default function AiCallingSettings() {
                     {hasVacademyAi && <AiCallingApiCard />}
 
                     {/* ── Zoho CRM: new Zoho leads are called, results go back to Zoho ── */}
+                    {hasVacademyAi && (
+                        <WhatsAppCallsCard
+                            value={settings.whatsappCalls}
+                            onChange={(whatsappCalls) => update({ whatsappCalls })}
+                        />
+                    )}
+
                     {hasVacademyAi && <ZohoCrmCard />}
                 </TabsContent>
 

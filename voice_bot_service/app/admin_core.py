@@ -194,3 +194,53 @@ async def post_tts_cache_command_result(command_id: str, ok: bool, result: str,
     except Exception as e:
         logger.warning("tts-cache command result failed: %s", e)
         return False
+
+
+# ── WhatsApp calls (app/whatsapp_call.py) ────────────────────────────────────
+
+def _whatsapp_url(corr: str, leaf: str) -> str:
+    return (f"{get_settings().admin_core_base}/admin-core-service/internal/whatsapp-call"
+            f"/{corr}/{leaf}")
+
+
+async def whatsapp_call_state(corr: str) -> Dict[str, Any]:
+    """{"accepted": bool, "ended": bool}. Empty when admin_core cannot be reached:
+    a blip must neither start nor end a call."""
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+            resp = await client.get(_whatsapp_url(corr, "state"), headers=_internal_headers())
+            resp.raise_for_status()
+            return resp.json() or {}
+    except Exception as e:
+        logger.warning("whatsapp call state failed corr=%s: %s", corr, e)
+        return {}
+
+
+async def whatsapp_hangup(corr: str, reason: str) -> None:
+    """Ask admin_core to end the call with Meta. A no-op there when it is over."""
+    for attempt in (1, 2):
+        try:
+            async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+                resp = await client.post(_whatsapp_url(corr, "hangup"), json={"reason": reason},
+                                         headers=_internal_headers())
+                resp.raise_for_status()
+                return
+        except Exception as e:
+            logger.warning("whatsapp hangup failed (attempt %s) corr=%s: %s", attempt, corr, e)
+            await asyncio.sleep(1.0)
+
+
+async def whatsapp_recording(corr: str, mp3: bytes) -> bool:
+    for attempt in (1, 2):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as client:
+                resp = await client.post(
+                    _whatsapp_url(corr, "recording"), content=mp3,
+                    headers={**_internal_headers(), "Content-Type": "application/octet-stream"})
+                resp.raise_for_status()
+                return True
+        except Exception as e:
+            logger.warning("whatsapp recording upload failed (attempt %s) corr=%s: %s",
+                           attempt, corr, e)
+            await asyncio.sleep(2.0)
+    return False
