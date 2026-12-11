@@ -1,0 +1,107 @@
+name: Build e-CBSPD AppX (Microsoft Store)
+
+# Builds the e-CBSPD Microsoft Store packages (.appx, x64 + ia32) and uploads
+# them as a downloadable artifact for manual upload to Partner Center. AppX
+# packaging needs the Windows SDK (makeappx), hence windows-latest.
+#
+# The packages are unsigned: the Store signs them after certification.
+#
+# The Store identity (CBSPD's own Partner Center account) and the app version
+# live in electron/electron-builder.cbspd-store.json. Raise
+# extraMetadata.version there for every new Store submission.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - feat/cbspd-windows-appx
+    paths:
+      - "frontend-learner-dashboard-app/electron/**"
+      - ".github/workflows/build-cbspd-appx.yml"
+
+jobs:
+  build-appx:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend-learner-dashboard-app
+    steps:
+      # Some monorepo paths exceed Windows' 260-char MAX_PATH. Runs from the
+      # workspace root because the default working-directory doesn't exist yet.
+      - name: Enable Git long paths
+        working-directory: ${{ github.workspace }}
+        run: git config --global core.longpaths true
+
+      - name: Checkout (learner app only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            frontend-learner-dashboard-app
+          sparse-checkout-cone-mode: true
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.17.0 --activate
+
+      - name: Install frontend dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      # Resolves the portal to student.ecbspd.com through flavor.config.ts.
+      - name: Build frontend (e-CBSPD flavor)
+        env:
+          VITE_ELECTRON_APP_ID: com.cbspd.app
+        run: pnpm run build
+
+      - name: Copy frontend build into electron/app + write flavor
+        run: |
+          rm -rf electron/app
+          cp -r dist electron/app
+          # otaAppId must be set, or ota.ts reports app.getName(), which never
+          # matches an OTA target_app_ids.
+          echo '{"flavor":"cbspd","otaAppId":"com.cbspd.app"}' > electron/electron-flavor.json
+          # The baked-in web bundle version. Without it ota.ts falls back to the
+          # Electron package version and replaces this bundle on first launch.
+          node -p "require('./package.json').version" | tr -d '\r\n' > electron/app/ota-bundle-version.txt
+          cat electron/app/ota-bundle-version.txt
+
+      # electron/package.json carries Shiksha Nation's identity. The name decides
+      # the userData folder, so leaving it would share local storage between apps.
+      - name: Patch package.json for e-CBSPD
+        working-directory: frontend-learner-dashboard-app/electron
+        run: |
+          node -e "
+          const fs = require('fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          pkg.name = 'e-cbspd';
+          pkg.productName = 'e-CBSPD';
+          pkg.description = 'e-CBSPD Learning App';
+          pkg.author = { name: 'CBSPD' };
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+
+      - name: Install electron dependencies
+        working-directory: frontend-learner-dashboard-app/electron
+        run: npm install
+
+      - name: Compile electron main (tsc + electron-rebuild)
+        working-directory: frontend-learner-dashboard-app/electron
+        run: npm run build
+
+      - name: Build AppX packages (x64 + ia32)
+        working-directory: frontend-learner-dashboard-app/electron
+        run: npx electron-builder build --win -c ./electron-builder.cbspd-store.json --publish never
+
+      - name: Upload AppX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: e-cbspd-appx
+          path: frontend-learner-dashboard-app/electron/dist-store/*.appx
+          if-no-files-found: error
+          retention-days: 14
