@@ -117,7 +117,7 @@ public class OnboardingInstanceController {
 
     /** Institute membership + staff, then a grant somewhere in this flow. ADMIN always passes. */
     private void requireFlowAccess(CustomUserDetails userDetails, String instituteId, String flowId) {
-        instituteAccessValidator.requireStaffAccess(userDetails, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
         if (!roleAccessResolutionService.hasAnyGrantInFlow(userDetails, instituteId, flowId)) {
             throw new ForbiddenException("Access denied: your role has no access to this onboarding flow");
         }
@@ -125,7 +125,7 @@ public class OnboardingInstanceController {
 
     /** Institute membership + staff, then a grant in ANY active flow of the institute. */
     private void requireInstituteAccess(CustomUserDetails userDetails, String instituteId) {
-        instituteAccessValidator.requireStaffAccess(userDetails, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
         if (!roleAccessResolutionService.hasAnyGrantInInstitute(userDetails, instituteId)) {
             throw new ForbiddenException("Access denied: your role has no access to onboarding");
         }
