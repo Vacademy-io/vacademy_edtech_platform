@@ -115,5 +115,7 @@ public class LeadDetailDTO {
     private Boolean tatDueSoon;          // inside a "before TAT" / follow-up-due window
     private Boolean followUpOverdue;     // follow-up SLA crossed
     private Boolean slaClosed;           // lead is Lost / Converted: off the SLA clock, no Pending / Overdue
-}
 
+    /** The intake and programmes this lead asked about; null when none. */
+    private vacademy.io.admin_core_service.features.intake.dto.LeadInterestDTO interest;
+}
