@@ -46,6 +46,11 @@ public class SubmitLeadRequestDTO {
     // chip). Ignored if blank or if no matching status exists for the institute.
     private String leadStatusKey;
 
+    // What the lead is interested in: an intake and programmes of it, first choice first.
+    // A public form sends only programmes, and only those its list offers are kept.
+    private String intakeId;
+    private java.util.List<String> programmeIds;
+
     // Staff member entering the lead, written to audience_response.created_by_user_id.
     // Server-set from the token on the authenticated endpoints only; @JsonIgnore so a
     // public form cannot claim to have been entered by a counsellor.
