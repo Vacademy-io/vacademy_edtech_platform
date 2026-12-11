@@ -39,6 +39,9 @@ public class WorkflowTriggerService {
     @Autowired
     private vacademy.io.admin_core_service.features.workflow.util.WorkflowSubjectResolver workflowSubjectResolver;
 
+    @Autowired
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     /** Lead sources whose leads never fall back to institute-wide triggers. */
     static final String LEAD_AGENT_SOURCE = "LEAD_AGENT";
 
@@ -67,12 +70,30 @@ public class WorkflowTriggerService {
         return workflowTriggerRepository.findSpecificTriggers(instituteId, invite.toString(), eventName, activeStatuses);
     }
 
+    /**
+     * Every platform event passes through here, so this is where an onboarding flow hears about
+     * the enrolment, payment or lead it waits for. Only publishes; the listener does the work
+     * later and on another thread, so it can neither slow nor fail this call.
+     */
+    private void signalOnboarding(String eventName, String eventId, String instituteId,
+            Map<String, Object> contextData) {
+        if (eventPublisher == null) return;
+        try {
+            vacademy.io.admin_core_service.features.onboarding.autostart.OnboardingStartSignal
+                    .from(eventName, eventId, instituteId, contextData, isLeadAgentLead(contextData))
+                    .ifPresent(eventPublisher::publishEvent);
+        } catch (Exception e) {
+            log.warn("Could not signal onboarding for event '{}': {}", eventName, e.getMessage());
+        }
+    }
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Map<String, Object> handleTriggerEvents(String eventName, String eventId, String instituteId,
             Map<String, Object> contextData) {
         log.info("---- Workflow Trigger Event START ----");
         log.info("Incoming trigger params: eventName='{}', eventId='{}', instituteId='{}'", eventName, eventId,
                 instituteId);
+        signalOnboarding(eventName, eventId, instituteId, contextData);
         Map<String, Object> response = new HashMap<>();
         try {
             // Log context data if present

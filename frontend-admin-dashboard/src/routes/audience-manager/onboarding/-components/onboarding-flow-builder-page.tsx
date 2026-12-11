@@ -44,6 +44,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { StepDialog } from './step-dialog';
+import { FlowWhoWhenDialog } from './flow-who-when-dialog';
+import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     fetchOnboardingFlow,
     fetchOnboardingStatusCounts,
@@ -52,6 +54,7 @@ import {
     deleteOnboardingStep,
     reorderOnboardingSteps,
     onboardingFlowKey,
+    onboardingFlowsKey,
     onboardingStepsKey,
     type OnboardingRoleAccess,
     type OnboardingStepDTO,
@@ -107,6 +110,9 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
         if (stepsQuery.data) setSteps(stepsQuery.data);
     }, [stepsQuery.data]);
 
+    const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
+    const ruleOptions = useFlowRuleOptions(instituteId);
+    const [whoWhenOpen, setWhoWhenOpen] = useState(false);
     const [stepDialogOpen, setStepDialogOpen] = useState(false);
     const [editingStep, setEditingStep] = useState<OnboardingStepDTO | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<OnboardingStepDTO | null>(null);
@@ -197,6 +203,8 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
             )
             .join(' · ');
     const counts = countsQuery.data;
+    const who = describeAudience(flow.audience_rule, ruleOptions, tRules);
+    const when = describeStart(flow.start_rule, ruleOptions, tRules);
 
     return (
         <div className="flex flex-col gap-5 p-2">
@@ -246,6 +254,42 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                     {t('states.addStepBeforeActivating')}
                 </div>
             )}
+
+            <SectionCard
+                icon={UsersThree}
+                title={tRules('card.title')}
+                right={
+                    <MyButton
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={() => setWhoWhenOpen(true)}
+                    >
+                        <PencilSimple size={14} /> {tRules('card.edit')}
+                    </MyButton>
+                }
+            >
+                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                        <dt className="text-caption text-neutral-500">{tRules('who.title')}</dt>
+                        <dd className="flex flex-col gap-0.5 text-body text-neutral-900">
+                            {who.length === 0 ? (
+                                <span>{tRules('who.everyone')}</span>
+                            ) : (
+                                who.map((part) => <span key={part}>{part}</span>)
+                            )}
+                        </dd>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <dt className="text-caption text-neutral-500">{tRules('when.title')}</dt>
+                        <dd className="text-body text-neutral-900">{when}</dd>
+                        {flow.start_rule?.on && flow.status !== 'ACTIVE' && (
+                            <dd className="text-caption text-warning-700">
+                                {tRules('card.notActive')}
+                            </dd>
+                        )}
+                    </div>
+                </dl>
+            </SectionCard>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <SectionCard
@@ -356,8 +400,14 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                         <ol className="flex flex-col items-stretch">
                             <FlowNode
                                 icon={Play}
-                                title={t('flow.startTitle')}
-                                text={t('flow.startText', { learner: terms.learner.toLowerCase() })}
+                                title={flow.start_rule?.on ? when : t('flow.startTitle')}
+                                text={
+                                    flow.start_rule?.on
+                                        ? who.join(' · ') || tRules('who.everyone')
+                                        : t('flow.startText', {
+                                              learner: terms.learner.toLowerCase(),
+                                          })
+                                }
                                 trigger
                             />
                             {steps.map((step) => (
@@ -429,6 +479,17 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                     onSaved={invalidateSteps}
                 />
             )}
+
+            <FlowWhoWhenDialog
+                flow={flow}
+                options={ruleOptions}
+                open={whoWhenOpen}
+                onOpenChange={setWhoWhenOpen}
+                onSaved={() => {
+                    invalidateSteps();
+                    queryClient.invalidateQueries({ queryKey: onboardingFlowsKey(instituteId) });
+                }}
+            />
 
             <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
                 <AlertDialogContent>

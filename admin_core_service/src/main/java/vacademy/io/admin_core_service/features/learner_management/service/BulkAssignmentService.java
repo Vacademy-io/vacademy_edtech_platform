@@ -1790,6 +1790,7 @@ public class BulkAssignmentService {
             Map<String, Object> contextData = SubOrgMemberEnrollmentContext.build(
                     userDTO, subOrgLeader, enrolledBy, packageSession, mayEditExistingLmsUser);
 
+            if (subOrg != null) contextData.put("subOrgId", subOrg.getId());
             workflowTriggerService.handleTriggerEvents(
                     WorkflowTriggerEvent.SUB_ORG_MEMBER_ENROLLMENT.name(),
                     packageSession.getId(), instituteId, contextData);

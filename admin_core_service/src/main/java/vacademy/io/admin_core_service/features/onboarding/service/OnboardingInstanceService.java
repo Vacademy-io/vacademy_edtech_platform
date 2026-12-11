@@ -1,5 +1,12 @@
 package vacademy.io.admin_core_service.features.onboarding.service;
 
+import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStartedBy;
+import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingFlowStatus;
+import vacademy.io.common.exceptions.VacademyException;
+import org.springframework.http.HttpStatus;
+import java.util.HashMap;
+import java.time.Instant;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,9 +41,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Starts and looks up onboarding_instance runs. Manual starts always name one explicit
- * flow_id; auto-starts (via the workflow engine's START_ONBOARDING_FLOW node) also always
- * name one explicit flow_id in the node's config -- no attribute-based flow matching in v1.
+ * Starts and looks up onboarding_instance runs. A staff member names the
+ * flow; on its own a flow starts through OnboardingAutoStarter, which picks the one whose
+ * audience and start rule fit the event.
  */
 @Slf4j
 @Service
@@ -53,6 +60,91 @@ public class OnboardingInstanceService {
     @Autowired
     @Lazy
     private WorkflowTriggerService workflowTriggerService;
+
+    /** A run that ended this recently is what caused the event, e.g. its last step enrolled the person. */
+    private static final Duration JUST_FINISHED = Duration.ofHours(24);
+
+    /** How long someone may wait on one step before they count as stuck. */
+    private static final Duration STUCK_AFTER = Duration.ofDays(7);
+
+    /** A staff member starts a flow by hand. Who the flow is for only guides this, it never blocks it. */
+    @Transactional
+    public OnboardingInstance startManually(String flowId, String subjectUserId, String instituteId,
+                                            String startedByUserId) {
+        if (!StringUtils.hasText(flowId) || !StringUtils.hasText(subjectUserId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Choose a flow and a person");
+        }
+        OnboardingFlow flow = onboardingFlowRepository.findById(flowId)
+                .filter(f -> f.getInstituteId().equals(instituteId))
+                .orElseThrow(() -> new ResourceNotFoundException("Onboarding flow not found: " + flowId));
+        if (!OnboardingFlowStatus.ACTIVE.name().equals(flow.getStatus())) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Activate this flow before starting it");
+        }
+        requireSteps(flowId);
+        onboardingInstanceRepository.lockStart(startLock(flowId, subjectUserId));
+        if (onboardingInstanceRepository.findRuns(flowId, subjectUserId).stream().anyMatch(this::inProgress)) {
+            throw new VacademyException(HttpStatus.CONFLICT, "This person is already on this flow");
+        }
+        return startInstance(flowId, subjectUserId, instituteId,
+                OnboardingStartedBy.MANUAL.name(), startedByUserId, null, null);
+    }
+
+    /**
+     * Something the flow waits for happened. Does nothing when the person is on this flow already,
+     * was put on it for the same cause before, or has only just finished it.
+     */
+    @Transactional
+    public Optional<OnboardingInstance> autoStart(String flowId, String subjectUserId, String instituteId,
+                                                  String eventName, String causeId) {
+        if (onboardingStepRepository.findFirstByFlowIdAndStatusOrderByStepOrderAsc(flowId, "ACTIVE").isEmpty()) {
+            return Optional.empty();
+        }
+        onboardingInstanceRepository.lockStart(startLock(flowId, subjectUserId));
+        Date recently = Date.from(Instant.now().minus(JUST_FINISHED));
+        boolean already = onboardingInstanceRepository.findRuns(flowId, subjectUserId).stream().anyMatch(run ->
+                inProgress(run)
+                        || (causeId != null && causeId.equals(run.getSourceEventId()))
+                        || (run.getCompletedAt() != null && run.getCompletedAt().after(recently)));
+        if (already) return Optional.empty();
+        return Optional.of(startInstance(flowId, subjectUserId, instituteId,
+                OnboardingStartedBy.AUTO.name(), null, eventName, causeId));
+    }
+
+    private void requireSteps(String flowId) {
+        if (onboardingStepRepository.findFirstByFlowIdAndStatusOrderByStepOrderAsc(flowId, "ACTIVE").isEmpty()) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Add a step to this flow before starting it");
+        }
+    }
+
+    private boolean inProgress(OnboardingInstance run) {
+        return OnboardingInstanceStatus.IN_PROGRESS.name().equals(run.getStatus());
+    }
+
+    private static String startLock(String flowId, String userId) {
+        return "onboarding-start:" + flowId + ":" + userId;
+    }
+
+    /** People per flow: in progress, completed and stuck. Two grouped queries for the whole list. */
+    public Map<String, FlowPeople> peopleByFlow(String instituteId) {
+        Map<String, long[]> counts = new HashMap<>();
+        for (Object[] row : onboardingInstanceRepository.countByFlowAndStatus(instituteId)) {
+            long[] c = counts.computeIfAbsent(String.valueOf(row[0]), k -> new long[3]);
+            long n = ((Number) row[2]).longValue();
+            if (OnboardingInstanceStatus.IN_PROGRESS.name().equals(row[1])) c[0] += n;
+            if (OnboardingInstanceStatus.COMPLETED.name().equals(row[1])) c[1] += n;
+        }
+        Date before = Date.from(Instant.now().minus(STUCK_AFTER));
+        for (Object[] row : onboardingInstanceRepository.countStuckByFlow(instituteId, before)) {
+            counts.computeIfAbsent(String.valueOf(row[0]), k -> new long[3])[2] = ((Number) row[1]).longValue();
+        }
+        Map<String, FlowPeople> out = new HashMap<>();
+        counts.forEach((flowId, c) -> out.put(flowId, new FlowPeople(c[0], c[1], c[2])));
+        return out;
+    }
+
+    public record FlowPeople(long inProgress, long completed, long stuck) {
+        public static final FlowPeople NONE = new FlowPeople(0, 0, 0);
+    }
 
     @Transactional
     public OnboardingInstance startInstance(String flowId, String subjectUserId, String instituteId,

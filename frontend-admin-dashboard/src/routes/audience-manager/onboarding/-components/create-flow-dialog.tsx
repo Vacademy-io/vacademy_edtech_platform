@@ -47,7 +47,6 @@ export function CreateFlowDialog({ instituteId, open, onOpenChange, onCreated }:
             createOnboardingFlow(instituteId, {
                 name: values.name,
                 description: values.description || undefined,
-                start_mode: 'MANUAL',
             }),
         onSuccess: (flow) => {
             toast.success(t('toasts.created'));

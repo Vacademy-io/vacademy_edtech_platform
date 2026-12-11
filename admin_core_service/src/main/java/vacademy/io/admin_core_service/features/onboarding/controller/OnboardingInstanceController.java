@@ -11,7 +11,6 @@ import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingInstance
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingInstanceSummaryDTO;
 import vacademy.io.admin_core_service.features.onboarding.dto.StartOnboardingInstanceRequest;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingInstance;
-import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStartedBy;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingInstanceService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingRoleAccessResolutionService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingStepInstanceService;
@@ -53,9 +52,8 @@ public class OnboardingInstanceController {
         // role with a grant in THIS flow may do it. The flow is named in the request, so the
         // check can be flow-scoped rather than institute-wide.
         requireFlowAccess(userDetails, instituteId, request.getFlowId());
-        OnboardingInstance instance = onboardingInstanceService.startInstance(
-                request.getFlowId(), request.getSubjectUserId(), instituteId,
-                OnboardingStartedBy.MANUAL.name(), userDetails.getUserId(), null, null);
+        OnboardingInstance instance = onboardingInstanceService.startManually(
+                request.getFlowId(), request.getSubjectUserId(), instituteId, userDetails.getUserId());
         return ResponseEntity.ok(toDto(instance));
     }
 
