@@ -95,6 +95,19 @@ public class CentreResolver {
                          AND sl.status = 'ACTIVE'
                          AND ls.institute_id = ei.institute_id))""";
 
+    /**
+     * A payment's centre as a SQL expression: the centre stamped on it, else the centre its plan
+     * resolves to now ({@link #PLAN_CENTRE_EXPR}). Reads only {@code payment_log pl}. Payments
+     * recorded before centres were stamped carry none, so a filter on the stamp alone hid every
+     * one of them. Used only inside a centre filter, where it is folded away when no centre is
+     * asked for. Starts with a space, like the plan expression.
+     */
+    public static final String PAYMENT_CENTRE_EXPR = " COALESCE(pl.sub_org_id, (SELECT" + PLAN_CENTRE_EXPR + """
+
+              FROM user_plan up
+              LEFT JOIN enroll_invite ei ON ei.id = up.enroll_invite_id
+             WHERE up.id = pl.user_plan_id))""";
+
     static final String PLAN_CENTRE_SQL = "SELECT up.id, " + PLAN_CENTRE_EXPR + """
 
               FROM user_plan up
