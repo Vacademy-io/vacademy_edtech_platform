@@ -405,7 +405,16 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE lsh.audience_response_id = ar.id
                                                 AND (COALESCE(:statusMarkedKeys, '') = '' OR lsm.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))
                                                 AND (CAST(:statusMarkedFrom AS timestamp) IS NULL OR lsh.changed_at >= CAST(:statusMarkedFrom AS timestamp))
-                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))))
+                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))
+                                                -- Still there. Keeps only leads whose status now is the one they were marked.
+                                                -- Moving between a picked stage and its own sub-statuses counts as still there.
+                                                AND (COALESCE(:statusMarkedStillCurrent, FALSE) = FALSE
+                                                     OR lsh.to_status_id = ar.lead_status_id
+                                                     OR (COALESCE(:statusMarkedKeys, '') <> ''
+                                                         AND EXISTS (SELECT 1 FROM lead_status lsc
+                                                                     WHERE lsc.id = ar.lead_status_id
+                                                                       AND lsc.group_key = lsm.group_key
+                                                                       AND lsc.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))))))
                               AND (COALESCE(:followUpPending, FALSE) = FALSE OR EXISTS (SELECT 1 FROM lead_followup lf WHERE lf.audience_response_id = ar.id AND lf.is_closed = FALSE AND lf.schedule_time IS NOT NULL AND (CAST(:followUpFrom AS timestamp) IS NULL OR lf.schedule_time >= CAST(:followUpFrom AS timestamp)) AND (CAST(:followUpTo AS timestamp) IS NULL OR lf.schedule_time < CAST(:followUpTo AS timestamp))))
                               AND (COALESCE(:duplicateFilter, '') = '' OR (:duplicateFilter = 'EXCLUDE' AND COALESCE(ar.is_duplicate, FALSE) = FALSE) OR (:duplicateFilter = 'ONLY' AND COALESCE(ar.is_duplicate, FALSE) = TRUE))
                               AND (COALESCE(:sourceType, '') = '' OR ar.source_type = :sourceType)
@@ -831,7 +840,16 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE lsh.audience_response_id = ar.id
                                                 AND (COALESCE(:statusMarkedKeys, '') = '' OR lsm.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))
                                                 AND (CAST(:statusMarkedFrom AS timestamp) IS NULL OR lsh.changed_at >= CAST(:statusMarkedFrom AS timestamp))
-                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))))
+                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))
+                                                -- Still there. Keeps only leads whose status now is the one they were marked.
+                                                -- Moving between a picked stage and its own sub-statuses counts as still there.
+                                                AND (COALESCE(:statusMarkedStillCurrent, FALSE) = FALSE
+                                                     OR lsh.to_status_id = ar.lead_status_id
+                                                     OR (COALESCE(:statusMarkedKeys, '') <> ''
+                                                         AND EXISTS (SELECT 1 FROM lead_status lsc
+                                                                     WHERE lsc.id = ar.lead_status_id
+                                                                       AND lsc.group_key = lsm.group_key
+                                                                       AND lsc.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))))))
                               AND (COALESCE(:followUpPending, FALSE) = FALSE OR EXISTS (SELECT 1 FROM lead_followup lf WHERE lf.audience_response_id = ar.id AND lf.is_closed = FALSE AND lf.schedule_time IS NOT NULL AND (CAST(:followUpFrom AS timestamp) IS NULL OR lf.schedule_time >= CAST(:followUpFrom AS timestamp)) AND (CAST(:followUpTo AS timestamp) IS NULL OR lf.schedule_time < CAST(:followUpTo AS timestamp))))
                               AND (COALESCE(:duplicateFilter, '') = '' OR (:duplicateFilter = 'EXCLUDE' AND COALESCE(ar.is_duplicate, FALSE) = FALSE) OR (:duplicateFilter = 'ONLY' AND COALESCE(ar.is_duplicate, FALSE) = TRUE))
                               AND (COALESCE(:sourceType, '') = '' OR ar.source_type = :sourceType)
@@ -1158,6 +1176,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("statusMarkedKeys") String statusMarkedKeys,
                         @Param("statusMarkedFrom") Timestamp statusMarkedFrom,
                         @Param("statusMarkedTo") Timestamp statusMarkedTo,
+                        @Param("statusMarkedStillCurrent") Boolean statusMarkedStillCurrent,
                         Pageable pageable);
 
         /**
@@ -1276,7 +1295,16 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE lsh.audience_response_id = ar.id
                                                 AND (COALESCE(:statusMarkedKeys, '') = '' OR lsm.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))
                                                 AND (CAST(:statusMarkedFrom AS timestamp) IS NULL OR lsh.changed_at >= CAST(:statusMarkedFrom AS timestamp))
-                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))))
+                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))
+                                                -- Still there. Keeps only leads whose status now is the one they were marked.
+                                                -- Moving between a picked stage and its own sub-statuses counts as still there.
+                                                AND (COALESCE(:statusMarkedStillCurrent, FALSE) = FALSE
+                                                     OR lsh.to_status_id = ar.lead_status_id
+                                                     OR (COALESCE(:statusMarkedKeys, '') <> ''
+                                                         AND EXISTS (SELECT 1 FROM lead_status lsc
+                                                                     WHERE lsc.id = ar.lead_status_id
+                                                                       AND lsc.group_key = lsm.group_key
+                                                                       AND lsc.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))))))
                               AND (COALESCE(:followUpPending, FALSE) = FALSE OR EXISTS (SELECT 1 FROM lead_followup lf WHERE lf.audience_response_id = ar.id AND lf.is_closed = FALSE AND lf.schedule_time IS NOT NULL AND (CAST(:followUpFrom AS timestamp) IS NULL OR lf.schedule_time >= CAST(:followUpFrom AS timestamp)) AND (CAST(:followUpTo AS timestamp) IS NULL OR lf.schedule_time < CAST(:followUpTo AS timestamp))))
                               -- The same open follow-ups again, as a list of lead ids looked up once. Redundant
                               -- with the EXISTS above, which stays. Under a custom plan the switch folds away and the
@@ -1769,7 +1797,16 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE lsh.audience_response_id = ar.id
                                                 AND (COALESCE(:statusMarkedKeys, '') = '' OR lsm.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))
                                                 AND (CAST(:statusMarkedFrom AS timestamp) IS NULL OR lsh.changed_at >= CAST(:statusMarkedFrom AS timestamp))
-                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))))
+                                                AND (CAST(:statusMarkedTo AS timestamp) IS NULL OR lsh.changed_at <= CAST(:statusMarkedTo AS timestamp))
+                                                -- Still there. Keeps only leads whose status now is the one they were marked.
+                                                -- Moving between a picked stage and its own sub-statuses counts as still there.
+                                                AND (COALESCE(:statusMarkedStillCurrent, FALSE) = FALSE
+                                                     OR lsh.to_status_id = ar.lead_status_id
+                                                     OR (COALESCE(:statusMarkedKeys, '') <> ''
+                                                         AND EXISTS (SELECT 1 FROM lead_status lsc
+                                                                     WHERE lsc.id = ar.lead_status_id
+                                                                       AND lsc.group_key = lsm.group_key
+                                                                       AND lsc.status_key = ANY(STRING_TO_ARRAY(:statusMarkedKeys, ',')))))))
                               AND (COALESCE(:followUpPending, FALSE) = FALSE OR EXISTS (SELECT 1 FROM lead_followup lf WHERE lf.audience_response_id = ar.id AND lf.is_closed = FALSE AND lf.schedule_time IS NOT NULL AND (CAST(:followUpFrom AS timestamp) IS NULL OR lf.schedule_time >= CAST(:followUpFrom AS timestamp)) AND (CAST(:followUpTo AS timestamp) IS NULL OR lf.schedule_time < CAST(:followUpTo AS timestamp))))
                               -- The same open follow-ups again, as a list of lead ids looked up once. Redundant
                               -- with the EXISTS above, which stays. Under a custom plan the switch folds away and the
@@ -2145,6 +2182,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("statusMarkedKeys") String statusMarkedKeys,
                         @Param("statusMarkedFrom") Timestamp statusMarkedFrom,
                         @Param("statusMarkedTo") Timestamp statusMarkedTo,
+                        @Param("statusMarkedStillCurrent") Boolean statusMarkedStillCurrent,
                         @Param("repeatDates") Boolean repeatDates,
                         Pageable pageable);
 

@@ -118,6 +118,9 @@ export const RecentLeadsSearchSchema = z.object({
     markedWithin: looseString.optional(),
     markedFrom: looseString.optional(),
     markedTo: looseString.optional(),
+    /** '1' = only leads still in the status they were marked. Needs `marked` or
+     *  `markedWithin`; ignored on its own. */
+    markedStill: looseString.optional(),
     /** Campaign (UTM) filters — comma-separated values per dimension. Only
      *  honoured while the institute's UTM setting is on (the controls that
      *  read them render nothing otherwise). The Reports Center's UTM tab

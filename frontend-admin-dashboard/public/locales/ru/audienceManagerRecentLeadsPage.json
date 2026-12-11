@@ -71,7 +71,8 @@
         "statusMarked": {
             "label": "Отмечен как",
             "placeholder": "Отмечен за период",
-            "any": "Отмечен: в любое время"
+            "any": "Отмечен: в любое время",
+            "stillCurrent": "Всё ещё в этом статусе (в ожидании)"
         }
     },
     "toolbar": {
@@ -115,6 +116,7 @@
         "duplicatesOnly": "Только дубликаты",
         "duplicatesExcluded": "Дубликаты скрыты",
         "statusMarked": "Отмечено {{statuses}}: {{window}}",
+        "statusMarkedStill": "Отмечено {{statuses}}, без изменений: {{window}}",
         "statusMarkedAnyStatus": "любой статус",
         "statusMarkedAnyTime": "в любое время"
     },

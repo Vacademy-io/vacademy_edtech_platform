@@ -69,7 +69,8 @@
         "statusMarked": {
             "label": "Белгіленген күйі",
             "placeholder": "Белгіленген кезең",
-            "any": "Белгіленген: кез келген уақытта"
+            "any": "Белгіленген: кез келген уақытта",
+            "stillCurrent": "Әлі де осы күйде (күтуде)"
         }
     },
     "toolbar": {
@@ -113,6 +114,7 @@
         "duplicatesOnly": "Тек көшірмелер",
         "duplicatesExcluded": "Көшірмелер жасырылған",
         "statusMarked": "Белгіленген {{statuses}}: {{window}}",
+        "statusMarkedStill": "Белгіленген {{statuses}}, әлі өзгермеген: {{window}}",
         "statusMarkedAnyStatus": "кез келген күй",
         "statusMarkedAnyTime": "кез келген уақыт"
     },
