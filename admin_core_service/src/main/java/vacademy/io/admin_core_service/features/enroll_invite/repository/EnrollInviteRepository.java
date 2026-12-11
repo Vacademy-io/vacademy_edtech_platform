@@ -282,6 +282,7 @@ public interface EnrollInviteRepository extends JpaRepository<EnrollInvite, Stri
           ON pslipo.enroll_invite_id = ei.id
         WHERE ei.sub_org_id = :subOrgId
         AND pslipo.package_session_id = :packageSessionId
+        AND COALESCE(pslipo.status, 'ACTIVE') <> 'DELETED'
         AND ei.status = 'ACTIVE'
     """, nativeQuery = true)
     List<String> findInviteIdsForSubOrgAndPackageSession(
