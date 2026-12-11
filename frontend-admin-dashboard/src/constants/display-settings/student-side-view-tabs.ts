@@ -60,7 +60,7 @@ export const STUDENT_SIDE_VIEW_TAB_LABELS: Record<StudentSideViewTabId, string> 
     fullHistory: 'Full History',
     workflows: 'Workflows',
     parent: 'Guardian',
-    onboarding: 'Onboarding',
+    onboarding: 'Admission',
     liveSession: 'Live Sessions',
     academicActivity: 'Academic Activity',
 };
