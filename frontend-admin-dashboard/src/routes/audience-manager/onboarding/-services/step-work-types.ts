@@ -229,6 +229,25 @@ export const fetchOnboardingSelection = (id: string) =>
     get<OnboardingSelection>(`${base(id)}/selection`);
 export const fetchOnboardingEnrol = (id: string) => get<OnboardingEnrol>(`${base(id)}/enrol`);
 
+/** A fee plan a batch is offered on, with everything it adds up to. */
+export interface EnrolFeePlan {
+    id: string;
+    name: string;
+    total: number | null;
+}
+export const enrolFeePlansKey = (id: string, batchId: string) =>
+    ['onboarding-step-enrol-fee-plans', id, batchId] as const;
+export const fetchEnrolFeePlans = async (id: string, batchId: string): Promise<EnrolFeePlan[]> =>
+    (await authenticatedAxiosInstance.get(`${base(id)}/enrol/fee-plans`, { params: { batchId } }))
+        .data;
+
+/** One plan on the batch is theirs without asking; with several somebody has to say which. */
+export function feePlanToUse(plans: EnrolFeePlan[] | undefined, picked: string): string | null {
+    if (!plans || plans.length === 0) return null;
+    if (plans.length === 1) return plans[0]!.id;
+    return plans.some((plan) => plan.id === picked) ? picked : null;
+}
+
 export const fetchOnboardingTask = (id: string) => get<OnboardingTask>(`${base(id)}/task`);
 
 export const fetchOnboardingExam = (id: string) => get<OnboardingExam>(`${base(id)}/exam`);

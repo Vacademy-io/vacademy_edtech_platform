@@ -49,11 +49,13 @@ public class EnrolService {
     private final NamedParameterJdbcTemplate jdbc;
     /** Lazy: it reaches the workflow engine, which has a node that starts onboarding, which comes back here. */
     private final StudentRegistrationManager registrations;
+    private final EnrolFeePlans feePlans;
 
     public EnrolService(ApplicationDecisions decisions, IntakeRepository intakes, OnboardingInstanceRepository runs,
                         OnboardingStudentCreationService students, InstituteRepository institutes, AuthService authService,
                         @Lazy UserLeadProfileService leadProfiles, NamedParameterJdbcTemplate jdbc,
-                        @Lazy StudentRegistrationManager registrations) {
+                        @Lazy StudentRegistrationManager registrations, EnrolFeePlans feePlans) {
+        this.feePlans = feePlans;
         this.decisions = decisions;
         this.intakes = intakes;
         this.runs = runs;
@@ -90,14 +92,25 @@ public class EnrolService {
                 .map(a -> programmes(a).stream().filter(EnrolOptionsDTO.Programme::chosen)
                         .flatMap(p -> p.batches().stream()).toList())
                 .orElse(List.of());
-        return batches.size() == 1 ? Optional.of(batches.get(0).id()) : Optional.empty();
+        // With several fee plans on the batch somebody has to say which, so it waits for staff.
+        return batches.size() == 1 && batches.get(0).feePlans().size() <= 1
+                ? Optional.of(batches.get(0).id()) : Optional.empty();
     }
 
-    /** Inside the transaction that completes the step. */
-    public void enrol(OnboardingStepInstance stepInstance, String batchId) {
+    /** The fee plans one batch is offered on, for the person choosing where this run enrols. */
+    public List<EnrolOptionsDTO.FeePlan> feePlansOf(OnboardingStepInstance stepInstance, String batchId) {
         OnboardingInstance run = runs.findById(stepInstance.getOnboardingInstanceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Onboarding not found"));
         requireOwnBatch(run.getInstituteId(), batchId);
+        return feePlans.offered(batchId);
+    }
+
+    /** Inside the transaction that completes the step. */
+    public void enrol(OnboardingStepInstance stepInstance, String batchId, String feePlanId) {
+        OnboardingInstance run = runs.findById(stepInstance.getOnboardingInstanceId())
+                .orElseThrow(() -> new ResourceNotFoundException("Onboarding not found"));
+        requireOwnBatch(run.getInstituteId(), batchId);
+        String planId = feePlans.choose(batchId, feePlanId);
         AdmissionApplication application = decisions.ofRun(run.getId()).orElse(null);
         String centreId = null;
         if (application != null) {
@@ -113,6 +126,7 @@ public class EnrolService {
         leadProfiles.markConvertedIfExists(run.getSubjectUserId(), run.getInstituteId());
         if (!userId.equals(run.getSubjectUserId())) leadProfiles.markConvertedIfExists(userId, run.getInstituteId());
         if (!joined) return;
+        if (planId != null) feePlans.bill(run.getInstituteId(), userId, batchId, planId, centreId);
         UserDTO user = authService.getUsersFromAuthServiceByUserIds(List.of(userId)).stream().findFirst().orElse(null);
         Institute centre = StringUtils.hasText(centreId) ? institutes.findById(centreId).orElse(null) : null;
         if (user != null) registrations.triggerEnrollmentWorkflow(run.getInstituteId(), user, batchId, centre);
@@ -158,7 +172,8 @@ public class EnrolService {
             }
             if (rs.getString("batch_id") != null) {
                 programme.batches().add(new EnrolOptionsDTO.Batch(rs.getString("batch_id"),
-                        name(rs.getString("session_name"), rs.getString("group_name"), rs.getString("batch_name"))));
+                        name(rs.getString("session_name"), rs.getString("group_name"), rs.getString("batch_name")),
+                        feePlans.offered(rs.getString("batch_id"))));
             }
         });
         return List.copyOf(out.values());

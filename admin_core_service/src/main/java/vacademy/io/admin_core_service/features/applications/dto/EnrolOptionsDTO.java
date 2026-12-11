@@ -14,6 +14,11 @@ public record EnrolOptionsDTO(boolean hasApplication, List<Programme> programmes
     }
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record Batch(String id, String name) {
+    public record Batch(String id, String name, List<FeePlan> feePlans) {
+    }
+
+    /** A fee plan the batch is offered on. One = used by itself; several = staff choose; none = no bills. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record FeePlan(String id, String name, java.math.BigDecimal total) {
     }
 }

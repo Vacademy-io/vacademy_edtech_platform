@@ -348,6 +348,17 @@ public class OnboardingStepInstanceController {
                 stepInstance, onboardingStepInstanceService.getStepDefinition(stepInstance)));
     }
 
+    /** The fee plans a batch is offered on: one is used by itself, several are for staff to choose from. */
+    @GetMapping("/{stepInstanceId}/enrol/fee-plans")
+    public ResponseEntity<List<EnrolOptionsDTO.FeePlan>> getEnrolFeePlans(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestParam("batchId") String batchId) {
+        requireStepAccess(userDetails, stepInstanceId, false);
+        return ResponseEntity.ok(enrolService.feePlansOf(
+                onboardingStepInstanceService.getStepInstance(stepInstanceId), batchId));
+    }
+
     /** Who looks after the step and by when. */
     @PostMapping("/{stepInstanceId}/assign")
     public ResponseEntity<OnboardingStepInstanceDTO> assign(
