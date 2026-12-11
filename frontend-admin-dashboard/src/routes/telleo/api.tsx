@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowSquareOut, BookOpen, Phone, Robot } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { AiCallingApiCard } from '@/routes/settings/-components/AiCallingApiCard';
+import { ZohoCrmCard } from '@/routes/settings/-components/ZohoCrmCard';
 import {
     AI_CALLING_API_BASE,
     AI_CALLING_DOCS_URL,
@@ -72,6 +73,7 @@ function TelleoApiPage() {
                     </div>
                 </header>
                 <AiCallingApiCard />
+                <ZohoCrmCard />
             </div>
         </main>
     );
