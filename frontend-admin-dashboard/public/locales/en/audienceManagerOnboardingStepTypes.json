@@ -1,0 +1,160 @@
+{
+    "picker": {
+        "label": "Kind of step"
+    },
+    "types": {
+        "FORM": {
+            "name": "Form",
+            "hint": "Questions to answer"
+        },
+        "DOCUMENTS": {
+            "name": "Documents",
+            "hint": "Papers to upload, read and check",
+            "placeholder": "e.g. Admission documents"
+        },
+        "PAYMENT": {
+            "name": "Payment",
+            "hint": "A fee paid before moving on",
+            "placeholder": "e.g. Registration fee"
+        }
+    },
+    "open": {
+        "DOCUMENTS": "Open documents",
+        "PAYMENT": "Open payment"
+    },
+    "summary": {
+        "documents": "Documents: {{count}}",
+        "payment": "{{amount}} · Days to pay: {{count}}"
+    },
+    "common": {
+        "instructions": "Note for the family (optional)",
+        "cancel": "Cancel",
+        "save": "Save",
+        "failed": "That did not work. Please try again.",
+        "loadFailed": "Could not load this. Please try again."
+    },
+    "payment": {
+        "section": "What to pay",
+        "sectionHint": "An invoice is made when someone reaches this step. The step finishes when it is paid.",
+        "amount": "Amount",
+        "amountHint": "In your institute’s currency. Staff can change it for one person.",
+        "dueInDays": "Days to pay",
+        "dueInDaysHint": "Counted from the day they reach this step.",
+        "title": "Name on the invoice",
+        "titleHint": "Leave empty to use the step name.",
+        "titlePlaceholder": "e.g. Registration fee",
+        "problems": {
+            "amount": "Enter an amount above zero.",
+            "days": "Days to pay must be between 0 and 365."
+        }
+    },
+    "documents": {
+        "section": "Papers to ask for",
+        "sectionHint": "Photos and PDFs, up to 6 files for each paper.",
+        "addHint": "Add a paper. You can change everything about it after adding.",
+        "addOther": "Something else",
+        "review": "Staff check each paper",
+        "reviewOnHint": "The step finishes when every required paper is approved.",
+        "reviewOffHint": "The family finishes the step themselves once the required papers are in.",
+        "name": "Name of the paper",
+        "namePlaceholder": "e.g. Photo ID",
+        "required": "Required",
+        "optional": "Optional",
+        "remove": "Remove {{name}}",
+        "hint": "What to send",
+        "hintPlaceholder": "Help text, e.g. Both sides, all four corners visible (optional)",
+        "readTitle": "Read from it automatically",
+        "readHint": "Staff see these next to the file. Reading uses AI credits and never approves a paper by itself.",
+        "readEmpty": "Nothing is read from this paper. Add a detail if you want it picked out for staff.",
+        "detailName": "Detail to read",
+        "detailPlaceholder": "e.g. Roll number",
+        "detailUse": "How to use {{name}}",
+        "addDetail": "Add a detail",
+        "use": {
+            "NONE": "Just show it",
+            "NAME": "Compare with their name",
+            "DATE_OF_BIRTH": "Compare with date of birth",
+            "PHONE": "Compare with phone number",
+            "EMAIL": "Compare with email",
+            "LAST_FOUR": "Keep only the last 4 characters"
+        },
+        "problems": {
+            "none": "Add at least one paper to ask for.",
+            "documentName": "Give every paper a name.",
+            "detailName": "Name every detail to read, or remove it."
+        }
+    },
+    "suggestions": {
+        "photoId": "Photo ID",
+        "birthCertificate": "Birth certificate",
+        "marksheet": "Marksheet",
+        "transferCertificate": "Transfer certificate",
+        "addressProof": "Address proof",
+        "photo": "Photograph"
+    },
+    "suggestedDetails": {
+        "fullName": "Full name",
+        "dateOfBirth": "Date of birth",
+        "idNumber": "ID number",
+        "board": "Board or university",
+        "passingYear": "Year of passing",
+        "result": "Result or percentage",
+        "lastInstitution": "Last school or college",
+        "lastClass": "Last class attended",
+        "address": "Address"
+    },
+    "paymentStatus": {
+        "PREPARING": "Preparing",
+        "DUE": "To be paid",
+        "PAID": "Paid",
+        "WAIVED": "Waived",
+        "CANCELLED": "Cancelled"
+    },
+    "staffPayment": {
+        "dueOn": "Due {{date}}",
+        "invoice": "Invoice {{number}}",
+        "preparing": "The invoice is being made. This usually takes a few seconds.",
+        "record": "Record a payment",
+        "copyLink": "Copy payment link",
+        "linkCopied": "Payment link copied",
+        "change": "Change amount or date",
+        "changed": "Payment updated",
+        "dueDate": "Due date",
+        "waive": "Waive this payment",
+        "waived": "Payment waived",
+        "waiveReason": "Why are you waiving it?",
+        "waivePlaceholder": "e.g. Scholarship",
+        "waiveHint": "The invoice is cancelled and the person moves to the next step."
+    },
+    "documentStatus": {
+        "MISSING": "Not uploaded",
+        "IN_REVIEW": "To check",
+        "APPROVED": "Approved",
+        "SENT_BACK": "Sent back"
+    },
+    "staffDocuments": {
+        "approve": "Approve",
+        "sendBack": "Send back",
+        "sendBackNote": "What should they fix?",
+        "upload": "Upload for them",
+        "uploading": "Uploading…",
+        "replace": "Replace",
+        "finish": "Finish this step"
+    },
+    "reading": {
+        "title": "Read from this paper",
+        "inProgress": "Reading this paper…",
+        "again": "Read again",
+        "notFound": "Not found",
+        "same": "Matches",
+        "different": "Their profile says {{value}}",
+        "wrongDocument": "This looks like a different paper: {{seen}}",
+        "maybeWrongDocument": "This may be a different paper.",
+        "unclear": "The file is hard to read. Check it yourself.",
+        "errors": {
+            "NO_CREDITS": "Not read: your AI credits have run out.",
+            "UNREADABLE": "Could not read this file. Check it yourself.",
+            "UNAVAILABLE": "Reading did not work this time."
+        }
+    }
+}

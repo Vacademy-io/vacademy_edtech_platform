@@ -1,8 +1,8 @@
 /**
  * Onboarding Flows — data layer.
  *
- * Onboarding Flows are institute-defined ordered checklists (v1: FORM steps
- * built from institute custom fields) a lead/student goes through between
+ * Onboarding Flows are institute-defined ordered checklists (forms,
+ * documents and payments) a lead/student goes through between
  * "agreed to join" and "fully enrolled". Backed by admin-core-service's
  * /onboarding/* controllers (OnboardingFlowController, OnboardingStepController,
  * OnboardingInstanceController, OnboardingStepInstanceController).
@@ -31,7 +31,7 @@ import { getInstituteId } from '@/constants/helper';
 
 export type OnboardingFlowStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export type OnboardingStartMode = 'MANUAL' | 'AUTO' | 'BOTH';
-export type OnboardingStepType = 'FORM';
+export type OnboardingStepType = 'FORM' | 'PAYMENT' | 'DOCUMENTS';
 /**
  * A role in a step's / field's access grid. ADMIN, STUDENT and PARENT are the three the
  * LEARNER surface resolves itself to and are always present in the grid; beyond those, a grid

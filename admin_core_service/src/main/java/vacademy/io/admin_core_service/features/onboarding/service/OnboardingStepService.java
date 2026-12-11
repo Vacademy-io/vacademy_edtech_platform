@@ -40,6 +40,9 @@ public class OnboardingStepService {
 
     @Transactional
     public OnboardingStep createStep(String instituteId, String flowId, OnboardingStepDTO request) {
+        OnboardingStepConfigRules.requireValid(
+                StringUtils.hasText(request.getStepType()) ? request.getStepType() : OnboardingStepTypeEnum.FORM.name(),
+                request.getStepTypeConfig());
         // Always server-derived, ignoring any client-supplied step_order: uq_onboarding_step_flow_order
         // is unique per (flow_id, step_order) across EVERY status, including ARCHIVED (deleted) steps,
         // so counting only ACTIVE steps (as both this and the frontend's own count previously did)
@@ -69,6 +72,10 @@ public class OnboardingStepService {
     @Transactional
     public OnboardingStep updateStep(String instituteId, String stepId, OnboardingStepDTO request) {
         OnboardingStep step = getStep(stepId);
+        String stepType = StringUtils.hasText(request.getStepType()) ? request.getStepType() : step.getStepType();
+        if (request.getStepTypeConfig() != null || !stepType.equalsIgnoreCase(step.getStepType())) {
+            OnboardingStepConfigRules.requireValid(stepType, request.getStepTypeConfig());
+        }
         if (StringUtils.hasText(request.getStepName())) step.setStepName(request.getStepName());
         if (StringUtils.hasText(request.getStepType())) step.setStepType(request.getStepType());
         if (request.getStepTypeConfig() != null) step.setStepTypeConfig(toJson(request.getStepTypeConfig()));

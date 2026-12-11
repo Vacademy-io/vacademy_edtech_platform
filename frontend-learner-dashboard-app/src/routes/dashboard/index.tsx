@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { useTranslation } from "react-i18next";
 import { openInBrowser } from "@/lib/open-in-browser";
 import { formatDate } from "@/lib/formatters";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
 import { fetchStaticData } from "./-lib/utils";
@@ -49,6 +49,7 @@ import {
   CheckCircle,
   XCircle,
   MinusCircle,
+  CreditCard,
   Hourglass,
   CaretRight,
   Sparkle,
@@ -244,7 +245,16 @@ function DashboardOnboardingGate() {
       (entry): entry is { instance: OnboardingInstanceDTO; current: NonNullable<ReturnType<typeof getCurrentStepInfo>> } =>
         entry.current !== null
     );
-  const pending = withCurrentStep.find((entry) => entry.current.isActionable);
+  // A fee has its own due date, so it is asked for in a banner and never locks the app.
+  const isFee = (entry: (typeof withCurrentStep)[number]) =>
+    entry.current.step.step_type === "PAYMENT";
+  const pending = withCurrentStep.find(
+    (entry) => entry.current.isActionable && !isFee(entry)
+  );
+  const feeDue =
+    !pending && !shouldHidePaidPurchaseUI()
+      ? withCurrentStep.find((entry) => entry.current.isActionable && isFee(entry))
+      : undefined;
   // Nothing the learner can act on right now, but there IS a step in progress that needs
   // their admin -- surface that instead of just silently freeing straight into the full
   // dashboard, so it's clear WHY onboarding "disappeared" rather than looking abandoned.
@@ -293,6 +303,18 @@ function DashboardOnboardingGate() {
             <strong>&ldquo;{waitingOnAdmin.current.step.step_name}&rdquo;</strong>{" "}
             {t("onboardingGate.waitingOnAdminSuffix")}
           </span>
+        </div>
+      )}
+      {feeDue && (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-warning-200 bg-warning-50 px-4 py-2.5 text-center text-sm text-warning-700">
+          <CreditCard size={16} weight="fill" />
+          <span>
+            <strong>&ldquo;{feeDue.current.step.step_name}&rdquo;</strong>{" "}
+            {t("onboardingGate.feeDueSuffix")}
+          </span>
+          <Link to="/profile/onboarding" className="font-semibold underline">
+            {t("onboardingGate.feeDueAction")}
+          </Link>
         </div>
       )}
       <DashboardComponent />

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import {
   CheckCircle,
-  ListChecks,
   Lock,
   PencilSimpleLine,
   SpinnerGap,
@@ -25,9 +24,22 @@ import {
   getOnboardingApiErrorMessage,
   type OnboardingStepInstanceDTO,
 } from "../-services/onboarding-services";
+import { ONBOARDING_INSTANCES_QUERY_KEY } from "../-services/query-keys";
+import { OnboardingPaymentStep } from "./onboarding-payment-step";
+import { OnboardingDocumentsStep } from "./onboarding-documents-step";
+
+export { ONBOARDING_INSTANCES_QUERY_KEY };
 
 const ONBOARDING_STEP_FIELDS_QUERY_KEY = "ONBOARDING_STEP_FIELDS";
-export const ONBOARDING_INSTANCES_QUERY_KEY = "ONBOARDING_INSTANCES";
+
+/** The current step, whatever kind it is. */
+export const OnboardingStepForm = (props: OnboardingStepFormProps) => {
+  if (props.stepInstance.step_type === "PAYMENT")
+    return <OnboardingPaymentStep stepInstance={props.stepInstance} />;
+  if (props.stepInstance.step_type === "DOCUMENTS")
+    return <OnboardingDocumentsStep {...props} />;
+  return <OnboardingFormStep {...props} />;
+};
 
 interface OnboardingStepFormProps {
   stepInstance: OnboardingStepInstanceDTO;
@@ -42,7 +54,7 @@ interface OnboardingStepFormProps {
  * editable text input. Only editable fields are included in the submit
  * payload; the server re-validates mandatory/edit permission regardless.
  */
-export const OnboardingStepForm = ({
+const OnboardingFormStep = ({
   stepInstance,
   onSubmitted,
 }: OnboardingStepFormProps) => {

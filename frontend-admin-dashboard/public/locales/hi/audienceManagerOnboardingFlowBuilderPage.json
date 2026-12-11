@@ -32,7 +32,9 @@
         "archived": "संग्रहीत"
     },
     "stepTypeLabels": {
-        "FORM": "फ़ॉर्म"
+        "FORM": "फ़ॉर्म",
+        "PAYMENT": "भुगतान",
+        "DOCUMENTS": "दस्तावेज़"
     },
     "deleteDialog": {
         "title": "क्या इस चरण को हटाएँ?",

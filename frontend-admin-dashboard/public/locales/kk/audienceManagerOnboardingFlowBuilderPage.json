@@ -32,7 +32,9 @@
         "archived": "Мұрағатталған"
     },
     "stepTypeLabels": {
-        "FORM": "Форма"
+        "FORM": "Форма",
+        "PAYMENT": "Төлем",
+        "DOCUMENTS": "Құжаттар"
     },
     "deleteDialog": {
         "title": "Бұл қадамды жою керек пе?",

@@ -32,7 +32,9 @@
         "archived": "Archived"
     },
     "stepTypeLabels": {
-        "FORM": "Form"
+        "FORM": "Form",
+        "PAYMENT": "Payment",
+        "DOCUMENTS": "Documents"
     },
     "deleteDialog": {
         "title": "Remove this step?",

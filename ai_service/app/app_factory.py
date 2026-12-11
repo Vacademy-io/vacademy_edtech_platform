@@ -30,6 +30,7 @@ from .routers.super_admin import router as super_admin_router
 from .routers.super_admin_models import router as super_admin_models_router
 from .routers.super_admin_ai_video_policy import router as super_admin_ai_video_policy_router
 from .routers.youtube_captions_admin import router as youtube_captions_admin_router
+from .routers.internal_documents import router as internal_documents_router
 from .routers.internal_llm import router as internal_llm_router
 from .routers.llm_keys_admin import router as llm_keys_admin_router
 from .routers.institute_agent_admin import router as institute_agent_admin_router
@@ -487,6 +488,8 @@ def create_app() -> FastAPI:
     app.include_router(youtube_captions_admin_router, prefix=settings.api_base_path)
     # Service-to-service chat completion by use case (assessment / community services).
     app.include_router(internal_llm_router, prefix=settings.api_base_path)
+    # Service-to-service reading of papers handed in during onboarding (admin_core).
+    app.include_router(internal_documents_router, prefix=settings.api_base_path)
     # Vendor API keys for direct LLM gateways (/super-admin/v1/llm/keys), platform staff only.
     app.include_router(llm_keys_admin_router, prefix=settings.api_base_path)
     # Institute agent: staff ask what the platform can do for one institute (reads code + its data).

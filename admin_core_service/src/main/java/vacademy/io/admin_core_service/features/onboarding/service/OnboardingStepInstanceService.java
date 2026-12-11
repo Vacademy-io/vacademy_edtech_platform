@@ -68,7 +68,7 @@ public class OnboardingStepInstanceService {
     private final OnboardingStudentCreationService onboardingStudentCreationService;
     private final OnboardingRoleAccessResolutionService roleAccessResolutionService;
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private static final String AUTO_COMPLETE_ACTOR = "SYSTEM_AUTO";
+    public static final String AUTO_COMPLETE_ACTOR = "SYSTEM_AUTO";
 
     /**
      * @Lazy breaks the same init-time bean cycle CallAiNodeHandler/SetLeadStatusNodeHandler guard
@@ -270,6 +270,9 @@ public class OnboardingStepInstanceService {
         OnboardingInstance instance = onboardingInstanceRepository.findById(stepInstance.getOnboardingInstanceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Onboarding instance not found: " + stepInstance.getOnboardingInstanceId()));
 
+        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
+        if (handler != null) handler.onSkip(stepInstance, step, reason, actorUserId);
+
         stepInstance.setStatus(OnboardingStepInstanceStatus.SKIPPED.name());
         stepInstance.setSkipReason(reason);
         stepInstance.setCompletedAt(new Date());
@@ -377,7 +380,7 @@ public class OnboardingStepInstanceService {
         OnboardingStep step = onboardingStepRepository.findById(stepInstance.getStepId()).orElse(null);
         OnboardingStepInstanceDTO dto = OnboardingStepInstanceDTO.fromEntity(stepInstance, step);
         if (step != null) {
-            dto.setLearnerCanAct(isActionableForRole(step, roleKey));
+            dto.setLearnerCanAct(learnerCanAct(stepInstance, step, roleKey));
         }
         return dto;
     }
@@ -394,11 +397,18 @@ public class OnboardingStepInstanceService {
                     OnboardingStep step = stepsById.get(si.getStepId());
                     OnboardingStepInstanceDTO dto = OnboardingStepInstanceDTO.fromEntity(si, step);
                     if (step != null) {
-                        dto.setLearnerCanAct(isActionableForRole(step, roleKey));
+                        dto.setLearnerCanAct(learnerCanAct(si, step, roleKey));
                     }
                     return dto;
                 })
                 .toList();
+    }
+
+    private boolean learnerCanAct(OnboardingStepInstance stepInstance, OnboardingStep step, String roleKey) {
+        if (!isActionableForRole(step, roleKey)) return false;
+        boolean open = OnboardingStepInstanceStatus.IN_PROGRESS.name().equals(stepInstance.getStatus());
+        OnboardingStepTypeHandler handler = stepTypeHandlerRegistry.getHandler(step.getStepType());
+        return !open || handler == null || handler.awaitsLearner(stepInstance, step);
     }
 
     /**

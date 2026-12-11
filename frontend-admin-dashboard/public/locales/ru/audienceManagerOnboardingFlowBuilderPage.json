@@ -32,7 +32,9 @@
         "archived": "В архиве"
     },
     "stepTypeLabels": {
-        "FORM": "Форма"
+        "FORM": "Форма",
+        "PAYMENT": "Оплата",
+        "DOCUMENTS": "Документы"
     },
     "deleteDialog": {
         "title": "Удалить этот шаг?",

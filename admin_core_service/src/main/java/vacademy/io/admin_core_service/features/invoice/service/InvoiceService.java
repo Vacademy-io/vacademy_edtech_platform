@@ -6362,8 +6362,20 @@ public class InvoiceService {
         // Last, so nothing above can save a stale copy over it: the renewal / enrolment this
         // invoice pays for runs once the payment commits. The admin waits for it.
         publishAdminInvoicePaid(invoice, true);
+        publishInvoicePaid(invoice);
 
         return mapToDTO(invoice);
+    }
+
+    private void publishInvoicePaid(Invoice invoice) {
+        if (applicationEventPublisher == null) return;
+        applicationEventPublisher.publishEvent(new vacademy.io.admin_core_service.features.invoice.event
+                .InvoicePaidEvent(invoice.getId(), invoice.getInstituteId()));
+    }
+
+    /** The learner page that takes payment for this invoice; null once it is paid or cancelled. */
+    public String payLinkFor(Invoice invoice) {
+        return computePaymentLinkForListing(invoice);
     }
 
     /**
@@ -6977,6 +6989,7 @@ public class InvoiceService {
         invoice.setStatus(INVOICE_STATUS_PAID);
         invoiceRepository.saveAndFlush(invoice);
         log.info("Admin invoice {} marked as PAID via paymentLogId={}", invoice.getInvoiceNumber(), paymentLogId);
+        publishInvoicePaid(invoice);
 
         boolean isLiveSessionInvoice = INVOICE_SOURCE_LIVE_SESSION.equals(invoice.getSource());
 

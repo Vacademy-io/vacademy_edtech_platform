@@ -1,0 +1,160 @@
+{
+    "picker": {
+        "label": "Tipo de paso"
+    },
+    "types": {
+        "FORM": {
+            "name": "Formulario",
+            "hint": "Preguntas por responder"
+        },
+        "DOCUMENTS": {
+            "name": "Documentos",
+            "hint": "Papeles que subir, leer y revisar",
+            "placeholder": "p. ej. Documentos de admisión"
+        },
+        "PAYMENT": {
+            "name": "Pago",
+            "hint": "Una cuota antes de continuar",
+            "placeholder": "p. ej. Cuota de inscripción"
+        }
+    },
+    "open": {
+        "DOCUMENTS": "Abrir documentos",
+        "PAYMENT": "Abrir pago"
+    },
+    "summary": {
+        "documents": "Documentos: {{count}}",
+        "payment": "{{amount}} · Días para pagar: {{count}}"
+    },
+    "common": {
+        "instructions": "Nota para la familia (opcional)",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "failed": "No funcionó. Inténtelo de nuevo.",
+        "loadFailed": "No se pudo cargar. Inténtelo de nuevo."
+    },
+    "payment": {
+        "section": "Qué se paga",
+        "sectionHint": "Se crea una factura al llegar a este paso, que termina cuando se paga.",
+        "amount": "Importe",
+        "amountHint": "En la moneda de su institución. El personal puede cambiarlo para una persona.",
+        "dueInDays": "Días para pagar",
+        "dueInDaysHint": "Se cuentan desde el día en que llegan a este paso.",
+        "title": "Nombre en la factura",
+        "titleHint": "Déjelo vacío para usar el nombre del paso.",
+        "titlePlaceholder": "p. ej. Cuota de inscripción",
+        "problems": {
+            "amount": "Introduzca un importe mayor que cero.",
+            "days": "Los días para pagar deben estar entre 0 y 365."
+        }
+    },
+    "documents": {
+        "section": "Papeles que pedir",
+        "sectionHint": "Fotos y PDF, hasta 6 archivos por papel.",
+        "addHint": "Añada un papel. Después puede cambiarlo todo.",
+        "addOther": "Otra cosa",
+        "review": "El personal revisa cada papel",
+        "reviewOnHint": "El paso termina cuando se aprueban todos los papeles obligatorios.",
+        "reviewOffHint": "La familia termina el paso al entregar los papeles obligatorios.",
+        "name": "Nombre del papel",
+        "namePlaceholder": "p. ej. Documento con foto",
+        "required": "Obligatorio",
+        "optional": "Opcional",
+        "remove": "Quitar {{name}}",
+        "hint": "Qué enviar",
+        "hintPlaceholder": "Ayuda, p. ej. Ambas caras, con las cuatro esquinas visibles (opcional)",
+        "readTitle": "Leer automáticamente",
+        "readHint": "El personal los ve junto al archivo. La lectura usa créditos de IA y nunca aprueba por sí sola.",
+        "readEmpty": "No se lee nada de este papel. Añada un dato si quiere extraerlo.",
+        "detailName": "Dato que leer",
+        "detailPlaceholder": "p. ej. Número de matrícula",
+        "detailUse": "Cómo usar {{name}}",
+        "addDetail": "Añadir un dato",
+        "use": {
+            "NONE": "Solo mostrarlo",
+            "NAME": "Comparar con su nombre",
+            "DATE_OF_BIRTH": "Comparar con la fecha de nacimiento",
+            "PHONE": "Comparar con el teléfono",
+            "EMAIL": "Comparar con el correo",
+            "LAST_FOUR": "Guardar solo los últimos 4 caracteres"
+        },
+        "problems": {
+            "none": "Añada al menos un papel.",
+            "documentName": "Ponga nombre a cada papel.",
+            "detailName": "Ponga nombre a cada dato o quítelo."
+        }
+    },
+    "suggestions": {
+        "photoId": "Documento con foto",
+        "birthCertificate": "Certificado de nacimiento",
+        "marksheet": "Certificado de notas",
+        "transferCertificate": "Certificado de traslado",
+        "addressProof": "Comprobante de domicilio",
+        "photo": "Fotografía"
+    },
+    "suggestedDetails": {
+        "fullName": "Nombre completo",
+        "dateOfBirth": "Fecha de nacimiento",
+        "idNumber": "Número de documento",
+        "board": "Junta o universidad",
+        "passingYear": "Año de finalización",
+        "result": "Resultado o porcentaje",
+        "lastInstitution": "Último centro de estudios",
+        "lastClass": "Último curso",
+        "address": "Dirección"
+    },
+    "paymentStatus": {
+        "PREPARING": "Preparando",
+        "DUE": "Por pagar",
+        "PAID": "Pagado",
+        "WAIVED": "Exento",
+        "CANCELLED": "Cancelado"
+    },
+    "staffPayment": {
+        "dueOn": "Vence el {{date}}",
+        "invoice": "Factura {{number}}",
+        "preparing": "Se está creando la factura. Suele tardar unos segundos.",
+        "record": "Registrar un pago",
+        "copyLink": "Copiar enlace de pago",
+        "linkCopied": "Enlace de pago copiado",
+        "change": "Cambiar importe o fecha",
+        "changed": "Pago actualizado",
+        "dueDate": "Fecha de vencimiento",
+        "waive": "Eximir de este pago",
+        "waived": "Pago eximido",
+        "waiveReason": "¿Por qué lo exime?",
+        "waivePlaceholder": "p. ej. Beca",
+        "waiveHint": "La factura se cancela y la persona pasa al siguiente paso."
+    },
+    "documentStatus": {
+        "MISSING": "Sin subir",
+        "IN_REVIEW": "Por revisar",
+        "APPROVED": "Aprobado",
+        "SENT_BACK": "Devuelto"
+    },
+    "staffDocuments": {
+        "approve": "Aprobar",
+        "sendBack": "Devolver",
+        "sendBackNote": "¿Qué deben corregir?",
+        "upload": "Subir en su nombre",
+        "uploading": "Subiendo…",
+        "replace": "Reemplazar",
+        "finish": "Terminar este paso"
+    },
+    "reading": {
+        "title": "Leído de este papel",
+        "inProgress": "Leyendo el papel…",
+        "again": "Leer de nuevo",
+        "notFound": "No encontrado",
+        "same": "Coincide",
+        "different": "Su perfil dice {{value}}",
+        "wrongDocument": "Parece otro papel: {{seen}}",
+        "maybeWrongDocument": "Puede que sea otro papel.",
+        "unclear": "El archivo se lee mal. Compruébelo usted.",
+        "errors": {
+            "NO_CREDITS": "No leído: se agotaron sus créditos de IA.",
+            "UNREADABLE": "No se pudo leer el archivo. Compruébelo usted.",
+            "UNAVAILABLE": "La lectura no funcionó esta vez."
+        }
+    }
+}

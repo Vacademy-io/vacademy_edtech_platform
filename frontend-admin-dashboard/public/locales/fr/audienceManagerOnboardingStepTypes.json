@@ -1,0 +1,160 @@
+{
+    "picker": {
+        "label": "Type d’étape"
+    },
+    "types": {
+        "FORM": {
+            "name": "Formulaire",
+            "hint": "Questions à remplir"
+        },
+        "DOCUMENTS": {
+            "name": "Documents",
+            "hint": "Pièces à envoyer, lire et vérifier",
+            "placeholder": "ex. Documents d’admission"
+        },
+        "PAYMENT": {
+            "name": "Paiement",
+            "hint": "Des frais à régler avant de continuer",
+            "placeholder": "ex. Frais d’inscription"
+        }
+    },
+    "open": {
+        "DOCUMENTS": "Ouvrir les documents",
+        "PAYMENT": "Ouvrir le paiement"
+    },
+    "summary": {
+        "documents": "Documents : {{count}}",
+        "payment": "{{amount}} · Jours pour payer : {{count}}"
+    },
+    "common": {
+        "instructions": "Note pour la famille (facultatif)",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "failed": "Cela n’a pas fonctionné. Réessayez.",
+        "loadFailed": "Chargement impossible. Réessayez."
+    },
+    "payment": {
+        "section": "Montant à payer",
+        "sectionHint": "Une facture est créée à l’arrivée sur cette étape, qui se termine une fois payée.",
+        "amount": "Montant",
+        "amountHint": "Dans la devise de votre établissement. Modifiable au cas par cas.",
+        "dueInDays": "Jours pour payer",
+        "dueInDaysHint": "À compter du jour où l’étape est atteinte.",
+        "title": "Libellé sur la facture",
+        "titleHint": "Laissez vide pour reprendre le nom de l’étape.",
+        "titlePlaceholder": "ex. Frais d’inscription",
+        "problems": {
+            "amount": "Saisissez un montant supérieur à zéro.",
+            "days": "Le délai doit être compris entre 0 et 365 jours."
+        }
+    },
+    "documents": {
+        "section": "Pièces à demander",
+        "sectionHint": "Photos et PDF, jusqu’à 6 fichiers par pièce.",
+        "addHint": "Ajoutez une pièce. Tout reste modifiable ensuite.",
+        "addOther": "Autre chose",
+        "review": "Vérification par l’équipe",
+        "reviewOnHint": "L’étape se termine quand toutes les pièces obligatoires sont validées.",
+        "reviewOffHint": "La famille termine elle-même l’étape une fois les pièces envoyées.",
+        "name": "Nom de la pièce",
+        "namePlaceholder": "ex. Pièce d’identité",
+        "required": "Obligatoire",
+        "optional": "Facultatif",
+        "remove": "Retirer {{name}}",
+        "hint": "Ce qu’il faut envoyer",
+        "hintPlaceholder": "Aide, ex. Recto verso, quatre coins visibles (facultatif)",
+        "readTitle": "Lecture automatique",
+        "readHint": "L’équipe les voit à côté du fichier. La lecture consomme des crédits IA et ne valide jamais seule.",
+        "readEmpty": "Rien n’est lu sur cette pièce. Ajoutez une information à relever.",
+        "detailName": "Information à lire",
+        "detailPlaceholder": "ex. Numéro de candidat",
+        "detailUse": "Utilisation de {{name}}",
+        "addDetail": "Ajouter une information",
+        "use": {
+            "NONE": "Afficher seulement",
+            "NAME": "Comparer au nom",
+            "DATE_OF_BIRTH": "Comparer à la date de naissance",
+            "PHONE": "Comparer au téléphone",
+            "EMAIL": "Comparer à l’e-mail",
+            "LAST_FOUR": "Garder seulement les 4 derniers caractères"
+        },
+        "problems": {
+            "none": "Ajoutez au moins une pièce.",
+            "documentName": "Donnez un nom à chaque pièce.",
+            "detailName": "Nommez chaque information à lire, ou retirez-la."
+        }
+    },
+    "suggestions": {
+        "photoId": "Pièce d’identité",
+        "birthCertificate": "Acte de naissance",
+        "marksheet": "Relevé de notes",
+        "transferCertificate": "Certificat de transfert",
+        "addressProof": "Justificatif de domicile",
+        "photo": "Photo d’identité"
+    },
+    "suggestedDetails": {
+        "fullName": "Nom complet",
+        "dateOfBirth": "Date de naissance",
+        "idNumber": "Numéro de la pièce",
+        "board": "Organisme ou université",
+        "passingYear": "Année d’obtention",
+        "result": "Résultat ou pourcentage",
+        "lastInstitution": "Dernier établissement",
+        "lastClass": "Dernière classe suivie",
+        "address": "Adresse"
+    },
+    "paymentStatus": {
+        "PREPARING": "En préparation",
+        "DUE": "À payer",
+        "PAID": "Payé",
+        "WAIVED": "Dispensé",
+        "CANCELLED": "Annulé"
+    },
+    "staffPayment": {
+        "dueOn": "Échéance : {{date}}",
+        "invoice": "Facture {{number}}",
+        "preparing": "La facture est en cours de création, quelques secondes en général.",
+        "record": "Enregistrer un paiement",
+        "copyLink": "Copier le lien de paiement",
+        "linkCopied": "Lien de paiement copié",
+        "change": "Modifier le montant ou la date",
+        "changed": "Paiement mis à jour",
+        "dueDate": "Date d’échéance",
+        "waive": "Dispenser de ce paiement",
+        "waived": "Paiement dispensé",
+        "waiveReason": "Pourquoi cette dispense ?",
+        "waivePlaceholder": "ex. Bourse",
+        "waiveHint": "La facture est annulée et la personne passe à l’étape suivante."
+    },
+    "documentStatus": {
+        "MISSING": "Non envoyé",
+        "IN_REVIEW": "À vérifier",
+        "APPROVED": "Validé",
+        "SENT_BACK": "Renvoyé"
+    },
+    "staffDocuments": {
+        "approve": "Valider",
+        "sendBack": "Renvoyer",
+        "sendBackNote": "Que faut-il corriger ?",
+        "upload": "Envoyer à leur place",
+        "uploading": "Envoi…",
+        "replace": "Remplacer",
+        "finish": "Terminer cette étape"
+    },
+    "reading": {
+        "title": "Lu sur cette pièce",
+        "inProgress": "Lecture en cours…",
+        "again": "Relire",
+        "notFound": "Non trouvé",
+        "same": "Correspond",
+        "different": "Le profil indique {{value}}",
+        "wrongDocument": "Cela ressemble à une autre pièce : {{seen}}",
+        "maybeWrongDocument": "Il s’agit peut-être d’une autre pièce.",
+        "unclear": "Le fichier est difficile à lire. Vérifiez-le vous-même.",
+        "errors": {
+            "NO_CREDITS": "Non lu : vos crédits IA sont épuisés.",
+            "UNREADABLE": "Fichier illisible. Vérifiez-le vous-même.",
+            "UNAVAILABLE": "La lecture n’a pas fonctionné cette fois."
+        }
+    }
+}

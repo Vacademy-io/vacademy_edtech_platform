@@ -146,7 +146,7 @@ function OnboardingInstanceCard({ instance }: OnboardingInstanceCardProps) {
           {t("onboarding.onboardingFor", { name: instance.subject_full_name })}
         </p>
       )}
-      {current?.isActionable ? (
+      {current && (current.isActionable || current.showsWhileWaiting) ? (
         <OnboardingStepForm
           stepInstance={current.step}
           onSubmitted={() => {
