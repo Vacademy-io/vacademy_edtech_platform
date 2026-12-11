@@ -45,6 +45,17 @@ public class Intake {
     @Column(nullable = false)
     private String status = ACTIVE;
 
+    /** The flow applicants go through; null = this intake takes enquiries only. */
+    @Column(name = "application_flow_id")
+    private String applicationFlowId;
+
+    @Column(name = "application_max_choices", nullable = false)
+    private int applicationMaxChoices = 3;
+
+    /** Applicants get a login when they start, to fill the steps in themselves. */
+    @Column(name = "applicants_fill_online", nullable = false)
+    private boolean applicantsFillOnline;
+
     @Column(name = "created_by_user_id")
     private String createdByUserId;
 

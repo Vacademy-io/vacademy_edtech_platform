@@ -13,5 +13,9 @@ public enum OnboardingStepTypeEnum {
     /** A test taken online, or in person with the marks entered by staff. */
     EXAM,
     /** A meeting, then a decision by staff. */
-    INTERVIEW
+    INTERVIEW,
+    /** Waits for a place to be offered and taken; see the merit list of the intake. */
+    SELECTION,
+    /** Puts the person in a batch, by itself when there is only one they can go in. */
+    ENROL
 }

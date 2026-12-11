@@ -10,6 +10,7 @@ import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -56,6 +57,7 @@ public class OnboardingInstanceService {
     private final OnboardingStepInstanceService stepInstanceService;
     private final OnboardingTriggerContextBuilder triggerContextBuilder;
     private final AuthService authService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Autowired
     @Lazy
@@ -163,6 +165,7 @@ public class OnboardingInstanceService {
                 .build();
         instance = onboardingInstanceRepository.save(instance);
         final OnboardingInstance savedInstance = instance;
+        eventPublisher.publishEvent(new OnboardingRunStarted(savedInstance));
 
         try {
             workflowTriggerService.handleTriggerEvents(

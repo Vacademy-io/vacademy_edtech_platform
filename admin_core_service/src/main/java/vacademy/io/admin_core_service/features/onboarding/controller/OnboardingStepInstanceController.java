@@ -6,6 +6,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.applications.dto.SelectionDTO;
+import vacademy.io.admin_core_service.features.applications.step.SelectionStepTypeHandler;
+import vacademy.io.admin_core_service.features.applications.dto.EnrolOptionsDTO;
+import vacademy.io.admin_core_service.features.applications.service.EnrolService;
 import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsDTO;
 import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsService;
 import vacademy.io.admin_core_service.features.onboarding.documents.ReviewDocumentRequest;
@@ -76,6 +80,8 @@ public class OnboardingStepInstanceController {
     private final OnboardingExamService onboardingExamService;
     private final OnboardingInterviewService onboardingInterviewService;
     private final OnboardingTodoService onboardingTodoService;
+    private final SelectionStepTypeHandler selectionStepTypeHandler;
+    private final EnrolService enrolService;
 
     @PostMapping("/{stepInstanceId}/complete")
     public ResponseEntity<OnboardingStepInstanceDTO> completeStep(
@@ -319,6 +325,27 @@ public class OnboardingStepInstanceController {
         requireStepAccess(userDetails, stepInstanceId, true);
         onboardingInterviewService.cancelTime(stepInstanceId);
         return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, true, true));
+    }
+
+    @GetMapping("/{stepInstanceId}/selection")
+    public ResponseEntity<SelectionDTO> getSelection(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = canEdit(stepInstanceId, requireStepAccess(userDetails, stepInstanceId, false));
+        OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
+        return ResponseEntity.ok(selectionStepTypeHandler.view(
+                stepInstance, onboardingStepInstanceService.getStepDefinition(stepInstance), canEdit, true));
+    }
+
+    /** The batches this person can be enrolled in. */
+    @GetMapping("/{stepInstanceId}/enrol")
+    public ResponseEntity<EnrolOptionsDTO> getEnrolOptions(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        requireStepAccess(userDetails, stepInstanceId, false);
+        OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
+        return ResponseEntity.ok(enrolService.options(
+                stepInstance, onboardingStepInstanceService.getStepDefinition(stepInstance)));
     }
 
     /** Who looks after the step and by when. */

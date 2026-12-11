@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.onboarding.service;
 
+import vacademy.io.admin_core_service.features.applications.step.SelectionStepConfig;
 import vacademy.io.admin_core_service.features.onboarding.documents.DocumentsStepConfig;
 import vacademy.io.admin_core_service.features.onboarding.exam.ExamStepConfig;
 import vacademy.io.admin_core_service.features.onboarding.interview.InterviewStepConfig;
@@ -27,7 +28,8 @@ final class OnboardingStepConfigRules {
             case TASK -> TaskStepConfig.requireValid(config);
             case EXAM -> ExamStepConfig.requireValid(config);
             case INTERVIEW -> InterviewStepConfig.requireValid(config);
-            case FORM -> { }
+            case SELECTION -> SelectionStepConfig.requireValid(config);
+            case FORM, ENROL -> { }
         }
     }
 }
