@@ -72,9 +72,10 @@ async def read_document(body: ReadRequest) -> Dict[str, Any]:
 
 
 def _models() -> List[str]:
+    from ..constants.model_defaults import NON_GLM_FALLBACK
     from ..services.model_selection import resolve_model_sync
 
-    primary, fallbacks = resolve_model_sync(document_reader.USE_CASE, hard_fallback=document_reader.DEFAULT_MODEL)
+    primary, fallbacks = resolve_model_sync(document_reader.USE_CASE, hard_fallback=NON_GLM_FALLBACK)
     return [primary, *fallbacks]
 
 
