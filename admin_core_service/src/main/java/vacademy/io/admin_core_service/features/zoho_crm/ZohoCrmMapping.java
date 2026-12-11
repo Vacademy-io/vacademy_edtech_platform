@@ -141,11 +141,12 @@ final class ZohoCrmMapping {
         StringBuilder b = new StringBuilder();
         if (Boolean.TRUE.equals(call.get("test"))) line(b, "TEST CALL", "nobody was phoned");
         if (connected(call)) {
-            line(b, "Result", o.get("disposition"));
+            Object result = o.get("disposition");
+            line(b, "Result", result == null ? null : String.valueOf(result).replace('_', ' '));
             line(b, "Interest (1-10)", o.get("lead_rating"));
             line(b, "Summary", o.get("summary"));
             if (o.get("answers") instanceof Map<?, ?> answers) answers.forEach((q, a) -> {
-                if (!"mock".equals(q)) line(b, String.valueOf(q), a);
+                if (!"mock".equals(q)) line(b, questionLabel(String.valueOf(q)), a);
             });
             line(b, "Callback", o.get("callback_time_text"));
             line(b, "Next step", o.get("follow_up_note"));
@@ -161,6 +162,14 @@ final class ZohoCrmMapping {
         m.put("Note_Title", connected(call) ? "AI call" : "AI call: not connected");
         m.put("Note_Content", cut(b.toString().trim(), MAX_NOTE));
         return m;
+    }
+
+    /** The agent's question without its closing bracketed hint or question mark: "Budget (in rupees)?" → "Budget". */
+    static String questionLabel(String q) {
+        String s = q.strip().replaceFirst("[?:\\s]+$", "");
+        int open = s.endsWith(")") ? s.lastIndexOf('(') : -1;
+        if (open > 0) s = s.substring(0, open).replaceFirst("[?:\\s]+$", "");
+        return s.isEmpty() ? q : s;
     }
 
     /** A completed call for the record's timeline. Zoho refuses a zero duration, so callers skip those. */
