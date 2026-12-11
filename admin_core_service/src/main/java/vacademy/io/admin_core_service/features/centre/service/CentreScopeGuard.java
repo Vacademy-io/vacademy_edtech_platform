@@ -146,6 +146,15 @@ public class CentreScopeGuard {
         if (!scopeEnabled(instituteId)) {
             return null;
         }
+        return assignedCentres(user, instituteId);
+    }
+
+    /**
+     * The centres the caller is assigned to in the institute, whatever the institute's setting
+     * says; null for an admin, a platform super admin, or staff with no centre assignment. For
+     * routes that were built with centres in mind and narrow centre staff always.
+     */
+    public Set<String> assignedCentres(CustomUserDetails user, String instituteId) {
         if (branchScope.isAdminIn(user, instituteId) || instituteAccessValidator.isPlatformSuperAdmin(user)) {
             return null;
         }

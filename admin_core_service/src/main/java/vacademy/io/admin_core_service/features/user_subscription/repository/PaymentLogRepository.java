@@ -329,8 +329,10 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                 OR pl.payment_mode IN (:paymentModes)
                 OR CONCAT(pl.payment_mode, '|', pl.payment_sub_mode) IN (:paymentModes))
           -- Optional centre filter (CentreFilter). Folded away when no centre is asked for.
-          AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
-                OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
+          AND (:noCentreFilter = true OR """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PAYMENT_CENTRE_EXPR + """
+                IN (:centreIds)
+                OR (:centreIncludesNone = true AND """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PAYMENT_CENTRE_EXPR + """
+                IS NULL))
           AND NOT EXISTS (
                 SELECT 1 FROM package_session_learner_invitation_to_payment_option psli_int
                 WHERE psli_int.enroll_invite_id = ei.id
@@ -379,8 +381,10 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
           AND (:noPaymentModeFilter = true
                 OR pl.payment_mode IN (:paymentModes)
                 OR CONCAT(pl.payment_mode, '|', pl.payment_sub_mode) IN (:paymentModes))
-          AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
-                OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
+          AND (:noCentreFilter = true OR """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PAYMENT_CENTRE_EXPR + """
+                IN (:centreIds)
+                OR (:centreIncludesNone = true AND """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PAYMENT_CENTRE_EXPR + """
+                IS NULL))
           -- Same batch rule as the arm above. Without it a payment that happens to carry an
           -- invoice walked straight past the batch filter, so filtering by batch quietly showed
           -- rows from every other batch as well.

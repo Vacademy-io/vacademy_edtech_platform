@@ -464,10 +464,22 @@
           }
         },
         {
+          "id": "student-fees-sub",
+          "label": "Student Fees",
+          "route": "/financial-management/student-fees",
+          "order": 3,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "membership-expiry-sub",
           "label": "Manage Expiry",
           "route": "/membership-expiry",
-          "order": 3,
+          "order": 4,
           "admin_only": false,
           "also_in": [
             "CRM"
@@ -481,7 +493,7 @@
           "id": "membership-stats-sub",
           "label": "Invite Stats",
           "route": "/membership-stats",
-          "order": 4,
+          "order": 5,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1623,7 +1635,7 @@
       "order": 26,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1636,7 +1648,7 @@
       "order": 27,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1649,7 +1661,7 @@
       "order": 28,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1662,7 +1674,7 @@
       "order": 29,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1675,7 +1687,7 @@
       "order": 30,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1688,7 +1700,7 @@
       "order": 31,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1701,7 +1713,7 @@
       "order": 32,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1714,7 +1726,7 @@
       "order": 33,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1727,7 +1739,7 @@
       "order": 34,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1740,7 +1752,7 @@
       "order": 35,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },
@@ -1753,7 +1765,7 @@
       "order": 36,
       "default_visible": {
         "ADMIN": true,
-        "TEACHER": true
+        "TEACHER": false
       },
       "sub_tabs": []
     },

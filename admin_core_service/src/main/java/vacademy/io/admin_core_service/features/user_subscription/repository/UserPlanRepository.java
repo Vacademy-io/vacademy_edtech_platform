@@ -993,8 +993,10 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                        LIMIT 1
                     ) inv ON true
                    WHERE pl.payment_status = 'PAID'
-                     AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
-                          OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
+                     AND (:noCentreFilter = true OR """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PAYMENT_CENTRE_EXPR + """
+                          IN (:centreIds)
+                          OR (:centreIncludesNone = true AND """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PAYMENT_CENTRE_EXPR + """
+                          IS NULL))
                      AND""" + CommercePlans.NOT_COMMERCE_LOG_PL + """
                      AND """ + PaymentLogRepository.PAID_AT + """
                        >= :startDate
