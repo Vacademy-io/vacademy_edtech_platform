@@ -17,8 +17,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
+import { WhatsAppTemplatePreview } from '@/components/templates/WhatsAppTemplatePreview';
 import { Textarea } from '@/components/ui/textarea';
 import { LeadTemplateVariablesMapper } from '@/components/shared/leads/lead-template-variables-mapper';
 import {
@@ -33,7 +35,7 @@ import {
     getTemplatesByTypeQuery,
     type TemplateItem,
 } from '@/services/workflow-service';
-import { getMessageTemplates } from '@/services/message-template-service';
+import { getMessageTemplate, getMessageTemplates } from '@/services/message-template-service';
 import { getUserId } from '@/utils/userDetails';
 import type { WorkflowBuilderDTO, WorkflowBuilderEdge, WorkflowBuilderNode } from '@/types/workflow/workflow-types';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
@@ -153,15 +155,23 @@ export function ConfigureAudienceWorkflowDialog({
 
     // Load the institute's email templates for the dropdown. Cached for 5 min.
     const { data: templateOptions = [], isLoading: templatesLoading } = useQuery({
-        queryKey: ['configure-audience-workflow-templates'],
+        queryKey: ['configure-audience-workflow-templates', 'with-id'],
         queryFn: async () => {
             const result = await getMessageTemplates('EMAIL', 0, 100);
             return (result.templates ?? []).map((tpl: { name?: string; id?: string }) => ({
+                id: tpl.id ?? '',
                 value: tpl.name ?? tpl.id ?? '',
                 label: tpl.name ?? t('fields.template.untitledFallback'),
             }));
         },
         staleTime: 5 * 60 * 1000,
+    });
+    const templateId = templateOptions.find((opt) => opt.value === templateName)?.id ?? '';
+    const { data: emailTemplate } = useQuery({
+        queryKey: ['message-template', templateId],
+        queryFn: () => getMessageTemplate(templateId),
+        enabled: usesEmail && !!templateId,
+        staleTime: 60 * 1000,
     });
 
     // Approved WhatsApp templates. These live in notification-service (synced
@@ -439,6 +449,12 @@ export function ConfigureAudienceWorkflowDialog({
                                     {t('fields.template.noneFound')}
                                 </p>
                             )}
+                            {templateId && (
+                                <EmailTemplatePreview
+                                    subject={emailTemplate?.subject}
+                                    content={emailTemplate?.content}
+                                />
+                            )}
                             <EmailDeliveryFields
                                 value={delivery}
                                 onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
@@ -474,6 +490,10 @@ export function ConfigureAudienceWorkflowDialog({
                                     {t('fields.whatsappTemplate.helper')}
                                 </p>
                             ) : null}
+                            {/* With placeholders, the mapper below shows its own live preview. */}
+                            {waTemplateBody && waParamKeys.length === 0 && (
+                                <WhatsAppTemplatePreview template={{ bodyText: waTemplateBody }} />
+                            )}
                         </div>
                     )}
 

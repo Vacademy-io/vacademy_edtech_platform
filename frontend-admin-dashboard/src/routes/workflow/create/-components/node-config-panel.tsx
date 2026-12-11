@@ -31,6 +31,7 @@ import {
     fetchContextSchema,
 } from '@/services/workflow-service';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { deliveryFromConfig, MAIN_SENDER } from '@/lib/messaging/email-delivery';
 import { whatsappTemplateParamSpec } from '@/components/shared/leads/lead-template-variables';
@@ -504,6 +505,18 @@ export function NodeConfigPanel() {
                                 />
                             </div>
 
+                            <EmailTemplatePreview
+                                subject={
+                                    emailTemplates?.find(
+                                        (tpl) => tpl.name === data.config.templateName
+                                    )?.subject
+                                }
+                                content={
+                                    emailTemplates?.find(
+                                        (tpl) => tpl.name === data.config.templateName
+                                    )?.content
+                                }
+                            />
                             <EmailDeliveryFields
                                 key={selectedNode.id}
                                 value={deliveryFromConfig(data.config)}
