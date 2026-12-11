@@ -42,7 +42,10 @@
         "ACCEPTED": "Call ended"
     },
     "incoming": {
-        "calling": "{{who}} is calling on WhatsApp",
+        "popupTitle": "Incoming WhatsApp call",
+        "ringing": "WhatsApp call ringing…",
+        "more_one": "{{count}} more person is calling",
+        "more_other": "{{count}} more people are calling",
         "accept": "Answer",
         "decline": "Decline"
     },
@@ -94,5 +97,17 @@
         "138039": "This number is not eligible for this calling mode.",
         "131044": "WhatsApp needs a valid payment method on the account before calls can be placed.",
         "131055": "Calls cannot be placed through the API while calling is routed to a SIP phone system."
+    },
+    "notification": {
+        "title": "{{who}} is calling on WhatsApp",
+        "body": "Open the portal to answer."
+    },
+    "missed": {
+        "title": "Missed WhatsApp call",
+        "from": "{{who}} called and nobody picked up.",
+        "titleMany_one": "{{count}} missed WhatsApp call",
+        "titleMany_other": "{{count}} missed WhatsApp calls",
+        "fromMany": "From {{who}}",
+        "open": "Open chat"
     }
 }

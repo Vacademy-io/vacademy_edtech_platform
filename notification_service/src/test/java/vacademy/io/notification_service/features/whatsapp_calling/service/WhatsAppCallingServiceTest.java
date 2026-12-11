@@ -42,12 +42,13 @@ class WhatsAppCallingServiceTest {
     private CombotMessageProvider provider;
     private RestTemplate rest;
     private WhatsAppCallingService service;
+    private WhatsAppCallRepository repo;
 
     @BeforeEach
     void setUp() {
         provider = mock(CombotMessageProvider.class);
         rest = mock(RestTemplate.class);
-        WhatsAppCallRepository repo = mock(WhatsAppCallRepository.class);
+        repo = mock(WhatsAppCallRepository.class);
         ChannelToInstituteMappingRepository mappings = mock(ChannelToInstituteMappingRepository.class);
 
         when(repo.findById(anyString())).thenAnswer(i -> Optional.ofNullable(store.get(i.<String>getArgument(0))));
@@ -183,6 +184,43 @@ class WhatsAppCallingServiceTest {
         assertFalse(WhatsAppCallingService.isCallingOnly(mixed));
         assertTrue(WhatsAppCallingService.isCallingOnly(hook("\"calls\":[]")));
         assertFalse(WhatsAppCallingService.isCallingOnly(om.readTree("{\"entry\":[]}")));
+    }
+
+    @Test
+    void missedAsksForLearnerCallsNobodyAnsweredAndCapsTheLookbackAtAWeek() {
+        WhatsAppCall one = WhatsAppCall.builder().id("m1").instituteId(INST).phone("911")
+                .direction(WhatsAppCall.USER_INITIATED).status(WhatsAppCall.MISSED).build();
+        when(repo.findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(
+                eq(INST), eq(WhatsAppCall.USER_INITIATED), eq(WhatsAppCall.MISSED), any()))
+                .thenReturn(java.util.List.of(one));
+
+        // since = 0 (a browser that never looked) must not become "everything ever"
+        var res = service.missed(INST, 0L);
+
+        assertEquals(1, res.size());
+        assertEquals("m1", res.get(0).getId());
+        var since = org.mockito.ArgumentCaptor.forClass(java.sql.Timestamp.class);
+        verify(repo).findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(
+                eq(INST), eq(WhatsAppCall.USER_INITIATED), eq(WhatsAppCall.MISSED), since.capture());
+        long weekAgo = System.currentTimeMillis() - WhatsAppCallingService.MISSED_LOOKBACK_MS;
+        assertTrue(Math.abs(since.getValue().getTime() - weekAgo) < 5_000);
+    }
+
+    @Test
+    void missedKeepsALaterSinceAndNeverReturnsSdp() {
+        long recent = System.currentTimeMillis() - 60_000;
+        WhatsAppCall c = WhatsAppCall.builder().id("m2").instituteId(INST).phone("911")
+                .direction(WhatsAppCall.USER_INITIATED).status(WhatsAppCall.MISSED).sdpOffer("v=0 secret").build();
+        when(repo.findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(any(), any(), any(), any()))
+                .thenReturn(java.util.List.of(c));
+
+        var res = service.missed(INST, recent);
+
+        assertNull(res.get(0).getSdpOffer());
+        var since = org.mockito.ArgumentCaptor.forClass(java.sql.Timestamp.class);
+        verify(repo).findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(
+                any(), any(), any(), since.capture());
+        assertEquals(recent, since.getValue().getTime());
     }
 
     @Test
