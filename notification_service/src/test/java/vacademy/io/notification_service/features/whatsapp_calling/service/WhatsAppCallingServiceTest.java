@@ -15,6 +15,8 @@ import vacademy.io.notification_service.features.chatbot_flow.engine.provider.Co
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.ProviderCallingCredentials;
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
+import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.whatsapp_calling.dto.CallingEligibility;
 import vacademy.io.notification_service.features.whatsapp_calling.entity.WhatsAppCall;
 import vacademy.io.notification_service.features.whatsapp_calling.repository.WhatsAppCallRepository;
@@ -44,6 +46,7 @@ class WhatsAppCallingServiceTest {
     private WhatsAppCallingService service;
     private WhatsAppCallRepository repo;
     private final WhatsAppCallAiHandoff aiHandoff = mock(WhatsAppCallAiHandoff.class);
+    private NotificationLogRepository logs;
 
     @BeforeEach
     void setUp() {
@@ -65,7 +68,8 @@ class WhatsAppCallingServiceTest {
         when(provider.callingCredentials(INST))
                 .thenReturn(new ProviderCallingCredentials("https://graph.facebook.com/v22.0", "tok", "pn1"));
 
-        service = new WhatsAppCallingService(provider, repo, mappings, rest, om, aiHandoff);
+        logs = mock(NotificationLogRepository.class);
+        service = new WhatsAppCallingService(provider, repo, mappings, rest, om, aiHandoff, logs);
     }
 
     private JsonNode hook(String valueJson) throws Exception {
@@ -304,6 +308,26 @@ class WhatsAppCallingServiceTest {
         assertEquals(1900000000L, el.getPermissionExpiresAt());
         assertTrue(el.isCanStartCall());
         assertFalse(el.isCanRequestPermission());
+    }
+    @Test
+    void eligibilityReportsAPermissionRequestWhatsAppRefusedAfterAccepting() {
+        when(rest.exchange(contains("/settings"), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+                .thenReturn(ResponseEntity.ok("{\"calling\":{\"status\":\"ENABLED\"}}"));
+        when(rest.exchange(contains("/call_permissions"), eq(HttpMethod.GET), any(HttpEntity.class), eq(String.class)))
+                .thenReturn(ResponseEntity.ok("{\"permission\":{\"status\":\"no_permission\"},\"actions\":[]}"));
+        NotificationLog refused = new NotificationLog();
+        refused.setDeliveryErrorCode("131047");
+        refused.setDeliveryErrorMessage("Re-engagement message");
+        when(logs.findFirstByInstituteIdAndChannelIdAndNotificationTypeAndDeliveryStatusAndDeliveryUpdatedAtAfterOrderByDeliveryUpdatedAtDesc(
+                eq(INST), eq("919876543210"), eq("WHATSAPP_STATUS_EVENT"), eq("FAILED"), any()))
+                .thenReturn(Optional.of(refused));
+
+        CallingEligibility asked = service.eligibility(INST, "919876543210", System.currentTimeMillis());
+        assertEquals("131047", asked.getPermissionRequestErrorCode());
+
+        // Without an "asked at" moment nothing is looked up, so an old failure is never reported.
+        CallingEligibility plain = service.eligibility(INST, "919876543210");
+        assertNull(plain.getPermissionRequestErrorCode());
     }
 
     // ── AI agent answering (WhatsAppCallAiHandoff) ──
