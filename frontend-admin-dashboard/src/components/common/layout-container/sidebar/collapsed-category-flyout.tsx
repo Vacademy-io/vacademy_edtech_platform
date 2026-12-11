@@ -115,7 +115,7 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
                 >
                     {/* Same sections as the open panel (rail-groups.ts). */}
                     {sectionsForGroup(items, category).map((section) => (
-                        <div key={section.id ?? 'all'}>
+                        <div key={section.id ?? section.items[0]?.id ?? 'all'}>
                             {section.id && (
                                 <p className="px-2.5 pb-0.5 pt-2 text-caption font-semibold uppercase tracking-wider text-neutral-400">
                                     {t(railSectionLabelKey(section.id))}

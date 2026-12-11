@@ -10,6 +10,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import vacademy.io.common.institute.entity.Institute;
+import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.DeliveryMode;
+import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Venue;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassPlaceService;
 import vacademy.io.admin_core_service.features.institute.service.InstituteService;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionNotificationConfig;
@@ -35,6 +38,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -61,11 +66,31 @@ class RegistrationConfirmationTest {
     @Mock private TimezoneSettingService timezoneSettingService;
     @Mock private InstituteService instituteService;
     @Mock private NotificationService notificationService;
+    @Mock private ClassPlaceService classPlaceService;
 
     @InjectMocks
     private LiveSessionNotificationProcessor processor;
 
+    @Test
+    @DisplayName("A class held only in a room: the email names the room and never says join")
+    void inPersonConfirmationNamesTheRoom() {
+        givenRegistration(true, "EMAIL");
+        when(classPlaceService.placeOf(any(), any(), any())).thenReturn(new ClassPlaceService.Place(
+                DeliveryMode.IN_PERSON, new Venue("v1", null, "Lab <1>", "Main Block", null, null, null, null, null, null)));
+
+        processor.sendRegistrationConfirmation(REGISTRATION_ID);
+
+        ArgumentCaptor<NotificationDTO> sent = ArgumentCaptor.forClass(NotificationDTO.class);
+        verify(notificationService).sendEmailViaUnified(sent.capture(), eq(INSTITUTE_ID));
+        assertEquals("You're registered - {{SESSION_TITLE}}", sent.getValue().getSubject());
+        String body = sent.getValue().getBody();
+        assertTrue(body.contains("Lab &lt;1&gt;, Main Block"), body);
+        assertFalse(body.toLowerCase().contains("join") || body.contains("[WHERE]") || body.contains("[BUTTON]"), body);
+    }
+
     private void givenRegistration(boolean confirmationOn, String channels) {
+        when(classPlaceService.placeOf(any(), any(), any()))
+                .thenReturn(new ClassPlaceService.Place(DeliveryMode.ONLINE, null));
         when(guestRecipientService.findSessionId(REGISTRATION_ID)).thenReturn(Optional.of(SESSION_ID));
         LiveSessionNotificationConfig config = LiveSessionNotificationConfig.builder()
                 .sessionId(SESSION_ID).notificationType("ON_REGISTRATION")

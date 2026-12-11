@@ -1,0 +1,8 @@
+{
+    "inPerson": "حضوري",
+    "inPersonOrOnline": "حضوري أو عبر الإنترنت",
+    "floor": "الطابق {{floor}}",
+    "map": "الخريطة",
+    "substitute": "{{name}} (بديل)",
+    "now": "الآن"
+}

@@ -55,7 +55,7 @@ import {
 import { getNotificationSettings } from '@/services/notification-settings';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { cn } from '@/lib/utils';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import useInstituteLogoStore from './institutelogo-global-zustand';
 import { useTabSettings } from '@/hooks/use-tab-settings';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -92,7 +92,18 @@ import { filterLearnerHomeSidebar } from '@/lib/learner-home/learner-home-access
 import { useCapabilities } from '@/services/capabilities';
 import { useSyllabusProgressGate } from '@/services/syllabus-progress';
 import { SidebarSearch } from './sidebar-search';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { teachesInPerson } from '@/services/live-session-settings';
 import { useNavPreference } from '@/services/nav-preference';
+import {
+    canOpenSettings,
+    settingsMenuFor,
+    settingsTabOfPath,
+} from '@/routes/settings/-utils/team-settings';
+import {
+    validateSettingsSearch,
+    type SettingsMenu,
+} from '@/routes/settings/-utils/settings-tab-aliases';
 // Sidebar sub-items under "Assessments and Tests" that deep-link into the
 // create-assessment wizard. Hidden together with the Create Assessment button.
 const ASSESSMENT_CREATE_SUB_ITEM_IDS = new Set([
@@ -121,6 +132,17 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     const { data, isLoading } = useSuspenseQuery(useInstituteQuery());
     const router = useRouter();
     const currentRoute = router.state.location.pathname;
+    // Which settings screen is open and whose menu it keeps (team-settings.ts). A string,
+    // and read reactively: moving between screens changes only the query.
+    const settingsKey = useRouterState({
+        select: ({ location }) => {
+            if (!location.pathname.startsWith('/settings')) return null;
+            const { selectedTab, menu } = validateSettingsSearch(
+                location.search as Record<string, unknown>
+            );
+            return `${settingsTabOfPath(location.pathname) ?? selectedTab}|${menu ?? ''}`;
+        },
+    });
     const { isTabVisible, isSubItemVisible } = useTabSettings();
     const isMobile = useIsMobile();
 
@@ -229,6 +251,10 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     // hidden while the (5-min cached) setting lookup loads or fails.
     const { enabled: isSyllabusProgressEnabled } = useSyllabusProgressGate();
 
+    // The timetable belongs to institutes that teach in rooms; hidden until that setting is read.
+    const { settings: liveSessionSettings } = useLiveSessionSettings();
+    const hasClassTimetable = teachesInPerson(liveSessionSettings);
+
     const isCrmIntelligenceEnabled = useCallIntelligenceEnabled();
     const hasCrmIntelligenceData = useHasCallIntelligenceData(!isCrmIntelligenceEnabled);
     const isCrmIntelligenceAvailable = isCrmIntelligenceEnabled || hasCrmIntelligenceData;
@@ -306,7 +332,8 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             !canCreateAssessment ||
             !isMentor ||
             !isLeadLookupEnabled ||
-            !isSyllabusProgressEnabled;
+            !isSyllabusProgressEnabled ||
+            !hasClassTimetable;
         // Drop My HR entirely for non-employees — it is a whole module, not a
         // sub-item, so it is filtered from the item list rather than within one.
         // Onboarding is dropped the same way while the institute has it switched off.
@@ -325,6 +352,7 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                           (isCrmIntelligenceAvailable || s.subItemId !== 'ai-intelligence') &&
                           (isMentor || s.subItemId !== 'mentorship-my-mentorship') &&
                           (isLeadLookupEnabled || s.subItemId !== 'lead-lookup') &&
+                          (hasClassTimetable || s.subItemId !== 'class-timetable') &&
                           (isSyllabusProgressEnabled || s.subItemId !== 'syllabus-progress') &&
                           (canCreateAssessment ||
                               !ASSESSMENT_CREATE_SUB_ITEM_IDS.has(s.subItemId || ''))
@@ -525,9 +553,27 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
 
     // Sync active category with current route
     useEffect(() => {
-        // If on /settings, always show as SETTINGS category
-        if (currentRoute.startsWith('/settings')) {
-            setActiveCategory('SETTINGS');
+        // A settings page keeps the menu of the team it was opened from (or belongs to);
+        // the gear, and people without a team menu for it, get the full settings list.
+        if (settingsKey !== null) {
+            const [tab = '', menu] = settingsKey.split('|');
+            const groups = availableCategoriesKey?.split(',');
+            setActiveCategory(
+                settingsMenuFor({
+                    tab,
+                    menu: (menu || undefined) as SettingsMenu | undefined,
+                    canOpen: canOpenSettings(finalSidebarItems, roleDisplay),
+                    isGroupOpen: (group) => {
+                        const cfg = roleDisplay?.sidebarCategories?.find((c) => c.id === group);
+                        return (
+                            cfg?.visible !== false &&
+                            !cfg?.locked &&
+                            (!groups || groups.includes(group)) &&
+                            !navPreference.hiddenGroups.has(group)
+                        );
+                    },
+                })
+            );
             return;
         }
 
@@ -606,7 +652,9 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
         if (targetCategory && activeCategory !== 'RECENT' && activeCategory !== 'SETTINGS') {
             setActiveCategory(targetCategory);
         }
-    }, [currentRoute, isVoltSubdomain, roleDisplay, availableCategoriesKey]);
+        // finalSidebarItems only answers "is this an admin", which roleDisplay's load covers.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentRoute, settingsKey, isVoltSubdomain, roleDisplay, availableCategoriesKey]);
 
     // Publish what the user can see for the route guard (locked deep links) —
     // only when it actually changed, since this list is rebuilt every render.

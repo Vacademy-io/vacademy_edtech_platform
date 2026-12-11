@@ -255,6 +255,8 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     allowEditLeadProfile: true,
     // Permanent delete of payments & invoices — OFF by default for every role.
     allowDeletePayments: false,
+    // See the learners of every class, not only assigned ones — opt-in per role.
+    viewAllClassLearners: false,
     // Admin discounts on enroll, bulk assign and invoices — opt-in for non-admin roles.
     canApplyDiscounts: false,
 };
@@ -307,6 +309,11 @@ const buildLearnerManagementOptions = (
         key: 'allowDeletePayments',
         label: t('learnerManagement.allowDeletePayments'),
         defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowDeletePayments ?? false,
+    },
+    {
+        key: 'viewAllClassLearners',
+        label: t('learnerManagement.viewAllClassLearners'),
+        defaultValue: LEARNER_MANAGEMENT_DEFAULTS.viewAllClassLearners ?? false,
     },
     {
         key: 'canApplyDiscounts',

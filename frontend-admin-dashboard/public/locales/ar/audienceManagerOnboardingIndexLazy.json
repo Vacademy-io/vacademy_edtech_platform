@@ -2,6 +2,7 @@
     "tablistAriaLabel": "أقسام التأهيل",
     "tabs": {
         "flows": "المسارات",
-        "dashboard": "لوحة المعلومات"
+        "dashboard": "لوحة المعلومات",
+        "todo": "المهام"
     }
 }

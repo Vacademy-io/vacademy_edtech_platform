@@ -219,7 +219,7 @@ class ChatbotTemplateInboxRenderTest {
     void engineStoresTemplateSendOnOutgoingRow() throws Exception {
         NotificationLogRepository logRepository = mock(NotificationLogRepository.class);
         ChatbotFlowEngine engine = new ChatbotFlowEngine(null, null, null, null, null, logRepository,
-                List.of(), new ObjectMapper(), null, mock(WhatsAppSendFailureService.class));
+                List.of(), new ObjectMapper(), null, mock(WhatsAppSendFailureService.class), null);
         FlowExecutionContext context = context();
         context.setLastTemplateSend(Map.of("templateName", "unlockx_school"));
 
@@ -240,7 +240,7 @@ class ChatbotTemplateInboxRenderTest {
     void engineKeepsTemplateOnFailedRow() throws Exception {
         WhatsAppSendFailureService failureService = mock(WhatsAppSendFailureService.class);
         ChatbotFlowEngine engine = new ChatbotFlowEngine(null, null, null, null, null,
-                mock(NotificationLogRepository.class), List.of(), new ObjectMapper(), null, failureService);
+                mock(NotificationLogRepository.class), List.of(), new ObjectMapper(), null, failureService, null);
         FlowExecutionContext context = context();
         Map<String, Object> send = Map.of("templateName", "unlockx_school");
         context.setLastTemplateSend(send);

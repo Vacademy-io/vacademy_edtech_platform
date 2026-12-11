@@ -150,9 +150,13 @@ function TriggerConfig({ config, onChange }: { config: Record<string, unknown>; 
                 <option value="KEYWORD_MATCH">{t('trigger.type.keywordMatch')}</option>
                 <option value="FIRST_CONTACT">{t('trigger.type.firstContact')}</option>
                 <option value="BUTTON_REPLY">{t('trigger.type.buttonReply')}</option>
+                <option value="EXTERNAL">{t('trigger.type.external')}</option>
             </select>
+            {config.triggerType === 'EXTERNAL' && (
+                <p className="mt-1 text-caption text-neutral-500">{t('trigger.externalHint')}</p>
+            )}
 
-            {config.triggerType !== 'FIRST_CONTACT' && (
+            {config.triggerType !== 'FIRST_CONTACT' && config.triggerType !== 'EXTERNAL' && (
                 <>
                     <FieldLabel>{t('trigger.keywordsLabel')}</FieldLabel>
                     <KeywordsInput keywords={(config.keywords as string[]) || []} onChange={(list) => onChange('keywords', list)} placeholder={t('trigger.keywordsPlaceholder')} />

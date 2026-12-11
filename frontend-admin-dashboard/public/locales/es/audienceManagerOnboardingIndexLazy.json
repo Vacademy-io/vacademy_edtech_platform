@@ -2,6 +2,7 @@
     "tablistAriaLabel": "Secciones de incorporación",
     "tabs": {
         "flows": "Flujos",
-        "dashboard": "Panel"
+        "dashboard": "Panel",
+        "todo": "Pendientes"
     }
 }

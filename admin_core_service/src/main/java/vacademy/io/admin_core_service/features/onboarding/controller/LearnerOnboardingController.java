@@ -2,10 +2,20 @@ package vacademy.io.admin_core_service.features.onboarding.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsDTO;
+import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsService;
+import vacademy.io.admin_core_service.features.booking.dto.PublicBookingDTOs;
 import vacademy.io.admin_core_service.features.onboarding.dto.CompleteStepInstanceRequest;
+import vacademy.io.admin_core_service.features.onboarding.exam.OnboardingExamDTO;
+import vacademy.io.admin_core_service.features.onboarding.exam.OnboardingExamService;
+import vacademy.io.admin_core_service.features.onboarding.interview.InterviewTimeRequest;
+import vacademy.io.admin_core_service.features.onboarding.interview.OnboardingInterviewDTO;
+import vacademy.io.admin_core_service.features.onboarding.interview.OnboardingInterviewService;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingInstanceDTO;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingResolvedFieldDTO;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingSubmittedStepDTO;
@@ -13,6 +23,8 @@ import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingStepInst
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingInstance;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStepInstance;
+import vacademy.io.admin_core_service.features.onboarding.payment.OnboardingPaymentDTO;
+import vacademy.io.admin_core_service.features.onboarding.payment.OnboardingPaymentService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingInstanceService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingRoleAccessResolutionService;
 import vacademy.io.admin_core_service.features.onboarding.service.OnboardingStepInstanceService;
@@ -55,6 +67,10 @@ public class LearnerOnboardingController {
     private final OnboardingRoleAccessResolutionService roleAccessResolutionService;
     private final ParentLinkService parentLinkService;
     private final AuthService authService;
+    private final OnboardingPaymentService onboardingPaymentService;
+    private final OnboardingDocumentsService onboardingDocumentsService;
+    private final OnboardingExamService onboardingExamService;
+    private final OnboardingInterviewService onboardingInterviewService;
 
     /**
      * Every onboarding instance the caller can see: their own (as subject or resolved subject)
@@ -201,6 +217,106 @@ public class LearnerOnboardingController {
                 onboardingStepInstanceService.saveStepProgress(stepInstanceId, request.getPayload(),
                         roleKey, userDetails.getUserId()),
                 roleKey));
+    }
+
+    @GetMapping("/step-instances/{stepInstanceId}/payment")
+    public ResponseEntity<OnboardingPaymentDTO> getPayment(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        requireOwnVisibleStep(userDetails, stepInstanceId, false);
+        onboardingPaymentService.refresh(stepInstanceId);
+        return ResponseEntity.ok(onboardingPaymentService.view(stepInstanceId, false));
+    }
+
+    @GetMapping("/step-instances/{stepInstanceId}/documents")
+    public ResponseEntity<OnboardingDocumentsDTO> getDocuments(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = requireOwnVisibleStep(userDetails, stepInstanceId, false).canEdit();
+        return ResponseEntity.ok(onboardingDocumentsService.view(stepInstanceId, canEdit, false));
+    }
+
+    @PostMapping(value = "/step-instances/{stepInstanceId}/documents/{documentKey}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<OnboardingDocumentsDTO> handInDocument(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @PathVariable("documentKey") String documentKey,
+            @RequestParam("files") List<MultipartFile> files) {
+        String roleKey = requireOwnVisibleStep(userDetails, stepInstanceId, true).roleKey();
+        onboardingDocumentsService.handIn(stepInstanceId, documentKey, files, false, roleKey, userDetails.getUserId());
+        return ResponseEntity.ok(onboardingDocumentsService.view(stepInstanceId, true, false));
+    }
+
+    @GetMapping("/step-instances/{stepInstanceId}/documents/{documentId}/files/{index}")
+    public ResponseEntity<byte[]> openDocument(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @PathVariable("documentId") String documentId,
+            @PathVariable("index") int index) {
+        requireOwnVisibleStep(userDetails, stepInstanceId, false);
+        return DocumentFileResponse.of(
+                onboardingDocumentsService.open(stepInstanceId, documentId, index, userDetails.getUserId()));
+    }
+
+    /** canEdit here means the caller can take the exam: a parent sees it but has no attempt of their own. */
+    @GetMapping("/step-instances/{stepInstanceId}/exam")
+    public ResponseEntity<OnboardingExamDTO> getExam(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        requireOwnVisibleStep(userDetails, stepInstanceId, false);
+        OnboardingInstance instance = onboardingInstanceService.getInstance(
+                onboardingStepInstanceService.getStepInstance(stepInstanceId).getOnboardingInstanceId());
+        onboardingExamService.refresh(stepInstanceId);
+        return ResponseEntity.ok(onboardingExamService.view(stepInstanceId, false,
+                userDetails.getUserId().equals(instance.getEffectiveSubjectUserId())));
+    }
+
+    @GetMapping("/step-instances/{stepInstanceId}/interview")
+    public ResponseEntity<OnboardingInterviewDTO> getInterview(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = requireOwnVisibleStep(userDetails, stepInstanceId, false).canEdit();
+        onboardingInterviewService.refresh(stepInstanceId);
+        return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, false, canEdit));
+    }
+
+    @GetMapping("/step-instances/{stepInstanceId}/interview/slots")
+    public ResponseEntity<PublicBookingDTOs.SlotsResponseDTO> getInterviewSlots(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestParam("from") String from,
+            @RequestParam("to") String to,
+            @RequestParam(value = "tz", required = false) String timezone) {
+        requireOwnVisibleStep(userDetails, stepInstanceId, true);
+        return ResponseEntity.ok(onboardingInterviewService.slots(stepInstanceId, from, to, timezone));
+    }
+
+    @PostMapping("/step-instances/{stepInstanceId}/interview/book")
+    public ResponseEntity<OnboardingInterviewDTO> bookInterview(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId,
+            @RequestBody InterviewTimeRequest request) {
+        requireOwnVisibleStep(userDetails, stepInstanceId, true);
+        onboardingInterviewService.book(stepInstanceId, request);
+        return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, false, true));
+    }
+
+    private record OwnStep(String roleKey, boolean canEdit) {
+    }
+
+    /** The caller's own (or their child's) step, which their role may see and, if asked, act on. */
+    private OwnStep requireOwnVisibleStep(CustomUserDetails userDetails, String stepInstanceId, boolean edit) {
+        OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
+        assertOwnsStepInstance(userDetails, stepInstance);
+        String roleKey = resolveCallerRoleKey(userDetails);
+        boolean canEdit = onboardingStepInstanceService.isActionableForRole(
+                onboardingStepInstanceService.getStepDefinition(stepInstance), roleKey);
+        boolean canView = canEdit || roleAccessResolutionService.resolveStepAccess(stepInstance.getStepId(), roleKey).canView;
+        if (!canView || (edit && !canEdit)) {
+            throw new ForbiddenException("Not authorized to access this onboarding step");
+        }
+        return new OwnStep(roleKey, canEdit);
     }
 
     /**

@@ -48,6 +48,10 @@ export interface LiveSessionStep1RequestDTO {
     show_to_learners?: boolean;
     // True asks each instructor for learner feedback once an occurrence ends.
     tutor_feedback_enabled?: boolean;
+    delivery_mode?: string;
+    venue_id?: string;
+    // Why an admin saves a class although the institute blocks its clash.
+    clash_override_reason?: string;
     is_live?: boolean;
     session_streaming_service_type?: string;
     cover_file_id?: string | null;
@@ -121,6 +125,7 @@ interface ScheduleDTO {
 
 //step 2 interface
 export interface LiveSessionStep2RequestDTO {
+    clash_override_reason?: string;
     session_id: string;
     access_type: string;
 

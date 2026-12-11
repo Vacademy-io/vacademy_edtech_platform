@@ -1,0 +1,8 @@
+{
+    "inPerson": "Очно",
+    "inPersonOrOnline": "Очно или онлайн",
+    "floor": "Этаж {{floor}}",
+    "map": "Карта",
+    "substitute": "{{name}} (замена)",
+    "now": "Идёт"
+}

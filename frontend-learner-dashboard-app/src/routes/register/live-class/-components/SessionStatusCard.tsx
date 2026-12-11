@@ -20,6 +20,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useTranslation } from "react-i18next";
+import { ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 interface SessionStatusCardProps {
   sessionDetails: SessionDetailsResponse;
@@ -205,13 +207,21 @@ export default function SessionStatusCard({
     const streamingType =
       sessionDetails.sessionStreamingServiceType?.toLowerCase();
     if (streamingType === SessionStreamingServiceType.EMBED.toLowerCase()) {
-      await markAttendance({
-        sessionId: sessionDetails.sessionId,
-        scheduleId: earliestScheduleId || "",
-        userSourceType: "EXTERNAL_USER",
-        userSourceId: registrationResponse || "",
-        details: "Guest joined live class",
-      });
+      // A mark that fails must not keep the guest out of the class.
+      try {
+        await markAttendance({
+          sessionId: sessionDetails.sessionId,
+          scheduleId: earliestScheduleId || "",
+          userSourceType: "EXTERNAL_USER",
+          userSourceId: registrationResponse || "",
+          details: "Guest joined live class",
+        });
+      } catch (err) {
+        console.error(
+          "Attendance marking failed, but proceeding to embed:",
+          err
+        );
+      }
       navigate({
         to: "/live-class-guest/embed",
         search: { sessionId: earliestScheduleId || "" },
@@ -239,6 +249,9 @@ export default function SessionStatusCard({
   const isInMainSession = now >= sessionDate;
 
   const renderSessionAction = () => {
+    if (isInPersonOnly(sessionDetails)) {
+      return <ClassPlaceLine session={sessionDetails} className="text-body text-neutral-700" />;
+    }
     if (isInMainSession) {
       return (
         <div className="space-y-3">

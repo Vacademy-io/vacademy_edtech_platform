@@ -35,6 +35,7 @@ import { LeadInlineSelect, useLeadTierOptions } from './lead-inline-select';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { orderColumnIds } from './use-lead-column-prefs';
+import { InterestCell } from '@/components/shared/intakes/interest-text';
 import { LeadSourcePill } from './lead-source-pill';
 import { LeadScoreBar } from './lead-score-bar';
 import { LeadConversionBadge } from './lead-conversion-badge';
@@ -278,6 +279,7 @@ export function LeadTable({
     onSortChange,
 }: LeadTableProps) {
     const { t: tPages } = useTranslation('crmPages');
+    const { t: tIntakes } = useTranslation('intakes');
     const { t: tFieldValue } = useTranslation('audienceManagerFormatCustomFieldValue');
     const profOf = (vm: LeadCardVM) => (vm.userId ? profiles[vm.userId] : undefined);
     const notesOf = (vm: LeadCardVM) => (vm.userId ? notes?.[vm.userId] : undefined);
@@ -489,6 +491,14 @@ export function LeadTable({
             thClass: 'min-w-32',
             show: true,
             render: (vm) => <LeadSourcePill label={vm.audience} />,
+        },
+        {
+            // Hidden by the pages at institutes that have no intake (hiddenColumns).
+            id: 'interest',
+            header: tIntakes('interest.column'),
+            thClass: 'min-w-40',
+            show: true,
+            render: (vm) => <InterestCell interest={vm.interest} />,
         },
         {
             // The channel the audience itself belongs to (audience.campaign_type).

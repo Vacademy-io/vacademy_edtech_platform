@@ -52,7 +52,8 @@
         "pending": "Pending",
         "inProgress": "In Progress",
         "completed": "Completed",
-        "skipped": "Skipped"
+        "skipped": "Skipped",
+        "stopped": "Stopped"
     },
     "skipDialog": {
         "heading": "Skip this step?",

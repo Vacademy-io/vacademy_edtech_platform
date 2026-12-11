@@ -199,6 +199,7 @@ import { Route as AnnouncementApprovalIndexRouteImport } from "./routes/announce
 import { Route as AiCenterMyResourcesIndexRouteImport } from "./routes/ai-center/my-resources/index"
 import { Route as AiCenterAiToolsIndexRouteImport } from "./routes/ai-center/ai-tools/index"
 import { Route as AdmissionsNewEnquiryIndexRouteImport } from "./routes/admissions/new-enquiry/index"
+import { Route as AdmissionsIntakesIndexRouteImport } from "./routes/admissions/intakes/index"
 import { Route as AdmissionsEnquiriesIndexRouteImport } from "./routes/admissions/enquiries/index"
 import { Route as AdmissionsDashboardIndexRouteImport } from "./routes/admissions/dashboard/index"
 import { Route as AdmissionsApplicationIndexRouteImport } from "./routes/admissions/application/index"
@@ -226,6 +227,7 @@ import { Route as VimReelsReelIdIndexRouteImport } from "./routes/vim/reels/$ree
 import { Route as VimEditVideoIdIndexRouteImport } from "./routes/vim/edit/$videoId/index"
 import { Route as VideoApiStudioEditVideoIdIndexRouteImport } from "./routes/video-api-studio/edit/$videoId/index"
 import { Route as StudyLibraryVoltAddIndexRouteImport } from "./routes/study-library/volt/add/index"
+import { Route as StudyLibraryLiveSessionTimetableIndexRouteImport } from "./routes/study-library/live-session/timetable/index"
 import { Route as StudyLibraryLiveSessionScheduleIndexRouteImport } from "./routes/study-library/live-session/schedule/index"
 import { Route as StudyLibraryLiveSessionFeedbackIndexRouteImport } from "./routes/study-library/live-session/feedback/index"
 import { Route as StudyLibraryLiveSessionDashboardIndexRouteImport } from "./routes/study-library/live-session/dashboard/index"
@@ -1761,6 +1763,13 @@ const AdmissionsNewEnquiryIndexRoute =
     path: "/admissions/new-enquiry/",
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdmissionsIntakesIndexRoute = AdmissionsIntakesIndexRouteImport.update({
+  id: "/admissions/intakes/",
+  path: "/admissions/intakes/",
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import("./routes/admissions/intakes/index.lazy").then((d) => d.Route),
+)
 const AdmissionsEnquiriesIndexRoute =
   AdmissionsEnquiriesIndexRouteImport.update({
     id: "/admissions/enquiries/",
@@ -1961,6 +1970,12 @@ const StudyLibraryVoltAddIndexRoute =
   StudyLibraryVoltAddIndexRouteImport.update({
     id: "/study-library/volt/add/",
     path: "/study-library/volt/add/",
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const StudyLibraryLiveSessionTimetableIndexRoute =
+  StudyLibraryLiveSessionTimetableIndexRouteImport.update({
+    id: "/study-library/live-session/timetable/",
+    path: "/study-library/live-session/timetable/",
     getParentRoute: () => rootRouteImport,
   } as any)
 const StudyLibraryLiveSessionScheduleIndexRoute =
@@ -2944,6 +2959,7 @@ export interface FileRoutesByFullPath {
   "/admissions/application/": typeof AdmissionsApplicationIndexRoute
   "/admissions/dashboard/": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries/": typeof AdmissionsEnquiriesIndexRoute
+  "/admissions/intakes/": typeof AdmissionsIntakesIndexRoute
   "/admissions/new-enquiry/": typeof AdmissionsNewEnquiryIndexRoute
   "/ai-center/ai-tools/": typeof AiCenterAiToolsIndexRoute
   "/ai-center/my-resources/": typeof AiCenterMyResourcesIndexRoute
@@ -3130,6 +3146,7 @@ export interface FileRoutesByFullPath {
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback/": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule/": typeof StudyLibraryLiveSessionScheduleIndexRoute
+  "/study-library/live-session/timetable/": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add/": typeof StudyLibraryVoltAddIndexRoute
   "/video-api-studio/edit/$videoId/": typeof VideoApiStudioEditVideoIdIndexRoute
   "/vim/edit/$videoId/": typeof VimEditVideoIdIndexRoute
@@ -3265,6 +3282,7 @@ export interface FileRoutesByTo {
   "/admissions/application": typeof AdmissionsApplicationIndexRoute
   "/admissions/dashboard": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries": typeof AdmissionsEnquiriesIndexRoute
+  "/admissions/intakes": typeof AdmissionsIntakesIndexRoute
   "/admissions/new-enquiry": typeof AdmissionsNewEnquiryIndexRoute
   "/ai-center/ai-tools": typeof AiCenterAiToolsIndexRoute
   "/ai-center/my-resources": typeof AiCenterMyResourcesIndexRoute
@@ -3451,6 +3469,7 @@ export interface FileRoutesByTo {
   "/study-library/live-session/dashboard": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule": typeof StudyLibraryLiveSessionScheduleIndexRoute
+  "/study-library/live-session/timetable": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add": typeof StudyLibraryVoltAddIndexRoute
   "/video-api-studio/edit/$videoId": typeof VideoApiStudioEditVideoIdIndexRoute
   "/vim/edit/$videoId": typeof VimEditVideoIdIndexRoute
@@ -3589,6 +3608,7 @@ export interface FileRoutesById {
   "/admissions/application/": typeof AdmissionsApplicationIndexRoute
   "/admissions/dashboard/": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries/": typeof AdmissionsEnquiriesIndexRoute
+  "/admissions/intakes/": typeof AdmissionsIntakesIndexRoute
   "/admissions/new-enquiry/": typeof AdmissionsNewEnquiryIndexRoute
   "/ai-center/ai-tools/": typeof AiCenterAiToolsIndexRoute
   "/ai-center/my-resources/": typeof AiCenterMyResourcesIndexRoute
@@ -3775,6 +3795,7 @@ export interface FileRoutesById {
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback/": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule/": typeof StudyLibraryLiveSessionScheduleIndexRoute
+  "/study-library/live-session/timetable/": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add/": typeof StudyLibraryVoltAddIndexRoute
   "/video-api-studio/edit/$videoId/": typeof VideoApiStudioEditVideoIdIndexRoute
   "/vim/edit/$videoId/": typeof VimEditVideoIdIndexRoute
@@ -3914,6 +3935,7 @@ export interface FileRouteTypes {
     | "/admissions/application/"
     | "/admissions/dashboard/"
     | "/admissions/enquiries/"
+    | "/admissions/intakes/"
     | "/admissions/new-enquiry/"
     | "/ai-center/ai-tools/"
     | "/ai-center/my-resources/"
@@ -4100,6 +4122,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/dashboard/"
     | "/study-library/live-session/feedback/"
     | "/study-library/live-session/schedule/"
+    | "/study-library/live-session/timetable/"
     | "/study-library/volt/add/"
     | "/video-api-studio/edit/$videoId/"
     | "/vim/edit/$videoId/"
@@ -4235,6 +4258,7 @@ export interface FileRouteTypes {
     | "/admissions/application"
     | "/admissions/dashboard"
     | "/admissions/enquiries"
+    | "/admissions/intakes"
     | "/admissions/new-enquiry"
     | "/ai-center/ai-tools"
     | "/ai-center/my-resources"
@@ -4421,6 +4445,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/dashboard"
     | "/study-library/live-session/feedback"
     | "/study-library/live-session/schedule"
+    | "/study-library/live-session/timetable"
     | "/study-library/volt/add"
     | "/video-api-studio/edit/$videoId"
     | "/vim/edit/$videoId"
@@ -4558,6 +4583,7 @@ export interface FileRouteTypes {
     | "/admissions/application/"
     | "/admissions/dashboard/"
     | "/admissions/enquiries/"
+    | "/admissions/intakes/"
     | "/admissions/new-enquiry/"
     | "/ai-center/ai-tools/"
     | "/ai-center/my-resources/"
@@ -4744,6 +4770,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/dashboard/"
     | "/study-library/live-session/feedback/"
     | "/study-library/live-session/schedule/"
+    | "/study-library/live-session/timetable/"
     | "/study-library/volt/add/"
     | "/video-api-studio/edit/$videoId/"
     | "/vim/edit/$videoId/"
@@ -4873,6 +4900,7 @@ export interface RootRouteChildren {
   AdmissionsApplicationIndexRoute: typeof AdmissionsApplicationIndexRoute
   AdmissionsDashboardIndexRoute: typeof AdmissionsDashboardIndexRoute
   AdmissionsEnquiriesIndexRoute: typeof AdmissionsEnquiriesIndexRoute
+  AdmissionsIntakesIndexRoute: typeof AdmissionsIntakesIndexRoute
   AdmissionsNewEnquiryIndexRoute: typeof AdmissionsNewEnquiryIndexRoute
   AiCenterAiToolsIndexRoute: typeof AiCenterAiToolsIndexRoute
   AiCenterMyResourcesIndexRoute: typeof AiCenterMyResourcesIndexRoute
@@ -5059,6 +5087,7 @@ export interface RootRouteChildren {
   StudyLibraryLiveSessionDashboardIndexRoute: typeof StudyLibraryLiveSessionDashboardIndexRoute
   StudyLibraryLiveSessionFeedbackIndexRoute: typeof StudyLibraryLiveSessionFeedbackIndexRoute
   StudyLibraryLiveSessionScheduleIndexRoute: typeof StudyLibraryLiveSessionScheduleIndexRoute
+  StudyLibraryLiveSessionTimetableIndexRoute: typeof StudyLibraryLiveSessionTimetableIndexRoute
   StudyLibraryVoltAddIndexRoute: typeof StudyLibraryVoltAddIndexRoute
   VideoApiStudioEditVideoIdIndexRoute: typeof VideoApiStudioEditVideoIdIndexRoute
   VimEditVideoIdIndexRoute: typeof VimEditVideoIdIndexRoute
@@ -6444,6 +6473,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AdmissionsNewEnquiryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/admissions/intakes/": {
+      id: "/admissions/intakes/"
+      path: "/admissions/intakes"
+      fullPath: "/admissions/intakes/"
+      preLoaderRoute: typeof AdmissionsIntakesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/admissions/enquiries/": {
       id: "/admissions/enquiries/"
       path: "/admissions/enquiries"
@@ -6631,6 +6667,13 @@ declare module "@tanstack/react-router" {
       path: "/study-library/volt/add"
       fullPath: "/study-library/volt/add/"
       preLoaderRoute: typeof StudyLibraryVoltAddIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/study-library/live-session/timetable/": {
+      id: "/study-library/live-session/timetable/"
+      path: "/study-library/live-session/timetable"
+      fullPath: "/study-library/live-session/timetable/"
+      preLoaderRoute: typeof StudyLibraryLiveSessionTimetableIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/study-library/live-session/schedule/": {
@@ -7480,6 +7523,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdmissionsApplicationIndexRoute: AdmissionsApplicationIndexRoute,
   AdmissionsDashboardIndexRoute: AdmissionsDashboardIndexRoute,
   AdmissionsEnquiriesIndexRoute: AdmissionsEnquiriesIndexRoute,
+  AdmissionsIntakesIndexRoute: AdmissionsIntakesIndexRoute,
   AdmissionsNewEnquiryIndexRoute: AdmissionsNewEnquiryIndexRoute,
   AiCenterAiToolsIndexRoute: AiCenterAiToolsIndexRoute,
   AiCenterMyResourcesIndexRoute: AiCenterMyResourcesIndexRoute,
@@ -7703,6 +7747,8 @@ const rootRouteChildren: RootRouteChildren = {
     StudyLibraryLiveSessionFeedbackIndexRoute,
   StudyLibraryLiveSessionScheduleIndexRoute:
     StudyLibraryLiveSessionScheduleIndexRoute,
+  StudyLibraryLiveSessionTimetableIndexRoute:
+    StudyLibraryLiveSessionTimetableIndexRoute,
   StudyLibraryVoltAddIndexRoute: StudyLibraryVoltAddIndexRoute,
   VideoApiStudioEditVideoIdIndexRoute: VideoApiStudioEditVideoIdIndexRoute,
   VimEditVideoIdIndexRoute: VimEditVideoIdIndexRoute,

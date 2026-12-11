@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { useTranslation } from "react-i18next";
 import { openInBrowser } from "@/lib/open-in-browser";
 import { formatDate } from "@/lib/formatters";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
 import { fetchStaticData } from "./-lib/utils";
@@ -49,6 +49,8 @@ import {
   CheckCircle,
   XCircle,
   MinusCircle,
+  CalendarCheck,
+  CreditCard,
   Hourglass,
   CaretRight,
   Sparkle,
@@ -185,6 +187,8 @@ import { useQueryDialogStore } from "@/stores/useQueryDialogStore";
 import { useLearnerHomeSummary } from "@/services/learner-home-summary";
 import { ClassFirstHome } from "./-components/class-first/ClassFirstHome";
 import { hasStoreSite } from "./-components/home-builder/use-feature-availability";
+import { ClassIcon, ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 export const Route = createFileRoute("/dashboard/")({
   component: () => {
@@ -244,7 +248,16 @@ function DashboardOnboardingGate() {
       (entry): entry is { instance: OnboardingInstanceDTO; current: NonNullable<ReturnType<typeof getCurrentStepInfo>> } =>
         entry.current !== null
     );
-  const pending = withCurrentStep.find((entry) => entry.current.isActionable);
+  const pending = withCurrentStep.find((entry) => entry.current.locksDashboard);
+  // Fees, exams and interviews have dates of their own: asked for in a banner instead.
+  const nextUp = pending
+    ? undefined
+    : withCurrentStep.find(
+        ({ current }) =>
+          current.isActionable &&
+          !(current.step.step_type === "PAYMENT" && shouldHidePaidPurchaseUI())
+      );
+  const nextUpIsFee = nextUp?.current.step.step_type === "PAYMENT";
   // Nothing the learner can act on right now, but there IS a step in progress that needs
   // their admin -- surface that instead of just silently freeing straight into the full
   // dashboard, so it's clear WHY onboarding "disappeared" rather than looking abandoned.
@@ -293,6 +306,22 @@ function DashboardOnboardingGate() {
             <strong>&ldquo;{waitingOnAdmin.current.step.step_name}&rdquo;</strong>{" "}
             {t("onboardingGate.waitingOnAdminSuffix")}
           </span>
+        </div>
+      )}
+      {nextUp && (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-warning-200 bg-warning-50 px-4 py-2.5 text-center text-sm text-warning-700">
+          {nextUpIsFee ? (
+            <CreditCard size={16} weight="fill" />
+          ) : (
+            <CalendarCheck size={16} weight="fill" />
+          )}
+          <span>
+            <strong>&ldquo;{nextUp.current.step.step_name}&rdquo;</strong>{" "}
+            {t(nextUpIsFee ? "onboardingGate.feeDueSuffix" : "onboardingGate.nextStepSuffix")}
+          </span>
+          <Link to="/profile/onboarding" className="font-semibold underline">
+            {t("onboardingGate.feeDueAction")}
+          </Link>
         </div>
       )}
       <DashboardComponent />
@@ -1028,6 +1057,10 @@ export function DashboardComponent() {
   ]);
 
   const handleJoinSession = async (session: SessionDetails) => {
+    if (isInPersonOnly(session)) {
+      navigate({ to: "/study-library/live-class" });
+      return;
+    }
     // Track live session join attempt
     track("Live Session Join Attempted", {
       sessionId: session.session_id,
@@ -2174,7 +2207,7 @@ export function DashboardComponent() {
                       >
                         <div className="flex items-center gap-3 overflow-hidden">
                           <div className="p-2 bg-green-100 rounded-lg text-green-700">
-                            <VideoCamera size={16} />
+                            <ClassIcon session={session} size={16} />
                           </div>
                           <div>
                             <h4 className="font-semibold text-sm truncate">
@@ -2194,14 +2227,18 @@ export function DashboardComponent() {
                             variant="default"
                             className="bg-green-600 hover:bg-green-700"
                           >
-                            {t("dashboardPage.holistic.liveBadge")}
+                            {isInPersonOnly(session) ? <ClassNow /> : t("dashboardPage.holistic.liveBadge")}
                           </Badge>
-                          <Button
-                            size="sm"
-                            onClick={() => handleJoinSession(session)}
-                          >
-                            {t("dashboardPage.holistic.joinNowButton")}
-                          </Button>
+                          {isInPersonOnly(session) ? (
+                            <ClassPlaceLine session={session} className="text-caption text-muted-foreground" />
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => handleJoinSession(session)}
+                            >
+                              {t("dashboardPage.holistic.joinNowButton")}
+                            </Button>
+                          )}
                         </div>
                       </div>
                     ))}

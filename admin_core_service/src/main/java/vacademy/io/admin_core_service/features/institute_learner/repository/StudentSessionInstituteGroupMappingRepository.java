@@ -518,33 +518,42 @@ public interface StudentSessionInstituteGroupMappingRepository
       @Param("userIds") Collection<String> userIds);
 
   /**
-   * ACTIVE members of one institute whose phone ends in the given ten digits, the most
-   * recently enrolled first.
+   * Members of one institute with a live MEMBERSHIP whose phone ends in the given ten digits,
+   * as {@code [user_id, full_name]} rows.
    *
    * Phones are compared on the last ten digits because a student record may carry a country
    * code, spaces or a leading plus. That is the same rule auth_service and the phone
    * identifier guard use, so a number resolves to the same member everywhere.
    *
-   * Only ACTIVE mappings count, so an expired or terminated membership never answers for a
-   * live one. Grouped by user so a re-enrolled member appears once, ordered by their newest
-   * enrolment.
+   * Requires an ACTIVE mapping AND an ACTIVE user_plan. The mapping alone is not a
+   * membership: an abandoned checkout leaves an ACTIVE row in the invite holding batch with
+   * no plan or a PENDING_FOR_PAYMENT one. Measured at one institute, the mapping-only rule
+   * matched 75 people where the real membership was 20, so 55 of them had never paid.
    *
-   * Returns a list rather than one row on purpose: at an institute that identifies members
-   * by phone, one number can carry several accounts. The caller decides which to use, and can
-   * see that it was ambiguous, instead of this query silently picking one.
+   * The name comes back with the id so a caller can describe the member it resolved without a
+   * second lookup, and cannot accidentally mix one persons name with another persons data.
+   *
+   * Returns a list rather than one row on purpose: at an institute that identifies members by
+   * phone, one number can carry several accounts. The caller decides which to use, and can see
+   * that it was ambiguous, instead of this query silently picking one. Ordered newest
+   * enrolment first with the id as a tiebreak, so a tie on the date cannot make the answer
+   * vary between calls -- without the tiebreak the same person can resolve to a different
+   * account each time, and their referrals scatter across accounts.
    */
   @Query(value = """
-      SELECT m.user_id
+      SELECT m.user_id, MAX(s.full_name) AS full_name
       FROM student_session_institute_group_mapping m
       JOIN student s ON s.user_id = m.user_id
+      JOIN user_plan up ON up.id = m.user_plan_id
       WHERE m.institute_id = :instituteId
         AND m.status = 'ACTIVE'
+        AND up.status = 'ACTIVE'
         AND length(regexp_replace(COALESCE(s.mobile_number, ''), '[^0-9]', '', 'g')) >= 10
         AND right(regexp_replace(s.mobile_number, '[^0-9]', '', 'g'), 10) = :last10
       GROUP BY m.user_id
-      ORDER BY MAX(m.enrolled_date) DESC
+      ORDER BY MAX(m.enrolled_date) DESC, m.user_id
       """, nativeQuery = true)
-  List<String> findActiveUserIdsByPhoneInInstitute(
+  List<Object[]> findActiveMembersByPhoneInInstitute(
       @Param("instituteId") String instituteId,
       @Param("last10") String last10);
 

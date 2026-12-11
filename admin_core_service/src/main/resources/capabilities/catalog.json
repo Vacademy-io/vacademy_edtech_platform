@@ -462,6 +462,7 @@
             "routes": [
               "/study-library/live-session/dashboard",
               "/study-library/live-session",
+              "/study-library/live-session/timetable",
               "/study-library/live-session/schedule/step1",
               "/study-library/live-session/schedule/bulk",
               "/study-library/attendance-tracker",

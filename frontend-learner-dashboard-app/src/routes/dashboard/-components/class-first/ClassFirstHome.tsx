@@ -23,6 +23,8 @@ import type {
 } from "@/routes/study-library/live-class/-types/types";
 import { RecordingPlayerDialog } from "@/routes/study-library/live-class/-components/RecordingPlayerDialog";
 import { SyllabusProgressWidget } from "@/routes/syllabus-progress/-components/SyllabusProgressWidget";
+import { ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 import {
   formatTime,
   formatWeekdayDate,
@@ -216,24 +218,27 @@ function NextClassCard(props: ClassFirstHomeProps & { onWatchLast: () => void })
           </h2>
           {metaLine && <p className="text-body text-muted-foreground">{metaLine}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <MyButton
-            type="button"
-            buttonType="primary"
-            scale="large"
-            disable={!open || joining}
-            onClick={join}
-            aria-describedby={open ? undefined : "class-first-join-opens"}
-          >
-            <VideoCamera size={18} weight="fill" aria-hidden />
-            {t("classFirst.join")}
-          </MyButton>
-          {!open && (
-            <span id="class-first-join-opens" className="text-caption text-muted-foreground">
-              {t("classFirst.opensAt", { time: opensLabel })}
-            </span>
-          )}
-        </div>
+        <ClassPlaceLine session={session} className="text-body text-foreground" />
+        {!isInPersonOnly(session) && (
+          <div className="flex flex-wrap items-center gap-3">
+            <MyButton
+              type="button"
+              buttonType="primary"
+              scale="large"
+              disable={!open || joining}
+              onClick={join}
+              aria-describedby={open ? undefined : "class-first-join-opens"}
+            >
+              <VideoCamera size={18} weight="fill" aria-hidden />
+              {t("classFirst.join")}
+            </MyButton>
+            {!open && (
+              <span id="class-first-join-opens" className="text-caption text-muted-foreground">
+                {t("classFirst.opensAt", { time: opensLabel })}
+              </span>
+            )}
+          </div>
+        )}
         {watchLast}
       </CardContent>
     </Card>

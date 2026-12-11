@@ -27,6 +27,10 @@ public class OnboardingStepInstanceDTO {
     private Date completedAt;
     private String completedByUserId;
     private String skipReason;
+    /** Staff only, like ownerName: who looks after this step. */
+    private String ownerUserId;
+    private String ownerName;
+    private Date dueAt;
 
     /** Set only for learner-facing responses: whether the CALLER (resolved STUDENT/PARENT role)
      *  can actually act on this step -- false for a create_student-configured step (always
@@ -51,6 +55,7 @@ public class OnboardingStepInstanceDTO {
                 .completedAt(instance.getCompletedAt())
                 .completedByUserId(instance.getCompletedByUserId())
                 .skipReason(instance.getSkipReason())
+                .dueAt(instance.getDueAt())
                 .build();
     }
 }

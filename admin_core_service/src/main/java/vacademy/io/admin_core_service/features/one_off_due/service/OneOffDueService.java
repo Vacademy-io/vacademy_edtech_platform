@@ -92,7 +92,25 @@ public class OneOffDueService {
         if (psId != null && !hasBatch(userId, instituteId, psId)) {
             throw new VacademyException("This learner is not in the chosen batch.");
         }
-        String actorId = actor != null ? actor.getUserId() : null;
+        return raise(instituteId, userId, psId, c, actor != null ? actor.getUserId() : null, false);
+    }
+
+    /**
+     * The charge behind a payment step of an onboarding flow. Two checks of {@link #create} do not
+     * apply: the person is often an applicant, so not enrolled yet, and adding the step to the flow
+     * is itself the institute's decision to charge, whatever the one-off charges switch says. The
+     * person gets the usual in-app "new invoice" alert, as they cannot move on without paying.
+     */
+    @Transactional
+    public String createForOnboardingStep(String instituteId, String userId, BigDecimal amount, LocalDate dueDate,
+                                          String title, String stepInstanceId, String actorUserId) {
+        OneOffDueRules.Clean c = OneOffDueRules.validate(amount, dueDate, title, null,
+                OneOffDue.SOURCE_ONBOARDING_STEP, stepInstanceId, LocalDate.now());
+        return raise(instituteId, userId, null, c, actorUserId, true);
+    }
+
+    private String raise(String instituteId, String userId, String psId, OneOffDueRules.Clean c, String actorId,
+                         boolean notifyLearner) {
         String currency = paymentSettingService.getDefaultCurrency(instituteId);
         if (!StringUtils.hasText(currency)) currency = "INR";
 
@@ -112,7 +130,7 @@ public class OneOffDueService {
         req.setTaxEnabled(false);
 
         List<AdminInvoicePaymentLinkResponseDTO> made =
-                invoiceService.createAdminInvoices(req, actorId, false);
+                invoiceService.createAdminInvoices(req, actorId, notifyLearner);
         if (made == null || made.isEmpty() || made.get(0).getInvoiceId() == null) {
             throw new VacademyException("The charge could not be created: the learner's account was not found.");
         }
@@ -143,19 +161,30 @@ public class OneOffDueService {
         OneOffDue due = repository.findById(id)
                 .filter(d -> d.getInstituteId().equals(instituteId))
                 .orElseThrow(() -> new VacademyException("This charge was not found."));
+        due = cancel(due, reason, actor, actor != null ? actor.getUserId() : null);
+        return toDtos(List.of(due), true).get(0);
+    }
+
+    /** Cancels the unpaid charge of an onboarding payment step (waived, skipped or re-priced). */
+    @Transactional
+    public void cancelForOnboardingStep(OneOffDue due, String reason, String actorUserId) {
+        cancel(due, reason, null, actorUserId);
+    }
+
+    private OneOffDue cancel(OneOffDue due, String reason, CustomUserDetails actor, String actorId) {
         Invoice invoice = due.getInvoiceId() == null ? null
                 : invoiceRepository.findById(due.getInvoiceId()).orElse(null);
         String status = OneOffDueRules.statusOf(invoice == null ? null : invoice.getStatus());
         OneOffDueRules.requireCancellable(status);
         String cleanReason = OneOffDueRules.cleanReason(reason);
-        invoiceService.rejectInvoice(invoice.getId(), instituteId,
+        invoiceService.rejectInvoice(invoice.getId(), due.getInstituteId(),
                 cleanReason != null ? cleanReason : "One-off charge cancelled", actor);
         due.setCancelledAt(LocalDateTime.now());
-        due.setCancelledBy(actor != null ? actor.getUserId() : null);
+        due.setCancelledBy(actorId);
         due.setCancelReason(cleanReason);
         due = repository.save(due);
         log.info("[one-off-due] cancelled {} (invoice {})", due.getId(), due.getInvoiceId());
-        return toDtos(List.of(due), true).get(0);
+        return due;
     }
 
     /** Staff view of a learner: the switch, the learner's batches and every charge. */

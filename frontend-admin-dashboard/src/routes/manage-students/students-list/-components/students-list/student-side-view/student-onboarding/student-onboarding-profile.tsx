@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/select';
 import { AsyncSearchableSelect } from '@/components/design-system/async-searchable-select';
 import PhoneNumberInput from '@/components/design-system/phone-number-input';
+import { formatDate } from '@/lib/formatters';
 import { getCurrentInstituteId, getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { getDisplaySettingsWithFallback, getDisplaySettingsFromCache } from '@/services/display-settings';
 import { useStudentCredentails } from '@/services/student-list-section/getStudentCredentails';
@@ -75,6 +76,7 @@ import {
     type OnboardingStepInstanceDTO,
     type OnboardingStepDTO,
 } from '@/routes/audience-manager/onboarding/-services/onboarding-service';
+import { OnboardingStepDialog, OnboardingStepMenu } from './onboarding-step-dialog';
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
 import { parseFieldOptions } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
@@ -104,6 +106,7 @@ function buildStatusLabels(t: TFunction): Record<string, string> {
         IN_PROGRESS: t('status.inProgress'),
         COMPLETED: t('status.completed'),
         SKIPPED: t('status.skipped'),
+        CANCELLED: t('status.stopped'),
     };
 }
 
@@ -402,8 +405,10 @@ function OnboardingInstanceCard({
     subjectMobileNumber?: string | null;
 }) {
     const { t } = useTranslation('manageStudentsOnboardingProfile');
+    const { t: tTypes } = useTranslation('audienceManagerOnboardingStepTypes');
     const statusLabels = useMemo(() => buildStatusLabels(t), [t]);
     const queryClient = useQueryClient();
+    const [openStep, setOpenStep] = useState<OnboardingStepInstanceDTO | null>(null);
 
     // Step definitions (is_optional, order, name) — needed so the skip
     // affordance can be gated client-side, since step-instance rows don't
@@ -428,31 +433,7 @@ function OnboardingInstanceCard({
         });
     };
 
-    const { mutate: complete, isPending: completing } = useMutation({
-        mutationFn: ({ id, payload }: { id: string; payload: Record<string, unknown> }) =>
-            completeStepInstance(id, payload),
-        onSuccess: () => {
-            toast.success(t('instance.stepCompleted'));
-            setCompleteTarget(null);
-            invalidate();
-        },
-        onError: () => toast.error(t('instance.completeFailed')),
-    });
     const [completeTarget, setCompleteTarget] = useState<OnboardingStepInstanceDTO | null>(null);
-
-    // Saves whatever fields the admin filled in without requiring every mandatory field on the
-    // step -- e.g. recording a delivery's tracking id/vendor while the step's own "did the
-    // student receive it?" field is the student's to fill in later.
-    const { mutate: saveProgress, isPending: savingProgress } = useMutation({
-        mutationFn: ({ id, payload }: { id: string; payload: Record<string, unknown> }) =>
-            saveStepInstanceProgress(id, payload),
-        onSuccess: () => {
-            toast.success(t('instance.progressSaved'));
-            setCompleteTarget(null);
-            invalidate();
-        },
-        onError: () => toast.error(t('instance.saveFailed')),
-    });
 
     const { mutate: skip, isPending: skipping } = useMutation({
         mutationFn: ({ id, reason }: { id: string; reason: string }) => skipStepInstance(id, reason),
@@ -491,6 +472,11 @@ function OnboardingInstanceCard({
                     </div>
                 </div>
             )}
+            {instance.stop_reason && (
+                <p className="mb-3 rounded-lg bg-neutral-100 p-3 text-caption text-neutral-700">
+                    {tTypes('stop.because', { reason: instance.stop_reason })}
+                </p>
+            )}
             <div className="flex flex-col divide-y divide-border">
                 {steps.map((si, index) => {
                     const stepDef = stepById.get(si.step_id);
@@ -511,6 +497,21 @@ function OnboardingInstanceCard({
                                               reason: si.skip_reason,
                                           })
                                         : (statusLabels[si.status] ?? si.status)}
+                                    {canAct && si.owner_name && ` · ${si.owner_name}`}
+                                    {canAct && si.due_at && (
+                                        <span
+                                            className={
+                                                new Date(si.due_at) < new Date()
+                                                    ? 'text-danger-600'
+                                                    : undefined
+                                            }
+                                        >
+                                            {' · '}
+                                            {tTypes('staffPayment.dueOn', {
+                                                date: formatDate(si.due_at),
+                                            })}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                             {si.status === 'COMPLETED' && si.step_type === 'FORM' && (
@@ -522,30 +523,32 @@ function OnboardingInstanceCard({
                                     {t('instance.viewForm')}
                                 </MyButton>
                             )}
+                            {si.step_type !== 'FORM' && (canAct || si.status === 'COMPLETED') && (
+                                <MyButton
+                                    buttonType={canAct ? 'primary' : 'secondary'}
+                                    scale="small"
+                                    onClick={() => setOpenStep(si)}
+                                >
+                                    {tTypes(`open.${si.step_type}`)}
+                                </MyButton>
+                            )}
                             {canAct && (
                                 <>
-                                    <MyButton
-                                        buttonType="primary"
-                                        scale="small"
-                                        onClick={() =>
-                                            si.step_type === 'FORM'
-                                                ? setCompleteTarget(si)
-                                                : complete({ id: si.id, payload: {} })
-                                        }
-                                        disable={completing}
-                                    >
-                                        {t('instance.complete')}
-                                    </MyButton>
-                                    {canSkip && (
+                                    {si.step_type === 'FORM' && (
                                         <MyButton
-                                            buttonType="secondary"
+                                            buttonType="primary"
                                             scale="small"
-                                            onClick={() => setSkipTarget(si)}
-                                            disable={skipping}
+                                            onClick={() => setCompleteTarget(si)}
                                         >
-                                            <SkipForward size={14} /> {t('instance.skip')}
+                                            {t('instance.complete')}
                                         </MyButton>
                                     )}
+                                    <OnboardingStepMenu
+                                        instituteId={instituteId}
+                                        step={si}
+                                        onSkip={canSkip ? () => setSkipTarget(si) : undefined}
+                                        onChanged={invalidate}
+                                    />
                                 </>
                             )}
                         </div>
@@ -556,6 +559,16 @@ function OnboardingInstanceCard({
                 )}
             </div>
 
+            {openStep && (
+                <OnboardingStepDialog
+                    stepType={openStep.step_type}
+                    stepInstanceId={openStep.id}
+                    stepName={openStep.step_name}
+                    onClose={() => setOpenStep(null)}
+                    onChanged={invalidate}
+                />
+            )}
+
             {viewingFormFor && (
                 <SubmittedFormDialog
                     stepInstance={viewingFormFor}
@@ -564,18 +577,15 @@ function OnboardingInstanceCard({
             )}
 
             {completeTarget && (
-                <CompleteFormStepDialog
+                <OnboardingFormStepDialog
                     instituteId={instituteId}
                     stepInstance={completeTarget}
                     stepDef={stepById.get(completeTarget.step_id)}
-                    submitting={completing}
-                    saving={savingProgress}
                     subjectFullName={subjectFullName}
                     subjectEmail={subjectEmail}
                     subjectMobileNumber={subjectMobileNumber}
                     onClose={() => setCompleteTarget(null)}
-                    onSubmit={(payload) => complete({ id: completeTarget.id, payload })}
-                    onSave={(payload) => saveProgress({ id: completeTarget.id, payload })}
+                    onChanged={invalidate}
                 />
             )}
 
@@ -625,7 +635,7 @@ function InstanceStatusBadge({ status }: { status: string }) {
     const toneClass =
         status === 'COMPLETED'
             ? 'bg-success-50 text-success-700'
-            : status === 'SKIPPED'
+            : status === 'SKIPPED' || status === 'CANCELLED'
               ? 'bg-neutral-100 text-neutral-500'
               : 'bg-info-50 text-info-600';
     return (
@@ -640,6 +650,46 @@ function StepStatusIcon({ status }: { status: string }) {
     if (status === 'SKIPPED') return <SkipForward className="size-4 shrink-0 text-neutral-400" />;
     if (status === 'IN_PROGRESS') return <PauseCircle className="size-4 shrink-0 text-warning-500" weight="fill" />;
     return <Circle className="size-4 shrink-0 text-neutral-300" />;
+}
+
+/** The form of one step, with saving and finishing it. Also opened from the to-do list. */
+export function OnboardingFormStepDialog({
+    onChanged,
+    onClose,
+    ...props
+}: Omit<
+    Parameters<typeof CompleteFormStepDialog>[0],
+    'submitting' | 'saving' | 'onSubmit' | 'onSave'
+> & { onChanged: () => void }) {
+    const { t } = useTranslation('manageStudentsOnboardingProfile');
+    const done = (message: string) => () => {
+        toast.success(t(message));
+        onClose();
+        onChanged();
+    };
+    const id = props.stepInstance.id;
+    const complete = useMutation({
+        mutationFn: (payload: Record<string, unknown>) => completeStepInstance(id, payload),
+        onSuccess: done('instance.stepCompleted'),
+        onError: () => toast.error(t('instance.completeFailed')),
+    });
+    // Saves what is filled in so far without asking for every required field, e.g. a tracking
+    // number now while "did it arrive?" is for the student to answer later.
+    const save = useMutation({
+        mutationFn: (payload: Record<string, unknown>) => saveStepInstanceProgress(id, payload),
+        onSuccess: done('instance.progressSaved'),
+        onError: () => toast.error(t('instance.saveFailed')),
+    });
+    return (
+        <CompleteFormStepDialog
+            {...props}
+            onClose={onClose}
+            submitting={complete.isPending}
+            saving={save.isPending}
+            onSubmit={complete.mutate}
+            onSave={save.mutate}
+        />
+    );
 }
 
 // ── Complete a FORM step (plain-text input per attached field, MVP-simple) ──

@@ -89,7 +89,7 @@ class ZohoCrmClientTest {
     private ZohoCrmConnection conn(String accessEnc, Instant expires) {
         ZohoCrmConnection c = new ZohoCrmConnection("inst", "CONNECTED", "org", "Org", "https://accounts.zoho.in",
                 "https://www.zohoapis.in", "enc:refresh", accessEnc, expires, "Leads", "agent", "91", true, null, true,
-                50, true, Map.of(), Map.of(), null, null, null, "u");
+                50, true, Map.of(), Map.of(), null, null, null, "u", null, null, Map.of(), Map.of());
         when(store.connection("inst")).thenReturn(Optional.of(c));
         return c;
     }

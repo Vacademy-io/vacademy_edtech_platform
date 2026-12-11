@@ -12,4 +12,6 @@ public interface OneOffDueRepository extends JpaRepository<OneOffDue, String> {
     List<OneOffDue> findByUserIdAndInstituteIdOrderByCreatedAtDesc(String userId, String instituteId);
 
     List<OneOffDue> findByInstituteIdAndSourceTypeAndSourceId(String instituteId, String sourceType, String sourceId);
+
+    List<OneOffDue> findByInvoiceIdAndSourceType(String invoiceId, String sourceType);
 }

@@ -20,7 +20,9 @@ public class OnboardingPersonFactsReader {
     /** The person as they stand now: every active batch and every lead list they are on. */
     public OnboardingPersonFacts forPerson(String userId, String instituteId) {
         // Someone who is only in their current batches is new; a past batch makes them returning.
-        return new OnboardingPersonFacts(activeEnrolments(userId, instituteId),
+        List<OnboardingPersonFacts.Enrolment> about = new ArrayList<>(activeEnrolments(userId, instituteId));
+        about.addAll(askedAbout(userId, instituteId, null, null));
+        return new OnboardingPersonFacts(about,
                 leadLists(userId, instituteId), hasPastEnrolment(userId, instituteId));
     }
 
@@ -33,6 +35,28 @@ public class OnboardingPersonFactsReader {
                 """, person(userId, instituteId), (rs, i) -> new OnboardingPersonFacts.Enrolment(
                 rs.getString("package_id"), rs.getString("level_id"), rs.getString("session_id"),
                 rs.getString("package_session_id"), rs.getString("sub_org_id")));
+    }
+
+    /**
+     * The programmes the person asked about, read like batches they are joining, so "Class 6" means the
+     * same thing for an enquiry as for an enrolment. With an audienceId only their lead in that list counts,
+     * with a leadId only that lead.
+     */
+    private List<OnboardingPersonFacts.Enrolment> askedAbout(String userId, String instituteId,
+                                                               String audienceId, String leadId) {
+        return jdbc.query("""
+                SELECT ip.package_id, ip.level_id, i.session_id, i.sub_org_id
+                FROM lead_interest li
+                JOIN audience_response r ON r.id = li.response_id
+                JOIN intake i ON i.id = li.intake_id
+                LEFT JOIN intake_programme ip ON ip.id = li.programme_id
+                WHERE li.institute_id = :instituteId AND (r.user_id = :userId OR r.student_user_id = :userId)
+                  AND r.audience_status = 'ACTIVE'
+                  AND (CAST(:audienceId AS varchar) IS NULL OR r.audience_id = :audienceId)
+                  AND (CAST(:leadId AS varchar) IS NULL OR r.id = :leadId)
+                """, person(userId, instituteId).addValue("audienceId", audienceId).addValue("leadId", leadId),
+                (rs, i) -> new OnboardingPersonFacts.Enrolment(rs.getString("package_id"), rs.getString("level_id"),
+                        rs.getString("session_id"), null, rs.getString("sub_org_id")));
     }
 
     private Set<String> leadLists(String userId, String instituteId) {
@@ -50,8 +74,8 @@ public class OnboardingPersonFactsReader {
 
     /**
      * The person in the light of one event. When it is about a batch, only that batch counts:
-     * joining Class 11 must not start the Class 10 flow. A lead event is about no batch, so there
-     * the batches the person is already in count instead.
+     * joining Class 11 must not start the Class 10 flow. A lead event is about the programmes asked
+     * for in that list; when none are known, the batches the person is already in count instead.
      */
     public OnboardingPersonFacts forSignal(OnboardingStartSignal s) {
         List<String> batchIds = new ArrayList<>(s.packageSessionIds());
@@ -65,7 +89,9 @@ public class OnboardingPersonFactsReader {
         }
         List<OnboardingPersonFacts.Enrolment> enrolments;
         if (batchIds.isEmpty()) {
-            enrolments = activeEnrolments(s.userId(), s.instituteId());
+            enrolments = s.audienceId() == null && s.leadId() == null ? List.of()
+                    : askedAbout(s.userId(), s.instituteId(), s.audienceId(), s.audienceId() == null ? s.leadId() : null);
+            if (enrolments.isEmpty()) enrolments = activeEnrolments(s.userId(), s.instituteId());
         } else {
             MapSqlParameterSource p = person(s.userId(), s.instituteId()).addValue("batchIds", batchIds);
             enrolments = jdbc.query("""

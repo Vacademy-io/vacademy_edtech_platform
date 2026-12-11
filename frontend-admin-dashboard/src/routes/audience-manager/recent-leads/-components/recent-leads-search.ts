@@ -118,8 +118,8 @@ export const RecentLeadsSearchSchema = z.object({
     markedWithin: looseString.optional(),
     markedFrom: looseString.optional(),
     markedTo: looseString.optional(),
-    /** '1' = only leads still in the status they were marked. Needs `marked` or
-     *  `markedWithin`; ignored on its own. */
+    /** '1' = only leads still in the status they were marked. Needs `marked`;
+     *  ignored without it. */
     markedStill: looseString.optional(),
     /** Campaign (UTM) filters — comma-separated values per dimension. Only
      *  honoured while the institute's UTM setting is on (the controls that
@@ -131,6 +131,8 @@ export const RecentLeadsSearchSchema = z.object({
     utmContent: looseString.optional(),
     utmTerm: looseString.optional(),
     utmChannel: looseString.optional(),
+    /** Intakes / courses asked about — comma-separated values of intakeFilterOptions. */
+    interest: looseString.optional(),
 });
 
 /** URL param per UTM dimension — shared by the page and its drill-through links. */

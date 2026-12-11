@@ -15,6 +15,7 @@ import {
     WhatsappLogo,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { ListIntakePill } from '@/components/shared/intakes/list-intake-pill';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import type { CampaignItem } from '../../-services/get-campaigns-list';
 import { AudienceCampaignCardMenuOptions } from '../audience-invite/audience-campaign-card-menu-options';
@@ -116,6 +117,11 @@ export function LeadListDetailHeader({
                     </p>
                     {/* Where this list's leads get routed. Only auto-assigned lists have a
                         pool, so its absence is meaningful rather than missing data. */}
+                    {campaign && !isOptOut && (
+                        <ListIntakePill
+                            audienceId={campaign.campaign_id || campaign.id || campaign.audience_id || ''}
+                        />
+                    )}
                     {pool && (
                         <span
                             className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-1 text-caption font-medium text-primary-600"

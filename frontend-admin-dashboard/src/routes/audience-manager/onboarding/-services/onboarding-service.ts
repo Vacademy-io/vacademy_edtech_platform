@@ -1,8 +1,8 @@
 /**
  * Onboarding Flows — data layer.
  *
- * Onboarding Flows are institute-defined ordered checklists (v1: FORM steps
- * built from institute custom fields) a lead/student goes through between
+ * Onboarding Flows are institute-defined ordered checklists (forms, documents,
+ * payments, exams, interviews and staff tasks) a lead/student goes through between
  * "agreed to join" and "fully enrolled". Backed by admin-core-service's
  * /onboarding/* controllers (OnboardingFlowController, OnboardingStepController,
  * OnboardingInstanceController, OnboardingStepInstanceController).
@@ -31,7 +31,9 @@ import { getInstituteId } from '@/constants/helper';
 
 export type OnboardingFlowStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export type OnboardingStartMode = 'MANUAL' | 'AUTO' | 'BOTH';
-export type OnboardingStepType = 'FORM';
+export type OnboardingStepType = 'FORM' | 'DOCUMENTS' | 'PAYMENT' | 'EXAM' | 'INTERVIEW' | 'TASK';
+/** Who looks after a step: nobody by name, one person, or the counsellor the lead is assigned to. */
+export type OnboardingOwnerRule = 'NONE' | 'PERSON' | 'COUNSELLOR';
 /**
  * A role in a step's / field's access grid. ADMIN, STUDENT and PARENT are the three the
  * LEARNER surface resolves itself to and are always present in the grid; beyond those, a grid
@@ -140,6 +142,10 @@ export interface OnboardingStepDTO {
     is_optional: boolean;
     grants_student_role: boolean;
     sends_login_credentials: boolean;
+    owner_rule?: OnboardingOwnerRule | null;
+    owner_user_id?: string | null;
+    /** Counted from the day someone reaches the step; null = no date. */
+    due_in_days?: number | null;
     status: OnboardingFlowStatus | string;
     created_at?: string;
     updated_at?: string;
@@ -159,6 +165,10 @@ export interface CreateOrUpdateStepPayload {
     is_optional: boolean;
     grants_student_role: boolean;
     sends_login_credentials: boolean;
+    /** Owner and due date are saved together; leaving owner_rule out changes neither. */
+    owner_rule?: OnboardingOwnerRule;
+    owner_user_id?: string | null;
+    due_in_days?: number | null;
     fields?: OnboardingStepFieldConfig[];
     role_access?: OnboardingRoleAccess[];
 }
@@ -215,6 +225,9 @@ export interface OnboardingStepInstanceDTO {
     completed_at?: string | null;
     completed_by_user_id?: string | null;
     skip_reason?: string | null;
+    owner_user_id?: string | null;
+    owner_name?: string | null;
+    due_at?: string | null;
 }
 
 export interface OnboardingInstanceDTO {
@@ -233,6 +246,8 @@ export interface OnboardingInstanceDTO {
     started_by: string | null;
     started_at?: string | null;
     completed_at?: string | null;
+    /** Why staff ended it early (status CANCELLED). */
+    stop_reason?: string | null;
     step_instances?: OnboardingStepInstanceDTO[] | null;
 }
 

@@ -14,7 +14,8 @@
         "type": {
             "keywordMatch": "Coincidencia de palabra clave",
             "firstContact": "Primer contacto (usuario nuevo)",
-            "buttonReply": "Respuesta de botón"
+            "buttonReply": "Respuesta de botón",
+            "external": "Iniciado por Zoho u otro sistema"
         },
         "keywordsLabel": "Palabras clave (separadas por comas)",
         "keywordsPlaceholder": "hola, buenas, iniciar",
@@ -24,7 +25,8 @@
             "contains": "Contiene",
             "regex": "Patrón regex"
         },
-        "priorityLabel": "Prioridad (mayor = se revisa primero)"
+        "priorityLabel": "Prioridad (mayor = se revisa primero)",
+        "externalHint": "Los mensajes entrantes nunca inician este flujo. El siguiente paso debe ser una plantilla aprobada."
     },
     "sendMessage": {
         "sectionLabel": "Mensaje de sesión",

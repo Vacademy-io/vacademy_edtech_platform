@@ -6,12 +6,14 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingStepDocument;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingFlow;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingInstance;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStep;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStepInstance;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingFlowRepository;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingInstanceRepository;
+import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingStepInstanceRepository;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -33,9 +35,11 @@ class OnboardingQueriesParseTest {
         try (SessionFactory sf = new MetadataSources(registry)
                 .addAnnotatedClass(OnboardingFlow.class).addAnnotatedClass(OnboardingStep.class)
                 .addAnnotatedClass(OnboardingInstance.class).addAnnotatedClass(OnboardingStepInstance.class)
+                .addAnnotatedClass(OnboardingStepDocument.class)
                 .buildMetadata().buildSessionFactory();
              var session = sf.openSession()) {
-            for (Class<?> repo : List.of(OnboardingFlowRepository.class, OnboardingInstanceRepository.class)) {
+            for (Class<?> repo : List.of(OnboardingFlowRepository.class, OnboardingInstanceRepository.class,
+                    OnboardingStepInstanceRepository.class)) {
                 for (Method m : repo.getDeclaredMethods()) {
                     Query q = m.getAnnotation(Query.class);
                     if (q == null || q.nativeQuery()) continue;
@@ -48,6 +52,6 @@ class OnboardingQueriesParseTest {
                 }
             }
         }
-        assertTrue(parsed >= 8, "expected the onboarding queries to be found, parsed " + parsed);
+        assertTrue(parsed >= 11, "expected the onboarding queries to be found, parsed " + parsed);
     }
 }

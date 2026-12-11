@@ -3,6 +3,8 @@
         "learnerName": "{{term}} Name",
         "enrollmentNumber": "Enrollment Number",
         "username": "Username",
+        "password": "Password",
+        "subOrg": "School / Sub-Org",
         "email": "Email",
         "mobileNumber": "Mobile Number",
         "gender": "Gender",

@@ -8,6 +8,7 @@ import {
   Hourglass,
   SpinnerGap,
   Warning,
+  XCircle,
 } from "@phosphor-icons/react";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
@@ -146,7 +147,7 @@ function OnboardingInstanceCard({ instance }: OnboardingInstanceCardProps) {
           {t("onboarding.onboardingFor", { name: instance.subject_full_name })}
         </p>
       )}
-      {current?.isActionable ? (
+      {current && (current.isActionable || current.showsWhileWaiting) ? (
         <OnboardingStepForm
           stepInstance={current.step}
           onSubmitted={() => {
@@ -155,6 +156,16 @@ function OnboardingInstanceCard({ instance }: OnboardingInstanceCardProps) {
                refreshed data automatically. */
           }}
         />
+      ) : instance.status === "CANCELLED" ? (
+        <ModernCard
+          variant="glass"
+          padding="lg"
+          rounded="lg"
+          className="flex items-center gap-3 border border-white/40 bg-white/90"
+        >
+          <XCircle className="size-6 shrink-0 text-neutral-400" weight="fill" />
+          <p className="text-sm text-neutral-600">{t("onboarding.stopped")}</p>
+        </ModernCard>
       ) : instance.status === "COMPLETED" ? (
         <ModernCard
           variant="glass"

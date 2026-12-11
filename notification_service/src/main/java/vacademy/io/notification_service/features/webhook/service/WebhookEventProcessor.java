@@ -413,6 +413,8 @@ public class WebhookEventProcessor {
                 return;
             }
 
+            combotWebhookService.clearOptOutOnKeyword(event.getMessageText(), event.getPhoneNumber(), instituteId);
+
             // 1b. NEW: Try chatbot flow engine first (graph-based flows)
             boolean handledByNewFlow = chatbotFlowEngine.handleIncomingMessage(
                     instituteId, channelType, event.getPhoneNumber(), event.getMessageText(),

@@ -19,6 +19,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.security.Li
 import vacademy.io.admin_core_service.features.live_session.provider.service.google.GoogleAccountStore;
 import vacademy.io.admin_core_service.features.live_session.provider.service.google.GoogleAttendanceService;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
+import vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -46,6 +47,7 @@ public class GoogleMeetJoinController {
     private final GoogleAccountStore googleAccountStore;
     private final AuthService authService;
     private final GoogleMeetManager googleMeetManager;
+    private final ClassCheckinService classCheckinService;
 
     @GetMapping("/google-meet-join")
     public ResponseEntity<GoogleJoinPayloadResponse> join(
@@ -74,6 +76,9 @@ public class GoogleMeetJoinController {
         if (!host) {
             attendanceService.markPresent(schedule.getSessionId(), scheduleId,
                     user.getUserId(), userName, schedule.getProviderMeetingId());
+        } else {
+            classCheckinService.recordHostJoin(schedule, auth.instituteId(), user.getUserId(),
+                    ClassCheckinService.PROVIDER_GOOGLE_MEET);
         }
 
         GoogleAccount account = schedule.getProviderAccountId() == null ? null

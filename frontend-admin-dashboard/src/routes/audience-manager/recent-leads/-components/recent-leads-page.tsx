@@ -135,12 +135,18 @@ import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { DeleteLeadsDialog } from '@/components/shared/leads/delete-leads-dialog';
 import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dialog';
 import { useLeadActionVisibility } from '@/lib/display-settings/lead-actions';
+import {
+    intakeFilterOptions,
+    toIntakeFilter,
+    useIntakes,
+} from '@/components/shared/intakes/intakes';
 import { AddLeadDialog } from './add-lead-dialog';
 import { restoreAudienceLeads } from '@/routes/audience-manager/list/-services/delete-audience-lead';
 import { CallAllWithAiButton } from '@/routes/audience-manager/list/-components/campaign-users/call-all-ai-button';
 import {
     ArrowCounterClockwise,
     ArrowsLeftRight,
+    CalendarPlus,
     CircleNotch,
     Tag,
     Trash,
@@ -517,10 +523,10 @@ const RecentLeadsContent = ({
     const markedToIso = markedIsCustom ? endOfDayIso(markedRange.to) : undefined;
     const markedKeysParam = markedStatuses.length > 0 ? markedStatuses.join(',') : undefined;
     // "Still in this status": drops leads somebody has already moved on, leaving the
-    // pending ones. Only means something once a status or a window is picked.
+    // pending ones. Offered only once a status is picked.
     const [markedStill, setMarkedStill] = useState(urlSearch.markedStill === '1');
     const hasMarkedFilter = markedStatuses.length > 0 || !!markedWindow;
-    const markedStillParam = (hasMarkedFilter && markedStill) || undefined;
+    const markedStillParam = (markedStatuses.length > 0 && markedStill) || undefined;
     const appliedRange = useMemo(
         () =>
             rangeDays === CUSTOM_DATE_VALUE
@@ -639,6 +645,23 @@ const RecentLeadsContent = ({
             return next;
         });
     };
+    const { intakes, isLoading: intakesLoading } = useIntakes(instituteId);
+    const { t: tIntakes } = useTranslation('intakes');
+    const [interestFilters, setInterestFilters] = useState<string[]>(
+        () => urlSearch.interest?.split(',').filter(Boolean) ?? []
+    );
+    const interestOptions = useMemo(
+        () => intakeFilterOptions(intakes, tIntakes('undecided')),
+        [intakes, tIntakes]
+    );
+    const intakeFilter = useMemo(
+        () => toIntakeFilter(interestFilters, intakes),
+        [interestFilters, intakes]
+    );
+    const changeInterestFilters = (values: string[]) => {
+        setPage(0);
+        setInterestFilters(values);
+    };
     const utmFiltersPayload = useMemo(() => toUtmFiltersPayload(utmFilters), [utmFilters]);
     const utmFiltersKey = useMemo(() => utmSelectionKey(utmFilters), [utmFilters]);
 
@@ -686,6 +709,7 @@ const RecentLeadsContent = ({
             utmChannel: utmFilters.source_type?.length
                 ? utmFilters.source_type.join(',')
                 : undefined,
+            interest: interestFilters.length > 0 ? interestFilters.join(',') : undefined,
         };
         // Record what we are about to write so the parent does not read our own
         // update back as a sub-tab click and remount us mid-edit.
@@ -721,6 +745,7 @@ const RecentLeadsContent = ({
         markedRange,
         markedStillParam,
         utmFilters,
+        interestFilters,
     ]);
     // Filter options — hierarchy scoped: a manager sees themselves + their
     // counsellor reports; pure admins get the institute-wide roster.
@@ -779,6 +804,7 @@ const RecentLeadsContent = ({
                 leadStatus: terminology.leadStatus,
                 campaignType: terminology.campaignType,
                 leadSource: terminology.leadSource,
+                interest: intakes.length > 0 ? tIntakes('interest.column') : undefined,
             }),
         [
             showOps,
@@ -787,6 +813,8 @@ const RecentLeadsContent = ({
             terminology.leadStatus,
             terminology.campaignType,
             terminology.leadSource,
+            intakes.length,
+            tIntakes,
         ]
     );
 
@@ -953,6 +981,7 @@ const RecentLeadsContent = ({
             markedStillParam,
             customFieldFiltersKey,
             utmFiltersKey,
+            intakeFilter,
             page,
             pageSize,
             sortBy,
@@ -993,6 +1022,7 @@ const RecentLeadsContent = ({
                     ? customFieldFiltersPayload
                     : undefined,
                 utm_filters: utmFiltersPayload,
+                intake_filter: intakeFilter,
                 sort_by: sortBy,
                 sort_direction: sortDirection,
                 page,
@@ -1003,7 +1033,9 @@ const RecentLeadsContent = ({
             !!instituteId &&
             !leadSettings.isLoading &&
             !waitingForTypeAudiences &&
-            !noTypeAudiences,
+            !noTypeAudiences &&
+            // An intake picked in the URL is only told from a course once the intakes are here.
+            !(interestFilters.length > 0 && intakesLoading),
         staleTime: 30 * 1000,
     });
     // A disabled query is not "loading" in v5, so count the settings and audience-list waits too.
@@ -1035,8 +1067,13 @@ const RecentLeadsContent = ({
             rowFields,
         });
     const allHiddenColumns = useMemo(
-        () => new Set([...hiddenColumns, ...hiddenFieldColumns]),
-        [hiddenColumns, hiddenFieldColumns]
+        () =>
+            new Set([
+                ...hiddenColumns,
+                ...hiddenFieldColumns,
+                ...(intakes.length > 0 ? [] : ['interest']),
+            ]),
+        [hiddenColumns, hiddenFieldColumns, intakes.length]
     );
     const handleToggleColumn = (id: string) =>
         fieldColumns.some((c) => c.id === id) ? toggleFieldColumn(id) : toggleColumn(id);
@@ -1227,6 +1264,7 @@ const RecentLeadsContent = ({
                     ? customFieldFiltersPayload
                     : undefined,
                 utm_filters: utmFiltersPayload,
+                intake_filter: intakeFilter,
                 page: 0,
                 size: totalElements,
             });
@@ -1271,6 +1309,7 @@ const RecentLeadsContent = ({
         );
         setCustomFieldFilters({});
         setUtmFilters({});
+        setInterestFilters([]);
         setRangeDays(entryOr('range', DEFAULT_RANGE_DAYS));
         setCustomFrom(entryOr('from', ''));
         setCustomTo(entryOr('to', ''));
@@ -1295,6 +1334,7 @@ const RecentLeadsContent = ({
         setPage(0);
         setMarkedStatuses(values);
         if (values.length > 0) widenDateRangeForMarked();
+        else setMarkedStill(false);
     };
     const handleMarkedWindowChange = (value: string) => {
         setPage(0);
@@ -1379,7 +1419,8 @@ const RecentLeadsContent = ({
         markedStatuses.length > 0 ||
         !!markedWindow ||
         customFieldFiltersPayload.length > 0 ||
-        hasUtmSelection(utmFilters);
+        hasUtmSelection(utmFilters) ||
+        interestFilters.length > 0;
 
     // CSV export (shared by "Export" + "Export selected")
     const { blockExport } = useDataPrivacy();
@@ -1652,6 +1693,7 @@ const RecentLeadsContent = ({
                         ? customFieldFiltersPayload
                         : undefined,
                     utm_filters: utmFiltersPayload,
+                    intake_filter: intakeFilter,
                     page: pageNo,
                     size: 200,
                 });
@@ -1780,6 +1822,16 @@ const RecentLeadsContent = ({
                     f.field_id,
                     removeEntryFromSelection(customFieldFilters[f.field_id] ?? [], f)
                 ),
+        });
+    });
+    interestFilters.forEach((value) => {
+        const option = interestOptions.find((o) => o.value === value);
+        const parent = interestOptions.find((o) => o.value === option?.parent);
+        chips.push({
+            label: [parent?.label, option?.label ?? tIntakes('interest.column')]
+                .filter(Boolean)
+                .join(' › '),
+            onRemove: () => changeInterestFilters(interestFilters.filter((v) => v !== value)),
         });
     });
     UTM_FILTER_DIMENSIONS.forEach((dimension) => {
@@ -2421,27 +2473,39 @@ const RecentLeadsContent = ({
                                 labels: customRangeLabels,
                             }}
                         />
-                        <label
-                            htmlFor="marked-still-current"
-                            className={cn(
-                                'flex items-center gap-2 text-sm text-neutral-700',
-                                hasMarkedFilter ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
-                            )}
-                        >
-                            <Checkbox
-                                id="marked-still-current"
-                                checked={!!markedStillParam}
-                                disabled={!hasMarkedFilter}
-                                onCheckedChange={(checked) => {
-                                    setMarkedStill(checked === true);
-                                    setPage(0);
-                                }}
-                            />
-                            {t('filters.statusMarked.stillCurrent', {
-                                defaultValue: 'Still in this status (pending)',
-                            })}
-                        </label>
+                        {markedStatuses.length > 0 && (
+                            <label
+                                htmlFor="marked-still-current"
+                                className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700"
+                            >
+                                <Checkbox
+                                    id="marked-still-current"
+                                    checked={markedStill}
+                                    onCheckedChange={(checked) => {
+                                        setMarkedStill(checked === true);
+                                        setPage(0);
+                                    }}
+                                />
+                                {t('filters.statusMarked.stillCurrent', {
+                                    defaultValue: 'Still in this status (pending)',
+                                })}
+                            </label>
+                        )}
                     </LeadFilterSection>
+                    {intakes.length > 0 && (
+                        <LeadFilterSection
+                            title={tIntakes('interest.column')}
+                            icon={CalendarPlus}
+                            activeCount={interestFilters.length > 0 ? 1 : 0}
+                        >
+                            <MultiSelectFilter
+                                label={tIntakes('filter.any')}
+                                options={interestOptions}
+                                selected={interestFilters}
+                                onChange={changeInterestFilters}
+                            />
+                        </LeadFilterSection>
+                    )}
                     {utmControls.enabled && utmControls.dimensions.length > 0 && (
                         <LeadFilterSection
                             title={t('filtersPanel.sections.campaign', {

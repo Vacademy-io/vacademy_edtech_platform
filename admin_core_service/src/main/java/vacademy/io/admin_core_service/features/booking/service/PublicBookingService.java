@@ -265,6 +265,30 @@ public class PublicBookingService {
         return toView(instance, page);
     }
 
+    /**
+     * Books a slot for someone the institute already knows: no new lead is made and the caps for
+     * strangers do not apply. Callers are responsible for authorization: this method performs none.
+     */
+    public BookingInstance bookForPerson(BookingPage page, String startTime, String timezone, UserDTO person) {
+        if (!bookingSlotService.isSlotAvailable(page, parseStart(startTime))) {
+            throw new VacademyException("This slot is no longer available. Please pick another time.");
+        }
+        MeetingBookingRequestDTO booking = MeetingBookingRequestDTO.builder()
+                .instituteId(page.getInstituteId())
+                .bookingPageId(page.getId())
+                .hostUserId(page.getHostUserId())
+                .startTime(startTime)
+                .inviteeUserId(person.getId())
+                .inviteeName(person.getFullName())
+                .inviteeEmail(person.getEmail())
+                .inviteePhone(person.getMobileNumber())
+                .inviteeTimezone(timezone)
+                .build();
+        BookingInstanceDTO created = meetingBookingService.createBooking(booking, hostPrincipal(page));
+        return bookingInstanceRepository.findById(created.getId())
+                .orElseThrow(() -> new VacademyException("Booking not found after create"));
+    }
+
     public PublicBookingDTOs.PublicBookingViewDTO getByToken(String manageToken) {
         BookingInstance instance = instanceByToken(manageToken);
         return toView(instance, pageOf(instance));

@@ -454,7 +454,10 @@
         "finishSetupGeneric": "أكمل إعداد حسابك",
         "completeStepsPrompt": "أكمل الخطوات أدناه للمتابعة إلى لوحتك.",
         "progressLabel": "التقدّم",
-        "waitingOnAdminSuffix": "قيد المعالجة من قِبل مسؤول مدرستك — لا تحتاج إلى فعل أي شيء هنا."
+        "waitingOnAdminSuffix": "قيد المعالجة من قِبل مسؤول مدرستك — لا تحتاج إلى فعل أي شيء هنا.",
+        "feeDueSuffix": "بانتظار دفعتك.",
+        "feeDueAction": "عرض التفاصيل",
+        "nextStepSuffix": "هي خطوتك التالية."
     },
     "dashboardPage": {
         "pageTitle": "لوحة التحكم",

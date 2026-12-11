@@ -52,7 +52,8 @@
         "pending": "قيد الانتظار",
         "inProgress": "قيد التنفيذ",
         "completed": "مكتملة",
-        "skipped": "متخطاة"
+        "skipped": "متخطاة",
+        "stopped": "أُوقف"
     },
     "skipDialog": {
         "heading": "تخطي هذه الخطوة؟",

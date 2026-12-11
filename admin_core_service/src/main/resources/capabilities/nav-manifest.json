@@ -300,10 +300,22 @@
       },
       "sub_tabs": [
         {
+          "id": "intakes",
+          "label": "Intakes",
+          "route": "/admissions/intakes",
+          "order": 1,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "dashboard",
           "label": "Dashboard",
           "route": "/admissions/dashboard",
-          "order": 1,
+          "order": 2,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -315,7 +327,7 @@
           "id": "admission-list",
           "label": "Admission List",
           "route": "/admissions/admission-list",
-          "order": 2,
+          "order": 3,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -327,7 +339,7 @@
           "id": "enquiry",
           "label": "Enquiries",
           "route": "/admissions/enquiries",
-          "order": 3,
+          "order": 4,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -339,7 +351,7 @@
           "id": "application",
           "label": "Application",
           "route": "/admissions/application",
-          "order": 4,
+          "order": 5,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1935,10 +1947,22 @@
           }
         },
         {
+          "id": "class-timetable",
+          "label": "Timetable",
+          "route": "/study-library/live-session/timetable",
+          "order": 3,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "create-live-session",
           "label": "Create new",
           "route": "/study-library/live-session/schedule/step1",
-          "order": 3,
+          "order": 4,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1950,7 +1974,7 @@
           "id": "bulk-schedule-live-session",
           "label": "Bulk Schedule",
           "route": "/study-library/live-session/schedule/bulk",
-          "order": 4,
+          "order": 5,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1962,7 +1986,7 @@
           "id": "session-attendance",
           "label": "Live Session Attendance",
           "route": "/study-library/attendance-tracker",
-          "order": 5,
+          "order": 6,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1974,7 +1998,7 @@
           "id": "live-session-feedback",
           "label": "Live Session Feedback",
           "route": "/study-library/live-session/feedback",
-          "order": 6,
+          "order": 7,
           "admin_only": false,
           "also_in": [],
           "default_visible": {

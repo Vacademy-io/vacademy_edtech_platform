@@ -37,6 +37,8 @@ import {
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { playIllustrations } from "@/assets/play-illustrations";
 import type { ResumeTarget } from "../-lib/resume-target";
+import { ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 export interface DashboardHeroProps {
   userName: string | null;
@@ -247,18 +249,24 @@ export function DashboardHero({
         )}
       >
         {banner.isLive
-          ? t("dashboardHero.liveNow")
+          ? isInPersonOnly(banner.session)
+            ? <ClassNow />
+            : t("dashboardHero.liveNow")
           : t("dashboardHero.startsInMinutes", { minutes: banner.minutesUntilStart })}
       </span>
-      <Button
-        size="sm"
-        onClick={() => onJoinSession(banner.session)}
-        aria-label={t("dashboardHero.joinAria", { title: banner.session.title || liveClassLabel })}
-        className="gap-1.5"
-      >
-        <VideoCamera size={14} weight="fill" />
-        {t("hero.join")}
-      </Button>
+      {isInPersonOnly(banner.session) ? (
+        <ClassPlaceLine session={banner.session} className="text-caption text-muted-foreground" />
+      ) : (
+        <Button
+          size="sm"
+          onClick={() => onJoinSession(banner.session)}
+          aria-label={t("dashboardHero.joinAria", { title: banner.session.title || liveClassLabel })}
+          className="gap-1.5"
+        >
+          <VideoCamera size={14} weight="fill" />
+          {t("hero.join")}
+        </Button>
+      )}
     </div>
   ) : null;
 

@@ -351,6 +351,22 @@
             "ON_LIVE": {
                 "title": "Class started",
                 "description": "To learners and registrants when the class goes live."
+            },
+            "ON_REGISTRATION_IN_PERSON": {
+                "title": "Registration confirmation (in person)",
+                "description": "To someone who registers for a public class held only in a room."
+            },
+            "ON_CREATE_IN_PERSON": {
+                "title": "Class scheduled (in person)",
+                "description": "To the class's learners when a class held only in a room is created."
+            },
+            "BEFORE_LIVE_IN_PERSON": {
+                "title": "Reminder before class (in person)",
+                "description": "Before a class held only in a room. Use a template that names the room, not a join link."
+            },
+            "ON_LIVE_IN_PERSON": {
+                "title": "Class started (in person)",
+                "description": "When a class held only in a room starts."
             }
         },
         "values": {
@@ -361,7 +377,8 @@
             "DATE_TIME": "Date and time",
             "ALL_TIMEZONE_TIMES": "Time in each time zone",
             "LINK": "Join link",
-            "INSTITUTE_NAME": "Institute name"
+            "INSTITUTE_NAME": "Institute name",
+            "PLACE": "Room"
         }
     }
 }

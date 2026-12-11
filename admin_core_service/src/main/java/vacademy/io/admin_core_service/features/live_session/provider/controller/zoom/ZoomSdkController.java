@@ -16,6 +16,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.service.zoo
 import vacademy.io.admin_core_service.features.live_session.provider.security.JoinAuthorization;
 import vacademy.io.admin_core_service.features.live_session.provider.security.LiveSessionJoinAuthorizer;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
+import vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.exceptions.VacademyException;
@@ -44,6 +45,7 @@ public class ZoomSdkController {
     private final ZoomAttendanceService attendanceService;
     private final UserRepository userRepository;
     private final LiveSessionJoinAuthorizer joinAuthorizer;
+    private final ClassCheckinService classCheckinService;
 
     @GetMapping("/zoom-sdk-signature")
     public ResponseEntity<ZoomSdkSignatureResponse> getSdkSignature(
@@ -101,6 +103,9 @@ public class ZoomSdkController {
         if (!auth.role().isHost()) {
             attendanceService.markPresent(schedule.getSessionId(), scheduleId,
                     user.getUserId(), response.getUserName(), schedule.getProviderMeetingId());
+        } else {
+            classCheckinService.recordHostJoin(schedule, auth.instituteId(), user.getUserId(),
+                    ClassCheckinService.PROVIDER_ZOOM);
         }
 
         log.info("zoom.sdk.signature scheduleId={} userId={} role={} userName={} email={} zakIssued={}",
@@ -121,7 +126,7 @@ public class ZoomSdkController {
             @RequestAttribute("user") CustomUserDetails user) {
 
         // Gate native (deep-link) joins behind the same enrolment + institute check.
-        joinAuthorizer.authorize(scheduleId, user, instituteId);
+        JoinAuthorization auth = joinAuthorizer.authorize(scheduleId, user, instituteId);
 
         SessionSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND,
@@ -157,6 +162,10 @@ public class ZoomSdkController {
         // Native learners join via the Zoom app — count attendance at this touchpoint.
         attendanceService.markPresent(schedule.getSessionId(), scheduleId,
                 user.getUserId(), userName, meetingNumber);
+        if (auth.role().isHost()) {
+            classCheckinService.recordHostJoin(schedule, auth.instituteId(), user.getUserId(),
+                    ClassCheckinService.PROVIDER_ZOOM);
+        }
 
         log.info("zoom.join.payload scheduleId={} userId={}", scheduleId, user.getUserId());
         return ResponseEntity.ok(response);

@@ -116,6 +116,12 @@ public class AudienceService {
 
     /** Connected-call status set for the NOT_CONNECTED call-history filter (same set the reports use). */
     @Autowired
+    private vacademy.io.admin_core_service.features.intake.service.LeadInterestWriter leadInterestWriter;
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.intake.service.LeadInterestReader leadInterestReader;
+
+    @Autowired
     private LeadReportSettingService leadReportSettingService;
 
     /** Shared pool for bulkSubmitLead rows, see LeadBulkImportExecutorConfig. */
@@ -1662,11 +1668,13 @@ public class AudienceService {
                                 requestDTO.getCreatedByUserId(), requestDTO.getCounsellorId(),
                                 requestDTO.getCounsellorName(), createdUser.getFullName());
                         if (repeatedLeadId != null) {
+                            recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                             return repeatedLeadId;
                         }
                     }
                     // Revive a soft-deleted lead instead of blackholing the resubmission.
                     reactivateSoftDeletedLeads(requestDTO.getAudienceId(), userId);
+                    recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                     return "You have already submitted your response for this campaign";
                 }
 
@@ -1691,7 +1699,7 @@ public class AudienceService {
                 AudienceResponse savedResponse = audienceResponseRepository.save(response);
                 logger.info("Saved audience response with ID: {} and user_id: {}",
                         savedResponse.getId(), userId != null ? userId : "null");
-                logLeadSubmitted(savedResponse);
+                logLeadSubmitted(savedResponse, requestDTO);
 
                 // 3. Save custom field values
                 if (!CollectionUtils.isEmpty(requestDTO.getCustomFieldValues())) {
@@ -1884,7 +1892,14 @@ public class AudienceService {
                 }
 
                 // No workflow trigger configured for this audience — preserve the
-                // original direct-email behavior below.
+                // original direct-email behavior below. An onboarding flow may still be waiting.
+                Map<String, Object> leadContext = new HashMap<>();
+                leadContext.put("userId", userId);
+                leadContext.put("responseId", savedResponse.getId());
+                leadContext.put("sourceType", savedResponse.getSourceType());
+                workflowTriggerService.signalOnboarding(
+                        WorkflowTriggerEvent.AUDIENCE_LEAD_SUBMISSION.name(),
+                        requestDTO.getAudienceId(), instituteId, leadContext);
 
                 // 5. Send notification to respondent (if enabled; never to a synthesized
                 // placeholder address — non-deliverable by design, would bounce on SES)
@@ -2438,6 +2453,13 @@ public class AudienceService {
         logger.info("Repeat lead for audience {}: person {} already has lead {} here, applied as a repeat of it",
                 audienceId, userId, existing.getId());
         return existing.getId();
+    }
+
+    /** Someone already in the list asked again, maybe about another programme or next year's intake. */
+    private void recordRepeatInterest(AudienceResponse existing, SubmitLeadRequestDTO requestDTO) {
+        if (leadInterestWriter != null && existing != null) {
+            leadInterestWriter.onRepeatLead(existing.getId(), existing.getAudienceId(), requestDTO);
+        }
     }
 
     /** This person's newest live lead in this list, or null. */
@@ -3037,11 +3059,13 @@ public class AudienceService {
                                 requestDTO.getCreatedByUserId(), requestDTO.getCounsellorId(),
                                 requestDTO.getCounsellorName(), createdUser.getFullName());
                         if (repeatedLeadId != null) {
+                            recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                             return repeatedLeadId;
                         }
                     }
                     // Revive a soft-deleted lead instead of blackholing the resubmission.
                     reactivateSoftDeletedLeads(requestDTO.getAudienceId(), userId);
+                    recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                     return "You have already submitted your response for this campaign";
                 }
 
@@ -3060,7 +3084,7 @@ public class AudienceService {
                 AudienceResponse savedResponse = audienceResponseRepository.save(response);
                 logger.info("[V2] Saved audience response with ID: {} and user_id: {}",
                         savedResponse.getId(), userId);
-                logLeadSubmitted(savedResponse);
+                logLeadSubmitted(savedResponse, requestDTO);
 
                 // 3. Save custom field values
                 if (!CollectionUtils.isEmpty(requestDTO.getCustomFieldValues())) {
@@ -4335,6 +4359,13 @@ public class AudienceService {
                 return Page.empty(pageable);
             }
         }
+        // Intake / programme filter: same channel, same institute fallback as below.
+        if (filterDTO.getIntakeFilter() != null && filterDTO.getIntakeFilter().hasAny()) {
+            cfResolution = cfResolution.and(leadInterestReader.filter(filterInstituteId, filterDTO.getIntakeFilter()));
+            if (cfResolution.shortCircuitsToEmpty()) {
+                return Page.empty(pageable);
+            }
+        }
         // Follow-ups page interest filter rides the same channel: the leads whose
         // open follow-up carries one of the chosen interest levels.
         String followUpInterestLevels = LeadFollowupService.joinInterestLevels(
@@ -4566,6 +4597,8 @@ public class AudienceService {
 
         // Batch fetch lead scores
         List<String> responseIds = content.stream().map(AudienceResponse::getId).collect(Collectors.toList());
+        Map<String, vacademy.io.admin_core_service.features.intake.dto.LeadInterestDTO> interestByResponseId =
+                leadInterestReader == null ? Map.of() : leadInterestReader.byLead(responseIds);
         Map<String, LeadScore> scoreByResponseId = leadScoreRepository.findByAudienceResponseIdIn(responseIds).stream()
                 .collect(Collectors.toMap(LeadScore::getAudienceResponseId, s -> s, (a, b) -> a));
 
@@ -4842,6 +4875,7 @@ public class AudienceService {
 
             return LeadDetailDTO.builder()
                     .responseId(response.getId())
+                    .interest(interestByResponseId.get(response.getId()))
                     .audienceId(response.getAudienceId())
                     .campaignName(Optional.ofNullable(audienceById.get(response.getAudienceId()))
                             .map(Audience::getCampaignName).orElse(null))
@@ -8753,7 +8787,18 @@ public class AudienceService {
         }
     }
 
+    /**
+     * Every path that saves a new lead comes through here right after the save, before any
+     * workflow fires, so this is also where the lead's intake and programmes are recorded.
+     */
     private void logLeadSubmitted(AudienceResponse savedResponse) {
+        logLeadSubmitted(savedResponse, null);
+    }
+
+    private void logLeadSubmitted(AudienceResponse savedResponse, SubmitLeadRequestDTO requestDTO) {
+        if (leadInterestWriter != null) {
+            leadInterestWriter.onNewLead(savedResponse, requestDTO);
+        }
         try {
             Map<String, Object> metadata = new LinkedHashMap<>();
             metadata.put("source_type", savedResponse.getSourceType() != null ? savedResponse.getSourceType() : "");
