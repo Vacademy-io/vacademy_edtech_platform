@@ -76,6 +76,17 @@ public class WhatsAppCallController {
         return callingService.ringing(instituteId);
     }
 
+    /** Learner calls nobody answered since {@code since} (epoch ms), for the missed-call alert. */
+    @GetMapping("/missed")
+    public List<CallDTO> missed(
+            @AuthenticationPrincipal CustomUserDetails user,
+            @RequestHeader(value = "clientId", required = false) String clientId,
+            @RequestParam String instituteId,
+            @RequestParam(defaultValue = "0") long since) {
+        InstituteStaffAccess.requireStaff(user, clientId, instituteId);
+        return callingService.missed(instituteId, since);
+    }
+
     @GetMapping("/history")
     public List<CallDTO> history(
             @AuthenticationPrincipal CustomUserDetails user,
