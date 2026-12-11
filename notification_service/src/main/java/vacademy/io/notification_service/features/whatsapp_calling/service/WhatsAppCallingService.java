@@ -17,6 +17,8 @@ import vacademy.io.notification_service.features.chatbot_flow.engine.provider.Co
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.ProviderCallingCredentials;
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
+import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.features.whatsapp_calling.dto.CallDTO;
 import vacademy.io.notification_service.features.whatsapp_calling.dto.CallingEligibility;
 import vacademy.io.notification_service.features.whatsapp_calling.entity.WhatsAppCall;
@@ -60,11 +62,21 @@ public class WhatsAppCallingService {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final WhatsAppCallAiHandoff aiHandoff;
+    private final NotificationLogRepository notificationLogRepository;
 
     // ==================== Eligibility and setup ====================
 
     /** What the call icon should do for this conversation right now. */
     public CallingEligibility eligibility(String instituteId, String rawPhone) {
+        return eligibility(instituteId, rawPhone, null);
+    }
+
+    /**
+     * Same, plus: when {@code askedAfterMs} (epoch ms of a permission request just sent) is given
+     * and WhatsApp has since refused a message to this person, say why. Meta accepts the request at
+     * send time and only reports a refusal (outside the 24-hour window, for one) on a later webhook.
+     */
+    public CallingEligibility eligibility(String instituteId, String rawPhone, Long askedAfterMs) {
         ProviderCallingCredentials creds = metaProvider.callingCredentials(instituteId);
         if (creds == null) {
             return CallingEligibility.builder()
@@ -104,7 +116,25 @@ public class WhatsAppCallingService {
             // No permission lookup (calling off, or number not callable): treat as no permission.
             log.info("Call permission lookup failed for {}: {}", LogMask.phone(phone), e.getMessage());
         }
+        if (askedAfterMs != null && askedAfterMs > 0) {
+            attachPermissionRequestFailure(out, instituteId, phone, askedAfterMs);
+        }
         return out.build();
+    }
+
+    private void attachPermissionRequestFailure(CallingEligibility.CallingEligibilityBuilder out,
+            String instituteId, String phone, long askedAfterMs) {
+        try {
+            // A little before the click: the status webhook can carry a timestamp a second early.
+            Instant since = Instant.ofEpochMilli(askedAfterMs - 5_000L);
+            Optional<NotificationLog> failed = notificationLogRepository
+                    .findFirstByInstituteIdAndChannelIdAndNotificationTypeAndDeliveryStatusAndDeliveryUpdatedAtAfterOrderByDeliveryUpdatedAtDesc(
+                            instituteId, phone, "WHATSAPP_STATUS_EVENT", "FAILED", since);
+            failed.ifPresent(row -> out.permissionRequestErrorCode(row.getDeliveryErrorCode())
+                    .permissionRequestErrorMessage(row.getDeliveryErrorMessage()));
+        } catch (Exception e) {
+            log.warn("Could not look up a refused permission request for {}: {}", LogMask.phone(phone), e.getMessage());
+        }
     }
 
     /** Switch calling on for the institute's number (call button visible, call-back permission on). */
