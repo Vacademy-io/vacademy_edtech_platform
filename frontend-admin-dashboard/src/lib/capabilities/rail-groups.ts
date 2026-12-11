@@ -133,6 +133,7 @@ const PRE_REGROUP_HOME: Record<string, SidebarCategory> = {
     'engagement-engines': 'CRM',
     'website-forms-performance': 'CRM',
     'ads-campaigns': 'CRM', // left Leads (Sales) on 2026-12-08
+    'onboarding-flows': 'CRM', // left Leads (Sales) on 2026-12-11
     // Moved out of Automations on 2026-12-08: before the regroup they lived where it did.
     website: 'CRM',
     'product-pages': 'CRM',

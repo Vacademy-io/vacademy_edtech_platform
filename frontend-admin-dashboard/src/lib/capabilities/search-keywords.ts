@@ -12,6 +12,8 @@ const TAB_SEARCH_WORDS: Record<string, string> = {
     meetings: 'meeting appointment demo booking calendar slot',
     mentorship: 'mentor counselling counsellor counselor guidance',
     admissions: 'admission application form enrol enroll enrolment registration join',
+    'onboarding-flows':
+        'onboarding joining checklist new student documents admission steps induction',
     'fee-management':
         'fees fee payment payments installment instalment invoice receipt dues collection pay',
     'membership-management': 'membership subscription plan renew renewal expiry',

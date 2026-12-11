@@ -511,7 +511,8 @@
           "governs": {
             "nav": [
               "leads",
-              "ads-campaigns"
+              "ads-campaigns",
+              "onboarding-flows"
             ],
             "widgets": [],
             "quick_actions": [],

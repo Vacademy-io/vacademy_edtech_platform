@@ -2,7 +2,8 @@
  * Pages that left one tab for a new tab of their own (2026-12-08, Marketing):
  *  - from Automations: Website (builder, blog, site assistant), Product Pages,
  *    WhatsApp Chatbot (chatbot flows);
- *  - from Leads: Ads & Campaigns (ad performance, UTM campaigns, social posts).
+ *  - from Leads: Ads & Campaigns (ad performance, UTM campaigns, social posts);
+ *  - from Leads: Onboarding, to Enrolments (2026-12-11).
  *
  * A role's saved settings only know them as sub-tabs of the old tab. On read,
  * each new tab is created from them so the role sees exactly what it saw before:
@@ -32,6 +33,7 @@ export const MOVED_TABS: { from: string; tabId: string; subIds: string[]; keepSu
         subIds: ['ad-performance', 'utm-campaigns', 'social-posts'],
         keepSubs: true,
     },
+    { from: 'leads', tabId: 'onboarding-flows', subIds: ['onboarding'], keepSubs: false },
 ];
 
 export function splitMovedAutomationTabs<T extends Partial<DisplaySettingsData>>(

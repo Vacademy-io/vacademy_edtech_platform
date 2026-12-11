@@ -350,12 +350,25 @@
       ]
     },
     {
+      "id": "onboarding-flows",
+      "label": "Onboarding",
+      "category": "ADMISSIONS",
+      "also_in": [],
+      "route": "/audience-manager/onboarding",
+      "order": 5,
+      "default_visible": {
+        "ADMIN": true,
+        "TEACHER": true
+      },
+      "sub_tabs": []
+    },
+    {
       "id": "fee-management",
       "label": "Fee Management",
       "category": "FINANCE",
       "also_in": [],
       "route": null,
-      "order": 5,
+      "order": 6,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -433,7 +446,7 @@
       "category": "FINANCE",
       "also_in": [],
       "route": null,
-      "order": 6,
+      "order": 7,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -509,7 +522,7 @@
       "category": "MARKETING",
       "also_in": [],
       "route": null,
-      "order": 7,
+      "order": 8,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -653,7 +666,7 @@
         "MARKETING"
       ],
       "route": null,
-      "order": 8,
+      "order": 9,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -691,7 +704,7 @@
       "category": "MARKETING",
       "also_in": [],
       "route": null,
-      "order": 9,
+      "order": 10,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -741,7 +754,7 @@
       "category": "MARKETING",
       "also_in": [],
       "route": null,
-      "order": 10,
+      "order": 11,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -791,7 +804,7 @@
       "category": "MARKETING",
       "also_in": [],
       "route": "/manage-pages/product-pages",
-      "order": 11,
+      "order": 12,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -804,7 +817,7 @@
       "category": "MARKETING",
       "also_in": [],
       "route": "/automation/chatbot-flows",
-      "order": 12,
+      "order": 13,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -817,7 +830,7 @@
       "category": "CRM",
       "also_in": [],
       "route": null,
-      "order": 13,
+      "order": 14,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -910,22 +923,10 @@
           }
         },
         {
-          "id": "onboarding",
-          "label": "Onboarding",
-          "route": "/audience-manager/onboarding",
-          "order": 8,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
-        },
-        {
           "id": "ai-intelligence",
           "label": "AI Intelligence",
           "route": "/audience-manager/ai-intelligence",
-          "order": 9,
+          "order": 8,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -937,7 +938,7 @@
           "id": "counsellors",
           "label": "Counsellors",
           "route": "/counsellors",
-          "order": 10,
+          "order": 9,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -949,7 +950,7 @@
           "id": "sales-dashboard",
           "label": "Sales Dashboard",
           "route": "/sales-dashboard",
-          "order": 11,
+          "order": 10,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -961,7 +962,7 @@
           "id": "lead-reports",
           "label": "Reports",
           "route": "/audience-manager/reports",
-          "order": 12,
+          "order": 11,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -977,7 +978,7 @@
       "category": "MARKETING",
       "also_in": [],
       "route": "/website-forms-performance",
-      "order": 14,
+      "order": 15,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -992,7 +993,7 @@
         "ADMISSIONS"
       ],
       "route": null,
-      "order": 15,
+      "order": 16,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1080,7 +1081,7 @@
         "ADMISSIONS"
       ],
       "route": null,
-      "order": 16,
+      "order": 17,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1132,7 +1133,7 @@
         "LMS"
       ],
       "route": null,
-      "order": 17,
+      "order": 18,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": true
@@ -1208,7 +1209,7 @@
         "CRM"
       ],
       "route": null,
-      "order": 18,
+      "order": 19,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1258,7 +1259,7 @@
       "category": "ERP",
       "also_in": [],
       "route": null,
-      "order": 19,
+      "order": 20,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1332,7 +1333,7 @@
       "category": "ERP",
       "also_in": [],
       "route": null,
-      "order": 20,
+      "order": 21,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1382,7 +1383,7 @@
       "category": "ERP",
       "also_in": [],
       "route": null,
-      "order": 21,
+      "order": 22,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1432,7 +1433,7 @@
       "category": "ERP",
       "also_in": [],
       "route": null,
-      "order": 22,
+      "order": 23,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1482,7 +1483,7 @@
       "category": "ERP",
       "also_in": [],
       "route": null,
-      "order": 23,
+      "order": 24,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1544,7 +1545,7 @@
       "category": "ERP",
       "also_in": [],
       "route": null,
-      "order": 24,
+      "order": 25,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1594,7 +1595,7 @@
       "category": "FINANCE",
       "also_in": [],
       "route": null,
-      "order": 25,
+      "order": 26,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -1632,7 +1633,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce",
-      "order": 26,
+      "order": 27,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1645,7 +1646,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/orders",
-      "order": 27,
+      "order": 28,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1658,7 +1659,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/products",
-      "order": 28,
+      "order": 29,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1671,7 +1672,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/collections",
-      "order": 29,
+      "order": 30,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1684,7 +1685,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/inventory",
-      "order": 30,
+      "order": 31,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1697,7 +1698,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/pos",
-      "order": 31,
+      "order": 32,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1710,7 +1711,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/customers",
-      "order": 32,
+      "order": 33,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1723,7 +1724,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/discounts",
-      "order": 33,
+      "order": 34,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1736,7 +1737,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/reports",
-      "order": 34,
+      "order": 35,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1749,7 +1750,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/parallel-run",
-      "order": 35,
+      "order": 36,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1762,7 +1763,7 @@
       "category": "COMMERCE",
       "also_in": [],
       "route": "/commerce/settings",
-      "order": 36,
+      "order": 37,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1775,7 +1776,7 @@
       "category": "CRM",
       "also_in": [],
       "route": "/settings",
-      "order": 37,
+      "order": 38,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1788,7 +1789,7 @@
       "category": "ADMIN",
       "also_in": [],
       "route": "/admin-activity-logs",
-      "order": 38,
+      "order": 39,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -1801,7 +1802,7 @@
       "category": "ADMIN",
       "also_in": [],
       "route": "/live-activity",
-      "order": 39,
+      "order": 40,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -1814,7 +1815,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/lms-dashboard",
-      "order": 40,
+      "order": 41,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1827,7 +1828,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/learner-home",
-      "order": 41,
+      "order": 42,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1840,7 +1841,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/courses",
-      "order": 42,
+      "order": 43,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1853,7 +1854,7 @@
       "category": "LMS",
       "also_in": [],
       "route": null,
-      "order": 43,
+      "order": 44,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1903,7 +1904,7 @@
       "category": "LMS",
       "also_in": [],
       "route": null,
-      "order": 44,
+      "order": 45,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1989,7 +1990,7 @@
       "category": "LMS",
       "also_in": [],
       "route": null,
-      "order": 45,
+      "order": 46,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2051,7 +2052,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/institute-pulse",
-      "order": 46,
+      "order": 47,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2064,7 +2065,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/reports",
-      "order": 47,
+      "order": 48,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2077,7 +2078,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/gamification",
-      "order": 48,
+      "order": 49,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2090,7 +2091,7 @@
       "category": "LMS",
       "also_in": [],
       "route": null,
-      "order": 49,
+      "order": 50,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2140,7 +2141,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/doubt-management",
-      "order": 50,
+      "order": 51,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2153,7 +2154,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/student-ai",
-      "order": 51,
+      "order": 52,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2166,7 +2167,7 @@
       "category": "LMS",
       "also_in": [],
       "route": null,
-      "order": 52,
+      "order": 53,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2276,7 +2277,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/assessment/question-papers",
-      "order": 53,
+      "order": 54,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2289,7 +2290,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/assessment/question-library",
-      "order": 54,
+      "order": 55,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2302,7 +2303,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/ai-center/ai-tools",
-      "order": 55,
+      "order": 56,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2315,7 +2316,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/knowledge-base",
-      "order": 56,
+      "order": 57,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2328,7 +2329,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/instructor-copilot",
-      "order": 57,
+      "order": 58,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2341,7 +2342,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/ai-copilot",
-      "order": 58,
+      "order": 59,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -2354,7 +2355,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/video-api-studio/console",
-      "order": 59,
+      "order": 60,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2367,7 +2368,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/video-api-studio",
-      "order": 60,
+      "order": 61,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2380,7 +2381,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/access-passes",
-      "order": 61,
+      "order": 62,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true

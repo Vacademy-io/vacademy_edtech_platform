@@ -49,6 +49,7 @@ import {
     ChartPieSlice,
     Scales,
     Wrench,
+    ListChecks,
 } from '@phosphor-icons/react';
 import i18next from 'i18next';
 import { StorageKey } from '@/constants/storage/storage';
@@ -438,6 +439,17 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         ],
     },
     {
+        // 2026-12-11: onboarding left Leads (Sales) for a tab of its own here. The route
+        // is unchanged; saved role settings carry over on read
+        // (lib/display-settings/moved-tabs.ts). mySidebar drops it unless the institute
+        // has Onboarding switched on.
+        icon: ListChecks,
+        title: sidebarT('sidebar:onboarding'),
+        id: 'onboarding-flows',
+        to: '/audience-manager/onboarding',
+        category: 'ADMISSIONS',
+    },
+    {
         icon: CreditCard,
         title: sidebarT('sidebar:feeManagement'),
         id: 'fee-management',
@@ -703,11 +715,6 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:leadLookup'),
                 subItemLink: '/audience-manager/lead-lookup',
                 subItemId: 'lead-lookup',
-            },
-            {
-                subItem: sidebarT('sidebar:onboarding'),
-                subItemLink: '/audience-manager/onboarding',
-                subItemId: 'onboarding',
             },
             {
                 subItem: sidebarT('sidebar:aiIntelligence'),
