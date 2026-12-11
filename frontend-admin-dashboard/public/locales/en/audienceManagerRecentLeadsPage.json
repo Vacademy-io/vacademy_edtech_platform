@@ -69,7 +69,8 @@
         "statusMarked": {
             "label": "Marked as",
             "placeholder": "Marked within",
-            "any": "Marked: any time"
+            "any": "Marked: any time",
+            "stillCurrent": "Still in this status (pending)"
         }
     },
     "toolbar": {
@@ -113,6 +114,7 @@
         "duplicatesOnly": "Only duplicates",
         "duplicatesExcluded": "Duplicates hidden",
         "statusMarked": "Marked {{statuses}}: {{window}}",
+        "statusMarkedStill": "Marked {{statuses}}, still there: {{window}}",
         "statusMarkedAnyStatus": "any status",
         "statusMarkedAnyTime": "any time"
     },

@@ -61,11 +61,15 @@ public class LeadFilterDTO {
     // lead_status_history. Answers "which leads were marked Sales Won in October",
     // which neither submittedFrom/To (arrival) nor activityFrom/To (latest touch) can.
     // It matches the transition, not the current status: a lead marked Sales Won in
-    // the window still matches after it moves on - combine with leadStatusId for
+    // the window still matches after it moves on - set statusMarkedStillCurrent for
     // "and still in that status". Keys empty + a window = any status change in it.
     private String statusMarkedKeys;
     private Timestamp statusMarkedFromLocal;
     private Timestamp statusMarkedToLocal;
+    // TRUE = only leads that are still in the status they were marked (pending work).
+    // Per lead, so with several keys "marked A, now B" does not match. Moving between a
+    // selected stage and its own sub-statuses does. No effect without keys or a window.
+    private Boolean statusMarkedStillCurrent;
 
     // ── Lead Score Filters ──
     private Integer minLeadScore;           // Filter leads with score >= this
