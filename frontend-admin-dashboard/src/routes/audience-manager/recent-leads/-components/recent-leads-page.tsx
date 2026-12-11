@@ -517,10 +517,10 @@ const RecentLeadsContent = ({
     const markedToIso = markedIsCustom ? endOfDayIso(markedRange.to) : undefined;
     const markedKeysParam = markedStatuses.length > 0 ? markedStatuses.join(',') : undefined;
     // "Still in this status": drops leads somebody has already moved on, leaving the
-    // pending ones. Only means something once a status or a window is picked.
+    // pending ones. Offered only once a status is picked.
     const [markedStill, setMarkedStill] = useState(urlSearch.markedStill === '1');
     const hasMarkedFilter = markedStatuses.length > 0 || !!markedWindow;
-    const markedStillParam = (hasMarkedFilter && markedStill) || undefined;
+    const markedStillParam = (markedStatuses.length > 0 && markedStill) || undefined;
     const appliedRange = useMemo(
         () =>
             rangeDays === CUSTOM_DATE_VALUE
@@ -1295,6 +1295,7 @@ const RecentLeadsContent = ({
         setPage(0);
         setMarkedStatuses(values);
         if (values.length > 0) widenDateRangeForMarked();
+        else setMarkedStill(false);
     };
     const handleMarkedWindowChange = (value: string) => {
         setPage(0);
@@ -2421,26 +2422,24 @@ const RecentLeadsContent = ({
                                 labels: customRangeLabels,
                             }}
                         />
-                        <label
-                            htmlFor="marked-still-current"
-                            className={cn(
-                                'flex items-center gap-2 text-sm text-neutral-700',
-                                hasMarkedFilter ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
-                            )}
-                        >
-                            <Checkbox
-                                id="marked-still-current"
-                                checked={!!markedStillParam}
-                                disabled={!hasMarkedFilter}
-                                onCheckedChange={(checked) => {
-                                    setMarkedStill(checked === true);
-                                    setPage(0);
-                                }}
-                            />
-                            {t('filters.statusMarked.stillCurrent', {
-                                defaultValue: 'Still in this status (pending)',
-                            })}
-                        </label>
+                        {markedStatuses.length > 0 && (
+                            <label
+                                htmlFor="marked-still-current"
+                                className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700"
+                            >
+                                <Checkbox
+                                    id="marked-still-current"
+                                    checked={markedStill}
+                                    onCheckedChange={(checked) => {
+                                        setMarkedStill(checked === true);
+                                        setPage(0);
+                                    }}
+                                />
+                                {t('filters.statusMarked.stillCurrent', {
+                                    defaultValue: 'Still in this status (pending)',
+                                })}
+                            </label>
+                        )}
                     </LeadFilterSection>
                     {utmControls.enabled && utmControls.dimensions.length > 0 && (
                         <LeadFilterSection
