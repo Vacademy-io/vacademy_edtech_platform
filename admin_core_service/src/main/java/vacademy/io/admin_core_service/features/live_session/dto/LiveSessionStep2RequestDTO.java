@@ -60,6 +60,9 @@ public class LiveSessionStep2RequestDTO {
      */
     private List<String> instructorIdentifiers;
 
+    /** Why an admin saves a class although the institute blocks its clash. */
+    private String clashOverrideReason;
+
     // === Reschedule Context ===
     /**
      * Wall-clock schedule this session held BEFORE the current edit, supplied by the

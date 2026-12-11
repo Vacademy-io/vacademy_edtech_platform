@@ -824,8 +824,7 @@ public class LiveSessionProviderController {
 
             // If user was absent (e.g. admin marked offline) but BBB says present, mark present
             if (!"PRESENT".equals(log.getStatus())) {
-                log.setStatus("PRESENT");
-                log.setStatusType("ONLINE");
+                log.markJoinedOnline();
             }
 
             log.setUpdatedAt(new Timestamp(System.currentTimeMillis()));

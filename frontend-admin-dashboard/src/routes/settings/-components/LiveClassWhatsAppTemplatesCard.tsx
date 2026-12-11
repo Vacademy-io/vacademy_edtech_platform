@@ -16,6 +16,7 @@ import {
     type WhatsAppTemplateInfo,
 } from '@/routes/automation/chatbot-flows/-services/chatbot-flow-api';
 import {
+    IN_PERSON_WHATSAPP_MESSAGES,
     LIVE_CLASS_WHATSAPP_MESSAGES,
     LIVE_CLASS_WHATSAPP_VALUES,
     type LiveClassWhatsAppMessage,
@@ -28,6 +29,8 @@ type TemplatesByMessage = Partial<Record<LiveClassWhatsAppMessage, LiveClassWhat
 interface LiveClassWhatsAppTemplatesCardProps {
     instituteId: string;
     value: TemplatesByMessage;
+    /** The institute teaches in rooms, so those classes need templates of their own. */
+    withInPerson: boolean;
     onChange: (next: TemplatesByMessage) => void;
 }
 
@@ -44,6 +47,8 @@ const DEFAULT_FILL: LiveClassWhatsAppValue[] = [
     'TIME',
     'ALL_TIMEZONE_TIMES',
 ];
+
+const IN_PERSON_FILL: LiveClassWhatsAppValue[] = ['NAME', 'SESSION_TITLE', 'DATE_TIME', 'PLACE'];
 
 const templateKey = (template: { name: string; language: string }) =>
     `${template.name}::${template.language}`;
@@ -69,6 +74,7 @@ const blank = (index: number) => `{{${index + 1}}}`;
 export function LiveClassWhatsAppTemplatesCard({
     instituteId,
     value,
+    withInPerson,
     onChange,
 }: LiveClassWhatsAppTemplatesCardProps) {
     const { t } = useTranslation('settingsLiveSession');
@@ -87,6 +93,10 @@ export function LiveClassWhatsAppTemplatesCard({
         [templates]
     );
 
+    const messages: readonly LiveClassWhatsAppMessage[] = withInPerson
+        ? [...LIVE_CLASS_WHATSAPP_MESSAGES, ...IN_PERSON_WHATSAPP_MESSAGES]
+        : LIVE_CLASS_WHATSAPP_MESSAGES;
+
     const pickTemplate = (message: LiveClassWhatsAppMessage, key: string) => {
         const next: TemplatesByMessage = { ...value };
         if (key === NOT_SENT) {
@@ -96,12 +106,13 @@ export function LiveClassWhatsAppTemplatesCard({
         }
         const template = approved.find((tpl) => templateKey(tpl) === key);
         if (!template) return;
+        const fills = message.endsWith('_IN_PERSON') ? IN_PERSON_FILL : DEFAULT_FILL;
         next[message] = {
             name: template.name,
             language: template.language,
             params: Array.from(
                 { length: blankCount(template) },
-                (_, i) => DEFAULT_FILL[i] ?? 'NAME'
+                (_, i) => fills[i] ?? 'NAME'
             ),
         };
         onChange(next);
@@ -148,7 +159,7 @@ export function LiveClassWhatsAppTemplatesCard({
                                 {t('whatsappTemplates.noApproved')}
                             </p>
                         )}
-                        {LIVE_CLASS_WHATSAPP_MESSAGES.map((message, messageIndex) => {
+                        {messages.map((message, messageIndex) => {
                             const chosen = value[message];
                             const chosenTemplate = chosen
                                 ? approved.find((tpl) => templateKey(tpl) === templateKey(chosen))

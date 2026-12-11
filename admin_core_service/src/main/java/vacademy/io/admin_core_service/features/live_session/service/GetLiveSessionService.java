@@ -55,6 +55,9 @@ public class GetLiveSessionService {
     private LiveSessionInstructorService instructorService;
 
     @Autowired
+    private vacademy.io.admin_core_service.features.class_timetable.service.ClassTimetableService classTimetableService;
+
+    @Autowired
     private LearnerPublicSessionVisibilityService publicSessionVisibilityService;
 
         private GroupedSessionsByDateDTO createGroupedSessionsByDateDTO(java.util.Date date, List<LiveSessionListDTO> sessions) {
@@ -361,6 +364,7 @@ public class GetLiveSessionService {
 
         enrichWithPackageSessionDetails(flatList);
         enrichWithInstructors(flatList);
+        classTimetableService.addPlaces(flatList);
 
         // Group by date
         return flatList.stream()
@@ -428,6 +432,7 @@ public class GetLiveSessionService {
 
                 enrichWithPackageSessionDetails(flatList);
                 enrichWithInstructors(flatList);
+                classTimetableService.addPlaces(flatList);
 
                 // Group by date
                 return flatList.stream()
@@ -487,6 +492,7 @@ public class GetLiveSessionService {
         // it swallows its own failures — an unreachable directory costs the
         // cards a name, never the admin their list.
         enrichWithInstructors(sessions);
+        classTimetableService.addPlaces(sessions);
 
         // Build pagination metadata
         SessionSearchResponse.PageMetadata pagination = new SessionSearchResponse.PageMetadata(

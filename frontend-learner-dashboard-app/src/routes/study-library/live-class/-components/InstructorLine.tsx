@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ChalkboardTeacher } from "@phosphor-icons/react";
 import type { SessionInstructor } from "../-types/types";
 
@@ -6,6 +7,8 @@ interface InstructorLineProps {
   /** Matches the surrounding card's icon size (16 on cards, 14 in the day modal). */
   iconSize?: number;
   className?: string;
+  /** The names are covering for the regular teacher on this date. */
+  substitute?: boolean;
 }
 
 /**
@@ -21,7 +24,9 @@ export function InstructorLine({
   instructors,
   iconSize = 16,
   className = "",
+  substitute = false,
 }: InstructorLineProps) {
+  const { t } = useTranslation("classPlace");
   const names = (instructors ?? [])
     .map((i) => i?.full_name?.trim())
     .filter((name): name is string => !!name);
@@ -36,7 +41,7 @@ export function InstructorLine({
         size={iconSize}
         className="text-neutral-500 dark:text-neutral-400 shrink-0"
       />
-      <span className="truncate">{names.join(", ")}</span>
+      <span className="truncate">{substitute ? t("substitute", { name: names.join(", ") }) : names.join(", ")}</span>
     </div>
   );
 }

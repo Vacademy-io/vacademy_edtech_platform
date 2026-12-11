@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassPlaceService;
 import vacademy.io.admin_core_service.features.institute.enums.SettingKeyEnums;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
@@ -51,7 +52,7 @@ public class LiveClassWhatsAppNotifier {
 
     /** Values a template slot can be filled with (the admin's choice per {{n}}). */
     public static final List<String> VALUE_KEYS = List.of(
-            "NAME", "SESSION_TITLE", "DATE", "TIME", "DATE_TIME", "ALL_TIMEZONE_TIMES", "LINK", "INSTITUTE_NAME");
+            "NAME", "SESSION_TITLE", "DATE", "TIME", "DATE_TIME", "ALL_TIMEZONE_TIMES", "LINK", "INSTITUTE_NAME", "PLACE");
 
     /** One person to message. The phone may be in any format; the link is their own way into the class. */
     public record Recipient(String userId, String phone, String name, String link) {
@@ -61,6 +62,11 @@ public class LiveClassWhatsAppNotifier {
     record TemplateChoice(String name, String language, List<String> params) {
     }
 
+    /**
+     * A class held only in a room uses its own template, {@code <MESSAGE>_IN_PERSON}: an approved template
+     * that says "join" cannot be reworded, and sending it for such a class would be wrong.
+     */
+    private static final String IN_PERSON_SUFFIX = "_IN_PERSON";
     private static final int MIN_PHONE_DIGITS = 7;
     /** Meta caps a body parameter well above this; keeps an odd value from failing the whole send. */
     private static final int MAX_PARAM_LENGTH = 900;
@@ -71,6 +77,7 @@ public class LiveClassWhatsAppNotifier {
     private final NotificationService notificationService;
     private final TimezoneSettingService timezoneSettingService;
     private final ObjectMapper objectMapper;
+    private final ClassPlaceService classPlaceService;
 
     public void send(LiveSession session, SessionSchedule schedule, Message message, List<Recipient> recipients) {
         send(session, schedule, message, () -> recipients);
@@ -91,10 +98,13 @@ public class LiveClassWhatsAppNotifier {
             if (institute.isEmpty()) {
                 return;
             }
-            Optional<TemplateChoice> choice = resolveTemplate(institute.get(), message);
+            ClassPlaceService.Place place = classPlaceService.placeOf(session.getDeliveryMode(), session.getVenueId(),
+                    schedule == null ? null : schedule.getId());
+            String templateKey = message.name() + (place.inPersonOnly() ? IN_PERSON_SUFFIX : "");
+            Optional<TemplateChoice> choice = resolveTemplate(institute.get(), templateKey);
             if (choice.isEmpty()) {
                 log.info("Live class {}: no WhatsApp template chosen for {}, skipping WhatsApp",
-                        session.getId(), message);
+                        session.getId(), templateKey);
                 return;
             }
             List<Recipient> recipients = recipientsSupplier.get();
@@ -103,6 +113,7 @@ public class LiveClassWhatsAppNotifier {
             }
             boolean defaultsToIndia = PhoneCountryUtil.defaultsToIndia(institute.get().getCountry());
             Map<String, String> classValues = classValues(session, schedule, institute.get());
+            classValues.put("PLACE", place.label());
 
             List<UnifiedSendRequest.Recipient> out = new ArrayList<>();
             Set<String> seenPhones = new HashSet<>();
@@ -142,7 +153,7 @@ public class LiveClassWhatsAppNotifier {
     }
 
     /** The institute's template for this message kind, if one is picked. */
-    Optional<TemplateChoice> resolveTemplate(Institute institute, Message message) {
+    Optional<TemplateChoice> resolveTemplate(Institute institute, String templateKey) {
         try {
             Object data = instituteSettingService.getSettingData(institute, SettingKeyEnums.LIVE_SESSION_SETTING.name());
             if (data == null) {
@@ -153,7 +164,7 @@ public class LiveClassWhatsAppNotifier {
             if (!(templates instanceof Map<?, ?> byMessage)) {
                 return Optional.empty();
             }
-            Object entry = byMessage.get(message.name());
+            Object entry = byMessage.get(templateKey);
             if (!(entry instanceof Map<?, ?> template)) {
                 return Optional.empty();
             }

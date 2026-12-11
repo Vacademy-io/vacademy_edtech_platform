@@ -133,6 +133,10 @@ public class LIveSessionAttendanceService {
             if (existingLog.isPresent()) {
                 LiveSessionLogs log = existingLog.get();
                 statusChanged = isStatusChange(log.getStatus(), entry.getStatus());
+                if (statusChanged) {
+                    log.setLateMinutes(null);
+                    log.setAbsenceReason(null);
+                }
                 log.setStatus(entry.getStatus());
                 log.setStatusType("OFFLINE");
                 // Re-type rows an older admin screen saved as EXTERNAL_USER for

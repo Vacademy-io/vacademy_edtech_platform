@@ -83,6 +83,7 @@
     "linkedCourseContacts": "Linked {{term}} Contacts",
     "liveSessionAttendance": "{{term}} Attendance",
     "liveSessionFeedback": "{{term}} Feedback",
+    "classTimetable": "Timetable",
     "logCourseProgress": "Log {{term}} Progress",
     "manageContacts": "Manage Contacts",
     "accessPasses": "Access Passes",

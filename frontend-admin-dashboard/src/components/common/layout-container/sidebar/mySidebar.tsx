@@ -92,6 +92,8 @@ import { filterLearnerHomeSidebar } from '@/lib/learner-home/learner-home-access
 import { useCapabilities } from '@/services/capabilities';
 import { useSyllabusProgressGate } from '@/services/syllabus-progress';
 import { SidebarSearch } from './sidebar-search';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { teachesInPerson } from '@/services/live-session-settings';
 import { useNavPreference } from '@/services/nav-preference';
 import {
     canOpenSettings,
@@ -249,6 +251,10 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     // hidden while the (5-min cached) setting lookup loads or fails.
     const { enabled: isSyllabusProgressEnabled } = useSyllabusProgressGate();
 
+    // The timetable belongs to institutes that teach in rooms; hidden until that setting is read.
+    const { settings: liveSessionSettings } = useLiveSessionSettings();
+    const hasClassTimetable = teachesInPerson(liveSessionSettings);
+
     const isCrmIntelligenceEnabled = useCallIntelligenceEnabled();
     const hasCrmIntelligenceData = useHasCallIntelligenceData(!isCrmIntelligenceEnabled);
     const isCrmIntelligenceAvailable = isCrmIntelligenceEnabled || hasCrmIntelligenceData;
@@ -326,7 +332,8 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             !canCreateAssessment ||
             !isMentor ||
             !isLeadLookupEnabled ||
-            !isSyllabusProgressEnabled;
+            !isSyllabusProgressEnabled ||
+            !hasClassTimetable;
         // Drop My HR entirely for non-employees — it is a whole module, not a
         // sub-item, so it is filtered from the item list rather than within one.
         // Onboarding is dropped the same way while the institute has it switched off.
@@ -345,6 +352,7 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                           (isCrmIntelligenceAvailable || s.subItemId !== 'ai-intelligence') &&
                           (isMentor || s.subItemId !== 'mentorship-my-mentorship') &&
                           (isLeadLookupEnabled || s.subItemId !== 'lead-lookup') &&
+                          (hasClassTimetable || s.subItemId !== 'class-timetable') &&
                           (isSyllabusProgressEnabled || s.subItemId !== 'syllabus-progress') &&
                           (canCreateAssessment ||
                               !ASSESSMENT_CREATE_SUB_ITEM_IDS.has(s.subItemId || ''))

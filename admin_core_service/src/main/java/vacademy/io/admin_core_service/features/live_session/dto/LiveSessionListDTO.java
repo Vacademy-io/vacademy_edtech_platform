@@ -57,6 +57,13 @@ public class LiveSessionListDTO {
      */
     private List<LiveSessionInstructorDTO> instructors;
 
+    // The next three are absent for a plain online class with its regular teacher.
+    /** IN_PERSON or BOTH. */
+    private String deliveryMode;
+    private PlaceInfo place;
+    /** True when {@link #instructors} names a substitute for this date. */
+    private Boolean substituteTeacher;
+
     public LiveSessionListDTO(String sessionId, Integer waitingRoomTime, String thumbnailFileId,
             String backgroundScoreFileId, String sessionStreamingServiceType, String scheduleId,
             Date meetingDate, Time startTime, Time lastEntryTime, String recurrenceType,
@@ -84,6 +91,17 @@ public class LiveSessionListDTO {
         this.defaultClassLink = defaultClassLink;
         this.defaultClassName = defaultClassName;
         this.linkType = linkType;
+    }
+
+    /** The room a class is held in, as learners and parents see it. */
+    @JsonNaming(PropertyNamingStrategy.SnakeCaseStrategy.class)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record PlaceInfo(String name, String building, String floor, Double latitude, Double longitude) {
+
+        public static PlaceInfo of(vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Venue v) {
+            return v == null ? null
+                    : new PlaceInfo(v.name(), v.building(), v.floor(), v.latitude(), v.longitude());
+        }
     }
 
     @Data

@@ -5,6 +5,8 @@ import type { SessionDetails } from "@/routes/study-library/live-class/-types/ty
 import { formatClassTime, lastEntryMs, type BannerClass } from "./live-timing";
 import { VideoIcon } from "./fun-icons";
 import { useClassWhen } from "./FunTodayCards";
+import { ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 /**
  * The class card above the hero (board A-LiveNow). Live: the rose card with the
@@ -25,6 +27,7 @@ export function FunLiveCard({
   const { t, i18n } = useTranslation("funHome");
   const classWhen = useClassWhen();
   const { session, isLive } = banner;
+  const inPersonOnly = isInPersonOnly(session);
   const joinBy = formatClassTime(lastEntryMs(session), i18n.language);
   const titleId = `fun-live-${session.schedule_id || session.session_id}`;
 
@@ -41,16 +44,20 @@ export function FunLiveCard({
         </h2>
         <p className="fun-live__when">
           {isLive
-            ? joinBy
+            ? joinBy && !inPersonOnly
               ? t("live.joinBy", { time: joinBy })
               : null
             : t("live.startsIn", { count: banner.minutesUntilStart })}
         </p>
       </div>
-      <button type="button" className="fun-btn fun-live__join" onClick={() => onJoin(session)}>
-        <VideoIcon />
-        {isLive ? t("live.join") : t("live.joinShort")}
-      </button>
+      {inPersonOnly ? (
+        <ClassPlaceLine session={session} className="fun-live__when" />
+      ) : (
+        <button type="button" className="fun-btn fun-live__join" onClick={() => onJoin(session)}>
+          <VideoIcon />
+          {isLive ? t("live.join") : t("live.joinShort")}
+        </button>
+      )}
     </section>
   );
 }

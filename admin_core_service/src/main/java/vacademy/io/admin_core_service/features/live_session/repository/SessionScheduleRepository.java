@@ -648,6 +648,8 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
 
         String getTimezone();
 
+        String getDeliveryMode();
+
         String getMeetingDate();
 
         String getStartTime();
@@ -668,6 +670,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                    ls.institute_id                   AS instituteId,
                    ls.access_level                   AS accessLevel,
                    ls.timezone                       AS timezone,
+                   COALESCE(ss.delivery_mode, ls.delivery_mode) AS deliveryMode,
                    CAST(ss.meeting_date AS varchar)    AS meetingDate,
                    CAST(ss.start_time AS varchar)      AS startTime,
                    CAST(ss.last_entry_time AS varchar) AS endTime,

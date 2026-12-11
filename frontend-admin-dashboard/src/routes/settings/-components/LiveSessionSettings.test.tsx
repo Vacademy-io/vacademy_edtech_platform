@@ -25,6 +25,9 @@ vi.mock('./google/GoogleMeetIntegrationCard', () => ({
 vi.mock('./LiveSessionVisibilityCard', () => ({
     LiveSessionVisibilityCard: () => <div>visibilityCard</div>,
 }));
+vi.mock('./InPersonClassesCard', () => ({
+    InPersonClassesCard: () => <div>inPersonClassesCard</div>,
+}));
 vi.mock('./CameraBackgroundCard', () => ({
     CameraBackgroundCard: () => <div>cameraBackgroundCard</div>,
 }));
@@ -52,6 +55,7 @@ const TABS: Record<string, string[]> = {
         'customActionButton.title',
         'visibilityCard',
         'disclaimer.title',
+        'inPersonClassesCard',
     ],
     'tabs.platforms': ['platforms.title', 'zoomIntegrationCard', 'googleMeetIntegrationCard'],
     'tabs.defaults': [

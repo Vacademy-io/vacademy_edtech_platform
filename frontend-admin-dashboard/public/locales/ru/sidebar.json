@@ -83,6 +83,7 @@
     "linkedCourseContacts": "Связанные контакты: {{term}}",
     "liveSessionAttendance": "Посещаемость: {{term}}",
     "liveSessionFeedback": "Отзывы: {{term}}",
+    "classTimetable": "Расписание",
     "logCourseProgress": "Отметить прогресс: {{term}}",
     "manageContacts": "Управление контактами",
     "accessPasses": "Пропуска доступа",
