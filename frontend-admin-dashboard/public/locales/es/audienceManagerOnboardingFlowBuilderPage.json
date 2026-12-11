@@ -37,7 +37,9 @@
         "DOCUMENTS": "Documentos",
         "EXAM": "Examen",
         "INTERVIEW": "Entrevista",
-        "TASK": "Tarea del personal"
+        "TASK": "Tarea del personal",
+        "SELECTION": "Oferta",
+        "ENROL": "Matrícula"
     },
     "deleteDialog": {
         "title": "¿Quitar este paso?",

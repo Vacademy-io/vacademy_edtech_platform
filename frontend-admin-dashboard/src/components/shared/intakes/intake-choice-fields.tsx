@@ -5,7 +5,7 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { Label } from '@/components/ui/label';
-import { programmeName, type Intake, type InterestChoice } from './intakes';
+import { programmeName, type Intake, type IntakeProgramme, type InterestChoice } from './intakes';
 
 const NONE = '__none__';
 
@@ -15,14 +15,26 @@ export function IntakeChoiceFields({
     onChange,
     disabled,
     noneLabel,
+    coursesLabel,
+    hint,
+    fixedIntake = false,
     inDialog = false,
 }: {
-    intakes: Intake[];
+    intakes: Array<
+        Pick<Intake, 'id' | 'name'> & {
+            programmes: Array<Pick<IntakeProgramme, 'id' | 'package_name' | 'level_name'>>;
+        }
+    >;
     value: InterestChoice;
     onChange: (next: InterestChoice) => void;
     disabled?: boolean;
     /** What "no intake" means where this is shown. */
     noneLabel: string;
+    coursesLabel?: string;
+    /** Shown until a course is picked. */
+    hint?: string;
+    /** Only the courses can change. */
+    fixedIntake?: boolean;
     inDialog?: boolean;
 }) {
     const { t } = useTranslation('intakes');
@@ -36,25 +48,27 @@ export function IntakeChoiceFields({
 
     return (
         <>
-            <div className="flex min-w-0 flex-col gap-2">
-                <Label className="text-body font-medium text-neutral-700">{t('intake')}</Label>
-                <SearchableSelect
-                    options={[
-                        { value: NONE, label: noneLabel },
-                        ...intakes.map((i) => ({ value: i.id, label: i.name })),
-                    ]}
-                    value={value.intakeId || NONE}
-                    onChange={(id) =>
-                        onChange({ intakeId: id === NONE ? '' : id, programmeIds: [] })
-                    }
-                    disabled={disabled}
-                    modal={inDialog}
-                />
-            </div>
+            {!fixedIntake && (
+                <div className="flex min-w-0 flex-col gap-2">
+                    <Label className="text-body font-medium text-neutral-700">{t('intake')}</Label>
+                    <SearchableSelect
+                        options={[
+                            { value: NONE, label: noneLabel },
+                            ...intakes.map((i) => ({ value: i.id, label: i.name })),
+                        ]}
+                        value={value.intakeId || NONE}
+                        onChange={(id) =>
+                            onChange({ intakeId: id === NONE ? '' : id, programmeIds: [] })
+                        }
+                        disabled={disabled}
+                        modal={inDialog}
+                    />
+                </div>
+            )}
             {intake && options.length > 0 && (
                 <div className="flex min-w-0 flex-col gap-2">
                     <Label className="text-body font-medium text-neutral-700">
-                        {t('choice.interestedIn', { courses: terms.courses })}
+                        {coursesLabel ?? t('choice.interestedIn', { courses: terms.courses })}
                     </Label>
                     <MultiSelectFilter
                         label={t('choice.pick', { courses: terms.courses.toLowerCase() })}
@@ -92,7 +106,9 @@ export function IntakeChoiceFields({
                             ))}
                         </ol>
                     ) : (
-                        <p className="text-caption text-neutral-500">{t('choice.undecidedHint')}</p>
+                        <p className="text-caption text-neutral-500">
+                            {hint ?? t('choice.undecidedHint')}
+                        </p>
                     )}
                 </div>
             )}

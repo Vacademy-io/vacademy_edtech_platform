@@ -202,6 +202,7 @@ import { Route as AdmissionsNewEnquiryIndexRouteImport } from "./routes/admissio
 import { Route as AdmissionsIntakesIndexRouteImport } from "./routes/admissions/intakes/index"
 import { Route as AdmissionsEnquiriesIndexRouteImport } from "./routes/admissions/enquiries/index"
 import { Route as AdmissionsDashboardIndexRouteImport } from "./routes/admissions/dashboard/index"
+import { Route as AdmissionsApplicationsIndexRouteImport } from "./routes/admissions/applications/index"
 import { Route as AdmissionsApplicationIndexRouteImport } from "./routes/admissions/application/index"
 import { Route as AdmissionsAdmissionListIndexRouteImport } from "./routes/admissions/admission-list/index"
 import { Route as AdmissionsAdmissionFormIndexRouteImport } from "./routes/admissions/admission-form/index"
@@ -1784,6 +1785,14 @@ const AdmissionsDashboardIndexRoute =
   } as any).lazy(() =>
     import("./routes/admissions/dashboard/index.lazy").then((d) => d.Route),
   )
+const AdmissionsApplicationsIndexRoute =
+  AdmissionsApplicationsIndexRouteImport.update({
+    id: "/admissions/applications/",
+    path: "/admissions/applications/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/admissions/applications/index.lazy").then((d) => d.Route),
+  )
 const AdmissionsApplicationIndexRoute =
   AdmissionsApplicationIndexRouteImport.update({
     id: "/admissions/application/",
@@ -2957,6 +2966,7 @@ export interface FileRoutesByFullPath {
   "/admissions/admission-form/": typeof AdmissionsAdmissionFormIndexRoute
   "/admissions/admission-list/": typeof AdmissionsAdmissionListIndexRoute
   "/admissions/application/": typeof AdmissionsApplicationIndexRoute
+  "/admissions/applications/": typeof AdmissionsApplicationsIndexRoute
   "/admissions/dashboard/": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries/": typeof AdmissionsEnquiriesIndexRoute
   "/admissions/intakes/": typeof AdmissionsIntakesIndexRoute
@@ -3280,6 +3290,7 @@ export interface FileRoutesByTo {
   "/admissions/admission-form": typeof AdmissionsAdmissionFormIndexRoute
   "/admissions/admission-list": typeof AdmissionsAdmissionListIndexRoute
   "/admissions/application": typeof AdmissionsApplicationIndexRoute
+  "/admissions/applications": typeof AdmissionsApplicationsIndexRoute
   "/admissions/dashboard": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries": typeof AdmissionsEnquiriesIndexRoute
   "/admissions/intakes": typeof AdmissionsIntakesIndexRoute
@@ -3606,6 +3617,7 @@ export interface FileRoutesById {
   "/admissions/admission-form/": typeof AdmissionsAdmissionFormIndexRoute
   "/admissions/admission-list/": typeof AdmissionsAdmissionListIndexRoute
   "/admissions/application/": typeof AdmissionsApplicationIndexRoute
+  "/admissions/applications/": typeof AdmissionsApplicationsIndexRoute
   "/admissions/dashboard/": typeof AdmissionsDashboardIndexRoute
   "/admissions/enquiries/": typeof AdmissionsEnquiriesIndexRoute
   "/admissions/intakes/": typeof AdmissionsIntakesIndexRoute
@@ -3933,6 +3945,7 @@ export interface FileRouteTypes {
     | "/admissions/admission-form/"
     | "/admissions/admission-list/"
     | "/admissions/application/"
+    | "/admissions/applications/"
     | "/admissions/dashboard/"
     | "/admissions/enquiries/"
     | "/admissions/intakes/"
@@ -4256,6 +4269,7 @@ export interface FileRouteTypes {
     | "/admissions/admission-form"
     | "/admissions/admission-list"
     | "/admissions/application"
+    | "/admissions/applications"
     | "/admissions/dashboard"
     | "/admissions/enquiries"
     | "/admissions/intakes"
@@ -4581,6 +4595,7 @@ export interface FileRouteTypes {
     | "/admissions/admission-form/"
     | "/admissions/admission-list/"
     | "/admissions/application/"
+    | "/admissions/applications/"
     | "/admissions/dashboard/"
     | "/admissions/enquiries/"
     | "/admissions/intakes/"
@@ -4898,6 +4913,7 @@ export interface RootRouteChildren {
   AdmissionsAdmissionFormIndexRoute: typeof AdmissionsAdmissionFormIndexRoute
   AdmissionsAdmissionListIndexRoute: typeof AdmissionsAdmissionListIndexRoute
   AdmissionsApplicationIndexRoute: typeof AdmissionsApplicationIndexRoute
+  AdmissionsApplicationsIndexRoute: typeof AdmissionsApplicationsIndexRoute
   AdmissionsDashboardIndexRoute: typeof AdmissionsDashboardIndexRoute
   AdmissionsEnquiriesIndexRoute: typeof AdmissionsEnquiriesIndexRoute
   AdmissionsIntakesIndexRoute: typeof AdmissionsIntakesIndexRoute
@@ -6494,6 +6510,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AdmissionsDashboardIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/admissions/applications/": {
+      id: "/admissions/applications/"
+      path: "/admissions/applications"
+      fullPath: "/admissions/applications/"
+      preLoaderRoute: typeof AdmissionsApplicationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/admissions/application/": {
       id: "/admissions/application/"
       path: "/admissions/application"
@@ -7521,6 +7544,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdmissionsAdmissionFormIndexRoute: AdmissionsAdmissionFormIndexRoute,
   AdmissionsAdmissionListIndexRoute: AdmissionsAdmissionListIndexRoute,
   AdmissionsApplicationIndexRoute: AdmissionsApplicationIndexRoute,
+  AdmissionsApplicationsIndexRoute: AdmissionsApplicationsIndexRoute,
   AdmissionsDashboardIndexRoute: AdmissionsDashboardIndexRoute,
   AdmissionsEnquiriesIndexRoute: AdmissionsEnquiriesIndexRoute,
   AdmissionsIntakesIndexRoute: AdmissionsIntakesIndexRoute,

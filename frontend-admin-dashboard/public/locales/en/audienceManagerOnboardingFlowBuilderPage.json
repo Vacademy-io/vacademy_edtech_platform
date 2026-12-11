@@ -37,7 +37,9 @@
         "DOCUMENTS": "Documents",
         "EXAM": "Exam",
         "INTERVIEW": "Interview",
-        "TASK": "Staff task"
+        "TASK": "Staff task",
+        "SELECTION": "Offer",
+        "ENROL": "Enrolment"
     },
     "deleteDialog": {
         "title": "Remove this step?",

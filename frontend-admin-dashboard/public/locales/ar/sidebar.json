@@ -12,7 +12,7 @@
     "allContacts": "جميع جهات الاتصال",
     "announcementApproval": "الموافقة على الإعلانات",
     "announcementHistory": "سجل الإعلانات",
-    "application": "الطلب",
+    "application": "الطلبات (قديم)",
     "assessmentsAndTests": "التقييمات والاختبارات",
     "attendance": "الحضور",
     "automations": "الأتمتة",
@@ -175,5 +175,6 @@
     "website": "الموقع",
     "whatsappChatbot": "روبوت واتساب",
     "websiteAnalytics": "تحليلات الموقع",
-    "adsCampaigns": "الإعلانات والحملات"
+    "adsCampaigns": "الإعلانات والحملات",
+    "applications": "طلبات الالتحاق"
 }

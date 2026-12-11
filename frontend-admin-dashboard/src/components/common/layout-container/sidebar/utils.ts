@@ -422,6 +422,11 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'intakes',
             },
             {
+                subItem: sidebarT('sidebar:applications'),
+                subItemLink: '/admissions/applications',
+                subItemId: 'applications',
+            },
+            {
                 subItem: sidebarT('sidebar:dashboard'),
                 subItemLink: '/admissions/dashboard',
                 subItemId: 'dashboard',

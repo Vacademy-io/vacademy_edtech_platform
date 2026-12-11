@@ -2,7 +2,7 @@
  * Onboarding Flows — data layer.
  *
  * Onboarding Flows are institute-defined ordered checklists (forms, documents,
- * payments, exams, interviews and staff tasks) a lead/student goes through between
+ * payments, exams, interviews, offers, enrolment and staff tasks) a lead/student goes through between
  * "agreed to join" and "fully enrolled". Backed by admin-core-service's
  * /onboarding/* controllers (OnboardingFlowController, OnboardingStepController,
  * OnboardingInstanceController, OnboardingStepInstanceController).
@@ -31,7 +31,15 @@ import { getInstituteId } from '@/constants/helper';
 
 export type OnboardingFlowStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export type OnboardingStartMode = 'MANUAL' | 'AUTO' | 'BOTH';
-export type OnboardingStepType = 'FORM' | 'DOCUMENTS' | 'PAYMENT' | 'EXAM' | 'INTERVIEW' | 'TASK';
+export type OnboardingStepType =
+    | 'FORM'
+    | 'DOCUMENTS'
+    | 'PAYMENT'
+    | 'EXAM'
+    | 'INTERVIEW'
+    | 'SELECTION'
+    | 'ENROL'
+    | 'TASK';
 /** Who looks after a step: nobody by name, one person, or the counsellor the lead is assigned to. */
 export type OnboardingOwnerRule = 'NONE' | 'PERSON' | 'COUNSELLOR';
 /**

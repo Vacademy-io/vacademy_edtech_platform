@@ -6,7 +6,9 @@ import {
     CreditCard,
     Exam,
     Files,
+    GraduationCap,
     ListChecks,
+    Medal,
     Plus,
     Trash,
     type Icon,
@@ -43,6 +45,8 @@ export const STEP_TYPE_ICON: Record<OnboardingStepType, Icon> = {
     PAYMENT: CreditCard,
     EXAM: Exam,
     INTERVIEW: CalendarCheck,
+    SELECTION: Medal,
+    ENROL: GraduationCap,
     TASK: CheckSquare,
 };
 

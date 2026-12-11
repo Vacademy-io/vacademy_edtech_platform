@@ -330,5 +330,31 @@
     "join": "Join the meeting",
     "waiting": "The interview time has passed. Your institute will get back to you.",
     "done": "Interview complete"
+  },
+  "onboardingOffer": {
+    "loadError": "We couldn't load this. Please try again.",
+    "failed": "That did not work. Please try again.",
+    "waiting": "Your application is complete. Your institute will let you know when it has decided.",
+    "offered": "You have been offered a place.",
+    "offeredUntil": "You have been offered a place. Please answer by {{date}}.",
+    "expired": "This offer has expired. Ask your institute if it can be extended.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "accepted": "Place accepted",
+    "declined": "Offer declined",
+    "acceptTitle": "Accept your place in {{course}}?",
+    "acceptText": "Your place is confirmed and the next step opens.",
+    "acceptOneText": "Your place is confirmed and the next step opens. Your other choices are given up.",
+    "declineTitle": "Decline the place in {{course}}?",
+    "declineText": "The place may go to someone else.",
+    "back": "Go back",
+    "decision": {
+      "PENDING": "Not decided yet",
+      "WAITLISTED": "You are on the waiting list",
+      "ACCEPTED": "Place accepted",
+      "DECLINED": "You declined this place",
+      "RELEASED": "Given up",
+      "ENROLLED": "Enrolled"
+    }
   }
 }

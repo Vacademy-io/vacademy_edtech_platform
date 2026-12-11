@@ -249,7 +249,7 @@ function DashboardOnboardingGate() {
         entry.current !== null
     );
   const pending = withCurrentStep.find((entry) => entry.current.locksDashboard);
-  // Fees, exams and interviews have dates of their own: asked for in a banner instead.
+  // Fees, exams, interviews and offers have dates of their own: asked for in a banner instead.
   const nextUp = pending
     ? undefined
     : withCurrentStep.find(

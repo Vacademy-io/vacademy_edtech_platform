@@ -22,18 +22,19 @@ const at = (type: string, canAct = true, status = "IN_PROGRESS") =>
 describe("getCurrentStepInfo", () => {
   it("locks the dashboard only for things to fill in or hand in", () => {
     for (const type of ["FORM", "DOCUMENTS"]) expect(at(type)?.locksDashboard).toBe(true);
-    for (const type of ["PAYMENT", "EXAM", "INTERVIEW"]) {
+    for (const type of ["PAYMENT", "EXAM", "INTERVIEW", "SELECTION"]) {
       expect(at(type)?.isActionable).toBe(true);
       expect(at(type)?.locksDashboard).toBe(false);
     }
   });
 
   it("never asks the learner to do a staff task", () => {
-    expect(at("TASK")).toMatchObject({ isActionable: false, showsWhileWaiting: false });
+    for (const type of ["TASK", "ENROL"])
+      expect(at(type)).toMatchObject({ isActionable: false, showsWhileWaiting: false });
   });
 
-  it("keeps an exam being marked and a booked interview in view", () => {
-    for (const type of ["EXAM", "INTERVIEW"])
+  it("keeps an exam being marked, a booked interview and an undecided place in view", () => {
+    for (const type of ["EXAM", "INTERVIEW", "SELECTION"])
       expect(at(type, false)).toMatchObject({ isActionable: false, showsWhileWaiting: true });
   });
 

@@ -76,6 +76,7 @@ import {
     type OnboardingStepInstanceDTO,
     type OnboardingStepDTO,
 } from '@/routes/audience-manager/onboarding/-services/onboarding-service';
+import { ApplicationCard } from '@/components/shared/applications/application-card';
 import { OnboardingStepDialog, OnboardingStepMenu } from './onboarding-step-dialog';
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
@@ -173,6 +174,7 @@ export function StudentOnboardingProfile({
     if (instances.length === 0) {
         return (
             <div className="flex flex-col gap-3">
+                <ApplicationCard instituteId={instituteId} userId={userId} />
                 <ProfileEmpty
                     icon={Path}
                     title={t('empty.title')}
@@ -186,6 +188,7 @@ export function StudentOnboardingProfile({
 
     return (
         <div className="flex flex-col gap-3">
+            <ApplicationCard instituteId={instituteId} userId={userId} />
             <div className="flex justify-end">{startButton}</div>
             {instances.map((instance) => (
                 <OnboardingInstanceCard
@@ -564,6 +567,7 @@ function OnboardingInstanceCard({
                     stepType={openStep.step_type}
                     stepInstanceId={openStep.id}
                     stepName={openStep.step_name}
+                    stepStatus={openStep.status}
                     onClose={() => setOpenStep(null)}
                     onChanged={invalidate}
                 />

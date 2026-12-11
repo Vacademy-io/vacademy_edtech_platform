@@ -20,6 +20,13 @@ export interface IntakeProgramme {
     people: number | null;
 }
 
+/** flow_id null = people cannot apply to this intake. */
+export interface IntakeApplications {
+    flow_id: string | null;
+    max_choices: number | null;
+    fill_online: boolean;
+}
+
 export interface Intake {
     id: string;
     name: string;
@@ -34,6 +41,7 @@ export interface Intake {
     undecided: number | null;
     programmes: IntakeProgramme[];
     lead_lists: Array<{ id: string; name: string }>;
+    applications: IntakeApplications | null;
 }
 
 export interface SaveIntake {
@@ -44,6 +52,8 @@ export interface SaveIntake {
     closes_on: string | null;
     status?: Intake['status'];
     programmes: Array<{ package_id: string; level_id: string; seats: number | null }>;
+    /** Left out = unchanged. */
+    applications?: IntakeApplications | null;
 }
 
 export interface LeadListIntake {

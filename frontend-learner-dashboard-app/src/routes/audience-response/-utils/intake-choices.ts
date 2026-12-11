@@ -6,7 +6,7 @@ export interface IntakeChoices {
 }
 
 /** "CBSE · Class 6". A course without levels carries one called "DEFAULT", which is never shown. */
-export const programmeName = (p: IntakeChoices["programmes"][number]): string => {
+export const programmeName = (p: Omit<IntakeChoices["programmes"][number], "id"> & { id?: string }): string => {
   const level = p.level_name?.trim();
   return [p.package_name?.trim(), level && !/^default$/i.test(level) ? level : ""]
     .filter(Boolean)

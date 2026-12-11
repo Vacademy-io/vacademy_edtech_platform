@@ -130,6 +130,7 @@ export const StudentSidebar = ({
     className,
     packageSessionId,
     defaultLeadProfile,
+    defaultOnboarding,
     back,
     syncTabsWithHistory,
 }: {
@@ -144,6 +145,8 @@ export const StudentSidebar = ({
     packageSessionId?: string;
     /** Open the Lead Profile tab by default each time a lead is opened (lead lists). */
     defaultLeadProfile?: boolean;
+    /** Open the Onboarding tab each time somebody is opened (applications). */
+    defaultOnboarding?: boolean;
     /** A way back to the panel this one was opened from (Submissions: "Back to submission"). */
     back?: { label: string; onClick: () => void };
     /** Record tab switches in browser history so the back button steps back through tabs. */
@@ -333,6 +336,12 @@ export const StudentSidebar = ({
         leadSettings.isLoading,
         leadSettings.enabled,
     ]);
+
+    const onboardingOpens =
+        defaultOnboarding && !!tabSettings?.onboardingTab && onboardingSettings.enabled;
+    useEffect(() => {
+        if (onboardingOpens && selectedStudent?.user_id) setCategory('onboarding');
+    }, [onboardingOpens, selectedStudent?.user_id]);
 
     useEffect(() => {
         const fetchImageUrl = async () => {

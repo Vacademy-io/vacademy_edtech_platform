@@ -92,5 +92,14 @@
         "existing": "Añadirlo también a los leads que ya están en la lista y no tienen convocatoria",
         "saved": "Lista de leads guardada",
         "saveError": "No se pudo guardar la lista. Inténtalo de nuevo."
+    },
+    "applications": {
+        "flow": "Cómo se solicita",
+        "off": "No recibe solicitudes",
+        "flowHint": "Los pasos de los solicitantes: formularios, documentos, pagos, exámenes, entrevistas, la oferta y la matrícula. Se crean en Incorporación.",
+        "max": "Máximo de {{courses}} por solicitud",
+        "online": "Los solicitantes la rellenan ellos mismos",
+        "onlineHint": "Reciben su acceso por correo al empezar la solicitud.",
+        "open": "Ver solicitudes"
     }
 }
