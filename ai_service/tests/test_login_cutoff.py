@@ -27,3 +27,10 @@ def test_the_kept_login_stays():
     user = {"loginsValidAfter": CUTOFF_MS, "keptLogin": hashlib.sha256(b"mine").hexdigest()}
     assert not _login_was_ended("mine", {"iat": CUTOFF_S - 9}, user)
     assert _login_was_ended("other", {"iat": CUTOFF_S - 9}, user)
+
+
+def test_one_logged_out_login_ends_and_the_others_stay():
+    # Integer.toHexString("header.payload.signature".hashCode()) in Java
+    key = "fe108f37"
+    assert _login_was_ended("header.payload.signature", {"iat": CUTOFF_S}, {"endedLogins": [key]})
+    assert not _login_was_ended("header.payload.other", {"iat": CUTOFF_S}, {"endedLogins": [key]})

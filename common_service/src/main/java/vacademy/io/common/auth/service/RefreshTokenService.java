@@ -89,6 +89,14 @@ public class RefreshTokenService {
         refreshTokenRepository.deleteAllByUserInfo(user);
     }
 
+    /** Drops the user's refresh token when it was made no later than {@code latest}. */
+    @Transactional
+    public void deleteIfIssuedBy(User user, Instant latest) {
+        refreshTokenRepository.findByUserInfo(user)
+                .filter(token -> !token.getExpiryDate().minusSeconds(AuthConstant.refreshTokenExpiryInSecs).isAfter(latest))
+                .ifPresent(refreshTokenRepository::delete);
+    }
+
     public RefreshToken verifyExpiration(RefreshToken token) {
         if (token.getExpiryDate().compareTo(Instant.now()) < 0) {
             throw new ExpiredTokenException(token.getToken() + " Refresh token is expired. Please make a new login..!");

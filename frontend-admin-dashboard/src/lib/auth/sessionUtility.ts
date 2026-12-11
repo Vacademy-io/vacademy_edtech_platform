@@ -1,7 +1,7 @@
 import axios, { type AxiosResponse } from 'axios';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
-import { REFRESH_TOKEN_URL } from '@/constants/urls';
+import { END_CURRENT_LOGIN, REFRESH_TOKEN_URL } from '@/constants/urls';
 import { UnauthorizedResponse } from '@/constants/auth/unauthorizeresponse';
 import { IAccessToken, TokenKey, Tokens } from '@/constants/auth/tokens';
 import { isNullOrEmptyOrUndefined } from '../utils';
@@ -380,6 +380,22 @@ const clearBrowserCaches = (): void => {
     }
 };
 
+// Ask the server to end this login, so its tokens stop working too. For "Log out" only, before
+// removeCookiesAndLogout() wipes the token. Never waits and never fails the logout.
+const endLoginOnServer = (): void => {
+    const token = getTokenFromCookie(TokenKey.accessToken);
+    if (!token) return;
+    try {
+        void fetch(END_CURRENT_LOGIN, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            keepalive: true,
+        }).catch(() => {});
+    } catch {
+        /* best-effort */
+    }
+};
+
 // Clear ALL client-side session data on logout: auth cookies, every other
 // cookie, localStorage, sessionStorage and browser caches (Cache Storage +
 // IndexedDB). Centralised so every logout entry-point (navbar, vimotion sidebar,
@@ -417,6 +433,7 @@ const debugTokenStatus = (): void => {
 
 export {
     refreshTokens,
+    endLoginOnServer,
     removeCookiesAndLogout,
     setAuthorizationCookie,
     getTokenFromCookie,

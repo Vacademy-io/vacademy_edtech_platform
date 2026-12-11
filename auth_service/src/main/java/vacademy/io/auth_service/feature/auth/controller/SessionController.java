@@ -2,11 +2,15 @@ package vacademy.io.auth_service.feature.auth.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.service.JwtService;
+import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.List;
 
@@ -14,14 +18,9 @@ import java.util.List;
  * Handles popup-level session management for the multi-device restriction
  * feature.
  *
- * Two endpoints:
- * POST /auth-service/learner/v1/session/logout — kill ONE session from the
- * popup
- *
- * These are public endpoints (no JWT required) since the user isn't logged in
- * yet
- * when the popup is shown. Security is by design: sessionId is a UUID — not
- * guessable.
+ * The path is open, because the popup comes before the user has a token. So each
+ * route checks for itself: the popup sends back the signed session_id it was given,
+ * the others need the caller's own token.
  */
 @RestController
 @RequestMapping("/auth-service/learner/v1/session")
@@ -38,23 +37,27 @@ public class SessionController {
      * GET /auth-service/learner/v1/session/validate
      */
     @GetMapping("/validate")
-    public ResponseEntity<String> validateSession() {
-        return ResponseEntity.ok("active");
+    public ResponseEntity<String> validateSession(
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        return user == null ? ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("not signed in")
+                : ResponseEntity.ok("active");
     }
 
     /**
-     * Terminates ONE specific session by its UUID.
+     * Terminates ONE specific session, by the session_id the popup was given.
      * Called when the user clicks "Log Out" on one of the session cards in the
      * popup.
      *
      * After calling this, the frontend should immediately re-call the login API —
      * the slot is now free.
      *
-     * POST /auth-service/learner/v1/session/logout?sessionId={uuid}
+     * POST /auth-service/learner/v1/session/logout?sessionId={session_id}
      */
     @PostMapping("/logout")
     public ResponseEntity<String> logoutSession(@RequestParam String sessionId) {
-        userSessionService.terminateSession(sessionId);
+        if (!userSessionService.terminateSession(sessionId)) {
+            throw new VacademyException(HttpStatus.FORBIDDEN, "This list is out of date. Please log in again.");
+        }
         return ResponseEntity.ok("Session terminated. Please log in again.");
     }
 
@@ -92,6 +95,9 @@ public class SessionController {
         String instituteId = body.get("institute_id");
         String accessToken = body.get("access_token");
         String deviceType = body.getOrDefault("device_type", "WEB");
+        if (!isOwnToken(accessToken, userId)) {
+            throw new VacademyException(HttpStatus.UNAUTHORIZED, "Please log in again.");
+        }
 
         java.util.Optional<java.util.List<ActiveSessionDTO>> sessionCheck =
                 userSessionService.checkSessionLimit(userId, instituteId);
@@ -105,5 +111,13 @@ public class SessionController {
         // Under limit — create the session
         userSessionService.createSession(userId, instituteId, accessToken, deviceType);
         return ResponseEntity.ok(java.util.Map.of("session_limit_exceeded", false));
+    }
+
+    private static boolean isOwnToken(String accessToken, String userId) {
+        try {
+            return userId != null && userId.equals(JwtService.parseSignedClaims(accessToken).get("user"));
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 }

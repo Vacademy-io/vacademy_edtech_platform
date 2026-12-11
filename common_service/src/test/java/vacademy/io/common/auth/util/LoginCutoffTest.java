@@ -50,4 +50,17 @@ class LoginCutoffTest {
         assertEquals(CUTOFF, there.getLoginsValidAfter());
         assertEquals("abc", there.getKeptLogin());
     }
+
+    @Test
+    void aLoggedOutLoginReachesOtherServicesAndLeavesTheRestAlone() throws Exception {
+        CustomUserDetails user = user(null, null);
+        user.setEndedLogins(java.util.List.of(LoginCutoff.key("mine")));
+        ObjectMapper mapper = new ObjectMapper();
+        CustomUserDetails there = new CustomUserDetails(mapper.readValue(mapper.writeValueAsString(user), UserServiceDTO.class));
+        assertTrue(LoginCutoff.loggedOut("mine", there));
+        assertFalse(LoginCutoff.loggedOut("other", there));
+        assertFalse(LoginCutoff.loggedOut("mine", user(null, null)));
+        // The same value ai_service's _login_key is tested against.
+        assertEquals("fe108f37", LoginCutoff.key("header.payload.signature"));
+    }
 }

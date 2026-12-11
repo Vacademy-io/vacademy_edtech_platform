@@ -172,6 +172,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     throw new IllegalStateException("user resolution failed", lookupFailure);
                 }
 
+                // This login was logged out, or ended from the device-limit popup. Same answer as the
+                // session-limit check below, so the learner app shows its "session ended" page.
+                if (LoginCutoff.loggedOut(jwt, userDetails)) {
+                    writeSessionTerminated(response);
+                    return;
+                }
+
                 // A login ended by a password change or "log out everywhere". Answered like any token
                 // that is no longer accepted: the client tries its refresh token, then signs in again.
                 if (LoginCutoff.ended(jwt, jwtService.extractClaim(jwt, claims -> claims.getIssuedAt()), userDetails)) {
@@ -234,10 +241,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                                 claims -> claims.get(JwtService.PORTAL_CLAIM)));
                                 if (!staffSide && !isSessionStillActive(sessionToken)) {
                                     SecurityContextHolder.clearContext();
-                                    response.setStatus(460);
-                                    response.setContentType("application/json");
-                                    response.getWriter().write(
-                                            "{\"error\":\"SESSION_TERMINATED\",\"message\":\"Your session has been terminated. Please log in again.\"}");
+                                    writeSessionTerminated(response);
                                     return;
                                 }
                                 // Staff who also learn here: their admin side must not take a learner slot.
@@ -308,6 +312,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         // Always proceed with the filter chain — authorization is enforced by Spring
         // Security, not here
         filterChain.doFilter(request, response);
+    }
+
+    public static void writeSessionTerminated(HttpServletResponse response) throws IOException {
+        response.setStatus(460);
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"error\":\"SESSION_TERMINATED\",\"message\":\"Your session has been terminated. Please log in again.\"}");
     }
 
     /**

@@ -546,6 +546,8 @@ export const COUNSELOR_POOL_SCHEDULE = (poolId: string) =>
 
 // urls
 export const LOGIN_URL = `${BASE_URL}/auth-service/v1/login-root`;
+/** Ends the login of the access token it is sent with. Shared with the learner app. */
+export const END_CURRENT_LOGIN = `${BASE_URL}/auth-service/learner/v1/session/logout-current`;
 export const SIGNUP_URL = `${BASE_URL}/auth-service/v1/signup-root`;
 export const FORGOT_PASSWORD = `${BASE_URL}/auth-service/v1/send-password`;
 

@@ -33,6 +33,10 @@ public class CustomUserDetails extends User implements UserDetails {
     @Getter
     private String keptLogin;
 
+    /** Single logins that were ended, see {@link vacademy.io.common.auth.util.LoginCutoff#key}. Null = none. */
+    @Getter
+    private List<String> endedLogins;
+
     @JsonProperty("authorities")
     private List<String> storedAuthorities = new ArrayList<>();
 
@@ -91,6 +95,7 @@ public class CustomUserDetails extends User implements UserDetails {
         this.userId = user.getUserId();
         this.setRootUser(user.isRootUser());
         this.setLoginCutoff(user.getLoginsValidAfter(), user.getKeptLogin());
+        this.setEndedLogins(user.getEndedLogins());
 
         // Create a list to store authorities strings
         List<String> auths = new ArrayList<>();
@@ -108,6 +113,10 @@ public class CustomUserDetails extends User implements UserDetails {
     public void setLoginCutoff(Long loginsValidAfter, String keptLogin) {
         this.loginsValidAfter = loginsValidAfter;
         this.keptLogin = keptLogin;
+    }
+
+    public void setEndedLogins(List<String> endedLogins) {
+        this.endedLogins = endedLogins;
     }
 
     @Override
