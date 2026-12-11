@@ -52,6 +52,7 @@ import { MonthlyPaymentReportDialog } from './MonthlyPaymentReportDialog';
 import { PaymentDetailSheet } from './PaymentDetailSheet';
 import { SendRemindersModal } from './SendRemindersModal';
 import { RecordPaymentModal } from './RecordPaymentModal';
+import { CentreFilterSelect } from '@/components/common/centre-filter-select';
 import { DateRangeDropdown } from './DateRangeDropdown';
 import { exportEntriesToCsv, fetchAllPaymentLogs } from '../-utils/exportPaymentLogsCsv';
 import { fetchPaymentLogs, fetchPaymentLogsSummary } from '@/services/payment-logs';
@@ -177,6 +178,9 @@ export function TransactionsView() {
         linkBatches.length ? { packageSessionIds: linkBatches } : {}
     );
 
+    // Centres (sub-orgs) to show; empty = all. Offered only by an institute that has them.
+    const [selectedCentres, setSelectedCentres] = useState<SelectOption[]>([]);
+
     // Overlays
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [remindersOpen, setRemindersOpen] = useState(false);
@@ -230,6 +234,8 @@ export function TransactionsView() {
             filters.sources = selectedPaymentSources.map((s) => s.value) as ('USER' | 'SUB_ORG')[];
         if (selectedPaymentTypes.length > 0)
             filters.payment_types = selectedPaymentTypes.map((t) => t.value);
+        if (selectedCentres.length > 0)
+            filters.sub_org_ids = selectedCentres.map((centre) => centre.value);
         if (debouncedSearch) filters.search_string = debouncedSearch;
         if (showPlanDates) filters.include_plan_dates = true;
 
@@ -268,6 +274,7 @@ export function TransactionsView() {
         selectedUserPlanStatuses,
         selectedPaymentSources,
         selectedPaymentTypes,
+        selectedCentres,
         debouncedSearch,
         packageSessionFilter,
         batchesForSessions,
@@ -359,12 +366,14 @@ export function TransactionsView() {
             startDate,
             endDate,
             requestFilters.package_session_ids,
+            requestFilters.sub_org_ids,
         ],
         queryFn: () =>
             fetchBillingSummary({
                 start_date_in_utc: startDate ? startDate.slice(0, 19) : undefined,
                 end_date_in_utc: endDate ? endDate.slice(0, 19) : undefined,
                 package_session_ids: requestFilters.package_session_ids,
+                sub_org_ids: requestFilters.sub_org_ids,
             }),
         staleTime: 60_000,
         // Balances change on other screens — a learner removed from a course, a payment deleted —
@@ -493,12 +502,14 @@ export function TransactionsView() {
             startDate,
             endDate,
             requestFilters.package_session_ids,
+            requestFilters.sub_org_ids,
         ],
         queryFn: () =>
             fetchInstalmentForecast({
                 start_date_in_utc: startDate ? startDate.slice(0, 19) : undefined,
                 end_date_in_utc: endDate ? endDate.slice(0, 19) : undefined,
                 package_session_ids: requestFilters.package_session_ids,
+                sub_org_ids: requestFilters.sub_org_ids,
             }),
         enabled: scheduleVisible,
         staleTime: 60_000,
@@ -684,6 +695,7 @@ export function TransactionsView() {
             startDate,
             endDate,
             requestFilters.package_session_ids,
+            requestFilters.sub_org_ids,
             balancesPage,
             balanceScope,
             listMonth,
@@ -695,6 +707,7 @@ export function TransactionsView() {
                     start_date_in_utc: startDate ? startDate.slice(0, 19) : undefined,
                     end_date_in_utc: endDate ? endDate.slice(0, 19) : undefined,
                     package_session_ids: requestFilters.package_session_ids,
+                    sub_org_ids: requestFilters.sub_org_ids,
                     // Before, typing a name on Due or Outstanding changed nothing.
                     search_string: balancesSearch || undefined,
                 },
@@ -909,6 +922,14 @@ export function TransactionsView() {
                 label: `${getTerminology(ContentTerms.Course, SystemTerms.Course)} / session`,
                 onRemove: () => setPackageSessionFilter({}),
             });
+        selectedCentres.forEach((centre) =>
+            chips.push({
+                id: `centre-${centre.value}`,
+                label: centre.label,
+                onRemove: () =>
+                    setSelectedCentres((prev) => prev.filter((x) => x.value !== centre.value)),
+            })
+        );
         if (listMonth)
             chips.push({
                 id: 'due-month',
@@ -923,6 +944,7 @@ export function TransactionsView() {
         selectedPaymentModes,
         selectedPaymentSources,
         packageSessionFilter,
+        selectedCentres,
         listMonth,
     ]);
 
@@ -948,6 +970,7 @@ export function TransactionsView() {
         setSelectedPaymentSources([]);
         setSelectedPaymentTypes([]);
         setPackageSessionFilter({});
+        setSelectedCentres([]);
         setCurrentPage(0);
     };
 
@@ -1033,6 +1056,13 @@ export function TransactionsView() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">
                         <DateRangeDropdown value={dateRange} onChange={handleDateRangeChange} />
+                        <CentreFilterSelect
+                            selected={selectedCentres}
+                            onChange={(centres) => {
+                                setSelectedCentres(centres);
+                                setCurrentPage(0);
+                            }}
+                        />
                         <p className="text-body text-neutral-500">
                             {isLoadingPayments || figuresLoading ? (
                                 'Loading payments…'
@@ -1368,6 +1398,7 @@ export function TransactionsView() {
                         start_date_in_utc: startDate ? startDate.slice(0, 19) : undefined,
                         end_date_in_utc: endDate ? endDate.slice(0, 19) : undefined,
                         package_session_ids: requestFilters.package_session_ids,
+                        sub_org_ids: requestFilters.sub_org_ids,
                     }}
                     onViewPayment={(entry) => {
                         setDueDetailOpen(false);

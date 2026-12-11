@@ -133,6 +133,7 @@ import { Route as ManageContactsDashboardIndexRouteImport } from "./routes/manag
 import { Route as LoginForgotPasswordIndexRouteImport } from "./routes/login/forgot-password/index"
 import { Route as LoginKeyIndexRouteImport } from "./routes/login/$key/index"
 import { Route as HomeworkCreationAssessmentListIndexRouteImport } from "./routes/homework-creation/assessment-list/index"
+import { Route as FinancialManagementStudentFeesIndexRouteImport } from "./routes/financial-management/student-fees/index"
 import { Route as FinancialManagementPayInstallmentsIndexRouteImport } from "./routes/financial-management/pay-installments/index"
 import { Route as FinancialManagementManageFinancesIndexRouteImport } from "./routes/financial-management/manage-finances/index"
 import { Route as FinancialManagementFeePlansIndexRouteImport } from "./routes/financial-management/fee-plans/index"
@@ -1200,6 +1201,16 @@ const HomeworkCreationAssessmentListIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/homework-creation/assessment-list/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
+const FinancialManagementStudentFeesIndexRoute =
+  FinancialManagementStudentFeesIndexRouteImport.update({
+    id: "/financial-management/student-fees/",
+    path: "/financial-management/student-fees/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/financial-management/student-fees/index.lazy").then(
       (d) => d.Route,
     ),
   )
@@ -2998,6 +3009,7 @@ export interface FileRoutesByFullPath {
   "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances/": typeof FinancialManagementManageFinancesIndexRoute
   "/financial-management/pay-installments/": typeof FinancialManagementPayInstallmentsIndexRoute
+  "/financial-management/student-fees/": typeof FinancialManagementStudentFeesIndexRoute
   "/homework-creation/assessment-list/": typeof HomeworkCreationAssessmentListIndexRoute
   "/login/$key/": typeof LoginKeyIndexRoute
   "/login/forgot-password/": typeof LoginForgotPasswordIndexRoute
@@ -3318,6 +3330,7 @@ export interface FileRoutesByTo {
   "/financial-management/fee-plans": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances": typeof FinancialManagementManageFinancesIndexRoute
   "/financial-management/pay-installments": typeof FinancialManagementPayInstallmentsIndexRoute
+  "/financial-management/student-fees": typeof FinancialManagementStudentFeesIndexRoute
   "/homework-creation/assessment-list": typeof HomeworkCreationAssessmentListIndexRoute
   "/login/$key": typeof LoginKeyIndexRoute
   "/login/forgot-password": typeof LoginForgotPasswordIndexRoute
@@ -3641,6 +3654,7 @@ export interface FileRoutesById {
   "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances/": typeof FinancialManagementManageFinancesIndexRoute
   "/financial-management/pay-installments/": typeof FinancialManagementPayInstallmentsIndexRoute
+  "/financial-management/student-fees/": typeof FinancialManagementStudentFeesIndexRoute
   "/homework-creation/assessment-list/": typeof HomeworkCreationAssessmentListIndexRoute
   "/login/$key/": typeof LoginKeyIndexRoute
   "/login/forgot-password/": typeof LoginForgotPasswordIndexRoute
@@ -3965,6 +3979,7 @@ export interface FileRouteTypes {
     | "/financial-management/fee-plans/"
     | "/financial-management/manage-finances/"
     | "/financial-management/pay-installments/"
+    | "/financial-management/student-fees/"
     | "/homework-creation/assessment-list/"
     | "/login/$key/"
     | "/login/forgot-password/"
@@ -4285,6 +4300,7 @@ export interface FileRouteTypes {
     | "/financial-management/fee-plans"
     | "/financial-management/manage-finances"
     | "/financial-management/pay-installments"
+    | "/financial-management/student-fees"
     | "/homework-creation/assessment-list"
     | "/login/$key"
     | "/login/forgot-password"
@@ -4607,6 +4623,7 @@ export interface FileRouteTypes {
     | "/financial-management/fee-plans/"
     | "/financial-management/manage-finances/"
     | "/financial-management/pay-installments/"
+    | "/financial-management/student-fees/"
     | "/homework-creation/assessment-list/"
     | "/login/$key/"
     | "/login/forgot-password/"
@@ -4921,6 +4938,7 @@ export interface RootRouteChildren {
   FinancialManagementFeePlansIndexRoute: typeof FinancialManagementFeePlansIndexRoute
   FinancialManagementManageFinancesIndexRoute: typeof FinancialManagementManageFinancesIndexRoute
   FinancialManagementPayInstallmentsIndexRoute: typeof FinancialManagementPayInstallmentsIndexRoute
+  FinancialManagementStudentFeesIndexRoute: typeof FinancialManagementStudentFeesIndexRoute
   HomeworkCreationAssessmentListIndexRoute: typeof HomeworkCreationAssessmentListIndexRoute
   LoginKeyIndexRoute: typeof LoginKeyIndexRoute
   LoginForgotPasswordIndexRoute: typeof LoginForgotPasswordIndexRoute
@@ -5962,6 +5980,13 @@ declare module "@tanstack/react-router" {
       path: "/homework-creation/assessment-list"
       fullPath: "/homework-creation/assessment-list/"
       preLoaderRoute: typeof HomeworkCreationAssessmentListIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/financial-management/student-fees/": {
+      id: "/financial-management/student-fees/"
+      path: "/financial-management/student-fees"
+      fullPath: "/financial-management/student-fees/"
+      preLoaderRoute: typeof FinancialManagementStudentFeesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/financial-management/pay-installments/": {
@@ -7532,6 +7557,8 @@ const rootRouteChildren: RootRouteChildren = {
     FinancialManagementManageFinancesIndexRoute,
   FinancialManagementPayInstallmentsIndexRoute:
     FinancialManagementPayInstallmentsIndexRoute,
+  FinancialManagementStudentFeesIndexRoute:
+    FinancialManagementStudentFeesIndexRoute,
   HomeworkCreationAssessmentListIndexRoute:
     HomeworkCreationAssessmentListIndexRoute,
   LoginKeyIndexRoute: LoginKeyIndexRoute,

@@ -501,6 +501,11 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'manage-payments-sub',
             },
             {
+                subItem: sidebarT('sidebar:studentFees'),
+                subItemLink: '/financial-management/student-fees',
+                subItemId: 'student-fees-sub',
+            },
+            {
                 subItem: sidebarT('sidebar:manageExpiry'),
                 subItemLink: '/membership-expiry',
                 subItemId: 'membership-expiry-sub',

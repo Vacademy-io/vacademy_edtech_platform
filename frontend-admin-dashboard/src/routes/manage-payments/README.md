@@ -53,6 +53,13 @@ Last month / All time, plus a custom two-date calendar. Presets are cut on local
 sent to the API as UTC instants (`-utils/dateRange.ts`). The Payment Dashboard uses the same
 control, so a window means the same thing on both screens.
 
+#### Centre (`CentreFilterSelect`, toolbar)
+
+Shown only where the institute has more than one centre (sub-org) to choose from. Sent as
+`sub_org_ids` on every call behind the page (list, tiles, balances, forecast, breakdown), so the
+cards and the table always describe the same centres. "Head office" is the `NONE` token: records
+of no centre. A payment recorded before centres were stamped is matched by its plan's centre.
+
 #### Free-text search (toolbar)
 
 Matches a payment when ANY of these hit: the payer (name / email / phone, resolved to user ids via
