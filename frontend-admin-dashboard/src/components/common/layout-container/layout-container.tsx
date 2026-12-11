@@ -30,6 +30,7 @@ import { isIOS } from '@/native/platform';
 import { isEvalezyMode } from '@/lib/evalezy-mode';
 import { EvalezyPageShell } from '@/routes/evalezy/-components/EvalezyPageShell';
 import { PendingClassFeedbackHost } from '@/components/live-class-feedback/PendingClassFeedbackHost';
+import { IncomingWhatsAppCallHost } from '@/components/whatsapp-calls/IncomingWhatsAppCallHost';
 
 /**
  * New sidebar dimensions (Gmail-style two-bar):
@@ -146,6 +147,7 @@ export const LayoutContainer = ({
     return (
         <div className="flex min-h-screen w-full">
             <PendingClassFeedbackHost />
+            <IncomingWhatsAppCallHost />
             {/* Main Sidebar — the <Sidebar> component handles its own spacer div */}
             {showMainSidebar && !isMobile && (
                 <MySidebar sidebarComponent={sidebarComponent} />
