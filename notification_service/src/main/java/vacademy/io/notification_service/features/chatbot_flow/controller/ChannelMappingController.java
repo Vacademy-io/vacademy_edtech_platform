@@ -195,15 +195,24 @@ public class ChannelMappingController {
 
             // Subscribe to inbound messages/statuses AND template lifecycle events so Meta
             // pushes approval/rejection/recategorisation — otherwise a template created via
-            // Vacademy stays PENDING locally even after Meta rejects/removes it.
-            String formBody = "object=whatsapp_business_account"
-                    + "&callback_url=" + java.net.URLEncoder.encode(webhookUrl, java.nio.charset.StandardCharsets.UTF_8)
-                    + "&verify_token=" + java.net.URLEncoder.encode(verifyToken, java.nio.charset.StandardCharsets.UTF_8)
-                    + "&fields=messages,message_template_status_update,message_template_category_update"
-                    + "&access_token=" + java.net.URLEncoder.encode(appAccessToken, java.nio.charset.StandardCharsets.UTF_8);
-
-            HttpEntity<String> request = new HttpEntity<>(formBody, headers);
-            ResponseEntity<String> response = restTemplate.postForEntity(subscriptionUrl, request, String.class);
+            // Vacademy stays PENDING locally even after Meta rejects/removes it. `calls` carries
+            // WhatsApp call events (answers to our calls, and learners calling in).
+            String baseFields = "messages,message_template_status_update,message_template_category_update";
+            ResponseEntity<String> response;
+            try {
+                response = restTemplate.postForEntity(subscriptionUrl,
+                        new HttpEntity<>(subscriptionForm(webhookUrl, verifyToken, baseFields + ",calls",
+                                appAccessToken), headers), String.class);
+            } catch (org.springframework.web.client.HttpStatusCodeException callsRefused) {
+                // Calling events are an extra: if Meta will not take the `calls` field for this app,
+                // register exactly what was registered before rather than failing the whole setup.
+                log.warn("Meta refused the calls webhook field, registering without it: {}",
+                        callsRefused.getResponseBodyAsString());
+                steps.add("Calls webhook field not accepted for this app; registered without it");
+                response = restTemplate.postForEntity(subscriptionUrl,
+                        new HttpEntity<>(subscriptionForm(webhookUrl, verifyToken, baseFields,
+                                appAccessToken), headers), String.class);
+            }
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 steps.add("Webhook URL registered on app");
@@ -414,5 +423,13 @@ public class ChannelMappingController {
         watiMessageProvider.evictConfig(instituteId);
         log.info("Evicted all provider config caches for institute {}", instituteId);
         return ResponseEntity.ok(Map.of("success", true, "message", "Cache evicted for " + instituteId));
+    }
+
+    private static String subscriptionForm(String webhookUrl, String verifyToken, String fields, String accessToken) {
+        return "object=whatsapp_business_account"
+                + "&callback_url=" + java.net.URLEncoder.encode(webhookUrl, java.nio.charset.StandardCharsets.UTF_8)
+                + "&verify_token=" + java.net.URLEncoder.encode(verifyToken, java.nio.charset.StandardCharsets.UTF_8)
+                + "&fields=" + fields
+                + "&access_token=" + java.net.URLEncoder.encode(accessToken, java.nio.charset.StandardCharsets.UTF_8);
     }
 }
