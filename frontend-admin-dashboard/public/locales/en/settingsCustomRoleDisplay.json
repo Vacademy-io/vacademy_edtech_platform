@@ -163,6 +163,7 @@
         "allowSendResetPasswordMail": "Allow Sending Reset Password Mail",
         "showApprovalToggle": "Show Approval Requests toggle on Learners list",
         "allowDeletePayments": "Allow permanently deleting payments & invoices (cannot be undone)",
+        "viewAllClassLearners": "Show learners of all classes (not only the classes assigned to this role's members)",
         "canApplyDiscounts": "Allow applying discounts when enrolling learners, bulk assigning, or creating invoices"
     },
     "dashboardWidgets": {

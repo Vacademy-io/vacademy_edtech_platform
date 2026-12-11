@@ -112,6 +112,9 @@ public class StudentListManager {
     @Autowired
     vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
 
+    @Autowired
+    vacademy.io.admin_core_service.features.content_scope.service.TeacherEditPolicy teacherEditPolicy;
+
 
     @Value("${auth.server.baseurl}")
     private String authServerBaseUrl;
@@ -164,6 +167,12 @@ public class StudentListManager {
         }
 
         if (instituteId == null) {
+            return;
+        }
+
+        // A custom role an admin switched "see learners of all classes" ON for (Display Settings >
+        // Learner Management): lists every class's learners, not just the assigned ones.
+        if (teacherEditPolicy.seesLearnersOfAllClasses(user, instituteId)) {
             return;
         }
 
