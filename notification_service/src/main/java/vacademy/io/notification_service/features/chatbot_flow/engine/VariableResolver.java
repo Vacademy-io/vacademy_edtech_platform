@@ -2,6 +2,7 @@ package vacademy.io.notification_service.features.chatbot_flow.engine;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import vacademy.io.notification_service.features.announcements.client.AdminCoreServiceClient;
 import vacademy.io.notification_service.features.chatbot_flow.service.EnrollmentCredentialsClient;
 
 import java.util.List;
@@ -17,7 +18,8 @@ import java.util.regex.Pattern;
  *   1. Node-config `variables` array — explicit typed mapping with fallback default.
  *      Each entry: { name, source, field, defaultValue }
  *      Sources: SYSTEM_FIELD, CUSTOM_FIELD, SESSION, CONTEXT, FIXED,
- *               ENROLLMENT_CREDENTIALS (login-details text from admin_core)
+ *               ENROLLMENT_CREDENTIALS (login-details text from admin_core),
+ *               REFERRAL (the callers own referral code or share link from admin_core)
  *   2. Built-in placeholders (backwards compatible):
  *        {{fixed:literal}}         -> literal
  *        {{session.key}}           -> sessionVariables[key]
@@ -31,6 +33,7 @@ import java.util.regex.Pattern;
 public class VariableResolver {
 
     private final EnrollmentCredentialsClient enrollmentCredentialsClient;
+    private final AdminCoreServiceClient adminCoreServiceClient;
 
     private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{(.+?)}}");
 
@@ -124,6 +127,35 @@ public class VariableResolver {
                 return resolveBuiltin(field, ctx);
             case "FIXED":
                 return field;
+            case "REFERRAL": {
+                // field is one of referral_code, short_referral_link, referral_link -- the keys
+                // admin_core returns per member. Keyed on the caller, so a member who taps the
+                // referral button in a campaign gets their OWN code back.
+                //
+                // admin_core mints on demand: ReferralLinkService.codeFor does get-or-create, so
+                // the first tap creates the members code and later taps return the same one. That
+                // is why this flow needs no prior backfill, and why codes exist only for members
+                // who actually asked.
+                //
+                // One internal call per REFERRAL placeholder in a node. Placeholders resolve
+                // sequentially on one thread, so the get-or-create cannot race itself and a
+                // template using both the code and the link still ends up with one code.
+                //
+                // Null when the member cannot be resolved, has no usable enroll invite, or the
+                // call fails -- admin_core returns an empty map on failure rather than a blank
+                // link. resolveOne then falls back to defaultValue, so a template never goes out
+                // with an empty code silently substituted.
+                if (ctx.getUserId() == null || ctx.getUserId().isBlank()
+                        || ctx.getInstituteId() == null || ctx.getInstituteId().isBlank()) {
+                    return null;
+                }
+                Object inviteObj = var.get("enrollInviteId");
+                String enrollInviteId = inviteObj != null ? inviteObj.toString() : null;
+                Map<String, Map<String, String>> links = adminCoreServiceClient.getReferralLinks(
+                        ctx.getInstituteId(), List.of(ctx.getUserId()), enrollInviteId);
+                Map<String, String> mine = links.get(ctx.getUserId());
+                return mine != null ? mine.get(field) : null;
+            }
             default:
                 return null;
         }
