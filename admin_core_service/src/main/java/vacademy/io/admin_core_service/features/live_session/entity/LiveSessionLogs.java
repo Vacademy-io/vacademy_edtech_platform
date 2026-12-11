@@ -95,6 +95,26 @@ public class LiveSessionLogs {
     @Column(name = "attendance_evaluation_json", columnDefinition = "TEXT")
     private String attendanceEvaluationJson;
 
+    /** Minutes late, on a PRESENT row. */
+    @Column(name = "late_minutes")
+    private Integer lateMinutes;
+
+    /** LEAVE, on an ABSENT row the teacher marked as on leave. */
+    @Column(name = "absence_reason")
+    private String absenceReason;
+
+    /** ROLL_CALL for a mark made in the room. */
+    @Column(name = "mark_source")
+    private String markSource;
+
+    /** Present because they joined online, unless the teacher already took the roll in the room. */
+    public void markJoinedOnline() {
+        if (!"ROLL_CALL".equals(markSource)) {
+            status = "PRESENT";
+            statusType = "ONLINE";
+        }
+    }
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Timestamp createdAt;
 

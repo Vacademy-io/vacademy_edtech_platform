@@ -101,6 +101,9 @@ public class AttendanceMarkAuthorizer {
         if (context == null || !context.getSessionId().equals(request.getSessionId())) {
             throw refused(request, userId, "wrong_class", HttpStatus.NOT_FOUND, "Class not found");
         }
+        if ("IN_PERSON".equals(context.getDeliveryMode())) {
+            throw refused(request, userId, "in_person", "The teacher marks attendance for this class");
+        }
         if (!isAroundClassTime(context)) {
             throw refused(request, userId, "wrong_time", "Attendance for this class is closed");
         }

@@ -104,6 +104,14 @@ class AttendanceMarkAuthorizerTest {
     }
 
     @Test
+    void nobodyMarksThemselvesPresentForAClassInARoom() {
+        when(context.getDeliveryMode()).thenReturn("IN_PERSON");
+        refusedSignedIn(HttpStatus.FORBIDDEN, request("USER", ""));
+        when(context.getDeliveryMode()).thenReturn("BOTH");
+        assertEquals("me", authorizer.forSignedInUser(request("USER", ""), me).sourceId());
+    }
+
+    @Test
     void scheduleMustBelongToTheNamedClass() {
         MarkAttendanceRequestDTO r = request("USER", "");
         r.setSessionId("another-class");

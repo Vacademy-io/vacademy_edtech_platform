@@ -64,7 +64,16 @@ export const LIVE_CLASS_WHATSAPP_MESSAGES = [
     'BEFORE_LIVE',
     'ON_LIVE',
 ] as const;
-export type LiveClassWhatsAppMessage = (typeof LIVE_CLASS_WHATSAPP_MESSAGES)[number];
+/** The same messages for a class held only in a room, where "join" would be wrong. */
+export const IN_PERSON_WHATSAPP_MESSAGES = [
+    'ON_REGISTRATION_IN_PERSON',
+    'ON_CREATE_IN_PERSON',
+    'BEFORE_LIVE_IN_PERSON',
+    'ON_LIVE_IN_PERSON',
+] as const;
+export type LiveClassWhatsAppMessage =
+    | (typeof LIVE_CLASS_WHATSAPP_MESSAGES)[number]
+    | (typeof IN_PERSON_WHATSAPP_MESSAGES)[number];
 
 /** Class values a WhatsApp template blank ({{1}}, {{2}}…) can be filled with. */
 export const LIVE_CLASS_WHATSAPP_VALUES = [
@@ -76,6 +85,7 @@ export const LIVE_CLASS_WHATSAPP_VALUES = [
     'ALL_TIMEZONE_TIMES',
     'LINK',
     'INSTITUTE_NAME',
+    'PLACE',
 ] as const;
 export type LiveClassWhatsAppValue = (typeof LIVE_CLASS_WHATSAPP_VALUES)[number];
 
@@ -86,6 +96,20 @@ export interface LiveClassWhatsAppTemplate {
     /** params[0] fills {{1}}, params[1] fills {{2}}, … */
     params: LiveClassWhatsAppValue[];
 }
+
+export const INSTITUTE_DELIVERY_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;
+export type InstituteDeliveryMode = (typeof INSTITUTE_DELIVERY_MODES)[number];
+export const CLASH_KINDS = ['teacher', 'room', 'batch'] as const;
+export type ClashKind = (typeof CLASH_KINDS)[number];
+export const CLASH_POLICIES = ['OFF', 'WARN', 'BLOCK'] as const;
+export type ClashPolicy = (typeof CLASH_POLICIES)[number];
+
+/** Whether the institute holds classes in rooms, so the in-person parts of the app apply. */
+export const teachesInPerson = (settings: LiveSessionSettings): boolean =>
+    settings.deliveryMode === 'OFFLINE' || settings.deliveryMode === 'HYBRID';
+
+export const clashPolicyOf = (settings: LiveSessionSettings, kind: ClashKind): ClashPolicy =>
+    settings.clashPolicy?.[kind] ?? (teachesInPerson(settings) ? 'WARN' : 'OFF');
 
 export interface LiveSessionSettings {
     /** Per-platform allow-list. Missing key is treated as `true` (allowed). */
@@ -404,6 +428,16 @@ export interface LiveSessionSettings {
      */
     tutorFeedbackEnabled: boolean;
     /**
+     * Where the institute teaches. ONLINE (the default) keeps every screen as it always was;
+     * OFFLINE and HYBRID add rooms, the timetable, roll call and the place of a class.
+     */
+    deliveryMode: InstituteDeliveryMode;
+    /**
+     * What happens when a teacher, room or batch is booked twice. Read by the backend's
+     * ClassSettingsService, where a missing entry is WARN for OFFLINE/HYBRID and OFF for ONLINE.
+     */
+    clashPolicy?: Partial<Record<ClashKind, ClashPolicy>>;
+    /**
      * WhatsApp template per live-class message (read by the backend's LiveClassWhatsAppNotifier).
      * A class sends WhatsApp only when its "WhatsApp" channel is ticked AND a template is picked
      * here for that message; a message with no template simply isn't sent on WhatsApp.
@@ -497,6 +531,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     disclaimerVideoUrl: '',
     attendanceOnlyMode: false,
     tutorFeedbackEnabled: false,
+    deliveryMode: 'ONLINE',
     whatsappTemplates: {},
 };
 

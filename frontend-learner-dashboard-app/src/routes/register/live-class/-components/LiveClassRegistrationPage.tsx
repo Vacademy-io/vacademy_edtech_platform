@@ -50,6 +50,7 @@ import { useTranslation } from "react-i18next";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 export interface InstituteBrandingInfo {
   instituteName: string | null;
@@ -615,6 +616,8 @@ export default function LiveClassRegistrationPage() {
     const isInMainSession = now >= sessionDate;
 
     const handleSessionNavigation = async () => {
+      // Nothing to open: the status card names the room.
+      if (isInPersonOnly(sessionDetailResponse)) return;
       const streamingType = sessionDetailResponse.sessionStreamingServiceType?.toLowerCase();
       if (isInWaitingRoom) {
         await navigate({

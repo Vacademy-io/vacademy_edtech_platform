@@ -83,6 +83,7 @@
     "linkedCourseContacts": "Contactos vinculados de {{term}}",
     "liveSessionAttendance": "Asistencia a {{term}}",
     "liveSessionFeedback": "Comentarios sobre {{term}}",
+    "classTimetable": "Horario",
     "logCourseProgress": "Registrar progreso de {{term}}",
     "manageContacts": "Gestionar contactos",
     "accessPasses": "Pases de acceso",

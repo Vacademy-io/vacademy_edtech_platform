@@ -88,8 +88,10 @@ public interface LiveSessionLogsRepository extends JpaRepository<LiveSessionLogs
                     'ATTENDANCE_RECORDED', 'PRESENT', 'ONLINE', :details,
                     :providerJoinTime, :providerMeetingId, now())
             ON CONFLICT (schedule_id, user_source_id) WHERE log_type = 'ATTENDANCE_RECORDED'
-            DO UPDATE SET status              = 'PRESENT',
-                          status_type         = 'ONLINE',
+            DO UPDATE SET status              = CASE WHEN live_session_logs.mark_source = 'ROLL_CALL'
+                                                     THEN live_session_logs.status ELSE 'PRESENT' END,
+                          status_type         = CASE WHEN live_session_logs.mark_source = 'ROLL_CALL'
+                                                     THEN live_session_logs.status_type ELSE 'ONLINE' END,
                           provider_join_time  = EXCLUDED.provider_join_time,
                           provider_meeting_id = EXCLUDED.provider_meeting_id,
                           updated_at          = now()

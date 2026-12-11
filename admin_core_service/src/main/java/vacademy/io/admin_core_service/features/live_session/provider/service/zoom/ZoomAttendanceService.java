@@ -147,8 +147,7 @@ public class ZoomAttendanceService {
                 log.setProviderJoinTime(agg.joinTime);
             }
             log.setProviderMeetingId(schedule.getProviderMeetingId());
-            log.setStatus("PRESENT");
-            log.setStatusType("ONLINE");
+            log.markJoinedOnline();
             log.setUpdatedAt(now);
             liveSessionLogsRepository.save(log);
         } else {
@@ -195,8 +194,7 @@ public class ZoomAttendanceService {
             LiveSessionLogs log = existing.get();
             log.setProviderJoinTime(joinTimeIso);
             log.setProviderMeetingId(providerMeetingId);
-            log.setStatus("PRESENT");
-            log.setStatusType("ONLINE");
+            log.markJoinedOnline();
             log.setUpdatedAt(now);
             liveSessionLogsRepository.save(log);
         } else {

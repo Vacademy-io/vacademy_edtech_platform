@@ -9,6 +9,8 @@ import { useCalendarPastSessions } from "./-hooks/useCalendarPastSessions";
 import { SessionDetails, PastSessionDetails } from "./-types/types";
 import { PastSessionCard } from "./-components/PastSessionCard";
 import { InstructorLine } from "./-components/InstructorLine";
+import { ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 import { useNavigate } from "@tanstack/react-router";
 import { SessionStreamingServiceType } from "@/routes/register/live-class/-types/enum";
@@ -272,6 +274,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
   };
 
   const handleJoinSession = async (session: SessionDetails) => {
+    if (isInPersonOnly(session)) return;
     if (
       session.session_streaming_service_type ===
       SessionStreamingServiceType.EMBED
@@ -561,6 +564,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     // PRE_JOINING: during the waiting-room window, offer "Join Live Class"
     // (direct join) instead of "Join Waiting Room".
     const isPreJoining = session.waiting_room_type === "PRE_JOINING";
+    const inPersonOnly = isInPersonOnly(session);
 
     return (
       <div
@@ -584,9 +588,11 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                     }`}
                 >
                   {isInWaitingRoom
-                    ? t("liveClass.badge.waitingRoom")
+                    ? t(inPersonOnly ? "liveClass.badge.startingSoon" : "liveClass.badge.waitingRoom")
                     : isLiveClassStarted
-                      ? t("liveClass.badge.live")
+                      ? inPersonOnly
+                        ? <span className="uppercase"><ClassNow /></span>
+                        : t("liveClass.badge.live")
                       : t("liveClass.badge.startingSoon")}
                 </span>
               )}
@@ -604,7 +610,15 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
 
-            <InstructorLine instructors={session.instructors} className="mb-2" />
+            <InstructorLine
+              instructors={session.instructors}
+              substitute={session.substitute_teacher}
+              className="mb-2"
+            />
+            <ClassPlaceLine
+              session={session}
+              className="mb-2 text-sm text-neutral-600 dark:text-neutral-300"
+            />
 
             {/* Date - Display only for Upcoming sessions */}
             {!isLive && (
@@ -657,7 +671,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
-            {(isLive || canJoinEarlyZoom) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom) && (
+            {!inPersonOnly && (isLive || canJoinEarlyZoom) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom) && (
               <Button
                 variant="default"
                 size="sm"
@@ -700,9 +714,11 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                     }`}
                 >
                   {isInWaitingRoom
-                    ? t("liveClass.badge.waitingRoom")
+                    ? t(inPersonOnly ? "liveClass.badge.startingSoon" : "liveClass.badge.waitingRoom")
                     : isLiveClassStarted
-                      ? t("liveClass.badge.live")
+                      ? inPersonOnly
+                        ? <span className="uppercase"><ClassNow /></span>
+                        : t("liveClass.badge.live")
                       : t("liveClass.badge.startingSoon")}
                 </span>
               )}
@@ -720,7 +736,15 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
 
-            <InstructorLine instructors={session.instructors} className="mb-2" />
+            <InstructorLine
+              instructors={session.instructors}
+              substitute={session.substitute_teacher}
+              className="mb-2"
+            />
+            <ClassPlaceLine
+              session={session}
+              className="mb-2 text-sm text-neutral-600 dark:text-neutral-300"
+            />
 
             {/* Date - Display only for Upcoming sessions */}
             {!isLive && (
@@ -773,7 +797,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
           <div className="space-y-2">
-            {(isLive || canJoinEarlyZoom) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom) && (
+            {!inPersonOnly && (isLive || canJoinEarlyZoom) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING" || canJoinEarlyZoom) && (
               <Button
                 variant="default"
                 size="sm"
@@ -953,12 +977,14 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                               )}
                               <InstructorLine
                                 instructors={session.instructors}
+                                substitute={session.substitute_teacher}
                                 iconSize={14}
                               />
+                              <ClassPlaceLine session={session} iconSize={14} />
                             </div>
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0 ms-4">
-                            {(session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING") && (
+                            {!isInPersonOnly(session) && (session.meeting_link || session.link_type === "bbb" || session.link_type === "BBB_MEETING") && (
                               <Button
                                 size="sm"
                                 className="bg-danger-600 hover:bg-danger-700 text-white"
@@ -1036,6 +1062,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                                   </span>
                                 </div>
                               )}
+                              <ClassPlaceLine session={session} iconSize={14} />
                             </div>
                           </div>
                         </div>

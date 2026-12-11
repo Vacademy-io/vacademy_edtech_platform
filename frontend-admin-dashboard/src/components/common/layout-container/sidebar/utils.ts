@@ -1282,6 +1282,11 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'scheduled-sessions',
             },
             {
+                subItem: sidebarT('sidebar:classTimetable'),
+                subItemLink: '/study-library/live-session/timetable',
+                subItemId: 'class-timetable',
+            },
+            {
                 subItem: sidebarT('sidebar:createNew'),
                 subItemLink: '/study-library/live-session/schedule/step1',
                 subItemId: 'create-live-session',

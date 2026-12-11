@@ -90,6 +90,9 @@ public class Step2Service {
     private LiveSessionInstructorService instructorService;
 
     @Autowired
+    private vacademy.io.admin_core_service.features.class_timetable.service.ClassScheduleGuard classScheduleGuard;
+
+    @Autowired
     private GoogleMeetCohostSyncService googleMeetCohostSyncService;
 
     public Boolean step2AddService(LiveSessionStep2RequestDTO request, CustomUserDetails user) {
@@ -99,11 +102,13 @@ public class Step2Service {
         // is an edit of an existing live class (not the first publish from DRAFT).
         boolean isEdit = LiveSessionStatus.LIVE.name().equalsIgnoreCase(session.getStatus());
 
-        updateSessionAccessLevel(session, request);
-        linkParticipants(request);
         // Null means "client didn't send instructors" and is a no-op inside the
         // service, so pre-V524 clients keep the creator seeded at step 1.
         List<String> instructorUserIds = resolveInstructorUserIds(request, session);
+        classScheduleGuard.beforePublish(session, request, instructorUserIds, user);
+
+        updateSessionAccessLevel(session, request);
+        linkParticipants(request);
         instructorService.syncInstructors(session.getId(), instructorUserIds);
         if (instructorUserIds != null) {
             // Editing a class whose Meet spaces already exist: make newly assigned teachers co-hosts

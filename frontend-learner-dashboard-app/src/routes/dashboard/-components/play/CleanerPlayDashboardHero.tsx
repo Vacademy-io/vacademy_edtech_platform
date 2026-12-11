@@ -5,6 +5,8 @@ import { ProgressRing } from "./ProgressRing";
 import heroGreeting from "@/assets/cleaner-play/hero-greeting.webp";
 import { SessionDetails } from "@/routes/study-library/live-class/-types/types";
 import type { ResumeTarget } from "../../-lib/resume-target";
+import { ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 import {
   streakCountdown,
   streakPrompt,
@@ -103,7 +105,9 @@ export function CleanerPlayDashboardHero(
             <div className="min-w-0 flex-1">
               <p className="truncate text-caption font-semibold uppercase tracking-wide text-danger-600">
                 {imminent.isLive
-                  ? t("hero.liveNow", { liveClass: liveClassTerm })
+                  ? isInPersonOnly(imminent.session)
+                    ? <ClassNow />
+                    : t("hero.liveNow", { liveClass: liveClassTerm })
                   : t("hero.startsInMinutes", {
                       liveClass: liveClassTerm,
                       count: imminent.minutesToStart,
@@ -113,20 +117,24 @@ export function CleanerPlayDashboardHero(
                 {imminent.session.title}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onJoinSession(imminent.session)}
-              className={cn(
-                "h-11 shrink-0 rounded-full bg-white px-5 text-body font-semibold text-danger-600",
-                "shadow-sm active:translate-y-0.5",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-300"
-              )}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <VideoCamera weight="fill" size={18} />
-                {t("hero.join")}
-              </span>
-            </button>
+            {isInPersonOnly(imminent.session) ? (
+              <ClassPlaceLine session={imminent.session} className="pe-3 text-caption font-semibold text-danger-600" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onJoinSession(imminent.session)}
+                className={cn(
+                  "h-11 shrink-0 rounded-full bg-white px-5 text-body font-semibold text-danger-600",
+                  "shadow-sm active:translate-y-0.5",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-300"
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <VideoCamera weight="fill" size={18} />
+                  {t("hero.join")}
+                </span>
+              </button>
+            )}
           </div>
         )
       )}

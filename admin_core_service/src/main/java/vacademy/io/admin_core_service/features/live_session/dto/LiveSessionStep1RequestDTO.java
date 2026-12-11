@@ -49,6 +49,12 @@ public class LiveSessionStep1RequestDTO {
     // Null leaves the stored value untouched (older clients, edits that omit it).
     private Boolean tutorFeedbackEnabled;
 
+    // IN_PERSON, ONLINE or BOTH, and the room. Null leaves the stored value untouched.
+    private String deliveryMode;
+    private String venueId;
+    // Why an admin saves a class although the institute blocks its clash.
+    private String clashOverrideReason;
+
     private String bookingTypeId;
     private String source;
     private String sourceId;

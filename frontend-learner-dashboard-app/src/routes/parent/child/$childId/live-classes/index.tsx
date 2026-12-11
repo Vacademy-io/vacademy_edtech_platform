@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { VideoCamera } from "@phosphor-icons/react";
 import { ModuleScaffold } from "../../-components/ModuleScaffold";
 import { useChildUpcomingSessions, useChildOverview } from "../../-hooks/use-parent-child";
+import { ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
 
 export const Route = createFileRoute("/parent/child/$childId/live-classes/")({
   component: LiveClassesScreen,
@@ -46,10 +47,13 @@ function LiveClassesScreen() {
               {sessions.map((s, si) => (
                 <div
                   key={String(s.session_id ?? s.sessionId ?? si)}
-                  className="flex items-center justify-between rounded-xl bg-card shadow-sm px-4 py-3"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-card shadow-sm px-4 py-3"
                 >
-                  <span className="text-body font-medium text-foreground">
-                    {String(s.title ?? s.subject ?? t("liveClasses.session"))}
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="text-body font-medium text-foreground">
+                      {String(s.title ?? s.subject ?? t("liveClasses.session"))}
+                    </span>
+                    <ClassPlaceLine session={s} iconSize={14} className="text-caption text-muted-foreground" />
                   </span>
                   <span className="text-caption text-muted-foreground">
                     {String(s.start_time ?? s.startTime ?? "")}

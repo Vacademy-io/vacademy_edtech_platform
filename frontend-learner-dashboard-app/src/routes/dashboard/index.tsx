@@ -187,6 +187,8 @@ import { useQueryDialogStore } from "@/stores/useQueryDialogStore";
 import { useLearnerHomeSummary } from "@/services/learner-home-summary";
 import { ClassFirstHome } from "./-components/class-first/ClassFirstHome";
 import { hasStoreSite } from "./-components/home-builder/use-feature-availability";
+import { ClassIcon, ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 
 export const Route = createFileRoute("/dashboard/")({
   component: () => {
@@ -1055,6 +1057,10 @@ export function DashboardComponent() {
   ]);
 
   const handleJoinSession = async (session: SessionDetails) => {
+    if (isInPersonOnly(session)) {
+      navigate({ to: "/study-library/live-class" });
+      return;
+    }
     // Track live session join attempt
     track("Live Session Join Attempted", {
       sessionId: session.session_id,
@@ -2201,7 +2207,7 @@ export function DashboardComponent() {
                       >
                         <div className="flex items-center gap-3 overflow-hidden">
                           <div className="p-2 bg-green-100 rounded-lg text-green-700">
-                            <VideoCamera size={16} />
+                            <ClassIcon session={session} size={16} />
                           </div>
                           <div>
                             <h4 className="font-semibold text-sm truncate">
@@ -2221,14 +2227,18 @@ export function DashboardComponent() {
                             variant="default"
                             className="bg-green-600 hover:bg-green-700"
                           >
-                            {t("dashboardPage.holistic.liveBadge")}
+                            {isInPersonOnly(session) ? <ClassNow /> : t("dashboardPage.holistic.liveBadge")}
                           </Badge>
-                          <Button
-                            size="sm"
-                            onClick={() => handleJoinSession(session)}
-                          >
-                            {t("dashboardPage.holistic.joinNowButton")}
-                          </Button>
+                          {isInPersonOnly(session) ? (
+                            <ClassPlaceLine session={session} className="text-caption text-muted-foreground" />
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => handleJoinSession(session)}
+                            >
+                              {t("dashboardPage.holistic.joinNowButton")}
+                            </Button>
+                          )}
                         </div>
                       </div>
                     ))}

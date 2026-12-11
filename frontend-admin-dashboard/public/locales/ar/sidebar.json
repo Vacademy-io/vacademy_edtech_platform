@@ -82,6 +82,7 @@
     "linkedCourseContacts": "جهات الاتصال المرتبطة بـ{{term}}",
     "liveSessionAttendance": "حضور {{term}}",
     "liveSessionFeedback": "ملاحظات {{term}}",
+    "classTimetable": "الجدول الدراسي",
     "logCourseProgress": "تسجيل تقدم {{term}}",
     "manageContacts": "إدارة جهات الاتصال",
     "manageExpiry": "إدارة انتهاء الصلاحية",

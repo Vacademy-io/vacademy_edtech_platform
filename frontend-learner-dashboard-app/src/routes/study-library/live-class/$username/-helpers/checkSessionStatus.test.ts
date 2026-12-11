@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getSessionStatus } from "./checkSessionStatus";
+import { getActiveSessions, getSessionStatus } from "./checkSessionStatus";
 import type { SessionDetails } from "../../-types/types";
 
 const session = (
@@ -96,5 +96,17 @@ describe("getSessionStatus", () => {
     const status = getSessionStatus(session("14:17:00", "14:47:00"));
     expect(status.isLive).toBe(true);
     expect(status.sessionEndDate.toISOString()).toBe("2026-12-01T09:17:00.000Z");
+  });
+});
+
+describe("getActiveSessions", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("never offers a class held only in a room, so a message link cannot auto-join it", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T09:00:00Z"));
+    const held = (delivery_mode?: string) => ({ ...session("14:17:00", "14:47:00"), delivery_mode });
+    const active = getActiveSessions([held("IN_PERSON"), held("BOTH"), held()]);
+    expect(active.map((a) => a.session.delivery_mode)).toEqual(["BOTH", undefined]);
   });
 });

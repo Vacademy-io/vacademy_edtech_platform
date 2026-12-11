@@ -5,6 +5,8 @@ import { ProgressRing } from "./ProgressRing";
 import heroGreeting from "@/assets/cleaner-play/hero-greeting.webp";
 import { SessionDetails } from "@/routes/study-library/live-class/-types/types";
 import type { ResumeTarget } from "../../-lib/resume-target";
+import { ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
+import { isInPersonOnly } from "@/lib/live-class/class-place";
 import {
   streakCountdown,
   streakPrompt,
@@ -93,7 +95,9 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
             <div className="min-w-0 flex-1">
               <p className="truncate text-caption font-black uppercase tracking-wide text-play-danger-soft-ink">
                 {imminent.isLive
-                  ? t("hero.liveNow", { liveClass: liveClassTerm })
+                  ? isInPersonOnly(imminent.session)
+                    ? <ClassNow />
+                    : t("hero.liveNow", { liveClass: liveClassTerm })
                   : t("hero.startsInMinutes", {
                       liveClass: liveClassTerm,
                       count: imminent.minutesToStart,
@@ -103,20 +107,24 @@ export function PlayDashboardHero(props: PlayDashboardHeroProps): JSX.Element {
                 {imminent.session.title}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onJoinSession(imminent.session)}
-              className={cn(
-                "h-11 shrink-0 rounded-full bg-white px-5 text-body font-black text-play-danger-soft-ink",
-                "shadow-play-soft-card active:translate-y-0.5 active:shadow-none",
-                "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-danger-soft"
-              )}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <VideoCamera weight="fill" size={18} className="text-play-danger" />
-                {t("hero.join")}
-              </span>
-            </button>
+            {isInPersonOnly(imminent.session) ? (
+              <ClassPlaceLine session={imminent.session} className="text-caption font-bold text-play-danger-soft-ink pe-3" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onJoinSession(imminent.session)}
+                className={cn(
+                  "h-11 shrink-0 rounded-full bg-white px-5 text-body font-black text-play-danger-soft-ink",
+                  "shadow-play-soft-card active:translate-y-0.5 active:shadow-none",
+                  "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-play-danger-soft"
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <VideoCamera weight="fill" size={18} className="text-play-danger" />
+                  {t("hero.join")}
+                </span>
+              </button>
+            )}
           </div>
         )
       )}

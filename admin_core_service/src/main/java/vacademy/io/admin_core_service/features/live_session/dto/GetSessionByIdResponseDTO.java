@@ -45,6 +45,9 @@ public class GetSessionByIdResponseDTO {
     private Boolean showToLearners;
     // True when instructors are asked for learner feedback after each occurrence.
     private Boolean tutorFeedbackEnabled;
+    // IN_PERSON or BOTH, and the room; null for an online class.
+    private String deliveryMode;
+    private String venueId;
     private String sessionStreamingServiceType;
     private String timezone;
     private Map<String, Object> bbbConfig;
