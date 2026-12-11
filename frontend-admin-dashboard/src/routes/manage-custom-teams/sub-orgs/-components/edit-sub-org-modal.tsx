@@ -687,8 +687,15 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
 
                             <section className="space-y-2">
                                 <Label className="text-sm font-semibold">
-                                    {t('roles.authRolesHeading')}
+                                    {t('roles.authRolesHeading', {
+                                        term: subOrgTerm.toLowerCase(),
+                                    })}
                                 </Label>
+                                <p className="text-caption text-neutral-500">
+                                    {t('roles.authRolesDescription', {
+                                        term: subOrgTerm.toLowerCase(),
+                                    })}
+                                </p>
                                 <div className="flex flex-wrap gap-2 rounded-md border border-neutral-200 p-2">
                                     {rolesList.map((role) => (
                                         <label
@@ -723,7 +730,9 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                     })}
                                 </Label>
                                 <p className="text-caption text-neutral-500">
-                                    {t('roles.emptyMeansNoRestriction')}
+                                    {t('roles.emptyMeansNoRestriction', {
+                                        term: subOrgTerm.toLowerCase(),
+                                    })}
                                 </p>
                                 <div className="flex flex-wrap gap-2 rounded-md border border-neutral-200 p-2">
                                     {rolesList.map((role) => (
