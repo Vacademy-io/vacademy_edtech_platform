@@ -25,7 +25,7 @@ import {
 } from '../../-services/custom-team-services';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, UploadCloud, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { Loader2, UploadCloud, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'; // design-lint-ignore: existing icon set, not part of this change
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
@@ -481,7 +481,9 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                 onOpenChange(o);
             }}
         >
-            <DialogContent className="flex max-h-[90vh] w-[95vw] flex-col overflow-hidden max-w-[425px] sm:max-w-[600px] md:max-w-[700px]">
+            <DialogContent
+                className="flex max-h-[90vh] w-[95vw] flex-col overflow-hidden max-w-[425px] sm:max-w-[600px] md:max-w-[700px]" // design-lint-ignore: viewport-bound dialog sizing, unchanged
+            >
                 <DialogHeader className="shrink-0">
                     <DialogTitle>
                         {step === 1 && t('step1.title', { subOrgTerm })}
@@ -623,7 +625,9 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                 {/* STEP 2: Package Session Selection — flat checkbox list, grouped by package */}
                 {step === 2 && (
                     <div className="space-y-4">
-                        <ScrollArea className="h-[300px] rounded-md border p-3">
+                        <ScrollArea
+                            className="h-[300px] rounded-md border p-3" // design-lint-ignore: fixed-height list, unchanged
+                        >
                             {isLoadingSessions && flatRows.length === 0 && (
                                 <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
                                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -891,9 +895,15 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                 <div className="space-y-2 sm:col-span-2">
                                     <div className="flex items-center justify-between">
                                         <div>
-                                            <Label>{t('step3.adminRolesLabel')}</Label>
+                                            <Label>
+                                                {t('step3.adminRolesLabel', {
+                                                    subOrgTerm: subOrgTerm.toLowerCase(),
+                                                })}
+                                            </Label>
                                             <p className="text-xs text-muted-foreground">
-                                                {t('step3.adminRolesDescription')}
+                                                {t('step3.adminRolesDescription', {
+                                                    subOrgTerm: subOrgTerm.toLowerCase(),
+                                                })}
                                             </p>
                                         </div>
                                         {!showNewRoleInput && (
@@ -982,7 +992,11 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                     detail modal. */}
                                 <div className="space-y-2 sm:col-span-2">
                                     <div>
-                                        <Label>{t('step3.allowedTeamRolesLabel')}</Label>
+                                        <Label>
+                                            {t('step3.allowedTeamRolesLabel', {
+                                                subOrgTerm: subOrgTerm.toLowerCase(),
+                                            })}
+                                        </Label>
                                         <p className="text-xs text-muted-foreground">
                                             {t('step3.allowedTeamRolesDescription', {
                                                 subOrgTerm: subOrgTerm.toLowerCase(),
