@@ -110,6 +110,13 @@ USE_CASES: Tuple[UseCase, ...] = (
         ),
     ),
     UseCase(
+        "document_read", "Reading uploaded documents (onboarding)", GROUP_ADMIN, "ai_service", KIND_VISION,
+        "Reads the details an institute asks for from papers uploaded on an onboarding documents step "
+        "(ID cards, marksheets, certificates), often in English plus an Indian script.",
+        (_AI + "services/document_reader.py",),
+        held_reason="Must read Indian scripts from photos; change it on its own, never in bulk.",
+    ),
+    UseCase(
         "demo_guide", "Demo guide (AI guide on the product demo page)", GROUP_ADMIN, "ai_service", KIND_CHAT,
         "Talks with visitors of the public product demo (demo.vacademy.io), picks the product tours to play and "
         "takes their contact details. Internal: usage is recorded against the lead institute and never charged.",

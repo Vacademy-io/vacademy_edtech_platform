@@ -1,5 +1,6 @@
 /**
- * StepDialog — add/edit an onboarding flow step (v1: FORM steps only).
+ * StepDialog — add/edit an onboarding flow step. The kind of step is chosen when it is added and
+ * fixed after that: people already on it hold answers, papers or a fee of that kind.
  *
  * On edit, a step's field rows are rebuilt from the step's OWN `fields`
  * (fields_config — the authority for order / mandatory / hidden / role access),
@@ -26,9 +27,20 @@ import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from '@/components/ui/form';
 import { RoleAccessGrid } from './role-access-grid';
-import { StepFieldConfigEditor, newFieldRowFromCatalog, type FieldRow } from './step-field-config-editor';
+import {
+    StepFieldConfigEditor,
+    newFieldRowFromCatalog,
+    type FieldRow,
+} from './step-field-config-editor';
 import { StepWorkflowTriggersCard } from './step-workflow-triggers-card';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import type { Icon } from '@phosphor-icons/react';
@@ -45,8 +57,27 @@ import {
     onboardingStepFieldsKey,
     fetchPackageSessionPoolOptions,
     type OnboardingStepDTO,
+    type OnboardingStepType,
     type OnboardingRoleAccess,
 } from '../-services/onboarding-service';
+import {
+    documentsConfigPayload,
+    documentsConfigProblem,
+    emptyDocumentsConfig,
+    emptyPaymentConfig,
+    familyRoleAccess,
+    paymentConfigPayload,
+    paymentConfigProblem,
+    readDocumentsConfig,
+    readPaymentConfig,
+    serverMessage,
+} from '../-services/step-types';
+import {
+    DocumentsStepEditor,
+    PaymentStepEditor,
+    STEP_TYPE_ICON,
+    StepTypePicker,
+} from './step-type-editors';
 
 const buildStepSchema = (t: TFunction) =>
     z.object({
@@ -88,6 +119,7 @@ export function StepDialog({
     // Bound to the field-config-editor's own namespace: newFieldRowFromCatalog
     // (imported from that module) needs its "Untitled field" fallback string,
     // which that namespace owns, not this one.
+    const { t: tTypes } = useTranslation('audienceManagerOnboardingStepTypes');
     const { t: tFieldConfigEditor } = useTranslation('audienceManagerStepFieldConfigEditor');
     const queryClient = useQueryClient();
     const isEditing = !!editingStep;
@@ -106,6 +138,9 @@ export function StepDialog({
         },
     });
 
+    const [stepType, setStepType] = useState<OnboardingStepType>('FORM');
+    const [paymentConfig, setPaymentConfig] = useState(emptyPaymentConfig);
+    const [documentsConfig, setDocumentsConfig] = useState(emptyDocumentsConfig);
     const [fieldRows, setFieldRows] = useState<FieldRow[]>([]);
     const [roleAccess, setRoleAccess] = useState<OnboardingRoleAccess[]>(defaultRoleAccess());
     // The course POOL for "create student from this step" — empty means the
@@ -147,7 +182,9 @@ export function StepDialog({
     const assignableRoles = rolesQuery.data ?? [];
 
     const existingFieldsQuery = useQuery({
-        queryKey: editingStep ? onboardingStepFieldsKey(instituteId, editingStep.id) : ['onboarding-step-fields-noop'],
+        queryKey: editingStep
+            ? onboardingStepFieldsKey(instituteId, editingStep.id)
+            : ['onboarding-step-fields-noop'],
         queryFn: () => fetchStepFields(instituteId, editingStep!.id),
         enabled: open && isEditing && !!editingStep && !!instituteId,
         staleTime: 0,
@@ -155,10 +192,15 @@ export function StepDialog({
 
     useEffect(() => {
         if (!open) return;
+        setStepType(editingStep?.step_type ?? 'FORM');
+        setPaymentConfig(readPaymentConfig(editingStep?.step_type_config));
+        setDocumentsConfig(readDocumentsConfig(editingStep?.step_type_config));
         if (editingStep) {
             const config = (editingStep.step_type_config ?? {}) as Record<string, unknown>;
             const configuredPool = Array.isArray(config.package_session_ids)
-                ? (config.package_session_ids as unknown[]).filter((v): v is string => typeof v === 'string')
+                ? (config.package_session_ids as unknown[]).filter(
+                      (v): v is string => typeof v === 'string'
+                  )
                 : [];
             form.reset({
                 step_name: editingStep.step_name,
@@ -167,7 +209,8 @@ export function StepDialog({
                 sends_login_credentials: editingStep.sends_login_credentials,
                 create_student: config.create_student === 'true' || config.create_student === true,
                 skip_if_already_enrolled:
-                    config.skip_if_already_enrolled === 'true' || config.skip_if_already_enrolled === true,
+                    config.skip_if_already_enrolled === 'true' ||
+                    config.skip_if_already_enrolled === true,
             });
             setPackageSessionIds(configuredPool);
             setRoleAccess(editingStep.role_access ?? defaultRoleAccess());
@@ -254,14 +297,21 @@ export function StepDialog({
             const payload = {
                 step_order: editingStep?.step_order ?? nextStepOrder,
                 step_name: values.step_name,
-                step_type: 'FORM' as const,
-                step_type_config: values.create_student
-                    ? {
-                          create_student: 'true',
-                          package_session_ids: packageSessionIds,
-                          skip_if_already_enrolled: values.skip_if_already_enrolled ? 'true' : 'false',
-                      }
-                    : { create_student: 'false' },
+                step_type: stepType,
+                step_type_config:
+                    stepType === 'PAYMENT'
+                        ? paymentConfigPayload(paymentConfig)
+                        : stepType === 'DOCUMENTS'
+                          ? documentsConfigPayload(documentsConfig)
+                          : values.create_student
+                            ? {
+                                  create_student: 'true',
+                                  package_session_ids: packageSessionIds,
+                                  skip_if_already_enrolled: values.skip_if_already_enrolled
+                                      ? 'true'
+                                      : 'false',
+                              }
+                            : { create_student: 'false' },
                 is_optional: values.is_optional,
                 grants_student_role: values.grants_student_role,
                 sends_login_credentials: values.sends_login_credentials,
@@ -275,13 +325,15 @@ export function StepDialog({
         onSuccess: () => {
             toast.success(isEditing ? t('toasts.stepUpdated') : t('toasts.stepAdded'));
             if (editingStep) {
-                queryClient.invalidateQueries({ queryKey: onboardingStepFieldsKey(instituteId, editingStep.id) });
+                queryClient.invalidateQueries({
+                    queryKey: onboardingStepFieldsKey(instituteId, editingStep.id),
+                });
             }
             onOpenChange(false);
             onSaved();
         },
-        onError: () => {
-            toast.error(t('toasts.saveError'));
+        onError: (error) => {
+            toast.error(serverMessage(error, t('toasts.saveError')));
         },
     });
 
@@ -290,14 +342,36 @@ export function StepDialog({
             toast.warning(t('toasts.pendingFieldSelection'));
             return;
         }
+        const problem =
+            stepType === 'PAYMENT'
+                ? paymentConfigProblem(paymentConfig)
+                : stepType === 'DOCUMENTS'
+                  ? documentsConfigProblem(documentsConfig)
+                  : null;
+        if (problem) {
+            toast.warning(tTypes(problem));
+            return;
+        }
         save(values);
+    };
+
+    const chooseType = (type: OnboardingStepType) => {
+        setStepType(type);
+        setRoleAccess(type === 'FORM' ? defaultRoleAccess() : familyRoleAccess());
+        form.setValue('is_optional', type === 'FORM');
+        if (type !== 'FORM') form.setValue('create_student', false);
     };
 
     const loadingFields = isEditing && existingFieldsQuery.isLoading;
 
     const footer = (
         <div className="flex w-full items-center justify-end gap-2">
-            <MyButton buttonType="secondary" scale="medium" onClick={() => onOpenChange(false)} disable={isPending}>
+            <MyButton
+                buttonType="secondary"
+                scale="medium"
+                onClick={() => onOpenChange(false)}
+                disable={isPending}
+            >
                 {t('actions.cancel')}
             </MyButton>
             <MyButton
@@ -306,7 +380,11 @@ export function StepDialog({
                 onClick={form.handleSubmit(onSubmit)}
                 disable={isPending || loadingFields}
             >
-                {isPending ? t('actions.saving') : isEditing ? t('actions.saveStep') : t('actions.addStep')}
+                {isPending
+                    ? t('actions.saving')
+                    : isEditing
+                      ? t('actions.saveStep')
+                      : t('actions.addStep')}
             </MyButton>
         </div>
     );
@@ -321,6 +399,7 @@ export function StepDialog({
         >
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4 p-6">
+                    {!isEditing && <StepTypePicker value={stepType} onChange={chooseType} />}
                     <DialogSection icon={ClipboardText} title={t('sections.step')}>
                         <FormField
                             control={form.control}
@@ -331,7 +410,11 @@ export function StepDialog({
                                     <FormControl>
                                         <MyInput
                                             inputType="text"
-                                            inputPlaceholder={t('fields.stepName.placeholder')}
+                                            inputPlaceholder={
+                                                stepType === 'FORM'
+                                                    ? t('fields.stepName.placeholder')
+                                                    : tTypes(`types.${stepType}.placeholder`)
+                                            }
                                             input={field.value}
                                             onChangeFunction={field.onChange}
                                             required
@@ -348,7 +431,9 @@ export function StepDialog({
                                 label={t('switches.optional')}
                                 hint={t('switchHints.optional')}
                                 checked={form.watch('is_optional')}
-                                onCheckedChange={(v) => form.setValue('is_optional', v, { shouldDirty: true })}
+                                onCheckedChange={(v) =>
+                                    form.setValue('is_optional', v, { shouldDirty: true })
+                                }
                             />
                             <SwitchRow
                                 id="step-grants-role"
@@ -363,22 +448,48 @@ export function StepDialog({
                                 label={t('switches.sendsLoginCredentials')}
                                 checked={form.watch('sends_login_credentials')}
                                 onCheckedChange={(v) =>
-                                    form.setValue('sends_login_credentials', v, { shouldDirty: true })
+                                    form.setValue('sends_login_credentials', v, {
+                                        shouldDirty: true,
+                                    })
                                 }
                             />
-                            <SwitchRow
-                                id="step-create-student"
-                                label={t('switches.createStudent')}
-                                hint={t('switchHints.createStudent', {
-                                    course: instituteTerms().course.toLowerCase(),
-                                })}
-                                checked={form.watch('create_student')}
-                                onCheckedChange={(v) =>
-                                    form.setValue('create_student', v, { shouldDirty: true })
-                                }
-                            />
+                            {stepType === 'FORM' && (
+                                <SwitchRow
+                                    id="step-create-student"
+                                    label={t('switches.createStudent')}
+                                    hint={t('switchHints.createStudent', {
+                                        course: instituteTerms().course.toLowerCase(),
+                                    })}
+                                    checked={form.watch('create_student')}
+                                    onCheckedChange={(v) =>
+                                        form.setValue('create_student', v, { shouldDirty: true })
+                                    }
+                                />
+                            )}
                         </div>
                     </DialogSection>
+
+                    {stepType === 'PAYMENT' && (
+                        <DialogSection
+                            icon={STEP_TYPE_ICON.PAYMENT}
+                            title={tTypes('payment.section')}
+                            description={tTypes('payment.sectionHint')}
+                        >
+                            <PaymentStepEditor value={paymentConfig} onChange={setPaymentConfig} />
+                        </DialogSection>
+                    )}
+                    {stepType === 'DOCUMENTS' && (
+                        <DialogSection
+                            icon={STEP_TYPE_ICON.DOCUMENTS}
+                            title={tTypes('documents.section')}
+                            description={tTypes('documents.sectionHint')}
+                        >
+                            <DocumentsStepEditor
+                                value={documentsConfig}
+                                onChange={setDocumentsConfig}
+                            />
+                        </DialogSection>
+                    )}
 
                     {form.watch('create_student') && (
                         <DialogSection
@@ -430,24 +541,28 @@ export function StepDialog({
                         />
                     )}
 
-                    <DialogSection
-                        icon={ListBullets}
-                        title={t('sections.formFields')}
-                        description={t('sections.formFieldsHint')}
-                    >
-                        {loadingFields ? (
-                            <div className="text-caption text-neutral-500">{t('sections.loadingFields')}</div>
-                        ) : (
-                            <StepFieldConfigEditor
-                                instituteId={instituteId}
-                                catalog={catalogQuery.data ?? []}
-                                assignableRoles={assignableRoles}
-                                value={fieldRows}
-                                onChange={setFieldRows}
-                                onPendingSelectionChange={setHasPendingFieldSelection}
-                            />
-                        )}
-                    </DialogSection>
+                    {stepType === 'FORM' && (
+                        <DialogSection
+                            icon={ListBullets}
+                            title={t('sections.formFields')}
+                            description={t('sections.formFieldsHint')}
+                        >
+                            {loadingFields ? (
+                                <div className="text-caption text-neutral-500">
+                                    {t('sections.loadingFields')}
+                                </div>
+                            ) : (
+                                <StepFieldConfigEditor
+                                    instituteId={instituteId}
+                                    catalog={catalogQuery.data ?? []}
+                                    assignableRoles={assignableRoles}
+                                    value={fieldRows}
+                                    onChange={setFieldRows}
+                                    onPendingSelectionChange={setHasPendingFieldSelection}
+                                />
+                            )}
+                        </DialogSection>
+                    )}
                 </form>
             </Form>
         </MyDialog>

@@ -32,7 +32,9 @@
         "archived": "مؤرشف"
     },
     "stepTypeLabels": {
-        "FORM": "نموذج"
+        "FORM": "نموذج",
+        "PAYMENT": "الدفع",
+        "DOCUMENTS": "المستندات"
     },
     "deleteDialog": {
         "title": "هل تريد إزالة هذه الخطوة؟",

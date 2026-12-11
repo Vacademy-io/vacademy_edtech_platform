@@ -75,6 +75,8 @@ import {
     type OnboardingStepInstanceDTO,
     type OnboardingStepDTO,
 } from '@/routes/audience-manager/onboarding/-services/onboarding-service';
+import { OnboardingPaymentDialog } from './onboarding-payment-dialog';
+import { OnboardingDocumentsDialog } from './onboarding-documents-dialog';
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
 import { parseFieldOptions } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
@@ -402,8 +404,10 @@ function OnboardingInstanceCard({
     subjectMobileNumber?: string | null;
 }) {
     const { t } = useTranslation('manageStudentsOnboardingProfile');
+    const { t: tTypes } = useTranslation('audienceManagerOnboardingStepTypes');
     const statusLabels = useMemo(() => buildStatusLabels(t), [t]);
     const queryClient = useQueryClient();
+    const [openStep, setOpenStep] = useState<OnboardingStepInstanceDTO | null>(null);
 
     // Step definitions (is_optional, order, name) — needed so the skip
     // affordance can be gated client-side, since step-instance rows don't
@@ -522,20 +526,27 @@ function OnboardingInstanceCard({
                                     {t('instance.viewForm')}
                                 </MyButton>
                             )}
+                            {si.step_type !== 'FORM' && (canAct || si.status === 'COMPLETED') && (
+                                <MyButton
+                                    buttonType={canAct ? 'primary' : 'secondary'}
+                                    scale="small"
+                                    onClick={() => setOpenStep(si)}
+                                >
+                                    {tTypes(`open.${si.step_type}`)}
+                                </MyButton>
+                            )}
                             {canAct && (
                                 <>
-                                    <MyButton
-                                        buttonType="primary"
-                                        scale="small"
-                                        onClick={() =>
-                                            si.step_type === 'FORM'
-                                                ? setCompleteTarget(si)
-                                                : complete({ id: si.id, payload: {} })
-                                        }
-                                        disable={completing}
-                                    >
-                                        {t('instance.complete')}
-                                    </MyButton>
+                                    {si.step_type === 'FORM' && (
+                                        <MyButton
+                                            buttonType="primary"
+                                            scale="small"
+                                            onClick={() => setCompleteTarget(si)}
+                                            disable={completing}
+                                        >
+                                            {t('instance.complete')}
+                                        </MyButton>
+                                    )}
                                     {canSkip && (
                                         <MyButton
                                             buttonType="secondary"
@@ -555,6 +566,23 @@ function OnboardingInstanceCard({
                     <div className="py-3 text-caption text-muted-foreground">{t('instance.noSteps')}</div>
                 )}
             </div>
+
+            {openStep?.step_type === 'PAYMENT' && (
+                <OnboardingPaymentDialog
+                    stepInstanceId={openStep.id}
+                    stepName={openStep.step_name}
+                    onClose={() => setOpenStep(null)}
+                    onChanged={invalidate}
+                />
+            )}
+            {openStep?.step_type === 'DOCUMENTS' && (
+                <OnboardingDocumentsDialog
+                    stepInstanceId={openStep.id}
+                    stepName={openStep.step_name}
+                    onClose={() => setOpenStep(null)}
+                    onChanged={invalidate}
+                />
+            )}
 
             {viewingFormFor && (
                 <SubmittedFormDialog

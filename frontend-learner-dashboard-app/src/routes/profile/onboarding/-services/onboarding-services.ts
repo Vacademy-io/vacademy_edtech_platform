@@ -23,8 +23,8 @@ export type OnboardingStepStatus =
   | "COMPLETED"
   | "SKIPPED";
 
-/** v1 has exactly one step type. Kept as a union so future types type-check cleanly. */
-export type OnboardingStepType = "FORM" | (string & {});
+/** Open-ended so a type this build does not know yet still type-checks. */
+export type OnboardingStepType = "FORM" | "DOCUMENTS" | "PAYMENT" | (string & {});
 
 export interface OnboardingStepInstanceDTO {
   id: string;
@@ -67,6 +67,8 @@ export interface CurrentStepInfo {
    *  distinct from there being no current step at all. Lets callers show "this step is being
    *  handled by your admin" instead of just silently having nothing to show. */
   isActionable: boolean;
+  /** Papers being checked still show, so the family can see where each one stands. */
+  showsWhileWaiting: boolean;
 }
 
 /**
@@ -81,8 +83,10 @@ export function getCurrentStepInfo(instance: OnboardingInstanceDTO): CurrentStep
     instance.step_instances.find((s) => s.status === "IN_PROGRESS");
   if (!step) return null;
   if (step.status !== "IN_PROGRESS" && step.status !== "PENDING") return null;
-  const isActionable = step.step_type === "FORM" && step.learner_can_act !== false;
-  return { step, isActionable };
+  const isActionable =
+    ["FORM", "DOCUMENTS", "PAYMENT"].includes(step.step_type) &&
+    step.learner_can_act !== false;
+  return { step, isActionable, showsWhileWaiting: step.step_type === "DOCUMENTS" };
 }
 
 /** Fetches every onboarding instance in progress (or completed) for the caller. */
@@ -207,3 +211,98 @@ export const getOnboardingApiErrorMessage = (
     fallback
   );
 };
+
+// ── Payment and documents steps ─────────────────────────────────────────────
+
+export interface OnboardingPaymentDTO {
+  step_instance_id: string;
+  title: string;
+  instructions: string | null;
+  amount: number | null;
+  currency: string | null;
+  due_date: string | null;
+  status: "PREPARING" | "DUE" | "PAID" | "WAIVED" | "CANCELLED";
+  invoice_id: string | null;
+}
+
+export interface OnboardingPaperDTO {
+  key: string;
+  name: string;
+  description: string | null;
+  required: boolean;
+  hand_in: {
+    id: string;
+    status: "IN_REVIEW" | "APPROVED" | "SENT_BACK";
+    uploaded_at: string;
+    review_note: string | null;
+    files: { name: string; type: string; size: number }[];
+  } | null;
+}
+
+export interface OnboardingDocumentsDTO {
+  step_instance_id: string;
+  instructions: string | null;
+  review_required: boolean;
+  can_upload: boolean;
+  /** Everything required is in (and approved, where the institute checks papers). */
+  ready: boolean;
+  documents: OnboardingPaperDTO[];
+}
+
+export const getOnboardingPayment = async (
+  stepInstanceId: string
+): Promise<OnboardingPaymentDTO> =>
+  (
+    await authenticatedAxiosInstance.get<OnboardingPaymentDTO>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/payment`
+    )
+  ).data;
+
+export const getOnboardingDocuments = async (
+  stepInstanceId: string
+): Promise<OnboardingDocumentsDTO> =>
+  (
+    await authenticatedAxiosInstance.get<OnboardingDocumentsDTO>(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/documents`
+    )
+  ).data;
+
+export const handInDocument = async (
+  stepInstanceId: string,
+  documentKey: string,
+  files: File[]
+): Promise<OnboardingDocumentsDTO> => {
+  const form = new FormData();
+  files.forEach((file) => form.append("files", file));
+  const response = await authenticatedAxiosInstance.post<OnboardingDocumentsDTO>(
+    `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/documents/${encodeURIComponent(documentKey)}`,
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } }
+  );
+  return response.data;
+};
+
+/** These papers have no link that works outside a signed-in session, so the bytes come here. */
+export const openDocumentFile = async (
+  stepInstanceId: string,
+  documentId: string,
+  index: number
+): Promise<Blob> =>
+  (
+    await authenticatedAxiosInstance.get(
+      `${ONBOARDING_BASE}/step-instances/${stepInstanceId}/documents/${documentId}/files/${index}`,
+      { responseType: "blob" }
+    )
+  ).data;
+
+export const MAX_FILES_PER_DOCUMENT = 6;
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+/** Caught here so nobody waits for a long upload on a phone only to be refused. */
+export function uploadProblem(files: File[]): "tooMany" | "tooBig" | "wrongType" | null {
+  if (files.length > MAX_FILES_PER_DOCUMENT) return "tooMany";
+  if (files.some((f) => f.size > MAX_DOCUMENT_BYTES)) return "tooBig";
+  if (files.some((f) => !/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)))
+    return "wrongType";
+  return null;
+}

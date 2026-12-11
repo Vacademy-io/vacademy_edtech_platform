@@ -272,5 +272,35 @@
     "saveError": "Your other details were saved, but Additional Details could not be saved. Please try again.",
     "invalidFields": "Please check the highlighted fields in Additional Details.",
     "lockedHint": "Set by your institute. Contact them to change it."
+  },
+  "onboardingPayment": {
+    "contactInstitute": "Please contact your institute about this step.",
+    "loadError": "We could not load this payment. Please try again.",
+    "dueOn": "due {{date}}",
+    "done": "Payment complete",
+    "pay": "Pay now",
+    "preparing": "Getting your payment ready…"
+  },
+  "onboardingDocuments": {
+    "subtitle": "Upload a clear photo or PDF of each paper.",
+    "loadError": "We could not load your documents. Please try again.",
+    "failed": "That did not work. Please try again.",
+    "done": "Done",
+    "waitingReview": "All in. Your institute is checking them.",
+    "required": "Required",
+    "optional": "Optional",
+    "upload": "Upload",
+    "replace": "Replace",
+    "status": {
+      "RECEIVED": "Received",
+      "IN_REVIEW": "Being checked",
+      "APPROVED": "Approved",
+      "SENT_BACK": "Please send this again"
+    },
+    "problems": {
+      "tooMany": "Choose up to 6 files for one paper.",
+      "tooBig": "Each file can be at most 10 MB.",
+      "wrongType": "Use a JPG, PNG or WebP photo, or a PDF."
+    }
   }
 }

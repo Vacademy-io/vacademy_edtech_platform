@@ -410,7 +410,9 @@
         "finishSetupGeneric": "Finish setting up your account",
         "completeStepsPrompt": "Complete the steps below to continue to your dashboard.",
         "progressLabel": "Progress",
-        "waitingOnAdminSuffix": "is being handled by your school admin — you don't need to do anything here."
+        "waitingOnAdminSuffix": "is being handled by your school admin — you don't need to do anything here.",
+        "feeDueSuffix": "is waiting for your payment.",
+        "feeDueAction": "See details"
     },
     "dashboardPage": {
         "pageTitle": "Dashboard",

@@ -8,9 +8,8 @@ import java.util.Map;
 
 /**
  * Pluggable per-step-type behavior, mirroring the workflow engine's NodeHandler(Registry)
- * pattern. v1 ships {@link FormStepTypeHandler} only -- new step types (payment, delivery,
- * approval, ...) are added by implementing this interface, no changes needed to the core
- * flow/instance model or to {@link OnboardingStepTypeHandlerRegistry}.
+ * pattern. New step types are added by implementing this interface, no changes needed to the
+ * core flow/instance model or to {@link OnboardingStepTypeHandlerRegistry}.
  */
 public interface OnboardingStepTypeHandler {
 
@@ -19,6 +18,19 @@ public interface OnboardingStepTypeHandler {
     /** Called when a subject enters this step (right after the step instance becomes IN_PROGRESS). */
     default void onEnter(OnboardingStepInstance stepInstance, OnboardingStep step) {
         // no-op by default
+    }
+
+    /** Called inside the transaction that skips the step, to undo what {@link #onEnter} set up. */
+    default void onSkip(OnboardingStepInstance stepInstance, OnboardingStep step, String reason, String actorUserId) {
+        // no-op by default
+    }
+
+    /**
+     * Whether an open step still needs the learner or parent, as opposed to waiting on staff. The
+     * learner app holds the dashboard back only while this is true.
+     */
+    default boolean awaitsLearner(OnboardingStepInstance stepInstance, OnboardingStep step) {
+        return true;
     }
 
     /**

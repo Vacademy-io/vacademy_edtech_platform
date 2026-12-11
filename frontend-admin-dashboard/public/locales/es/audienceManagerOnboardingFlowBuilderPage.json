@@ -32,7 +32,9 @@
         "archived": "Archivado"
     },
     "stepTypeLabels": {
-        "FORM": "Formulario"
+        "FORM": "Formulario",
+        "PAYMENT": "Pago",
+        "DOCUMENTS": "Documentos"
     },
     "deleteDialog": {
         "title": "¿Quitar este paso?",

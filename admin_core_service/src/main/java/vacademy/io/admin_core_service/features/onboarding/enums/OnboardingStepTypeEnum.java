@@ -1,6 +1,11 @@
 package vacademy.io.admin_core_service.features.onboarding.enums;
 
-/** v1 ships FORM only. Extend this (and add a matching OnboardingStepTypeHandler) for new step types. */
+/** Each needs a matching OnboardingStepTypeHandler. */
 public enum OnboardingStepTypeEnum {
-    FORM
+    /** The institute's own questions. */
+    FORM,
+    /** A fee to pay; finishes by itself when the money arrives. */
+    PAYMENT,
+    /** Papers to upload, read automatically and checked by staff. */
+    DOCUMENTS
 }

@@ -410,7 +410,9 @@
         "finishSetupGeneric": "अपना खाता सेट करना पूरा करें",
         "completeStepsPrompt": "अपने डैशबोर्ड पर जाने के लिए नीचे दिए गए चरण पूरे करें।",
         "progressLabel": "प्रगति",
-        "waitingOnAdminSuffix": "आपके स्कूल के एडमिन द्वारा देखा जा रहा है — आपको यहां कुछ करने की ज़रूरत नहीं है।"
+        "waitingOnAdminSuffix": "आपके स्कूल के एडमिन द्वारा देखा जा रहा है — आपको यहां कुछ करने की ज़रूरत नहीं है।",
+        "feeDueSuffix": "के लिए आपका भुगतान बाकी है।",
+        "feeDueAction": "विवरण देखें"
     },
     "dashboardPage": {
         "pageTitle": "डैशबोर्ड",

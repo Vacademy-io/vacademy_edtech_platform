@@ -274,5 +274,35 @@
     "saveError": "Vos autres informations ont été enregistrées, mais pas les informations complémentaires. Veuillez réessayer.",
     "invalidFields": "Veuillez vérifier les champs signalés dans Informations complémentaires.",
     "lockedHint": "Défini par votre établissement. Contactez-le pour le modifier."
+  },
+  "onboardingPayment": {
+    "contactInstitute": "Contactez votre établissement au sujet de cette étape.",
+    "loadError": "Impossible de charger ce paiement. Réessayez.",
+    "dueOn": "à régler avant le {{date}}",
+    "done": "Paiement terminé",
+    "pay": "Payer maintenant",
+    "preparing": "Préparation de votre paiement…"
+  },
+  "onboardingDocuments": {
+    "subtitle": "Envoyez une photo nette ou un PDF de chaque pièce.",
+    "loadError": "Impossible de charger vos documents. Réessayez.",
+    "failed": "Cela n’a pas fonctionné. Réessayez.",
+    "done": "Terminé",
+    "waitingReview": "Tout est reçu. Votre établissement vérifie.",
+    "required": "Obligatoire",
+    "optional": "Facultatif",
+    "upload": "Envoyer",
+    "replace": "Remplacer",
+    "status": {
+      "RECEIVED": "Reçu",
+      "IN_REVIEW": "En cours de vérification",
+      "APPROVED": "Validé",
+      "SENT_BACK": "À renvoyer"
+    },
+    "problems": {
+      "tooMany": "Choisissez 6 fichiers au maximum par pièce.",
+      "tooBig": "Chaque fichier doit faire 10 Mo maximum.",
+      "wrongType": "Utilisez une photo JPG, PNG ou WebP, ou un PDF."
+    }
   }
 }

@@ -27,6 +27,7 @@ import {
 import { MyButton } from '@/components/design-system/button';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { cn } from '@/lib/utils';
+import { formatNumber } from '@/lib/formatters';
 import {
     EmptyChart,
     SectionCard,
@@ -44,6 +45,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { StepDialog } from './step-dialog';
+import { STEP_TYPE_ICON } from './step-type-editors';
+import { readDocumentsConfig, readPaymentConfig } from '../-services/step-types';
 import { FlowWhoWhenDialog } from './flow-who-when-dialog';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
@@ -110,6 +113,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
         if (stepsQuery.data) setSteps(stepsQuery.data);
     }, [stepsQuery.data]);
 
+    const { t: tTypes } = useTranslation('audienceManagerOnboardingStepTypes');
     const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
     const ruleOptions = useFlowRuleOptions(instituteId);
     const [whoWhenOpen, setWhoWhenOpen] = useState(false);
@@ -357,9 +361,11 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                                                         )}
                                                         <span className="text-caption text-neutral-500">
                                                             {[
-                                                                t('meta.fields', {
-                                                                    count: fieldCount,
-                                                                }),
+                                                                step.step_type === 'FORM'
+                                                                    ? t('meta.fields', {
+                                                                          count: fieldCount,
+                                                                      })
+                                                                    : stepTypeSummary(tTypes, step),
                                                                 access,
                                                             ]
                                                                 .filter(Boolean)
@@ -413,7 +419,11 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                             {steps.map((step) => (
                                 <FlowNode
                                     key={step.id}
-                                    icon={step.grants_student_role ? GraduationCap : ClipboardText}
+                                    icon={
+                                        step.grants_student_role
+                                            ? GraduationCap
+                                            : (STEP_TYPE_ICON[step.step_type] ?? ClipboardText)
+                                    }
                                     title={step.step_name}
                                     text={
                                         step.is_optional ? t('flow.optional') : t('flow.required')
@@ -571,6 +581,20 @@ function stepTypeLabel(t: TFunction, stepType: string): string {
     const key = `stepTypeLabels.${stepType}`;
     const translated = t(key);
     return translated === key ? stepType : translated;
+}
+
+/** "3 documents" or "1,500 · 7 days to pay". */
+function stepTypeSummary(t: TFunction, step: OnboardingStepDTO): string {
+    if (step.step_type === 'DOCUMENTS') {
+        return t('summary.documents', {
+            count: readDocumentsConfig(step.step_type_config).documents.length,
+        });
+    }
+    const config = readPaymentConfig(step.step_type_config);
+    return t('summary.payment', {
+        amount: formatNumber(Number(config.amount)),
+        count: Number(config.due_in_days),
+    });
 }
 
 function Tag({ children, tone = 'primary' }: { children: ReactNode; tone?: 'primary' | 'neutral' | 'info' | 'success' }) {

@@ -32,6 +32,8 @@ import java.util.UUID;
 public class OneOffDue {
 
     public static final String SOURCE_MANUAL = "MANUAL";
+    /** Raised by a payment step of an onboarding flow; source_id is the step instance. */
+    public static final String SOURCE_ONBOARDING_STEP = "ONBOARDING_STEP";
 
     @Id
     @Column(name = "id")
