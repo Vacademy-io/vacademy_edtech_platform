@@ -11,7 +11,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface OnboardingStepInstanceRepository extends JpaRepository<OnboardingStepInstance, String> {
-    List<OnboardingStepInstance> findByOnboardingInstanceId(String onboardingInstanceId);
+    /** In the flow's own order; without it the database returns whichever row changed last at the end. */
+    @Query("""
+            SELECT si FROM OnboardingStepInstance si
+              LEFT JOIN OnboardingStep st ON st.id = si.stepId
+             WHERE si.onboardingInstanceId = :onboardingInstanceId
+             ORDER BY st.stepOrder, si.enteredAt, si.id
+            """)
+    List<OnboardingStepInstance> findByOnboardingInstanceId(@Param("onboardingInstanceId") String onboardingInstanceId);
 
     Optional<OnboardingStepInstance> findByOnboardingInstanceIdAndStepId(String onboardingInstanceId, String stepId);
 
