@@ -83,6 +83,7 @@
     "liveSessionAttendance": "Présence aux {{term}}",
     "liveSessionFeedback": "Retours sur {{term}}",
     "classTimetable": "Emploi du temps",
+    "teacherReport": "Rapport des enseignants",
     "logCourseProgress": "Consigner la progression du {{term}}",
     "manageContacts": "Gérer les contacts",
     "manageExpiry": "Gérer les expirations",

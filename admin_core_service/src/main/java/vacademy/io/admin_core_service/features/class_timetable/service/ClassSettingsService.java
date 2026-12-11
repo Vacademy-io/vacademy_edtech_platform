@@ -14,8 +14,8 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * The offline part of {@code LIVE_SESSION_SETTING}: {@code deliveryMode} and {@code clashPolicy}.
- * An institute that has set neither is online with clash checks off, so nothing changes for it.
+ * The class part of {@code LIVE_SESSION_SETTING}: {@code deliveryMode}, {@code clashPolicy} and
+ * {@code teacherGraceMinutes}. An institute that has set none is online with clash checks off.
  */
 @Service
 @RequiredArgsConstructor
@@ -23,6 +23,7 @@ import java.util.Map;
 public class ClassSettingsService {
 
     private static final String SETTING_KEY = "LIVE_SESSION_SETTING";
+    private static final int DEFAULT_GRACE_MINUTES = 5;
 
     private final InstituteSettingService instituteSettingService;
     private final ObjectMapper objectMapper;
@@ -38,6 +39,12 @@ public class ClassSettingsService {
             policy.put(kind, parse(settings.path("clashPolicy").path(kind.name().toLowerCase()).asText(""), fallback));
         }
         return policy;
+    }
+
+    /** How many minutes after the start a teacher still counts as on time. */
+    public int teacherGraceMinutes(String instituteId) {
+        int minutes = read(instituteId).path("teacherGraceMinutes").asInt(DEFAULT_GRACE_MINUTES);
+        return minutes < 0 || minutes > 60 ? DEFAULT_GRACE_MINUTES : minutes;
     }
 
     private static ClashPolicy parse(String value, ClashPolicy fallback) {

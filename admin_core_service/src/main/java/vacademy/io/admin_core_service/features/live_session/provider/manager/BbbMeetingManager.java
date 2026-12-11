@@ -1327,6 +1327,19 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     // Helpers
     // -----------------------------------------------------------------------
 
+    /** The shared secrets of every BBB server this platform uses: the pool's, and the older single config. */
+    public java.util.Set<String> sharedSecrets(String instituteId) {
+        java.util.Set<String> secrets = new java.util.LinkedHashSet<>();
+        serverRouter.getAllServers().forEach(s -> secrets.add(s.getSecret()));
+        try {
+            secrets.add((String) getConfigMap(instituteId).get("secret"));
+        } catch (Exception e) {
+            log.debug("[BBB] No single-server config for institute {}", instituteId);
+        }
+        secrets.remove(null);
+        return secrets;
+    }
+
     /**
      * Load BBB config. For BBB, config is Vacademy-level (instituteId may be null).
      */

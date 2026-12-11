@@ -84,6 +84,7 @@
     "liveSessionAttendance": "Asistencia a {{term}}",
     "liveSessionFeedback": "Comentarios sobre {{term}}",
     "classTimetable": "Horario",
+    "teacherReport": "Informe de profesores",
     "logCourseProgress": "Registrar progreso de {{term}}",
     "manageContacts": "Gestionar contactos",
     "accessPasses": "Pases de acceso",

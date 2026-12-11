@@ -16,8 +16,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 
 /**
  * Phase F2 "LMS teaching → pay": bridges live-session hosting activity into HR
- * attendance and variable pay. A teacher is identified as
- * {@code live_session.created_by_user_id} matched to
+ * attendance and variable pay. The teacher of each class date is matched to
  * {@code hr_employee_profile.user_id} within the institute.
  *
  * <p>Access matrix: reads (summary, pay preview) need HR staff; the summary

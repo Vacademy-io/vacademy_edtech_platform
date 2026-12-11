@@ -1971,10 +1971,22 @@
           }
         },
         {
+          "id": "teacher-report",
+          "label": "Teacher report",
+          "route": "/study-library/live-session/teacher-report",
+          "order": 4,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "create-live-session",
           "label": "Create new",
           "route": "/study-library/live-session/schedule/step1",
-          "order": 4,
+          "order": 5,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1986,7 +1998,7 @@
           "id": "bulk-schedule-live-session",
           "label": "Bulk Schedule",
           "route": "/study-library/live-session/schedule/bulk",
-          "order": 5,
+          "order": 6,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -1998,7 +2010,7 @@
           "id": "session-attendance",
           "label": "Live Session Attendance",
           "route": "/study-library/attendance-tracker",
-          "order": 6,
+          "order": 7,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -2010,7 +2022,7 @@
           "id": "live-session-feedback",
           "label": "Live Session Feedback",
           "route": "/study-library/live-session/feedback",
-          "order": 7,
+          "order": 8,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
