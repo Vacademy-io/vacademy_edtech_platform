@@ -144,6 +144,15 @@ export function getRingingCalls(instituteId: string) {
     );
 }
 
+/** Learner calls nobody answered since the given time (epoch ms). */
+export function getMissedCalls(instituteId: string, sinceMs: number) {
+    return run<WhatsAppCall[]>(
+        authenticatedAxiosInstance.get(`${CALLS_BASE}/missed`, {
+            params: { instituteId, since: sinceMs },
+        })
+    );
+}
+
 export function getCallHistory(instituteId: string, phone: string, limit = 30) {
     return run<WhatsAppCall[]>(
         authenticatedAxiosInstance.get(`${CALLS_BASE}/history`, {
