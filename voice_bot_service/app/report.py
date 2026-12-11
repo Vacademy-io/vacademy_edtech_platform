@@ -172,20 +172,25 @@ def _parse_analysis_json(content: str):
     return None
 
 
+def _label_meaning(agent: Dict[str, Any], label: str) -> str:
+    """What the agent's own script says this label means ("- Label: meaning"), or ""."""
+    m = re.search(r"(?m)^[\s\-*•]*[\"`*]*" + re.escape(label)
+                  + r"[\"`*]*[ \t]*[:—–][ \t]*(\S.*)$", agent.get("systemPrompt") or "")
+    return m.group(1).strip()[:400] if m else ""
+
+
 def _look_alike_labels(agent: Dict[str, Any]) -> List[List[tuple]]:
     """Groups of labels that differ only after their first word (Interested_Course_Named /
     Interested_No_Course), each as [(label, meaning from the agent's own script), …]. PURE.
     A group counts only when the script defines every label in it ("- Label: meaning")."""
-    script = agent.get("systemPrompt") or ""
     groups: Dict[str, List[str]] = {}
     for label in [str(d).strip() for d in (agent.get("dispositions") or []) if str(d).strip()]:
         groups.setdefault(re.split(r"[_\s]+", label)[0].casefold(), []).append(label)
     out: List[List[tuple]] = []
     for labels in groups.values():
-        found = [(x, re.search(r"(?m)^[\s\-*•]*[\"`*]*" + re.escape(x)
-                               + r"[\"`*]*[ \t]*[:—–][ \t]*(\S.*)$", script)) for x in labels]
+        found = [(x, _label_meaning(agent, x)) for x in labels]
         if len(labels) > 1 and all(m for _, m in found):
-            out.append([(x, m.group(1).strip()[:400]) for x, m in found])
+            out.append(found)
     return out
 
 
@@ -220,6 +225,157 @@ async def _settle_look_alike(s, target: tuple, parsed: Dict[str, Any], agent: Di
         logger.info("label %s -> %s by the script's definition corr=%s",
                     parsed.get("disposition"), picked, corr)
         parsed["disposition"] = picked
+
+
+# A caller turn that can be a "yes" to what the assistant asked, in its simplest forms.
+_MAYBE_YES_RE = re.compile(r"\b(?:want|lena|chaht\w*|karna)\b|लेना|लेंगे|चाह|करना|करवा|करा", re.IGNORECASE)
+# The assistant ending a call with "we will call later".
+_ASSISTANT_LATER_RE = re.compile(
+    r"बाद\s*में[^।?!.]{0,25}(?:call|कॉल|phone|फोन|बात)|\bbaad\s+m(?:e|ein)\b[^.?!]{0,25}\bcall\b|"
+    r"\bcall\s+(?:you\s+)?(?:back\s+)?later\b", re.IGNORECASE)
+
+
+# "Can you hear me?": a yes to that is not a yes to the offer.
+_HEAR_ME_RE = re.compile(r"सुन\s*पा|सुनाई|आवा[जज़]|हेलो|हैलो|दोबारा\s*बोल|\bhello\b|\bhear\b|\bawaa?z\b|\bsun\s+pa",
+                         re.IGNORECASE)
+
+
+# "अच्छा" is as often "I see" as yes: not enough on its own.
+_ONLY_I_SEE = frozenset({"achha", "accha", "acha", "अच्छा"})
+
+
+def _yes_after_question(spoken: List[Dict[str, Any]]) -> bool:
+    """A turn that can be a yes came in answer to a question of the assistant's, before the
+    assistant spoke again. PURE."""
+    asked = False
+    for t in spoken:
+        text = t["text"].casefold()
+        if t["role"] == "assistant":
+            asked = "?" in text
+        elif asked and (_MAYBE_YES_RE.search(text)
+                        or any(w.strip(_WORD_STRIP) in _AFFIRMATIVE_WORDS for w in text.split())):
+            return True
+    return False
+
+
+def _only_said_yes(outcome: CallOutcome) -> bool:
+    """The caller said nothing but greetings and yes, and one yes answered the assistant's
+    question (not "can you hear me?"), after which the assistant went on. PURE.
+
+    Needs no model, so these calls keep their label when the model is rate-limited."""
+    if _has_substance(outcome):
+        return False
+    spoken = [t for t in outcome.transcript if t.get("text") and not t["text"].lstrip().startswith("[")]
+    for i in range(1, len(spoken) - 1):
+        asked, reply, then = spoken[i - 1:i + 2]
+        if (asked["role"], reply["role"], then["role"]) != ("assistant", "user", "assistant"):
+            continue
+        question = re.findall(r"[^।?!.]*\?", asked["text"])
+        if (question and not _HEAR_ME_RE.search(question[-1]) and "?" not in reply["text"]
+                and any(w.strip(_WORD_STRIP) in _AFFIRMATIVE_WORDS - _ONLY_I_SEE
+                        for w in reply["text"].casefold().split())):
+            return True
+    return False
+
+
+def _second_look(analysis: Dict[str, Any], outcome: CallOutcome) -> List[str]:
+    """The labels worth one more question for this call, or []. PURE.
+
+    Only for an agent whose own script defines a pair of interested labels AND the other
+    label at stake: such a script has a label for "yes, and nothing more", which the general
+    evidence rules (a bare "haan" is not interest) can never give it.
+      * Incomplete, though the caller may have said yes to the assistant's question;
+      * Not_Interested, though the assistant closed with "we will call later"."""
+    agent = outcome.context.get("agent") or {}
+    pair = next((g for g in _look_alike_labels(agent) if all(_is_interest_label(x) for x, _ in g)), None)
+    if not pair or (_machine_markers(outcome) and _person_turns(outcome) == 0):
+        return []
+    label = analysis.get("disposition")
+    spoken = [t for t in outcome.transcript if t.get("text") and not t["text"].lstrip().startswith("[")]
+    if label == _INSUFFICIENT:
+        labels = [*[x for x, _ in pair], _INSUFFICIENT] if _yes_after_question(spoken) else []
+    elif _norm_label(label) == "notinterested":
+        promised = any(t["role"] == "assistant" and _ASSISTANT_LATER_RE.search(t["text"]) for t in spoken)
+        callback = _callback_disposition(agent.get("dispositions") or [])
+        labels = [callback, label] if promised and callback else []
+    else:
+        labels = []
+    return labels if all(_label_meaning(agent, x) for x in labels) else []
+
+
+async def _settle_by_script(analysis: Dict[str, Any], outcome: CallOutcome) -> None:
+    """Ask the one question _second_look found, with the agent's own script. Never raises;
+    on any failure the label stands.
+
+    Kashi Institute, 2026-12-02..11: about 1,500 people said "हाँ" to "do you want college
+    admission?", were asked which course, and hung up. The script calls that
+    Interested_No_Course; the report said Incomplete, so the lead got no tier and nobody
+    called, though 156 of them had been told a counselor would."""
+    agent = outcome.context.get("agent") or {}
+    labels = _second_look(analysis, outcome)
+    if not labels:
+        return
+    was = analysis.get("disposition")
+    if was == _INSUFFICIENT and _only_said_yes(outcome):
+        # The pair's label for "nothing more was said": the one the script calls no/without/undecided.
+        plain = [x for x in labels if re.search(r"(?:^|_|\s)(?:no|without|undecided)(?:_|\s|$)", x, re.IGNORECASE)]
+        if len(plain) == 1:
+            _apply_script_label(analysis, plain[0], outcome)
+            return
+    s = get_settings()
+    if was == _INSUFFICIENT:
+        rules = (
+            "- A plain yes (\"हाँ\", \"जी\", \"हाँ बोलिए\", \"ठीक है\") said right after the assistant asked whether "
+            "they want it IS an answer: that is interest, even if the call ended straight after.\n"
+            "- It is NOT an answer when the same call also shows they do not want it or it cannot apply: they refuse, "
+            "have already done it, say they are too old, uneducated or working and not studying, joke, abuse, or ask "
+            "to be left alone.\n"
+            "- It is NOT an answer when it only replies to \"can you hear me?\" or \"hello?\", or when the caller is "
+            "plainly talking to someone else or only noise was heard.\n"
+            f"- If you are not sure, answer {_INSUFFICIENT}.\n")
+    else:
+        rules = (
+            f"- {labels[0]} ONLY when the caller's own words say one of: they are busy or in a crowd right now, the "
+            "person concerned is not there, they will ask someone or think and then tell, or please call/talk later.\n"
+            f"- Everything else is {was}: \"अभी नहीं\", \"अभी नहीं करेंगे\", \"not now\", not studying, too old, "
+            "working, no such child, still in school, next year, already admitted. The ASSISTANT offering to call "
+            "later never turns any of these into a callback.\n"
+            f"- If you are not sure, answer {was}.\n")
+    prompt = ("Choose the outcome of this phone call by the assistant's own script.\n\n"
+              f"SCRIPT:\n{(agent.get('systemPrompt') or '')[:12000]}\n\n"
+              "Outcomes to choose from:\n"
+              + "\n".join(f"- {x}: {_label_meaning(agent, x)}" for x in labels)
+              + "\n\nHow to judge:\n" + rules
+              + "- Judge by the CALLER's words. Speech recognition misspells words, so match by sound.\n"
+              f"Return ONLY JSON: {{\"disposition\": one of {labels}}}\n\n"
+              f"Transcript:\n{_transcript_text(outcome.transcript)}\n\nJSON:")
+    try:
+        picked = str((await _analysis_request(s, *_llm_target(s), prompt, outcome.corr))
+                     .get("disposition") or "").strip()
+    except Exception as e:
+        logger.warning("second look at the label failed (%s) corr=%s — keeping %s",
+                       _analysis_error_reason(e), outcome.corr, was)
+        return
+    if picked not in labels or picked == was:
+        return
+    _apply_script_label(analysis, picked, outcome)
+
+
+def _apply_script_label(analysis: Dict[str, Any], picked: str, outcome: CallOutcome) -> None:
+    was = analysis.get("disposition")
+    logger.info("label %s -> %s by the agent's script corr=%s", was, picked, outcome.corr)
+    analysis["disposition"] = picked
+    analysis["dispositionDowngradedFrom"] = None
+    if was == _INSUFFICIENT:
+        analysis["summary"] = ("The caller said yes to the assistant's question. "
+                               "The call ended before they gave more details."
+                               if not _has_substance(outcome) else analysis.get("summary"))
+        analysis["followUp"] = "CALL"
+        analysis["followUpGist"] = "Worth a call — said yes on the call, but it ended before the details were settled."
+    else:
+        analysis["callbackRequested"] = True
+        analysis["followUp"] = "CALL_LATER"
+        analysis["followUpGist"] = "Call again later — not a good time, or someone else has to decide."
 
 
 async def _analyze(outcome: CallOutcome) -> Dict[str, Any]:
@@ -1610,6 +1766,9 @@ async def build_and_post_report(outcome: CallOutcome, call_uuid: Optional[str]) 
         _promote_callback(analysis, outcome,
                           list((ctx.get("agent") or {}).get("dispositions") or []))
         _sanitize_follow_up(analysis, outcome.corr)
+    # Last, on purpose: the gates and guards above are right for agents with no label for a
+    # bare yes; this only reopens their answer for an agent whose script has one.
+    await _settle_by_script(analysis, outcome)
     agent = ctx.get("agent") or {}
     _sanitize_sends(analysis, outcome, agent, outcome.corr)
 
