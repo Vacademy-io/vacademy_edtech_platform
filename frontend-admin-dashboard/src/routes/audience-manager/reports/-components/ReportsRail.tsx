@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 /** Report tabs grouped (Pipeline, Campaigns, Calling, Team, Revenue, Custom). */
 const GROUPS: Array<[string, string[]]> = [
-    ['pipeline', ['overview', 'funnel', 'dispositions', 'followups']],
+    ['pipeline', ['overview', 'centres', 'funnel', 'dispositions', 'followups']],
     ['campaigns', ['sources', 'utm']],
     ['calling', ['calling', 'lead-calls', 'call-intelligence']],
     ['team', ['activity', 'counsellors', 'conversions', 'manager']],
@@ -15,6 +15,7 @@ const GROUPS: Array<[string, string[]]> = [
 /** tab value → key in the page's own `tabs.*` labels (and `descriptions.*`). */
 export const LABEL_KEY: Record<string, string> = {
     overview: 'overview',
+    centres: 'centres',
     sources: 'sources',
     utm: 'utm',
     funnel: 'funnel',
@@ -43,11 +44,14 @@ export function ReportsRail({
     active,
     onSelect,
     showIntelligence,
+    centreTerm,
     actions,
 }: {
     active: string;
     onSelect: (tab: string) => void;
     showIntelligence: boolean;
+    /** The institute's word for a centre; undefined hides the by-centre report. */
+    centreTerm?: string;
     /** Right side of the group row (e.g. Refresh). */
     actions?: ReactNode;
 }) {
@@ -55,7 +59,14 @@ export function ReportsRail({
     const { t: tp } = useTranslation('crmPages');
     const groups = GROUPS.map(
         ([group, tabs]) =>
-            [group, tabs.filter((tab) => tab !== 'call-intelligence' || showIntelligence)] as const
+            [
+                group,
+                tabs.filter(
+                    (tab) =>
+                        (tab !== 'call-intelligence' || showIntelligence) &&
+                        (tab !== 'centres' || !!centreTerm)
+                ),
+            ] as const
     );
     const activeGroup = groups.find(([, tabs]) => tabs.includes(active)) ?? groups[0]!;
     const [activeGroupKey, activeTabs] = activeGroup;
@@ -102,7 +113,9 @@ export function ReportsRail({
                                 : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                         )}
                     >
-                        <span className="text-body">{t(`tabs.${LABEL_KEY[tab]}`)}</span>
+                        <span className="text-body">
+                            {t(`tabs.${LABEL_KEY[tab]}`, { centre: centreTerm?.toLowerCase() })}
+                        </span>
                     </button>
                 ))}
             </div>

@@ -55,10 +55,11 @@ export function AdmissionsTab({
     toDate,
     teamId,
     counsellorUserId,
+    subOrgIds,
     onCounsellorFilter,
 }: ReportTabProps) {
     const { t, i18n } = useTranslation('audienceManagerAdmissionsTab');
-    const params = { instituteId, fromDate, toDate, teamId, counsellorUserId };
+    const params = { instituteId, fromDate, toDate, teamId, counsellorUserId, subOrgIds };
     const query = useQuery({
         queryKey: admissionsQueryKey(params),
         queryFn: () => fetchAdmissions(params),
@@ -285,6 +286,7 @@ export function AdmissionsTab({
                 toDate={toDate}
                 teamId={teamId}
                 counsellorUserId={counsellorUserId}
+                subOrgIds={subOrgIds}
             />
 
             <p className="text-xs text-neutral-400">{t('footnotes.definitions')}</p>

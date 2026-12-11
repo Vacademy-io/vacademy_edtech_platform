@@ -74,6 +74,7 @@ export function OverviewTab({
     teamId,
     counsellorUserId,
     audienceId,
+    subOrgIds,
 }: ReportTabProps) {
     const { t } = useTranslation('audienceManagerOverviewTab');
     const navigate = useNavigate();
@@ -95,6 +96,7 @@ export function OverviewTab({
             teamId,
             counsellorUserId,
             audienceId,
+            subOrgIds?.join(','),
         ],
         queryFn: () =>
             fetchLeadReportSummary(
@@ -103,7 +105,8 @@ export function OverviewTab({
                 toDate,
                 teamId,
                 counsellorUserId,
-                audienceId
+                audienceId,
+                subOrgIds
             ),
         enabled: !!instituteId,
         staleTime: 60_000,

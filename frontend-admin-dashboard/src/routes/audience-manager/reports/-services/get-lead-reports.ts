@@ -71,10 +71,19 @@ export async function fetchLeadReportSummary(
     toDate?: string,
     teamId?: string,
     counsellorUserId?: string,
-    audienceId?: string
+    audienceId?: string,
+    subOrgIds?: string[]
 ): Promise<LeadReportSummary> {
     const { data } = await authenticatedAxiosInstance.get(GET_LEAD_REPORT_SUMMARY, {
-        params: { instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId },
+        params: {
+            instituteId,
+            fromDate,
+            toDate,
+            teamId,
+            counsellorUserId,
+            audienceId,
+            sub_org_ids: subOrgIds?.length ? subOrgIds.join(',') : undefined,
+        },
     });
     return normalizeLeadReportSummary(data);
 }

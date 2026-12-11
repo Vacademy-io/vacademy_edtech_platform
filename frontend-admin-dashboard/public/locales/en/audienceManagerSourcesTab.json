@@ -23,5 +23,14 @@
         "connected": "Connected = leads with at least one connected call (per your telephony settings).",
         "interested": "Interested = leads that entered an interested status in this range.",
         "won": "Won = admissions in this range, credited to the student's first enquiry source; Conv % = won ÷ leads from that source in this range."
+    },
+    "centres": {
+        "title": "Conversion by {{centre}}",
+        "enrolments": "Enrolments",
+        "noCentre": "No {{centre}}",
+        "noActivity": "No leads or enrolments in this range.",
+        "noEnquiry": "Enrolled without an enquiry",
+        "showSources": "Show sources of {{name}}",
+        "footnote": "A lead counts for the {{centre}} its lead list is set to, or else its counsellor's. An enrolment counts for the {{centre}} the student joined. Conv % = enrolments ÷ leads in this range, so it can pass 100% when older leads enrol now."
     }
 }

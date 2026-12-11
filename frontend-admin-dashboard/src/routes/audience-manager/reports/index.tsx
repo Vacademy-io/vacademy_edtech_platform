@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 export const REPORT_TABS = [
     'overview',
+    'centres',
     'sources',
     'utm',
     'funnel',

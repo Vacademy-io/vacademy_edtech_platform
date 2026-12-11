@@ -53,10 +53,19 @@ export function SourcesTab({
     teamId,
     counsellorUserId,
     audienceId,
+    subOrgIds,
 }: ReportTabProps) {
     const { t } = useTranslation('audienceManagerSourcesTab');
     const navigate = useNavigate();
-    const params = { instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId };
+    const params = {
+        instituteId,
+        fromDate,
+        toDate,
+        teamId,
+        counsellorUserId,
+        audienceId,
+        subOrgIds,
+    };
 
     const query = useQuery({
         queryKey: sourcePerformanceQueryKey(params),
