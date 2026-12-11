@@ -1,11 +1,6 @@
-import { createLazyFileRoute } from '@tanstack/react-router';
-import { LayoutContainer } from '@/components/common/layout-container/layout-container';
-import { IntakesPage } from './-components/intakes-page';
+import { createLazyFileRoute, Navigate } from '@tanstack/react-router';
 
+/** Intakes live under Admissions now; old links and bookmarks land on that tab. */
 export const Route = createLazyFileRoute('/admissions/intakes/')({
-    component: () => (
-        <LayoutContainer>
-            <IntakesPage />
-        </LayoutContainer>
-    ),
+    component: () => <Navigate to="/audience-manager/onboarding" search={{ tab: 'intakes' }} replace />,
 });

@@ -5,8 +5,8 @@
         "parent": "Parent"
     },
     "actions": {
-        "view": "View",
-        "edit": "Edit"
+        "view": "Can see",
+        "edit": "Can fill"
     },
     "addRolePlaceholder": "Add a role…",
     "addRoleButton": "Add",

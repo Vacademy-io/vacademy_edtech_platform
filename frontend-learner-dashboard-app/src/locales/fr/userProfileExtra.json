@@ -210,19 +210,24 @@
     }
   },
   "onboarding": {
-    "title": "Intégration",
-    "subtitle": "Terminez les étapes ci-dessous pour finaliser votre intégration.",
-    "loadingStatus": "Chargement de votre statut d'intégration...",
-    "loadError": "Nous n'avons pas pu charger votre statut d'intégration. Veuillez réessayer.",
+    "title": "Étapes d'admission",
+    "subtitle": "Ce qui est fait, ce qui vient ensuite et ce qui vous attend.",
+    "loadingStatus": "Chargement de vos étapes...",
+    "loadError": "Impossible de charger vos étapes. Veuillez réessayer.",
     "retry": "Réessayer",
     "empty": "Rien à faire pour le moment.",
-    "onboardingFor": "Intégration pour {{name}}",
-    "flowComplete": "Ce parcours d'intégration est terminé. Il n'y a rien d'autre à faire ici.",
+    "onboardingFor": "Pour {{name}}",
+    "flowComplete": "Toutes les étapes sont terminées. Il n'y a rien d'autre à faire ici.",
     "handledByAdmin": "« {{stepName}} » est en cours de traitement par l'{{admin}} de votre établissement",
     "handledByAdminHint": "Vous n'avez rien à faire ici — vous serez informé(e) une fois que ce sera terminé.",
     "noActionNeeded": "Aucune action n'est requise de votre part pour cette étape pour le moment.",
     "progress": "Progression",
-    "stopped": "Ce parcours est terminé. Contactez votre établissement pour toute question."
+    "stopped": "Ces étapes sont terminées. Contactez votre établissement pour toute question.",
+    "earlier": "Terminées auparavant",
+    "finished": "Terminé",
+    "ended": "Clos",
+    "applicationNumber": "Candidature n° {{number}}",
+    "appliedFor": "Candidature pour : {{courses}}"
   },
   "onboardingProgress": {
     "status": {
@@ -231,7 +236,8 @@
       "completed": "Terminée",
       "skipped": "Ignorée"
     },
-    "view": "Voir"
+    "view": "Voir",
+    "later": "Plus tard"
   },
   "onboardingStepForm": {
     "subtitle": "Veuillez remplir les détails ci-dessous pour continuer.",

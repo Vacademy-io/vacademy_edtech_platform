@@ -96,7 +96,7 @@
     "applications": {
         "flow": "Comment postuler",
         "off": "Pas de candidatures",
-        "flowHint": "Les étapes suivies par les candidats : formulaires, documents, frais, examens, entretiens, offre et inscription. À créer dans Intégration.",
+        "flowHint": "Les étapes suivies par les candidats : formulaires, documents, frais, examens, entretiens, offre et inscription. À créer dans Étapes.",
         "max": "Nombre maximal de {{courses}} par candidature",
         "online": "Les candidats remplissent eux-mêmes",
         "onlineHint": "Ils reçoivent leurs identifiants par e-mail au début de la candidature.",

@@ -525,37 +525,6 @@ export function StepDialog({
                                     form.setValue('is_optional', v, { shouldDirty: true })
                                 }
                             />
-                            <SwitchRow
-                                id="step-grants-role"
-                                label={t('switches.grantsStudentRole')}
-                                checked={form.watch('grants_student_role')}
-                                onCheckedChange={(v) =>
-                                    form.setValue('grants_student_role', v, { shouldDirty: true })
-                                }
-                            />
-                            <SwitchRow
-                                id="step-sends-creds"
-                                label={t('switches.sendsLoginCredentials')}
-                                checked={form.watch('sends_login_credentials')}
-                                onCheckedChange={(v) =>
-                                    form.setValue('sends_login_credentials', v, {
-                                        shouldDirty: true,
-                                    })
-                                }
-                            />
-                            {stepType === 'FORM' && (
-                                <SwitchRow
-                                    id="step-create-student"
-                                    label={t('switches.createStudent')}
-                                    hint={t('switchHints.createStudent', {
-                                        course: instituteTerms().course.toLowerCase(),
-                                    })}
-                                    checked={form.watch('create_student')}
-                                    onCheckedChange={(v) =>
-                                        form.setValue('create_student', v, { shouldDirty: true })
-                                    }
-                                />
-                            )}
                         </div>
                     </DialogSection>
 
@@ -612,6 +581,70 @@ export function StepDialog({
                         </DialogSection>
                     )}
 
+                    <DialogSection
+                        icon={UserFocus}
+                        title={tTypes('owner.section')}
+                        description={tTypes('owner.sectionHint')}
+                    >
+                        <StepOwnerEditor
+                            instituteId={instituteId}
+                            stepType={stepType}
+                            value={owner}
+                            onChange={setOwner}
+                        />
+                    </DialogSection>
+
+                    {/* Rarely changed, so folded away: the settings each step type needs stay in view. */}
+                    <details
+                        className="group rounded-lg border border-neutral-200"
+                        open={
+                            form.watch('grants_student_role') ||
+                            form.watch('sends_login_credentials') ||
+                            form.watch('create_student') ||
+                            undefined
+                        }
+                    >
+                        <summary className="cursor-pointer px-4 py-3 text-body font-medium text-neutral-700">
+                            {t('sections.more')}
+                            <span className="ms-2 text-caption font-normal text-neutral-500">
+                                {t('sections.moreHint')}
+                            </span>
+                        </summary>
+                        <div className="flex flex-col gap-4 border-t border-neutral-200 p-4">
+                            <div className="flex flex-col divide-y divide-neutral-100">
+                            <SwitchRow
+                                id="step-grants-role"
+                                label={t('switches.grantsStudentRole')}
+                                hint={t('switchHints.grantsStudentRole')}
+                                checked={form.watch('grants_student_role')}
+                                onCheckedChange={(v) =>
+                                    form.setValue('grants_student_role', v, { shouldDirty: true })
+                                }
+                            />
+                            <SwitchRow
+                                id="step-sends-creds"
+                                label={t('switches.sendsLoginCredentials')}
+                                checked={form.watch('sends_login_credentials')}
+                                onCheckedChange={(v) =>
+                                    form.setValue('sends_login_credentials', v, {
+                                        shouldDirty: true,
+                                    })
+                                }
+                            />
+                            {stepType === 'FORM' && (
+                                <SwitchRow
+                                    id="step-create-student"
+                                    label={t('switches.createStudent')}
+                                    hint={t('switchHints.createStudent', {
+                                        course: instituteTerms().course.toLowerCase(),
+                                    })}
+                                    checked={form.watch('create_student')}
+                                    onCheckedChange={(v) =>
+                                        form.setValue('create_student', v, { shouldDirty: true })
+                                    }
+                                />
+                            )}
+                            </div>
                     {form.watch('create_student') && (
                         <DialogSection
                             icon={GraduationCap}
@@ -646,19 +679,6 @@ export function StepDialog({
                         </DialogSection>
                     )}
 
-                    <DialogSection
-                        icon={UserFocus}
-                        title={tTypes('owner.section')}
-                        description={tTypes('owner.sectionHint')}
-                    >
-                        <StepOwnerEditor
-                            instituteId={instituteId}
-                            stepType={stepType}
-                            value={owner}
-                            onChange={setOwner}
-                        />
-                    </DialogSection>
-
                     <DialogSection icon={ShieldCheck} title={t('sections.stepAccess')}>
                         <RoleAccessGrid
                             value={roleAccess}
@@ -666,6 +686,8 @@ export function StepDialog({
                             assignableRoles={assignableRoles}
                         />
                     </DialogSection>
+                        </div>
+                    </details>
 
                     {isEditing && editingStep && (
                         <StepWorkflowTriggersCard

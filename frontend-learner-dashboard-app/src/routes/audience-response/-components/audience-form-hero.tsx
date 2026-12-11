@@ -82,9 +82,9 @@ export const AudienceFormHero = ({
     : "";
   const align = appearance.headingAlign;
   const bodyHtml = resolveHeroBodyHtml(appearance, campaignDescription);
-  const objective = appearance.showObjective
-    ? (campaignObjective ?? "").trim()
-    : "";
+  // A value like LEAD_GENERATION is the list's internal type, not words for a visitor.
+  const typed = (campaignObjective ?? "").trim();
+  const objective = appearance.showObjective && !/^[A-Z0-9_]+$/.test(typed) ? typed : "";
   // The i18n string is "Objective:" — the colon reads as a typo once the label
   // is set as an uppercase caption above its own value.
   const objectiveHeading = objectiveLabel.replace(/[:：]\s*$/, "");

@@ -1,12 +1,12 @@
 {
     "navHeading": {
-        "fallback": "Onboarding Flow"
+        "fallback": "Admission steps"
     },
     "actions": {
-        "backToFlows": "Back to Onboarding Flows",
+        "backToFlows": "Back to all processes",
         "retry": "Retry",
-        "activating": "Activating…",
-        "activateFlow": "Activate Flow",
+        "activating": "Making it live…",
+        "activateFlow": "Make it live",
         "addStep": "Add Step",
         "edit": "Edit",
         "cancel": "Cancel",
@@ -15,16 +15,16 @@
     },
     "states": {
         "loadingFlow": "Loading flow…",
-        "loadFlowError": "Couldn't load this onboarding flow.",
-        "addStepBeforeActivating": "Add at least one step before activating this flow.",
+        "loadFlowError": "Couldn't load this process.",
+        "addStepBeforeActivating": "Add at least one step before making it live.",
         "loadingSteps": "Loading steps…",
         "noStepsTitle": "No steps yet",
-        "noStepsDescription": "Add the first step (e.g. an enrollment form) to start building this flow."
+        "noStepsDescription": "Add the first step, such as an application form."
     },
     "tags": {
         "optional": "Optional",
-        "grantsStudentRole": "Grants STUDENT role",
-        "sendsCredentials": "Sends credentials"
+        "grantsStudentRole": "Gives a student login",
+        "sendsCredentials": "Emails the login"
     },
     "statusLabels": {
         "draft": "Draft",
@@ -49,36 +49,39 @@
         "reorderError": "Could not save the new order. Reverting.",
         "stepRemoved": "Step removed",
         "removeError": "Could not remove the step.",
-        "flowActivated": "Flow activated",
-        "activateError": "Could not activate the flow."
+        "flowActivated": "It is live now",
+        "activateError": "Could not make it live."
     },
     "sections": {
         "steps": "Steps",
         "stepsDragHint": "Drag the handle to reorder",
-        "howItRuns": "How it runs",
-        "people": "People on this flow"
+        "howItRuns": "Start to finish",
+        "people": "People on it"
     },
     "meta": {
         "fields_one": "{{count}} field",
         "fields_other": "{{count}} fields",
-        "roleEdit": "{{role}} edit",
-        "roleView": "{{role}} view"
+        "roleEdit": "{{role}} can fill",
+        "roleView": "{{role}} view",
+        "staffOnly": "Staff only"
     },
     "flow": {
-        "startTitle": "Started from a profile",
-        "startText": "Someone picks this flow on a lead or {{learner}} profile",
+        "startTitle": "Started by your staff",
+        "startText": "Someone picks it on a lead or {{learner}} profile",
         "optional": "Optional — can be skipped",
         "required": "Required",
-        "doneTitle": "Onboarding complete",
-        "doneText": "The instance is marked Completed"
+        "doneTitle": "All done",
+        "doneText": "The person has finished every step",
+        "applyTitle": "Starts when someone applies",
+        "usedBy": "Used for applications to: {{intakes}}"
     },
     "people": {
         "unavailable": "Counts are not available right now.",
         "status": {
             "IN_PROGRESS": "In progress",
             "COMPLETED": "Completed",
-            "ABANDONED": "Abandoned",
-            "CANCELLED": "Cancelled"
+            "ABANDONED": "Left unfinished",
+            "CANCELLED": "Stopped"
         }
     }
 }

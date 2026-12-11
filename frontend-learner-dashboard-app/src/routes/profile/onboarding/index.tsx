@@ -122,14 +122,54 @@ function OnboardingPage() {
           </p>
         </ModernCard>
       ) : (
-        // What still needs doing comes before what is finished.
-        [...instances]
-          .sort((a, b) => Number(b.status === "IN_PROGRESS") - Number(a.status === "IN_PROGRESS"))
-          .map((instance) => (
-          <OnboardingInstanceCard key={instance.id} instance={instance} />
-        ))
+        <RunList instances={instances} />
       )}
     </div>
+  );
+}
+
+/** What is still open comes first and in full. What is over is folded away underneath. */
+function RunList({ instances }: { instances: OnboardingInstanceDTO[] }) {
+  const { t } = useTranslation("userProfileExtra");
+  const open = instances.filter((i) => i.status === "IN_PROGRESS");
+  const over = instances.filter((i) => i.status !== "IN_PROGRESS");
+  return (
+    <>
+      {open.map((instance) => (
+        <OnboardingInstanceCard key={instance.id} instance={instance} />
+      ))}
+      {open.length === 0 && (
+        <ModernCard variant="subtle" padding="lg" rounded="lg" className="text-center">
+          <p className="text-sm text-neutral-600">{t("onboarding.empty")}</p>
+        </ModernCard>
+      )}
+      {over.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+            {t("onboarding.earlier")}
+          </p>
+          {over.map((instance) => (
+            <details
+              key={instance.id}
+              className="rounded-lg border border-neutral-200 bg-white [&[open]>summary]:border-b [&[open]>summary]:border-neutral-200"
+            >
+              <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span className="min-w-0 font-medium text-neutral-700">
+                  {instance.flow_name || t("onboarding.title")}
+                  {instance.subject_full_name ? ` · ${instance.subject_full_name}` : ""}
+                </span>
+                <span className="shrink-0 text-xs text-neutral-500">
+                  {t(instance.status === "COMPLETED" ? "onboarding.finished" : "onboarding.ended")}
+                </span>
+              </summary>
+              <div className="p-4">
+                <OnboardingInstanceCard instance={instance} />
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -145,6 +185,28 @@ function OnboardingInstanceCard({ instance }: OnboardingInstanceCardProps) {
     <div className="flex flex-col gap-4">
       {/* Only set when this is a linked child's instance, not the caller's own —
           lets a parent with multiple children tell their cards apart. */}
+      {instance.status === "IN_PROGRESS" && (instance.flow_name || instance.application) && (
+        <div>
+          {instance.flow_name && (
+            <h2 className="text-base font-semibold text-neutral-800">{instance.flow_name}</h2>
+          )}
+          {instance.application && (
+            <p className="mt-0.5 text-sm text-neutral-600">
+              {[
+                t("onboarding.applicationNumber", { number: instance.application.number }),
+                instance.application.intake_name,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          {instance.application && instance.application.courses.length > 0 && (
+            <p className="mt-0.5 text-sm text-neutral-600">
+              {t("onboarding.appliedFor", { courses: instance.application.courses.join(", ") })}
+            </p>
+          )}
+        </div>
+      )}
       {instance.subject_full_name && (
         <p className="text-sm font-medium text-neutral-600">
           {t("onboarding.onboardingFor", { name: instance.subject_full_name })}
@@ -219,7 +281,10 @@ function OnboardingInstanceCard({ instance }: OnboardingInstanceCardProps) {
         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
           {t("onboarding.progress")}
         </p>
-        <OnboardingProgressList stepInstances={instance.step_instances} />
+        <OnboardingProgressList
+          stepInstances={instance.step_instances}
+          upcoming={instance.upcoming_steps}
+        />
       </ModernCard>
 
       {/* Everything already submitted, laid out in full. Rendered whatever the instance's

@@ -6,7 +6,7 @@
     "fields": {
         "stepName": {
             "label": "Step name",
-            "placeholder": "e.g. Fill Enrollment Form"
+            "placeholder": "e.g. Application form"
         },
         "coursePool": {
             "label": "Course(s) this step can enroll into",
@@ -16,18 +16,20 @@
         }
     },
     "switches": {
-        "optional": "Optional (skippable) step",
-        "grantsStudentRole": "Grant STUDENT role on completion",
-        "sendsLoginCredentials": "Send login credentials on completion",
-        "createStudent": "Create a student from this form on completion",
-        "skipIfAlreadyEnrolled": "Auto-complete this step if the student is already enrolled in a course"
+        "optional": "Can be skipped",
+        "grantsStudentRole": "Give them a student login when this step is done",
+        "sendsLoginCredentials": "Email their username and password when this step is done",
+        "createStudent": "Make them a student from this form",
+        "skipIfAlreadyEnrolled": "Finish this step by itself if they are already enrolled"
     },
     "sections": {
-        "stepAccess": "Step access (who can view/edit this step)",
+        "stepAccess": "Who can see and fill this step",
         "formFields": "Form fields",
         "loadingFields": "Loading existing fields…",
         "step": "Step",
-        "formFieldsHint": "Attach existing custom fields or create new ones."
+        "formFieldsHint": "Attach existing custom fields or create new ones.",
+        "more": "More options",
+        "moreHint": "Logins, and who can see this step"
     },
     "actions": {
         "cancel": "Cancel",
@@ -46,7 +48,8 @@
         "stepNameMaxLength": "Keep it under 150 characters"
     },
     "switchHints": {
-        "optional": "Admins can skip it with a reason.",
-        "createStudent": "Shows the {{course}} choice and the auto-complete option."
+        "optional": "Your staff can skip it for someone, with a reason.",
+        "createStudent": "Your staff choose the {{course}} when they complete the form.",
+        "grantsStudentRole": "To put them in a batch as well, use an Enrolment step instead."
     }
 }

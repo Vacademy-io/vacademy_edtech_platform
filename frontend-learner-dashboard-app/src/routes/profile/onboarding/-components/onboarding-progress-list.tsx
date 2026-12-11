@@ -19,6 +19,8 @@ const STEP_STATUS_META: Record<
 
 interface OnboardingProgressListProps {
   stepInstances: OnboardingStepInstanceDTO[];
+  /** Steps not reached yet, shown after the others so the family sees what is ahead. */
+  upcoming?: { step_name: string }[] | null;
 }
 
 /**
@@ -30,6 +32,7 @@ interface OnboardingProgressListProps {
  */
 export const OnboardingProgressList = ({
   stepInstances,
+  upcoming,
 }: OnboardingProgressListProps) => {
   const { t } = useTranslation("userProfileExtra");
   const [viewingStep, setViewingStep] = useState<OnboardingStepInstanceDTO | null>(null);
@@ -72,6 +75,20 @@ export const OnboardingProgressList = ({
             </li>
           );
         })}
+        {(upcoming ?? []).map((step, index) => (
+          <li
+            key={`later-${index}`}
+            className="flex w-full items-center justify-between gap-3 rounded-lg border border-dashed border-neutral-200 px-3 py-2"
+          >
+            <div className="flex items-center gap-2 text-sm">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-2xs font-medium text-neutral-500">
+                {stepInstances.length + index + 1}
+              </span>
+              <span className="text-neutral-500">{step.step_name}</span>
+            </div>
+            <span className="text-2xs text-neutral-400">{t("onboardingProgress.later")}</span>
+          </li>
+        ))}
       </ol>
       <SubmittedFormDialog stepInstance={viewingStep} onOpenChange={(open) => !open && setViewingStep(null)} />
     </>

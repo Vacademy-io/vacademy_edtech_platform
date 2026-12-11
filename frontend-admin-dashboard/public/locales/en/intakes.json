@@ -96,7 +96,7 @@
     "applications": {
         "flow": "How people apply",
         "off": "Not taking applications",
-        "flowHint": "The steps applicants go through: forms, papers, fees, exams, interviews, the offer and enrolment. Built in Onboarding.",
+        "flowHint": "The steps applicants go through: forms, papers, fees, exams, interviews, the offer and enrolment. Set up under Steps.",
         "max": "Most {{courses}} in one application",
         "online": "Applicants fill it in themselves",
         "onlineHint": "They get a login by email when their application starts.",

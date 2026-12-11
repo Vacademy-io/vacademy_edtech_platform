@@ -1,6 +1,6 @@
 {
     "navHeading": {
-        "onboarding": "الإعداد"
+        "onboarding": "القبول"
     },
     "loading": "جارٍ التحميل…",
     "notEnabled": {
@@ -9,16 +9,16 @@
         "settingsPath": "الإعدادات ← إعدادات الإعداد"
     },
     "page": {
-        "title": "تدفقات الإعداد",
-        "subtitle": "قوائم مرتبة يمر بها العميل المحتمل/الطالب بين الموافقة على الانضمام واكتمال التسجيل."
+        "title": "خطوات القبول",
+        "subtitle": "كل مسار هو قائمة خطوات يمر بها الشخص بالترتيب: النماذج والأوراق والرسوم والاختبارات والمقابلات والعرض والتسجيل."
     },
     "actions": {
-        "createFlow": "إنشاء تدفق",
+        "createFlow": "مسار جديد",
         "manage": "إدارة",
         "retry": "إعادة المحاولة",
         "cancel": "إلغاء",
         "deleting": "جارٍ الحذف…",
-        "deleteFlow": "حذف التدفق",
+        "deleteFlow": "حذف المسار",
         "settings": "Onboarding settings"
     },
     "columns": {
@@ -37,30 +37,30 @@
     },
     "states": {
         "noInstitute": "اختر مؤسسة لعرض تدفقات الإعداد.",
-        "loadError": "تعذّر تحميل تدفقات الإعداد.",
-        "emptyTitle": "لا توجد تدفقات إعداد بعد",
-        "emptyDescription": "أنشئ أول تدفق لتحديد الخطوات التي يكملها العميل المحتمل أو الطالب في طريقه إلى اكتمال التسجيل."
+        "loadError": "تعذّر تحميل المسارات.",
+        "emptyTitle": "لا يوجد مسار بعد",
+        "emptyDescription": "أنشئ مسارًا لتحديد الخطوات التي يكملها الشخص حتى ينضم."
     },
     "deleteDialog": {
-        "heading": "حذف تدفق الإعداد",
+        "heading": "حذف المسار",
         "confirmPrefix": "حذف",
-        "confirmSuffix": "؟ سيؤدي هذا إلى أرشفة التدفق — لا يمكن بدء مثيلات جديدة منه بعد الآن، ويُزال من هذه القائمة، لكن أي مثيلات إعداد قيد التقدم عليه بالفعل تبقى دون تغيير."
+        "confirmSuffix": "؟ سيؤرشف: لن يبدأه أحد جديد وسيختفي من هذه القائمة. من هم فيه بالفعل يواصلون."
     },
     "toasts": {
-        "deleted": "تم حذف تدفق الإعداد",
+        "deleted": "تم حذف المسار",
         "deleteError": "تعذّر حذف التدفق. يرجى المحاولة مرة أخرى."
     },
     "summary": {
-        "activeFlows": "Active flows",
+        "activeFlows": "المسارات الفعّالة",
         "drafts_one": "{{count}} draft not live yet",
         "drafts_other": "{{count}} drafts not live yet",
         "inProgress": "In progress",
-        "inProgressDetail": "People part-way through a flow",
+        "inProgressDetail": "أشخاص في منتصف الطريق",
         "completed": "Completed",
         "abandoned": "Abandoned"
     },
     "table": {
-        "title": "Flows",
-        "subtitle": "Deleting a flow archives it — people already on it keep going."
+        "title": "المسارات",
+        "subtitle": "حذف المسار يؤرشفه. من هم فيه بالفعل يواصلون."
     }
 }

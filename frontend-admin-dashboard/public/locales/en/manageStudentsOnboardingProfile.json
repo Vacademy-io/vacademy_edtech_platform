@@ -1,23 +1,23 @@
 {
     "startOnboarding": {
-        "button": "Start Onboarding",
-        "dialogHeading": "Start Onboarding",
+        "button": "Start steps",
+        "dialogHeading": "Start steps for this person",
         "cancel": "Cancel",
         "start": "Start",
         "starting": "Starting…",
         "loadingFlows": "Loading flows…",
-        "noActiveFlows": "No active onboarding flows yet — activate one from the Onboarding tab first.",
-        "flowLabel": "Onboarding flow",
-        "pickFlowPlaceholder": "Pick a flow…",
-        "started": "Onboarding started",
-        "startFailed": "Could not start onboarding for this person."
+        "noActiveFlows": "No live process yet. Make one live under Admissions, Steps.",
+        "flowLabel": "Which process",
+        "pickFlowPlaceholder": "Choose…",
+        "started": "Started",
+        "startFailed": "Could not start it for this person."
     },
     "loadError": {
-        "title": "Couldn't load onboarding progress"
+        "title": "Couldn't load their steps"
     },
     "empty": {
-        "title": "No onboarding flows started",
-        "hint": "This person hasn't been placed into an onboarding flow yet."
+        "title": "No steps started",
+        "hint": "This person has not been put on any admission steps yet."
     },
     "credentials": {
         "copiedToClipboard": "{{label}} copied to clipboard",
@@ -32,7 +32,7 @@
         "passwordFieldName": "Password"
     },
     "instance": {
-        "heading": "Onboarding — {{status}}",
+        "heading": "Steps — {{status}}",
         "resolvedSubjectPrefix": "A parent filled this on behalf of a student. The actual student is",
         "resolvedSubjectFallback": "created",
         "resolvedSubjectSuffix": "— this onboarding stays visible here, on the original lead/contact.",
@@ -46,7 +46,8 @@
         "progressSaved": "Progress saved",
         "saveFailed": "Could not save this step.",
         "stepSkipped": "Step skipped",
-        "skipFailed": "Could not skip this step."
+        "skipFailed": "Could not skip this step.",
+        "later": "Later"
     },
     "status": {
         "pending": "Pending",
@@ -101,5 +102,6 @@
     },
     "noAccess": {
         "hint": "Your role does not have access to onboarding for this institute."
-    }
+    },
+    "earlier": "Finished or stopped earlier ({{count}})"
 }

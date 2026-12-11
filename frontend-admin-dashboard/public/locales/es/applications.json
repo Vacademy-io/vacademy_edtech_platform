@@ -64,7 +64,7 @@
     },
     "empty": {
         "title": "Ninguna convocatoria recibe solicitudes todavía",
-        "hint": "Abra una convocatoria, pulse Editar y elija el proceso de incorporación que seguirán los solicitantes. Quienes pregunten por esa convocatoria y empiecen el proceso aparecerán aquí.",
+        "hint": "Abra una convocatoria, pulse Editar y elija los pasos que seguirán los solicitantes. Quienes pregunten por esa convocatoria y empiecen esos pasos aparecerán aquí.",
         "open": "Ir a convocatorias"
     },
     "card": {
@@ -91,7 +91,7 @@
         "hint": "Ordenada por la media de las notas de examen y entrevista.",
         "readyOnly": "Solo quienes terminaron exámenes y entrevistas",
         "pickCourse": "Elija una opción ({{course}}) arriba para ver su lista de méritos.",
-        "noneReady": "Nadie ha llegado aún al paso de la oferta.",
+        "noneReady": "Nadie ha terminado aún exámenes y entrevistas. Desactive el interruptor de arriba para ver a todos hasta ahora.",
         "none": "Aún nadie ha solicitado esto.",
         "chosen": "Seleccionados: {{count}}",
         "selectNext": "Seleccionar los {{count}} siguientes por puesto"

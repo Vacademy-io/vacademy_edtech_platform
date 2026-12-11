@@ -5,8 +5,8 @@
         "parent": "Родитель"
     },
     "actions": {
-        "view": "Просмотр",
-        "edit": "Изменение"
+        "view": "Видит",
+        "edit": "Заполняет"
     },
     "addRolePlaceholder": "Добавить роль…",
     "addRoleButton": "Добавить",

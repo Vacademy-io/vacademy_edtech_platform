@@ -1,27 +1,27 @@
 {
-    "heading": "Créer un parcours d'intégration",
+    "heading": "Nouveau parcours",
     "fields": {
         "name": {
-            "label": "Nom du parcours",
-            "placeholder": "ex. Intégration des nouveaux étudiants"
+            "label": "Nom",
+            "placeholder": "ex. Admission en seconde"
         },
         "description": {
             "label": "Description",
-            "placeholder": "L'objet de ce parcours (facultatif)"
+            "placeholder": "À quoi il sert (facultatif)"
         }
     },
     "actions": {
         "cancel": "Annuler",
-        "createFlow": "Créer le parcours",
+        "createFlow": "Créer",
         "creating": "Création…"
     },
     "validation": {
-        "nameRequired": "Le nom du parcours est requis",
+        "nameRequired": "Saisissez un nom",
         "nameMaxLength": "Limitez-le à 150 caractères",
         "descriptionMaxLength": "Limitez-la à 1000 caractères"
     },
     "toasts": {
-        "created": "Parcours d'intégration créé",
-        "createError": "Impossible de créer le parcours. Veuillez réessayer."
+        "created": "Parcours créé",
+        "createError": "Création impossible. Veuillez réessayer."
     }
 }

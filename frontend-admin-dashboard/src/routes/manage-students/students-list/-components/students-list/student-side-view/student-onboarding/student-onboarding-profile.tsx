@@ -190,16 +190,45 @@ export function StudentOnboardingProfile({
         <div className="flex flex-col gap-3">
             <ApplicationCard instituteId={instituteId} userId={userId} />
             <div className="flex justify-end">{startButton}</div>
-            {instances.map((instance) => (
-                <OnboardingInstanceCard
-                    key={instance.id}
-                    instance={instance}
-                    instituteId={instituteId}
-                    subjectFullName={subjectFullName}
-                    subjectEmail={subjectEmail}
-                    subjectMobileNumber={subjectMobileNumber}
-                />
-            ))}
+            {/* What is still open first and in full; what is over is folded away underneath. */}
+            {instances
+                .filter((instance) => instance.status === 'IN_PROGRESS')
+                .map((instance) => (
+                    <OnboardingInstanceCard
+                        key={instance.id}
+                        instance={instance}
+                        instituteId={instituteId}
+                        subjectFullName={subjectFullName}
+                        subjectEmail={subjectEmail}
+                        subjectMobileNumber={subjectMobileNumber}
+                    />
+                ))}
+            {instances.some((instance) => instance.status !== 'IN_PROGRESS') && (
+                <details
+                    className="rounded-lg border border-neutral-200"
+                    open={instances.every((instance) => instance.status !== 'IN_PROGRESS') || undefined}
+                >
+                    <summary className="cursor-pointer px-3 py-2 text-caption font-medium text-neutral-600">
+                        {t('earlier', {
+                            count: instances.filter((i) => i.status !== 'IN_PROGRESS').length,
+                        })}
+                    </summary>
+                    <div className="flex flex-col gap-3 border-t border-neutral-200 p-2">
+                        {instances
+                            .filter((instance) => instance.status !== 'IN_PROGRESS')
+                            .map((instance) => (
+                                <OnboardingInstanceCard
+                                    key={instance.id}
+                                    instance={instance}
+                                    instituteId={instituteId}
+                                    subjectFullName={subjectFullName}
+                                    subjectEmail={subjectEmail}
+                                    subjectMobileNumber={subjectMobileNumber}
+                                />
+                            ))}
+                    </div>
+                </details>
+            )}
             {startDialog}
         </div>
     );
@@ -454,7 +483,10 @@ function OnboardingInstanceCard({
     return (
         <ProfileSectionCard
             icon={Path}
-            heading={t('instance.heading', { status: statusLabels[instance.status] ?? instance.status })}
+            heading={
+                instance.flow_name ||
+                t('instance.heading', { status: statusLabels[instance.status] ?? instance.status })
+            }
             action={<InstanceStatusBadge status={instance.status} />}
         >
             {instance.resolved_subject_user_id && (
@@ -557,6 +589,15 @@ function OnboardingInstanceCard({
                         </div>
                     );
                 })}
+                {(instance.upcoming_steps ?? []).map((later, index) => (
+                    <div key={`later-${index}`} className="flex items-center gap-3 py-2 last:pb-0">
+                        <Circle className="size-4 shrink-0 text-neutral-300" />
+                        <div className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+                            {steps.length + index + 1}. {later.step_name}
+                        </div>
+                        <span className="text-2xs text-muted-foreground">{t('instance.later')}</span>
+                    </div>
+                ))}
                 {steps.length === 0 && (
                     <div className="py-3 text-caption text-muted-foreground">{t('instance.noSteps')}</div>
                 )}

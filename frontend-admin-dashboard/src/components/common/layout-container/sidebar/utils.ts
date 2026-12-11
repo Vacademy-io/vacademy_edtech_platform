@@ -412,7 +412,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
     },
     {
         icon: AddressBook, // Can reuse AddressBook icon or import a new one like Users
-        title: sidebarT('sidebar:admissions'),
+        title: sidebarT('sidebar:admissionsOld'),
         id: 'admissions',
         category: 'ADMISSIONS',
         subItems: [
@@ -451,10 +451,10 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
     {
         // 2026-12-11: onboarding left Leads (Sales) for a tab of its own here. The route
         // is unchanged; saved role settings carry over on read
-        // (lib/display-settings/moved-tabs.ts). mySidebar drops it unless the institute
-        // has Onboarding switched on.
+        // (lib/display-settings/moved-tabs.ts). Admins always see it: where the institute has
+        // not switched it on, the page itself offers to (admissions-switched-off.tsx).
         icon: ListChecks,
-        title: sidebarT('sidebar:onboarding'),
+        title: sidebarT('sidebar:admissions'),
         id: 'onboarding-flows',
         to: '/audience-manager/onboarding',
         category: 'ADMISSIONS',

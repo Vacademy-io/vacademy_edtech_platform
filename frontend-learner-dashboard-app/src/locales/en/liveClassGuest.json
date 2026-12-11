@@ -55,13 +55,13 @@
       },
       "details": {
         "title": "Please fill in your details",
-        "subtitle": "This information will be used to contact you about the campaign.",
+        "subtitle": "We will use these details to contact you.",
         "requiredLegend": "Required field",
         "progress": "{{completed}} of {{total}} required fields completed"
       },
       "noFields": {
-        "title": "No form fields available",
-        "description": "This campaign does not have any custom fields configured.",
+        "title": "Nothing more to fill in",
+        "description": "Press the button below to send your enquiry.",
         "debugCount": "Custom Fields from API: {{count}}"
       },
       "selectParentFirst": "Select {{name}} first",

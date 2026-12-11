@@ -56,13 +56,13 @@
       },
       "details": {
         "title": "Complete sus datos",
-        "subtitle": "Esta información se usará para contactarlo sobre la campaña.",
+        "subtitle": "Usaremos estos datos para contactarle.",
         "requiredLegend": "Campo obligatorio",
         "progress": "{{completed}} de {{total}} campos obligatorios completados"
       },
       "noFields": {
-        "title": "No hay campos de formulario disponibles",
-        "description": "Esta campaña no tiene campos personalizados configurados.",
+        "title": "Nada más que completar",
+        "description": "Pulse el botón de abajo para enviar su consulta.",
         "debugCount": "Campos personalizados de la API: {{count}}"
       },
       "selectParentFirst": "Seleccione primero {{name}}",

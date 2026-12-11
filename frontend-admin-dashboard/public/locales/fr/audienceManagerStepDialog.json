@@ -6,7 +6,7 @@
     "fields": {
         "stepName": {
             "label": "Nom de l'étape",
-            "placeholder": "ex. Remplir le formulaire d'inscription"
+            "placeholder": "ex. Formulaire de candidature"
         },
         "coursePool": {
             "label": "Cours(s) dans lesquels cette étape peut inscrire",
@@ -16,18 +16,20 @@
         }
     },
     "switches": {
-        "optional": "Étape facultative (peut être ignorée)",
-        "grantsStudentRole": "Accorder le rôle ÉTUDIANT à la fin",
-        "sendsLoginCredentials": "Envoyer les identifiants de connexion à la fin",
-        "createStudent": "Créer un étudiant à partir de ce formulaire à la fin",
-        "skipIfAlreadyEnrolled": "Terminer automatiquement cette étape si l'étudiant est déjà inscrit à un cours"
+        "optional": "Peut être ignorée",
+        "grantsStudentRole": "Leur donner un accès élève une fois cette étape terminée",
+        "sendsLoginCredentials": "Envoyer identifiant et mot de passe par e-mail une fois cette étape terminée",
+        "createStudent": "En faire un élève à partir de ce formulaire",
+        "skipIfAlreadyEnrolled": "Terminer cette étape automatiquement s'ils sont déjà inscrits"
     },
     "sections": {
-        "stepAccess": "Accès à l'étape (qui peut consulter/modifier cette étape)",
+        "stepAccess": "Qui peut voir et remplir cette étape",
         "formFields": "Champs du formulaire",
         "loadingFields": "Chargement des champs existants…",
         "step": "Step",
-        "formFieldsHint": "Attach existing custom fields or create new ones."
+        "formFieldsHint": "Attach existing custom fields or create new ones.",
+        "more": "Plus d'options",
+        "moreHint": "Accès, et qui peut voir cette étape"
     },
     "actions": {
         "cancel": "Annuler",
@@ -46,7 +48,8 @@
         "stepNameMaxLength": "Limitez-le à moins de 150 caractères"
     },
     "switchHints": {
-        "optional": "Admins can skip it with a reason.",
-        "createStudent": "Shows the {{course}} choice and the auto-complete option."
+        "optional": "Votre équipe peut l'ignorer pour une personne, en indiquant un motif.",
+        "createStudent": "Votre équipe choisit le {{course}} en validant le formulaire.",
+        "grantsStudentRole": "Pour les placer aussi dans un groupe, utilisez plutôt une étape Inscription."
     }
 }

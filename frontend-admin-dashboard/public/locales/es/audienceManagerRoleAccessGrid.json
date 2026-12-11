@@ -5,8 +5,8 @@
         "parent": "Padre/Madre"
     },
     "actions": {
-        "view": "Ver",
-        "edit": "Editar"
+        "view": "Puede ver",
+        "edit": "Puede completar"
     },
     "addRolePlaceholder": "Agregar un rol…",
     "addRoleButton": "Agregar",
