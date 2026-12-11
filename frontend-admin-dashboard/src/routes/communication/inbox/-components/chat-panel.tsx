@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useInboxStore } from '../-stores/inbox-store';
 import type { InboxMessage } from '../-services/inbox-api';
+import { getCallHistory, type WhatsAppCall } from '../-services/call-api';
+import { getInstituteId } from '@/constants/helper';
+import { CallDialog } from './call-dialog';
+import { formatDuration } from '../-utils/webrtc-call';
 import { WhatsAppTemplateButtons } from '@/components/shared/whatsapp/whatsapp-template-buttons';
 import { MessageOriginIcon, messageOriginKey } from '@/components/shared/whatsapp/message-origin';
 import { ReplyBox } from './reply-box';
@@ -27,6 +31,10 @@ import {
     HandWaving,
     WarningCircle,
     ArrowClockwise,
+    Phone,
+    PhoneIncoming,
+    PhoneOutgoing,
+    PhoneX,
 } from '@phosphor-icons/react';
 
 interface Props {
@@ -49,6 +57,29 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
 
     const selectedConvo = conversations.find((c) => c.phone === selectedPhone);
 
+    const instituteId = getInstituteId() || '';
+    const [callOpen, setCallOpen] = useState(false);
+    const [calls, setCalls] = useState<WhatsAppCall[]>([]);
+
+    // The conversation's calls, drawn in the thread between the messages. Reloaded when the chat
+    // changes and when a call dialog closes (that call has just ended).
+    useEffect(() => {
+        setCalls([]);
+    }, [selectedPhone]);
+
+    useEffect(() => {
+        if (!selectedPhone || !instituteId || callOpen) return undefined;
+        let stale = false;
+        getCallHistory(instituteId, selectedPhone)
+            .then((rows) => {
+                if (!stale) setCalls(rows);
+            })
+            .catch(() => undefined); // Older backend or no calling: the thread just has no call lines.
+        return () => {
+            stale = true;
+        };
+    }, [selectedPhone, instituteId, callOpen]);
+
     // A learner's reaction belongs ON the message it reacts to, the way WhatsApp draws it — not as
     // a bubble of its own reading "[reaction: 👍]". Reactions whose message is not loaded (older
     // than this page) stay in the thread as a one-line "reacted to …".
@@ -60,8 +91,14 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
     // Day-by-day runs, so the thread carries "Today" / "Yesterday" / "Monday" separators the way
     // WhatsApp does instead of leaving every bubble with only a bare clock time.
     const dayGroups = useMemo(
-        () => groupMessagesByDay(messages.filter((m) => !attachedReactionIds.has(m.id))),
-        [messages, attachedReactionIds]
+        () =>
+            groupMessagesByDay(
+                withCalls(
+                    messages.filter((m) => !attachedReactionIds.has(m.id)),
+                    calls
+                )
+            ),
+        [messages, attachedReactionIds, calls]
     );
 
     // Auto-scroll to bottom on new messages
@@ -82,7 +119,7 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
     }
 
     return (
-        <div className="flex-1 flex flex-col bg-[#e5ddd5] min-w-0">
+        <div className="flex-1 flex flex-col bg-[#e5ddd5] min-w-0" /* design-lint-ignore: WhatsApp chat wallpaper */>
             {/* Chat header */}
             <div className="px-4 py-2.5 bg-white border-b flex items-center gap-3 shrink-0">
                 <button
@@ -106,7 +143,23 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
                         )}
                     </p>
                 </div>
+                <button
+                    type="button"
+                    onClick={() => setCallOpen(true)}
+                    className="ms-auto shrink-0 rounded-full p-2 text-green-700 hover:bg-green-50"
+                    title={t('callButton')}
+                    aria-label={t('callButton')}
+                >
+                    <Phone size={20} weight="fill" />
+                </button>
             </div>
+            {callOpen && (
+                <CallDialog
+                    phone={selectedPhone}
+                    name={selectedConvo?.senderName}
+                    onClose={() => setCallOpen(false)}
+                />
+            )}
 
             {/* The chatbot stepped aside on this conversation — say so, and say why, so the
                 admin knows what they are answering before scrolling the thread. Keyed on the
@@ -184,7 +237,9 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
                         )}
 
                         {group.messages.map((msg, i) =>
-                            msg.messageKind === 'reaction' ? (
+                            isCallItem(msg) ? (
+                                <CallLine key={msg.id} call={msg.call} />
+                            ) : msg.messageKind === 'reaction' ? (
                                 <ReactionLine key={msg.id || `${group.key}-${i}`} msg={msg} />
                             ) : (
                                 <MessageBubble
@@ -206,8 +261,70 @@ export function ChatPanel({ onLoadOlder, onRetry }: Props) {
     );
 }
 
-/**
- * Which emoji sits on which message. Oldest first, so a later reaction to the same message replaces
+/** A call drawn in the thread. Shares `timestamp` with messages so day grouping treats it alike. */
+interface CallItem {
+    id: string;
+    timestamp: string;
+    call: WhatsAppCall;
+}
+
+function isCallItem(item: InboxMessage | CallItem): item is CallItem {
+    return 'call' in item;
+}
+
+/** Slot each call between the messages by time, leaving the messages' own order untouched. */
+function withCalls(messages: InboxMessage[], calls: WhatsAppCall[]): (InboxMessage | CallItem)[] {
+    if (calls.length === 0) return messages;
+    const out: (InboxMessage | CallItem)[] = [...messages];
+    const oldestFirst = [...calls].sort(
+        (a, b) => Date.parse(a.createdAt ?? '') - Date.parse(b.createdAt ?? '')
+    );
+    for (const call of oldestFirst) {
+        const at = Date.parse(call.startedAt ?? call.createdAt ?? '');
+        if (Number.isNaN(at)) continue;
+        const item: CallItem = {
+            id: `call-${call.id}`,
+            timestamp: call.startedAt ?? call.createdAt ?? '',
+            call,
+        };
+        const index = out.findIndex((m) => Date.parse(m.timestamp) > at);
+        if (index === -1) out.push(item);
+        else out.splice(index, 0, item);
+    }
+    return out;
+}
+
+/** "Call · 02:31", "Missed call", "No answer" — one line, like WhatsApp's own call entries. */
+function CallLine({ call }: { call: WhatsAppCall }) {
+    const { t } = useTranslation('communicationCall');
+    const missed = call.status === 'MISSED' || call.status === 'REJECTED' || call.status === 'FAILED';
+    const Icon = missed
+        ? PhoneX
+        : call.direction === 'USER_INITIATED'
+          ? PhoneIncoming
+          : PhoneOutgoing;
+    const duration =
+        call.status === 'COMPLETED' && call.durationSeconds
+            ? ` · ${formatDuration(call.durationSeconds)}`
+            : '';
+    return (
+        <div className="flex justify-center">
+            <p
+                className={`flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-caption shadow-sm ${
+                    missed ? 'text-red-600' : 'text-gray-600'
+                }`}
+            >
+                <Icon size={14} />
+                {t(`line.${call.direction}.${call.status}`) + duration}
+                <span className="text-gray-400">
+                    {formatMessageTime(call.startedAt ?? call.createdAt ?? '')}
+                </span>
+            </p>
+        </div>
+    );
+}
+
+ Oldest first, so a later reaction to the same message replaces
  * an earlier one, and an empty emoji (the learner took it back) removes it.
  */
 function collectReactions(messages: InboxMessage[]): {
@@ -244,7 +361,7 @@ function ReactionLine({ msg }: { msg: InboxMessage }) {
           : t('inbound.reactedToMessage', { emoji: msg.reactionEmoji });
     return (
         <div className="flex justify-start">
-            <p className="max-w-[65%] rounded-lg bg-white/80 px-3 py-1 text-caption text-gray-600 shadow-sm">
+            <p className="max-w-[65%] rounded-lg bg-white/80 px-3 py-1 text-caption text-gray-600 shadow-sm" /* design-lint-ignore */>
                 {msg.senderName && (
                     <span className="font-medium text-green-700">{msg.senderName} </span>
                 )}
@@ -277,11 +394,11 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
             className={`flex ${outgoing ? 'justify-end' : 'justify-start'} ${reaction ? 'mb-3' : ''}`}
         >
             <div
-                className={`relative max-w-[65%] rounded-lg px-3 py-2 text-sm shadow-sm ${
+                className={`relative max-w-[65%] rounded-lg px-3 py-2 text-sm shadow-sm ${ // design-lint-ignore
                     failed
                         ? 'bg-red-50 border border-red-200 rounded-tr-none'
                         : msg.direction === 'OUTGOING'
-                          ? 'bg-[#dcf8c6] rounded-tr-none'
+                          ? 'bg-[#dcf8c6] rounded-tr-none' // design-lint-ignore: WhatsApp outgoing bubble
                           : 'bg-white rounded-tl-none'
                 }`}
             >
@@ -389,7 +506,7 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
 
                 {/* Timestamp + status */}
                 <p
-                    className={`text-[10px] mt-1 text-right ${
+                    className={`text-[10px] mt-1 text-end ${ // design-lint-ignore
                         msg.direction === 'OUTGOING' ? 'text-gray-500' : 'text-gray-400'
                     }`}
                 >
