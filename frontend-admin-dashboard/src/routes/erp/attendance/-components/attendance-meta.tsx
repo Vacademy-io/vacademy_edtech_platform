@@ -90,6 +90,8 @@ export const WEEKDAYS = [
     'SUNDAY',
 ] as const;
 
+export const HOLIDAY_APPLIES_TO = ['EVERYONE', 'STUDENTS', 'STAFF'] as const;
+
 export const HOLIDAY_TYPES = ['NATIONAL', 'REGIONAL', 'OPTIONAL', 'RESTRICTED'] as const;
 export type HolidayType = (typeof HOLIDAY_TYPES)[number];
 

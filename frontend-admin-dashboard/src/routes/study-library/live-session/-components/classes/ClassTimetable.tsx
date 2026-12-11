@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addWeeks } from 'date-fns';
-import { CaretLeft, CaretRight, CheckCircle, MapPin, UserSwitch } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
+import {
+    CaretLeft,
+    CaretRight,
+    CheckCircle,
+    MapPin,
+    UploadSimple,
+    UserSwitch,
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
@@ -10,10 +18,18 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn } from '@/lib/utils';
 import { fetchEligibleOrgUsers } from '@/routes/manage-institute/teams/-services/institute-users-service';
-import { apiMessage, getTimetable, type TimetableClass } from '@/services/class-timetable';
+import {
+    apiMessage,
+    classHolidaysKey,
+    getClassHolidays,
+    getTimetable,
+    type TimetableClass,
+} from '@/services/class-timetable';
+import { isUserAdmin } from '@/utils/userDetails';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { batchOptions } from '../calendar/calendar-utils';
 import { ClassDateSheet } from './ClassDateSheet';
+import { HolidayBanner } from './HolidayBanner';
 import { RoomSelect } from './RoomSelect';
 import {
     dayKey,
@@ -60,6 +76,14 @@ export function ClassTimetable() {
     });
     const byDay = groupByDay(timetable.data ?? []);
     const today = dayKey(new Date());
+    const isAdmin = isUserAdmin();
+    const holidays = useQuery({
+        queryKey: classHolidaysKey(instituteId, query.from, query.to),
+        queryFn: () => getClassHolidays({ instituteId, from: query.from, to: query.to }),
+        enabled: !!instituteId,
+        staleTime: 5 * 60 * 1000,
+    });
+    const holidayOn = new Map((holidays.data ?? []).map((h) => [h.date, h]));
 
     return (
         <div className="flex flex-col gap-5">
@@ -109,6 +133,13 @@ export function ClassTimetable() {
                     >
                         {t('week.today')}
                     </MyButton>
+                    {isAdmin && (
+                        <Link to="/study-library/live-session/timetable/upload">
+                            <MyButton type="button" buttonType="secondary">
+                                <UploadSimple /> {t('upload.open')}
+                            </MyButton>
+                        </Link>
+                    )}
                 </div>
             </div>
 
@@ -142,7 +173,7 @@ export function ClassTimetable() {
                 <Skeleton className="h-96 rounded-lg" />
             ) : timetable.isError ? (
                 <Message text={apiMessage(timetable.error) ?? t('week.loadFailed')} />
-            ) : !timetable.data?.length ? (
+            ) : !timetable.data?.length && !holidayOn.size ? (
                 <Message text={t('week.empty')} />
             ) : (
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-7">
@@ -155,7 +186,7 @@ export function ClassTimetable() {
                                 day === today
                                     ? 'border-primary-300 bg-primary-50'
                                     : 'border-neutral-200 bg-white',
-                                !byDay.has(day) && 'hidden lg:flex'
+                                !byDay.has(day) && !holidayOn.has(day) && 'hidden lg:flex'
                             )}
                         >
                             <h2 className="px-1 text-caption font-semibold text-neutral-600">
@@ -164,6 +195,14 @@ export function ClassTimetable() {
                                 })}{' '}
                                 {shortDate(day)}
                             </h2>
+                            {holidayOn.has(day) && (
+                                <HolidayBanner
+                                    holiday={holidayOn.get(day)!}
+                                    instituteId={instituteId}
+                                    canCancel={isAdmin}
+                                    upcoming={day >= today}
+                                />
+                            )}
                             {(byDay.get(day) ?? []).map((c) => (
                                 <ClassCard key={c.scheduleId} item={c} onOpen={() => setOpen(c)} />
                             ))}

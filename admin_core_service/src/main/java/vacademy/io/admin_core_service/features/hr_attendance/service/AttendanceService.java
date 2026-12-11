@@ -394,7 +394,7 @@ public class AttendanceService {
         if (weekendDays.contains(date.getDayOfWeek())) {
             return 0;
         }
-        if (holidayRepository.existsByInstituteIdAndDate(instituteId, date)) {
+        if (holidayRepository.isStaffHoliday(instituteId, date)) {
             return 0;
         }
         // Payroll already processed this month — never rewrite history

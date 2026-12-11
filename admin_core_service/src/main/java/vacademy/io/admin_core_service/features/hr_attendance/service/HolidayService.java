@@ -49,6 +49,7 @@ public class HolidayService {
         if (dto.getMaxOptionalAllowed() != null) holiday.setMaxOptionalAllowed(dto.getMaxOptionalAllowed());
         if (dto.getYear() != null) holiday.setYear(dto.getYear());
         if (dto.getDescription() != null) holiday.setDescription(dto.getDescription());
+        if (dto.getAppliesTo() != null) holiday.setAppliesTo(appliesTo(dto));
 
         holidayRepository.save(holiday);
         return "Holiday updated successfully";
@@ -118,11 +119,20 @@ public class HolidayService {
         holiday.setName(dto.getName());
         holiday.setDate(dto.getDate());
         holiday.setType(dto.getType());
-        holiday.setIsOptional(dto.getIsOptional());
+        holiday.setIsOptional(Boolean.TRUE.equals(dto.getIsOptional()));
+        holiday.setAppliesTo(appliesTo(dto));
         holiday.setMaxOptionalAllowed(dto.getMaxOptionalAllowed());
         holiday.setYear(dto.getYear() != null ? dto.getYear() : dto.getDate().getYear());
         holiday.setDescription(dto.getDescription());
         return holiday;
+    }
+
+    private static String appliesTo(HolidayDTO dto) {
+        String value = dto.getAppliesTo() == null ? "EVERYONE" : dto.getAppliesTo();
+        if (!Set.of("EVERYONE", "STUDENTS", "STAFF").contains(value)) {
+            throw new VacademyException("A holiday is for EVERYONE, STUDENTS or STAFF");
+        }
+        return value;
     }
 
     private HolidayDTO toDTO(Holiday holiday) {
@@ -136,6 +146,7 @@ public class HolidayService {
         dto.setMaxOptionalAllowed(holiday.getMaxOptionalAllowed());
         dto.setYear(holiday.getYear());
         dto.setDescription(holiday.getDescription());
+        dto.setAppliesTo(holiday.getAppliesTo());
         return dto;
     }
 }

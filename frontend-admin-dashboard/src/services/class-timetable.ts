@@ -164,3 +164,40 @@ export const apiMessage = (error: unknown): string | undefined =>
 /** A save refused because the institute blocks clashes; an admin may repeat it with a reason. */
 export const isClashRefusal = (error: unknown): boolean =>
     (error as { response?: { status?: number } })?.response?.status === 409;
+
+/** A day without classes, from the institute's holiday calendar. */
+export interface ClassHoliday {
+    date: string;
+    name: string;
+    /** Classes still planned that day. */
+    classes: number;
+}
+
+export const classHolidaysKey = (instituteId: string, from: string, to: string) => [
+    'class-holidays',
+    instituteId,
+    from,
+    to,
+];
+
+export const getClassHolidays = (params: { instituteId: string; from: string; to: string }) =>
+    get<ClassHoliday[]>('/holidays', params);
+
+/** Cancels every class of a holiday; returns how many. */
+export const cancelHolidayClasses = async (request: {
+    instituteId: string;
+    date: string;
+    notifyStudents: boolean;
+}): Promise<number> =>
+    (await authenticatedAxiosInstance.post<number>(`${API}/holidays/cancel-classes`, request)).data;
+
+/** Clashes a new class's dates would have with classes already saved. */
+export const checkNewClassClashes = async (request: {
+    instituteId: string;
+    timezone: string;
+    slots: { date: string; startTime: string; endTime: string }[];
+    teacherUserIds: string[];
+    batchIds: string[];
+    venueId?: string;
+}): Promise<ClashResult> =>
+    (await authenticatedAxiosInstance.post<ClashResult>(`${API}/clash-check`, request)).data;

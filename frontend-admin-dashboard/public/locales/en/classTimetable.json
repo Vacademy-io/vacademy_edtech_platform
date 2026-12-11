@@ -6,7 +6,11 @@
         "cancel": "Cancel",
         "failed": "That did not save. Please try again."
     },
-    "mode": { "IN_PERSON": "In person", "ONLINE": "Online", "BOTH": "In person and online" },
+    "mode": {
+        "IN_PERSON": "In person",
+        "ONLINE": "Online",
+        "BOTH": "In person and online"
+    },
     "settings": {
         "title": "Where you teach",
         "description": "Turn on rooms, a timetable and roll call if you teach in a classroom.",
@@ -30,7 +34,11 @@
             "teacher": "Teacher",
             "room": "Room",
             "batch": "Batch",
-            "policy": { "OFF": "Do nothing", "WARN": "Warn", "BLOCK": "Stop the save" }
+            "policy": {
+                "OFF": "Do nothing",
+                "WARN": "Warn",
+                "BLOCK": "Stop the save"
+            }
         },
         "namingHint": "To say “Class” instead of “Live Session” everywhere, change the name under Settings, Naming."
     },
@@ -143,5 +151,20 @@
             "ABSENT": "Absent",
             "LEAVE": "On leave"
         }
+    },
+    "holiday": {
+        "stillPlanned_one": "{{count}} class still planned",
+        "stillPlanned_other": "{{count}} classes still planned",
+        "cancel": "Cancel these classes",
+        "confirmTitle_one": "Cancel {{count}} class?",
+        "confirmTitle_other": "Cancel {{count}} classes?",
+        "confirmBody": "Every class on {{name}} is removed from the timetable, as if each were deleted. This cannot be undone.",
+        "notify": "Tell students their class is cancelled",
+        "cancelConfirm": "Cancel classes",
+        "cancelled_one": "{{count}} class cancelled",
+        "cancelled_other": "{{count}} classes cancelled"
+    },
+    "upload": {
+        "open": "Upload timetable"
     }
 }

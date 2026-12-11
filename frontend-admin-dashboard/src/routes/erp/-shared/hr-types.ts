@@ -984,7 +984,11 @@ export interface HolidayDTO {
     max_optional_allowed?: number;
     year?: number;
     description?: string;
+    /** EVERYONE (default), STUDENTS (no classes, staff work) or STAFF (staff off, classes run). */
+    applies_to?: HolidayAppliesTo;
 }
+
+export type HolidayAppliesTo = 'EVERYONE' | 'STUDENTS' | 'STAFF';
 
 // ───────────────────────── Leave ─────────────────────────
 

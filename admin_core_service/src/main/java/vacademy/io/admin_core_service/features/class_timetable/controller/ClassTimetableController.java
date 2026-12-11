@@ -1,11 +1,13 @@
 package vacademy.io.admin_core_service.features.class_timetable.controller;
 
 import lombok.RequiredArgsConstructor;
+import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.*;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassHolidayService;
 import vacademy.io.admin_core_service.features.class_timetable.service.ClassTimetableService;
 import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeacherReport;
 import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingCorrectionRequest;
@@ -26,6 +28,7 @@ public class ClassTimetableController {
     private final ClassTimetableService timetableService;
     private final TeachingRecordService teachingRecordService;
     private final ClassVenueService venueService;
+    private final ClassHolidayService holidayService;
     private final InstituteAccessValidator validator;
 
     @GetMapping("/venues")
@@ -54,6 +57,27 @@ public class ClassTimetableController {
                             @RequestAttribute("user") CustomUserDetails user) {
         validator.requireInstituteAdminOrSuperAdmin(user, instituteId);
         venueService.delete(instituteId, venueId);
+    }
+
+    /** Days without classes, with the number of classes still planned on each. */
+    @GetMapping("/holidays")
+    public List<ClassHoliday> holidays(@RequestParam String instituteId,
+                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                       @RequestAttribute("user") CustomUserDetails user) {
+        validator.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        return holidayService.list(instituteId, from, to);
+    }
+
+    @PostMapping("/holidays/cancel-classes")
+    @Auditable(
+            entityType = "LIVE_SESSION",
+            action = "DELETE",
+            entityIdExpr = "#request.date().toString()",
+            descriptionExpr = "'cancelled ' + #result + ' classes on the holiday ' + #request.date()")
+    public int cancelClasses(@RequestBody CancelDayRequest request, @RequestAttribute("user") CustomUserDetails user) {
+        validator.requireInstituteAdminOrSuperAdmin(user, request.instituteId());
+        return holidayService.cancelClasses(request, user);
     }
 
     @PostMapping("/clash-check")

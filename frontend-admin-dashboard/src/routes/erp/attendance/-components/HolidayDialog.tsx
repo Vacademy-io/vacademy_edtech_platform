@@ -22,13 +22,14 @@ import { HrTextField, HrTextareaField } from '@/routes/erp/people/-components/Hr
 import { humanizeToken } from '@/routes/erp/people/-components/EmployeeFields';
 import type { HolidayDTO } from '@/routes/erp/-shared/hr-types';
 import { useSaveHoliday } from '../-hooks/use-attendance';
-import { HOLIDAY_TYPES, monthOf } from './attendance-meta';
+import { HOLIDAY_APPLIES_TO, HOLIDAY_TYPES, monthOf } from './attendance-meta';
 
 const buildSchema = (t: TFunction) =>
     z.object({
         name: z.string().trim().min(1, t('validation.nameRequired')),
         date: z.string().min(1, t('validation.dateRequired')),
         type: z.enum(HOLIDAY_TYPES),
+        applies_to: z.enum(HOLIDAY_APPLIES_TO),
         is_optional: z.boolean(),
         description: z.string().trim().max(500, t('validation.descriptionTooLong')),
     });
@@ -62,6 +63,7 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
             name: '',
             date: '',
             type: 'NATIONAL',
+            applies_to: 'EVERYONE',
             is_optional: false,
             description: '',
         },
@@ -80,6 +82,7 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
                       )
                           ? ((holiday.type ?? '').toUpperCase() as HolidayForm['type'])
                           : 'NATIONAL',
+                      applies_to: holiday.applies_to ?? 'EVERYONE',
                       is_optional: holiday.is_optional ?? false,
                       description: holiday.description ?? '',
                   }
@@ -87,6 +90,7 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
                       name: '',
                       date: '',
                       type: 'NATIONAL',
+                      applies_to: 'EVERYONE',
                       is_optional: false,
                       description: '',
                   }
@@ -100,6 +104,7 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
                 name: values.name,
                 date: values.date,
                 type: values.type,
+                applies_to: values.applies_to,
                 is_optional: values.is_optional,
                 year: monthOf(values.date).year,
                 description: values.description || undefined,
@@ -172,6 +177,19 @@ export const HolidayDialog = ({ open, onOpenChange, holiday, year }: HolidayDial
                             _id: index,
                             value: type,
                             label: humanizeToken(type),
+                        }))}
+                    />
+
+                    <SelectField
+                        control={form.control}
+                        name="applies_to"
+                        label={t('fields.appliesTo')}
+                        className="w-full sm:w-full"
+                        labelStyle="text-body font-regular text-foreground"
+                        options={HOLIDAY_APPLIES_TO.map((value, index) => ({
+                            _id: index,
+                            value,
+                            label: t(`appliesTo.${value}`),
                         }))}
                     />
 

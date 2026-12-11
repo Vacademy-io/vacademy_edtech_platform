@@ -44,6 +44,13 @@ public final class ClassTimetableDtos {
     public record Slot(String scheduleId, LocalDate date, String startTime, String endTime) {
     }
 
+    /** A day without classes, and how many are still planned on it. */
+    public record ClassHoliday(LocalDate date, String name, int classes) {
+    }
+
+    public record CancelDayRequest(String instituteId, LocalDate date, Boolean notifyStudents) {
+    }
+
     /** With no slots, the saved dates of {@code sessionId} are checked. */
     public record ClashCheckRequest(String instituteId, String sessionId, String timezone, List<Slot> slots,
                                     List<String> teacherUserIds, List<String> batchIds, String venueId) {

@@ -1,5 +1,5 @@
 {
-    "description": "Days the institute is closed. Attendance marks these HOLIDAY on its own, so a day missing from this calendar counts as a working day nobody turned up for.",
+    "description": "Days the institute is closed. Attendance marks these HOLIDAY on its own, so a day missing from this calendar counts as a working day nobody turned up for. Classes are not scheduled on holidays for students.",
     "actions": {
         "addSeveral": "Add several",
         "addHoliday": "Add holiday",
@@ -37,7 +37,9 @@
     },
     "holiday": {
         "defaultName": "Holiday",
-        "optional": "Optional"
+        "optional": "Optional",
+        "STUDENTS": "Students only",
+        "STAFF": "Staff only"
     },
     "toast": {
         "removed": "Holiday removed"

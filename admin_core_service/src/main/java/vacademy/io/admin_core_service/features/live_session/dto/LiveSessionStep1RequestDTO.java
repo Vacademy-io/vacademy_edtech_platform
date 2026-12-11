@@ -55,6 +55,9 @@ public class LiveSessionStep1RequestDTO {
     // Why an admin saves a class although the institute blocks its clash.
     private String clashOverrideReason;
 
+    // True leaves out dates on which the institute has a holiday. Null or false creates every date.
+    private Boolean skipHolidays;
+
     private String bookingTypeId;
     private String source;
     private String sourceId;

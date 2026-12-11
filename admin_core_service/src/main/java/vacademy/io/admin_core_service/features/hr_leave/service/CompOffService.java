@@ -107,7 +107,7 @@ public class CompOffService {
         AttendanceConfig config = attendanceConfigRepository.findByInstituteId(instituteId).orElse(null);
         Set<DayOfWeek> weekendDays = HrTimeUtil.resolveWeekendDays(config);
         boolean isWeekend = weekendDays.contains(dto.getWorkedOnDate().getDayOfWeek());
-        boolean isHoliday = holidayRepository.existsByInstituteIdAndDate(instituteId, dto.getWorkedOnDate());
+        boolean isHoliday = holidayRepository.isStaffHoliday(instituteId, dto.getWorkedOnDate());
         if (!isWeekend && !isHoliday) {
             throw new VacademyException("Compensatory off can only be requested for work done on a weekend or holiday");
         }
