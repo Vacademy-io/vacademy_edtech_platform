@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.core.CallOrchestrator;
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallAvailabilityDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallLogDTO;
@@ -16,6 +17,7 @@ import vacademy.io.admin_core_service.features.telephony.core.dto.ConnectCallReq
 import vacademy.io.admin_core_service.features.telephony.core.dto.ConnectCallResponseDTO;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.AiCallResult;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.AiCallResultRepository;
+import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -48,6 +50,9 @@ public class TelephonyCallController {
 
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
+
+    @Autowired
+    private CallCentreScope callCentreScope;
 
     /**
      * Staff of the institute only, with no root bypass — the same guard as the
@@ -119,7 +124,15 @@ public class TelephonyCallController {
         instituteAccessValidator.requireInstituteStaff(user, instituteId);
         PageRequest pageable = PageRequest.of(page, Math.min(size, 100));
         Page<CallLogDTO> result;
-        if (counsellorUserId != null && !counsellorUserId.isBlank()) {
+        boolean byCounsellor = counsellorUserId != null && !counsellorUserId.isBlank();
+        CallCentreScope.Limit limit = callCentreScope.of(instituteId, user.getUserId()).orElse(null);
+        if (limit != null && (byCounsellor || (userId != null && !userId.isBlank()))) {
+            Page<String> ids = callCentreScope.history(
+                    limit, instituteId, userId, byCounsellor ? counsellorUserId : null, pageable);
+            Map<String, TelephonyCallLog> rows = callLogRepo.findAllById(ids.getContent()).stream()
+                    .collect(Collectors.toMap(TelephonyCallLog::getId, r -> r));
+            result = ids.map(id -> CallLogDTO.from(rows.get(id)));
+        } else if (byCounsellor) {
             result = callLogRepo
                     .findByCounsellorUserIdAndInstituteIdOrderByCreatedAtDesc(
                             counsellorUserId, instituteId, pageable)

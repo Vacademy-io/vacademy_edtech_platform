@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -31,6 +32,7 @@ public class RecordingPlaybackController {
     @Autowired private TelephonyCallLogRepository callLogRepo;
     @Autowired private MediaService mediaService;
     @Autowired private InstituteAccessValidator instituteAccessValidator;
+    @Autowired private CallCentreScope callCentreScope;
 
     @GetMapping("/{callLogId}/recording")
     public ResponseEntity<Map<String, String>> recording(
@@ -43,6 +45,7 @@ public class RecordingPlaybackController {
         if (instituteId == null || !instituteId.equals(row.getInstituteId())) {
             throw new ResponseStatusException(FORBIDDEN);
         }
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         if (row.getRecordingStorageKey() == null) {
             return ResponseEntity.noContent().build();
         }

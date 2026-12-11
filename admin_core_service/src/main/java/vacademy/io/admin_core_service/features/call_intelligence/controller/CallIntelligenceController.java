@@ -11,10 +11,13 @@ import vacademy.io.admin_core_service.features.call_intelligence.dto.CallIntelli
 import vacademy.io.admin_core_service.features.call_intelligence.dto.CallIntelligenceCoachingDto;
 import vacademy.io.admin_core_service.features.call_intelligence.dto.CallIntelligenceDto;
 import vacademy.io.admin_core_service.features.call_intelligence.dto.CallTranscriptDto;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
@@ -40,12 +43,14 @@ public class CallIntelligenceController {
     private final CallIntelligenceQueryService queryService;
     private final CallIntelligenceEnqueueService enqueueService;
     private final InstituteAccessValidator access;
+    private final CallCentreScope callCentreScope;
 
-    /** Staff of the call's institute; 404 when the call is unknown. */
+    /** Staff of the call's institute, and of its centre when they are limited to centres; 404 when unknown. */
     private void requireStaffOfCall(String callLogId, CustomUserDetails user) {
         String instituteId = queryService.instituteOfCall(callLogId)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
         access.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
     }
 
     /** Staff of the caller's current institute, which may see {@code target}. */
@@ -102,7 +107,10 @@ public class CallIntelligenceController {
             @RequestHeader(value = "clientId", required = false) String clientId,
             @RequestAttribute("user") CustomUserDetails user) {
         access.requireInstituteStaffOrSuperAdmin(user, clientId);
-        return ResponseEntity.ok(queryService.getByResponseId(responseId, clientId));
+        List<CallIntelligenceDto> calls = queryService.getByResponseId(responseId, clientId);
+        Set<String> hidden = callCentreScope.hidden(clientId, user.getUserId(),
+                calls.stream().map(CallIntelligenceDto::getCallLogId).filter(Objects::nonNull).toList());
+        return ResponseEntity.ok(calls.stream().filter(c -> !hidden.contains(c.getCallLogId())).toList());
     }
 
     /** Roll-up for one counsellor over a date window (defaults to last 30 days). */

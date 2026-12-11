@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.admin_core_service.features.telephony.controller.dto.TelephonyCounsellorEndpointDTO;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.core.CallOrchestrator;
 import vacademy.io.admin_core_service.features.telephony.core.dto.ConnectCallRequestDTO;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
@@ -70,6 +71,7 @@ class TelephonyInstituteAccessTest {
         TelephonyCallController c = new TelephonyCallController();
         ReflectionTestUtils.setField(c, "orchestrator", orchestrator);
         ReflectionTestUtils.setField(c, "callLogRepo", logs);
+        ReflectionTestUtils.setField(c, "callCentreScope", mock(CallCentreScope.class));
         ReflectionTestUtils.setField(c, "instituteAccessValidator", validator);
         return c;
     }
@@ -128,6 +130,7 @@ class TelephonyInstituteAccessTest {
         when(logs.findById("log-9")).thenReturn(Optional.of(row));
         RecordingPlaybackController c = new RecordingPlaybackController();
         ReflectionTestUtils.setField(c, "callLogRepo", logs);
+        ReflectionTestUtils.setField(c, "callCentreScope", mock(CallCentreScope.class));
         ReflectionTestUtils.setField(c, "mediaService", media);
         ReflectionTestUtils.setField(c, "instituteAccessValidator", validator);
         // The caller names the row's own institute, which used to be the whole check.
