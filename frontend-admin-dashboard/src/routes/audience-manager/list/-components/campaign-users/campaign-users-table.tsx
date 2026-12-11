@@ -126,6 +126,7 @@ import { BulkLeadStatusDialog } from '@/components/shared/leads/bulk-lead-status
 import { FreebieDownloadsPanel } from '@/components/shared/freebies/FreebieDownloadsPanel';
 import { LeadListLeadsEnhancedHeader } from './LeadListLeadsEnhancedHeader';
 import { ListShareBar } from './ListShareBar';
+import { useIntakes } from '@/components/shared/intakes/intakes';
 import { LeadListDetailHeader } from './LeadListDetailHeader';
 import { LeadListDetailTabs, type LeadListTab } from './LeadListDetailTabs';
 import { ListShareTab } from './ListShareTab';
@@ -618,6 +619,7 @@ const CampaignUsersContent = ({
                 _audience_campaign_name: lead.campaign_name || campaignName || null,
                 _audience_campaign_type: lead.campaign_type || campaignType || null,
                 _utm_campaign: lead.utm_campaign || null,
+                _interest: lead.interest ?? null,
                 _utm_source: lead.utm_source || null,
                 _utm_content: lead.utm_content || null,
                 _tat_due_at: lead.tat_due_at ?? null,
@@ -771,6 +773,8 @@ const CampaignUsersContent = ({
         resetColumnOrder();
         resetFieldColumns();
     };
+    const hasIntakes = useIntakes(instituteId).intakes.length > 0;
+    const { t: tIntakes } = useTranslation('intakes');
     // "Manage Column" list — source stays hidden and is not offered here.
     const naturalColumnToggles = useMemo(
         () =>
@@ -779,6 +783,7 @@ const CampaignUsersContent = ({
                 leadStatus: terminology.leadStatus,
                 campaignType: terminology.campaignType,
                 leadSource: terminology.leadSource,
+                interest: hasIntakes ? tIntakes('interest.column') : undefined,
             }).filter((c) => c.id !== 'source'),
         [
             showOps,
@@ -787,6 +792,8 @@ const CampaignUsersContent = ({
             terminology.leadStatus,
             terminology.campaignType,
             terminology.leadSource,
+            hasIntakes,
+            tIntakes,
         ]
     );
     // This form's own questions, plus whatever the loaded rows answered.
@@ -820,8 +827,9 @@ const CampaignUsersContent = ({
             rowFields,
         });
     const allHiddenColumns = useMemo(
-        () => new Set([...hiddenColumns, ...hiddenFieldColumns]),
-        [hiddenColumns, hiddenFieldColumns]
+        () =>
+            new Set([...hiddenColumns, ...hiddenFieldColumns, ...(hasIntakes ? [] : ['interest'])]),
+        [hiddenColumns, hiddenFieldColumns, hasIntakes]
     );
     const handleToggleColumn = (id: string) =>
         fieldColumns.some((c) => c.id === id) ? toggleFieldColumn(id) : toggleColumn(id);

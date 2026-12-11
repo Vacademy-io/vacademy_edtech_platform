@@ -28,6 +28,8 @@ export interface LeadColumnLabels {
     campaignType?: string;
     /** What this institute calls the audience a lead came in through. */
     leadSource?: string;
+    /** Intake / course column: listed only when given, i.e. when the institute has an intake. */
+    interest?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ export function buildLeadColumnToggles(
     const cols: LeadColumnToggle[] = [
         { id: 'contact', label: 'Contact' },
         { id: 'source', label: labels?.leadSource || 'Lead source' },
+        ...(labels?.interest ? [{ id: 'interest', label: labels.interest }] : []),
         { id: 'campaignType', label: labels?.campaignType || 'Campaign type' },
         { id: 'utmSource', label: 'UTM source' },
         { id: 'utmCampaign', label: 'UTM campaign' },

@@ -63,6 +63,13 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { SimilarNameWarning } from '@/components/shared/leads/similar-name-warning';
 import { ContactCodeCheck } from '@/components/audience/ContactCodeCheck';
 import { parseContactVerification } from '@/services/audience-contact-verification';
+import { IntakeChoiceFields } from '@/components/shared/intakes/intake-choice-fields';
+import {
+    fetchLeadListIntake,
+    leadListIntakeKey,
+    useIntakes,
+    type InterestChoice,
+} from '@/components/shared/intakes/intakes';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
 
 const NAMESPACE = 'audienceManagerCampaignUsersAdd';
@@ -406,6 +413,21 @@ export function AddResponsePage() {
             ),
         [pickContactField]
     );
+    const { t: tIntakes } = useTranslation('intakes');
+    const { active: activeIntakes } = useIntakes(instituteId);
+    const { data: listIntake } = useQuery({
+        queryKey: leadListIntakeKey(search.campaignId),
+        queryFn: () => fetchLeadListIntake(search.campaignId),
+        enabled: activeIntakes.length > 0,
+    });
+    // The list's own intake is filled in to start with; the person adding the lead can change it.
+    const [pickedInterest, setInterest] = useState<InterestChoice | null>(null);
+    const interest: InterestChoice = pickedInterest ?? {
+        intakeId: activeIntakes.some((i) => i.id === listIntake?.intake_id)
+            ? listIntake?.intake_id ?? ''
+            : '',
+        programmeIds: listIntake && !listIntake.ask_visitor ? listIntake.programme_ids : [],
+    };
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
     const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
 
@@ -603,6 +625,10 @@ export function AddResponsePage() {
                 },
             };
 
+            if (interest.intakeId) {
+                payload.intake_id = interest.intakeId;
+                payload.programme_ids = interest.programmeIds;
+            }
             if (canPickCounsellor) {
                 if (assignedCounsellor) {
                     payload.counsellor_id = assignedCounsellor.id;
@@ -778,6 +804,15 @@ export function AddResponsePage() {
                                     );
                                 })}
 
+                                {activeIntakes.length > 0 && (
+                                    <IntakeChoiceFields
+                                        intakes={activeIntakes}
+                                        value={interest}
+                                        onChange={setInterest}
+                                        disabled={isSubmitting}
+                                        noneLabel={tIntakes('choice.noIntake')}
+                                    />
+                                )}
                                 {canPickCounsellor && (
                                     <CounsellorPicker
                                         value={assignedCounsellor}

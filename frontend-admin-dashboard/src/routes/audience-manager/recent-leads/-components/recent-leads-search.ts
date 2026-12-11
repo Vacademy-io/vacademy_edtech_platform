@@ -131,6 +131,8 @@ export const RecentLeadsSearchSchema = z.object({
     utmContent: looseString.optional(),
     utmTerm: looseString.optional(),
     utmChannel: looseString.optional(),
+    /** Intakes / courses asked about — comma-separated values of intakeFilterOptions. */
+    interest: looseString.optional(),
 });
 
 /** URL param per UTM dimension — shared by the page and its drill-through links. */

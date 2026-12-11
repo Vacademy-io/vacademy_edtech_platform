@@ -61,6 +61,7 @@ public class IntakeService {
         Map<String, String> sessions = names("session", "session_name",
                 found.stream().map(Intake::getSessionId).filter(StringUtils::hasText).collect(Collectors.toSet()));
 
+        Map<String, List<IntakeDTO.LeadList>> lists = leadLists(found.stream().map(Intake::getId).toList());
         Map<String, Long> people = new HashMap<>();
         if (withCounts) {
             interestReader.counts(instituteId).forEach(c ->
@@ -72,7 +73,21 @@ public class IntakeService {
                 withCounts ? people.getOrDefault(countKey(i.getId(), null), 0L) : null,
                 byIntake.getOrDefault(i.getId(), List.of()).stream().map(p -> new IntakeDTO.Programme(p.getId(),
                         p.getPackageId(), courses.get(p.getPackageId()), p.getLevelId(), levels.get(p.getLevelId()), p.getSeats(),
-                        withCounts ? people.getOrDefault(countKey(i.getId(), p.getId()), 0L) : null)).toList())).toList();
+                        withCounts ? people.getOrDefault(countKey(i.getId(), p.getId()), 0L) : null)).toList(),
+                lists.getOrDefault(i.getId(), List.of()))).toList();
+    }
+
+    private Map<String, List<IntakeDTO.LeadList>> leadLists(List<String> intakeIds) {
+        Map<String, List<IntakeDTO.LeadList>> out = new HashMap<>();
+        jdbc.query("""
+                SELECT l.intake_id, a.id, a.campaign_name FROM lead_list_intake l
+                JOIN audience a ON a.id = l.audience_id
+                WHERE l.intake_id IN (:ids) AND a.status <> 'DELETED' ORDER BY a.campaign_name
+                """, new MapSqlParameterSource("ids", intakeIds), rs -> {
+            out.computeIfAbsent(rs.getString("intake_id"), k -> new java.util.ArrayList<>())
+                    .add(new IntakeDTO.LeadList(rs.getString("id"), rs.getString("campaign_name")));
+        });
+        return out;
     }
 
     private static String countKey(String intakeId, String programmeId) {

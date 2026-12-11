@@ -1,0 +1,96 @@
+{
+    "title": "Rentrées",
+    "subtitle": "Une rentrée est une session pour laquelle vous accueillez de nouvelles personnes. Ajoutez les dates, les {{courses}} proposés et les places, puis reliez les listes de prospects qui la concernent.",
+    "intake": "Rentrée",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les rentrées.",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "copyNext": "Copier pour l'an prochain",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "showArchived": "Afficher les archives",
+    "hideArchived": "Masquer les archives",
+    "undecided": "Pas encore décidé",
+    "everyone": "Tout le monde",
+    "peopleInterested": "Personnes intéressées",
+    "leadLists": "Listes de prospects :",
+    "noLeadLists": "Aucune pour l'instant. Reliez-en une pour que ses prospects soient comptés ici.",
+    "connectList": "Relier une liste de prospects",
+    "state": {
+        "open": "Ouverte",
+        "upcoming": "Ouvre plus tard",
+        "closed": "Fermée",
+        "archived": "Archivée"
+    },
+    "dates": {
+        "both": "Du {{from}} au {{to}}",
+        "from": "À partir du {{from}}",
+        "until": "Jusqu'au {{to}}",
+        "always": "Aucune date fixée"
+    },
+    "empty": {
+        "title": "Aucune rentrée pour l'instant",
+        "hint": "Créez-en une pour la prochaine session à remplir, par exemple 2027-28. Vous verrez ensuite combien de personnes s'intéressent à chacun de vos {{courses}}."
+    },
+    "form": {
+        "new": "Nouvelle rentrée",
+        "edit": "Modifier la rentrée",
+        "name": "Nom",
+        "namePlaceholder": "Admissions 2027-28",
+        "opens": "Ouvre le",
+        "closes": "Ferme le",
+        "datesWrong": "La date de fermeture précède la date d'ouverture.",
+        "noSession": "Pas encore de {{session}}",
+        "everywhere": "Tout l'établissement",
+        "programmes": "{{courses}} proposés",
+        "seats": "Places",
+        "seatsFor": "Places pour {{name}}",
+        "saved": "Rentrée enregistrée",
+        "saveError": "Impossible d'enregistrer la rentrée. Réessayez."
+    },
+    "choice": {
+        "interestedIn": "{{courses}} qui les intéressent",
+        "pick": "Choisir des {{courses}}",
+        "remove": "Retirer {{name}}",
+        "undecidedHint": "Laissez vide si la personne n'a pas décidé. Choisissez-en plusieurs par ordre de préférence.",
+        "noIntake": "Aucune rentrée"
+    },
+    "interest": {
+        "title": "Intéressé par",
+        "column": "Intéressé par",
+        "none": "Rien de choisi pour l'instant.",
+        "add": "Ajouter",
+        "change": "Modifier",
+        "saved": "Enregistré",
+        "saveError": "Impossible d'enregistrer. Réessayez."
+    },
+    "filter": {
+        "any": "Toutes les rentrées"
+    },
+    "list": {
+        "title": "Rentrée de cette liste de prospects",
+        "leadList": "Liste de prospects",
+        "pickList": "Choisir une liste de prospects",
+        "noIntake": "Aucune rentrée",
+        "collectsFor": "Collecte pour {{name}}",
+        "choose": "Choisir une rentrée",
+        "ask": {
+            "title": "Demander dans le formulaire",
+            "hint": "Le formulaire affiche les {{courses}} et chacun choisit."
+        },
+        "same": {
+            "title": "Identique pour chaque prospect",
+            "hint": "Rien n'est demandé. À utiliser pour une liste consacrée à certains {{courses}}, comme une publicité."
+        },
+        "offered": "{{courses}} affichés dans le formulaire",
+        "given": "{{courses}} pour chaque prospect",
+        "all": "Tous les {{courses}} de la rentrée",
+        "howMany": "Combien de {{courses}} peut-on choisir ?",
+        "existing": "Ajouter aussi aux prospects déjà dans la liste qui n'ont pas de rentrée",
+        "saved": "Liste de prospects enregistrée",
+        "saveError": "Impossible d'enregistrer la liste. Réessayez."
+    }
+}
