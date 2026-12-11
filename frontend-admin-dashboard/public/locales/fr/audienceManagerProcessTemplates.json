@@ -1,0 +1,72 @@
+{
+    "title": "Nouveau parcours",
+    "pick": "Partez d'un parcours prêt à l'emploi ou créez le vôtre.",
+    "blank": {
+        "name": "Partir de zéro",
+        "text": "Ajoutez chaque étape vous-même."
+    },
+    "templates": {
+        "school": {
+            "name": "Admission scolaire",
+            "text": "Formulaire, documents, rencontre avec les parents, offre, frais et arrivée."
+        },
+        "college": {
+            "name": "Admission en école supérieure ou université",
+            "text": "Frais de candidature, documents, examen d'entrée, classement, offre et inscription."
+        },
+        "coaching": {
+            "name": "Admission en centre de préparation",
+            "text": "Leurs coordonnées, test de bourse, entretien de conseil, frais et groupe."
+        }
+    },
+    "name": "Nom",
+    "stepsTitle": "Étapes",
+    "stepsHint": "Décochez ce que vous ne faites pas. Tout reste modifiable ensuite.",
+    "amount": "Montant ({{currency}})",
+    "amountFor": "{{step}} : montant en {{currency}}",
+    "amountNeeded": "Saisissez le montant de chaque frais.",
+    "useFor": "Utiliser pour les candidatures à",
+    "notNow": "Décider plus tard",
+    "useForHint": "Les candidats à cette rentrée suivront ces étapes.",
+    "noIntakes": "Aucune rentrée n'est libre pour l'utiliser. Créez-en une dans Rentrées et choisissez-y ce parcours.",
+    "create": "Créer",
+    "creating": "Création…",
+    "back": "Retour",
+    "created": "Parcours créé",
+    "failed": "Un élément n'a pas été créé. Ouvrez le parcours et ajoutez ce qui manque.",
+    "steps": {
+        "applicationForm": "Formulaire de candidature",
+        "enquiryDetails": "Vos coordonnées",
+        "registrationFee": "Frais d'inscription",
+        "applicationFee": "Frais de candidature",
+        "documents": "Documents",
+        "entranceTest": "Examen d'entrée",
+        "scholarshipTest": "Test de bourse",
+        "parentMeeting": "Rencontre avec les parents",
+        "interview": "Entretien",
+        "counselling": "Entretien de conseil",
+        "offer": "Offre d'admission",
+        "admissionFee": "Frais d'admission",
+        "firstFee": "Premier versement",
+        "enrolment": "Inscription",
+        "welcome": "Avant le premier jour"
+    },
+    "fields": {
+        "dateOfBirth": "Date de naissance",
+        "parentName": "Nom du parent ou tuteur",
+        "parentPhone": "Téléphone du parent ou tuteur",
+        "address": "Adresse",
+        "previousSchool": "Établissement précédent",
+        "previousResult": "Dernier résultat ou moyenne"
+    },
+    "checklist": {
+        "idCard": "Carte d'élève",
+        "uniformBooks": "Uniforme et manuels",
+        "transport": "Transport",
+        "originals": "Originaux vérifiés",
+        "hostel": "Internat ou transport",
+        "material": "Supports de cours",
+        "timetable": "Emploi du temps du groupe",
+        "appLogin": "Connexion à l'appli expliquée"
+    }
+}

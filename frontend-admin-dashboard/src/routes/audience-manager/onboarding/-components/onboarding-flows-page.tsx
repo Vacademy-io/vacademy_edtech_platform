@@ -30,6 +30,7 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 import { CreateFlowDialog } from './create-flow-dialog';
+import { ProcessTemplateDialog } from './process-template-dialog';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     archiveOnboardingFlow,
@@ -70,6 +71,7 @@ export function OnboardingFlowsPage() {
     const instituteId = instituteDetails?.id ?? '';
     const { enabled: onboardingEnabled, isLoading: settingsLoading } = useOnboardingSettings();
     const [createOpen, setCreateOpen] = useState(false);
+    const [templatesOpen, setTemplatesOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<OnboardingFlowDTO | null>(null);
     const queryClient = useQueryClient();
     const ruleOptions = useFlowRuleOptions(onboardingEnabled ? instituteId : '');
@@ -321,7 +323,7 @@ export function OnboardingFlowsPage() {
                     <MyButton
                         buttonType="primary"
                         scale="medium"
-                        onClick={() => setCreateOpen(true)}
+                        onClick={() => setTemplatesOpen(true)}
                     >
                         <Plus size={16} weight="bold" /> {t('actions.createFlow')}
                     </MyButton>
@@ -389,7 +391,7 @@ export function OnboardingFlowsPage() {
                     </div>
                     <h3 className="text-lg font-semibold text-neutral-900">{t('states.emptyTitle')}</h3>
                     <p className="max-w-sm text-body text-neutral-500">{t('states.emptyDescription')}</p>
-                    <MyButton buttonType="primary" scale="medium" onClick={() => setCreateOpen(true)}>
+                    <MyButton buttonType="primary" scale="medium" onClick={() => setTemplatesOpen(true)}>
                         <Plus size={16} weight="bold" /> {t('actions.createFlow')}
                     </MyButton>
                 </div>
@@ -419,6 +421,16 @@ export function OnboardingFlowsPage() {
                     />
                 </div>
             )}
+
+            <ProcessTemplateDialog
+                instituteId={instituteId}
+                open={templatesOpen}
+                onOpenChange={setTemplatesOpen}
+                onStartEmpty={() => setCreateOpen(true)}
+                onCreated={(flow) =>
+                    navigate({ to: '/audience-manager/onboarding/$flowId', params: { flowId: flow.id } })
+                }
+            />
 
             <CreateFlowDialog
                 instituteId={instituteId}

@@ -1,0 +1,72 @@
+{
+    "title": "Nuevo proceso",
+    "pick": "Empiece con un proceso ya hecho o cree el suyo.",
+    "blank": {
+        "name": "Empezar en blanco",
+        "text": "Añada cada paso usted mismo."
+    },
+    "templates": {
+        "school": {
+            "name": "Admisión escolar",
+            "text": "Formulario, documentos, reunión con los padres, la oferta, el pago y el ingreso."
+        },
+        "college": {
+            "name": "Admisión a instituto o universidad",
+            "text": "Pago de solicitud, documentos, examen de ingreso, lista de mérito, la oferta y la matrícula."
+        },
+        "coaching": {
+            "name": "Admisión a academia",
+            "text": "Sus datos, prueba de beca, orientación, el pago y el grupo."
+        }
+    },
+    "name": "Nombre",
+    "stepsTitle": "Pasos",
+    "stepsHint": "Desmarque lo que no hace. Podrá cambiarlo todo después.",
+    "amount": "Importe ({{currency}})",
+    "amountFor": "{{step}}: importe en {{currency}}",
+    "amountNeeded": "Escriba el importe de cada pago.",
+    "useFor": "Usar para solicitudes a",
+    "notNow": "Decidir más tarde",
+    "useForHint": "Quienes soliciten esta convocatoria seguirán estos pasos.",
+    "noIntakes": "Aún no hay convocatoria libre para usarlo. Cree una en Convocatorias y elija allí este proceso.",
+    "create": "Crear",
+    "creating": "Creando…",
+    "back": "Atrás",
+    "created": "Proceso creado",
+    "failed": "Algo no se creó. Abra el proceso y añada lo que falta.",
+    "steps": {
+        "applicationForm": "Formulario de solicitud",
+        "enquiryDetails": "Sus datos",
+        "registrationFee": "Cuota de inscripción",
+        "applicationFee": "Cuota de solicitud",
+        "documents": "Documentos",
+        "entranceTest": "Examen de ingreso",
+        "scholarshipTest": "Prueba de beca",
+        "parentMeeting": "Reunión con los padres",
+        "interview": "Entrevista",
+        "counselling": "Orientación",
+        "offer": "Oferta de admisión",
+        "admissionFee": "Cuota de admisión",
+        "firstFee": "Primer pago",
+        "enrolment": "Matrícula",
+        "welcome": "Antes del primer día"
+    },
+    "fields": {
+        "dateOfBirth": "Fecha de nacimiento",
+        "parentName": "Nombre del padre, madre o tutor",
+        "parentPhone": "Teléfono del padre, madre o tutor",
+        "address": "Dirección",
+        "previousSchool": "Colegio o instituto anterior",
+        "previousResult": "Último resultado o porcentaje"
+    },
+    "checklist": {
+        "idCard": "Carné",
+        "uniformBooks": "Uniforme y libros",
+        "transport": "Transporte",
+        "originals": "Originales comprobados",
+        "hostel": "Residencia o transporte",
+        "material": "Material de estudio",
+        "timetable": "Horario del grupo",
+        "appLogin": "Acceso a la app explicado"
+    }
+}
