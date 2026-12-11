@@ -18,8 +18,6 @@ from typing import Any, Dict, List, Optional, Sequence
 logger = logging.getLogger(__name__)
 
 USE_CASE = "document_read"
-#: Both models read Indian scripts from photos; used when the registry has no row.
-DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
 
 MAX_PAGES = 6
 MAX_EDGE_PX = 1800
