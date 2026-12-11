@@ -35,7 +35,7 @@ class OnboardingStartRulesTest {
     private final OnboardingFlowRepository flows = Mockito.mock(OnboardingFlowRepository.class);
     private final OnboardingInstanceService service = new OnboardingInstanceService(runs, steps, flows,
             Mockito.mock(OnboardingStepInstanceService.class), Mockito.mock(OnboardingTriggerContextBuilder.class),
-            Mockito.mock(AuthService.class));
+            Mockito.mock(AuthService.class), Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
 
     @BeforeEach
     void setUp() {

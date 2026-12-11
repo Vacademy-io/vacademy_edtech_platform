@@ -59,12 +59,12 @@ class InterestDecisionTest {
     @Test
     void anIntakeHasToMakeSense() {
         SaveIntakeRequest.Programme p = new SaveIntakeRequest.Programme("course", "level", 40);
-        IntakeService.check(new SaveIntakeRequest("2027-28", null, null, null, null, null, List.of(p)));
-        assertThatThrownBy(() -> IntakeService.check(new SaveIntakeRequest(" ", null, null, null, null, null, List.of())))
+        IntakeService.check(new SaveIntakeRequest("2027-28", null, null, null, null, null, List.of(p), null));
+        assertThatThrownBy(() -> IntakeService.check(new SaveIntakeRequest(" ", null, null, null, null, null, List.of(), null)))
                 .isInstanceOf(InvalidRequestException.class);
         assertThatThrownBy(() -> IntakeService.check(new SaveIntakeRequest("x", null, null,
-                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 1, 1), null, List.of()))).isInstanceOf(InvalidRequestException.class);
-        assertThatThrownBy(() -> IntakeService.check(new SaveIntakeRequest("x", null, null, null, null, null, List.of(p, p))))
+                LocalDate.of(2027, 2, 1), LocalDate.of(2027, 1, 1), null, List.of(), null))).isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> IntakeService.check(new SaveIntakeRequest("x", null, null, null, null, null, List.of(p, p), null)))
                 .isInstanceOf(InvalidRequestException.class);
     }
 }

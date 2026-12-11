@@ -312,10 +312,22 @@
           }
         },
         {
+          "id": "applications",
+          "label": "Applications",
+          "route": "/admissions/applications",
+          "order": 2,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "dashboard",
           "label": "Dashboard",
           "route": "/admissions/dashboard",
-          "order": 2,
+          "order": 3,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -327,7 +339,7 @@
           "id": "admission-list",
           "label": "Admission List",
           "route": "/admissions/admission-list",
-          "order": 3,
+          "order": 4,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -339,7 +351,7 @@
           "id": "enquiry",
           "label": "Enquiries",
           "route": "/admissions/enquiries",
-          "order": 4,
+          "order": 5,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -349,9 +361,9 @@
         },
         {
           "id": "application",
-          "label": "Application",
+          "label": "Applications (old)",
           "route": "/admissions/application",
-          "order": 5,
+          "order": 6,
           "admin_only": false,
           "also_in": [],
           "default_visible": {

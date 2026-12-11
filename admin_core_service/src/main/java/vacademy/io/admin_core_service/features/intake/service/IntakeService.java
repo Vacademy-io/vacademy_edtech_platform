@@ -16,6 +16,7 @@ import vacademy.io.admin_core_service.features.intake.entity.LeadListIntake;
 import vacademy.io.admin_core_service.features.intake.repository.IntakeProgrammeRepository;
 import vacademy.io.admin_core_service.features.intake.repository.IntakeRepository;
 import vacademy.io.admin_core_service.features.intake.repository.LeadListIntakeRepository;
+import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingFlowRepository;
 import vacademy.io.common.exceptions.InvalidRequestException;
 import vacademy.io.common.exceptions.ResourceNotFoundException;
 
@@ -35,12 +36,14 @@ import java.util.stream.Collectors;
 public class IntakeService {
 
     private static final int MAX_CHOICES = 5;
+    private static final int MAX_APPLIED = 10;
 
     private final IntakeRepository intakes;
     private final IntakeProgrammeRepository programmes;
     private final LeadListIntakeRepository listIntakes;
     private final LeadInterestWriter interestWriter;
     private final LeadInterestReader interestReader;
+    private final OnboardingFlowRepository flows;
     private final NamedParameterJdbcTemplate jdbc;
 
     /** centreIds: a centre's admin sees the institute-wide intakes and their own centre's; empty = no limit. */
@@ -74,7 +77,8 @@ public class IntakeService {
                 byIntake.getOrDefault(i.getId(), List.of()).stream().map(p -> new IntakeDTO.Programme(p.getId(),
                         p.getPackageId(), courses.get(p.getPackageId()), p.getLevelId(), levels.get(p.getLevelId()), p.getSeats(),
                         withCounts ? people.getOrDefault(countKey(i.getId(), p.getId()), 0L) : null)).toList(),
-                lists.getOrDefault(i.getId(), List.of()))).toList();
+                lists.getOrDefault(i.getId(), List.of()), new SaveIntakeRequest.Applications(
+                        i.getApplicationFlowId(), i.getApplicationMaxChoices(), i.isApplicantsFillOnline()))).toList();
     }
 
     private Map<String, List<IntakeDTO.LeadList>> leadLists(List<String> intakeIds) {
@@ -119,10 +123,27 @@ public class IntakeService {
         intake.setOpensOn(r.opensOn());
         intake.setClosesOn(r.closesOn());
         if (r.status() != null) intake.setStatus(Intake.ARCHIVED.equals(r.status()) ? Intake.ARCHIVED : Intake.ACTIVE);
+        saveApplications(intake, r.applications());
         intake.setUpdatedAt(new Date());
         String id = intakes.save(intake).getId();
         saveProgrammes(intake.getInstituteId(), id, r.programmes());
         return id;
+    }
+
+    private void saveApplications(Intake intake, SaveIntakeRequest.Applications wanted) {
+        if (wanted == null) return;
+        String flowId = blankToNull(wanted.flowId());
+        if (flowId != null && !flowId.equals(intake.getApplicationFlowId()) && flows.findById(flowId)
+                .filter(f -> f.getInstituteId().equals(intake.getInstituteId()) && "ACTIVE".equals(f.getStatus())).isEmpty()) {
+            throw new InvalidRequestException("Choose one of the institute's active onboarding flows");
+        }
+        // The applications would be left with nobody who may see them.
+        if (flowId == null && intake.getApplicationFlowId() != null && intakes.hasApplications(intake.getId())) {
+            throw new InvalidRequestException("People have already applied to this intake. Archive it to stop taking applications.");
+        }
+        intake.setApplicationFlowId(flowId);
+        intake.setApplicationMaxChoices(wanted.maxChoices() == null ? 3 : Math.min(Math.max(wanted.maxChoices(), 1), MAX_APPLIED));
+        intake.setApplicantsFillOnline(wanted.fillOnline());
     }
 
     static void check(SaveIntakeRequest r) {

@@ -7,6 +7,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.admin_core_service.features.applications.dto.SelectionDTO;
+import vacademy.io.admin_core_service.features.applications.step.SelectionStepTypeHandler;
 import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsDTO;
 import vacademy.io.admin_core_service.features.onboarding.documents.OnboardingDocumentsService;
 import vacademy.io.admin_core_service.features.booking.dto.PublicBookingDTOs;
@@ -71,6 +73,7 @@ public class LearnerOnboardingController {
     private final OnboardingDocumentsService onboardingDocumentsService;
     private final OnboardingExamService onboardingExamService;
     private final OnboardingInterviewService onboardingInterviewService;
+    private final SelectionStepTypeHandler selectionStepTypeHandler;
 
     /**
      * Every onboarding instance the caller can see: their own (as subject or resolved subject)
@@ -300,6 +303,16 @@ public class LearnerOnboardingController {
         requireOwnVisibleStep(userDetails, stepInstanceId, true);
         onboardingInterviewService.book(stepInstanceId, request);
         return ResponseEntity.ok(onboardingInterviewService.view(stepInstanceId, false, true));
+    }
+
+    @GetMapping("/step-instances/{stepInstanceId}/selection")
+    public ResponseEntity<SelectionDTO> getSelection(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @PathVariable("stepInstanceId") String stepInstanceId) {
+        boolean canEdit = requireOwnVisibleStep(userDetails, stepInstanceId, false).canEdit();
+        OnboardingStepInstance stepInstance = onboardingStepInstanceService.getStepInstance(stepInstanceId);
+        return ResponseEntity.ok(selectionStepTypeHandler.view(
+                stepInstance, onboardingStepInstanceService.getStepDefinition(stepInstance), canEdit, false));
     }
 
     private record OwnStep(String roleKey, boolean canEdit) {
