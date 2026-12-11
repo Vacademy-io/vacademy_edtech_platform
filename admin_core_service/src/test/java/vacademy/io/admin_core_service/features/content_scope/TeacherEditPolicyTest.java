@@ -350,6 +350,41 @@ class TeacherEditPolicyTest {
         };
     }
 
+    // ------------------------------------------------------------ learners of all classes
+
+    @Test
+    @DisplayName("all-classes: nothing saved means a faculty-assigned role stays limited, with no auth-service call")
+    void allClassesOffWhenNothingSaved() {
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(
+                Map.of("role-9", Map.of("learnerManagement", Map.of("allowPortalAccess", true))));
+        assertFalse(policy.seesLearnersOfAllClasses(user, INST));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(null);
+        assertFalse(policy.seesLearnersOfAllClasses(user, INST));
+        verify(roleClient, never()).findRoleIdsOfUser(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("all-classes: only the user's own role card switched ON lifts the limit")
+    void allClassesOnlyForOwnRole() {
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.of(Set.of("role-9")));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(Map.of(
+                "role-9", Map.of("learnerManagement", Map.of("viewAllClassLearners", false)),
+                "role-3", Map.of("learnerManagement", Map.of("viewAllClassLearners", true))));
+        assertFalse(policy.seesLearnersOfAllClasses(user, INST));
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(Map.of(
+                "role-9", Map.of("learnerManagement", Map.of("viewAllClassLearners", true))));
+        assertTrue(policy.seesLearnersOfAllClasses(user, INST));
+    }
+
+    @Test
+    @DisplayName("all-classes: a failed role lookup keeps the limit")
+    void allClassesFailsClosed() {
+        when(roleClient.findRoleIdsOfUser(INST, ME)).thenReturn(Optional.empty());
+        when(settings.getSettingByInstituteIdAndKey(INST, ROLE_KEY)).thenReturn(Map.of(
+                "role-9", Map.of("learnerManagement", Map.of("viewAllClassLearners", true))));
+        assertFalse(policy.seesLearnersOfAllClasses(user, INST));
+    }
+
     private static CustomUserDetails principal(String userId) {
         UserServiceDTO dto = new UserServiceDTO();
         dto.setUserId(userId);
