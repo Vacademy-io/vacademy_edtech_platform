@@ -51,6 +51,8 @@ public class WhatsAppCallingService {
     private static final int MAX_SDP_CHARS = 20_000;
     /** A learner's call stops ringing after 30-60 s on Meta's side; show it that long at most. */
     static final long RINGING_WINDOW_MS = 90_000L;
+    static final long MISSED_LOOKBACK_MS = 7L * 24 * 3600 * 1000;
+    static final int MISSED_MAX = 50;
 
     private final CombotMessageProvider metaProvider;
     private final WhatsAppCallRepository callRepository;
@@ -178,6 +180,19 @@ public class WhatsAppCallingService {
                 .findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(
                         instituteId, WhatsAppCall.USER_INITIATED, WhatsAppCall.RINGING, since)
                 .stream().map(c -> CallDTO.from(c, true)).toList();
+    }
+
+    /**
+     * Learner calls nobody picked up since {@code sinceMs} (epoch ms), newest first. Looks back at
+     * most a week and returns at most 50, so a long-idle browser cannot ask for the whole table.
+     */
+    public List<CallDTO> missed(String instituteId, long sinceMs) {
+        long weekAgo = System.currentTimeMillis() - MISSED_LOOKBACK_MS;
+        Timestamp since = new Timestamp(Math.max(sinceMs, weekAgo));
+        return callRepository
+                .findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(
+                        instituteId, WhatsAppCall.USER_INITIATED, WhatsAppCall.MISSED, since)
+                .stream().limit(MISSED_MAX).map(c -> CallDTO.from(c, false)).toList();
     }
 
     /** Pick up: Meta wants the same SDP answer on pre-accept and accept. */
