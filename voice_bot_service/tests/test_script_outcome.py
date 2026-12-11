@@ -1,4 +1,5 @@
-"""2026-12-11: "हाँ" to the assistant's question, when the agent's own script has a label for it."""
+"""2026-12-11: a yes to "do you want it?" counts, for an agent whose script has a label for it.
+Every other plain yes is still Incomplete."""
 import asyncio
 from types import SimpleNamespace
 
@@ -14,10 +15,9 @@ SCRIPT = """OUTCOME
 - Not_Interested: said no.
 - Incomplete: never answered.
 """
-ASK = "क्या आप college में admission लेना चाहते हैं?"
-COURSE = "आप कौन सा course करना चाहते हैं?"
+ASK = "नमस्ते! क्या आप college में admission लेना चाहते हैं?"
+COURSE = "बहुत अच्छा। आप कौन सा course करना चाहते हैं — BBA, BCA?"
 HEAR = ASK + " हेलो? क्या आप मुझे सुन पा रहे हैं?"
-LATER = "कोई बात नहीं। हम बाद में call कर लेंगे। धन्यवाद!"
 
 
 def _call(*turns, **agent):
@@ -26,7 +26,7 @@ def _call(*turns, **agent):
         transcript=[{"role": "assistant" if i % 2 == 0 else "user", "text": t} for i, t in enumerate(turns)])
 
 
-def _settle(monkeypatch, outcome, label, answer=None):
+def _settle(monkeypatch, outcome, label="Incomplete", answer=None):
     asked = []
 
     async def fake(s, base_url, api_key, model, prompt, corr):
@@ -36,61 +36,56 @@ def _settle(monkeypatch, outcome, label, answer=None):
         return {"disposition": answer}
     monkeypatch.setattr(report, "_analysis_request", fake)
     a = {"disposition": label, "summary": "s", "callbackRequested": False}
-    asyncio.run(report._settle_by_script(a, outcome))
+    asyncio.run(report._settle_yes_by_script(a, outcome))
     return a, asked
 
 
-@pytest.mark.parametrize("yes", ["हाँ।", "जी।", "Yes.", "हाँ जी"])
-def test_a_plain_yes_to_the_question_needs_no_model(monkeypatch, yes):
-    a, asked = _settle(monkeypatch, _call(ASK, yes, COURSE), "Incomplete")
-    assert a["disposition"] == "Interested_No_Course" and asked == []
-    assert a["followUp"] == "CALL"
+@pytest.mark.parametrize("ask", [
+    ASK, "तो क्या आपको college में admission लेना है?", "क्या आप इसमें interested हैं?",
+    "क्या आप हमारे यहाँ से higher education का कोई course करना चाहेंगे?",
+    "क्या आप college में admission लेना चाहते हैं — हाँ या नहीं?"])
+@pytest.mark.parametrize("yes", ["हाँ।", "जी।", "Yes."])
+def test_yes_to_the_interest_question_counts_without_a_model(monkeypatch, ask, yes):
+    a, asked = _settle(monkeypatch, _call(ask, yes, COURSE))
+    assert a["disposition"] == "Interested_No_Course" and a["followUp"] == "CALL" and asked == []
 
 
-@pytest.mark.parametrize("turns", [(HEAR, "हाँ।", COURSE), (ASK, "हाँ?", COURSE), (ASK, "हाँ।"), (ASK, "अच्छा।", COURSE)])
-def test_a_yes_that_may_mean_something_else_is_not_settled_by_the_rule(turns):
-    assert not report._only_said_yes(_call(*turns))
+@pytest.mark.parametrize("turns", [
+    (HEAR, "हाँ।", COURSE),                      # can you hear me?
+    (COURSE, "हाँ।", "course बता दीजिए।"),        # which course?
+    ("मैं आरुषि बोल रही हूँ।", "हाँ।", COURSE),     # no question
+    (ASK, "Hello.", COURSE, "हाँ।", "जी।"),
+    (ASK, "हाँ?", COURSE), (ASK, "अच्छा।", COURSE),
+    (ASK, "नहीं।", COURSE), (ASK, "जी ना।", COURSE), (ASK, "हाँ नहीं", COURSE)])
+def test_every_other_yes_is_unchanged(monkeypatch, turns):
+    a, asked = _settle(monkeypatch, _call(*turns), answer="Interested_No_Course")
+    assert a == {"disposition": "Incomplete", "summary": "s", "callbackRequested": False} and asked == []
 
 
-@pytest.mark.parametrize("turns", [(ASK, "Hello.", COURSE), (ASK, "नहीं।", COURSE), ("ठीक है।", "हाँ।", "जी।")])
-def test_no_yes_to_a_question_is_left_alone(monkeypatch, turns):
-    a, asked = _settle(monkeypatch, _call(*turns), "Incomplete", "Interested_No_Course")
-    assert a["disposition"] == "Incomplete" and asked == []
+def test_more_words_after_the_yes_are_checked(monkeypatch):
+    call = _call(ASK, "हाँ।", COURSE, "हम तो 60 साल के हैं", "धन्यवाद")
+    a, asked = _settle(monkeypatch, call, answer="Incomplete")
+    assert a["disposition"] == "Incomplete" and a["summary"] == "s" and len(asked) == 1
+    assert _settle(monkeypatch, call, answer="Interested_No_Course")[0]["disposition"] == "Interested_No_Course"
 
 
-def test_a_yes_with_more_words_is_asked_with_the_script(monkeypatch):
-    a, asked = _settle(monkeypatch, _call(ASK, "हाँ लेना चाहते हैं", COURSE), "Incomplete", "Interested_No_Course")
-    assert a["disposition"] == "Interested_No_Course" and len(asked) == 1
-    assert "named no course" in asked[0] and "Callback" not in asked[0].split("Outcomes to choose from:")[1].split("How to judge")[0]
+@pytest.mark.parametrize("answer", [RuntimeError("429"), "Interested_Course_Named", "Not_Interested", ""])
+def test_a_failed_or_foreign_answer_keeps_incomplete(monkeypatch, answer):
+    a, _ = _settle(monkeypatch, _call(ASK, "हाँ।", COURSE, "दुकान पर हूँ", "ठीक है"), answer=answer)
+    assert a["disposition"] == "Incomplete"
 
 
-@pytest.mark.parametrize("answer", [RuntimeError("429"), "Not_Interested", "", "Incomplete"])
-def test_a_failed_or_foreign_answer_keeps_the_label(monkeypatch, answer):
-    a, _ = _settle(monkeypatch, _call(ASK, "हाँ लेना चाहते हैं", COURSE), "Incomplete", answer)
-    assert a["disposition"] == "Incomplete" and a["summary"] == "s"
-
-
-def test_busy_filed_as_not_interested_becomes_a_callback(monkeypatch):
-    a, asked = _settle(monkeypatch, _call(ASK, "अभी काम में busy हैं", LATER), "Not_Interested", "Callback")
-    assert a["disposition"] == "Callback" and a["callbackRequested"] is True and len(asked) == 1
-
-
-def test_a_plain_no_is_never_reopened(monkeypatch):
-    a, asked = _settle(monkeypatch, _call(ASK, "नहीं।", "ठीक है, धन्यवाद।"), "Not_Interested", "Callback")
-    assert a["disposition"] == "Not_Interested" and asked == []
+@pytest.mark.parametrize("label", LABELS[:-1])
+def test_only_incomplete_is_ever_touched(monkeypatch, label):
+    a, asked = _settle(monkeypatch, _call(ASK, "हाँ।", COURSE), label, "Interested_No_Course")
+    assert a == {"disposition": label, "summary": "s", "callbackRequested": False} and asked == []
 
 
 @pytest.mark.parametrize("agent", [
     dict(systemPrompt="Be warm."), dict(systemPrompt=None), dict(dispositions=["Interested", "Incomplete"]),
-    dict(systemPrompt=SCRIPT.replace("- Incomplete: never answered.\n", "")),
-    dict(dispositions=["Demo_Booked", "Demo_Declined", "Incomplete"],
-         systemPrompt="- Demo_Booked: a\n- Demo_Declined: b\n- Incomplete: c")])
-def test_agents_without_such_a_pair_are_unchanged(monkeypatch, agent):
-    a, asked = _settle(monkeypatch, _call(ASK, "हाँ।", COURSE, **agent), "Incomplete", "Interested_No_Course")
+    dict(dispositions=["Interested", "Callback", "Not_Interested", "Incomplete"],
+         systemPrompt=SCRIPT + "- Interested: wants it."),
+    dict(systemPrompt=SCRIPT.replace("- Incomplete: never answered.\n", ""))])
+def test_other_agents_are_unchanged(monkeypatch, agent):
+    a, asked = _settle(monkeypatch, _call(ASK, "हाँ।", COURSE, **agent), answer="Interested")
     assert a["disposition"] == "Incomplete" and asked == []
-
-
-@pytest.mark.parametrize("label", ["Interested_Course_Named", "Interested_No_Course", "Callback"])
-def test_every_other_label_is_never_asked_about(monkeypatch, label):
-    a, asked = _settle(monkeypatch, _call(ASK, "हाँ।", COURSE, "जी", LATER), label, "Incomplete")
-    assert a["disposition"] == label and asked == []
