@@ -21,6 +21,14 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
     Optional<NotificationLog> findTopByChannelIdAndNotificationTypeAndNotificationDateBeforeOrderByNotificationDateDesc(
             String channelId, String notificationType, Instant before);
 
+    /**
+     * The newest delivery failure Meta reported for a person since a moment, whatever message it was
+     * for. The call dialog uses it to learn that a call-permission request was refused after Meta
+     * had already accepted it.
+     */
+    Optional<NotificationLog> findFirstByInstituteIdAndChannelIdAndNotificationTypeAndDeliveryStatusAndDeliveryUpdatedAtAfterOrderByDeliveryUpdatedAtDesc(
+            String instituteId, String channelId, String notificationType, String deliveryStatus, Instant since);
+
     // Removed duplicate checking methods - back to original behavior
 
     // Debug method: Find any EMAIL logs for a recipient (for debugging)

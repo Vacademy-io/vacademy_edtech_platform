@@ -24,6 +24,10 @@
         "waiting": "Waiting for them to tap Allow in WhatsApp. This window updates by itself.",
         "requestText": "We would like to call you on WhatsApp. Tap Allow if that is okay."
     },
+    "window": {
+        "body": "This person has not messaged in the last 24 hours, so WhatsApp will not deliver a free-form permission request. Send them an approved template first, or ask them to message you, then try again.",
+        "cta": "Send a template"
+    },
     "ready": {
         "cta": "Call now"
     },

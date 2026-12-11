@@ -12,6 +12,8 @@ import {
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { getInstituteId } from '@/constants/helper';
+import { getSessionWindow } from '../-services/inbox-api';
+import { useInboxStore } from '../-stores/inbox-store';
 import { ensureNotificationPermission } from '../-utils/call-notify';
 import {
     CallApiError,
@@ -42,6 +44,7 @@ type Phase =
     | 'unavailable'
     | 'needEnable'
     | 'needPermission'
+    | 'needTemplate'
     | 'waitingPermission'
     | 'ready'
     | 'connecting'
@@ -90,6 +93,9 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
     const connectedAtRef = useRef<number | null>(null);
     const dialedAtRef = useRef<number>(0);
     const bootedRef = useRef(false);
+    /** When the permission request went out; lets the server report a later refusal. */
+    const askedAtRef = useRef<number | undefined>(undefined);
+    const requestTemplatePicker = useInboxStore((s) => s.requestTemplatePicker);
 
     const go = useCallback((next: Phase) => {
         phaseRef.current = next;
@@ -185,7 +191,7 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
     const check = useCallback(
         async (quiet = false) => {
             try {
-                const el = await getCallingEligibility(instituteId, phone);
+                const el = await getCallingEligibility(instituteId, phone, askedAtRef.current);
                 setEligibility(el);
                 if (!el.available) return go('unavailable');
                 if (el.callingEnabled === false) return go('needEnable');
@@ -194,8 +200,23 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
                     return go('error');
                 }
                 if (el.canStartCall) return go('ready');
+                // WhatsApp accepted our request and then refused to deliver it (Meta says so on a
+                // later webhook), so waiting for an Allow tap would never end.
+                if (el.permissionRequestErrorCode) {
+                    setError({
+                        code: el.permissionRequestErrorCode,
+                        message: el.permissionRequestErrorMessage || '',
+                    });
+                    return go('error');
+                }
                 // Nothing yet: either we have not asked, or we asked and they have not answered.
                 if (quiet || phaseRef.current === 'waitingPermission') return;
+                // The request is a message, and WhatsApp only delivers messages that are not
+                // templates inside 24 hours of the person's last message.
+                if (el.canRequestPermission !== false) {
+                    const win = await getSessionWindow(phone, instituteId);
+                    if (win && !win.open && !win.unknown) return go('needTemplate');
+                }
                 go('needPermission');
             } catch (err) {
                 if (!quiet) fail(err);
@@ -295,6 +316,7 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
 
     const askPermission = async () => {
         try {
+            askedAtRef.current = Date.now();
             await requestCallPermission(instituteId, phone, t('permission.requestText'));
             go('waitingPermission');
         } catch (err) {
@@ -390,6 +412,22 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
                     </>
                 )}
 
+                {phase === 'needTemplate' && (
+                    <>
+                        <p className="text-caption text-neutral-600">{t('window.body')}</p>
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => {
+                                onClose();
+                                requestTemplatePicker();
+                            }}
+                        >
+                            {t('window.cta')}
+                        </MyButton>
+                    </>
+                )}
+
                 {phase === 'waitingPermission' && (
                     <p className="text-caption text-neutral-600">{t('permission.waiting')}</p>
                 )}
@@ -423,7 +461,7 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
                     </div>
                 )}
 
-                {(phase === 'ended' || phase === 'error' || phase === 'unavailable') && (
+                {(phase === 'ended' || phase === 'error' || phase === 'unavailable' || phase === 'needTemplate') && (
                     <MyButton buttonType="secondary" scale="medium" onClick={onClose}>
                         {t('close')}
                     </MyButton>
@@ -433,6 +471,7 @@ export function CallDialog({ phone, name, incoming, onClose }: Props) {
                         type="button"
                         onClick={() => {
                             setError(null);
+                            askedAtRef.current = undefined;
                             go('checking');
                             void check();
                         }}

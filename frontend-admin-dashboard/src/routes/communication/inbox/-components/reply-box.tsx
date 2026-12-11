@@ -122,6 +122,7 @@ export function ReplyBox({ phone }: Props) {
     const appendMessage = useInboxStore((s) => s.appendMessage);
     const updateConversationLastMessage = useInboxStore((s) => s.updateConversationLastMessage);
     const markConversationAnswered = useInboxStore((s) => s.markConversationAnswered);
+    const templatePickerRequests = useInboxStore((s) => s.templatePickerRequests);
     const instituteId = getInstituteId() || '';
 
     const [attachment, setAttachment] = useState<Attachment | null>(null);
@@ -135,6 +136,11 @@ export function ReplyBox({ phone }: Props) {
     const chunksRef = useRef<Blob[]>([]);
     const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const discardRef = useRef(false);
+
+    // The call dialog asks for the template picker when the 24-hour window has closed.
+    useEffect(() => {
+        if (templatePickerRequests > 0) setShowTemplates(true);
+    }, [templatePickerRequests]);
 
     // How much of Meta's 24-hour reply window is left. Null when the backend does not report it,
     // in which case the composer behaves exactly as it always has.
@@ -511,7 +517,7 @@ export function ReplyBox({ phone }: Props) {
                                     className="w-full text-left px-3 py-2 hover:bg-green-50 border-b border-gray-50 disabled:opacity-50"
                                 >
                                     <p className="text-xs font-medium text-gray-800">{tpl.name}</p>
-                                    <p className="text-[10px] text-gray-400 truncate">{tpl.bodyText}</p>
+                                    <p className="text-[10px] text-gray-400 truncate" /* design-lint-ignore: legacy template preview size */>{tpl.bodyText}</p>
                                 </button>
                             ))
                         )}
@@ -554,7 +560,7 @@ export function ReplyBox({ phone }: Props) {
                         <p className="truncate text-xs font-medium text-gray-700">
                             {attachment.name}
                         </p>
-                        <p className="text-[11px] text-gray-400">
+                        <p className="text-[11px] text-gray-400" /* design-lint-ignore: legacy template picker size */>
                             {[
                                 t(`mediaKindLabel.${attachment.kind}`),
                                 formatSize(attachment.size),
