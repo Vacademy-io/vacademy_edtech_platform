@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.audience;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups;
+import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.admin_core_service.features.audience.dto.ProcessedFormDataDTO;
 import vacademy.io.admin_core_service.features.audience.entity.Audience;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
@@ -89,6 +91,10 @@ class WebhookRepeatLeadReattemptTest {
                 f.set(service, mock(f.getType()));
             }
         }
+        // The real one: a mock would answer null and make every status look open.
+        Field groups = AudienceService.class.getDeclaredField("leadStatusGroups");
+        groups.setAccessible(true);
+        groups.set(service, new LeadStatusGroups(mock(LeadStatusRepository.class)));
         dedup = (LeadDeduplicationService) get("leadDeduplicationService");
         profiles = (UserLeadProfileRepository) get("userLeadProfileRepository");
         profileService = (UserLeadProfileService) get("userLeadProfileService");

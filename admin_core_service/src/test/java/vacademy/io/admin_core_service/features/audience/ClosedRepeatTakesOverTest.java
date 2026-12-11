@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import vacademy.io.admin_core_service.features.audience.entity.LeadStatus;
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusGroups;
+import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.admin_core_service.features.audience.dto.ProcessedFormDataDTO;
 import vacademy.io.admin_core_service.features.audience.entity.Audience;
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
@@ -59,6 +62,8 @@ class ClosedRepeatTakesOverTest {
     private AudienceResponseRepository responses;
     private LeadAssignmentNotifier notifier;
 
+    private final LeadStatusRepository statuses = mock(LeadStatusRepository.class);
+
     /** Status of the lead the repeat repeats, as the primary-lead lookup returns it. */
     private String primaryStatus = "CALL_BACK";
 
@@ -93,6 +98,10 @@ class ClosedRepeatTakesOverTest {
                 f.set(service, mock(f.getType()));
             }
         }
+        // The real one: a mock would answer null and make every status look open.
+        Field groups = AudienceService.class.getDeclaredField("leadStatusGroups");
+        groups.setAccessible(true);
+        groups.set(service, new LeadStatusGroups(statuses));
         dedup = (LeadDeduplicationService) get("leadDeduplicationService");
         profiles = (UserLeadProfileRepository) get("userLeadProfileRepository");
         profileService = (UserLeadProfileService) get("userLeadProfileService");
@@ -190,6 +199,23 @@ class ClosedRepeatTakesOverTest {
         verify(responses, times(2)).refreshDuplicateOrder("resp-new");
         // The journey still records the reattempt on the person.
         verify(dedup, times(2)).logReattempt(eq(primary), any(AudienceResponse.class), any(), any());
+    }
+
+    /** "Lost: fees too high" is a closed lead too. */
+    @Test
+    void aSubStatusOfLostCountsAsClosed() throws Exception {
+        LeadStatus fees = new LeadStatus();
+        fees.setStatusKey("LOST_FEES");
+        fees.setGroupKey("LOST");
+        when(statuses.findByInstituteIdOrderByDisplayOrderAsc("inst-1")).thenReturn(List.of(fees));
+        repeatWith(takesOver(true));
+        when(profiles.findByUserIdAndInstituteId("user-new", "inst-1")).thenReturn(Optional.of(ownedBy(OWNER)));
+        when(responses.foldLeadUnderRepeat("resp-old", "resp-new")).thenReturn(1);
+        primaryStatus = "LOST_FEES";
+
+        submit();
+
+        verify(responses).foldLeadUnderRepeat("resp-old", "resp-new");
     }
 
     /** The reattempt follow-up (the list's Reattempt tag) lands on the row the lists show. */
