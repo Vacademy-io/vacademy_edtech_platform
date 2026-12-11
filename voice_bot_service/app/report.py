@@ -172,25 +172,20 @@ def _parse_analysis_json(content: str):
     return None
 
 
-def _label_meaning(agent: Dict[str, Any], label: str) -> str:
-    """What the agent's own script says this label means ("- Label: meaning"), or ""."""
-    m = re.search(r"(?m)^[\s\-*•]*[\"`*]*" + re.escape(label)
-                  + r"[\"`*]*[ \t]*[:—–][ \t]*(\S.*)$", agent.get("systemPrompt") or "")
-    return m.group(1).strip()[:400] if m else ""
-
-
 def _look_alike_labels(agent: Dict[str, Any]) -> List[List[tuple]]:
     """Groups of labels that differ only after their first word (Interested_Course_Named /
     Interested_No_Course), each as [(label, meaning from the agent's own script), …]. PURE.
     A group counts only when the script defines every label in it ("- Label: meaning")."""
+    script = agent.get("systemPrompt") or ""
     groups: Dict[str, List[str]] = {}
     for label in [str(d).strip() for d in (agent.get("dispositions") or []) if str(d).strip()]:
         groups.setdefault(re.split(r"[_\s]+", label)[0].casefold(), []).append(label)
     out: List[List[tuple]] = []
     for labels in groups.values():
-        found = [(x, _label_meaning(agent, x)) for x in labels]
+        found = [(x, re.search(r"(?m)^[\s\-*•]*[\"`*]*" + re.escape(x)
+                               + r"[\"`*]*[ \t]*[:—–][ \t]*(\S.*)$", script)) for x in labels]
         if len(labels) > 1 and all(m for _, m in found):
-            out.append(found)
+            out.append([(x, m.group(1).strip()[:400]) for x, m in found])
     return out
 
 
@@ -1024,88 +1019,118 @@ _AFFIRMATIVE_PREFIXES = ("bhej", "send", "share", "भेज")
 _WORD_STRIP = "।॥.,!?…\"'`~()[]{}:;-–—"
 
 
-# The assistant asking whether they WANT it ("क्या आप admission लेना चाहते हैं?", "are you interested?").
-_WANT_IT_Q_RE = re.compile(
-    r"(?:admission|दाखिला|एडमिशन|course|कोर्स)[^?]*?(?:लेना|करना|कराना|करवाना)\s*(?:है|चाह)|"
-    r"\binterested\b|\binterest\s+(?:रख|है)", re.IGNORECASE)
-# ... and asking WHICH one, which a yes does not answer.
-_WHICH_Q_RE = re.compile(r"कौन|किस(?!ी)|क्या\s+पढ़|\bwhich\b|\bwhat\b", re.IGNORECASE)
-# The caller saying it in words instead of "हाँ".
-_WANT_RE = re.compile(r"(?:लेना|करना|कराना|करवाना)\s*(?:तो\s*)?(?:है|था|चाह)|चाहते\s*हैं|\b(?:i|we)\s+want\b", re.IGNORECASE)
-# The letter ranges skip "।", which sits inside the Devanagari block: "जी ना।" is a no.
+# ── a yes the agent's own script says counts ─────────────────────────────────
+# A plain "हाँ" is not interest. An agent whose script has a line
+#     YES COUNTS WHEN ASKED: क्या आप loan लेना चाहते हैं?
+# says which question makes it interest. Several wordings: one line each, or "|" between them.
+_YES_COUNTS_RE = re.compile(r"(?im)^[\s\-*•#]*\**\s*yes\s+counts\s+when\s+asked\s*\**\s*[:：]\s*\**\s*(\S.*)$")
+# Words that carry no meaning of the question, and wanting words shared by every such question.
+_Q_FILLER = frozenset(
+    "क्या आप आपको आपका आपके तो है हैं था हूँ हो में से का की के को पर लिए और या हाँ नहीं जी यहाँ हमारे अपने अभी कोई ji "
+    "do does did you your are is be to in on for of the a an our with or and please any would like kya aap aapko hai hain "
+    "mein me se ka ki ke ko toh".split())
+_Q_WANTING = ("चाह", "लेना", "लेंग", "करना", "करवा", "करान", "want", "lena", "karna", "chah", "take")
 _NO_WORD_RE = re.compile(r"नहीं|नही|(?<![ऀ-ॣ])(?:ना|मत)(?![ऀ-ॣ])|\b(?:no|not|nahi|nahin|na)\b", re.IGNORECASE)
+# Asking WHICH one: a yes does not answer it.
+_WHICH_Q_RE = re.compile(r"कौन|किस(?!ी)|\bwhich\b|\bkaun", re.IGNORECASE)
 # "अच्छा" is as often "I see" as yes.
 _YES_WORDS = _AFFIRMATIVE_WORDS - {"achha", "accha", "acha", "अच्छा"}
 
 
-def _said_yes_to_wanting_it(outcome: CallOutcome) -> bool:
-    """The caller answered yes when the assistant asked whether they want it. PURE.
+def _yes_questions(agent: Dict[str, Any]) -> List[str]:
+    """The questions the agent's script says a yes counts for, or []. PURE."""
+    found = _YES_COUNTS_RE.findall(agent.get("systemPrompt") or "")
+    return [q.strip() for line in found for q in line.split("|") if _question_words(q)]
 
-    The LAST question of the assistant's turn must be that one: a yes after "which course?" or
-    "can you hear me?" is not it. Nor is a questioning "हाँ?" or a reply that also says no."""
+
+def _question_words(text: str) -> set:
+    """What a question is about: its words without filler, cut to a stem so "चाहते" = "चाहेंगे"."""
+    words = [w.strip(_WORD_STRIP) for w in re.split(r"[\s/]+", text.casefold())]
+    return {next((v for v in _Q_WANTING if w.startswith(v)), w[:6]) for w in words if w and w not in _Q_FILLER}
+
+
+def _same_question(asked: str, named: str) -> bool:
+    """The assistant rarely reads a line word for word: most of what it asked must be in the named
+    question, and at least one word beyond the wanting ones ("admission", "loan")."""
+    if _WHICH_Q_RE.search(asked) and not _WHICH_Q_RE.search(named):
+        return False
+    # "You do NOT want it?": a yes to that means the opposite. "... yes or no?" is fine.
+    if _NO_WORD_RE.search(re.sub(r"(?:हाँ|हां)\s*या\s*नहीं|\byes\s+or\s+no\b|\bhaan\s+ya\s+nahi\b", " ", asked,
+                                 flags=re.IGNORECASE)):
+        return False
+    a, n = _question_words(asked), _question_words(named)
+    shared = a & n
+    return len(shared) >= 0.6 * len(a) and bool(shared - set(_Q_WANTING))
+
+
+def _yes_to_named_question(outcome: CallOutcome, named: List[str]) -> bool:
+    """The caller answered yes to one of the named questions. PURE.
+
+    Only the LAST question of the assistant's turn: a yes after "... can you hear me?" answers
+    that. A questioning "हाँ?" or a reply that also says no is not a yes."""
     asked = False
     for t in outcome.transcript:
         text = (t.get("text") or "").strip()
         if not text or text.startswith("["):
             continue
         if t["role"] == "assistant":
-            questions = re.findall(r"[^।?!]*\?", text)
-            asked = bool(questions and _WANT_IT_Q_RE.search(questions[-1]) and not _WHICH_Q_RE.search(questions[-1]))
-        elif asked and "?" not in text and not _NO_WORD_RE.search(text) and (
-                _WANT_RE.search(text) or any(w.strip(_WORD_STRIP) in _YES_WORDS for w in text.casefold().split())):
-            return True
+            questions = [q for q in re.findall(r"[^।?!]*\?", text) if q.strip("? ")]      # "...??" is one
+            asked = bool(questions) and any(_same_question(questions[-1], q) for q in named)
+        elif asked and "?" not in text and not _NO_WORD_RE.search(text):
+            if (any(w.strip(_WORD_STRIP) in _YES_WORDS for w in text.casefold().split())
+                    or _question_words(text) & set(_Q_WANTING)):
+                return True
     return False
 
 
-async def _settle_yes_by_script(analysis: Dict[str, Any], outcome: CallOutcome) -> None:
-    """An Incomplete call whose caller said yes to "do you want it?" takes the script's label for
-    "interested, named nothing". Never raises; every other call keeps its label.
+def _yes_label(dispositions: List[str]) -> Optional[str]:
+    """The agent's label for "interested, said nothing more": the one that says so
+    (Interested_No_Course), else its only interested label. Never a guess between several."""
+    interested = [d for d in dispositions if _is_interest_label(d)]
+    plain = [d for d in interested if re.search(r"(?:^|[_\s])(?:no|without|undecided)(?:[_\s]|$)", d, re.IGNORECASE)]
+    best = plain or interested
+    return best[0] if len(best) == 1 else None
 
-    Only for an agent whose own script defines a pair of interested labels and Incomplete
-    (Kashi Institute: Interested_Course_Named / Interested_No_Course). Everywhere else, and for
-    any other yes, a plain yes is still not interest.
 
-    Kashi, 2026-12-02..11: about 1,500 callers said yes to "do you want college admission?" and
-    were filed Incomplete, so the lead got no tier and nobody called."""
+async def _settle_named_yes(analysis: Dict[str, Any], outcome: CallOutcome) -> None:
+    """Lift an Incomplete call to the agent's interested label when the caller said yes to a
+    question its script names. Never raises; every other call, label and agent is unchanged."""
+    agent = outcome.context.get("agent") or {}
     if analysis.get("disposition") != _INSUFFICIENT:
         return
-    agent = outcome.context.get("agent") or {}
-    pair = next((g for g in _look_alike_labels(agent) if all(_is_interest_label(x) for x, _ in g)), None)
-    if (not pair or not _label_meaning(agent, _INSUFFICIENT) or not _said_yes_to_wanting_it(outcome)
+    named = _yes_questions(agent)
+    picked = _yes_label(agent.get("dispositions") or []) if named else None
+    if (not picked or not _yes_to_named_question(outcome, named)
             or (_machine_markers(outcome) and _person_turns(outcome) == 0)):
         return
-    # The pair's label for "and named nothing". A yes never earns the stronger one.
-    plain = [x for x, _ in pair if re.search(r"(?:^|[_\s])(?:no|without|undecided)(?:[_\s]|$)", x, re.IGNORECASE)]
-    if len(plain) != 1:
-        return
-    labels = [plain[0], _INSUFFICIENT]
     # Nothing but yes and greetings: no model needed, so a rate limit cannot lose it.
-    picked = plain[0]
-    if _has_substance(outcome):
+    bare = not _has_substance(outcome)
+    if not bare:
         prompt = (
-            "The caller on this phone call said yes when the assistant asked whether they want it. Choose the outcome.\n\n"
-            f"- {plain[0]}: the yes stands, even if the call ended soon after or they named no choice.\n"
+            f"On this phone call the assistant asked: \"{named[0]}\" (or the same in other words) and the caller said "
+            "yes. Does that yes stand?\n"
+            f"- {picked}: the yes stands, even if the call ended soon after or they gave no details.\n"
             f"- {_INSUFFICIENT}: the yes does not stand.\n\nHow to judge:\n"
-            f"- {_INSUFFICIENT} when the rest of the call undoes it: they refuse, have already done it, say they are too "
-            "old, uneducated or working and not studying, joke, abuse, or were plainly talking to someone else.\n"
+            f"- {_INSUFFICIENT} when the rest of the call undoes it: they refuse, have already done it, say it cannot "
+            "apply to them (too old, not studying, no need), joke, abuse, or were plainly talking to someone else.\n"
             "- Judge by the CALLER's words. Speech recognition misspells words, so match by sound.\n"
             f"- If you are not sure, answer {_INSUFFICIENT}.\n"
-            f"Return ONLY JSON: {{\"disposition\": one of {labels}}}\n\n"
+            f"Return ONLY JSON: {{\"disposition\": one of {[picked, _INSUFFICIENT]}}}\n\n"
             f"Transcript:\n{_transcript_text(outcome.transcript)}\n\nJSON:")
         s = get_settings()
         try:
-            picked = str((await _analysis_request(s, *_llm_target(s), prompt, outcome.corr))
+            answer = str((await _analysis_request(s, *_llm_target(s), prompt, outcome.corr))
                          .get("disposition") or "").strip()
         except Exception as e:
             logger.warning("yes check failed (%s) corr=%s — keeping %s",
                            _analysis_error_reason(e), outcome.corr, _INSUFFICIENT)
             return
-    if picked not in labels or picked == _INSUFFICIENT:
-        return
-    logger.info("label %s -> %s: yes to the interest question corr=%s", _INSUFFICIENT, picked, outcome.corr)
+        if answer != picked:
+            return
+    logger.info("label %s -> %s: yes to the script's question corr=%s", _INSUFFICIENT, picked, outcome.corr)
     analysis["disposition"] = picked
     analysis["dispositionDowngradedFrom"] = None
-    if not _has_substance(outcome):
+    if bare:
         analysis["summary"] = ("The caller said yes when asked if they are interested. "
                                "The call ended before they gave more details.")
     analysis["followUp"] = "CALL"
@@ -1704,7 +1729,7 @@ async def build_and_post_report(outcome: CallOutcome, call_uuid: Optional[str]) 
                           list((ctx.get("agent") or {}).get("dispositions") or []))
         _sanitize_follow_up(analysis, outcome.corr)
     # Last, so every gate and guard above has spoken; it can only lift an Incomplete.
-    await _settle_yes_by_script(analysis, outcome)
+    await _settle_named_yes(analysis, outcome)
     agent = ctx.get("agent") or {}
     _sanitize_sends(analysis, outcome, agent, outcome.corr)
 
