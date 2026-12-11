@@ -5,10 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 import vacademy.io.admin_core_service.features.institute.enums.SettingKeyEnums;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingAudienceRuleDTO;
@@ -25,9 +24,6 @@ import java.util.Optional;
 /**
  * Starts a flow when something it waits for happens. Runs off the request thread and swallows
  * its own failures: an onboarding problem must never break an enrolment, a payment or a lead.
- *
- * <p>AFTER_COMPLETION, not AFTER_COMMIT: the event is published inside the workflow engine's own
- * transaction, and a broken workflow rolling that back says nothing about the enrolment itself.
  */
 @Slf4j
 @Component
@@ -41,7 +37,7 @@ public class OnboardingAutoStarter {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Async("taskExecutor")
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMPLETION, fallbackExecution = true)
+    @EventListener
     public void on(OnboardingStartSignal signal) {
         try {
             start(signal);
