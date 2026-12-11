@@ -44,6 +44,7 @@ import {
     scheduleShape,
 } from '@/routes/settings/-components/Automations/buildRecipeWorkflow';
 import { ensureSampleTemplate } from '@/routes/settings/-components/Automations/RecipeConfigureForm';
+import { REPORT_COVERS_OPTIONS } from '@/routes/settings/-components/Automations/schedule-model';
 import {
     ensureDefaultWhatsAppTemplate,
     type DefaultWhatsAppTemplate,
@@ -143,6 +144,7 @@ function initialSchedule(recipe: AutomationRecipe | undefined, timezone: string)
         dailyCovers: 'PREVIOUS_DAY',
         everyDays: 15,
         timezone,
+        covers: 'AUTO',
     };
 }
 
@@ -211,6 +213,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         dailyCovers: schedule.dailyCovers,
         everyDays: schedule.everyDays,
         timezone: schedule.timezone,
+        covers: schedule.covers,
     };
     const shape = scheduleShape(scheduleAnswers);
     const scheduleText = describeSchedule(
@@ -218,6 +221,13 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
         shape.schedule_type,
         shape.interval_minutes
     );
+
+    const coversText =
+        recipe?.id !== 'admin_payment_report_due' &&
+        schedule.frequency !== 'daily' &&
+        schedule.covers !== 'AUTO'
+            ? `covers ${(REPORT_COVERS_OPTIONS.find((o) => o.value === schedule.covers)?.label ?? '').toLowerCase()}`
+            : '';
 
     const { data: team = [], isLoading: teamLoading } = useQuery({
         queryKey: ['payment-report-team', instituteId],
@@ -610,6 +620,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                     }
                                     frequencies={recipe.frequencies ?? ['monthly']}
                                     showDailyCovers={recipe.dailyCoverChoice}
+                                    showCovers={recipe.id !== 'admin_payment_report_due'}
                                     showTimezone
                                     hideLabel
                                     hideCoverText={recipe.id === 'admin_payment_report_due'}
@@ -696,6 +707,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                             <span className="font-semibold text-neutral-700">{recipe.label}</span>
                             {' · '}
                             {scheduleText}
+                            {coversText ? ` · ${coversText}` : ''}
                             {' · '}
                             {emailIds.size} email, {waPicked.size} WhatsApp
                         </p>
