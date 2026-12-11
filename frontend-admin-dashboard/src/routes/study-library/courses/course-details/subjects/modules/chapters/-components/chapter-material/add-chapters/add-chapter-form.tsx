@@ -96,10 +96,12 @@ export const AddChapterForm = ({
     const { t } = useTranslation(['studyLibraryAddChapterForm', 'contentScope', 'batchContent']);
     const router = useRouter();
     const courseId: string = router.state.location.search.courseId || '';
-    const subjectId: string = router.state.location.search.subjectId || subject_id || '';
-    const levelId: string = router.state.location.search.levelId || level_id || '';
-    const sessionId: string = router.state.location.search.sessionId || session_id || '';
-    const moduleId: string = router.state.location.search.moduleId || module_id || '';
+    // What the page passes wins over the URL: the course page does not update the URL when another
+    // batch is picked, so the URL can still name the batch that was open before.
+    const subjectId: string = subject_id || router.state.location.search.subjectId || '';
+    const levelId: string = level_id || router.state.location.search.levelId || '';
+    const sessionId: string = session_id || router.state.location.search.sessionId || '';
+    const moduleId: string = module_id || router.state.location.search.moduleId || '';
     const addChapterMutation = useAddChapter();
     const updateChapterMutation = useUpdateChapter();
     // Try to get packageSessionId from course-init API first (new approach)
