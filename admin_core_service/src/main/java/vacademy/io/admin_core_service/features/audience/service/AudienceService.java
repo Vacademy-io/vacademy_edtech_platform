@@ -1892,7 +1892,14 @@ public class AudienceService {
                 }
 
                 // No workflow trigger configured for this audience — preserve the
-                // original direct-email behavior below.
+                // original direct-email behavior below. An onboarding flow may still be waiting.
+                Map<String, Object> leadContext = new HashMap<>();
+                leadContext.put("userId", userId);
+                leadContext.put("responseId", savedResponse.getId());
+                leadContext.put("sourceType", savedResponse.getSourceType());
+                workflowTriggerService.signalOnboarding(
+                        WorkflowTriggerEvent.AUDIENCE_LEAD_SUBMISSION.name(),
+                        requestDTO.getAudienceId(), instituteId, leadContext);
 
                 // 5. Send notification to respondent (if enabled; never to a synthesized
                 // placeholder address — non-deliverable by design, would bounce on SES)
