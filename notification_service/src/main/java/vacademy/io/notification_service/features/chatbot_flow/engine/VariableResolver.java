@@ -132,6 +132,14 @@ public class VariableResolver {
                 // admin_core returns per member. Keyed on the caller, so a member who taps the
                 // referral button in a campaign gets their OWN code back.
                 //
+                // Keyed on the PHONE, not the user id, and deliberately so. The chatbot session
+                // has a user_id column but it is almost never filled -- 3 of 6859 rows platform
+                // wide when this was written, and 0 of 78 at the institute this was built for --
+                // so a lookup keyed on it resolves to nothing and the template would go out with
+                // an empty code. The phone is what an inbound WhatsApp message actually carries,
+                // and it is the real identity where the phone IS the member. Same shape as
+                // ENROLLMENT_CREDENTIALS above, which keys on the phone for the same reason.
+                //
                 // admin_core mints on demand: ReferralLinkService.codeFor does get-or-create, so
                 // the first tap creates the members code and later taps return the same one. That
                 // is why this flow needs no prior backfill, and why codes exist only for members
@@ -141,19 +149,18 @@ public class VariableResolver {
                 // sequentially on one thread, so the get-or-create cannot race itself and a
                 // template using both the code and the link still ends up with one code.
                 //
-                // Null when the member cannot be resolved, has no usable enroll invite, or the
-                // call fails -- admin_core returns an empty map on failure rather than a blank
-                // link. resolveOne then falls back to defaultValue, so a template never goes out
-                // with an empty code silently substituted.
-                if (ctx.getUserId() == null || ctx.getUserId().isBlank()
+                // Null when the number matches no ACTIVE member, the member has no usable enroll
+                // invite, or the call fails -- admin_core answers 204 and the client returns an
+                // empty map rather than a blank link. resolveOne then falls back to defaultValue,
+                // so a template never goes out with an empty code silently substituted.
+                if (ctx.getPhoneNumber() == null || ctx.getPhoneNumber().isBlank()
                         || ctx.getInstituteId() == null || ctx.getInstituteId().isBlank()) {
                     return null;
                 }
                 Object inviteObj = var.get("enrollInviteId");
                 String enrollInviteId = inviteObj != null ? inviteObj.toString() : null;
-                Map<String, Map<String, String>> links = adminCoreServiceClient.getReferralLinks(
-                        ctx.getInstituteId(), List.of(ctx.getUserId()), enrollInviteId);
-                Map<String, String> mine = links.get(ctx.getUserId());
+                Map<String, String> mine = adminCoreServiceClient.getReferralLinksByPhone(
+                        ctx.getInstituteId(), ctx.getPhoneNumber(), enrollInviteId);
                 return mine != null ? mine.get(field) : null;
             }
             default:

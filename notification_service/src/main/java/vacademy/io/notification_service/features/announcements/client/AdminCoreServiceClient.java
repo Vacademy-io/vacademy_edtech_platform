@@ -288,6 +288,39 @@ public class AdminCoreServiceClient {
     }
 
     /**
+     * One member's referral details keyed on their PHONE, {@code {referral_code,
+     * short_referral_link, referral_link}}, for the chatbot flow. An inbound WhatsApp message
+     * carries a phone and nothing else, and the chatbot session's user id is almost never
+     * populated, so {@link #getReferralLinks} cannot serve that path.
+     *
+     * Empty map when the number matches no ACTIVE member of the institute (admin_core answers
+     * 204) and on any failure, so the caller sends nothing rather than a blank code.
+     */
+    public Map<String, String> getReferralLinksByPhone(String instituteId, String phone,
+                                                        String enrollInviteId) {
+        if (instituteId == null || phone == null || phone.isBlank()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("instituteId", instituteId);
+            body.put("phone", phone);
+            body.put("enrollInviteId", enrollInviteId);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                    adminCoreServiceBaseUrl, "/admin-core-service/internal/referral/links-by-phone", body);
+            if (response == null || response.getBody() == null || response.getBody().isBlank()) {
+                return Map.of();
+            }
+            return new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<Map<String, String>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to fetch referral links by phone at institute {}: {}",
+                    instituteId, e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
      * Members' membership merge tags, {@code userId -> {practice_name, expiry_date_long,
      * subscription_link, ...}} (see {@link vacademy.io.notification_service.features.send.service.MembershipPlaceholders#KEYS}). Empty map on any
      * failure: the caller then leaves those tokens to the usual unresolved-placeholder handling.
