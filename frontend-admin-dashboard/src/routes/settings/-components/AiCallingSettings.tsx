@@ -35,6 +35,7 @@ import { fetchAiVoiceCarrier } from '@/routes/settings/telephony/-services/ai-vo
 import { AiAgentsCard, type AiAgent } from './AiAgentsCard';
 import { fetchAgents } from '@/routes/calling/ai-agents/-services/ai-agents';
 import { AiCallingApiCard } from './AiCallingApiCard';
+import { ZohoCrmCard } from './ZohoCrmCard';
 import { noAutofillProps } from '@/lib/no-autofill';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 
@@ -970,6 +971,9 @@ export default function AiCallingSettings() {
 
                     {/* ── Public API: keys, agent ids, webhook (calls placed by the client's own systems) ── */}
                     {hasVacademyAi && <AiCallingApiCard />}
+
+                    {/* ── Zoho CRM: new Zoho leads are called, results go back to Zoho ── */}
+                    {hasVacademyAi && <ZohoCrmCard />}
                 </TabsContent>
 
                 {settings.enabled && (
