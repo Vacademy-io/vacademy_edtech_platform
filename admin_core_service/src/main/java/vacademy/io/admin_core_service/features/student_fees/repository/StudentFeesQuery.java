@@ -189,10 +189,13 @@ public class StudentFeesQuery {
                      ))
              ORDER BY""" + " ";
 
+    /** A plan without a currency joins its learner's other money, so nobody is counted twice in a group. */
     private static final String GROUP_FIGURES = """
             COUNT(DISTINCT g.user_id), COUNT(DISTINCT g.user_id) FILTER (WHERE g.overdue > 0),
                    SUM(g.paid), SUM(g.outstanding), SUM(g.overdue), SUM(g.upcoming)
-              FROM g
+              FROM (SELECT x.k, x.user_id, x.paid, x.outstanding, x.overdue, x.upcoming,
+                           COALESCE(x.currency, MAX(x.currency) OVER (PARTITION BY x.k, x.user_id)) AS currency
+                      FROM g x) g
             """;
 
     private static final String BY_BATCH = BASE + """

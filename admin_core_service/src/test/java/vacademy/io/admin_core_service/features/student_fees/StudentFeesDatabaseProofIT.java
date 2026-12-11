@@ -240,6 +240,10 @@ class StudentFeesDatabaseProofIT {
         p = plan("sub-soon", subInvite, sub, price1000, "ACTIVE", 10);
         seat("sub-soon", batchHo, p, null);
         paidLog("sub-soon", p, 1000);
+        // and a free plan beside it whose invite names no currency.
+        String plainInvite = invite(free, batchHo);
+        db.update("UPDATE enroll_invite SET currency = NULL WHERE id = ?", plainInvite);
+        plan("sub-soon", plainInvite, free, null, "ACTIVE", null);
         p = plan("sub-lapsed", subInvite, sub, price1000, "ACTIVE", -5);
         seat("sub-lapsed", batchHo, p, null);
         paidLog("sub-lapsed", p, 1000);
@@ -458,6 +462,10 @@ class StudentFeesDatabaseProofIT {
         as(inst);
         Group alpha = controller.groups(admin, everything(), "CENTRE").stream().filter(g -> "Alpha".equals(g.name())).findFirst().orElseThrow();
         assertEquals(List.of(2L, 1L, 1000d), List.of(alpha.learners(), alpha.learnersOverdue(), alpha.overdue()));
+        as(inst);
+        Group headOffice = controller.groups(admin, everything(), "CENTRE").stream().filter(g -> g.id() == null).findFirst().orElseThrow();
+        assertEquals(page(admin, filter(List.of("NONE"), null, null, null, null)).totalElements(), headOffice.learners(),
+                "a learner with a priced and a free plan counts once");
         as(inst);
         Group none = controller.groups(admin, everything(), "BATCH").stream().filter(g -> g.id() == null).findFirst().orElseThrow();
         assertNull(none.name());
