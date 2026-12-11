@@ -295,7 +295,10 @@ public class ChapterService {
             }
         }
 
+        // A DELETED row does not count as "already there": the chapter was taken out of
+        // that batch, so saving it back must switch the row on again (below).
         Set<String> scopedExistingIds = existingMappings.stream()
+                .filter(m -> !ChapterStatus.DELETED.name().equals(m.getStatus()))
                 .filter(m -> {
                     PackageSession ps = m.getPackageSession();
                     if (ps == null || ps.getPackageEntity() == null) return false;
@@ -313,6 +316,17 @@ public class ChapterService {
 
         // Add new mappings
         for (String packageSessionId : idsToAdd) {
+            ChapterPackageSessionMapping removedMapping = existingMappings.stream()
+                    .filter(mapping -> mapping.getPackageSession() != null
+                            && packageSessionId.equals(mapping.getPackageSession().getId())
+                            && ChapterStatus.DELETED.name().equals(mapping.getStatus()))
+                    .findFirst()
+                    .orElse(null);
+            if (removedMapping != null) {
+                removedMapping.setStatus(ChapterStatus.ACTIVE.name());
+                chapterPackageSessionMappingRepository.save(removedMapping);
+                continue;
+            }
             PackageSession packageSession = packageSessionRepository.findById(packageSessionId)
                     .orElseThrow(() -> new IllegalArgumentException("Invalid PackageSession ID: " + packageSessionId));
             ChapterPackageSessionMapping newMapping = new ChapterPackageSessionMapping(chapter, packageSession,
@@ -324,6 +338,7 @@ public class ChapterService {
         for (String packageSessionId : idsToRemove) {
             ChapterPackageSessionMapping mappingToRemove = existingMappings.stream()
                     .filter(mapping -> mapping.getPackageSession().getId().equals(packageSessionId))
+                    .filter(mapping -> !ChapterStatus.DELETED.name().equals(mapping.getStatus()))
                     .findFirst()
                     .orElse(null);
 
