@@ -144,3 +144,27 @@ describe('pages that left Leads (Ads & Campaigns)', () => {
         expect(tab(out, 'ads-campaigns').subTabs).toEqual([{ id: 'social-posts', visible: false }]);
     });
 });
+
+describe('Onboarding left Leads for Enrolments', () => {
+    const onbDefaults = {
+        sidebar: [{ id: 'onboarding-flows', visible: true, subTabs: [] }],
+    } as unknown as DisplaySettingsData;
+    const fromLeads = (leads: Record<string, unknown>) =>
+        ({ sidebar: [{ id: 'leads', order: 2, ...leads }] }) as never;
+    const read = (leads: Record<string, unknown>) =>
+        tab(splitMovedAutomationTabs(fromLeads(leads), onbDefaults), 'onboarding-flows');
+
+    it('keeps the page as shown, hidden or locked as it was under Leads', () => {
+        expect(read({ visible: true, subTabs: [] }).visible).toBe(true);
+        expect(read({ visible: false }).visible).toBe(false);
+        expect(
+            read({ visible: true, subTabs: [{ id: 'onboarding', visible: false }] }).visible
+        ).toBe(false);
+        const locked = read({
+            visible: true,
+            subTabs: [{ id: 'onboarding', visible: true, locked: true }],
+        });
+        expect(locked.visible).toBe(true);
+        expect(locked.locked).toBe(true);
+    });
+});

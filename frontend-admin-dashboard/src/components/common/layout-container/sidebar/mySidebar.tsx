@@ -75,6 +75,7 @@ import { SidebarPanel } from './sidebar-panel';
 import { useCallIntelligenceEnabled, useHasCallIntelligenceData } from '@/components/shared/leads';
 import { useIsMentor } from '@/hooks/use-is-mentor';
 import { useMyEmployeeProfile } from '@/hooks/use-my-employee-profile';
+import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
 import { resolveGroup, subItemGroups, tabGroups } from '@/lib/capabilities/rail-groups';
@@ -198,6 +199,12 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     const { employeeId: myEmployeeId } = useMyEmployeeProfile(myHrEntryVisible);
     const hasEmployeeProfile = !!myEmployeeId;
 
+    // Onboarding is off by default per institute (ONBOARDING_SETTING), and every screen
+    // behind the tab only says so. Asked only when the role can see the tab at all.
+    const { enabled: isOnboardingEnabled } = useOnboardingSettings({
+        skip: !isTabVisible('onboarding-flows'),
+    });
+
     // AI Intelligence (Leads > AI Intelligence) rides on Call Intelligence. The
     // entry is available when the feature is ON, or when it's off but the institute
     // has previously-analyzed data to look back on (the page then shows historical
@@ -302,9 +309,12 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             !isSyllabusProgressEnabled;
         // Drop My HR entirely for non-employees — it is a whole module, not a
         // sub-item, so it is filtered from the item list rather than within one.
-        const rawBaseWithHr = hasEmployeeProfile
-            ? rawBase
-            : rawBase.filter((item) => item.id !== 'erp-my-hr');
+        // Onboarding is dropped the same way while the institute has it switched off.
+        const rawBaseWithHr = rawBase.filter(
+            (item) =>
+                (hasEmployeeProfile || item.id !== 'erp-my-hr') &&
+                (isOnboardingEnabled || item.id !== 'onboarding-flows')
+        );
         const base = !needsSubItemFilter
             ? rawBaseWithHr
             : rawBaseWithHr.map((item) => ({
