@@ -312,6 +312,18 @@ class CentreReportsDatabaseProofIT {
         assertEquals(split(byCentre(admin), "Alpha"), alpha);
     }
 
+    @Test
+    void aDeletedLeadIsNotCounted() {
+        String user = "referral-" + run;
+        db.update("UPDATE audience_response SET audience_status = 'DELETED' WHERE user_id = ?", user);
+        try {
+            assertEquals(List.<Object>of(0L, 2L), table(byCentre(admin)).get("Beta").subList(0, 2));
+            assertEquals(overview(admin).get(0), byCentre(admin).getTotals().getLeads());
+        } finally {
+            db.update("UPDATE audience_response SET audience_status = 'ACTIVE' WHERE user_id = ?", user);
+        }
+    }
+
     // ------------------------------------------------------------------ who sees what
 
     @Test
