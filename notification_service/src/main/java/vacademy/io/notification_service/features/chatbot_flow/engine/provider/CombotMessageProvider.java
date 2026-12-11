@@ -257,6 +257,20 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         return new ProviderMediaCredentials(config.apiUrl, config.apiKey);
     }
 
+    /**
+     * Credentials for WhatsApp calling. Only a direct Meta Cloud API connection can take calls: the
+     * Com.bot proxy has no calling endpoints, so it gets null.
+     */
+    public ProviderCallingCredentials callingCredentials(String instituteId) {
+        ProviderConfig config = resolveConfig(instituteId);
+        if (config == null || config.apiUrl == null || !config.apiUrl.startsWith("https://graph.facebook.com")
+                || config.apiKey == null || config.apiKey.isBlank()
+                || config.phoneNumberId == null || config.phoneNumberId.isBlank()) {
+            return null;
+        }
+        return new ProviderCallingCredentials(config.apiUrl, config.apiKey, config.phoneNumberId);
+    }
+
     private String sendPayload(ProviderConfig config, Map<String, Object> payload) {
         String url = config.apiUrl + "/" + config.phoneNumberId + "/messages";
 
