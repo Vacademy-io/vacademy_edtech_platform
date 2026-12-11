@@ -203,6 +203,7 @@ class CallDiagnostics:
     nudges: int = 0
     idle_hangup: bool = False
     voicemail_hangup: bool = False   # hung up the moment a recorder was certain
+    opening_variant: Optional[str] = None   # "A"/"B" while two openings are on trial (opening_test)
     cap_farewell: bool = False
     barge_ins: int = 0
     # Cancels actually put on the wire, against barge-ins seen. The first Rumik
@@ -1075,6 +1076,7 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
         v = verdict(d)
         return {
             "rulesVersion": RULES_VERSION,
+            **({"openingVariant": d.opening_variant} if d.opening_variant else {}),
             "health": v["health"],
             "faults": sorted(v["faults"].keys()),
             "faultLevels": v["faults"],
