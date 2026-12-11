@@ -112,7 +112,7 @@ export function ApplicantsTab({
                                 email: a.email,
                             }}
                         />
-                        <span className="text-caption text-neutral-500">
+                        <span className="max-w-full break-words text-caption text-neutral-500">
                             {[applicationNumber(a), a.mobile || a.email]
                                 .filter(Boolean)
                                 .join(' · ')}

@@ -122,7 +122,10 @@ function OnboardingPage() {
           </p>
         </ModernCard>
       ) : (
-        instances.map((instance) => (
+        // What still needs doing comes before what is finished.
+        [...instances]
+          .sort((a, b) => Number(b.status === "IN_PROGRESS") - Number(a.status === "IN_PROGRESS"))
+          .map((instance) => (
           <OnboardingInstanceCard key={instance.id} instance={instance} />
         ))
       )}
