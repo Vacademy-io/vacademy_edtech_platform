@@ -1,3 +1,4 @@
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { Fragment, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -147,7 +148,8 @@ export function LiveClassWhatsAppTemplatesCard({
                     <CardDescription>{t('whatsappTemplates.description')}</CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="border-t border-neutral-100 p-5">
+            <CardContent className="flex flex-col gap-3 border-t border-neutral-100 p-5">
+                <WhatsAppSenderLine />
                 {isLoading ? (
                     <p className="text-sm text-neutral-500">{t('whatsappTemplates.loading')}</p>
                 ) : isError ? (

@@ -106,7 +106,7 @@ class SubmitLeadSuppressRespondentEmailTest {
 
     private List<String> mailedTo() {
         ArgumentCaptor<GenericEmailRequest> mail = ArgumentCaptor.forClass(GenericEmailRequest.class);
-        verify(notifications, org.mockito.Mockito.atLeast(0)).sendGenericHtmlMailViaUnified(mail.capture(), anyString());
+        verify(notifications, org.mockito.Mockito.atLeast(0)).sendGenericHtmlMailViaUnified(mail.capture(), anyString(), anyString());
         return mail.getAllValues().stream().map(GenericEmailRequest::getTo).toList();
     }
 
@@ -153,6 +153,6 @@ class SubmitLeadSuppressRespondentEmailTest {
         submit(false);
 
         assertThat(mailedTo()).containsExactlyInAnyOrder("founder@acme.in", "sales@vacademy.io");
-        verify(notifications, times(2)).sendGenericHtmlMailViaUnified(any(), anyString());
+        verify(notifications, times(2)).sendGenericHtmlMailViaUnified(any(), anyString(), anyString());
     }
 }

@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Separator } from '@radix-ui/react-separator';
 import { MyButton } from '@/components/design-system/button';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { MyRadioButton } from '@/components/design-system/radio';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { AccessType, InputType, StreamingPlatform } from '../../-constants/enums';
@@ -1843,23 +1844,38 @@ export default function ScheduleStep2() {
                                     {watch('requirePhoneVerification') && (
                                         <div className="flex flex-col gap-1">
                                             <div className="w-full sm:w-72">
+                                                <div className="mb-3">
+                                                    <WhatsAppSenderLine />
+                                                </div>
                                                 <p className="mb-1 text-sm font-medium">
                                                     WhatsApp OTP template
                                                 </p>
                                                 <Controller
                                                     name="whatsappOtpTemplateName"
                                                     control={control}
-                                                    render={({ field }) => (
-                                                        <TemplateSearchableSelect
-                                                            options={toTemplateOptions(
-                                                                approvedTemplates
-                                                            )}
-                                                            value={field.value ?? ''}
-                                                            onChange={field.onChange}
-                                                            placeholder="Institute default OTP template"
-                                                            emptyText="No approved template matches your search."
-                                                        />
-                                                    )}
+                                                    render={({ field }) => {
+                                                        const wording = approvedTemplates.find(
+                                                            (tpl) => tpl.name === field.value
+                                                        )?.bodyText;
+                                                        return (
+                                                            <div className="flex flex-col gap-2">
+                                                                <TemplateSearchableSelect
+                                                                    options={toTemplateOptions(
+                                                                        approvedTemplates
+                                                                    )}
+                                                                    value={field.value ?? ''}
+                                                                    onChange={field.onChange}
+                                                                    placeholder="Institute default OTP template"
+                                                                    emptyText="No approved template matches your search."
+                                                                />
+                                                                {wording && (
+                                                                    <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                                                                        {wording}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    }}
                                                 />
                                             </div>
                                             <p className="text-sm text-neutral-500">
