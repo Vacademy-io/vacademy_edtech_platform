@@ -6,6 +6,7 @@ import { useInboxStore } from '../-stores/inbox-store';
 import { getConversations, getMessages, searchConversations } from '../-services/inbox-api';
 import { ConversationList } from './conversation-list';
 import { ChatPanel } from './chat-panel';
+import { IncomingCallBar } from './incoming-call-bar';
 import { describeApiError } from '../-utils/whatsapp-errors';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { shouldAdoptUrlPhone, urlSearchFor } from '../-utils/inbox-url-sync';
@@ -204,6 +205,8 @@ export function InboxPage() {
                     <ArrowClockwise size={18} />
                 </button>
             </div>
+
+            <IncomingCallBar />
 
             {/* Main content: conversation list + chat panel.
                 On mobile only one pane is visible at a time (driven by selectedPhone). */}
