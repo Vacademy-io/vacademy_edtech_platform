@@ -50,6 +50,11 @@ public class PaymentStepTypeHandler implements OnboardingStepTypeHandler {
     }
 
     @Override
+    public Integer defaultDueInDays(OnboardingStep step) {
+        return PaymentStepConfig.of(step).dueInDays();
+    }
+
+    @Override
     public OnboardingStepInstanceStatus onSubmit(OnboardingStepInstance stepInstance, OnboardingStep step,
                                                  Map<String, Object> payload, String actorRoleKey,
                                                  String actorUserId, boolean requireComplete) {

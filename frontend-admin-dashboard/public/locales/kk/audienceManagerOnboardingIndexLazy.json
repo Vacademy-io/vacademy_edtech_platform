@@ -2,6 +2,7 @@
     "tablistAriaLabel": "Онбординг бөлімдері",
     "tabs": {
         "flows": "Ағындар",
-        "dashboard": "Тақта"
+        "dashboard": "Тақта",
+        "todo": "Істер"
     }
 }

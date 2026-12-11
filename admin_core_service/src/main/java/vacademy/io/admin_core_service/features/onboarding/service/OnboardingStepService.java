@@ -17,8 +17,10 @@ import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingStepFiel
 import vacademy.io.admin_core_service.features.onboarding.dto.ReorderStepsRequest;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStep;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStepTypeEnum;
+import vacademy.io.admin_core_service.features.onboarding.owner.OnboardingStepOwners;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingFlowRepository;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingStepRepository;
+import vacademy.io.common.exceptions.InvalidRequestException;
 import vacademy.io.common.exceptions.ResourceNotFoundException;
 
 import java.util.ArrayList;
@@ -61,6 +63,7 @@ public class OnboardingStepService {
                 .roleAccess(toJson(request.getRoleAccess()))
                 .status("ACTIVE")
                 .build();
+        applyOwner(step, request);
         step = onboardingStepRepository.save(step);
         // Inline "new_field" creation needs the step's own id (institute_custom_fields.type_id),
         // which only exists after the first save -- resolve fields now and persist them.
@@ -83,6 +86,7 @@ public class OnboardingStepService {
         if (request.getGrantsStudentRole() != null) step.setGrantsStudentRole(request.getGrantsStudentRole());
         if (request.getSendsLoginCredentials() != null) step.setSendsLoginCredentials(request.getSendsLoginCredentials());
         if (request.getRoleAccess() != null) step.setRoleAccess(toJson(request.getRoleAccess()));
+        applyOwner(step, request);
         if (request.getFields() != null) {
             List<OnboardingStepFieldConfigDTO> resolved = resolveFieldConfigs(instituteId, stepId, request.getFields());
             step.setFieldsConfig(toJson(resolved));
@@ -90,6 +94,26 @@ public class OnboardingStepService {
         }
         onboardingFlowRepository.touch(step.getFlowId(), new Date());
         return onboardingStepRepository.save(step);
+    }
+
+    /** Saved together: a request without an owner_rule leaves owner and due date as they are. */
+    private static void applyOwner(OnboardingStep step, OnboardingStepDTO request) {
+        if (!StringUtils.hasText(request.getOwnerRule())) return;
+        String rule = request.getOwnerRule().trim().toUpperCase();
+        if (!OnboardingStepOwners.RULES.contains(rule)) {
+            throw new InvalidRequestException("Unknown owner choice: " + request.getOwnerRule());
+        }
+        boolean person = OnboardingStepOwners.PERSON.equals(rule);
+        if (person && !StringUtils.hasText(request.getOwnerUserId())) {
+            throw new InvalidRequestException("Choose who looks after this step.");
+        }
+        Integer days = request.getDueInDays();
+        if (days != null && (days < 0 || days > 365)) {
+            throw new InvalidRequestException("Days to finish must be between 0 and 365.");
+        }
+        step.setOwnerRule(rule);
+        step.setOwnerUserId(person ? request.getOwnerUserId() : null);
+        step.setDueInDays(days);
     }
 
     /**

@@ -32,6 +32,10 @@ public class OnboardingStepDTO {
     private Boolean isOptional;
     private Boolean grantsStudentRole;
     private Boolean sendsLoginCredentials;
+    /** NONE | PERSON | COUNSELLOR */
+    private String ownerRule;
+    private String ownerUserId;
+    private Integer dueInDays;
     private String status;
     private Date createdAt;
     private Date updatedAt;
@@ -54,6 +58,9 @@ public class OnboardingStepDTO {
                 .sendsLoginCredentials(step.getSendsLoginCredentials())
                 .roleAccess(parseRoleAccess(step.getRoleAccess()))
                 .fields(parseFields(step.getFieldsConfig()))
+                .ownerRule(step.getOwnerRule())
+                .ownerUserId(step.getOwnerUserId())
+                .dueInDays(step.getDueInDays())
                 .status(step.getStatus())
                 .createdAt(step.getCreatedAt())
                 .updatedAt(step.getUpdatedAt())

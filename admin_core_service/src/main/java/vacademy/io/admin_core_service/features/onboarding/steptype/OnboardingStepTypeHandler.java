@@ -33,6 +33,16 @@ public interface OnboardingStepTypeHandler {
         return true;
     }
 
+    /** Who looks after the step when the flow names nobody, e.g. whoever holds the interview. */
+    default String defaultOwner(OnboardingStep step) {
+        return null;
+    }
+
+    /** Days to finish when the flow sets none, e.g. a fee with its own days to pay. */
+    default Integer defaultDueInDays(OnboardingStep step) {
+        return null;
+    }
+
     /**
      * Called with a role-scoped submission payload.
      *

@@ -221,7 +221,8 @@
     "handledByAdmin": "« {{stepName}} » est en cours de traitement par l'{{admin}} de votre établissement",
     "handledByAdminHint": "Vous n'avez rien à faire ici — vous serez informé(e) une fois que ce sera terminé.",
     "noActionNeeded": "Aucune action n'est requise de votre part pour cette étape pour le moment.",
-    "progress": "Progression"
+    "progress": "Progression",
+    "stopped": "Ce parcours est terminé. Contactez votre établissement pour toute question."
   },
   "onboardingProgress": {
     "status": {
@@ -304,5 +305,32 @@
       "tooBig": "Chaque fichier doit faire 10 Mo maximum.",
       "wrongType": "Utilisez une photo JPG, PNG ou WebP, ou un PDF."
     }
+  },
+  "onboardingExam": {
+    "loadError": "Impossible de charger l’examen. Réessayez.",
+    "preparing": "Votre examen se prépare. Un instant.",
+    "ready": "Votre examen est prêt.",
+    "opensOn": "L’examen ouvre le {{opens}}.",
+    "closesOn": "Passez l’examen avant le {{closes}}.",
+    "closed": "Cet examen est fermé. Contactez votre établissement.",
+    "studentTakesIt": "L’élève passe cet examen depuis son propre compte.",
+    "inPerson": "Cet examen se passe sur place. Votre établissement note le résultat.",
+    "waitingForResult": "Examen passé. Votre établissement vous communiquera le résultat.",
+    "done": "Examen terminé",
+    "start": "Aller à l’examen"
+  },
+  "onboardingInterview": {
+    "loadError": "Impossible de charger l’entretien. Réessayez.",
+    "pickTime": "Choisissez un horaire qui vous convient",
+    "minutes": "{{minutes}} min",
+    "book": "Réserver cet horaire",
+    "bookError": "Réservation impossible. Choisissez un autre horaire.",
+    "changeTime": "Changer l’horaire",
+    "keepTime": "Garder mon horaire",
+    "staffSetTime": "Votre établissement fixera l’horaire et vous préviendra.",
+    "awaitingApproval": "En attente de confirmation par votre établissement.",
+    "join": "Rejoindre la réunion",
+    "waiting": "L’heure de l’entretien est passée. Votre établissement reviendra vers vous.",
+    "done": "Entretien terminé"
   }
 }

@@ -49,6 +49,7 @@ import {
   CheckCircle,
   XCircle,
   MinusCircle,
+  CalendarCheck,
   CreditCard,
   Hourglass,
   CaretRight,
@@ -245,16 +246,16 @@ function DashboardOnboardingGate() {
       (entry): entry is { instance: OnboardingInstanceDTO; current: NonNullable<ReturnType<typeof getCurrentStepInfo>> } =>
         entry.current !== null
     );
-  // A fee has its own due date, so it is asked for in a banner and never locks the app.
-  const isFee = (entry: (typeof withCurrentStep)[number]) =>
-    entry.current.step.step_type === "PAYMENT";
-  const pending = withCurrentStep.find(
-    (entry) => entry.current.isActionable && !isFee(entry)
-  );
-  const feeDue =
-    !pending && !shouldHidePaidPurchaseUI()
-      ? withCurrentStep.find((entry) => entry.current.isActionable && isFee(entry))
-      : undefined;
+  const pending = withCurrentStep.find((entry) => entry.current.locksDashboard);
+  // Fees, exams and interviews have dates of their own: asked for in a banner instead.
+  const nextUp = pending
+    ? undefined
+    : withCurrentStep.find(
+        ({ current }) =>
+          current.isActionable &&
+          !(current.step.step_type === "PAYMENT" && shouldHidePaidPurchaseUI())
+      );
+  const nextUpIsFee = nextUp?.current.step.step_type === "PAYMENT";
   // Nothing the learner can act on right now, but there IS a step in progress that needs
   // their admin -- surface that instead of just silently freeing straight into the full
   // dashboard, so it's clear WHY onboarding "disappeared" rather than looking abandoned.
@@ -305,12 +306,16 @@ function DashboardOnboardingGate() {
           </span>
         </div>
       )}
-      {feeDue && (
+      {nextUp && (
         <div className="flex flex-wrap items-center justify-center gap-2 border-b border-warning-200 bg-warning-50 px-4 py-2.5 text-center text-sm text-warning-700">
-          <CreditCard size={16} weight="fill" />
+          {nextUpIsFee ? (
+            <CreditCard size={16} weight="fill" />
+          ) : (
+            <CalendarCheck size={16} weight="fill" />
+          )}
           <span>
-            <strong>&ldquo;{feeDue.current.step.step_name}&rdquo;</strong>{" "}
-            {t("onboardingGate.feeDueSuffix")}
+            <strong>&ldquo;{nextUp.current.step.step_name}&rdquo;</strong>{" "}
+            {t(nextUpIsFee ? "onboardingGate.feeDueSuffix" : "onboardingGate.nextStepSuffix")}
           </span>
           <Link to="/profile/onboarding" className="font-semibold underline">
             {t("onboardingGate.feeDueAction")}

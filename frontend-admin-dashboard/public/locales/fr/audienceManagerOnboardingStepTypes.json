@@ -16,22 +16,46 @@
             "name": "Paiement",
             "hint": "Des frais à régler avant de continuer",
             "placeholder": "ex. Frais d’inscription"
+        },
+        "EXAM": {
+            "name": "Examen",
+            "hint": "Test en ligne ou sur place",
+            "placeholder": "ex. Test d’entrée"
+        },
+        "INTERVIEW": {
+            "name": "Entretien",
+            "hint": "Un rendez-vous et une décision",
+            "placeholder": "ex. Rencontre avec la direction"
+        },
+        "TASK": {
+            "name": "Tâche du personnel",
+            "hint": "Un travail pour votre équipe",
+            "placeholder": "ex. Préparer la carte d’élève"
         }
     },
     "open": {
         "DOCUMENTS": "Ouvrir les documents",
-        "PAYMENT": "Ouvrir le paiement"
+        "PAYMENT": "Ouvrir le paiement",
+        "EXAM": "Ouvrir l’examen",
+        "INTERVIEW": "Ouvrir l’entretien",
+        "TASK": "Ouvrir la tâche"
     },
     "summary": {
         "documents": "Documents : {{count}}",
-        "payment": "{{amount}} · Jours pour payer : {{count}}"
+        "payment": "{{amount}} · Jours pour payer : {{count}}",
+        "pass": "Seuil de réussite {{percent}} %",
+        "familyBooks": "La famille choisit l’horaire",
+        "task": "Liste : {{count}}"
     },
     "common": {
         "instructions": "Note pour la famille (facultatif)",
         "cancel": "Annuler",
         "save": "Enregistrer",
         "failed": "Cela n’a pas fonctionné. Réessayez.",
-        "loadFailed": "Chargement impossible. Réessayez."
+        "loadFailed": "Chargement impossible. Réessayez.",
+        "saved": "Enregistré",
+        "search": "Rechercher",
+        "staffNote": "Note pour le personnel"
     },
     "payment": {
         "section": "Montant à payer",
@@ -156,5 +180,174 @@
             "UNREADABLE": "Fichier illisible. Vérifiez-le vous-même.",
             "UNAVAILABLE": "La lecture n’a pas fonctionné cette fois."
         }
+    },
+    "task": {
+        "section": "Ce qu’il faut faire",
+        "sectionHint": "Visible par le personnel seulement. La famille voit que vous vous en occupez.",
+        "instructions": "Consignes (facultatif)",
+        "checklistHint": "Points à cocher avant de terminer l’étape (facultatif).",
+        "item": "Point",
+        "itemPlaceholder": "ex. Trajet de bus choisi",
+        "addItem": "Ajouter un point",
+        "problems": {
+            "item": "Nommez chaque point ou supprimez-le."
+        }
+    },
+    "exam": {
+        "section": "L’examen",
+        "sectionHint": "Un résultat au moins égal au seuil termine l’étape. En dessous, votre personnel décide.",
+        "mode": "Mode de passage",
+        "modes": {
+            "ONLINE": "En ligne",
+            "IN_PERSON": "Sur place"
+        },
+        "pass": "Seuil en % (facultatif)",
+        "passHint": "Laissez vide pour laisser continuer toute personne ayant un résultat.",
+        "assessment": "Évaluation",
+        "assessmentHint": "Toute personne arrivant à cette étape y est ajoutée. Seules les évaluations publiées apparaissent.",
+        "choose": "Choisir une évaluation",
+        "none": "Aucune évaluation publiée.",
+        "maxMarks": "Note maximale (facultatif)",
+        "maxMarksHint": "Le personnel saisit la note après l’examen.",
+        "problems": {
+            "assessment": "Choisissez l’évaluation à passer.",
+            "pass": "Le seuil doit être compris entre 0 et 100.",
+            "max": "La note maximale doit être supérieure à zéro."
+        }
+    },
+    "interview": {
+        "section": "L’entretien",
+        "sectionHint": "L’étape se termine quand votre personnel note le résultat.",
+        "page": "Comment fixer l’horaire",
+        "pageHint": "Avec une page de réservation, la famille choisit elle-même un créneau libre.",
+        "pageGone": "La page de réservation utilisée n’existe plus. Choisissez-en une autre ou fixez les horaires à la main.",
+        "choose": "Choisir",
+        "byHand": "Le personnel fixe l’horaire",
+        "place": "Lieu (facultatif)",
+        "placePlaceholder": "ex. Bureau des admissions",
+        "maxScore": "Note sur (facultatif)",
+        "maxScoreHint": "Laissez vide si vous ne notez pas.",
+        "problems": {
+            "score": "La note maximale doit être comprise entre 0 et 1000."
+        }
+    },
+    "owner": {
+        "section": "Qui s’en occupe",
+        "sectionHint": "La personne est prévenue quand quelqu’un arrive à cette étape, ajoutée à sa liste de tâches.",
+        "who": "Responsable",
+        "noneHint": "Toute personne ayant accès peut la prendre dans la liste de tâches.",
+        "hostHint": "L’hôte de la page de réservation s’en occupe.",
+        "rules": {
+            "NONE": "Personne en particulier",
+            "COUNSELLOR": "Leur conseiller",
+            "PERSON": "Une personne"
+        },
+        "choosePerson": "Choisir une personne",
+        "nobody": "Personne trouvé.",
+        "days": "Jours pour terminer (facultatif)",
+        "daysHint": "Les étapes en retard sont signalées.",
+        "problems": {
+            "person": "Choisissez qui s’occupe de cette étape.",
+            "days": "Le nombre de jours doit être compris entre 0 et 365."
+        }
+    },
+    "assign": {
+        "action": "Changer le responsable ou la date",
+        "heading": "Qui s’occupe de « {{step}} »",
+        "clear": "Effacer",
+        "due": "Échéance"
+    },
+    "menu": {
+        "label": "Plus d’options pour {{step}}",
+        "skip": "Passer cette étape"
+    },
+    "stop": {
+        "action": "Arrêter ce parcours",
+        "heading": "Arrêter ce parcours ?",
+        "text": "Il se termine ici et aucune autre étape ne s’ouvre. Vous pourrez en lancer un autre. La famille ne voit pas votre motif.",
+        "reason": "Motif",
+        "confirm": "Arrêter",
+        "stopped": "Parcours arrêté",
+        "because": "Arrêté : {{reason}}",
+        "notSelected": "Non retenu",
+        "belowPass": "Sous le seuil de réussite"
+    },
+    "staffTask": {
+        "finish": "Terminer la tâche",
+        "finished": "Tâche terminée",
+        "left": "Reste à cocher : {{count}}"
+    },
+    "examState": {
+        "PREPARING": "En préparation",
+        "NOT_TAKEN": "Pas encore passé",
+        "MARKING": "En attente de note",
+        "BELOW_PASS": "Sous le seuil",
+        "PASSED": "Réussi",
+        "LET_THROUGH": "Admis par dérogation"
+    },
+    "staffExam": {
+        "preparing": "Ajout à l’évaluation en cours. Cela prend quelques secondes.",
+        "notAdded": "Ajout à l’évaluation impossible. Vérifiez qu’elle existe encore. Nouvel essai toutes les 10 minutes.",
+        "marks": "Note",
+        "outOf": "Sur",
+        "saveMarks": "Enregistrer la note",
+        "recorded": "Note enregistrée",
+        "another": "Accorder un autre essai",
+        "anotherGiven": "Nouvel essai accordé",
+        "letThrough": "Laisser passer",
+        "letThroughDone": "Passé à l’étape suivante",
+        "letThroughReason": "Pourquoi les laissez-vous passer ?",
+        "letThroughPlaceholder": "ex. Quota sportif",
+        "opens": "Ouvre le {{date}}",
+        "closes": "Ferme le {{date}}"
+    },
+    "interviewState": {
+        "TO_BOOK": "Pas d’horaire",
+        "SCHEDULED": "Planifié",
+        "AWAITING_DECISION": "Décision à prendre",
+        "DECIDED": "Terminé"
+    },
+    "staffInterview": {
+        "familyPicks": "La famille doit choisir un horaire",
+        "noTime": "Fixez l’horaire de cet entretien",
+        "awaitingApproval": "L’hôte n’a pas encore accepté cet horaire.",
+        "pickForThem": "Choisir un horaire pour eux",
+        "pickAnother": "Choisir un autre horaire",
+        "typeTime": "Saisir un horaire",
+        "when": "Date et heure",
+        "link": "Lien de réunion (facultatif)",
+        "setTime": "Fixer cet horaire",
+        "timeSet": "Horaire fixé",
+        "cancelTime": "Annuler cet horaire",
+        "timeCancelled": "Horaire annulé",
+        "decide": "Noter le résultat",
+        "score": "Note",
+        "selected": "Retenu, continuer",
+        "selectedDone": "Passé à l’étape suivante",
+        "notSelected": "Non retenu"
+    },
+    "todo": {
+        "title": "À faire",
+        "subtitle": "Étapes ouvertes, les plus en retard d’abord.",
+        "scope": {
+            "ALL": "Toutes",
+            "MINE": "Les miennes",
+            "NO_OWNER": "Sans responsable",
+            "OVERDUE": "En retard"
+        },
+        "columns": {
+            "person": "Personne",
+            "step": "Étape",
+            "waitingOn": "En attente de",
+            "owner": "Responsable",
+            "due": "Échéance"
+        },
+        "waitingOn": {
+            "STAFF": "Votre équipe",
+            "FAMILY": "La famille"
+        },
+        "noOwner": "Personne",
+        "open": "Ouvrir",
+        "empty": "Rien à faire ici."
     }
 }

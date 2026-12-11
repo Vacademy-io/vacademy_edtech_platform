@@ -7,5 +7,11 @@ public enum OnboardingStepTypeEnum {
     /** A fee to pay; finishes by itself when the money arrives. */
     PAYMENT,
     /** Papers to upload, read automatically and checked by staff. */
-    DOCUMENTS
+    DOCUMENTS,
+    /** Something staff do themselves: a call, a home visit, handing over a kit. */
+    TASK,
+    /** A test taken online, or in person with the marks entered by staff. */
+    EXAM,
+    /** A meeting, then a decision by staff. */
+    INTERVIEW
 }

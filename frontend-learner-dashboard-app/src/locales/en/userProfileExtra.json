@@ -219,7 +219,8 @@
     "handledByAdmin": "“{{stepName}}” is being handled by your school {{admin}}",
     "handledByAdminHint": "You don't need to do anything here — you'll be notified once it's done.",
     "noActionNeeded": "No action needed from you right now for this step.",
-    "progress": "Progress"
+    "progress": "Progress",
+    "stopped": "This onboarding has ended. Please contact your institute if you have a question."
   },
   "onboardingProgress": {
     "status": {
@@ -302,5 +303,32 @@
       "tooBig": "Each file can be at most 10 MB.",
       "wrongType": "Use a JPG, PNG or WebP photo, or a PDF."
     }
+  },
+  "onboardingExam": {
+    "loadError": "We couldn't load this exam. Please try again.",
+    "preparing": "Getting your exam ready. This takes a moment.",
+    "ready": "Your exam is ready to take.",
+    "opensOn": "The exam opens on {{opens}}.",
+    "closesOn": "Take the exam before {{closes}}.",
+    "closed": "This exam has closed. Please contact your institute.",
+    "studentTakesIt": "The student takes this exam from their own login.",
+    "inPerson": "This exam is taken in person. Your institute records the result.",
+    "waitingForResult": "You have taken this exam. Your institute will share the result with you.",
+    "done": "Exam complete",
+    "start": "Go to the exam"
+  },
+  "onboardingInterview": {
+    "loadError": "We couldn't load this interview. Please try again.",
+    "pickTime": "Pick a time that suits you",
+    "minutes": "{{minutes}} min",
+    "book": "Book this time",
+    "bookError": "We couldn't book that time. Please pick another.",
+    "changeTime": "Change the time",
+    "keepTime": "Keep my time",
+    "staffSetTime": "Your institute will set a time and let you know.",
+    "awaitingApproval": "Waiting for your institute to confirm this time.",
+    "join": "Join the meeting",
+    "waiting": "The interview time has passed. Your institute will get back to you.",
+    "done": "Interview complete"
   }
 }

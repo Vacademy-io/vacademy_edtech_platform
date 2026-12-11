@@ -34,7 +34,10 @@
     "stepTypeLabels": {
         "FORM": "Formulaire",
         "PAYMENT": "Paiement",
-        "DOCUMENTS": "Documents"
+        "DOCUMENTS": "Documents",
+        "EXAM": "Examen",
+        "INTERVIEW": "Entretien",
+        "TASK": "Tâche du personnel"
     },
     "deleteDialog": {
         "title": "Supprimer cette étape ?",

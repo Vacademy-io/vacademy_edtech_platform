@@ -52,6 +52,17 @@ public class OnboardingStep {
     @Column(name = "fields_config")
     private String fieldsConfig;
 
+    /** NONE, PERSON (ownerUserId) or COUNSELLOR; see OnboardingStepOwners. */
+    @Column(name = "owner_rule")
+    private String ownerRule;
+
+    @Column(name = "owner_user_id")
+    private String ownerUserId;
+
+    /** Counted from the day the person reaches the step; null = no due date. */
+    @Column(name = "due_in_days")
+    private Integer dueInDays;
+
     @Column(name = "status", nullable = false)
     private String status; // ACTIVE, ARCHIVED
 

@@ -44,6 +44,16 @@ public class OnboardingStepInstance {
     @Column(name = "skip_reason")
     private String skipReason;
 
+    @Column(name = "owner_user_id")
+    private String ownerUserId;
+
+    @Column(name = "due_at")
+    private Date dueAt;
+
+    /** JSON, read and written through StepData. */
+    @Column(name = "step_data")
+    private String stepData;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Date createdAt;
 

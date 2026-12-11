@@ -165,10 +165,18 @@ public class OnboardingRoleAccessResolutionService {
         Set<String> callerRoles = staffRoles(user, instituteId);
         if (callerRoles.contains(OnboardingRoleKey.ADMIN.name())) return true;
         if (callerRoles.isEmpty()) return false;
+        return !grantedStepIds(instituteId, callerRoles).isEmpty();
+    }
+
+    /** Steps of the institute's active flows that give any of these staff roles something to see or do. */
+    public Set<String> grantedStepIds(String instituteId, Set<String> staffRoles) {
+        if (staffRoles.isEmpty()) return Set.of();
         return onboardingFlowRepository.findByInstituteIdAndStatus(instituteId, "ACTIVE").stream()
                 .flatMap(flow -> onboardingStepRepository
                         .findByFlowIdAndStatusOrderByStepOrderAsc(flow.getId(), "ACTIVE").stream())
-                .anyMatch(step -> bestGrantedRole(step, callerRoles) != null);
+                .filter(step -> bestGrantedRole(step, staffRoles) != null)
+                .map(OnboardingStep::getId)
+                .collect(Collectors.toSet());
     }
 
     /** Resolves whether the caller is ADMIN/STUDENT/PARENT for onboarding purposes.

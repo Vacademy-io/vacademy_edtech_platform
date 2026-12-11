@@ -34,7 +34,10 @@
     "stepTypeLabels": {
         "FORM": "نموذج",
         "PAYMENT": "الدفع",
-        "DOCUMENTS": "المستندات"
+        "DOCUMENTS": "المستندات",
+        "EXAM": "اختبار",
+        "INTERVIEW": "مقابلة",
+        "TASK": "مهمة للموظفين"
     },
     "deleteDialog": {
         "title": "هل تريد إزالة هذه الخطوة؟",

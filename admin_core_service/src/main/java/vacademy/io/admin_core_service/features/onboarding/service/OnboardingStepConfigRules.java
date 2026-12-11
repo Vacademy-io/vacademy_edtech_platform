@@ -1,6 +1,9 @@
 package vacademy.io.admin_core_service.features.onboarding.service;
 
 import vacademy.io.admin_core_service.features.onboarding.documents.DocumentsStepConfig;
+import vacademy.io.admin_core_service.features.onboarding.exam.ExamStepConfig;
+import vacademy.io.admin_core_service.features.onboarding.interview.InterviewStepConfig;
+import vacademy.io.admin_core_service.features.onboarding.task.TaskStepConfig;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStepTypeEnum;
 import vacademy.io.admin_core_service.features.onboarding.payment.PaymentStepConfig;
 import vacademy.io.common.exceptions.InvalidRequestException;
@@ -21,6 +24,9 @@ final class OnboardingStepConfigRules {
         switch (type) {
             case PAYMENT -> PaymentStepConfig.requireValid(config);
             case DOCUMENTS -> DocumentsStepConfig.requireValid(config);
+            case TASK -> TaskStepConfig.requireValid(config);
+            case EXAM -> ExamStepConfig.requireValid(config);
+            case INTERVIEW -> InterviewStepConfig.requireValid(config);
             case FORM -> { }
         }
     }

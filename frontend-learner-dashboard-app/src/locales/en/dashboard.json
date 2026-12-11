@@ -412,7 +412,8 @@
         "progressLabel": "Progress",
         "waitingOnAdminSuffix": "is being handled by your school admin — you don't need to do anything here.",
         "feeDueSuffix": "is waiting for your payment.",
-        "feeDueAction": "See details"
+        "feeDueAction": "See details",
+        "nextStepSuffix": "is your next step."
     },
     "dashboardPage": {
         "pageTitle": "Dashboard",

@@ -34,7 +34,10 @@
     "stepTypeLabels": {
         "FORM": "Form",
         "PAYMENT": "Payment",
-        "DOCUMENTS": "Documents"
+        "DOCUMENTS": "Documents",
+        "EXAM": "Exam",
+        "INTERVIEW": "Interview",
+        "TASK": "Staff task"
     },
     "deleteDialog": {
         "title": "Remove this step?",
