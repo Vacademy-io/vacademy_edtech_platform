@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Select,
@@ -18,7 +20,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { CircleNotch, Lock as LockIcon, MagnifyingGlass } from '@phosphor-icons/react';
+import {
+    ArrowCounterClockwise,
+    CircleNotch,
+    Lock as LockIcon,
+    MagnifyingGlass,
+    Trash,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MyButton } from '@/components/design-system/button';
@@ -207,9 +215,12 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
     const [memberCount, setMemberCount] = useState<string>('');
     const [validityInDays, setValidityInDays] = useState<string>('');
     const [paymentOptionId, setPaymentOptionId] = useState<string>('');
-    // PS ids the admin has ticked in this session that aren't already linked. Existing
-    // PSes can't be unticked (add-only). Reset when the modal opens.
+    // PS ids the admin has ticked in this session that aren't already linked. Reset when
+    // the modal opens.
     const [pendingAddPsIds, setPendingAddPsIds] = useState<string[]>([]);
+    // Already-linked PS ids marked for removal; unlinked on Save (the backend refuses
+    // courses that still have enrolled learners). Reset when the modal opens.
+    const [pendingRemovePsIds, setPendingRemovePsIds] = useState<string[]>([]);
     // Free-text filter for the "Add courses" picker (matches package/level/session name).
     const [addCourseSearch, setAddCourseSearch] = useState('');
 
@@ -273,6 +284,7 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
         setValidityInDays(initValidity);
         setPaymentOptionId(initOption);
         setPendingAddPsIds([]);
+        setPendingRemovePsIds([]);
         setAddCourseSearch('');
         setBaseline({
             authRoles: initAuth,
@@ -312,11 +324,18 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
             const applied = (data.applied || {}) as Record<string, unknown>;
             const addedRaw = applied['added_package_session_ids'];
             const addedCount = Array.isArray(addedRaw) ? addedRaw.length : 0;
+            const removedRaw = applied['removed_package_session_ids'];
+            const removedCount = Array.isArray(removedRaw) ? removedRaw.length : 0;
             const otherKeys = Object.keys(applied).filter(
-                (k) => k !== 'added_package_session_ids'
+                (k) => k !== 'added_package_session_ids' && k !== 'removed_package_session_ids'
             );
 
-            if (addedCount === 0 && otherKeys.length === 0 && !data.locationSaved) {
+            if (
+                addedCount === 0 &&
+                removedCount === 0 &&
+                otherKeys.length === 0 &&
+                !data.locationSaved
+            ) {
                 toast.info(t('toasts.noChanges'));
             } else {
                 const bits: string[] = [];
@@ -324,6 +343,9 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                 if (data.addressSaved) bits.push(t('toasts.addressUpdated'));
                 if (addedCount > 0) {
                     bits.push(t('toasts.linkedCourses', { count: addedCount }));
+                }
+                if (removedCount > 0) {
+                    bits.push(t('toasts.unlinkedCourses', { count: removedCount }));
                 }
                 if (otherKeys.length > 0) {
                     bits.push(t('toasts.updatedFields', { fields: otherKeys.join(', ') }));
@@ -382,6 +404,9 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
             }
             if (validityInDays.trim() !== '') update.validity_in_days = n;
         }
+        if (pendingRemovePsIds.length > 0) {
+            update.remove_package_session_ids = pendingRemovePsIds;
+        }
         if (pendingAddPsIds.length > 0) {
             update.add_package_session_ids = pendingAddPsIds;
         }
@@ -438,6 +463,14 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
         visibleAddableRows.length > 0 &&
         visibleAddableRows.every((r) => pendingAddPsIds.includes(r.packageSessionId));
 
+    // The last linked course can't be removed — the backend keeps at least one.
+    const keptLinkedCount = linkedPsList.length - pendingRemovePsIds.length;
+    const togglePendingRemove = (psId: string) => {
+        setPendingRemovePsIds((prev) =>
+            prev.includes(psId) ? prev.filter((p) => p !== psId) : [...prev, psId]
+        );
+    };
+
     const togglePendingPs = (psId: string) => {
         setPendingAddPsIds((prev) =>
             prev.includes(psId) ? prev.filter((p) => p !== psId) : [...prev, psId]
@@ -459,7 +492,9 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[90vh] w-[95vw] flex-col overflow-hidden sm:max-w-[640px]">
+            <DialogContent
+                className="flex max-h-[90vh] w-[95vw] flex-col overflow-hidden sm:max-w-[640px]" // design-lint-ignore: viewport-bound dialog sizing, unchanged
+            >
                 <DialogHeader className="shrink-0">
                     <DialogTitle>
                         {t('header.title', {
@@ -490,14 +525,15 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                 />
                             </section>
 
-                            {/* Linked courses — existing PSes shown locked (add-only;
-                                removing would orphan already-enrolled learners). The
-                                addable list below adds new PSLIPO rows on Save and runs
-                                the SUBORG_LEARNER mirror logic for each new PS. */}
+                            {/* Linked courses — each row can be marked for removal and is
+                                unlinked on Save (refused by the backend while learners are
+                                enrolled in it). The addable list below adds new PSLIPO rows
+                                on Save and runs the SUBORG_LEARNER mirror logic for each
+                                new PS. */}
                             <section className="space-y-2">
                                 <Label className="text-sm font-semibold">
                                     {t('linkedCourses.heading', {
-                                        count: linkedPsList.length + pendingAddPsIds.length,
+                                        count: keptLinkedCount + pendingAddPsIds.length,
                                     })}
                                 </Label>
                                 {linkedPsList.length === 0 ? (
@@ -507,16 +543,68 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                 ) : (
                                     <div className="rounded-md border border-neutral-200 bg-neutral-50 p-2">
                                         <ul className="space-y-1 text-caption text-neutral-700">
-                                            {linkedPsList.map((ps) => (
-                                                <li key={ps.id} className="flex items-center gap-2">
-                                                    <LockIcon className="size-3 shrink-0 text-neutral-400" />
-                                                    <span>{ps.label}</span>
-                                                </li>
-                                            ))}
+                                            {linkedPsList.map((ps) => {
+                                                const marked = pendingRemovePsIds.includes(ps.id);
+                                                const isLastKept = !marked && keptLinkedCount <= 1;
+                                                return (
+                                                    <li
+                                                        key={ps.id}
+                                                        className="flex items-center gap-2"
+                                                    >
+                                                        <LockIcon className="size-3 shrink-0 text-neutral-400" />
+                                                        <span
+                                                            className={cn(
+                                                                'flex-1',
+                                                                marked &&
+                                                                    'text-neutral-400 line-through'
+                                                            )}
+                                                        >
+                                                            {ps.label}
+                                                        </span>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="size-7 shrink-0 text-neutral-500 hover:text-danger-600"
+                                                            disabled={
+                                                                isLastKept || mutation.isPending
+                                                            }
+                                                            onClick={() =>
+                                                                togglePendingRemove(ps.id)
+                                                            }
+                                                            title={
+                                                                isLastKept
+                                                                    ? t('linkedCourses.keepOne')
+                                                                    : marked
+                                                                      ? t('linkedCourses.undoRemove')
+                                                                      : t('linkedCourses.remove')
+                                                            }
+                                                            aria-label={
+                                                                marked
+                                                                    ? t('linkedCourses.undoRemove')
+                                                                    : t('linkedCourses.remove')
+                                                            }
+                                                        >
+                                                            {marked ? (
+                                                                <ArrowCounterClockwise />
+                                                            ) : (
+                                                                <Trash />
+                                                            )}
+                                                        </Button>
+                                                    </li>
+                                                );
+                                            })}
                                         </ul>
                                         <p className="mt-1 text-caption text-neutral-500">
-                                            {t('linkedCourses.cannotRemoveLinked')}
+                                            {t('linkedCourses.removeHint')}
                                         </p>
+                                        {pendingRemovePsIds.length > 0 && (
+                                            <p className="text-caption text-danger-600">
+                                                {t('linkedCourses.willBeUnlinkedOnSave', {
+                                                    count: pendingRemovePsIds.length,
+                                                })}
+                                            </p>
+                                        )}
                                     </div>
                                 )}
 

@@ -416,6 +416,25 @@ public interface FacultySubjectPackageSessionMappingRepository
       @Param("subOrgId") String subOrgId);
 
   /**
+   * Soft-deletes every SUB_ORG-linked access row of a sub-org for one package session, for all
+   * team members. Used when a course is unlinked from the sub-org. Marked DELETED (not
+   * INACTIVE) so that linking the same course again re-grants access instead of seeing the
+   * old rows as already held.
+   */
+  @org.springframework.data.jpa.repository.Modifying
+  @Query("""
+          UPDATE FacultySubjectPackageSessionMapping f
+             SET f.status = 'DELETED'
+           WHERE f.suborgId = :subOrgId
+             AND f.linkageType = 'SUB_ORG'
+             AND f.packageSessionId = :packageSessionId
+             AND (f.status IS NULL OR f.status <> 'DELETED')
+      """)
+  int markDeletedForSubOrgPackageSession(
+      @Param("subOrgId") String subOrgId,
+      @Param("packageSessionId") String packageSessionId);
+
+  /**
    * Count the still-active SUB_ORG-linked FSPSSM entries for a user across the institute.
    * Used to decide whether to also drop the user's UserRole when removing them from a sub-org.
    */

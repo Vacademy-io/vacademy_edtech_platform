@@ -420,12 +420,18 @@ export interface SubOrgConfigurationUpdate {
     member_count?: number;
     validity_in_days?: number;
     /**
-     * Add-only list of new PS ids to link to this sub-org. Existing PSes can't be
-     * removed via this surface — removing would orphan already-enrolled learners.
-     * The backend returns the actual subset added under `applied.added_package_session_ids`
-     * so duplicates are surfaced as such in the FE toast.
+     * New PS ids to link to this sub-org. The backend returns the actual subset added
+     * under `applied.added_package_session_ids` so duplicates are surfaced as such in the
+     * FE toast.
      */
     add_package_session_ids?: string[];
+    /**
+     * PS ids to unlink from this sub-org. Applied before `add_package_session_ids`. The
+     * backend refuses the whole request (error message names the courses) when a course
+     * still has enrolled learners, or when it would leave the sub-org with no course.
+     * Actual subset removed comes back under `applied.removed_package_session_ids`.
+     */
+    remove_package_session_ids?: string[];
     /**
      * Swap the institute-level PaymentOption that backs the sub-org admin's payment
      * collection. Rewrites the org-level invite's PSLIPO rows. Affects FUTURE admin

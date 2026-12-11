@@ -288,7 +288,9 @@ public class SubOrgController {
      *   "allowed_team_roles": ["Mentor"],
      *   "admin_permissions": ["FULL"],
      *   "member_count": 25,
-     *   "validity_in_days": 365
+     *   "validity_in_days": 365,
+     *   "add_package_session_ids": ["ps-1"],
+     *   "remove_package_session_ids": ["ps-2"]
      * }</pre>
      * Returns the subset that was actually applied — so the FE can give precise toast feedback.
      */
