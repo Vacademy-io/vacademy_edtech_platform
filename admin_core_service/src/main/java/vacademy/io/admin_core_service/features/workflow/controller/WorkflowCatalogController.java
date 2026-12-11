@@ -177,7 +177,7 @@ public class WorkflowCatalogController {
             CatalogItemDTO.builder()
                 .key("fetch_monthly_payment_export")
                 .label("Payments Report (numbers + Invoices ZIP + CSV)")
-                .description("A payments report for a period, for scheduled mails: paid / pending / failed / abandoned counts and amounts, plus private download links (valid 7 days) for the Invoices ZIP and a payments CSV. Pick report = SUMMARY, PAID, FAILED, PENDING, ABANDONED or DUE (instalments overdue and upcoming, as of today), and period = TODAY, PREVIOUS_DAY, LAST_7_DAYS (any LAST_N_DAYS), PREVIOUS_HALF_MONTH, PREVIOUS_MONTH or PREVIOUS_3_MONTHS (any PREVIOUS_N_MONTHS). Defaults: SUMMARY, previous calendar month.")
+                .description("A payments report for a period, for scheduled mails: paid / pending / failed / abandoned counts and amounts, plus private download links (valid 7 days) for the Invoices ZIP and a payments CSV. Pick report = SUMMARY, PAID, FAILED, PENDING, ABANDONED or DUE (instalments overdue and upcoming, as of today), and period = TODAY, PREVIOUS_DAY, LAST_7_DAYS (any LAST_N_DAYS), PREVIOUS_HALF_MONTH, PREVIOUS_MONTH, PREVIOUS_3_MONTHS (any PREVIOUS_N_MONTHS) or ALL_TIME (everything up to yesterday). Defaults: SUMMARY, previous calendar month.")
                 .category("Fee Management")
                 .requiredParams(List.of("instituteId"))
                 .optionalParams(List.of("report", "period", "startDate", "endDate", "timezone", "includeInvoiceZip", "includePaymentsCsv"))

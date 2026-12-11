@@ -44,6 +44,7 @@ describe('schedules', () => {
         expect(buildCron(sched({ frequency: 'weekly', dayOfWeek: 'FRI' }))).toBe('0 0 9 ? * FRI');
         expect(buildCron(sched({ frequency: 'fortnightly', dayOfMonth: 7 }))).toBe('0 0 9 1,16 * ?');
         expect(buildCron(sched({ frequency: 'monthly', dayOfMonth: 15 }))).toBe('0 0 9 15 * ?');
+        expect(buildCron(sched({ frequency: 'bimonthly', dayOfMonth: 2 }))).toBe('0 0 9 2 1/2 ?');
         expect(buildCron(sched({ frequency: 'quarterly', dayOfMonth: 2 }))).toBe('0 0 9 2 1/3 ?');
         expect(buildCron(sched({ frequency: 'half_yearly', dayOfMonth: 2 }))).toBe('0 0 9 2 1/6 ?');
         expect(buildCron(sched({ frequency: 'yearly', dayOfMonth: 1, month: 4 }))).toBe('0 0 9 1 4 ?');
@@ -63,7 +64,16 @@ describe('schedules', () => {
         expect(periodFor(sched({ frequency: 'quarterly' }))).toBe('PREVIOUS_3_MONTHS');
         expect(periodFor(sched({ frequency: 'half_yearly' }))).toBe('PREVIOUS_6_MONTHS');
         expect(periodFor(sched({ frequency: 'yearly' }))).toBe('PREVIOUS_12_MONTHS');
+        expect(periodFor(sched({ frequency: 'bimonthly' }))).toBe('PREVIOUS_2_MONTHS');
         expect(periodFor(undefined)).toBe('PREVIOUS_MONTH');
+    });
+
+    it('lets "report covers" override the natural window, except on daily', () => {
+        expect(periodFor(sched({ frequency: 'monthly', covers: 'PREVIOUS_3_MONTHS' }))).toBe('PREVIOUS_3_MONTHS');
+        expect(periodFor(sched({ frequency: 'monthly', covers: 'ALL_TIME' }))).toBe('ALL_TIME');
+        expect(periodFor(sched({ frequency: 'weekly', covers: 'ALL_TIME' }))).toBe('ALL_TIME');
+        expect(periodFor(sched({ frequency: 'monthly', covers: 'AUTO' }))).toBe('PREVIOUS_MONTH');
+        expect(periodFor(sched({ frequency: 'daily', covers: 'ALL_TIME' }))).toBe('PREVIOUS_DAY');
     });
 
     it('describes every cron it builds in words', () => {
@@ -71,6 +81,7 @@ describe('schedules', () => {
         expect(describeCron('0 0 18 ? * FRI')).toBe('every Friday at 6:00 PM');
         expect(describeCron('0 0 9 1,16 * ?')).toBe('the 1st and 16th of every month at 9:00 AM');
         expect(describeCron('0 0 9 15 * ?')).toBe('day 15 of every month at 9:00 AM');
+        expect(describeCron('0 0 9 2 1/2 ?')).toBe('day 2 of every other month (Jan, Mar, May...) at 9:00 AM');
         expect(describeCron('0 0 9 2 1/3 ?')).toBe('day 2 of Jan, Apr, Jul and Oct at 9:00 AM');
         expect(describeCron('0 0 9 2 1/6 ?')).toBe('day 2 of Jan and Jul at 9:00 AM');
         expect(describeCron('0 0 9 1 4 ?')).toBe('1 Apr every year at 9:00 AM');
@@ -151,7 +162,8 @@ describe('payment report recipes', () => {
         ]);
         for (const r of feature.recipes) {
             expect(r.mode).toBe('scheduled');
-            expect(r.frequencies).toHaveLength(8);
+            expect(r.frequencies).toHaveLength(9);
+            expect(r.frequencies).toContain('bimonthly');
             expect(r.frequencies).toContain('every_n_days');
         }
     });

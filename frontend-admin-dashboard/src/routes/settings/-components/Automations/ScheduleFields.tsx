@@ -11,7 +11,13 @@ import { useMemo, type ReactNode } from 'react';
 import { Info } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { clampDays, type DailyCovers, type ScheduleFrequency } from './schedule-model';
+import {
+    clampDays,
+    REPORT_COVERS_OPTIONS,
+    type DailyCovers,
+    type ReportCovers,
+    type ScheduleFrequency,
+} from './schedule-model';
 
 export interface ScheduleFieldsValue {
     frequency: ScheduleFrequency;
@@ -26,6 +32,8 @@ export interface ScheduleFieldsValue {
     /** 2–365, every_n_days only */
     everyDays: number;
     timezone: string;
+    /** What each mail covers; `AUTO` = the natural window of the frequency. */
+    covers: ReportCovers;
 }
 
 export const FREQUENCY_LABELS: Record<ScheduleFrequency, string> = {
@@ -34,6 +42,7 @@ export const FREQUENCY_LABELS: Record<ScheduleFrequency, string> = {
     every_n_days: 'Every N days',
     fortnightly: 'Twice a month',
     monthly: 'Every month',
+    bimonthly: 'Every 2 months',
     quarterly: 'Every 3 months',
     half_yearly: 'Every 6 months',
     yearly: 'Every year',
@@ -54,6 +63,7 @@ const CHOICES: Choice[] = [
     { value: 'days:30', label: 'Every 30 days', frequency: 'every_n_days', days: 30 },
     { value: 'fortnightly', label: 'Twice a month (1st and 16th)', frequency: 'fortnightly' },
     { value: 'monthly', label: 'Every month', frequency: 'monthly' },
+    { value: 'bimonthly', label: 'Every 2 months', frequency: 'bimonthly' },
     { value: 'quarterly', label: 'Every 3 months', frequency: 'quarterly' },
     { value: 'half_yearly', label: 'Every 6 months', frequency: 'half_yearly' },
     { value: 'yearly', label: 'Every year', frequency: 'yearly' },
@@ -128,8 +138,15 @@ export function hourLabel(h: number): string {
 export function coverText(
     frequency: ScheduleFrequency,
     dailyCovers: DailyCovers,
-    everyDays = 15
+    everyDays = 15,
+    covers: ReportCovers = 'AUTO'
 ): string {
+    if (covers !== 'AUTO' && frequency !== 'daily') {
+        const what = REPORT_COVERS_OPTIONS.find((o) => o.value === covers);
+        return covers === 'ALL_TIME'
+            ? 'Each mail covers everything from the very first payment up to yesterday, so the numbers keep growing.'
+            : `Each mail covers the ${(what?.label ?? '').toLowerCase()} (whole calendar months), counted from the day it is sent.`;
+    }
     switch (frequency) {
         case 'daily':
             return dailyCovers === 'TODAY'
@@ -143,6 +160,8 @@ export function coverText(
             return 'Sent on the 1st (covers the 16th to month end) and the 16th (covers the 1st to the 15th).';
         case 'monthly':
             return 'Each mail covers the previous calendar month.';
+        case 'bimonthly':
+            return 'Sent in January, March, May, July, September and November; covers the 2 months before.';
         case 'quarterly':
             return 'Sent in January, April, July and October; covers the 3 months before.';
         case 'half_yearly':
@@ -179,6 +198,8 @@ interface Props {
     frequencies: ScheduleFrequency[];
     /** Offer "the day so far / the day before" on daily schedules. */
     showDailyCovers?: boolean;
+    /** Offer a "Report covers" picker (last 2 / 3 / 6 / 12 months, all time) on non-daily schedules. */
+    showCovers?: boolean;
     /** Offer a timezone picker (otherwise the schedule runs in Asia/Kolkata). */
     showTimezone?: boolean;
     /** Report types that look at a point in time (instalments due) have no period to explain. */
@@ -194,6 +215,7 @@ export function ScheduleFields({
     onChange,
     frequencies,
     showDailyCovers = false,
+    showCovers = false,
     showTimezone = false,
     hideCoverText = false,
     hideLabel = false,
@@ -201,7 +223,7 @@ export function ScheduleFields({
 }: Props) {
     const zones = useMemo(timezoneOptions, []);
     const f = value.frequency;
-    const usesDayOfMonth = ['monthly', 'quarterly', 'half_yearly', 'yearly'].includes(f);
+    const usesDayOfMonth = ['monthly', 'bimonthly', 'quarterly', 'half_yearly', 'yearly'].includes(f);
 
     const choices = CHOICES.filter((c) => frequencies.includes(c.frequency));
     // Which dropdown entry is showing: an every-N-days schedule that is not 15 or 30 is "custom".
@@ -331,6 +353,23 @@ export function ScheduleFields({
                     </Field>
                 )}
 
+                {showCovers && f !== 'daily' && (
+                    <Field label="Report covers" wide>
+                        <select
+                            className={SELECT_CLASS}
+                            value={value.covers}
+                            onChange={(e) => onChange({ covers: e.target.value as ReportCovers })}
+                        >
+                            <option value="AUTO">Usual for this schedule</option>
+                            {REPORT_COVERS_OPTIONS.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                    {o.label}
+                                </option>
+                            ))}
+                        </select>
+                    </Field>
+                )}
+
                 {showTimezone && (
                     <Field label="Timezone" wide>
                         <select
@@ -351,7 +390,7 @@ export function ScheduleFields({
             {(!hideCoverText || coverTextOverride) && (
                 <p className="flex items-start gap-1.5 rounded-md bg-neutral-50 p-2 text-2xs text-neutral-600">
                     <Info size={14} className="mt-px shrink-0 text-neutral-400" />
-                    {coverTextOverride ?? coverText(f, value.dailyCovers, value.everyDays)}
+                    {coverTextOverride ?? coverText(f, value.dailyCovers, value.everyDays, value.covers)}
                 </p>
             )}
         </div>

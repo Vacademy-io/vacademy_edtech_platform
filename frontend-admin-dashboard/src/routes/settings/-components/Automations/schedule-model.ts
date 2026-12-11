@@ -10,12 +10,36 @@ export type ScheduleFrequency =
     | 'fortnightly'
     | 'every_n_days'
     | 'monthly'
+    | 'bimonthly'
     | 'quarterly'
     | 'half_yearly'
     | 'yearly';
 
 /** What a daily report covers: the day so far (send it in the evening) or the day before (send it in the morning). */
 export type DailyCovers = 'TODAY' | 'PREVIOUS_DAY';
+
+/**
+ * How much history each report mail covers. `AUTO` is the natural window of the chosen frequency
+ * (monthly = last month, weekly = last 7 days…); the others are rolling windows of whole calendar
+ * months ending last month, or everything up to yesterday (`ALL_TIME`).
+ */
+export type ReportCovers =
+    | 'AUTO'
+    | 'PREVIOUS_MONTH'
+    | 'PREVIOUS_2_MONTHS'
+    | 'PREVIOUS_3_MONTHS'
+    | 'PREVIOUS_6_MONTHS'
+    | 'PREVIOUS_12_MONTHS'
+    | 'ALL_TIME';
+
+export const REPORT_COVERS_OPTIONS: { value: ReportCovers; label: string }[] = [
+    { value: 'PREVIOUS_MONTH', label: 'Last month' },
+    { value: 'PREVIOUS_2_MONTHS', label: 'Last 2 months' },
+    { value: 'PREVIOUS_3_MONTHS', label: 'Last 3 months' },
+    { value: 'PREVIOUS_6_MONTHS', label: 'Last 6 months' },
+    { value: 'PREVIOUS_12_MONTHS', label: 'Last 12 months' },
+    { value: 'ALL_TIME', label: 'All time (everything up to yesterday)' },
+];
 
 export interface ScheduleAnswers {
     frequency: ScheduleFrequency;
@@ -33,6 +57,8 @@ export interface ScheduleAnswers {
     everyDays?: number;
     /** IANA zone the cron runs in (e.g. "Asia/Kolkata"). Defaults to Asia/Kolkata. */
     timezone?: string;
+    /** What each mail covers. Unset or `AUTO` = the natural window of the frequency. */
+    covers?: ReportCovers;
 }
 
 
@@ -55,6 +81,8 @@ export function buildCron(answers: ScheduleAnswers): string {
         case 'fortnightly':
             return `0 ${m} ${h} 1,16 * ?`;
         // Calendar quarters (Jan, Apr, Jul, Oct) and halves (Jan, Jul), matching the report windows.
+        case 'bimonthly':
+            return `0 ${m} ${h} ${day} 1/2 ?`;
         case 'quarterly':
             return `0 ${m} ${h} ${day} 1/3 ?`;
         case 'half_yearly':
@@ -93,6 +121,10 @@ export function scheduleShape(answers: ScheduleAnswers): {
  * and yearly are whole calendar months ending last month.
  */
 export function periodFor(schedule?: ScheduleAnswers): string {
+    // An explicit "report covers" choice wins. A daily schedule keeps its own today / yesterday pick.
+    if (schedule?.covers && schedule.covers !== 'AUTO' && schedule.frequency !== 'daily') {
+        return schedule.covers;
+    }
     switch (schedule?.frequency) {
         case 'daily':
             return schedule.dailyCovers === 'TODAY' ? 'TODAY' : 'PREVIOUS_DAY';
@@ -102,6 +134,8 @@ export function periodFor(schedule?: ScheduleAnswers): string {
             return `LAST_${clampDays(schedule.everyDays)}_DAYS`;
         case 'fortnightly':
             return 'PREVIOUS_HALF_MONTH';
+        case 'bimonthly':
+            return 'PREVIOUS_2_MONTHS';
         case 'quarterly':
             return 'PREVIOUS_3_MONTHS';
         case 'half_yearly':
@@ -161,6 +195,7 @@ export function describeCron(cron: string | null | undefined): string {
     if (dom === '1,16' && mon === '*') return `the 1st and 16th of every month${at}`;
     if (/^\d+$/.test(dom ?? '')) {
         if (mon === '*') return `day ${dom} of every month${at}`;
+        if (mon === '1/2') return `day ${dom} of every other month (Jan, Mar, May...)${at}`;
         if (mon === '1/3') return `day ${dom} of Jan, Apr, Jul and Oct${at}`;
         if (mon === '1/6') return `day ${dom} of Jan and Jul${at}`;
         if (/^\d+$/.test(mon ?? '') && Number(mon) >= 1 && Number(mon) <= 12) {
