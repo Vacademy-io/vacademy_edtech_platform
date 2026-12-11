@@ -151,7 +151,8 @@ function NoApplications() {
             <h2 className="text-title font-semibold text-neutral-900">{t('empty.title')}</h2>
             <p className="max-w-md text-body text-neutral-500">{t('empty.hint')}</p>
             <Link
-                to="/admissions/intakes"
+                to="/audience-manager/onboarding"
+                search={{ tab: 'intakes' }}
                 className="text-body font-medium text-primary-500 hover:underline"
             >
                 {t('empty.open')}
@@ -178,7 +179,7 @@ function CourseSeats({
             <table className="w-full text-body">
                 <thead>
                     <tr className="border-b border-neutral-100 text-left text-caption text-neutral-500">
-                        <th className="px-4 py-2 font-medium">{terms.course}</th>
+                        <th className="min-w-56 px-4 py-2 font-medium">{terms.course}</th>
                         {columns.map((c) => (
                             <th key={c} className="w-28 px-4 py-2 text-right font-medium">
                                 {t(`seats.${c}`)}

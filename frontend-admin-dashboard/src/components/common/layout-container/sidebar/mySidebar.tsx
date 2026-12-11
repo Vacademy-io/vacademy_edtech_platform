@@ -222,8 +222,8 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     const { employeeId: myEmployeeId } = useMyEmployeeProfile(myHrEntryVisible);
     const hasEmployeeProfile = !!myEmployeeId;
 
-    // Onboarding is off by default per institute (ONBOARDING_SETTING), and every screen
-    // behind the tab only says so. Asked only when the role can see the tab at all.
+    // Admissions is off by default per institute (ONBOARDING_SETTING). Admins see the tab
+    // either way, because its page is where they switch it on; everyone else only once it is on.
     const { enabled: isOnboardingEnabled } = useOnboardingSettings({
         skip: !isTabVisible('onboarding-flows'),
     });
@@ -339,11 +339,11 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             !canSeeTeacherReport;
         // Drop My HR entirely for non-employees — it is a whole module, not a
         // sub-item, so it is filtered from the item list rather than within one.
-        // Onboarding is dropped the same way while the institute has it switched off.
+        // Admissions is dropped the same way for staff while the institute has it switched off.
         const rawBaseWithHr = rawBase.filter(
             (item) =>
                 (hasEmployeeProfile || item.id !== 'erp-my-hr') &&
-                (isOnboardingEnabled || item.id !== 'onboarding-flows')
+                (isOnboardingEnabled || isUserAdmin() || item.id !== 'onboarding-flows')
         );
         const base = !needsSubItemFilter
             ? rawBaseWithHr

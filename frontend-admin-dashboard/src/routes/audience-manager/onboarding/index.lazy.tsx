@@ -1,9 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { ApplicationsPage } from '@/routes/admissions/applications/-components/applications-page';
+import { IntakesPage } from '@/routes/admissions/intakes/-components/intakes-page';
+import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
+import { DashboardLoader } from '@/components/core/dashboard-loader';
+import type { AdmissionsTab } from './index';
+import { AdmissionsSwitchedOff } from './-components/admissions-switched-off';
 import { OnboardingFlowsPage } from './-components/onboarding-flows-page';
 import { OnboardingTodoPage } from './-components/onboarding-todo-page';
 import { OnboardingDashboardPage } from './-components/onboarding-dashboard-page';
@@ -33,61 +39,73 @@ export const Route = createLazyFileRoute('/audience-manager/onboarding/')({
     component: OnboardingRoute,
 });
 
-type OnboardingTab = 'flows' | 'todo' | 'dashboard';
-
 function OnboardingRoute() {
     const { t } = useTranslation('audienceManagerOnboardingIndexLazy');
     const { instituteDetails } = useInstituteDetailsStore();
     const instituteId = instituteDetails?.id ?? '';
     const isAdmin = useMemo(() => callerIsInstituteAdmin(instituteId), [instituteId]);
+    const settings = useOnboardingSettings();
+    const search = Route.useSearch();
+    const navigate = Route.useNavigate();
 
-    const [tab, setTab] = useState<OnboardingTab>(isAdmin ? 'flows' : 'todo');
-
-    const tabs = (
-        isAdmin
-            ? [
-                  { id: 'flows', label: t('tabs.flows') },
-                  { id: 'todo', label: t('tabs.todo') },
-                  { id: 'dashboard', label: t('tabs.dashboard') },
-              ]
-            : [
-                  { id: 'todo', label: t('tabs.todo') },
-                  { id: 'dashboard', label: t('tabs.dashboard') },
-              ]
-    ) as ReadonlyArray<{ id: OnboardingTab; label: string }>;
+    // Intakes and steps are set up by admins; everyone else works the applications on them.
+    const ids: AdmissionsTab[] = isAdmin
+        ? ['applications', 'intakes', 'flows', 'todo', 'dashboard']
+        : ['applications', 'todo', 'dashboard'];
+    const tab = search.tab && ids.includes(search.tab) ? search.tab : 'applications';
 
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-2 p-2">
-                <div
-                    role="tablist"
-                    aria-label={t('tablistAriaLabel')}
-                    className="flex gap-1 border-b border-neutral-200 px-2"
-                >
-                    {tabs.map((tabItem) => (
-                        <button
-                            key={tabItem.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === tabItem.id}
-                            onClick={() => setTab(tabItem.id)}
-                            className={cn(
-                                'rounded-t-md px-3.5 py-2 text-body font-medium transition-colors',
-                                tab === tabItem.id
-                                    ? 'border-b-2 border-primary-500 text-primary-600'
-                                    : 'text-neutral-500 hover:text-neutral-800'
-                            )}
-                        >
-                            {tabItem.label}
-                        </button>
-                    ))}
-                </div>
-                {tab === 'flows' && isAdmin ? (
-                    <OnboardingFlowsPage />
-                ) : tab === 'todo' ? (
-                    <OnboardingTodoPage instituteId={instituteId} />
+                {settings.isLoading ? (
+                    <DashboardLoader />
+                ) : !settings.enabled ? (
+                    <AdmissionsSwitchedOff canSwitchOn={isAdmin} />
                 ) : (
-                    <OnboardingDashboardPage instituteId={instituteId} />
+                    <>
+                        <div
+                            role="tablist"
+                            aria-label={t('tablistAriaLabel')}
+                            className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-2"
+                        >
+                            {ids.map((id) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={tab === id}
+                                    onClick={() => void navigate({ search: { tab: id } })}
+                                    className={cn(
+                                        'shrink-0 rounded-t-md px-3.5 py-2 text-body font-medium transition-colors',
+                                        tab === id
+                                            ? 'border-b-2 border-primary-500 text-primary-600'
+                                            : 'text-neutral-500 hover:text-neutral-800'
+                                    )}
+                                >
+                                    {t(`tabs.${id}`)}
+                                </button>
+                            ))}
+                        </div>
+                        {tab === 'applications' ? (
+                            <ApplicationsPage
+                                search={search}
+                                onSearchChange={(next) =>
+                                    void navigate({
+                                        search: { ...next, tab: 'applications' },
+                                        replace: true,
+                                    })
+                                }
+                            />
+                        ) : tab === 'intakes' ? (
+                            <IntakesPage />
+                        ) : tab === 'flows' ? (
+                            <OnboardingFlowsPage />
+                        ) : tab === 'todo' ? (
+                            <OnboardingTodoPage instituteId={instituteId} />
+                        ) : (
+                            <OnboardingDashboardPage instituteId={instituteId} />
+                        )}
+                    </>
                 )}
             </div>
         </LayoutContainer>

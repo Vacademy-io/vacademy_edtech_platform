@@ -56,13 +56,13 @@
             },
             "details": {
                 "title": "Veuillez renseigner vos coordonnées",
-                "subtitle": "Ces informations serviront à vous contacter au sujet de la campagne.",
+                "subtitle": "Nous utiliserons ces informations pour vous contacter.",
                 "requiredLegend": "Champ obligatoire",
                 "progress": "{{completed}} champ(s) obligatoire(s) sur {{total}} complété(s)"
             },
             "noFields": {
-                "title": "Aucun champ de formulaire disponible",
-                "description": "Cette campagne n'a aucun champ personnalisé configuré.",
+                "title": "Rien d'autre à remplir",
+                "description": "Appuyez sur le bouton ci-dessous pour envoyer votre demande.",
                 "debugCount": "Champs personnalisés depuis l'API : {{count}}"
             },
             "selectParentFirst": "Choisissez d’abord {{name}}",

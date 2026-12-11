@@ -38,6 +38,7 @@ import java.util.List;
 public class OnboardingInstanceController {
 
     private final OnboardingInstanceService onboardingInstanceService;
+    private final vacademy.io.admin_core_service.features.onboarding.service.OnboardingRunDetails runDetails;
     private final OnboardingStepInstanceService onboardingStepInstanceService;
     private final AuthService authService;
     private final OnboardingRoleAccessResolutionService roleAccessResolutionService;
@@ -77,8 +78,8 @@ public class OnboardingInstanceController {
             @RequestParam("subjectUserId") String subjectUserId,
             @RequestParam("instituteId") String instituteId) {
         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
-        List<OnboardingInstanceDTO> instances = onboardingInstanceService.listBySubject(subjectUserId, instituteId)
-                .stream().map(this::toDto).toList();
+        List<OnboardingInstanceDTO> instances = runDetails.describe(
+                onboardingInstanceService.listBySubject(subjectUserId, instituteId).stream().map(this::toDto).toList());
         // Spans whatever flows this subject happens to be on, so the check is institute-wide.
         if (!looksAfterAStep(userDetails, instances)) requireInstituteAccess(userDetails, instituteId);
         return ResponseEntity.ok(instances);

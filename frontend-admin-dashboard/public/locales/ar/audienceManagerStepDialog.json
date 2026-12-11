@@ -6,7 +6,7 @@
     "fields": {
         "stepName": {
             "label": "اسم الخطوة",
-            "placeholder": "مثال: تعبئة نموذج التسجيل"
+            "placeholder": "مثال: نموذج الطلب"
         },
         "coursePool": {
             "label": "الدورة (الدورات) التي يمكن لهذه الخطوة التسجيل فيها",
@@ -16,18 +16,20 @@
         }
     },
     "switches": {
-        "optional": "خطوة اختيارية (يمكن تخطيها)",
-        "grantsStudentRole": "منح دور الطالب عند الإتمام",
-        "sendsLoginCredentials": "إرسال بيانات تسجيل الدخول عند الإتمام",
-        "createStudent": "إنشاء طالب من هذا النموذج عند الإتمام",
-        "skipIfAlreadyEnrolled": "إكمال هذه الخطوة تلقائيًا إذا كان الطالب مسجلاً بالفعل في دورة"
+        "optional": "يمكن تخطيها",
+        "grantsStudentRole": "منحهم دخول طالب عند إتمام هذه الخطوة",
+        "sendsLoginCredentials": "إرسال اسم المستخدم وكلمة المرور بالبريد عند إتمام هذه الخطوة",
+        "createStudent": "تحويلهم إلى طلاب من هذا النموذج",
+        "skipIfAlreadyEnrolled": "إتمام هذه الخطوة تلقائيًا إذا كانوا مسجّلين بالفعل"
     },
     "sections": {
-        "stepAccess": "صلاحية الوصول للخطوة (من يمكنه عرض/تعديل هذه الخطوة)",
+        "stepAccess": "من يمكنه رؤية هذه الخطوة وتعبئتها",
         "formFields": "حقول النموذج",
         "loadingFields": "جارٍ تحميل الحقول الحالية…",
         "step": "Step",
-        "formFieldsHint": "Attach existing custom fields or create new ones."
+        "formFieldsHint": "Attach existing custom fields or create new ones.",
+        "more": "خيارات أخرى",
+        "moreHint": "بيانات الدخول، ومن يرى هذه الخطوة"
     },
     "actions": {
         "cancel": "إلغاء",
@@ -46,7 +48,8 @@
         "stepNameMaxLength": "يجب ألا يتجاوز 150 حرفًا"
     },
     "switchHints": {
-        "optional": "Admins can skip it with a reason.",
-        "createStudent": "Shows the {{course}} choice and the auto-complete option."
+        "optional": "يمكن لموظفيك تخطيها لشخص ما مع ذكر السبب.",
+        "createStudent": "يختار موظفوك {{course}} عند إكمال النموذج.",
+        "grantsStudentRole": "لوضعهم في دفعة أيضًا، استخدم خطوة التسجيل بدلًا من ذلك."
     }
 }

@@ -1,27 +1,27 @@
 {
-    "heading": "Онбординг ағынын жасау",
+    "heading": "Жаңа процесс",
     "fields": {
         "name": {
-            "label": "Ағын атауы",
-            "placeholder": "мысалы, Жаңа студентті онбордингтеу"
+            "label": "Атауы",
+            "placeholder": "мысалы, 10-сыныпқа қабылдау"
         },
         "description": {
             "label": "Сипаттама",
-            "placeholder": "Бұл ағын не үшін (міндетті емес)"
+            "placeholder": "Не үшін екені (міндетті емес)"
         }
     },
     "actions": {
         "cancel": "Бас тарту",
-        "createFlow": "Ағын жасау",
+        "createFlow": "Құру",
         "creating": "Жасалуда…"
     },
     "validation": {
-        "nameRequired": "Ағын атауы міндетті",
+        "nameRequired": "Атауын енгізіңіз",
         "nameMaxLength": "150 таңбадан аспауы керек",
         "descriptionMaxLength": "1000 таңбадан аспауы керек"
     },
     "toasts": {
-        "created": "Онбординг ағыны жасалды",
-        "createError": "Ағынды жасау мүмкін болмады. Қайта көріңіз."
+        "created": "Процесс құрылды",
+        "createError": "Құру мүмкін болмады. Қайталап көріңіз."
     }
 }

@@ -20,6 +20,24 @@ const at = (type: string, canAct = true, status = "IN_PROGRESS") =>
   } as OnboardingInstanceDTO);
 
 describe("getCurrentStepInfo", () => {
+  it("never locks a current student out over an application", () => {
+    const run = (extra: Partial<OnboardingInstanceDTO>) =>
+      getCurrentStepInfo({
+        status: "IN_PROGRESS",
+        current_step_id: null,
+        step_instances: [
+          { id: "s", step_type: "DOCUMENTS", status: "IN_PROGRESS", learner_can_act: true },
+        ] as OnboardingStepInstanceDTO[],
+        ...extra,
+      } as OnboardingInstanceDTO);
+    const application = { number: 7, intake_name: "2027-28", courses: [] };
+    expect(run({ application, already_enrolled: true })?.locksDashboard).toBe(false);
+    expect(run({ application, already_enrolled: true })?.isActionable).toBe(true);
+    // A new applicant has nothing else to see yet, and a new student's joining steps still come first.
+    expect(run({ application, already_enrolled: false })?.locksDashboard).toBe(true);
+    expect(run({ already_enrolled: true })?.locksDashboard).toBe(true);
+  });
+
   it("locks the dashboard only for things to fill in or hand in", () => {
     for (const type of ["FORM", "DOCUMENTS"]) expect(at(type)?.locksDashboard).toBe(true);
     for (const type of ["PAYMENT", "EXAM", "INTERVIEW", "SELECTION"]) {

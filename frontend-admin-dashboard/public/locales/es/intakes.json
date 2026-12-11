@@ -96,7 +96,7 @@
     "applications": {
         "flow": "Cómo se solicita",
         "off": "No recibe solicitudes",
-        "flowHint": "Los pasos de los solicitantes: formularios, documentos, pagos, exámenes, entrevistas, la oferta y la matrícula. Se crean en Incorporación.",
+        "flowHint": "Los pasos de los solicitantes: formularios, documentos, pagos, exámenes, entrevistas, la oferta y la matrícula. Se crean en Pasos.",
         "max": "Máximo de {{courses}} por solicitud",
         "online": "Los solicitantes la rellenan ellos mismos",
         "onlineHint": "Reciben su acceso por correo al empezar la solicitud.",

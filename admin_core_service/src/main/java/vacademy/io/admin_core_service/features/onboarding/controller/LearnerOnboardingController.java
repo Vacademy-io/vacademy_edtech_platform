@@ -65,6 +65,7 @@ import java.util.stream.Collectors;
 public class LearnerOnboardingController {
 
     private final OnboardingInstanceService onboardingInstanceService;
+    private final vacademy.io.admin_core_service.features.onboarding.service.OnboardingRunDetails runDetails;
     private final OnboardingStepInstanceService onboardingStepInstanceService;
     private final OnboardingRoleAccessResolutionService roleAccessResolutionService;
     private final ParentLinkService parentLinkService;
@@ -139,6 +140,12 @@ public class LearnerOnboardingController {
                     dto.setSubjectFullName(finalNameBySubjectId.get(instance.getEffectiveSubjectUserId()));
                     return dto;
                 }).toList();
+        instances = runDetails.describe(instances);
+        Map<String, Boolean> enrolled = new java.util.HashMap<>();
+        for (OnboardingInstanceDTO dto : instances) {
+            String subject = StringUtils.hasText(dto.getResolvedSubjectUserId()) ? dto.getResolvedSubjectUserId() : dto.getSubjectUserId();
+            dto.setAlreadyEnrolled(enrolled.computeIfAbsent(subject, id -> runDetails.isLearner(instituteId, id)));
+        }
         return ResponseEntity.ok(instances);
     }
 

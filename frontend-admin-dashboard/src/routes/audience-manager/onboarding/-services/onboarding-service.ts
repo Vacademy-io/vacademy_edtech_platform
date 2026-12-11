@@ -257,6 +257,9 @@ export interface OnboardingInstanceDTO {
     /** Why staff ended it early (status CANCELLED). */
     stop_reason?: string | null;
     step_instances?: OnboardingStepInstanceDTO[] | null;
+    /** On lists of one person's runs: the process name, and the steps not reached yet. */
+    flow_name?: string | null;
+    upcoming_steps?: { step_name: string; step_type: OnboardingStepType }[] | null;
 }
 
 // ── Query keys ───────────────────────────────────────────────────────────────

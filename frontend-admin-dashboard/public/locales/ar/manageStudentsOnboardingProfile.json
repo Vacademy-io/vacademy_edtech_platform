@@ -1,23 +1,23 @@
 {
     "startOnboarding": {
-        "button": "بدء التأهيل",
-        "dialogHeading": "بدء التأهيل",
+        "button": "بدء الخطوات",
+        "dialogHeading": "بدء الخطوات لهذا الشخص",
         "cancel": "إلغاء",
         "start": "بدء",
         "starting": "جارٍ البدء…",
         "loadingFlows": "جارٍ تحميل المسارات…",
-        "noActiveFlows": "لا توجد مسارات تأهيل نشطة بعد — قم بتفعيل مسار من علامة التبويب \"التأهيل\" أولاً.",
-        "flowLabel": "مسار التأهيل",
-        "pickFlowPlaceholder": "اختر مسارًا…",
-        "started": "تم بدء التأهيل",
-        "startFailed": "تعذر بدء التأهيل لهذا الشخص."
+        "noActiveFlows": "لا يوجد مسار فعّال بعد. فعّل واحدًا من القبول، الخطوات.",
+        "flowLabel": "أي مسار",
+        "pickFlowPlaceholder": "اختر…",
+        "started": "تم البدء",
+        "startFailed": "تعذّر البدء لهذا الشخص."
     },
     "loadError": {
-        "title": "تعذر تحميل تقدّم التأهيل"
+        "title": "تعذّر تحميل خطواتهم"
     },
     "empty": {
-        "title": "لم يُبدأ أي مسار تأهيل",
-        "hint": "لم يتم إدراج هذا الشخص في مسار تأهيل بعد."
+        "title": "لم تبدأ أي خطوات",
+        "hint": "لم يوضع هذا الشخص على أي خطوات قبول بعد."
     },
     "credentials": {
         "copiedToClipboard": "تم نسخ {{label}} إلى الحافظة",
@@ -32,7 +32,7 @@
         "passwordFieldName": "كلمة المرور"
     },
     "instance": {
-        "heading": "التأهيل — {{status}}",
+        "heading": "الخطوات — {{status}}",
         "resolvedSubjectPrefix": "قام أحد الوالدين بتعبئة هذا نيابةً عن طالب. الطالب الفعلي هو",
         "resolvedSubjectFallback": "تم إنشاؤه",
         "resolvedSubjectSuffix": "— يبقى هذا التأهيل ظاهرًا هنا، عند العميل المحتمل/جهة الاتصال الأصلية.",
@@ -46,7 +46,8 @@
         "progressSaved": "تم حفظ التقدّم",
         "saveFailed": "تعذر حفظ هذه الخطوة.",
         "stepSkipped": "تم تخطي الخطوة",
-        "skipFailed": "تعذر تخطي هذه الخطوة."
+        "skipFailed": "تعذر تخطي هذه الخطوة.",
+        "later": "لاحقًا"
     },
     "status": {
         "pending": "قيد الانتظار",
@@ -101,5 +102,6 @@
     },
     "noAccess": {
         "hint": "دورك لا يملك صلاحية الوصول إلى الإعداد التمهيدي لهذه المؤسسة."
-    }
+    },
+    "earlier": "انتهت أو أُوقفت سابقًا ({{count}})"
 }

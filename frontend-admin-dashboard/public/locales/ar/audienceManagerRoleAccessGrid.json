@@ -5,8 +5,8 @@
         "parent": "ولي أمر"
     },
     "actions": {
-        "view": "عرض",
-        "edit": "تعديل"
+        "view": "يمكنه الرؤية",
+        "edit": "يمكنه التعبئة"
     },
     "addRolePlaceholder": "إضافة دور…",
     "addRoleButton": "إضافة",

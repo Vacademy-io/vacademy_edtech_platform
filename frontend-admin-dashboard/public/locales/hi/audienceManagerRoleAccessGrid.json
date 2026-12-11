@@ -5,8 +5,8 @@
         "parent": "अभिभावक"
     },
     "actions": {
-        "view": "देखें",
-        "edit": "संपादित करें"
+        "view": "देख सकते हैं",
+        "edit": "भर सकते हैं"
     },
     "addRolePlaceholder": "भूमिका जोड़ें…",
     "addRoleButton": "जोड़ें",

@@ -1,27 +1,27 @@
 {
-    "heading": "ऑनबोर्डिंग फ़्लो बनाएं",
+    "heading": "नई प्रक्रिया",
     "fields": {
         "name": {
-            "label": "फ़्लो का नाम",
-            "placeholder": "उदाहरण: नए छात्र की ऑनबोर्डिंग"
+            "label": "नाम",
+            "placeholder": "जैसे कक्षा 11 प्रवेश"
         },
         "description": {
             "label": "विवरण",
-            "placeholder": "यह फ़्लो किसके लिए है (वैकल्पिक)"
+            "placeholder": "यह किसके लिए है (वैकल्पिक)"
         }
     },
     "actions": {
         "cancel": "रद्द करें",
-        "createFlow": "फ़्लो बनाएं",
+        "createFlow": "बनाएँ",
         "creating": "बनाया जा रहा है…"
     },
     "validation": {
-        "nameRequired": "फ़्लो का नाम आवश्यक है",
+        "nameRequired": "नाम लिखें",
         "nameMaxLength": "इसे 150 अक्षरों से कम रखें",
         "descriptionMaxLength": "इसे 1000 अक्षरों से कम रखें"
     },
     "toasts": {
-        "created": "ऑनबोर्डिंग फ़्लो बनाया गया",
-        "createError": "फ़्लो नहीं बनाया जा सका। कृपया पुनः प्रयास करें।"
+        "created": "प्रक्रिया बन गई",
+        "createError": "नहीं बन सकी। कृपया फिर से कोशिश करें।"
     }
 }

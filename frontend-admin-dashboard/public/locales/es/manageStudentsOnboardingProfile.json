@@ -1,23 +1,23 @@
 {
     "startOnboarding": {
-        "button": "Iniciar incorporación",
-        "dialogHeading": "Iniciar incorporación",
+        "button": "Iniciar pasos",
+        "dialogHeading": "Iniciar pasos para esta persona",
         "cancel": "Cancelar",
         "start": "Iniciar",
         "starting": "Iniciando…",
         "loadingFlows": "Cargando flujos…",
-        "noActiveFlows": "Aún no hay flujos de incorporación activos: activa uno primero desde la pestaña Incorporación.",
-        "flowLabel": "Flujo de incorporación",
-        "pickFlowPlaceholder": "Elige un flujo…",
-        "started": "Incorporación iniciada",
-        "startFailed": "No se pudo iniciar la incorporación de esta persona."
+        "noActiveFlows": "Aún no hay procesos en marcha. Ponga uno en marcha en Admisiones, Pasos.",
+        "flowLabel": "Qué proceso",
+        "pickFlowPlaceholder": "Elegir…",
+        "started": "Iniciado",
+        "startFailed": "No se pudo iniciar para esta persona."
     },
     "loadError": {
-        "title": "No se pudo cargar el progreso de incorporación"
+        "title": "No se pudieron cargar sus pasos"
     },
     "empty": {
-        "title": "No se ha iniciado ningún flujo de incorporación",
-        "hint": "Esta persona aún no se ha asignado a ningún flujo de incorporación."
+        "title": "Ningún paso iniciado",
+        "hint": "Esta persona aún no está en ningún paso de admisión."
     },
     "credentials": {
         "copiedToClipboard": "{{label}} copiado al portapapeles",
@@ -32,7 +32,7 @@
         "passwordFieldName": "Contraseña"
     },
     "instance": {
-        "heading": "Incorporación — {{status}}",
+        "heading": "Pasos — {{status}}",
         "resolvedSubjectPrefix": "Un padre o madre completó esto en nombre de un estudiante. El estudiante real es",
         "resolvedSubjectFallback": "creado",
         "resolvedSubjectSuffix": "— esta incorporación sigue visible aquí, en el lead/contacto original.",
@@ -46,7 +46,8 @@
         "progressSaved": "Progreso guardado",
         "saveFailed": "No se pudo guardar este paso.",
         "stepSkipped": "Paso omitido",
-        "skipFailed": "No se pudo omitir este paso."
+        "skipFailed": "No se pudo omitir este paso.",
+        "later": "Más adelante"
     },
     "status": {
         "pending": "Pendiente",
@@ -101,5 +102,6 @@
     },
     "noAccess": {
         "hint": "Tu rol no tiene acceso a la incorporación de esta institución."
-    }
+    },
+    "earlier": "Terminados o detenidos antes ({{count}})"
 }

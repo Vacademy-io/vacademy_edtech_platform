@@ -1,23 +1,23 @@
 {
     "startOnboarding": {
-        "button": "Démarrer l'intégration",
-        "dialogHeading": "Démarrer l'intégration",
+        "button": "Lancer des étapes",
+        "dialogHeading": "Lancer des étapes pour cette personne",
         "cancel": "Annuler",
         "start": "Démarrer",
         "starting": "Démarrage…",
         "loadingFlows": "Chargement des parcours…",
-        "noActiveFlows": "Aucun parcours d'intégration actif pour le moment — activez-en un depuis l'onglet Intégration.",
-        "flowLabel": "Parcours d'intégration",
-        "pickFlowPlaceholder": "Choisir un parcours…",
-        "started": "Intégration démarrée",
-        "startFailed": "Impossible de démarrer l'intégration pour cette personne."
+        "noActiveFlows": "Aucun parcours en service. Mettez-en un en service dans Admissions, Étapes.",
+        "flowLabel": "Quel parcours",
+        "pickFlowPlaceholder": "Choisir…",
+        "started": "Lancé",
+        "startFailed": "Impossible de le lancer pour cette personne."
     },
     "loadError": {
-        "title": "Impossible de charger la progression de l'intégration"
+        "title": "Impossible de charger ses étapes"
     },
     "empty": {
-        "title": "Aucun parcours d'intégration démarré",
-        "hint": "Cette personne n'a pas encore été placée dans un parcours d'intégration."
+        "title": "Aucune étape lancée",
+        "hint": "Cette personne n'a encore été engagée dans aucune étape d'admission."
     },
     "credentials": {
         "copiedToClipboard": "{{label}} copié dans le presse-papiers",
@@ -32,7 +32,7 @@
         "passwordFieldName": "Mot de passe"
     },
     "instance": {
-        "heading": "Intégration — {{status}}",
+        "heading": "Étapes — {{status}}",
         "resolvedSubjectPrefix": "Ce formulaire a été rempli par un parent au nom d'un étudiant. L'étudiant réel est",
         "resolvedSubjectFallback": "créé",
         "resolvedSubjectSuffix": "— cette intégration reste visible ici, sur le prospect/contact d'origine.",
@@ -46,7 +46,8 @@
         "progressSaved": "Progression enregistrée",
         "saveFailed": "Impossible d'enregistrer cette étape.",
         "stepSkipped": "Étape ignorée",
-        "skipFailed": "Impossible d'ignorer cette étape."
+        "skipFailed": "Impossible d'ignorer cette étape.",
+        "later": "Plus tard"
     },
     "status": {
         "pending": "En attente",
@@ -101,5 +102,6 @@
     },
     "noAccess": {
         "hint": "Votre rôle n'a pas accès à l'intégration pour cet établissement."
-    }
+    },
+    "earlier": "Terminés ou arrêtés auparavant ({{count}})"
 }

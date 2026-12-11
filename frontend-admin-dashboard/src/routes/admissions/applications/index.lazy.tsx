@@ -1,20 +1,17 @@
-import { createLazyFileRoute } from '@tanstack/react-router';
-import { LayoutContainer } from '@/components/common/layout-container/layout-container';
-import { ApplicationsPage } from './-components/applications-page';
+import { createLazyFileRoute, Navigate } from '@tanstack/react-router';
 
 export const Route = createLazyFileRoute('/admissions/applications/')({
     component: ApplicationsRoute,
 });
 
+/** Applications live under Admissions now; old links and bookmarks land on that tab. */
 function ApplicationsRoute() {
     const search = Route.useSearch();
-    const navigate = Route.useNavigate();
     return (
-        <LayoutContainer>
-            <ApplicationsPage
-                search={search}
-                onSearchChange={(next) => void navigate({ search: next, replace: true })}
-            />
-        </LayoutContainer>
+        <Navigate
+            to="/audience-manager/onboarding"
+            search={{ ...search, tab: 'applications' }}
+            replace
+        />
     );
 }

@@ -64,7 +64,7 @@
     },
     "empty": {
         "title": "No intake takes applications yet",
-        "hint": "Open an intake, choose Edit, and pick the onboarding flow applicants go through. People who enquire about that intake and start the flow appear here.",
+        "hint": "Open an intake, choose Edit, and pick the steps applicants go through. People who enquire about that intake and start those steps appear here.",
         "open": "Go to intakes"
     },
     "card": {
@@ -91,7 +91,7 @@
         "hint": "Ranked on the average of their exam and interview marks.",
         "readyOnly": "Only people who finished exams and interviews",
         "pickCourse": "Choose a {{course}} above to see its merit list.",
-        "noneReady": "Nobody has reached the offer step yet.",
+        "noneReady": "Nobody has finished their exams and interviews yet. Turn off the switch above to see everyone so far.",
         "none": "Nobody has applied for this yet.",
         "chosen": "Selected: {{count}}",
         "selectNext": "Select the next {{count}} by rank"

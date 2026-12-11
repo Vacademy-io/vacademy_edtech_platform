@@ -208,19 +208,24 @@
     }
   },
   "onboarding": {
-    "title": "Onboarding",
-    "subtitle": "Complete the steps below to finish your onboarding.",
-    "loadingStatus": "Loading your onboarding status...",
-    "loadError": "We couldn't load your onboarding status. Please try again.",
+    "title": "Admission steps",
+    "subtitle": "What is done, what is next, and anything waiting for you.",
+    "loadingStatus": "Loading your steps...",
+    "loadError": "We couldn't load your steps. Please try again.",
     "retry": "Retry",
     "empty": "Nothing to complete right now.",
-    "onboardingFor": "Onboarding for {{name}}",
-    "flowComplete": "This onboarding flow is complete. Nothing else to do here.",
+    "onboardingFor": "For {{name}}",
+    "flowComplete": "All steps are done. Nothing else to do here.",
     "handledByAdmin": "“{{stepName}}” is being handled by your school {{admin}}",
     "handledByAdminHint": "You don't need to do anything here — you'll be notified once it's done.",
     "noActionNeeded": "No action needed from you right now for this step.",
     "progress": "Progress",
-    "stopped": "This onboarding has ended. Please contact your institute if you have a question."
+    "stopped": "These steps have ended. Please contact your institute if you have a question.",
+    "earlier": "Finished earlier",
+    "finished": "Finished",
+    "ended": "Ended",
+    "applicationNumber": "Application no. {{number}}",
+    "appliedFor": "Applied for: {{courses}}"
   },
   "onboardingProgress": {
     "status": {
@@ -229,7 +234,8 @@
       "completed": "Completed",
       "skipped": "Skipped"
     },
-    "view": "View"
+    "view": "View",
+    "later": "Later"
   },
   "onboardingStepForm": {
     "subtitle": "Please fill in the details below to continue.",

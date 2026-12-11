@@ -1,12 +1,12 @@
 {
     "navHeading": {
-        "fallback": "Онбординг ағыны"
+        "fallback": "Қабылдау кезеңдері"
     },
     "actions": {
-        "backToFlows": "Онбординг ағындарына оралу",
+        "backToFlows": "Барлық процестерге оралу",
         "retry": "Қайталау",
         "activating": "Іске қосылуда…",
-        "activateFlow": "Ағынды іске қосу",
+        "activateFlow": "Іске қосу",
         "addStep": "Қадам қосу",
         "edit": "Өңдеу",
         "cancel": "Бас тарту",
@@ -15,16 +15,16 @@
     },
     "states": {
         "loadingFlow": "Ағын жүктелуде…",
-        "loadFlowError": "Бұл онбординг ағынын жүктеу мүмкін болмады.",
-        "addStepBeforeActivating": "Ағынды іске қосу алдында кемінде бір қадам қосыңыз.",
+        "loadFlowError": "Бұл процесті жүктеу мүмкін болмады.",
+        "addStepBeforeActivating": "Іске қоспас бұрын кемінде бір кезең қосыңыз.",
         "loadingSteps": "Қадамдар жүктелуде…",
         "noStepsTitle": "Әзірге қадамдар жоқ",
-        "noStepsDescription": "Ағынды құруды бастау үшін алғашқы қадамды (мысалы, тіркеу формасын) қосыңыз."
+        "noStepsDescription": "Алғашқы кезеңді қосыңыз, мысалы өтініш формасы."
     },
     "tags": {
         "optional": "Міндетті емес",
-        "grantsStudentRole": "STUDENT рөлін береді",
-        "sendsCredentials": "Кіру деректерін жібереді"
+        "grantsStudentRole": "Оқушы логинін береді",
+        "sendsCredentials": "Логинді жібереді"
     },
     "statusLabels": {
         "draft": "Қолжазба",
@@ -49,36 +49,39 @@
         "reorderError": "Жаңа реттілікті сақтау мүмкін болмады. Қайтарылуда.",
         "stepRemoved": "Қадам жойылды",
         "removeError": "Қадамды жою мүмкін болмады.",
-        "flowActivated": "Ағын іске қосылды",
-        "activateError": "Ағынды іске қосу мүмкін болмады."
+        "flowActivated": "Енді ол іске қосылды",
+        "activateError": "Іске қосу мүмкін болмады."
     },
     "sections": {
         "steps": "Қадамдар",
         "stepsDragHint": "Ретін өзгерту үшін тұтқаны сүйреңіз",
-        "howItRuns": "Қалай жұмыс істейді",
-        "people": "Осы ағындағы адамдар"
+        "howItRuns": "Басынан аяғына дейін",
+        "people": "Осы процестегі адамдар"
     },
     "meta": {
         "fields_one": "{{count}} өріс",
         "fields_other": "{{count}} өріс",
-        "roleEdit": "{{role}} өңдей алады",
-        "roleView": "{{role}} көре алады"
+        "roleEdit": "{{role}} толтыра алады",
+        "roleView": "{{role}} көре алады",
+        "staffOnly": "Тек қызметкерлер"
     },
     "flow": {
-        "startTitle": "Профильден басталды",
-        "startText": "Біреу лид немесе {{learner}} профилінде осы ағынды таңдайды",
+        "startTitle": "Қызметкерлер бастайды",
+        "startText": "Оны лид немесе {{learner}} профилінде таңдайды",
         "optional": "Міндетті емес — өткізіп жіберуге болады",
         "required": "Міндетті",
-        "doneTitle": "Онбординг аяқталды",
-        "doneText": "Үлгі «Аяқталған» деп белгіленеді"
+        "doneTitle": "Бәрі аяқталды",
+        "doneText": "Адам барлық кезеңнен өтті",
+        "applyTitle": "Біреу өтініш бергенде басталады",
+        "usedBy": "Мына қабылдаулардың өтініштеріне қолданылады: {{intakes}}"
     },
     "people": {
         "unavailable": "Санақ қазір қолжетімсіз.",
         "status": {
             "IN_PROGRESS": "Орындалуда",
             "COMPLETED": "Аяқталған",
-            "ABANDONED": "Тасталған",
-            "CANCELLED": "Бас тартылған"
+            "ABANDONED": "Аяқталмай қалды",
+            "CANCELLED": "Тоқтатылды"
         }
     }
 }

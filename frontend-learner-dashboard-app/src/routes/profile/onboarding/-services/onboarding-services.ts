@@ -68,6 +68,14 @@ export interface OnboardingInstanceDTO {
   started_at: string | null;
   completed_at: string | null;
   step_instances: OnboardingStepInstanceDTO[];
+  /** The name the institute gave these steps, such as "Class 11 admission". */
+  flow_name?: string | null;
+  /** Steps still ahead, in order. Empty once this is over. */
+  upcoming_steps?: { step_name: string; step_type: OnboardingStepType }[] | null;
+  /** Set when these steps are an application for a place. */
+  application?: { number: number; intake_name: string | null; courses: string[] } | null;
+  /** They already study here, so an application must never keep them out of their account. */
+  already_enrolled?: boolean | null;
 }
 
 export interface CurrentStepInfo {
@@ -108,7 +116,10 @@ export function getCurrentStepInfo(instance: OnboardingInstanceDTO): CurrentStep
     step,
     isActionable,
     showsWhileWaiting: SHOWN_WHILE_WAITING.includes(step.step_type),
-    locksDashboard: isActionable && LOCKING_STEP_TYPES.includes(step.step_type),
+    locksDashboard:
+      isActionable &&
+      LOCKING_STEP_TYPES.includes(step.step_type) &&
+      !(instance.application && instance.already_enrolled),
   };
 }
 

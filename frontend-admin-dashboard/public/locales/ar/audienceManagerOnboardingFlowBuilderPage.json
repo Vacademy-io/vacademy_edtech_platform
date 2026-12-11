@@ -1,12 +1,12 @@
 {
     "navHeading": {
-        "fallback": "مسار التهيئة"
+        "fallback": "خطوات القبول"
     },
     "actions": {
-        "backToFlows": "العودة إلى مسارات التهيئة",
+        "backToFlows": "العودة إلى كل المسارات",
         "retry": "إعادة المحاولة",
         "activating": "جارٍ التفعيل…",
-        "activateFlow": "تفعيل المسار",
+        "activateFlow": "تفعيل",
         "addStep": "إضافة خطوة",
         "edit": "تعديل",
         "cancel": "إلغاء",
@@ -15,15 +15,15 @@
     },
     "states": {
         "loadingFlow": "جارٍ تحميل المسار…",
-        "loadFlowError": "تعذّر تحميل مسار التهيئة هذا.",
-        "addStepBeforeActivating": "أضف خطوة واحدة على الأقل قبل تفعيل هذا المسار.",
+        "loadFlowError": "تعذّر تحميل هذا المسار.",
+        "addStepBeforeActivating": "أضف خطوة واحدة على الأقل قبل التفعيل.",
         "loadingSteps": "جارٍ تحميل الخطوات…",
         "noStepsTitle": "لا توجد خطوات بعد",
-        "noStepsDescription": "أضف الخطوة الأولى (مثل نموذج تسجيل) للبدء في بناء هذا المسار."
+        "noStepsDescription": "أضف الخطوة الأولى، مثل نموذج الطلب."
     },
     "tags": {
         "optional": "اختياري",
-        "grantsStudentRole": "يمنح دور الطالب",
+        "grantsStudentRole": "يمنح دخول طالب",
         "sendsCredentials": "يرسل بيانات الدخول"
     },
     "statusLabels": {
@@ -49,36 +49,39 @@
         "reorderError": "تعذّر حفظ الترتيب الجديد. جارٍ التراجع.",
         "stepRemoved": "تمت إزالة الخطوة",
         "removeError": "تعذّرت إزالة الخطوة.",
-        "flowActivated": "تم تفعيل المسار",
-        "activateError": "تعذّر تفعيل المسار."
+        "flowActivated": "أصبح فعّالًا الآن",
+        "activateError": "تعذّر التفعيل."
     },
     "sections": {
         "steps": "Steps",
         "stepsDragHint": "Drag the handle to reorder",
-        "howItRuns": "How it runs",
-        "people": "People on this flow"
+        "howItRuns": "من البداية إلى النهاية",
+        "people": "الأشخاص فيه"
     },
     "meta": {
         "fields_one": "{{count}} field",
         "fields_other": "{{count}} fields",
-        "roleEdit": "{{role}} edit",
-        "roleView": "{{role}} view"
+        "roleEdit": "{{role}} يمكنه التعبئة",
+        "roleView": "{{role}} view",
+        "staffOnly": "الموظفون فقط"
     },
     "flow": {
-        "startTitle": "Started from a profile",
-        "startText": "Someone picks this flow on a lead or {{learner}} profile",
+        "startTitle": "يبدؤه موظفوك",
+        "startText": "يختاره أحدهم من ملف عميل محتمل أو {{learner}}",
         "optional": "Optional — can be skipped",
         "required": "Required",
-        "doneTitle": "Onboarding complete",
-        "doneText": "The instance is marked Completed"
+        "doneTitle": "اكتمل كل شيء",
+        "doneText": "أكمل الشخص كل الخطوات",
+        "applyTitle": "يبدأ عند تقديم طلب",
+        "usedBy": "يُستخدم لطلبات: {{intakes}}"
     },
     "people": {
         "unavailable": "Counts are not available right now.",
         "status": {
             "IN_PROGRESS": "In progress",
             "COMPLETED": "Completed",
-            "ABANDONED": "Abandoned",
-            "CANCELLED": "Cancelled"
+            "ABANDONED": "تُرك دون إكمال",
+            "CANCELLED": "أُوقف"
         }
     }
 }

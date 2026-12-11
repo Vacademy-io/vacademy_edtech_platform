@@ -291,7 +291,10 @@ function DashboardOnboardingGate() {
           <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
             {t("onboardingGate.progressLabel")}
           </p>
-          <OnboardingProgressList stepInstances={pending.instance.step_instances} />
+          <OnboardingProgressList
+            stepInstances={pending.instance.step_instances}
+            upcoming={pending.instance.upcoming_steps}
+          />
         </ModernCard>
       </div>
     );

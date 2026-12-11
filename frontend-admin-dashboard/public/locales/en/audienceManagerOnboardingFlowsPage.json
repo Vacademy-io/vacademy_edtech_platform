@@ -1,6 +1,6 @@
 {
     "navHeading": {
-        "onboarding": "Onboarding"
+        "onboarding": "Admissions"
     },
     "loading": "Loading…",
     "notEnabled": {
@@ -9,16 +9,16 @@
         "settingsPath": "Settings → Onboarding Settings"
     },
     "page": {
-        "title": "Onboarding Flows",
-        "subtitle": "Ordered checklists a lead/student goes through between agreeing to join and being fully enrolled."
+        "title": "Admission steps",
+        "subtitle": "Each process is a list of steps a person goes through in order: forms, papers, fees, tests, interviews, the offer and enrolment."
     },
     "actions": {
-        "createFlow": "Create Flow",
+        "createFlow": "New process",
         "manage": "Manage",
         "retry": "Retry",
         "cancel": "Cancel",
         "deleting": "Deleting…",
-        "deleteFlow": "Delete Flow",
+        "deleteFlow": "Delete process",
         "settings": "Onboarding settings"
     },
     "columns": {
@@ -37,30 +37,30 @@
     },
     "states": {
         "noInstitute": "Pick an institute to view onboarding flows.",
-        "loadError": "Couldn't load onboarding flows.",
-        "emptyTitle": "No onboarding flows yet",
-        "emptyDescription": "Create your first flow to define the steps a lead or student completes on the way to being fully enrolled."
+        "loadError": "Couldn't load the processes.",
+        "emptyTitle": "No process yet",
+        "emptyDescription": "Create one to set out the steps a person completes on the way to joining."
     },
     "deleteDialog": {
-        "heading": "Delete Onboarding Flow",
+        "heading": "Delete process",
         "confirmPrefix": "Delete",
-        "confirmSuffix": "? This archives the flow — new instances can no longer be started from it, and it's removed from this list, but any onboarding instances already in progress on it are left untouched."
+        "confirmSuffix": "? It is archived: nobody new can start it and it leaves this list. People already on it keep going."
     },
     "toasts": {
-        "deleted": "Onboarding flow deleted",
+        "deleted": "Process deleted",
         "deleteError": "Could not delete the flow. Please try again."
     },
     "summary": {
-        "activeFlows": "Active flows",
+        "activeFlows": "Live processes",
         "drafts_one": "{{count}} draft not live yet",
         "drafts_other": "{{count}} drafts not live yet",
         "inProgress": "In progress",
-        "inProgressDetail": "People part-way through a flow",
+        "inProgressDetail": "People part-way through",
         "completed": "Completed",
         "abandoned": "Abandoned"
     },
     "table": {
-        "title": "Flows",
-        "subtitle": "Deleting a flow archives it — people already on it keep going."
+        "title": "Processes",
+        "subtitle": "Deleting a process archives it. People already on it keep going."
     }
 }

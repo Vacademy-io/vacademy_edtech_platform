@@ -1,6 +1,6 @@
 {
     "navHeading": {
-        "onboarding": "Intégration"
+        "onboarding": "Admissions"
     },
     "loading": "Chargement…",
     "notEnabled": {
@@ -9,11 +9,11 @@
         "settingsPath": "Paramètres → Paramètres d'intégration"
     },
     "page": {
-        "title": "Parcours d'intégration",
-        "subtitle": "Listes de contrôle ordonnées qu'un prospect ou un étudiant suit entre son accord pour rejoindre et son inscription complète."
+        "title": "Étapes d'admission",
+        "subtitle": "Chaque parcours est une liste d'étapes suivies dans l'ordre : formulaires, documents, frais, examens, entretiens, offre et inscription."
     },
     "actions": {
-        "createFlow": "Créer un parcours",
+        "createFlow": "Nouveau parcours",
         "manage": "Gérer",
         "retry": "Réessayer",
         "cancel": "Annuler",
@@ -37,30 +37,30 @@
     },
     "states": {
         "noInstitute": "Choisissez un établissement pour afficher les parcours d'intégration.",
-        "loadError": "Impossible de charger les parcours d'intégration.",
-        "emptyTitle": "Aucun parcours d'intégration pour l'instant",
-        "emptyDescription": "Créez votre premier parcours pour définir les étapes qu'un prospect ou un étudiant suit jusqu'à son inscription complète."
+        "loadError": "Impossible de charger les parcours.",
+        "emptyTitle": "Aucun parcours pour l'instant",
+        "emptyDescription": "Créez-en un pour définir les étapes à franchir avant de rejoindre l'établissement."
     },
     "deleteDialog": {
-        "heading": "Supprimer le parcours d'intégration",
+        "heading": "Supprimer le parcours",
         "confirmPrefix": "Supprimer",
-        "confirmSuffix": " ? Cela archive le parcours — plus aucune nouvelle instance ne pourra être démarrée à partir de lui, et il sera retiré de cette liste, mais les instances d'intégration déjà en cours sur ce parcours resteront inchangées."
+        "confirmSuffix": "? Il est archivé : personne ne peut plus le commencer et il quitte cette liste. Les personnes déjà engagées continuent."
     },
     "toasts": {
-        "deleted": "Parcours d'intégration supprimé",
+        "deleted": "Parcours supprimé",
         "deleteError": "Impossible de supprimer le parcours. Veuillez réessayer."
     },
     "summary": {
-        "activeFlows": "Active flows",
+        "activeFlows": "Parcours actifs",
         "drafts_one": "{{count}} draft not live yet",
         "drafts_other": "{{count}} drafts not live yet",
         "inProgress": "In progress",
-        "inProgressDetail": "People part-way through a flow",
+        "inProgressDetail": "Personnes en cours de parcours",
         "completed": "Completed",
         "abandoned": "Abandoned"
     },
     "table": {
-        "title": "Flows",
-        "subtitle": "Deleting a flow archives it — people already on it keep going."
+        "title": "Parcours",
+        "subtitle": "Supprimer un parcours l'archive. Les personnes déjà engagées continuent."
     }
 }

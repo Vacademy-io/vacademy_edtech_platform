@@ -345,8 +345,8 @@ export function IntakesPage() {
                             {intake.applications?.flow_id && (
                                 <div className="border-t border-neutral-100 px-4 py-3">
                                     <Link
-                                        to="/admissions/applications"
-                                        search={{ intake: intake.id }}
+                                        to="/audience-manager/onboarding"
+                                        search={{ tab: 'applications', intake: intake.id }}
                                         className="text-body font-medium text-primary-500 hover:underline"
                                     >
                                         {t('applications.open')}

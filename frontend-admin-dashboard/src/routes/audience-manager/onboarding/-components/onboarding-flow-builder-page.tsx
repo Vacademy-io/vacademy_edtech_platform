@@ -27,7 +27,9 @@ import {
 import { MyButton } from '@/components/design-system/button';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { cn } from '@/lib/utils';
-import { formatNumber } from '@/lib/formatters';
+import { formatCurrency } from '@/lib/formatters';
+import { fallbackCurrency } from '@/utils/institute-currency';
+import { useIntakes } from '@/components/shared/intakes/intakes';
 import {
     EmptyChart,
     SectionCard,
@@ -103,6 +105,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
 
     // People on this flow, by status: one grouped count request, the same cache entry
     // the Dashboard tab's count cards use when filtered to this flow.
+    const intakesQuery = useIntakes(instituteId);
     const countsQuery = useQuery({
         queryKey: ['onboarding-status-counts', instituteId, flowId ?? null],
         queryFn: () => fetchOnboardingStatusCounts(instituteId, flowId),
@@ -204,15 +207,22 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
         key === 'STUDENT'
             ? terms.learner
             : key.charAt(0).toUpperCase() + key.slice(1).toLowerCase().replace(/_/g, ' ');
-    const accessSummary = (access: OnboardingRoleAccess[] | null | undefined) =>
-        (access ?? [])
-            .filter((a) => a.can_view || a.can_edit)
-            .map((a) =>
-                a.can_edit
-                    ? t('meta.roleEdit', { role: roleName(a.role_key) })
-                    : t('meta.roleView', { role: roleName(a.role_key) })
-            )
+    // Staff and the family filling a step is the usual set-up, so only what differs is worth a line.
+    const accessSummary = (access: OnboardingRoleAccess[] | null | undefined) => {
+        const family = (access ?? []).filter((a) => a.role_key === 'STUDENT' || a.role_key === 'PARENT');
+        const others = (access ?? []).filter(
+            (a) => a.can_edit && !['ADMIN', 'STUDENT', 'PARENT'].includes(a.role_key)
+        );
+        return [
+            family.some((a) => a.can_view || a.can_edit) ? '' : t('meta.staffOnly'),
+            ...others.map((a) => t('meta.roleEdit', { role: roleName(a.role_key) })),
+        ]
+            .filter(Boolean)
             .join(' · ');
+    };
+    const usedBy = (intakesQuery.data ?? [])
+        .filter((i) => i.status !== 'ARCHIVED' && i.applications?.flow_id === flowId)
+        .map((i) => i.name);
     const counts = countsQuery.data;
     const who = describeAudience(flow.audience_rule, ruleOptions, tRules);
     const when = describeStart(flow.start_rule, ruleOptions, tRules);
@@ -221,7 +231,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
         <div className="flex flex-col gap-5 p-2">
             <button
                 type="button"
-                onClick={() => navigate({ to: '/audience-manager/onboarding' })}
+                onClick={() => navigate({ to: '/audience-manager/onboarding', search: { tab: 'flows' } })}
                 className="flex w-fit items-center gap-1.5 text-caption font-medium text-neutral-500 hover:text-primary-600"
             >
                 <ArrowLeft size={14} /> {t('actions.backToFlows')}
@@ -293,6 +303,11 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                     <div className="flex flex-col gap-1.5">
                         <dt className="text-caption text-neutral-500">{tRules('when.title')}</dt>
                         <dd className="text-body text-neutral-900">{when}</dd>
+                        {usedBy.length > 0 && (
+                            <dd className="text-body text-neutral-900">
+                                {t('flow.usedBy', { intakes: usedBy.join(', ') })}
+                            </dd>
+                        )}
                         {flow.start_rule?.on && flow.status !== 'ACTIVE' && (
                             <dd className="text-caption text-warning-700">
                                 {tRules('card.notActive')}
@@ -413,11 +428,19 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                         <ol className="flex flex-col items-stretch">
                             <FlowNode
                                 icon={Play}
-                                title={flow.start_rule?.on ? when : t('flow.startTitle')}
+                                title={
+                                    flow.start_rule?.on
+                                        ? when
+                                        : usedBy.length > 0
+                                          ? t('flow.applyTitle')
+                                          : t('flow.startTitle')
+                                }
                                 text={
                                     flow.start_rule?.on
                                         ? who.join(' · ') || tRules('who.everyone')
-                                        : t('flow.startText', {
+                                        : usedBy.length > 0
+                                          ? usedBy.join(', ')
+                                          : t('flow.startText', {
                                               learner: terms.learner.toLowerCase(),
                                           })
                                 }
@@ -626,7 +649,7 @@ function stepTypeSummary(t: TFunction, step: OnboardingStepDTO): string {
     }
     const config = readPaymentConfig(step.step_type_config);
     return t('summary.payment', {
-        amount: formatNumber(Number(config.amount)),
+        amount: formatCurrency(Number(config.amount), fallbackCurrency()),
         count: Number(config.due_in_days),
     });
 }

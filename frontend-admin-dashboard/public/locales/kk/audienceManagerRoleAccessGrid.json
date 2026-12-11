@@ -5,8 +5,8 @@
         "parent": "Ата-ана"
     },
     "actions": {
-        "view": "Көру",
-        "edit": "Өңдеу"
+        "view": "Көре алады",
+        "edit": "Толтыра алады"
     },
     "addRolePlaceholder": "Рөл қосу…",
     "addRoleButton": "Қосу",
