@@ -324,7 +324,8 @@ function CallLine({ call }: { call: WhatsAppCall }) {
     );
 }
 
- Oldest first, so a later reaction to the same message replaces
+/**
+ * Which emoji sits on which message. Oldest first, so a later reaction to the same message replaces
  * an earlier one, and an empty emoji (the learner took it back) removes it.
  */
 function collectReactions(messages: InboxMessage[]): {
