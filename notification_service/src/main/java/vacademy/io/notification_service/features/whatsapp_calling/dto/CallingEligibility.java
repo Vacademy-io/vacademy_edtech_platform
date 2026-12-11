@@ -24,4 +24,10 @@ public class CallingEligibility {
     private Long permissionExpiresAt;
     private boolean canStartCall;
     private boolean canRequestPermission;
+    /**
+     * Set when a permission request sent after the caller's "asked at" moment was refused by
+     * WhatsApp on delivery (Meta accepts the send first and reports the refusal on a later webhook).
+     */
+    private String permissionRequestErrorCode;
+    private String permissionRequestErrorMessage;
 }

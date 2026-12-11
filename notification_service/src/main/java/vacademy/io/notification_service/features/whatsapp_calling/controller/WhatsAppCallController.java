@@ -29,9 +29,10 @@ public class WhatsAppCallController {
     public CallingEligibility eligibility(
             @AuthenticationPrincipal CustomUserDetails user,
             @RequestHeader(value = "clientId", required = false) String clientId,
-            @RequestParam String instituteId, @RequestParam String phone) {
+            @RequestParam String instituteId, @RequestParam String phone,
+            @RequestParam(required = false) Long askedAfter) {
         InstituteStaffAccess.requireStaff(user, clientId, instituteId);
-        return callingService.eligibility(instituteId, phone);
+        return callingService.eligibility(instituteId, phone, askedAfter);
     }
 
     @PostMapping("/enable")
