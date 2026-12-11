@@ -37,4 +37,6 @@ public interface ChatbotDelayTaskRepository extends JpaRepository<ChatbotDelayTa
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM ChatbotDelayTask t WHERE t.id = :id")
     Optional<ChatbotDelayTask> findByIdForUpdate(@Param("id") String id);
+
+    boolean existsBySessionIdAndStatus(String sessionId, String status);
 }

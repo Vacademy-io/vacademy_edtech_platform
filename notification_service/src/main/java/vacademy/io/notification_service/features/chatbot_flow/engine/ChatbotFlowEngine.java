@@ -12,6 +12,7 @@ import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeT
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotSessionStatus;
 import vacademy.io.notification_service.features.chatbot_flow.repository.*;
 import vacademy.io.notification_service.features.chatbot_flow.service.UserLookupService;
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppSendFailureService;
 import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
@@ -39,6 +40,17 @@ public class ChatbotFlowEngine {
     private final ObjectMapper objectMapper;
     private final UserLookupService userLookupService;
     private final WhatsAppSendFailureService sendFailureService;
+    private final WhatsAppOptOutStore optOuts;
+
+    /** Session context: the branch to continue on once the contact of a flow we started replies. */
+    private static final String KEY_AWAITING_REPLY = "__awaiting_reply";
+    /** Session context: that contact has replied, so the flow now runs like any other. */
+    private static final String KEY_CONTACT_REPLIED = "__contact_replied";
+    /** Steps that may send something only a replied-to conversation allows, or that answer a reply. */
+    private static final Set<String> NEEDS_REPLY = Set.of(ChatbotNodeType.AI_RESPONSE.name(),
+            ChatbotNodeType.ASK_FIELD.name(), ChatbotNodeType.SEND_MESSAGE.name(),
+            ChatbotNodeType.SEND_INTERACTIVE.name(), ChatbotNodeType.CRM_LEAD_CHECK.name(),
+            ChatbotNodeType.SAVE_TO_CRM.name());
 
     /**
      * Main entry point called from CombotWebhookService.
@@ -63,6 +75,10 @@ public class ChatbotFlowEngine {
 
             if (activeSession.isPresent()) {
                 ChatbotFlowSession session = activeSession.get();
+                if (session.getSource() != null && continueOutbound(session, channelType, userText,
+                        businessChannelId, messageType, buttonId, buttonPayload, listReplyId)) {
+                    return true;
+                }
 
                 // Check if current node is a CONDITION, AI_RESPONSE or ASK_FIELD (waiting for input)
                 ChatbotFlowNode currentNode = session.getCurrentNodeId() != null
@@ -295,6 +311,68 @@ public class ChatbotFlowEngine {
     }
 
     /**
+     * Run a flow we are starting, from its opening template (see ChatbotFlowStartService).
+     *
+     * @return null when the template was sent, else why it was not; the session is then closed
+     */
+    public String startOutbound(ChatbotFlowSession session, ChatbotFlowNode opening) {
+        FlowExecutionContext context = buildContextWithUserLookup(session.getInstituteId(), session.getChannelType(),
+                session.getUserPhone(), null, session.getBusinessChannelId(), null, null, null, null, session);
+        ChatbotNodeExecutor executor = findExecutor(opening.getNodeType());
+        NodeExecutionResult result = executor == null
+                ? NodeExecutionResult.builder().success(false).errorMessage("Unknown step.").build()
+                : executor.execute(opening, session, null, context);
+        if (!result.isSuccess()) {
+            logFailedOutgoingMessage(opening, context, result.getErrorMessage());
+            session.setStatus(ChatbotSessionStatus.ERROR.name());
+            session.setCompletedAt(new Timestamp(System.currentTimeMillis()));
+            sessionRepository.save(session);
+            return result.getErrorMessage() == null ? "The opening message was not sent." : result.getErrorMessage();
+        }
+        logOutgoingMessage(opening, context, result);
+        mergeSessionContext(session, result.getOutputVariables());
+        try {
+            advanceToNextNodes(session, opening.getId(), result.getSelectedBranchId(), result.isStrictBranch(), context, 0);
+        } catch (RuntimeException e) {
+            // The person has the message; a later step failing must not make the caller send it again.
+            log.error("Flow session {} failed after its opening template: {}", session.getId(), e.getMessage(), e);
+        }
+        return null;
+    }
+
+    /** A reply in a flow we started. True when it was dealt with here. */
+    private boolean continueOutbound(ChatbotFlowSession session, String channelType, String userText,
+                                     String businessChannelId, String messageType, String buttonId,
+                                     String buttonPayload, String listReplyId) {
+        Map<String, Object> vars = parseJson(session.getContext());
+        Object waitingBranch = vars.remove(KEY_AWAITING_REPLY);
+        vars.put(KEY_CONTACT_REPLIED, true);
+        session.setContext(toJson(vars));
+        session.setLastActivityAt(new Timestamp(System.currentTimeMillis()));
+        sessionRepository.save(session);
+
+        if (waitingBranch != null) {
+            FlowExecutionContext context = buildContextWithUserLookup(session.getInstituteId(), channelType,
+                    session.getUserPhone(), userText, businessChannelId, messageType, buttonId, buttonPayload,
+                    listReplyId, session);
+            String branch = waitingBranch.toString();
+            advanceToNextNodes(session, session.getCurrentNodeId(), branch.isEmpty() ? null : branch, context, 0);
+            return true;
+        }
+        // Writing during a DELAY must not start the delay again and double what follows it. The
+        // message is in the Inbox for the team.
+        return nodeRepository.findById(String.valueOf(session.getCurrentNodeId()))
+                .map(n -> ChatbotNodeType.DELAY.name().equals(n.getNodeType())).orElse(false);
+    }
+
+    private boolean mustAwaitReply(ChatbotFlowSession session, ChatbotFlowNode next, FlowExecutionContext context) {
+        if (session.getSource() == null || !NEEDS_REPLY.contains(next.getNodeType())) return false;
+        // No message behind this run (a delay ended): the AI has nothing to answer yet.
+        if (ChatbotNodeType.AI_RESPONSE.name().equals(next.getNodeType()) && context.getMessageText() == null) return true;
+        return !Boolean.TRUE.equals(parseJson(session.getContext()).get(KEY_CONTACT_REPLIED));
+    }
+
+    /**
      * Resume an existing session: execute the current node with user's input,
      * then advance to next nodes.
      */
@@ -438,6 +516,12 @@ public class ChatbotFlowEngine {
             return;
         }
 
+        if (mustAwaitReply(session, nextNode, context)) {
+            session.setCurrentNodeId(fromNodeId);
+            mergeSessionContext(session, Map.of(KEY_AWAITING_REPLY, selectedBranchId == null ? "" : selectedBranchId));
+            return;
+        }
+
         // Update session to point to next node
         session.setCurrentNodeId(nextNodeId);
         session.setLastActivityAt(new Timestamp(System.currentTimeMillis()));
@@ -512,6 +596,10 @@ public class ChatbotFlowEngine {
         ChatbotFlowSession session = sessionRepository.findById(task.getSessionId()).orElse(null);
         if (session == null || !ChatbotSessionStatus.ACTIVE.name().equals(session.getStatus())) {
             log.warn("Session not active for delay task: {}", task.getId());
+            return;
+        }
+        if (optOuts.isOptedOut(session.getInstituteId(), session.getUserPhone())) {
+            completeSession(session); // replied STOP while a later message was waiting
             return;
         }
 

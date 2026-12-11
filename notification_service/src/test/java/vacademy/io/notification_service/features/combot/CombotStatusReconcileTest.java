@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.combot;
 
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +58,7 @@ class CombotStatusReconcileTest {
                 new ObjectMapper(),
                 mock(UserAnnouncementPreferenceService.class),
                 mock(FlowActionRouter.class),
-                mock(AdminCoreServiceClient.class));
+                mock(AdminCoreServiceClient.class), mock(WhatsAppOptOutStore.class));
     }
 
     private Map<String, Object> statusPayload(String messageId, String status) {

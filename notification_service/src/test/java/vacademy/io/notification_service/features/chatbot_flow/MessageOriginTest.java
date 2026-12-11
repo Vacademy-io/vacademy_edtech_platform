@@ -272,7 +272,7 @@ class MessageOriginTest {
     void engineStampsFlowOnEveryRow() throws Exception {
         NotificationLogRepository logRepository = mock(NotificationLogRepository.class);
         ChatbotFlowEngine engine = new ChatbotFlowEngine(null, null, null, null, null, logRepository,
-                List.of(), new ObjectMapper(), null, mock(WhatsAppSendFailureService.class));
+                List.of(), new ObjectMapper(), null, mock(WhatsAppSendFailureService.class), null);
 
         Method logOutgoing = ChatbotFlowEngine.class.getDeclaredMethod("logOutgoingMessage",
                 ChatbotFlowNode.class, FlowExecutionContext.class, NodeExecutionResult.class);
@@ -291,7 +291,7 @@ class MessageOriginTest {
     void engineStampsFlowOnFailedRow() throws Exception {
         WhatsAppSendFailureService failureService = mock(WhatsAppSendFailureService.class);
         ChatbotFlowEngine engine = new ChatbotFlowEngine(null, null, null, null, null,
-                mock(NotificationLogRepository.class), List.of(), new ObjectMapper(), null, failureService);
+                mock(NotificationLogRepository.class), List.of(), new ObjectMapper(), null, failureService, null);
 
         Method logFailed = ChatbotFlowEngine.class.getDeclaredMethod("logFailedOutgoingMessage",
                 ChatbotFlowNode.class, FlowExecutionContext.class, String.class);
