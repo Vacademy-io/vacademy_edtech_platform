@@ -70,7 +70,8 @@
         "statusMarked": {
             "label": "Marqué comme",
             "placeholder": "Marqué durant",
-            "any": "Marqué : à tout moment"
+            "any": "Marqué : à tout moment",
+            "stillCurrent": "Toujours dans ce statut (en attente)"
         }
     },
     "toolbar": {
@@ -114,6 +115,7 @@
         "duplicatesOnly": "Doublons uniquement",
         "duplicatesExcluded": "Doublons masqués",
         "statusMarked": "Marqué {{statuses}} : {{window}}",
+        "statusMarkedStill": "Marqué {{statuses}}, inchangé : {{window}}",
         "statusMarkedAnyStatus": "tout statut",
         "statusMarkedAnyTime": "à tout moment"
     },

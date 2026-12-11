@@ -69,7 +69,8 @@
         "statusMarked": {
             "label": "मार्क किया गया",
             "placeholder": "इस अवधि में मार्क",
-            "any": "मार्क: कभी भी"
+            "any": "मार्क: कभी भी",
+            "stillCurrent": "अभी भी इसी स्टेटस में (पेंडिंग)"
         }
     },
     "toolbar": {
@@ -113,6 +114,7 @@
         "duplicatesOnly": "केवल डुप्लिकेट",
         "duplicatesExcluded": "डुप्लिकेट छिपे हुए",
         "statusMarked": "मार्क {{statuses}}: {{window}}",
+        "statusMarkedStill": "मार्क {{statuses}}, अभी भी वही: {{window}}",
         "statusMarkedAnyStatus": "कोई भी स्टेटस",
         "statusMarkedAnyTime": "कभी भी"
     },

@@ -73,7 +73,8 @@
         "statusMarked": {
             "label": "تم تعيينه كـ",
             "placeholder": "تم التعيين خلال",
-            "any": "التعيين: أي وقت"
+            "any": "التعيين: أي وقت",
+            "stillCurrent": "لا يزال في هذه الحالة (قيد الانتظار)"
         }
     },
     "toolbar": {
@@ -117,6 +118,7 @@
         "duplicatesOnly": "المكررة فقط",
         "duplicatesExcluded": "المكررة مخفية",
         "statusMarked": "تم تعيين {{statuses}}: {{window}}",
+        "statusMarkedStill": "تم تعيين {{statuses}} ولا يزال كذلك: {{window}}",
         "statusMarkedAnyStatus": "أي حالة",
         "statusMarkedAnyTime": "أي وقت"
     },

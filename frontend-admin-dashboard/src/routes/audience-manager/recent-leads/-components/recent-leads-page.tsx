@@ -32,6 +32,7 @@ import {
     X,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
 import {
@@ -515,6 +516,11 @@ const RecentLeadsContent = ({
         : workedWindowFromIso(markedWindow);
     const markedToIso = markedIsCustom ? endOfDayIso(markedRange.to) : undefined;
     const markedKeysParam = markedStatuses.length > 0 ? markedStatuses.join(',') : undefined;
+    // "Still in this status": drops leads somebody has already moved on, leaving the
+    // pending ones. Only means something once a status or a window is picked.
+    const [markedStill, setMarkedStill] = useState(urlSearch.markedStill === '1');
+    const hasMarkedFilter = markedStatuses.length > 0 || !!markedWindow;
+    const markedStillParam = (hasMarkedFilter && markedStill) || undefined;
     const appliedRange = useMemo(
         () =>
             rangeDays === CUSTOM_DATE_VALUE
@@ -671,6 +677,7 @@ const RecentLeadsContent = ({
             markedWithin: markedWindow || undefined,
             markedFrom: markedIsCustom && markedRange.from ? markedRange.from : undefined,
             markedTo: markedIsCustom && markedRange.to ? markedRange.to : undefined,
+            markedStill: markedStillParam ? '1' : undefined,
             utmSource: utmFilters.source?.length ? utmFilters.source.join(',') : undefined,
             utmMedium: utmFilters.medium?.length ? utmFilters.medium.join(',') : undefined,
             utmCampaign: utmFilters.campaign?.length ? utmFilters.campaign.join(',') : undefined,
@@ -712,6 +719,7 @@ const RecentLeadsContent = ({
         markedWindow,
         markedIsCustom,
         markedRange,
+        markedStillParam,
         utmFilters,
     ]);
     // Filter options — hierarchy scoped: a manager sees themselves + their
@@ -942,6 +950,7 @@ const RecentLeadsContent = ({
             markedWindow,
             markedRange.from,
             markedRange.to,
+            markedStillParam,
             customFieldFiltersKey,
             utmFiltersKey,
             page,
@@ -979,6 +988,7 @@ const RecentLeadsContent = ({
                 status_marked_keys: markedKeysParam,
                 status_marked_from_local: markedFromIso,
                 status_marked_to_local: markedToIso,
+                status_marked_still_current: markedStillParam,
                 custom_field_filters: customFieldFiltersPayload.length
                     ? customFieldFiltersPayload
                     : undefined,
@@ -1212,6 +1222,7 @@ const RecentLeadsContent = ({
                 status_marked_keys: markedKeysParam,
                 status_marked_from_local: markedFromIso,
                 status_marked_to_local: markedToIso,
+                status_marked_still_current: markedStillParam,
                 custom_field_filters: customFieldFiltersPayload.length
                     ? customFieldFiltersPayload
                     : undefined,
@@ -1268,6 +1279,7 @@ const RecentLeadsContent = ({
         setMarkedStatuses([]);
         setMarkedWindow('');
         setMarkedRange({ from: '', to: '' });
+        setMarkedStill(false);
         setPage(0);
     };
     /**
@@ -1635,6 +1647,7 @@ const RecentLeadsContent = ({
                     status_marked_keys: markedKeysParam,
                     status_marked_from_local: markedFromIso,
                     status_marked_to_local: markedToIso,
+                    status_marked_still_current: markedStillParam,
                     custom_field_filters: customFieldFiltersPayload.length
                         ? customFieldFiltersPayload
                         : undefined,
@@ -1836,12 +1849,12 @@ const RecentLeadsContent = ({
             },
         });
     }
-    if (markedStatuses.length > 0 || markedWindow) {
+    if (hasMarkedFilter) {
         const markedLabels = markedStatuses.map(
             (v) => leadStatusCatalog.find((s) => s.status_key === v)?.label ?? v
         );
         chips.push({
-            label: t('chips.statusMarked', {
+            label: t(markedStillParam ? 'chips.statusMarkedStill' : 'chips.statusMarked', {
                 statuses:
                     markedLabels.length > 0
                         ? markedLabels.join(', ')
@@ -1855,6 +1868,7 @@ const RecentLeadsContent = ({
                 setMarkedStatuses([]);
                 setMarkedWindow('');
                 setMarkedRange({ from: '', to: '' });
+                setMarkedStill(false);
                 setPage(0);
             },
         });
@@ -2369,7 +2383,11 @@ const RecentLeadsContent = ({
                             defaultValue: 'Disposition marked',
                         })}
                         icon={CheckCircle}
-                        activeCount={(markedStatuses.length > 0 ? 1 : 0) + (markedWindow ? 1 : 0)}
+                        activeCount={
+                            (markedStatuses.length > 0 ? 1 : 0) +
+                            (markedWindow ? 1 : 0) +
+                            (markedStillParam ? 1 : 0)
+                        }
                     >
                         <MultiSelectFilter
                             label={t('filters.statusMarked.label', { defaultValue: 'Marked as' })}
@@ -2403,6 +2421,26 @@ const RecentLeadsContent = ({
                                 labels: customRangeLabels,
                             }}
                         />
+                        <label
+                            htmlFor="marked-still-current"
+                            className={cn(
+                                'flex items-center gap-2 text-sm text-neutral-700',
+                                hasMarkedFilter ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
+                            )}
+                        >
+                            <Checkbox
+                                id="marked-still-current"
+                                checked={!!markedStillParam}
+                                disabled={!hasMarkedFilter}
+                                onCheckedChange={(checked) => {
+                                    setMarkedStill(checked === true);
+                                    setPage(0);
+                                }}
+                            />
+                            {t('filters.statusMarked.stillCurrent', {
+                                defaultValue: 'Still in this status (pending)',
+                            })}
+                        </label>
                     </LeadFilterSection>
                     {utmControls.enabled && utmControls.dimensions.length > 0 && (
                         <LeadFilterSection

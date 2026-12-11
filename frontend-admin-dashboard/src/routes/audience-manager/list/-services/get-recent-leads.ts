@@ -161,6 +161,8 @@ export interface RecentLeadsRequest {
     status_marked_keys?: string;
     status_marked_from_local?: string;
     status_marked_to_local?: string;
+    /** True = only leads still in the status they were marked (nobody has moved them on). */
+    status_marked_still_current?: boolean;
     /**
      * Soft-delete visibility — defaults to EXCLUDE_DELETED on the backend, so deleted leads stay
      * hidden unless explicitly asked for. ONLY_DELETED backs the "Deleted leads" view that restore

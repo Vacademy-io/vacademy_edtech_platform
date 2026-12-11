@@ -4416,6 +4416,7 @@ public class AudienceService {
                     filterDTO.getStatusMarkedKeys(),
                     filterDTO.getStatusMarkedFromLocal(),
                     filterDTO.getStatusMarkedToLocal(),
+                    filterDTO.getStatusMarkedStillCurrent(),
                     repeatDates,
                     pageable);
             return mapResponsesToLeadDetails(all, filterDTO.getInstituteId(),
@@ -4465,6 +4466,7 @@ public class AudienceService {
                 filterDTO.getStatusMarkedKeys(),
                 filterDTO.getStatusMarkedFromLocal(),
                 filterDTO.getStatusMarkedToLocal(),
+                filterDTO.getStatusMarkedStillCurrent(),
                 pageable);
 
         // Resolve the institute for SLA-deadline computation: the filter usually
