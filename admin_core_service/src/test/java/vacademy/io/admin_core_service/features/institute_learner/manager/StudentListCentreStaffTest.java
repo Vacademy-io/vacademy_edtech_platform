@@ -56,6 +56,8 @@ class StudentListCentreStaffTest {
     @Mock
     private TeacherScopeService teacherScopeService;
     @Mock
+    private vacademy.io.admin_core_service.features.content_scope.service.TeacherEditPolicy teacherEditPolicy;
+    @Mock
     private vacademy.io.admin_core_service.features.institute_learner.service.LearnerLocationFilterService learnerLocationFilterService;
     @Mock
     private vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository enrollInviteRepository;

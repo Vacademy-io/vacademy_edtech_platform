@@ -50,6 +50,7 @@ public class TeacherEditPolicy {
     public static final String LEARNER_DETAILS_FLAG = "allowEditStudentDetails";
     public static final String LEAD_PROFILE_FLAG = "allowEditLeadProfile";
     public static final String SLIDES_FLAG = "canEditSlides";
+    public static final String ALL_CLASS_LEARNERS_FLAG = "viewAllClassLearners";
 
     public static final String LEARNER_EDIT_REFUSED = "Editing learner details is turned off for your role. "
             + "An admin can turn it on under Settings → Display Settings → Learner Management.";
@@ -98,6 +99,39 @@ public class TeacherEditPolicy {
             return true;
         }
         return !switchedOff(caller, instituteId, LEARNER_MANAGEMENT, LEAD_PROFILE_FLAG);
+    }
+
+    /**
+     * Does a role of this faculty-assigned user list the learners of every class, not only the
+     * classes they are assigned to? True only when a card the user reads sets
+     * {@code learnerManagement.viewAllClassLearners} to true: an opt-in an admin grants per custom
+     * role (a coordinator who manages all classes). Absent, unreadable or any failed lookup is
+     * false, so the user stays limited to their assigned classes.
+     */
+    public boolean seesLearnersOfAllClasses(CustomUserDetails user, String instituteId) {
+        String userId = user == null ? null : user.getUserId();
+        if (!StringUtils.hasText(userId) || !StringUtils.hasText(instituteId)) {
+            return false;
+        }
+        try {
+            Object byRole = settingService.getObject().getSettingByInstituteIdAndKey(instituteId, ROLE_SETTINGS_KEY);
+            if (!(byRole instanceof Map<?, ?> roleCards)
+                    || roleCards.values().stream().noneMatch(c -> Boolean.TRUE.equals(flagValue(c, LEARNER_MANAGEMENT, ALL_CLASS_LEARNERS_FLAG)))) {
+                // No role card grants it (every saved setting today): skip the role lookup.
+                return false;
+            }
+            Optional<Set<String>> roleIds = roleClient.findRoleIdsOfUser(instituteId, userId);
+            if (roleIds.isEmpty()) {
+                log.warn("teacher_edit_policy.role_lookup_failed userId={} instituteId={} flag={}", userId, instituteId, ALL_CLASS_LEARNERS_FLAG);
+                return false;
+            }
+            return roleIds.get().stream().filter(Objects::nonNull).map(roleCards::get)
+                    .anyMatch(c -> Boolean.TRUE.equals(flagValue(c, LEARNER_MANAGEMENT, ALL_CLASS_LEARNERS_FLAG)));
+        } catch (Exception e) {
+            log.warn("teacher_edit_policy.lookup_failed userId={} instituteId={} flag={}: {}",
+                    userId, instituteId, ALL_CLASS_LEARNERS_FLAG, e.getMessage());
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------------- slides
