@@ -86,7 +86,8 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
         resolver: zodResolver(memberSchema),
         defaultValues: {
             mobileNumber: '',
-            hasFacultyAssigned: false,
+            // Without it the app shows a custom role the Teacher menu instead of the role's own.
+            hasFacultyAssigned: true,
             accessPermission: 'FULL',
             linkageType: 'DIRECT',
         },
