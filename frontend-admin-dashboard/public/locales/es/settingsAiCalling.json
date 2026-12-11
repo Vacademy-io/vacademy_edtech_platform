@@ -326,5 +326,28 @@
         "retries": "Reintentos y turnos",
         "outcomes": "Resultado → acción",
         "assignment": "Asignación"
+    },
+    "whatsappCalls": {
+        "title": "Llamadas de WhatsApp",
+        "description": "Un agente de IA puede responder cuando llaman a tu número de WhatsApp. Si está desactivado, las llamadas suenan en la bandeja de WhatsApp para tu equipo.",
+        "checking": "Comprobando tu número de WhatsApp…",
+        "checkFailed": "No se pudo comprobar tu número de WhatsApp. Recarga la página para intentarlo de nuevo.",
+        "notConnected": "Se necesita un número de WhatsApp conectado directamente con Meta. Conéctalo en los ajustes de WhatsApp.",
+        "answer": "Responder las llamadas de WhatsApp con un agente de IA",
+        "agent": "Agente que responde",
+        "agentPlaceholder": "Elige un agente",
+        "agentHint": "Una llamada de WhatsApp no se puede pasar a un número de teléfono: WhatsApp no lo permite.",
+        "record": "Grabar las llamadas",
+        "recordHint": "No se avisa automáticamente a quien llama. Si hace falta, añádelo al saludo del agente.",
+        "appMismatch": "El App ID y el App Secret guardados en los ajustes de WhatsApp deben ser los de la app de Meta \"{{app}}\", a la que pertenece tu token de acceso. Hasta entonces, las llamadas se rechazan.",
+        "onPhoneApp": "Este número también se usa en la app WhatsApp Business del teléfono. WhatsApp solo ofrece llamadas aquí para números que no se usan en ella.",
+        "numberOn": "Las llamadas están activadas para {{number}}",
+        "numberOff": "Las llamadas están desactivadas para {{number}}",
+        "turnOn": "Activar llamadas",
+        "turnOff": "Desactivar llamadas",
+        "turnedOn": "Llamadas activadas. El botón de llamada puede tardar en aparecer en WhatsApp.",
+        "turnedOff": "Llamadas desactivadas",
+        "changeFailed": "No se pudo cambiar el estado de las llamadas",
+        "numberHint": "Con las llamadas activadas, la gente ve un botón de llamada en tu chat de WhatsApp."
     }
 }

@@ -326,5 +326,28 @@
         "retries": "Retries & shifts",
         "outcomes": "Outcome → action",
         "assignment": "Assignment"
+    },
+    "whatsappCalls": {
+        "title": "Appels WhatsApp",
+        "description": "Un agent IA peut répondre quand on appelle votre numéro WhatsApp. Désactivé, les appels sonnent dans la boîte de réception WhatsApp pour votre équipe.",
+        "checking": "Vérification de votre numéro WhatsApp…",
+        "checkFailed": "Votre numéro WhatsApp n'a pas pu être vérifié. Rechargez la page pour réessayer.",
+        "notConnected": "Il faut un numéro WhatsApp connecté directement à Meta. Connectez-en un dans les paramètres WhatsApp.",
+        "answer": "Répondre aux appels WhatsApp avec un agent IA",
+        "agent": "Agent qui répond",
+        "agentPlaceholder": "Choisir un agent",
+        "agentHint": "Un appel WhatsApp ne peut pas être transféré vers un numéro de téléphone : WhatsApp ne l'autorise pas.",
+        "record": "Enregistrer les appels",
+        "recordHint": "Les appelants ne sont pas prévenus automatiquement. Si nécessaire, ajoutez-le au message d'accueil de l'agent.",
+        "appMismatch": "L'App ID et l'App Secret enregistrés dans les paramètres WhatsApp doivent être ceux de l'application Meta « {{app}} », à laquelle appartient votre jeton d'accès. D'ici là, les appels sont refusés.",
+        "onPhoneApp": "Ce numéro est aussi utilisé dans l'application WhatsApp Business du téléphone. WhatsApp ne propose les appels ici que pour les numéros qui n'y sont pas.",
+        "numberOn": "Les appels sont activés pour {{number}}",
+        "numberOff": "Les appels sont désactivés pour {{number}}",
+        "turnOn": "Activer les appels",
+        "turnOff": "Désactiver les appels",
+        "turnedOn": "Appels activés. Le bouton d'appel peut mettre un moment à apparaître dans WhatsApp.",
+        "turnedOff": "Appels désactivés",
+        "changeFailed": "Le réglage des appels n'a pas pu être modifié",
+        "numberHint": "Avec les appels activés, les gens voient un bouton d'appel dans votre conversation WhatsApp."
     }
 }

@@ -39,7 +39,7 @@ public class TelephonyCallLog implements Persistable<String> {
     @Column(name = "provider_type", nullable = false, length = 32)
     private String providerType;
 
-    @Column(name = "provider_call_id", length = 64)
+    @Column(name = "provider_call_id", length = 255)
     private String providerCallId;
 
     @Column(name = "provider_number_id")

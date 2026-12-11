@@ -160,6 +160,7 @@ function buildProviderOptions(t: TFunction): ReadonlyArray<{
     return [
         { value: 'VACADEMY_AI', label: t('providers.vacademyAi'), group: 'AI', filterable: true },
         { value: 'AAVTAAR', label: t('providers.aavtaarAi'), group: 'AI', filterable: true },
+        { value: 'WHATSAPP', label: t('providers.whatsapp'), group: 'AI', filterable: true },
         { value: 'MOCK', label: t('providers.mock'), group: 'AI', filterable: false },
         { value: 'PLIVO', label: t('providers.plivo'), group: 'HUMAN', filterable: true },
         { value: 'AIRTEL', label: t('providers.airtel'), group: 'HUMAN', filterable: true },
@@ -1857,7 +1858,7 @@ function CallFollowUp({ row }: { row: CallRow }) {
         >
             <span
                 aria-hidden="true"
-                className={`mt-[5px] size-1.5 shrink-0 rounded-full ${style ? style.dot : 'bg-neutral-300'}`}
+                className={`mt-1.5 size-1.5 shrink-0 rounded-full ${style ? style.dot : 'bg-neutral-300'}`}
             />
             <span
                 className={`line-clamp-2 text-caption leading-snug ${style ? style.text : 'text-neutral-500'}`}

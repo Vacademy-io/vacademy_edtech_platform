@@ -326,5 +326,28 @@
         "retries": "Retries & shifts",
         "outcomes": "Outcome → action",
         "assignment": "Assignment"
+    },
+    "whatsappCalls": {
+        "title": "WhatsApp calls",
+        "description": "An AI agent can answer when people call your WhatsApp number. With it off, calls ring in the WhatsApp Inbox for your team.",
+        "checking": "Checking your WhatsApp number…",
+        "checkFailed": "Your WhatsApp number could not be checked. Reload the page to try again.",
+        "notConnected": "This needs a WhatsApp number connected directly with Meta. Connect one in WhatsApp settings.",
+        "answer": "Answer WhatsApp calls with an AI agent",
+        "agent": "Agent that answers",
+        "agentPlaceholder": "Choose an agent",
+        "agentHint": "A WhatsApp call cannot be passed to a phone number: WhatsApp does not allow it.",
+        "record": "Record the calls",
+        "recordHint": "Callers are not told automatically. If they should be, add it to the agent's greeting.",
+        "appMismatch": "The App ID and App Secret saved in WhatsApp settings must be those of the Meta app \"{{app}}\", which your access token belongs to. Until then, calls are refused.",
+        "onPhoneApp": "This number is also used in the WhatsApp Business phone app. WhatsApp only offers calling here for numbers that are not.",
+        "numberOn": "Calling is on for {{number}}",
+        "numberOff": "Calling is off for {{number}}",
+        "turnOn": "Turn on calling",
+        "turnOff": "Turn off calling",
+        "turnedOn": "Calling is on. The call button can take a while to appear in WhatsApp.",
+        "turnedOff": "Calling is off",
+        "changeFailed": "Calling could not be changed",
+        "numberHint": "With calling on, people see a call button in your WhatsApp chat."
     }
 }

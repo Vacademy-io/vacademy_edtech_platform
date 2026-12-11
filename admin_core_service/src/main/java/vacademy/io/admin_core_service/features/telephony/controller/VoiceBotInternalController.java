@@ -213,6 +213,13 @@ public class VoiceBotInternalController {
             });
         }
 
+        // Meta's terms do not allow the phone network on any leg of a WhatsApp call, so the
+        // agent must not offer to transfer one to these (phone) numbers.
+        if (vacademy.io.admin_core_service.features.telephony.enums.ProviderType.WHATSAPP
+                .equals(row.getProviderType())) {
+            handoffNumbers.clear();
+        }
+
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("corr", corr);
         out.put("instituteId", instituteId);

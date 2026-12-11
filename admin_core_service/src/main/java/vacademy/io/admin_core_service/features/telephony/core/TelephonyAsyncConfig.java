@@ -118,6 +118,21 @@ public class TelephonyAsyncConfig {
     }
 
     /**
+     * Answering a WhatsApp call. No queue: Meta gives up on a call in 30-60 seconds, so a
+     * call that cannot start now is refused (the caller hears "unavailable") instead of waiting.
+     */
+    @Bean(name = "whatsAppCallExecutor")
+    public Executor whatsAppCallExecutor() {
+        ThreadPoolTaskExecutor ex = new ThreadPoolTaskExecutor();
+        ex.setCorePoolSize(2);
+        ex.setMaxPoolSize(24);
+        ex.setQueueCapacity(0);
+        ex.setThreadNamePrefix("wa-call-");
+        ex.initialize();
+        return ex;
+    }
+
+    /**
      * Dedicated pool for AI-call recording copies (fetch + pre-signed PUT). Kept
      * SEPARATE from telephonyRecordingExecutor because the Exotel recording path
      * sleeps a worker thread for up to ~165s between CDN retries — sharing one pool

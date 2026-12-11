@@ -1348,6 +1348,113 @@ async def ws_endpoint(websocket: WebSocket):
                 logger.exception("ws: could not schedule memory reclaim corr=%s", corr)
 
 
+# The event loop only keeps weak references to tasks; a live call must not be collected.
+_whatsapp_tasks: set = set()
+
+
+@router.post("/internal/whatsapp/offer")
+async def whatsapp_offer(request: Request):
+    """admin_core hands us Meta's SDP offer for a WhatsApp call; we return the answer
+    and run the conversation in the background (app/whatsapp_call.py). 503 = this
+    process is full, and admin_core may try again: another process may have room."""
+    from . import whatsapp_call
+
+    global _active_calls
+    if not _internal_ok(request):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    body = body if isinstance(body, dict) else {}
+    corr, agent = str(body.get("corr") or ""), str(body.get("agent") or "default")
+    if not corr or not whatsapp_call.valid_offer(body.get("sdp")):
+        return JSONResponse({"error": "corr and an audio sdp offer are required"}, status_code=400)
+    s = get_settings()
+    if _active_calls >= s.max_concurrent_calls:
+        return JSONResponse({"error": "at_capacity"}, status_code=503)
+    _active_calls += 1
+    _publish_counts()
+    handed_over = False
+    try:
+        context = await admin_core.get_call_context(corr, agent)
+        connection, answer_sdp = await whatsapp_call.answer_offer(body["sdp"])
+        task = asyncio.create_task(_run_whatsapp_call(
+            request.app.state.http_session, corr, context, connection, bool(body.get("record"))))
+        _whatsapp_tasks.add(task)
+        task.add_done_callback(_whatsapp_tasks.discard)
+        handed_over = True
+        return {"sdp": answer_sdp}
+    except Exception:
+        logger.exception("whatsapp: could not answer corr=%s", corr)
+        return JSONResponse({"error": "could_not_answer"}, status_code=502)
+    finally:
+        if not handed_over:
+            _active_calls -= 1
+            _publish_counts()
+
+
+async def _run_whatsapp_call(http_session, corr: str, context: dict,
+                             connection, record: bool) -> None:
+    """One WhatsApp call, from accepted to reported. Owns the capacity slot."""
+    from . import whatsapp_call
+
+    global _active_calls
+    s = get_settings()
+    connected = asyncio.Event()
+    watcher = None
+    reason = "completed"
+    try:
+        if not await whatsapp_call.wait_until_accepted(corr):
+            logger.warning("whatsapp: call not accepted corr=%s", corr)
+            reason = "not_accepted"
+            return
+        transport = whatsapp_call.build_transport(connection, build_ambience_mixer(s))
+        recorder = whatsapp_call.CallRecorder(s.sample_rate, corr) if record else None
+
+        @transport.event_handler("on_client_connected")
+        async def _connected(_t, _c):
+            connected.set()
+            if recorder is not None:
+                await recorder.start()
+
+        watcher = asyncio.create_task(whatsapp_call.watch_until_ended(connection, corr, connected))
+        outcome = CallOutcome(corr=corr, context=context)
+        try:
+            await run_bot(transport, corr, context, outcome, aiohttp_session=http_session,
+                          recorder=recorder.processor if recorder is not None else None)
+        except Exception:
+            outcome.crashed = True
+            logger.exception("whatsapp: pipeline crashed corr=%s", corr)
+        if outcome.ended_at is None:
+            outcome.ended_at = time.time()
+        if not connected.is_set():
+            # Never a conversation: no report, so nothing is billed or judged.
+            reason = "no_media"
+            return
+        reason = "crashed" if outcome.crashed else "completed"
+        # First: the caller is on a silent line until Meta is told.
+        await admin_core.whatsapp_hangup(corr, reason)
+        # Not WhatsApp's call id: it is longer than the report's 64-character call_uuid.
+        await build_and_post_report(outcome, None)
+        mp3 = await recorder.finish() if recorder is not None else None
+        if mp3:
+            await admin_core.whatsapp_recording(corr, mp3)
+    except Exception:
+        reason = "crashed"
+        logger.exception("whatsapp: call failed corr=%s", corr)
+    finally:
+        if watcher is not None:
+            watcher.cancel()
+        with contextlib.suppress(Exception):
+            await connection.disconnect()
+        if reason != "completed":
+            await admin_core.whatsapp_hangup(corr, reason)
+        _active_calls -= 1
+        _publish_counts()
+        asyncio.get_running_loop().call_later(3.0, _reclaim_after_call, corr)
+
+
 def _reclaim_after_call(corr: str) -> None:
     try:
         memory.reclaim(idle=_active_calls == 0 and _inflight_handshakes == 0, corr=corr or "")

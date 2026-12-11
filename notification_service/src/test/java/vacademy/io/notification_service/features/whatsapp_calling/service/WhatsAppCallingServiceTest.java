@@ -43,6 +43,7 @@ class WhatsAppCallingServiceTest {
     private RestTemplate rest;
     private WhatsAppCallingService service;
     private WhatsAppCallRepository repo;
+    private final WhatsAppCallAiHandoff aiHandoff = mock(WhatsAppCallAiHandoff.class);
 
     @BeforeEach
     void setUp() {
@@ -64,7 +65,7 @@ class WhatsAppCallingServiceTest {
         when(provider.callingCredentials(INST))
                 .thenReturn(new ProviderCallingCredentials("https://graph.facebook.com/v22.0", "tok", "pn1"));
 
-        service = new WhatsAppCallingService(provider, repo, mappings, rest, om);
+        service = new WhatsAppCallingService(provider, repo, mappings, rest, om, aiHandoff);
     }
 
     private JsonNode hook(String valueJson) throws Exception {
@@ -303,5 +304,54 @@ class WhatsAppCallingServiceTest {
         assertEquals(1900000000L, el.getPermissionExpiresAt());
         assertTrue(el.isCanStartCall());
         assertFalse(el.isCanRequestPermission());
+    }
+
+    // ── AI agent answering (WhatsAppCallAiHandoff) ──
+
+    private static final String LEARNER_CALL = "\"calls\":[{\"id\":\"wacid.ai\",\"from\":\"919876543210\","
+            + "\"event\":\"connect\",\"direction\":\"USER_INITIATED\",\"session\":{\"sdp_type\":\"offer\",\"sdp\":\"v=0\"}}]";
+    private final WhatsAppCallAiHandoff.Signed signed = new WhatsAppCallAiHandoff.Signed("{}", "sha256=x");
+
+    @Test
+    void aCallTheAiAnswersNeverRingsInTheInboxAndCannotBePickedUp() throws Exception {
+        when(aiHandoff.offer(eq(INST), eq(signed), any(), any())).thenReturn(true);
+        service.handleWebhook(hook(LEARNER_CALL), signed);
+
+        WhatsAppCall c = store.get("wacid.ai");
+        assertEquals(WhatsAppCallAiHandoff.AI_AGENT, c.getStartedBy());
+        assertFalse(service.ringing(INST).stream().anyMatch(d -> "wacid.ai".equals(d.getId())));
+        WhatsAppCallingException e = assertThrows(WhatsAppCallingException.class,
+                () -> service.acceptCall(INST, "wacid.ai", SDP, "counsellor"));
+        assertEquals("CALL_NOT_RINGING", e.getCode());
+        assertThrows(WhatsAppCallingException.class, () -> service.rejectCall(INST, "wacid.ai"));
+        verifyNoInteractions(rest);
+
+        service.handleWebhook(hook("\"calls\":[{\"id\":\"wacid.ai\",\"event\":\"terminate\","
+                + "\"direction\":\"USER_INITIATED\",\"status\":\"COMPLETED\",\"duration\":30}]"));
+        verify(aiHandoff).ended(eq(INST), any(), any());
+    }
+
+    @Test
+    void whenTheAiDoesNotAnswerTheCallRingsAsBefore() throws Exception {
+        when(aiHandoff.offer(any(), any(), any(), any())).thenReturn(false);
+        service.handleWebhook(hook(LEARNER_CALL), signed);
+        assertNull(store.get("wacid.ai").getStartedBy());
+
+        service.handleWebhook(hook("\"calls\":[{\"id\":\"wacid.ai\",\"event\":\"terminate\","
+                + "\"direction\":\"USER_INITIATED\",\"status\":\"COMPLETED\"}]"));
+        verify(aiHandoff, never()).ended(any(), any(), any());
+    }
+
+    @Test
+    void theAiIsOfferedEachCallOnceAndNeverCallsWePlace() throws Exception {
+        service.handleWebhook(hook(LEARNER_CALL), signed);
+        service.handleWebhook(hook(LEARNER_CALL), signed);
+        verify(aiHandoff, times(1)).offer(any(), any(), any(), any());
+
+        store.put("wacid.out", WhatsAppCall.builder().id("wacid.out").instituteId(INST).phone("911")
+                .direction(WhatsAppCall.BUSINESS_INITIATED).status(WhatsAppCall.INITIATED).build());
+        service.handleWebhook(hook("\"calls\":[{\"id\":\"wacid.out\",\"to\":\"911\",\"event\":\"connect\","
+                + "\"direction\":\"BUSINESS_INITIATED\",\"session\":{\"sdp_type\":\"answer\",\"sdp\":\"v=0\"}}]"), signed);
+        verify(aiHandoff, times(1)).offer(any(), any(), any(), any());
     }
 }

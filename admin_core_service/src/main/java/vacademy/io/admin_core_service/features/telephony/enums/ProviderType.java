@@ -49,6 +49,14 @@ public final class ProviderType {
      * telephony_counsellor_endpoint.extension.
      */
     public static final String MCUBE = "MCUBE";
+    /**
+     * A voice call on the institute's own WhatsApp number (Meta Cloud API Calling).
+     * Incoming calls are answered by a Vacademy AI agent over WebRTC; see
+     * {@code telephony/whatsapp}. Never bridged to a phone number: Meta's terms do not
+     * allow the public phone network on any leg of a WhatsApp call.
+     */
+    public static final String WHATSAPP = "WHATSAPP";
+
     // Future: TWILIO, KNOWLARITY, KALEYRA, …
 
     private ProviderType() {}

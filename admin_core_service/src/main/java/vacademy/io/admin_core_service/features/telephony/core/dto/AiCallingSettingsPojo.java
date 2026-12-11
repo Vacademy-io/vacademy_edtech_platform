@@ -170,6 +170,9 @@ public class AiCallingSettingsPojo {
      */
     private InboundLeadCapture inboundLeadCapture = new InboundLeadCapture();
 
+    /** Answer voice calls made to the institute's WhatsApp number. OFF by default. */
+    private WhatsAppCalls whatsappCalls = new WhatsAppCalls();
+
     /**
      * The product's fixed AI-outcome vocabulary — the rows the "AI Calling" settings
      * tab always renders in its Outcome → Action table, before the institute adds any
@@ -272,6 +275,21 @@ public class AiCallingSettingsPojo {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class InboundLeadCapture {
         private boolean enabled = false;
+    }
+
+    /**
+     * Incoming WhatsApp calls: {@code agentId} (an ai_agent id) answers them. While this is
+     * off, or no enabled agent is chosen, a call is left alone — never rejected, because the
+     * institute may have another system answering the same number.
+     */
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class WhatsAppCalls {
+        private boolean enabled = false;
+        private String agentId;
+        private boolean record = true;
     }
 
     /**

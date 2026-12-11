@@ -59,6 +59,7 @@ public class WhatsAppCallingService {
     private final ChannelToInstituteMappingRepository channelMappingRepository;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
+    private final WhatsAppCallAiHandoff aiHandoff;
 
     // ==================== Eligibility and setup ====================
 
@@ -179,6 +180,7 @@ public class WhatsAppCallingService {
         return callRepository
                 .findByInstituteIdAndDirectionAndStatusAndCreatedAtAfterOrderByCreatedAtDesc(
                         instituteId, WhatsAppCall.USER_INITIATED, WhatsAppCall.RINGING, since)
+                .stream().filter(c -> !takenByAi(c)).toList()
                 .stream().map(c -> CallDTO.from(c, true)).toList();
     }
 
@@ -200,7 +202,7 @@ public class WhatsAppCallingService {
         ProviderCallingCredentials creds = requireCreds(instituteId);
         WhatsAppCall call = ownedCall(instituteId, callId);
         requireSdp(sdpAnswer);
-        if (!WhatsAppCall.USER_INITIATED.equals(call.getDirection()) || call.isFinished()) {
+        if (!WhatsAppCall.USER_INITIATED.equals(call.getDirection()) || call.isFinished() || takenByAi(call)) {
             throw new WhatsAppCallingException(HttpStatus.CONFLICT, "CALL_NOT_RINGING",
                     "This call is not ringing any more");
         }
@@ -224,6 +226,10 @@ public class WhatsAppCallingService {
     public void rejectCall(String instituteId, String callId) {
         ProviderCallingCredentials creds = requireCreds(instituteId);
         WhatsAppCall call = ownedCall(instituteId, callId);
+        if (takenByAi(call)) {
+            throw new WhatsAppCallingException(HttpStatus.CONFLICT, "CALL_NOT_RINGING",
+                    "The AI agent has answered this call");
+        }
         sendCallAction(creds, callId, "reject");
         if (!call.isFinished()) {
             call.setStatus(WhatsAppCall.REJECTED);
@@ -292,15 +298,27 @@ public class WhatsAppCallingService {
 
     /** Apply every calling change in a Meta webhook body. */
     public void handleWebhook(JsonNode root) {
+        handleWebhook(root, null);
+    }
+
+    /**
+     * Same, for a body that came straight from Meta with its signature: only such a call can be
+     * answered by the AI agent ({@link WhatsAppCallAiHandoff}).
+     */
+    public void handleWebhook(JsonNode root, WhatsAppCallAiHandoff.Signed signed) {
         for (JsonNode entry : root.path("entry")) {
             for (JsonNode change : entry.path("changes")) {
-                if (isCallingChange(change)) handleCallChange(change);
+                if (isCallingChange(change)) handleCallChange(change, signed);
             }
         }
     }
 
     /** Apply one calls / call-status change to our call rows. */
     public void handleCallChange(JsonNode change) {
+        handleCallChange(change, null);
+    }
+
+    private void handleCallChange(JsonNode change, WhatsAppCallAiHandoff.Signed signed) {
         JsonNode value = change.path("value");
         String channelId = value.path("metadata").path("phone_number_id").asText(null);
         Optional<ChannelToInstituteMapping> mapping =
@@ -312,7 +330,7 @@ public class WhatsAppCallingService {
         String instituteId = mapping.get().getInstituteId();
         for (JsonNode call : value.path("calls")) {
             try {
-                applyCallEvent(instituteId, call);
+                applyCallEvent(instituteId, call, value.path("metadata"), signed);
             } catch (Exception e) {
                 log.error("Could not apply call event {}: {}", call.path("id").asText(), e.getMessage(), e);
             }
@@ -327,7 +345,8 @@ public class WhatsAppCallingService {
         }
     }
 
-    private void applyCallEvent(String instituteId, JsonNode ev) {
+    private void applyCallEvent(String instituteId, JsonNode ev, JsonNode metadata,
+                                WhatsAppCallAiHandoff.Signed signed) {
         String callId = ev.path("id").asText(null);
         if (callId == null || callId.isBlank()) return;
         String event = ev.path("event").asText("");
@@ -357,6 +376,10 @@ public class WhatsAppCallingService {
                 call = WhatsAppCall.builder().id(callId).instituteId(instituteId).phone(learnerPhone)
                         .direction(direction)
                         .status(fromLearner ? WhatsAppCall.RINGING : WhatsAppCall.INITIATED).build();
+                // Asked before the row is saved, so the call never shows as ringing in the Inbox.
+                if (fromLearner && aiHandoff.offer(instituteId, signed, metadata, ev)) {
+                    call.setStartedBy(WhatsAppCallAiHandoff.AI_AGENT);
+                }
             }
             String sdp = ev.path("session").path("sdp").asText(null);
             if (fromLearner) {
@@ -391,6 +414,7 @@ public class WhatsAppCallingService {
             call.setSdpOffer(null);
             call.setSdpAnswer(null);
             callRepository.save(call);
+            if (takenByAi(call)) aiHandoff.ended(instituteId, metadata, ev);
         }
     }
 
@@ -417,6 +441,10 @@ public class WhatsAppCallingService {
     }
 
     // ==================== Plumbing ====================
+
+    private static boolean takenByAi(WhatsAppCall call) {
+        return WhatsAppCallAiHandoff.AI_AGENT.equals(call.getStartedBy());
+    }
 
     private void sendCallAction(ProviderCallingCredentials creds, String callId, String action) {
         Map<String, Object> body = new LinkedHashMap<>();
