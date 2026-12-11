@@ -299,7 +299,9 @@ export const StudentSidebar = ({
                 (await getDisplaySettingsWithFallback(roleKey)).studentSideView;
 
             if (settings) {
-                setTabSettings(settings);
+                setTabSettings(
+                    defaultOnboarding ? { ...settings, onboardingTab: true } : settings
+                );
                 setCategory(resolveInitialCategory(settings));
             }
         };
@@ -337,8 +339,10 @@ export const StudentSidebar = ({
         leadSettings.enabled,
     ]);
 
-    const onboardingOpens =
-        defaultOnboarding && !!tabSettings?.onboardingTab && onboardingSettings.enabled;
+    // Opened from applications, the tab is the point of the panel, so it shows even where it is switched off.
+    const onboardingOn =
+        defaultOnboarding || (!onboardingSettings.isLoading && onboardingSettings.enabled);
+    const onboardingOpens = defaultOnboarding && !!tabSettings;
     useEffect(() => {
         if (onboardingOpens && selectedStudent?.user_id) setCategory('onboarding');
     }, [onboardingOpens, selectedStudent?.user_id]);
@@ -657,7 +661,7 @@ export const StudentSidebar = ({
                                         // own toggle, independent of leads.
                                         if (
                                             tabId === 'onboarding' &&
-                                            (onboardingSettings.isLoading || !onboardingSettings.enabled)
+                                            !onboardingOn
                                         ) {
                                             return null;
                                         }
@@ -782,7 +786,7 @@ export const StudentSidebar = ({
                                         const isOnboardingGated = s.id === 'onboarding';
                                         if (
                                             isOnboardingGated &&
-                                            (!onboardingSettings.enabled || onboardingSettings.isLoading)
+                                            !onboardingOn
                                         )
                                             return false;
                                         return flag;
@@ -965,8 +969,7 @@ export const StudentSidebar = ({
                             )}
                         {category === 'onboarding' &&
                             tabSettings?.onboardingTab &&
-                            !onboardingSettings.isLoading &&
-                            onboardingSettings.enabled &&
+                            onboardingOn &&
                             !isEnrollRequestStudentList &&
                             selectedStudent?.user_id && (
                                 <StudentOnboardingProfile
