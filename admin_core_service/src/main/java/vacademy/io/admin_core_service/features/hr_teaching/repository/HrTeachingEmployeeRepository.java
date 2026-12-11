@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * hr_teaching's own batch lookup on hr_employee_profile: teachers found in the
  * live-session data are matched to HR employees by
- * {@code EmployeeProfile.userId == LiveSession.createdByUserId}, always scoped
+ * {@code EmployeeProfile.userId}, always scoped
  * to the validated institute.
  */
 @Repository

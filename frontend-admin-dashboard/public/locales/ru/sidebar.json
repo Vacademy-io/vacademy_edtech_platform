@@ -84,6 +84,7 @@
     "liveSessionAttendance": "Посещаемость: {{term}}",
     "liveSessionFeedback": "Отзывы: {{term}}",
     "classTimetable": "Расписание",
+    "teacherReport": "Отчёт по преподавателям",
     "logCourseProgress": "Отметить прогресс: {{term}}",
     "manageContacts": "Управление контактами",
     "accessPasses": "Пропуска доступа",

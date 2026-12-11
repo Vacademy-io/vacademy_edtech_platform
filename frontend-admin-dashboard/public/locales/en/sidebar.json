@@ -84,6 +84,7 @@
     "liveSessionAttendance": "{{term}} Attendance",
     "liveSessionFeedback": "{{term}} Feedback",
     "classTimetable": "Timetable",
+    "teacherReport": "Teacher report",
     "logCourseProgress": "Log {{term}} Progress",
     "manageContacts": "Manage Contacts",
     "accessPasses": "Access Passes",

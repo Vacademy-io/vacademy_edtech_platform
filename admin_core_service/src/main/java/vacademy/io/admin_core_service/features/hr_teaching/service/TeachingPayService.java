@@ -34,8 +34,8 @@ import java.util.stream.Collectors;
  *
  * <p>Rate configuration, v1: until a proper rate table exists, per-teacher
  * rates live on the HR profile as {@code EmployeeProfile.customFields} keys —
- * {@code teaching_rate_per_session} (paid per occurrence that has the
- * teacher's ATTENDANCE_RECORDED log) and {@code teaching_rate_per_hour}
+ * {@code teaching_rate_per_session} (paid per class the teacher
+ * taught) and {@code teaching_rate_per_hour}
  * (paid per taught hour, taught minutes as computed by
  * {@link TeachingActivityService}). When both keys are present the per-session
  * rate wins. Values may be numbers or numeric strings; anything else (or a
@@ -158,7 +158,7 @@ public class TeachingPayService {
 
         if (profile == null) {
             return line.status(STATUS_NO_EMPLOYEE_PROFILE)
-                    .note("No HR employee profile matches this session creator")
+                    .note("No HR employee profile matches this teacher")
                     .build();
         }
         line.employeeId(profile.getId()).employeeCode(profile.getEmployeeCode());

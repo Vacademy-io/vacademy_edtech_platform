@@ -5,18 +5,18 @@ import lombok.Getter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingRecord;
+import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingStatus;
+import vacademy.io.admin_core_service.features.class_timetable.service.TeachingRecordService;
 import vacademy.io.admin_core_service.features.hr_employee.entity.EmployeeProfile;
 import vacademy.io.admin_core_service.features.hr_teaching.dto.TeachingDayDTO;
 import vacademy.io.admin_core_service.features.hr_teaching.dto.TeachingEmployeeSummaryDTO;
 import vacademy.io.admin_core_service.features.hr_teaching.dto.TeachingOccurrenceDTO;
 import vacademy.io.admin_core_service.features.hr_teaching.dto.TeachingSummaryResponseDTO;
 import vacademy.io.admin_core_service.features.hr_teaching.repository.HrTeachingEmployeeRepository;
-import vacademy.io.admin_core_service.features.hr_teaching.repository.HrTeachingScheduleRepository;
-import vacademy.io.admin_core_service.features.hr_teaching.repository.TeachingScheduleProjection;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
-import vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -31,23 +31,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Phase F2 "LMS teaching → pay" — the shared read model. A teaching occurrence
- * is a session_schedules row of the month whose parent live_session was created
- * by a user of the institute (created_by_user_id is the only host identity the
- * live-session model has). Actual participation is the teacher's own
- * ATTENDANCE_RECORDED row in live_session_logs for that schedule.
- *
- * <p>Taught-minutes rule per occurrence WITH an attendance log:
- * providerTotalDurationSeconds/60 when present (BBB, exact), else
- * providerTotalDurationMinutes (Zoom, whole minutes), else the scheduled span
- * lastEntryTime - startTime. Occurrences without a log contribute 0 taught
- * minutes — they only count toward "sessions scheduled".
+ * Phase F2 "LMS teaching → pay" — the shared read model, one month of {@link TeachingRecordService}
+ * per teacher. A class counts for whoever teaches that date, a substitute included, and the time is the
+ * same one the teacher report shows.
  */
 @Service
 public class TeachingActivityService {
 
     @Autowired
-    private HrTeachingScheduleRepository scheduleRepository;
+    private TeachingRecordService teachingRecordService;
 
     @Autowired
     private HrTeachingEmployeeRepository employeeRepository;
@@ -93,18 +85,11 @@ public class TeachingActivityService {
     @Transactional(readOnly = true)
     public MonthActivity loadMonthActivity(String instituteId, int month, int year) {
         YearMonth yearMonth = YearMonth.of(year, month);
-        List<TeachingScheduleProjection> rows = scheduleRepository.findTeachingSchedules(
-                instituteId, yearMonth.atDay(1), yearMonth.atEndOfMonth());
-
-        Map<String, List<Occurrence>> byTeacher = new LinkedHashMap<>();
-        for (TeachingScheduleProjection row : rows) {
-            Occurrence occurrence = toOccurrence(row);
-            if (occurrence == null) {
-                continue;
-            }
-            byTeacher.computeIfAbsent(occurrence.getTeacherUserId(), k -> new ArrayList<>())
-                    .add(occurrence);
-        }
+        Map<String, List<Occurrence>> byTeacher = teachingRecordService
+                .records(instituteId, yearMonth.atDay(1), yearMonth.atEndOfMonth()).stream()
+                .filter(r -> r.status() != TeachingStatus.COVERED)
+                .map(TeachingActivityService::toOccurrence)
+                .collect(Collectors.groupingBy(Occurrence::getTeacherUserId, LinkedHashMap::new, Collectors.toList()));
 
         List<String> teacherUserIds = new ArrayList<>(byTeacher.keySet());
         Map<String, EmployeeProfile> profileByUserId = teacherUserIds.isEmpty()
@@ -202,42 +187,19 @@ public class TeachingActivityService {
                 .build();
     }
 
-    private Occurrence toOccurrence(TeachingScheduleProjection row) {
-        if (row.getMeetingDate() == null || row.getTeacherUserId() == null) {
-            return null;
-        }
-        LocalDate date = row.getMeetingDate().toLocalDate();
-        LocalTime startTime = row.getStartTime() != null ? row.getStartTime().toLocalTime() : null;
-        LocalTime lastEntryTime = row.getLastEntryTime() != null ? row.getLastEntryTime().toLocalTime() : null;
-
-        // An end before the start is a class that runs past midnight.
-        Long window = ScheduleWindow.minutes(startTime, lastEntryTime);
-        long scheduledMinutes = window != null ? window : 0;
-
-        boolean attendanceRecorded = row.getAttendanceStatus() != null;
-        long taughtSeconds = 0;
-        if (attendanceRecorded) {
-            if (row.getDurationSeconds() != null && row.getDurationSeconds() > 0) {
-                taughtSeconds = row.getDurationSeconds();
-            } else if (row.getDurationMinutes() != null && row.getDurationMinutes() > 0) {
-                taughtSeconds = row.getDurationMinutes() * 60L;
-            } else {
-                taughtSeconds = scheduledMinutes * 60L;
-            }
-        }
-
+    private static Occurrence toOccurrence(TeachingRecord r) {
         return Occurrence.builder()
-                .teacherUserId(row.getTeacherUserId())
-                .sessionId(row.getSessionId())
-                .sessionTitle(row.getSessionTitle())
-                .subject(row.getSubject())
-                .scheduleId(row.getScheduleId())
-                .date(date)
-                .startTime(startTime)
-                .lastEntryTime(lastEntryTime)
-                .attendanceRecorded(attendanceRecorded)
-                .taughtSeconds(taughtSeconds)
-                .scheduledMinutes(scheduledMinutes)
+                .teacherUserId(r.teacher().id())
+                .sessionId(r.sessionId())
+                .sessionTitle(r.title())
+                .subject(r.subject())
+                .scheduleId(r.scheduleId())
+                .date(r.date())
+                .startTime(LocalTime.parse(r.startTime()))
+                .lastEntryTime(r.endTime() == null ? null : LocalTime.parse(r.endTime()))
+                .attendanceRecorded(r.status() == TeachingStatus.TAUGHT)
+                .taughtSeconds(r.taughtSeconds() == null ? 0 : r.taughtSeconds())
+                .scheduledMinutes(r.scheduledMinutes())
                 .build();
     }
 

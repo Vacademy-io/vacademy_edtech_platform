@@ -229,6 +229,7 @@ import { Route as VimEditVideoIdIndexRouteImport } from "./routes/vim/edit/$vide
 import { Route as VideoApiStudioEditVideoIdIndexRouteImport } from "./routes/video-api-studio/edit/$videoId/index"
 import { Route as StudyLibraryVoltAddIndexRouteImport } from "./routes/study-library/volt/add/index"
 import { Route as StudyLibraryLiveSessionTimetableIndexRouteImport } from "./routes/study-library/live-session/timetable/index"
+import { Route as StudyLibraryLiveSessionTeacherReportIndexRouteImport } from "./routes/study-library/live-session/teacher-report/index"
 import { Route as StudyLibraryLiveSessionScheduleIndexRouteImport } from "./routes/study-library/live-session/schedule/index"
 import { Route as StudyLibraryLiveSessionFeedbackIndexRouteImport } from "./routes/study-library/live-session/feedback/index"
 import { Route as StudyLibraryLiveSessionDashboardIndexRouteImport } from "./routes/study-library/live-session/dashboard/index"
@@ -1987,6 +1988,12 @@ const StudyLibraryLiveSessionTimetableIndexRoute =
     path: "/study-library/live-session/timetable/",
     getParentRoute: () => rootRouteImport,
   } as any)
+const StudyLibraryLiveSessionTeacherReportIndexRoute =
+  StudyLibraryLiveSessionTeacherReportIndexRouteImport.update({
+    id: "/study-library/live-session/teacher-report/",
+    path: "/study-library/live-session/teacher-report/",
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StudyLibraryLiveSessionScheduleIndexRoute =
   StudyLibraryLiveSessionScheduleIndexRouteImport.update({
     id: "/study-library/live-session/schedule/",
@@ -3156,6 +3163,7 @@ export interface FileRoutesByFullPath {
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback/": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule/": typeof StudyLibraryLiveSessionScheduleIndexRoute
+  "/study-library/live-session/teacher-report/": typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   "/study-library/live-session/timetable/": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add/": typeof StudyLibraryVoltAddIndexRoute
   "/video-api-studio/edit/$videoId/": typeof VideoApiStudioEditVideoIdIndexRoute
@@ -3480,6 +3488,7 @@ export interface FileRoutesByTo {
   "/study-library/live-session/dashboard": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule": typeof StudyLibraryLiveSessionScheduleIndexRoute
+  "/study-library/live-session/teacher-report": typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   "/study-library/live-session/timetable": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add": typeof StudyLibraryVoltAddIndexRoute
   "/video-api-studio/edit/$videoId": typeof VideoApiStudioEditVideoIdIndexRoute
@@ -3807,6 +3816,7 @@ export interface FileRoutesById {
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
   "/study-library/live-session/feedback/": typeof StudyLibraryLiveSessionFeedbackIndexRoute
   "/study-library/live-session/schedule/": typeof StudyLibraryLiveSessionScheduleIndexRoute
+  "/study-library/live-session/teacher-report/": typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   "/study-library/live-session/timetable/": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add/": typeof StudyLibraryVoltAddIndexRoute
   "/video-api-studio/edit/$videoId/": typeof VideoApiStudioEditVideoIdIndexRoute
@@ -4135,6 +4145,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/dashboard/"
     | "/study-library/live-session/feedback/"
     | "/study-library/live-session/schedule/"
+    | "/study-library/live-session/teacher-report/"
     | "/study-library/live-session/timetable/"
     | "/study-library/volt/add/"
     | "/video-api-studio/edit/$videoId/"
@@ -4459,6 +4470,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/dashboard"
     | "/study-library/live-session/feedback"
     | "/study-library/live-session/schedule"
+    | "/study-library/live-session/teacher-report"
     | "/study-library/live-session/timetable"
     | "/study-library/volt/add"
     | "/video-api-studio/edit/$videoId"
@@ -4785,6 +4797,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/dashboard/"
     | "/study-library/live-session/feedback/"
     | "/study-library/live-session/schedule/"
+    | "/study-library/live-session/teacher-report/"
     | "/study-library/live-session/timetable/"
     | "/study-library/volt/add/"
     | "/video-api-studio/edit/$videoId/"
@@ -5103,6 +5116,7 @@ export interface RootRouteChildren {
   StudyLibraryLiveSessionDashboardIndexRoute: typeof StudyLibraryLiveSessionDashboardIndexRoute
   StudyLibraryLiveSessionFeedbackIndexRoute: typeof StudyLibraryLiveSessionFeedbackIndexRoute
   StudyLibraryLiveSessionScheduleIndexRoute: typeof StudyLibraryLiveSessionScheduleIndexRoute
+  StudyLibraryLiveSessionTeacherReportIndexRoute: typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   StudyLibraryLiveSessionTimetableIndexRoute: typeof StudyLibraryLiveSessionTimetableIndexRoute
   StudyLibraryVoltAddIndexRoute: typeof StudyLibraryVoltAddIndexRoute
   VideoApiStudioEditVideoIdIndexRoute: typeof VideoApiStudioEditVideoIdIndexRoute
@@ -6699,6 +6713,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof StudyLibraryLiveSessionTimetableIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/study-library/live-session/teacher-report/": {
+      id: "/study-library/live-session/teacher-report/"
+      path: "/study-library/live-session/teacher-report"
+      fullPath: "/study-library/live-session/teacher-report/"
+      preLoaderRoute: typeof StudyLibraryLiveSessionTeacherReportIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/study-library/live-session/schedule/": {
       id: "/study-library/live-session/schedule/"
       path: "/study-library/live-session/schedule"
@@ -7771,6 +7792,8 @@ const rootRouteChildren: RootRouteChildren = {
     StudyLibraryLiveSessionFeedbackIndexRoute,
   StudyLibraryLiveSessionScheduleIndexRoute:
     StudyLibraryLiveSessionScheduleIndexRoute,
+  StudyLibraryLiveSessionTeacherReportIndexRoute:
+    StudyLibraryLiveSessionTeacherReportIndexRoute,
   StudyLibraryLiveSessionTimetableIndexRoute:
     StudyLibraryLiveSessionTimetableIndexRoute,
   StudyLibraryVoltAddIndexRoute: StudyLibraryVoltAddIndexRoute,

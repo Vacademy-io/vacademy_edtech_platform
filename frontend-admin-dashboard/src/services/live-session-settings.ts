@@ -437,6 +437,8 @@ export interface LiveSessionSettings {
      * ClassSettingsService, where a missing entry is WARN for OFFLINE/HYBRID and OFF for ONLINE.
      */
     clashPolicy?: Partial<Record<ClashKind, ClashPolicy>>;
+    /** Minutes after the start a teacher still counts as on time, in the teacher report. */
+    teacherGraceMinutes: number;
     /**
      * WhatsApp template per live-class message (read by the backend's LiveClassWhatsAppNotifier).
      * A class sends WhatsApp only when its "WhatsApp" channel is ticked AND a template is picked
@@ -532,6 +534,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     attendanceOnlyMode: false,
     tutorFeedbackEnabled: false,
     deliveryMode: 'ONLINE',
+    teacherGraceMinutes: 5,
     whatsappTemplates: {},
 };
 

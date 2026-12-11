@@ -64,6 +64,7 @@ import { GoogleMeetIntegrationCard } from './google/GoogleMeetIntegrationCard';
 import { listGoogleAccounts, updateGoogleAccountSettings } from '@/services/google-accounts';
 import { DefaultRecordingDestinationPicker } from './DefaultRecordingDestinationPicker';
 import { InPersonClassesCard } from './InPersonClassesCard';
+import { TeacherPunctualityCard } from './TeacherPunctualityCard';
 import { LiveSessionVisibilityCard } from './LiveSessionVisibilityCard';
 import { CameraBackgroundCard } from './CameraBackgroundCard';
 import { LiveClassWhatsAppTemplatesCard } from './LiveClassWhatsAppTemplatesCard';
@@ -322,6 +323,12 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                     <InPersonClassesCard
                         settings={settings}
                         onChange={(change) => setSettings((prev) => ({ ...prev, ...change }))}
+                    />
+                    <TeacherPunctualityCard
+                        minutes={settings.teacherGraceMinutes}
+                        onChange={(teacherGraceMinutes) =>
+                            setSettings((prev) => ({ ...prev, teacherGraceMinutes }))
+                        }
                     />
                     {/* Default timezone */}
                     <Card className="border-neutral-200 shadow-none">

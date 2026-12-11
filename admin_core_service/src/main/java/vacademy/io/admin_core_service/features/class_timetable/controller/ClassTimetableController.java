@@ -7,7 +7,11 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.*;
 import vacademy.io.admin_core_service.features.class_timetable.service.ClassTimetableService;
+import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeacherReport;
+import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingCorrectionRequest;
+import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingRecord;
 import vacademy.io.admin_core_service.features.class_timetable.service.ClassVenueService;
+import vacademy.io.admin_core_service.features.class_timetable.service.TeachingRecordService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.time.LocalDate;
@@ -20,6 +24,7 @@ import java.util.List;
 public class ClassTimetableController {
 
     private final ClassTimetableService timetableService;
+    private final TeachingRecordService teachingRecordService;
     private final ClassVenueService venueService;
     private final InstituteAccessValidator validator;
 
@@ -92,5 +97,21 @@ public class ClassTimetableController {
     public RollCall saveRollCall(@PathVariable String scheduleId, @RequestBody RollCallSaveRequest request,
                                  @RequestAttribute("user") CustomUserDetails user) {
         return timetableService.saveRollCall(scheduleId, request, user);
+    }
+
+    /** What each teacher taught. Anyone who is not an admin gets only their own. */
+    @GetMapping("/teacher-report")
+    public TeacherReport teacherReport(@RequestParam String instituteId,
+                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                       @RequestAttribute("user") CustomUserDetails user) {
+        validator.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        return teachingRecordService.report(instituteId, from, to, user);
+    }
+
+    @PostMapping("/teacher-report/corrections")
+    public TeachingRecord correctTeachingTime(@RequestBody TeachingCorrectionRequest request,
+                                              @RequestAttribute("user") CustomUserDetails user) {
+        return teachingRecordService.correct(request, user);
     }
 }

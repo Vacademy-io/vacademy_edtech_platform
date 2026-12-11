@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.live_session.provider.controller
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +15,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.dto.Recordi
 import vacademy.io.admin_core_service.features.live_session.provider.entity.LiveSessionProviderConfig;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbReportSignature;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.live_session.provider.service.LiveSessionProviderService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.ProviderMeetingBatchService;
@@ -684,13 +686,15 @@ public class LiveSessionProviderController {
      * ?scheduleId=xxx
      *
      * Called by BBB after meeting ends (via meta_analytics-callback-url).
-     * No auth required — server-to-server from BBB.
+     * No login, but BBB signs the report with the server's secret and it is refused without that:
+     * it writes attendance and teaching time.
      * Receives per-attendee duration and engagement data.
      * For schedule retry: merges (sums) data with existing attendance logs.
      */
     @PostMapping("/meeting/bbb-analytics-callback")
     public ResponseEntity<String> bbbAnalyticsCallback(
             @RequestParam String scheduleId,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody BbbAnalyticsCallbackDTO callback) {
         log.info("[BBB Analytics] Received callback for scheduleId={}, meetingId={}, attendees={}",
                 scheduleId, callback.getMeetingId(),
@@ -704,6 +708,11 @@ public class LiveSessionProviderController {
             }
 
             String sessionId = schedule.getSessionId();
+
+            if (!isSignedByBbb(authorization, sessionId)) {
+                log.error("[BBB Analytics] Refused a report without a valid BBB signature for scheduleId={}", scheduleId);
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid signature");
+            }
 
             // Attendance criteria are opt-in per session, so everything here is
             // skipped for a class that never enabled them. The admin snapshot
@@ -764,6 +773,13 @@ public class LiveSessionProviderController {
         }
 
         return ResponseEntity.ok("OK");
+    }
+
+    private boolean isSignedByBbb(String authorization, String sessionId) {
+        String instituteId = liveSessionRepository.findById(sessionId)
+                .map(vacademy.io.admin_core_service.features.live_session.entity.LiveSession::getInstituteId).orElse(null);
+        return BbbReportSignature.isValid(authorization, bbbMeetingManager.sharedSecrets(instituteId),
+                java.time.Instant.now());
     }
 
     /**

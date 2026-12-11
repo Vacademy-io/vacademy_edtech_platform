@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 
 /**
  * Teaching → HR attendance sync (Phase F2): every date a teaching employee
- * actually taught (has an ATTENDANCE_RECORDED log; {@code requireLog=false}
+ * actually taught (see TeachingRecordService; {@code requireLog=false}
  * relaxes this to "had a scheduled session") becomes / upgrades an
  * hr_attendance_record PRESENT row.
  *

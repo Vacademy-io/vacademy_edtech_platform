@@ -83,6 +83,7 @@
     "liveSessionAttendance": "حضور {{term}}",
     "liveSessionFeedback": "ملاحظات {{term}}",
     "classTimetable": "الجدول الدراسي",
+    "teacherReport": "تقرير المعلمين",
     "logCourseProgress": "تسجيل تقدم {{term}}",
     "manageContacts": "إدارة جهات الاتصال",
     "manageExpiry": "إدارة انتهاء الصلاحية",

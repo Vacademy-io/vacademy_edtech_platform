@@ -91,6 +91,11 @@ public class BbbServerRouter {
         );
     }
 
+    /** Every server in the pool, including one taken out of use while its last classes finish. */
+    public List<BbbServerPool> getAllServers() {
+        return poolRepository.findAll();
+    }
+
     /**
      * Get all enabled servers ordered by priority.
      */
