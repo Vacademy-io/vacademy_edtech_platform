@@ -86,7 +86,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, filter.getInstituteId());
         return ResponseEntity.ok(callSearchService.search(filter, user.getUserId(), unmask));
     }
@@ -114,7 +114,7 @@ public class CallDashboardController {
              @PathVariable String callLogId,
              @RequestParam String instituteId,
              @RequestAttribute("user") CustomUserDetails user) {
-         instituteAccessValidator.validateUserAccess(user, instituteId);
+         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
          callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
          return ResponseEntity.ok(
                  actionRepository.findByCallRefPrefix(instituteId, callLogId + ":%")
@@ -139,7 +139,7 @@ public class CallDashboardController {
              @RequestParam(defaultValue = "OPEN,DISPATCHING,FAILED,EXPIRED") String statuses,
              @RequestParam(defaultValue = "50") int limit,
              @RequestAttribute("user") CustomUserDetails user) {
-         instituteAccessValidator.validateUserAccess(user, instituteId);
+         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
          if (callCentreScope.of(instituteId, user.getUserId()).isPresent()) {
              throw new ForbiddenException("This list covers the whole institute");
          }
@@ -163,7 +163,7 @@ public class CallDashboardController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, instituteId);
         // Technical diagnostics ride the ADMIN role, NOT VIEW_CALL_NUMBERS. That
@@ -190,7 +190,7 @@ public class CallDashboardController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         List<CallDispositionCatalogDTO> out = callDispositionService.listForInstitute(instituteId).stream()
                 .map(CallDispositionCatalogDTO::from).toList();
         return ResponseEntity.ok(out);
@@ -210,7 +210,7 @@ public class CallDashboardController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         return ResponseEntity.ok(callDispositionOptionsService.filterOptions(instituteId));
     }
 
@@ -224,7 +224,7 @@ public class CallDashboardController {
         if (req == null || req.getDispositionKey() == null || req.getDispositionKey().isBlank()) {
             throw new VacademyException("dispositionKey is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         AppliedDisposition applied = callDispositionService.applyDisposition(
                 callLogId, instituteId, req.getDispositionKey().trim(), req.getNotes(),
@@ -258,7 +258,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         return ResponseEntity.ok(callSearchService.dispositionCounts(filter, user.getUserId()));
     }
 
@@ -347,7 +347,7 @@ public class CallDashboardController {
         if (req.getCallLogIds().size() > BULK_CAP) {
             throw new VacademyException("at most " + BULK_CAP + " calls per request");
         }
-        instituteAccessValidator.validateUserAccess(user, req.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, req.getInstituteId());
         java.util.Set<String> hidden = callCentreScope.hidden(
                 req.getInstituteId(), user.getUserId(), req.getCallLogIds());
         List<TelephonyCallLog> rows = callLogRepository.findAllById(req.getCallLogIds()).stream()
@@ -388,7 +388,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         return ResponseEntity.ok(callSearchService.metrics(filter, user.getUserId()));
     }
 
@@ -402,7 +402,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, filter.getInstituteId());
         List<CallRowDTO> rows = callSearchService.exportRows(filter, user.getUserId(), unmask, EXPORT_CAP);
         Map<String, CallExportAiEnricher.AiRow> ai =

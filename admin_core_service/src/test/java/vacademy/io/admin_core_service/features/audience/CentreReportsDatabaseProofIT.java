@@ -496,4 +496,17 @@ class CentreReportsDatabaseProofIT {
         assertEquals(2, callHistory.list(null, "couB-" + run, inst, 0, 20, admin).getBody().getTotalElements());
         assertEquals(3, callHistory.list("referral-" + run, null, inst, 0, 20, admin).getBody().getTotalElements());
     }
+
+    @Test
+    void aStudentCannotReadTheCallLog() {
+        CustomUserDetails student = principal("student-" + run, "STUDENT");
+        as(student);
+        String id = "by-couA-" + run;
+        assertThrows(ForbiddenException.class, () -> calls.search(callFilter(), student));
+        assertThrows(ForbiddenException.class, () -> calls.metrics(callFilter(), student));
+        assertThrows(ForbiddenException.class, () -> calls.dispositionCounts(callFilter(), student));
+        assertThrows(ForbiddenException.class, () -> calls.detail(id, inst, student));
+        assertThrows(ForbiddenException.class, () -> calls.actions(id, inst, student));
+        assertThrows(ForbiddenException.class, () -> calls.actionQueue(inst, "OPEN", 50, student));
+    }
 }
