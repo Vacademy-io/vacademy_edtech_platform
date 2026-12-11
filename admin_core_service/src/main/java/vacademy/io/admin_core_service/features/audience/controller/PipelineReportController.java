@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.admin_core_service.features.audience.dto.reports.CentrePerformanceReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.DispositionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.FunnelVelocityReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.LossReasonReportDTO;
@@ -40,10 +41,32 @@ public class PipelineReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
+            @RequestParam(name = "sub_org_ids", required = false) java.util.List<String> subOrgIds,
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("crmReports.getSourcePerformance", user, instituteId);
         return ResponseEntity.ok(pipelineReportService.getSourcePerformance(
-                instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, user.getUserId()));
+                instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, subOrgIds,
+                user.getUserId()));
+    }
+
+    /**
+     * Leads, enrolments and conversion rate per centre, each split by source. A lead's centre is
+     * its lead list's, else its counsellor's; an enrolment's is the one the student joined.
+     */
+    @GetMapping("/centre-performance")
+    public ResponseEntity<CentrePerformanceReportDTO> getCentrePerformance(
+            @RequestParam String instituteId,
+            @RequestParam(required = false) String fromDate,
+            @RequestParam(required = false) String toDate,
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) String counsellorUserId,
+            @RequestParam(required = false) String audienceId,
+            @RequestParam(name = "sub_org_ids", required = false) java.util.List<String> subOrgIds,
+            @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCentrePerformance", user, instituteId);
+        return ResponseEntity.ok(pipelineReportService.getCentrePerformance(
+                instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, subOrgIds,
+                user.getUserId()));
     }
 
     /**

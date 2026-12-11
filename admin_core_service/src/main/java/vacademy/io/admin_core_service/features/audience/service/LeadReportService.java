@@ -60,15 +60,16 @@ public class LeadReportService {
     public LeadReportSummaryDTO getLeadSummary(String instituteId, String fromDate, String toDate,
                                                String teamId, String counsellorUserId,
                                                String audienceId, String sourceType,
-                                               String callerUserId) {
+                                               List<String> centreIds, String callerUserId) {
         DateRange range = resolveRange(fromDate, toDate, instituteId);
         LeadSlaConfigDTO.TatReminder tat = resolveTat(instituteId); // null when TAT disabled
         Integer tatMinutes = tat != null ? tat.getTatMinutes() : null;
         Integer tatMinutesParam = tatMinutes != null ? tatMinutes : 0;
         String tatRule = tat != null ? tat.getWorkingHoursRule() : null;
 
-        String scopeCsv = reportScopeResolver.resolveScopeUsersCsv(
-                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        ReportScopeResolver.Scope scope = reportScopeResolver.resolveCentreScope(
+                instituteId, callerUserId, teamId, counsellorUserId, centreIds);
+        String scopeCsv = scope.usersCsv();
         String audienceFilter = trimToNull(audienceId);
         String sourceFilter = trimToNull(sourceType);
         // Same lead set as the leads list: duplicates drop out where Lead Settings keeps them on
@@ -81,7 +82,7 @@ public class LeadReportService {
         // One pass over the lead set for every figure below (it used to be read six times).
         SummaryParts parts = SummaryParts.of(audienceResponseRepository.findReportSummaryAggregates(
                 instituteId, range.from, range.to, range.zone, tatMinutesParam, tatRule,
-                scopeCsv, audienceFilter, sourceFilter, excludeDuplicates, excludeConverted));
+                scopeCsv, audienceFilter, sourceFilter, scope.centreCsv(), excludeDuplicates, excludeConverted));
         LeadReportProjections.TotalsProjection totals = parts.totals();
         LeadReportProjections.ResponseStatsProjection response = parts.response();
         List<LeadReportProjections.StatusCountProjection> statusRows = parts.status();
@@ -94,7 +95,8 @@ public class LeadReportService {
         // Sources and Counsellors tabs count them), not the enquiries whose own status reads
         // CONVERTED — a student usually converts on one enquiry of several, or on an older one.
         List<AdmissionReportService.AdmissionRow> admissions =
-                filteredAdmissions(instituteId, fromDate, toDate, scopeCsv, audienceFilter, sourceFilter);
+                filteredAdmissions(instituteId, fromDate, toDate, scopeCsv, scope.centreCsv(),
+                        audienceFilter, sourceFilter);
         long converted = admissions.size();
         long lost = nz(totals != null ? totals.getLostLeads() : null);
         long active = nz(totals != null ? totals.getActiveLeads() : null);
@@ -350,7 +352,7 @@ public class LeadReportService {
                                                      String scopeCsv, String audienceId, String sourceType) {
         Map<String, Long> out = new java.util.HashMap<>();
         for (AdmissionReportService.AdmissionRow a : filteredAdmissions(
-                instituteId, fromDate, toDate, scopeCsv, audienceId, sourceType)) {
+                instituteId, fromDate, toDate, scopeCsv, null, audienceId, sourceType)) {
             if (a.counsellorId() == null || a.counsellorId().isBlank()) continue;
             out.merge(a.counsellorId(), 1L, Long::sum);
         }
@@ -359,9 +361,9 @@ public class LeadReportService {
 
     /** The window's admission rows, narrowed by the report's campaign and source filters. */
     private List<AdmissionReportService.AdmissionRow> filteredAdmissions(String instituteId, String fromDate,
-                                                                         String toDate, String scopeCsv,
+                                                                         String toDate, String scopeCsv, String centreCsv,
                                                                          String audienceId, String sourceType) {
-        return admissionReportService.admissionRows(instituteId, fromDate, toDate, scopeCsv).stream()
+        return admissionReportService.admissionRows(instituteId, fromDate, toDate, scopeCsv, centreCsv).stream()
                 .filter(a -> audienceId == null || audienceId.equals(a.firstAudienceId()))
                 .filter(a -> sourceType == null || sourceType.equalsIgnoreCase(a.source()))
                 .collect(Collectors.toList());

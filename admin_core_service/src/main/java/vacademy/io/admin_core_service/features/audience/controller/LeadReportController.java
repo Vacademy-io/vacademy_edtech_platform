@@ -39,10 +39,11 @@ public class LeadReportController {
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
             @RequestParam(required = false) String sourceType,
+            @RequestParam(name = "sub_org_ids", required = false) java.util.List<String> subOrgIds,
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("crmReports.getLeadSummary", user, instituteId);
         return ResponseEntity.ok(leadReportService.getLeadSummary(instituteId, fromDate, toDate,
-                teamId, counsellorUserId, audienceId, sourceType, user.getUserId()));
+                teamId, counsellorUserId, audienceId, sourceType, subOrgIds, user.getUserId()));
     }
 
     /** Per-counsellor performance rows + weighted summary. */

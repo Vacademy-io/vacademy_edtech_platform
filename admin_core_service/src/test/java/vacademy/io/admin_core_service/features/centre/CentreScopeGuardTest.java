@@ -63,7 +63,8 @@ class CentreScopeGuardTest {
     @BeforeEach
     void setUp() {
         when(settingsProvider.getObject()).thenReturn(settings);
-        guard = spy(new CentreScopeGuard(branchScope, validator, resolver, settingsProvider, new ObjectMapper()));
+        guard = spy(new CentreScopeGuard(branchScope, validator, resolver, settingsProvider,
+                mock(org.springframework.beans.factory.ObjectProvider.class), new ObjectMapper()));
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
     }
 

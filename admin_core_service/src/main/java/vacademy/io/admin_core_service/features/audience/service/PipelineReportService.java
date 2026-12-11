@@ -9,11 +9,13 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
+import vacademy.io.admin_core_service.features.audience.dto.reports.CentrePerformanceReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.DispositionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.FunnelVelocityReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.LossReasonReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.SourcePerformanceReportDTO;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.centre.service.CentreResolver;
 import vacademy.io.common.auth.dto.UserDTO;
 
 import java.sql.Timestamp;
@@ -133,7 +135,7 @@ public class PipelineReportService {
                 WHERE a.institute_id = :instituteId
                   AND ar.submitted_at >= :fromTs
                   AND ar.submitted_at <  :toTs
-                """ + LEAD_SCOPE_PREDICATES + """
+                """ + LEAD_SCOPE_PREDICATES + ReportCentreSql.LEAD_IN_CENTRE + """
             )
             """;
 
@@ -188,19 +190,161 @@ public class PipelineReportService {
 
               AND (:scopeCsv IS NULL OR COALESCE(lu.user_id, ulp.assigned_counselor_id) = ANY(STRING_TO_ARRAY(:scopeCsv, ',')))
               AND (:audienceId IS NULL OR fe.audience_id = :audienceId)
+              AND (:centreCsv IS NULL OR COALESCE(""" + CentreResolver.PAYMENT_CENTRE_EXPR + """
+            , 'NONE') = ANY(STRING_TO_ARRAY(:centreCsv, ',')))
             GROUP BY 1
             """;
+
+    /**
+     * People who enquired in the window, per centre and source, per centre, and overall: a person
+     * counts once in each, so the sources of a centre can add up to more than the centre.
+     */
+    private static final String CENTRE_LEADS_SQL = """
+            WITH base AS (
+                SELECT COALESCE(ar.user_id, ar.id) AS person_key,
+                       """ + ReportSourceSql.effective("ar.source_type", "a.campaign_type") + """
+                           AS source_type,
+                       """ + ReportSourceSql.fromCampaignType("ar.source_type", "a.campaign_type") + """
+                           AS from_campaign_type,
+                       """ + ReportCentreSql.LEAD_CENTRE + """
+                           AS centre_id
+                """ + LEAD_SCOPE_JOINS + """
+                WHERE a.institute_id = :instituteId
+                  AND ar.submitted_at >= :fromTs
+                  AND ar.submitted_at <  :toTs
+                """ + LEAD_SCOPE_PREDICATES + """
+            )
+            SELECT b.centre_id, b.source_type,
+                   GROUPING(b.centre_id) AS all_centres, GROUPING(b.source_type) AS all_sources,
+                   BOOL_OR(b.from_campaign_type) AS from_campaign_type,
+                   COUNT(DISTINCT b.person_key) AS leads
+            FROM base b
+            WHERE (:centreCsv IS NULL OR COALESCE(b.centre_id, 'NONE') = ANY(STRING_TO_ARRAY(:centreCsv, ',')))
+            GROUP BY GROUPING SETS ((b.centre_id, b.source_type), (b.centre_id), ())
+            """;
+
+    private static final String CENTRES_SQL = """
+            SELECT DISTINCT s.suborg_id AS id, COALESCE(NULLIF(TRIM(i.name), ''), s.name, s.suborg_id) AS name
+            FROM institute_suborg s
+            LEFT JOIN institutes i ON i.id = s.suborg_id
+            WHERE s.institute_id = :instituteId AND s.status = 'ACTIVE'
+            ORDER BY 2
+            """;
+
+    private static final class CentreFigures {
+        private long leads;
+        private long enrolments;
+        private final Map<String, long[]> bySource = new LinkedHashMap<>(); // {leads, enrolments}
+        private final Set<String> campaignSources = new HashSet<>();
+    }
+
+    /** Leads, enrolments and conversion rate per centre, each split by source. */
+    @Transactional(readOnly = true)
+    public CentrePerformanceReportDTO getCentrePerformance(String instituteId, String fromDate, String toDate,
+                                                           String teamId, String counsellorUserId,
+                                                           String audienceId, List<String> centreIds,
+                                                           String callerUserId) {
+        LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
+        Window w = resolveWindow(fromDate, toDate, settings.timezone());
+        ReportScopeResolver.Scope scope = scopeResolver.resolveCentreScope(
+                instituteId, callerUserId, teamId, counsellorUserId, centreIds);
+
+        Map<String, CentreFigures> byCentre = new LinkedHashMap<>(); // key "" = no centre
+        Map<String, String> names = new LinkedHashMap<>();
+        Set<String> shown = scope.centreCsv() == null ? null : Set.of(scope.centreCsv().split(","));
+        jdbc.query(CENTRES_SQL, new MapSqlParameterSource("instituteId", instituteId), (RowCallbackHandler) rs -> {
+            String id = rs.getString("id");
+            names.put(id, rs.getString("name"));
+            if (shown == null || shown.contains(id)) byCentre.put(id, new CentreFigures());
+        });
+
+        long[] total = new long[1];
+        jdbc.query(CENTRE_LEADS_SQL, baseParams(instituteId, w, scope.usersCsv(), audienceId)
+                .addValue("centreCsv", scope.centreCsv(), Types.VARCHAR), (RowCallbackHandler) rs -> {
+            long leads = rs.getLong("leads");
+            if (rs.getInt("all_centres") == 1) {
+                total[0] = leads;
+                return;
+            }
+            CentreFigures c = byCentre.computeIfAbsent(nz(rs.getString("centre_id")), k -> new CentreFigures());
+            if (rs.getInt("all_sources") == 1) {
+                c.leads = leads;
+                return;
+            }
+            String source = rs.getString("source_type");
+            c.bySource.computeIfAbsent(source, k -> new long[2])[0] = leads;
+            if (rs.getBoolean("from_campaign_type")) c.campaignSources.add(source);
+        });
+
+        long enrolments = 0;
+        String audienceFilter = trimToNull(audienceId);
+        for (AdmissionReportService.AdmissionRow a : admissionReportService.admissionRows(
+                instituteId, fromDate, toDate, scope.usersCsv(), scope.centreCsv())) {
+            if (audienceFilter != null && !audienceFilter.equals(a.firstAudienceId())) continue;
+            CentreFigures c = byCentre.computeIfAbsent(nz(a.centreId()), k -> new CentreFigures());
+            c.enrolments++;
+            c.bySource.computeIfAbsent(a.source(), k -> new long[2])[1]++;
+            if (a.fromCampaign()) c.campaignSources.add(a.source());
+            enrolments++;
+        }
+
+        List<CentrePerformanceReportDTO.Row> rows = new ArrayList<>();
+        byCentre.forEach((id, c) -> rows.add(CentrePerformanceReportDTO.Row.builder()
+                .centreId(id.isEmpty() ? null : id)
+                .centreName(id.isEmpty() ? null : names.getOrDefault(id, id))
+                .leads(c.leads)
+                .enrolments(c.enrolments)
+                .conversionRate(percentage(c.enrolments, c.leads))
+                .sources(c.bySource.entrySet().stream()
+                        .map(e -> CentrePerformanceReportDTO.SourceRow.builder()
+                                .sourceType(e.getKey())
+                                .campaignType(c.campaignSources.contains(e.getKey()) ? e.getKey() : null)
+                                .leads(e.getValue()[0])
+                                .enrolments(e.getValue()[1])
+                                .conversionRate(percentage(e.getValue()[1], e.getValue()[0]))
+                                .build())
+                        .sorted(java.util.Comparator
+                                .comparingLong(CentrePerformanceReportDTO.SourceRow::getLeads).reversed()
+                                .thenComparing(java.util.Comparator
+                                        .comparingLong(CentrePerformanceReportDTO.SourceRow::getEnrolments).reversed())
+                                .thenComparing(CentrePerformanceReportDTO.SourceRow::getSourceType))
+                        .toList())
+                .build()));
+        rows.sort(java.util.Comparator
+                .comparing((CentrePerformanceReportDTO.Row r) -> r.getCentreId() == null)
+                .thenComparing(java.util.Comparator
+                        .comparingLong(CentrePerformanceReportDTO.Row::getLeads).reversed())
+                .thenComparing(java.util.Comparator
+                        .comparingLong(CentrePerformanceReportDTO.Row::getEnrolments).reversed())
+                .thenComparing(r -> r.getCentreName() == null ? "" : r.getCentreName()));
+
+        return CentrePerformanceReportDTO.builder()
+                .rows(rows)
+                .totals(CentrePerformanceReportDTO.Row.builder()
+                        .leads(total[0])
+                        .enrolments(enrolments)
+                        .conversionRate(percentage(enrolments, total[0]))
+                        .build())
+                .build();
+    }
+
+    private static String nz(String s) {
+        return s == null || s.isBlank() ? "" : s;
+    }
 
     @Transactional(readOnly = true)
     public SourcePerformanceReportDTO getSourcePerformance(String instituteId, String fromDate, String toDate,
                                                            String teamId, String counsellorUserId,
-                                                           String audienceId, String callerUserId) {
+                                                           String audienceId, List<String> centreIds,
+                                                           String callerUserId) {
         LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
         Window w = resolveWindow(fromDate, toDate, settings.timezone());
-        String scopeCsv = scopeResolver.resolveScopeUsersCsv(
-                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        ReportScopeResolver.Scope scope = scopeResolver.resolveCentreScope(
+                instituteId, callerUserId, teamId, counsellorUserId, centreIds);
+        String scopeCsv = scope.usersCsv();
 
         MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv, audienceId)
+                .addValue("centreCsv", scope.centreCsv(), Types.VARCHAR)
                 .addValue("connectedCsv", joinSet(settings.connectedCallStatuses()))
                 .addValue("interestedCsv", joinSet(settings.interestedStatusKeys()))
                 .addValue("tz", zoneOf(settings.timezone()).getId());
@@ -217,7 +361,7 @@ public class PipelineReportService {
         Set<String> wonFromCampaign = new HashSet<>();
         String audienceFilter = trimToNull(audienceId);
         for (AdmissionReportService.AdmissionRow a : admissionReportService.admissionRows(
-                instituteId, fromDate, toDate, scopeCsv)) {
+                instituteId, fromDate, toDate, scopeCsv, scope.centreCsv())) {
             if (audienceFilter != null && !audienceFilter.equals(a.firstAudienceId())) continue;
             wonBySource.merge(a.source(), 1L, Long::sum);
             if (a.fromCampaign()) wonFromCampaign.add(a.source());
@@ -769,7 +913,7 @@ public class PipelineReportService {
         long leads = leadCount != null ? leadCount : 0L;
         // Period-based, like the Sources tab: the window's admissions over the people who enquired.
         String audienceFilter = trimToNull(audienceId);
-        long won = admissionReportService.admissionRows(instituteId, fromDate, toDate, scopeCsv).stream()
+        long won = admissionReportService.admissionRows(instituteId, fromDate, toDate, scopeCsv, null).stream()
                 .filter(a -> audienceFilter == null || audienceFilter.equals(a.firstAudienceId()))
                 .count();
 

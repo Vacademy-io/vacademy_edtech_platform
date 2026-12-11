@@ -3474,7 +3474,8 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
          *   <li>DAY: groupKey yyyy-MM-dd, n1 submitted, n2 converted</li>
          *   <li>RESPONSE: n1 responded, n2 TAT met, d1 average and d2 median minutes</li>
          * </ul>
-         * Keep the lead-set predicate identical to the six queries above when changing either.
+         * Keep the lead-set predicate identical to the six queries above when changing either; only
+         * this one also takes a centre filter ({@code centreCsv}).
          */
         @Query(value = """
                             WITH base AS MATERIALIZED (
@@ -3514,6 +3515,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                   AND (:scopeUsersCsv IS NULL OR lu.user_id = ANY(STRING_TO_ARRAY(:scopeUsersCsv, ',')) OR ulp.assigned_counselor_id = ANY(STRING_TO_ARRAY(:scopeUsersCsv, ',')))
                                   AND (:audienceId IS NULL OR ar.audience_id = :audienceId)
                                   AND (:sourceType IS NULL OR ar.source_type = :sourceType)
+                                  """ + vacademy.io.admin_core_service.features.audience.service.ReportCentreSql.LEAD_IN_CENTRE + """
                             ),
                             first_acts AS MATERIALIZED (
                                 SELECT b.submitted_at, b.tat_due_override_at,
@@ -3570,6 +3572,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("scopeUsersCsv") String scopeUsersCsv,
                         @Param("audienceId") String audienceId,
                         @Param("sourceType") String sourceType,
+                        @Param("centreCsv") String centreCsv,
                         @Param("excludeDuplicates") boolean excludeDuplicates,
                         @Param("excludeConverted") boolean excludeConverted);
 

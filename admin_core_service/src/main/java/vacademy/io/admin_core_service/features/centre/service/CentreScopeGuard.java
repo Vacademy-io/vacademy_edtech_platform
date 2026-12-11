@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestAttributes;
@@ -13,13 +14,16 @@ import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.content_scope.service.BranchScope;
 import vacademy.io.admin_core_service.features.institute.enums.SettingKeyEnums;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
+import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
+import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -56,6 +60,7 @@ public class CentreScopeGuard {
     private final InstituteAccessValidator instituteAccessValidator;
     private final CentreResolver centreResolver;
     private final ObjectProvider<InstituteSettingService> instituteSettingService;
+    private final ObjectProvider<InstituteRoleUserClient> roleClient;
     private final ObjectMapper objectMapper;
 
     @PersistenceContext
@@ -63,11 +68,12 @@ public class CentreScopeGuard {
 
     public CentreScopeGuard(BranchScope branchScope, InstituteAccessValidator instituteAccessValidator,
             CentreResolver centreResolver, ObjectProvider<InstituteSettingService> instituteSettingService,
-            ObjectMapper objectMapper) {
+            ObjectProvider<InstituteRoleUserClient> roleClient, ObjectMapper objectMapper) {
         this.branchScope = branchScope;
         this.instituteAccessValidator = instituteAccessValidator;
         this.centreResolver = centreResolver;
         this.instituteSettingService = instituteSettingService;
+        this.roleClient = roleClient;
         this.objectMapper = objectMapper;
     }
 
@@ -180,6 +186,51 @@ public class CentreScopeGuard {
             }
         }
         return centres.isEmpty() ? null : centres;
+    }
+
+    /**
+     * {@link #assignedCentres} plus the centres the caller's roles are given as a whole in Display
+     * Settings ({@code subOrganizations.assignedSubOrgIds}). Null when the caller is not limited,
+     * never empty. The caller's roles are looked up only where some role is given centres; if that
+     * lookup fails the request fails, since answering "not limited" would show every centre.
+     */
+    public Set<String> centresOf(CustomUserDetails user, String instituteId) {
+        if (branchScope.isAdminIn(user, instituteId) || instituteAccessValidator.isPlatformSuperAdmin(user)) {
+            return null;
+        }
+        Set<String> centres = new LinkedHashSet<>();
+        Set<String> own = assignedCentres(user, instituteId);
+        if (own != null) {
+            centres.addAll(own);
+        }
+        Object cards = instituteSettingService.getObject().getSettingByInstituteIdAndKey(instituteId,
+                "ROLE_DISPLAY_SETTINGS");
+        if (cards instanceof Map<?, ?> byRole && byRole.values().stream()
+                .anyMatch(card -> !centresOfRoleCard(card).isEmpty())) {
+            Set<String> roleIds = roleClient.getObject().findRoleIdsOfUser(instituteId, user.getUserId())
+                    .orElseThrow(() -> new VacademyException(HttpStatus.SERVICE_UNAVAILABLE,
+                            "Your access could not be checked just now. Please try again."));
+            byRole.forEach((roleId, card) -> {
+                if (roleId != null && roleIds.contains(roleId.toString())) {
+                    centres.addAll(centresOfRoleCard(card));
+                }
+            });
+        }
+        return centres.isEmpty() ? null : centres;
+    }
+
+    /** The centres one role's Display Settings card gives it ({@code subOrganizations.assignedSubOrgIds}). */
+    public static Set<String> centresOfRoleCard(Object card) {
+        Set<String> out = new LinkedHashSet<>();
+        if (card instanceof Map<?, ?> map && map.get("subOrganizations") instanceof Map<?, ?> section
+                && section.get("assignedSubOrgIds") instanceof List<?> ids) {
+            for (Object id : ids) {
+                if (id != null && !id.toString().isBlank()) {
+                    out.add(id.toString());
+                }
+            }
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ lists and totals

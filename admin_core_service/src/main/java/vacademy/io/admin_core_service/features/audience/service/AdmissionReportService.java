@@ -62,12 +62,15 @@ public class AdmissionReportService {
             enr AS (
                 SELECT s.id, s.user_id, s.user_plan_id, s.created_at, ps.package_id, p.package_name,
                        p.comma_separated_tags,
+                       COALESCE(s.sub_org_id, ei.sub_org_id, up.sub_org_id) AS centre_id,
                        COALESCE(s.enrolled_date, (s.created_at AT TIME ZONE 'UTC' AT TIME ZONE :tz)::date) AS enr_day,
                        to_char(COALESCE(s.enrolled_date, (s.created_at AT TIME ZONE 'UTC' AT TIME ZONE :tz)::date),
                                'YYYY-MM') AS month
                 FROM student_session_institute_group_mapping s
                 JOIN package_session ps ON ps.id = s.package_session_id
                 JOIN package p ON p.id = ps.package_id
+                LEFT JOIN user_plan up ON up.id = s.user_plan_id
+                LEFT JOIN enroll_invite ei ON ei.id = up.enroll_invite_id
                 WHERE s.institute_id = :instituteId
                   AND s.status IN ('ACTIVE', 'COMPLETED', 'INVITED')
                   AND NOT (s.status = 'INVITED' AND COALESCE(s.source, '') = 'TERMINATED')
@@ -82,6 +85,7 @@ public class AdmissionReportService {
      * group order (else its first tag); the main course of a student who joined several in a month
      * is the one with the best-ranked tag, then the earliest enrolment. A fee plan belongs to the
      * first month it was enrolled in, so a plan spanning two months is not counted twice.
+     * The centre is the one the main course was joined at.
      * The lead side mirrors the Revenue report: the source is the student's first enquiry (its
      * campaign type), the counsellor is the enquiry counsellor of the profile's best-scoring enquiry.
      */
@@ -100,7 +104,7 @@ public class AdmissionReportService {
                 ) t ON true
             ),
             main AS (
-                SELECT DISTINCT ON (user_id, month) user_id, month, package_id, package_name, tag
+                SELECT DISTINCT ON (user_id, month) user_id, month, package_id, package_name, tag, centre_id
                 FROM enr_tag
                 ORDER BY user_id, month, COALESCE(tag_rank, 2000000), created_at, package_name
             ),
@@ -148,7 +152,7 @@ public class AdmissionReportService {
                    m.package_id, m.package_name, m.tag, c.n_courses, c.course_names,
                    COALESCE(mo.fee, 0)  AS fee,
                    COALESCE(mo.paid, 0) AS paid,
-                   ld.source_type, ld.from_campaign, ld.first_audience_id, ld.counsellor_id,
+                   ld.source_type, ld.from_campaign, ld.first_audience_id, ld.counsellor_id, m.centre_id,
                    fv.value AS field_value
             FROM main m
             JOIN courses c ON c.user_id = m.user_id AND c.month = m.month
@@ -156,6 +160,7 @@ public class AdmissionReportService {
             LEFT JOIN ld ON ld.user_id = m.user_id
             LEFT JOIN fv ON fv.user_id = m.user_id AND fv.month = m.month
             WHERE (:scopeCsv IS NULL OR ld.counsellor_id = ANY(STRING_TO_ARRAY(:scopeCsv, ',')))
+              AND (:centreCsv IS NULL OR COALESCE(m.centre_id, 'NONE') = ANY(STRING_TO_ARRAY(:centreCsv, ',')))
             """;
 
     /**
@@ -236,26 +241,27 @@ public class AdmissionReportService {
     record AdmissionRow(String userId, String month, String packageId, String packageName,
                                 String tag, int courses, double fee, double paid,
                                 String source, boolean fromCampaign, String counsellorId, String fieldValue,
-                                String firstAudienceId, String day, String courseNames) {
+                                String firstAudienceId, String day, String courseNames, String centreId) {
 
         AdmissionRow(String userId, String month, String packageId, String packageName,
                      String tag, int courses, double fee, double paid,
                      String source, boolean fromCampaign, String counsellorId, String fieldValue) {
             this(userId, month, packageId, packageName, tag, courses, fee, paid, source, fromCampaign,
-                    counsellorId, fieldValue, null, null, null);
+                    counsellorId, fieldValue, null, null, null, null);
         }
     }
 
     @Transactional(readOnly = true)
     public AdmissionReportDTO getAdmissions(String instituteId, String fromDate, String toDate,
-                                            String teamId, String counsellorUserId, String callerUserId) {
+                                            String teamId, String counsellorUserId,
+                                            List<String> centreIds, String callerUserId) {
         LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
-        String scopeCsv = scopeResolver.resolveScopeUsersCsv(
-                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        ReportScopeResolver.Scope scope = scopeResolver.resolveCentreScope(
+                instituteId, callerUserId, teamId, counsellorUserId, centreIds);
         List<String> tagOrder = settings.courseGroupOrder() == null ? List.of() : settings.courseGroupOrder();
         String fieldId = settings.admissionFieldId();
 
-        List<AdmissionRow> rows = queryRows(instituteId, fromDate, toDate, scopeCsv, settings, fieldId);
+        List<AdmissionRow> rows = queryRows(instituteId, fromDate, toDate, scope.usersCsv(), scope.centreCsv(), settings, fieldId);
 
         List<String> courseTags = orderedTags(rows, tagOrder);
 
@@ -311,14 +317,15 @@ public class AdmissionReportService {
      */
     @Transactional(readOnly = true)
     public AdmissionStudentsDTO getAdmissionStudents(String instituteId, String fromDate, String toDate,
-                                                     String teamId, String counsellorUserId, String callerUserId) {
+                                                     String teamId, String counsellorUserId,
+                                            List<String> centreIds, String callerUserId) {
         LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
-        String scopeCsv = scopeResolver.resolveScopeUsersCsv(
-                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        ReportScopeResolver.Scope scope = scopeResolver.resolveCentreScope(
+                instituteId, callerUserId, teamId, counsellorUserId, centreIds);
         String fieldId = settings.admissionFieldId();
 
         List<AdmissionRow> rows = new ArrayList<>(
-                queryRows(instituteId, fromDate, toDate, scopeCsv, settings, fieldId));
+                queryRows(instituteId, fromDate, toDate, scope.usersCsv(), scope.centreCsv(), settings, fieldId));
         rows.sort(newestFirst());
         boolean truncated = rows.size() > MAX_STUDENT_ROWS;
         if (truncated) {
@@ -494,12 +501,13 @@ public class AdmissionReportService {
      * The admission rows of the range (one per student x month), exactly as the Admissions tab
      * counts them, for the other report tabs to count admissions the same way. No custom field.
      */
-    List<AdmissionRow> admissionRows(String instituteId, String fromDate, String toDate, String scopeCsv) {
-        return queryRows(instituteId, fromDate, toDate, scopeCsv, settingService.get(instituteId), null);
+    List<AdmissionRow> admissionRows(String instituteId, String fromDate, String toDate, String scopeCsv,
+                                    String centreCsv) {
+        return queryRows(instituteId, fromDate, toDate, scopeCsv, centreCsv, settingService.get(instituteId), null);
     }
 
     private List<AdmissionRow> queryRows(String instituteId, String fromDate, String toDate, String scopeCsv,
-                                         LeadReportSettingService.ReportSettings settings, String fieldId) {
+                                         String centreCsv, LeadReportSettingService.ReportSettings settings, String fieldId) {
         ZoneId zone = safeZone(settings.timezone());
         LocalDate today = LocalDate.now(zone);
         LocalDate to = parseOr(toDate, today);
@@ -514,6 +522,7 @@ public class AdmissionReportService {
                 .addValue("fromTs", utcWallClock(from, zone), Types.VARCHAR)
                 .addValue("toTs", utcWallClock(to.plusDays(1), zone), Types.VARCHAR)
                 .addValue("scopeCsv", scopeCsv, Types.VARCHAR)
+                .addValue("centreCsv", centreCsv, Types.VARCHAR)
                 .addValue("tagOrderCsv", String.join(",", tagOrder), Types.VARCHAR)
                 .addValue("fieldId", fieldId, Types.VARCHAR);
         String sql = ADMISSIONS_SQL.replace("%FIELD_CTE%", fieldId != null ? FIELD_VALUE_CTE : NO_FIELD_VALUE_CTE);
@@ -533,7 +542,8 @@ public class AdmissionReportService {
                 trimToNull(rs.getString("field_value")),
                 rs.getString("first_audience_id"),
                 rs.getString("first_day"),
-                rs.getString("course_names")));
+                rs.getString("course_names"),
+                trimToNull(rs.getString("centre_id"))));
     }
 
     /** The day's local midnight in {@code zone}, as the UTC wall clock created_at is stored in. */

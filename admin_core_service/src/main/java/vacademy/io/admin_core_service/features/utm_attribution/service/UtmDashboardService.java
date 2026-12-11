@@ -6,6 +6,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.audience.service.LeadReportSettingService;
+import vacademy.io.admin_core_service.features.audience.service.ReportCentreScope;
+import vacademy.io.admin_core_service.features.audience.service.ReportCentreSql;
 import vacademy.io.admin_core_service.features.utm_attribution.dto.UtmDashboardResponse;
 import vacademy.io.admin_core_service.features.utm_attribution.dto.UtmFilterOptionsResponse;
 
@@ -44,6 +46,20 @@ public class UtmDashboardService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final LeadReportSettingService settingService;
+    private final ReportCentreScope centreScope;
+
+    /** A lead with who it is assigned to, as {@link ReportCentreSql} needs it to tell its centre. */
+    private static final String LEAD_JOINS = """
+            FROM audience_response ar
+            JOIN audience a ON a.id = ar.audience_id
+            LEFT JOIN LATERAL (
+                SELECT lu.user_id FROM linked_users lu
+                WHERE lu.source = 'ENQUIRY' AND lu.source_id = ar.enquiry_id
+                ORDER BY lu.created_at DESC LIMIT 1
+            ) lu ON true
+            LEFT JOIN user_lead_profile ulp
+                ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
+            """;
 
     /**
      * One row per touch in the window, with the person resolved to a stable
@@ -103,17 +119,28 @@ public class UtmDashboardService {
                    r.utm_source, r.utm_medium, r.utm_campaign, r.utm_content, r.utm_term,
                    r.source_type, r.created_at
             FROM resolved r
+            WHERE (:centreCsv IS NULL
+                   OR EXISTS (SELECT 1 FROM student_session_institute_group_mapping m
+                                LEFT JOIN user_plan up ON up.id = m.user_plan_id
+                                LEFT JOIN enroll_invite ei ON ei.id = up.enroll_invite_id
+                               WHERE m.user_id = r.resolved_user_id AND m.institute_id = :instituteId
+                                 AND COALESCE(m.sub_org_id, ei.sub_org_id, up.sub_org_id)
+                                     = ANY(STRING_TO_ARRAY(:centreCsv, ',')))
+                   OR EXISTS (SELECT 1 %s
+                               WHERE ar.user_id = r.resolved_user_id AND a.institute_id = :instituteId
+                                 %s))
             ORDER BY r.created_at
             LIMIT %d
-            """.formatted(MAX_TOUCH_ROWS);
+            """.formatted(LEAD_JOINS, ReportCentreSql.LEAD_IN_CENTRE, MAX_TOUCH_ROWS);
 
     /** Leads submitted in the window (soft-deleted excluded) — the coverage denominator. */
     private static final String LEADS_IN_WINDOW_SQL = """
-            SELECT COUNT(*) FROM audience_response ar
-              JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :instituteId
-             WHERE ar.submitted_at >= :fromTs AND ar.submitted_at < :toTs
+            SELECT COUNT(*)
+            """ + LEAD_JOINS + """
+             WHERE a.institute_id = :instituteId
+               AND ar.submitted_at >= :fromTs AND ar.submitted_at < :toTs
                AND ar.audience_status = 'ACTIVE'
-            """;
+            """ + ReportCentreSql.LEAD_IN_CENTRE;
 
     /** Of those, how many have any recorded touch (at any time) — the coverage numerator. */
     private static final String ATTRIBUTED_LEADS_IN_WINDOW_SQL = LEADS_IN_WINDOW_SQL + """
@@ -129,11 +156,13 @@ public class UtmDashboardService {
 
     // ── Dashboard ────────────────────────────────────────────────────────
 
-    public UtmDashboardResponse dashboard(String instituteId, String fromDate, String toDate) {
+    /** Centre staff see the visits of people who enquired at, or joined, their own centres. */
+    public UtmDashboardResponse dashboard(String instituteId, String fromDate, String toDate, String callerUserId) {
         ZoneId zone = zoneFor(instituteId);
         Window w = resolveWindow(fromDate, toDate, zone);
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("instituteId", instituteId)
+                .addValue("centreCsv", centreScope.centreCsv(instituteId, callerUserId, null), Types.VARCHAR)
                 .addValue("fromTs", w.fromUtc(), Types.TIMESTAMP)
                 .addValue("toTs", w.toUtc(), Types.TIMESTAMP);
 
