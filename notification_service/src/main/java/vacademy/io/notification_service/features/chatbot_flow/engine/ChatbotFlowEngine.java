@@ -45,7 +45,7 @@ public class ChatbotFlowEngine {
     /** Session context: the branch to continue on once the contact of a flow we started replies. */
     private static final String KEY_AWAITING_REPLY = "__awaiting_reply";
     /** Session context: that contact has replied, so the flow now runs like any other. */
-    private static final String KEY_CONTACT_REPLIED = "__contact_replied";
+    public static final String KEY_CONTACT_REPLIED = "__contact_replied";
     /** Steps that may send something only a replied-to conversation allows, or that answer a reply. */
     private static final Set<String> NEEDS_REPLY = Set.of(ChatbotNodeType.AI_RESPONSE.name(),
             ChatbotNodeType.ASK_FIELD.name(), ChatbotNodeType.SEND_MESSAGE.name(),

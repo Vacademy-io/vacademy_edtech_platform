@@ -7,6 +7,8 @@ import {
     parseZohoReturn,
     toZohoForm,
     toZohoPayload,
+    usedQuestions,
+    usesWhatsApp,
     type ZohoAgent,
 } from './zoho-crm';
 
@@ -56,5 +58,26 @@ describe('zoho-crm', () => {
         expect(
             toZohoPayload({ ...form, variable_map: { course: '' } }, agent).variable_map
         ).toEqual({});
+    });
+
+    it('keeps the WhatsApp choices the agent still uses and lists their questions once', () => {
+        const form = {
+            ...toZohoForm({ available: true }),
+            agent_id: 'a1',
+            status_map: { whatsapp_replied: 'Contacted' },
+            wa_new_lead_flow: 'f1',
+            wa_result_flows: { Interested: 'f2', not_connected: 'f1', Old_Result: 'f3' },
+        };
+        const sent = toZohoPayload(form, agent);
+        expect(sent.status_map).toEqual({ whatsapp_replied: 'Contacted' });
+        expect(sent.wa_result_flows).toEqual({ Interested: 'f2', not_connected: 'f1' });
+        const q = { key: 'cf1', label: 'Budget' };
+        const flows = [
+            { id: 'f1', name: 'A', questions: [q] },
+            { id: 'f2', name: 'B', questions: [q, { key: 'email', label: 'Email' }] },
+            { id: 'f9', name: 'C', questions: [{ key: 'x', label: 'Unused' }] },
+        ];
+        expect(usedQuestions(sent, flows).map((x) => x.key)).toEqual(['cf1', 'email']);
+        expect(usesWhatsApp(toZohoForm({ available: true }))).toBe(false);
     });
 });

@@ -24,7 +24,8 @@ class ZohoCrmConnectServiceTest {
     private final ZohoCrmClient zoho = mock(ZohoCrmClient.class);
     private final OAuthConnectStateRepository states = mock(OAuthConnectStateRepository.class);
     private final OAuthRedirectResolver redirects = mock(OAuthRedirectResolver.class);
-    private final ZohoCrmConnectService service = new ZohoCrmConnectService(store, zoho, new ZohoCrmAccess("inst"), states,
+    private final ZohoCrmConnectService service = new ZohoCrmConnectService(store,
+            mock(ZohoCrmChatStore.class), mock(ZohoWhatsAppClient.class), zoho, new ZohoCrmAccess("inst"), states,
             redirects, new TokenEncryptionService(""), mock(AiAgentRepository.class), new ObjectMapper());
     private final OAuthConnectState state = OAuthConnectState.builder().id("s1").instituteId("inst").vendor("ZOHO_CRM")
             .initiatedBy("admin").sessionStatus("PENDING").expiresAt(LocalDateTime.now().plusMinutes(5)).build();

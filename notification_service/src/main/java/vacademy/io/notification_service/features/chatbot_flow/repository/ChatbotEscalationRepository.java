@@ -16,6 +16,8 @@ public interface ChatbotEscalationRepository extends JpaRepository<ChatbotEscala
     Optional<ChatbotEscalation> findFirstByInstituteIdAndUserPhoneAndStatusOrderByCreatedAtDesc(
             String instituteId, String userPhone, String status);
 
+    Optional<ChatbotEscalation> findFirstBySessionIdOrderByCreatedAtDesc(String sessionId);
+
     List<ChatbotEscalation> findByInstituteIdAndStatusOrderByCreatedAtDesc(
             String instituteId, String status);
 

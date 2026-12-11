@@ -42,6 +42,8 @@ class ChatbotFlowStartServiceTest {
     private final ChatbotFlowSessionRepository sessions = mock(ChatbotFlowSessionRepository.class);
     private final ChatbotDelayTaskRepository delays = mock(ChatbotDelayTaskRepository.class);
     private final ChannelToInstituteMappingRepository channels = mock(ChannelToInstituteMappingRepository.class);
+    private final ChatbotEscalationRepository escalations = mock(ChatbotEscalationRepository.class);
+    private final NotificationLogRepository logs = mock(NotificationLogRepository.class);
     private final WhatsAppOptOutStore optOuts = mock(WhatsAppOptOutStore.class);
     private final List<ChatbotFlowSession> saved = new ArrayList<>();
     /** "nodeType:text the step was given", in order. */
@@ -88,7 +90,8 @@ class ChatbotFlowStartServiceTest {
         };
         engine = new ChatbotFlowEngine(flows, nodes, edges, sessions, delays, mock(NotificationLogRepository.class),
                 List.of(any), new ObjectMapper(), mock(UserLookupService.class), mock(WhatsAppSendFailureService.class), optOuts);
-        service = new ChatbotFlowStartService(flows, nodes, edges, sessions, delays, channels, optOuts, engine, new ObjectMapper());
+        service = new ChatbotFlowStartService(flows, nodes, edges, sessions, delays, channels, escalations, logs,
+                optOuts, engine, new ObjectMapper());
     }
 
     private ChatbotFlowSession keep(ChatbotFlowSession s) {
@@ -163,8 +166,54 @@ class ChatbotFlowStartServiceTest {
         flowOf("SEND_TEMPLATE", "AI_RESPONSE");
         service.start(request("r1"));
         assertEquals(Status.ALREADY_STARTED, service.start(request("r1")).status());
+        reply("hi");
         assertEquals(Status.BUSY, service.start(request("r2")).status());
-        assertEquals(1, ran.size());
+        assertEquals(List.of("SEND_TEMPLATE:null", "AI_RESPONSE:hi"), ran);
+    }
+
+    @Test
+    void aNewerMessageReplacesOneNobodyAnswered() {
+        flowOf("SEND_TEMPLATE", "AI_RESPONSE");
+        service.start(request("r1"));
+        assertEquals(Status.STARTED, service.start(request("r2")).status());
+        assertEquals("TIMED_OUT", saved.get(0).getStatus());
+        reply("hi");
+        assertEquals("AI_RESPONSE:hi", ran.get(ran.size() - 1));
+    }
+
+    @Test
+    void theOutcomeCarriesTheChatTheAnswersAndTheHandOver() {
+        flowOf("SEND_TEMPLATE", "ASK_FIELD");
+        nodes.findById("n2").orElseThrow().setConfig("{\"customFieldId\":\"cf1\",\"fieldName\":\"Budget\"}");
+        ChatbotFlowNode ask = nodes.findById("n2").orElseThrow();
+        when(nodes.findByFlowIdAndNodeType("f", "ASK_FIELD")).thenReturn(List.of(ask));
+        when(flows.findByInstituteIdOrderByUpdatedAtDesc("i")).thenReturn(List.of(flow));
+        assertEquals("Budget", service.startable("i").get(0).questions().get(0).label());
+
+        service.start(request("r1"));
+        saved.get(0).setContext("{\"__lead_fields\":{\"cf1\":\"5 lakh\"},\"__lead_field_labels\":{\"cf1\":\"Budget\"}}");
+        saved.get(0).setStartedAt(Timestamp.from(Instant.now().minusSeconds(60)));
+        when(logs.findByChannelIdAndNotificationTypeInOrderByNotificationDateAsc(eq("919876543210"), any())).thenReturn(List.of(
+                log("i", "WHATSAPP_MESSAGE_INCOMING", "earlier chat", 300), log("i", "WHATSAPP_MESSAGE_OUTGOING", "Hello", 50),
+                log("other", "WHATSAPP_MESSAGE_INCOMING", "another company", 40), log("i", "WHATSAPP_MESSAGE_INCOMING", "Hi", 30)));
+        when(escalations.findFirstBySessionIdOrderByCreatedAtDesc("s0")).thenReturn(Optional.of(
+                vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotEscalation.builder().reason("NO_CONTEXT").userMessage("Hi").build()));
+        var o = service.outcome("i", "s0");
+        assertEquals(List.of("BOT:Hello", "CONTACT:Hi"), o.messages().stream().map(m -> m.from() + ":" + m.text()).toList());
+        assertTrue(o.replied() && o.open());
+        assertEquals("5 lakh", o.answers().get(0).value());
+        assertEquals("NO_CONTEXT", o.handover().reason());
+        assertThrows(ResponseStatusException.class, () -> service.outcome("other", "s0"));
+    }
+
+    private static vacademy.io.notification_service.features.notification_log.entity.NotificationLog log(
+            String institute, String type, String body, int secondsAgo) {
+        var l = new vacademy.io.notification_service.features.notification_log.entity.NotificationLog();
+        l.setInstituteId(institute);
+        l.setNotificationType(type);
+        l.setBody(body);
+        l.setNotificationDate(Instant.now().minusSeconds(secondsAgo));
+        return l;
     }
 
     @Test
@@ -172,6 +221,7 @@ class ChatbotFlowStartServiceTest {
         flowOf("SEND_TEMPLATE", "AI_RESPONSE");
         service.start(request("r1"));
         saved.get(0).setLastActivityAt(Timestamp.from(Instant.now().minus(Duration.ofHours(25))));
+        saved.get(0).setContext("{\"__contact_replied\":true}");
         when(delays.existsBySessionIdAndStatus("s0", "PENDING")).thenReturn(true, false);
         assertEquals(Status.BUSY, service.start(request("r2")).status());
         assertEquals(Status.STARTED, service.start(request("r2")).status());

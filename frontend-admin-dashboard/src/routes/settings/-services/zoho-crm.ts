@@ -7,6 +7,11 @@ const URL_BASE = `${BASE_URL}/admin-core-service/v1/zoho-crm`;
 export const ZOHO_CRM_QUERY_KEY = 'ZOHO_CRM';
 export const ZOHO_FIELDS_QUERY_KEY = 'ZOHO_CRM_FIELDS';
 export const ZOHO_AGENTS_QUERY_KEY = 'ZOHO_CRM_AGENTS';
+export const ZOHO_FLOWS_QUERY_KEY = 'ZOHO_CRM_FLOWS';
+
+/** Not call results, but mapped alongside them. Mirror ZohoCrmChatService. */
+export const NOT_CONNECTED = 'not_connected';
+export const WHATSAPP_REPLIED = 'whatsapp_replied';
 
 export type ZohoModule = 'Leads' | 'Contacts';
 
@@ -22,12 +27,26 @@ export interface ZohoSettings {
     variable_map: Record<string, string>;
     /** Call result → Zoho Lead Status. */
     status_map: Record<string, string>;
+    /** WhatsApp flow started for each new record; null for none. */
+    wa_new_lead_flow: string | null;
+    /** Call result (or NOT_CONNECTED) → WhatsApp flow. */
+    wa_result_flows: Record<string, string>;
+    /** Question key → Zoho field API name. */
+    wa_answer_map: Record<string, string>;
 }
 
-export type ZohoCallState = 'NEW' | 'CALLING' | 'WRITTEN' | 'SKIPPED' | 'FAILED';
+/** A chatbot flow that can open a WhatsApp chat. */
+export interface ZohoFlow {
+    id: string;
+    name: string;
+    questions: { key: string; label: string }[];
+}
+
+export type ZohoCallState = 'NEW' | 'CALLING' | 'CHATTING' | 'WRITTEN' | 'SKIPPED' | 'FAILED';
 
 export interface ZohoRecentCall {
     id: string;
+    kind?: 'CALL' | 'WHATSAPP';
     name: string | null;
     state: ZohoCallState;
     reason: string | null;
@@ -99,6 +118,14 @@ export const fetchZohoFields = async (
             params: { instituteId, module },
         })
     ).data;
+
+export const fetchZohoFlows = async (instituteId: string): Promise<ZohoFlow[]> => {
+    const { data } = await authenticatedAxiosInstance.get<ZohoFlow[]>(
+        `${URL_BASE}/whatsapp-flows`,
+        { params: { instituteId } }
+    );
+    return Array.isArray(data) ? data : [];
+};
 
 export const disconnectZoho = async (instituteId: string): Promise<void> => {
     await authenticatedAxiosInstance.delete(URL_BASE, { params: { instituteId } });
@@ -190,7 +217,23 @@ export const toZohoForm = (v: ZohoView): ZohoSettings => ({
     create_tasks: v.create_tasks ?? true,
     variable_map: v.variable_map ?? {},
     status_map: v.status_map ?? {},
+    wa_new_lead_flow: v.wa_new_lead_flow ?? null,
+    wa_result_flows: v.wa_result_flows ?? {},
+    wa_answer_map: v.wa_answer_map ?? {},
 });
+
+/** The questions asked by the flows the form uses, each once. */
+export const usedQuestions = (form: ZohoSettings, flows: ZohoFlow[]): ZohoFlow['questions'] => {
+    const used = new Set([form.wa_new_lead_flow, ...Object.values(form.wa_result_flows)]);
+    const found = new Map<string, string>();
+    flows
+        .filter((f) => used.has(f.id))
+        .forEach((f) => f.questions.forEach((q) => found.set(q.key, q.label)));
+    return [...found].map(([key, label]) => ({ key, label }));
+};
+
+export const usesWhatsApp = (form: ZohoSettings): boolean =>
+    Boolean(form.wa_new_lead_flow) || Object.values(form.wa_result_flows).some(Boolean);
 
 /**
  * The form as sent: only mappings the chosen agent and module still use. Without this, a
@@ -203,6 +246,10 @@ export const toZohoPayload = (form: ZohoSettings, agent: ZohoAgent | undefined):
     return {
         ...form,
         variable_map: keep(form.variable_map, agent.variables),
-        status_map: form.module === 'Leads' ? keep(form.status_map, agent.dispositions) : {},
+        status_map:
+            form.module === 'Leads'
+                ? keep(form.status_map, [...agent.dispositions, WHATSAPP_REPLIED])
+                : {},
+        wa_result_flows: keep(form.wa_result_flows, [...agent.dispositions, NOT_CONNECTED]),
     };
 };

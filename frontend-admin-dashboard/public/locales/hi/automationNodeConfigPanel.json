@@ -14,7 +14,8 @@
         "type": {
             "keywordMatch": "कीवर्ड मिलान",
             "firstContact": "पहला संपर्क (नया उपयोगकर्ता)",
-            "buttonReply": "बटन रिप्लाई"
+            "buttonReply": "बटन रिप्लाई",
+            "external": "Zoho या किसी दूसरे सिस्टम से शुरू"
         },
         "keywordsLabel": "कीवर्ड (कॉमा से अलग करें)",
         "keywordsPlaceholder": "hello, hi, start",
@@ -24,7 +25,8 @@
             "contains": "इसमें शामिल है",
             "regex": "रेगेक्स पैटर्न"
         },
-        "priorityLabel": "प्राथमिकता (अधिक संख्या = पहले जाँची जाएगी)"
+        "priorityLabel": "प्राथमिकता (अधिक संख्या = पहले जाँची जाएगी)",
+        "externalHint": "आने वाले संदेश इस फ़्लो को कभी शुरू नहीं करते। अगला चरण स्वीकृत टेम्पलेट होना चाहिए।"
     },
     "sendMessage": {
         "sectionLabel": "सत्र संदेश",

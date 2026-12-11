@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.zoho_crm;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -50,7 +51,9 @@ public class ZohoCrmController {
         validator.requireInstituteAdmin(user, instituteId);
         return service.save(instituteId, new ZohoCrmStore.Settings(b.module(), b.agentId(), b.countryCode(),
                 b.autoCall(), b.testMode(), b.dailyLimit(), b.createTasks(),
-                b.variableMap() == null ? Map.of() : b.variableMap(), b.statusMap() == null ? Map.of() : b.statusMap()));
+                b.variableMap() == null ? Map.of() : b.variableMap(), b.statusMap() == null ? Map.of() : b.statusMap(),
+                b.newLeadFlow(), b.resultFlows() == null ? Map.of() : b.resultFlows(),
+                b.answerMap() == null ? Map.of() : b.answerMap()));
     }
 
     @GetMapping(BASE + "/fields")
@@ -58,6 +61,13 @@ public class ZohoCrmController {
                                             @RequestAttribute("user") CustomUserDetails user) {
         validator.requireInstituteAdmin(user, instituteId);
         return service.fields(instituteId, module);
+    }
+
+    /** Chatbot flows that can be started for a Zoho record, with the questions each asks. */
+    @GetMapping(BASE + "/whatsapp-flows")
+    public JsonNode whatsappFlows(@RequestParam String instituteId, @RequestAttribute("user") CustomUserDetails user) {
+        validator.requireInstituteAdmin(user, instituteId);
+        return service.whatsappFlows(instituteId);
     }
 
     @DeleteMapping(BASE)
@@ -87,6 +97,9 @@ public class ZohoCrmController {
                                @JsonProperty("daily_limit") int dailyLimit,
                                @JsonProperty("create_tasks") boolean createTasks,
                                @JsonProperty("variable_map") Map<String, String> variableMap,
-                               @JsonProperty("status_map") Map<String, String> statusMap) {
+                               @JsonProperty("status_map") Map<String, String> statusMap,
+                               @JsonProperty("wa_new_lead_flow") String newLeadFlow,
+                               @JsonProperty("wa_result_flows") Map<String, String> resultFlows,
+                               @JsonProperty("wa_answer_map") Map<String, String> answerMap) {
     }
 }

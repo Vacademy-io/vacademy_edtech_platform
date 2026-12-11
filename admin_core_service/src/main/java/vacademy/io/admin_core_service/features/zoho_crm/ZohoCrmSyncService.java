@@ -60,6 +60,7 @@ public class ZohoCrmSyncService {
     private final AiCallingApiService calls;
     private final AiCallingApiViews views;
     private final AiCallApiCallRepository callRepository;
+    private final ZohoCrmChatService chats;
 
     // ── Zoho → calls ─────────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ public class ZohoCrmSyncService {
     public void pollPass() {
         if (!zoho.isConfigured()) return;
         store.releaseStale();
-        for (ZohoCrmConnection c : store.autoCalling()) {
+        for (ZohoCrmConnection c : store.watched()) {
             if (Thread.currentThread().isInterrupted()) return;
             if (!access.allowed(c.instituteId())) continue;
             try {
@@ -105,10 +106,25 @@ public class ZohoCrmSyncService {
         }
         Collections.reverse(fresh); // oldest first: whoever enquired first is called first
 
-        int room = c.dailyLimit() - store.placedSince(c.instituteId(), now.minus(Duration.ofHours(24)));
         Instant cursor = null;
+        if (c.messagesNewLeads()) {
+            for (JsonNode r : fresh) {
+                Instant created = ZohoCrmMapping.time(r.path("Created_Time"));
+                if (c.newLeadFlowSince() != null && !created.isBefore(c.newLeadFlowSince())) chats.newRecord(c, r);
+                cursor = created;
+            }
+        }
+        if (!c.calls()) {
+            store.recordPoll(c.instituteId(), cursor, null);
+            return;
+        }
+
+        int room = c.dailyLimit() - store.placedSince(c.instituteId(), now.minus(Duration.ofHours(24)));
+        // From here the cursor follows the calls: a lead still waiting to be called is looked at again.
+        cursor = null;
         String stopped = null;
         for (JsonNode r : fresh) {
+            if (c.autoCallSince() != null && ZohoCrmMapping.time(r.path("Created_Time")).isBefore(c.autoCallSince())) continue;
             Result result = callRecord(c, r, room);
             if (result.stop() != null) {
                 stopped = result.stop();
@@ -120,9 +136,13 @@ public class ZohoCrmSyncService {
         store.recordPoll(c.instituteId(), cursor, stopped);
     }
 
-    /** Only records made after automatic calling was switched on, and not older than MAX_AGE. */
+    /** Only records made after calling or the new-lead message was switched on, and not older than MAX_AGE. */
     static Instant floor(ZohoCrmConnection c, Instant now) {
-        Instant floor = c.autoCallSince() == null ? now : c.autoCallSince();
+        Instant floor = now;
+        if (c.calls() && c.autoCallSince() != null) floor = c.autoCallSince();
+        if (c.messagesNewLeads() && c.newLeadFlowSince() != null && c.newLeadFlowSince().isBefore(floor)) {
+            floor = c.newLeadFlowSince();
+        }
         if (c.cursorAt() != null && c.cursorAt().minus(OVERLAP).isAfter(floor)) floor = c.cursorAt().minus(OVERLAP);
         return floor.isBefore(now.minus(MAX_AGE)) ? now.minus(MAX_AGE) : floor;
     }
@@ -236,6 +256,8 @@ public class ZohoCrmSyncService {
         String module = row.module();
         String record = row.recordId();
         Map<String, Runnable> steps = new LinkedHashMap<>();
+        // First and only a queued row, so trouble saving the rest to Zoho does not delay the message.
+        steps.put("whatsapp", () -> chats.afterCall(c, row, call));
         steps.put("note", () -> zoho.create(c, "Notes", ZohoCrmMapping.note(module, record, call)));
         if (ZohoCrmMapping.connected(call) && ZohoCrmMapping.seconds(call) > 0) {
             steps.put("call", () -> zoho.create(c, "Calls",
