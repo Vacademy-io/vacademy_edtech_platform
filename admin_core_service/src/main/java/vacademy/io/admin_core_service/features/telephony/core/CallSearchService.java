@@ -55,6 +55,7 @@ public class CallSearchService {
     private final CallDispositionOptionsService callDispositionOptionsService;
     private final LeadReportSettingService leadReportSettingService;
     private final AuthService authService;
+    private final CallCentreScope callCentreScope;
 
     private static final int DEFAULT_RANGE_DAYS = 30;
     private static final int MAX_PAGE_SIZE = 200;
@@ -133,9 +134,10 @@ public class CallSearchService {
         ZoneId tz = safeZone(settings);
         String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
+        CallCentreScope.Limit limit = callCentreScope.of(f.getInstituteId(), callerUserId).orElse(null);
 
         MapSqlParameterSource params = new MapSqlParameterSource();
-        String where = buildWhere(f, tz, settings, scopeCsv, params, true);
+        String where = buildWhere(f, tz, settings, scopeCsv, limit, params, true);
 
         Long total = jdbc.queryForObject(
                 "SELECT COUNT(*)" + FROM_TAIL + where,
@@ -172,9 +174,10 @@ public class CallSearchService {
         ZoneId tz = safeZone(settings);
         String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
+        CallCentreScope.Limit limit = callCentreScope.of(f.getInstituteId(), callerUserId).orElse(null);
 
         MapSqlParameterSource params = new MapSqlParameterSource();
-        String where = buildWhere(f, tz, settings, scopeCsv, params, true);
+        String where = buildWhere(f, tz, settings, scopeCsv, limit, params, true);
         params.addValue("cap", cap);
 
         String sql = ROW_SELECT + FROM_TAIL + where + orderBy(f) + " LIMIT :cap";
@@ -209,9 +212,10 @@ public class CallSearchService {
         ZoneId tz = safeZone(settings);
         String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
+        CallCentreScope.Limit limit = callCentreScope.of(f.getInstituteId(), callerUserId).orElse(null);
 
         MapSqlParameterSource params = new MapSqlParameterSource();
-        String where = buildWhere(f, tz, settings, scopeCsv, params, false);
+        String where = buildWhere(f, tz, settings, scopeCsv, limit, params, false);
 
         CallMetricsDTO m = jdbc.queryForObject(
                 METRICS_HEAD + FROM_TAIL + where,
@@ -235,8 +239,8 @@ public class CallSearchService {
                 });
         if (m == null) m = CallMetricsDTO.builder().build();
 
-        m.setMissedInboundDue(chipCount(f, tz, settings, scopeCsv, true, false));
-        m.setCallbacksDue(chipCount(f, tz, settings, scopeCsv, false, true));
+        m.setMissedInboundDue(chipCount(f, tz, settings, scopeCsv, limit, true, false));
+        m.setCallbacksDue(chipCount(f, tz, settings, scopeCsv, limit, false, true));
         return m;
     }
 
@@ -246,7 +250,7 @@ public class CallSearchService {
      * the primary value, the chip badges are secondary. Returns 0 on error (logged).
      */
     private long chipCount(CallSearchFilterDTO src, ZoneId tz, LeadReportSettingService.ReportSettings settings,
-                           String scopeCsv, boolean missed, boolean callbacks) {
+                           String scopeCsv, CallCentreScope.Limit limit, boolean missed, boolean callbacks) {
         try {
             CallSearchFilterDTO chip = new CallSearchFilterDTO();
             chip.setInstituteId(src.getInstituteId());
@@ -257,7 +261,7 @@ public class CallSearchService {
             chip.setMissedInbound(missed);
             chip.setCallbacksDue(callbacks);
             MapSqlParameterSource p = new MapSqlParameterSource();
-            String where = buildWhere(chip, tz, settings, scopeCsv, p, true);
+            String where = buildWhere(chip, tz, settings, scopeCsv, limit, p, true);
             Long c = jdbc.queryForObject(
                     "SELECT COUNT(*)" + FROM_TAIL + where,
                     p, Long.class);
@@ -377,6 +381,7 @@ public class CallSearchService {
         ZoneId tz = safeZone(settings);
         String scopeCsv = reportScopeResolver.resolveReportingLineCsv(
                 f.getInstituteId(), callerUserId, trimToNull(f.getTeamId()), trimToNull(f.getCounsellorUserId()));
+        CallCentreScope.Limit limit = callCentreScope.of(f.getInstituteId(), callerUserId).orElse(null);
         MapSqlParameterSource params = new MapSqlParameterSource();
         // Chips excluded and the disposition filter itself excluded: the strip is
         // the menu of outcomes the current window holds, not the current selection.
@@ -389,7 +394,7 @@ public class CallSearchService {
         base.setCounsellorUserId(f.getCounsellorUserId()); base.setTeamId(f.getTeamId());
         base.setFromNumber(f.getFromNumber()); base.setToNumber(f.getToNumber());
         base.setLeadName(f.getLeadName()); base.setHasRecording(f.getHasRecording());
-        String where = buildWhere(base, tz, settings, scopeCsv, params, false);
+        String where = buildWhere(base, tz, settings, scopeCsv, limit, params, false);
 
         Map<String, CallDispositionCatalogDTO> catalog = new HashMap<>();
         try {
@@ -428,7 +433,8 @@ public class CallSearchService {
     /** Builds the shared FROM-tail WHERE (binds into {@code params}) for both count and page. */
     private String buildWhere(CallSearchFilterDTO f, ZoneId tz,
                               LeadReportSettingService.ReportSettings settings,
-                              String scopeCsv, MapSqlParameterSource params, boolean includeChips) {
+                              String scopeCsv, CallCentreScope.Limit limit, MapSqlParameterSource params,
+                              boolean includeChips) {
         Window w = resolveWindow(f, tz);
         params.addValue("instituteId", f.getInstituteId())
                 .addValue("connectedCsv", connectedCsv(settings))
@@ -462,6 +468,12 @@ public class CallSearchService {
                                AND ulp.assigned_counselor_id
                                      = ANY(STRING_TO_ARRAY(:scopeCsv, ',')))))
                 """);
+
+        // Centre staff: on top of everything above, only their own centres' calls.
+        if (limit != null) {
+            limit.bind(params);
+            sb.append(" AND ").append(CallCentreScope.OWN_CALL);
+        }
 
         if (notBlank(f.getDirection())) {
             sb.append(" AND tcl.direction = :direction");

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.AiCallResult;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.AiCallResultRepository;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
@@ -44,6 +45,7 @@ public class CallConversationController {
     @Autowired private TelephonyCallLogRepository callLogRepo;
     @Autowired private AiCallResultRepository aiCallResultRepo;
     @Autowired private InstituteAccessValidator instituteAccessValidator;
+    @Autowired private CallCentreScope callCentreScope;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @GetMapping("/{callLogId}/conversation")
@@ -57,6 +59,7 @@ public class CallConversationController {
         if (instituteId == null || !instituteId.equals(row.getInstituteId())) {
             throw new ResponseStatusException(FORBIDDEN);
         }
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         AiCallResult ai = aiCallResultRepo.findByCallLogIdIn(List.of(callLogId)).stream()
                 .filter(r -> instituteId.equals(r.getInstituteId()))
                 .max(Comparator.comparing(r -> r.getCreatedAt() == null ? new Timestamp(0) : r.getCreatedAt()))

@@ -29,9 +29,15 @@ import vacademy.io.admin_core_service.features.audience.service.ReportScopeResol
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.counsellor_workbench.service.CounsellorScopeService;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
+import vacademy.io.admin_core_service.features.telephony.controller.CallDashboardController;
+import vacademy.io.admin_core_service.features.telephony.controller.RecordingPlaybackController;
+import vacademy.io.admin_core_service.features.telephony.controller.TelephonyCallController;
+import vacademy.io.admin_core_service.features.telephony.core.dto.BulkCallActionRequestDTO;
+import vacademy.io.admin_core_service.features.telephony.core.dto.CallSearchFilterDTO;
 import vacademy.io.admin_core_service.features.utm_attribution.service.UtmDashboardService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.lang.reflect.Method;
@@ -117,6 +123,9 @@ class CentreReportsDatabaseProofIT {
     @Autowired private RevenueReportController revenue;
     @Autowired private ReportScopeResolver resolver;
     @Autowired private UtmDashboardService utm;
+    @Autowired private CallDashboardController calls;
+    @Autowired private TelephonyCallController callHistory;
+    @Autowired private RecordingPlaybackController recordings;
     @MockBean private AuthService authService;
     @MockBean private InstituteRoleUserClient roleClient;
     @MockBean private CounsellorScopeService counsellorScope;
@@ -199,6 +208,21 @@ class CentreReportsDatabaseProofIT {
         enrol("referral", centreB);
         enrol("walk-in", centreB);
 
+        lead("ad-pool", open, null);
+        db.update("DELETE FROM audience_response WHERE user_id = ?", "ad-pool-" + run);
+        call("by-couA", "ad-roams", "couA", "OUTBOUND");
+        call("by-couB-own", "referral", "couB", "OUTBOUND");
+        call("by-couB-on-list-A", "star-owned-elsewhere", "couB", "OUTBOUND");
+        call("ai-on-list-A", "star-unowned", null, "OUTBOUND");
+        call("ai-on-couA-lead", "ad-a", null, "OUTBOUND");
+        call("ai-on-list-B", "referral", null, "OUTBOUND");
+        call("in-list-B", "referral", null, "INBOUND");
+        call("in-student-A", "ad-unowned", null, "INBOUND");
+        call("in-student-B", "walk-in", null, "INBOUND");
+        call("in-unknown", null, null, "INBOUND");
+        call("in-no-centre", "ad-pool", null, "INBOUND");
+        call("by-office", "ad-pool", "office", "OUTBOUND");
+
         for (String who : List.of("star-unowned", "referral", "ad-unowned")) {
             db.update("INSERT INTO utm_attribution (id, institute_id, user_id, source_type, utm_source, created_at) "
                     + "VALUES (?, ?, ?, 'LEAD', 'google', now())", id(), inst, who + "-" + run);
@@ -227,6 +251,16 @@ class CentreReportsDatabaseProofIT {
                         + "campaign_count, total_timeline_events, demo_login_count, demo_attendance_count, last_calculated_at, created_at, updated_at) "
                         + "VALUES (?, ?, ?, 10, 'LEAD', ?, 1, 0, 0, 0, now(), now(), now())",
                 id(), user, inst, owner == null ? null : owner + "-" + run);
+    }
+
+    /** A call names its lead when there is one; a student who was never a lead is known by user id only. */
+    private void call(String name, String who, String by, String direction) {
+        String user = who == null ? "UNKNOWN" : who + "-" + run;
+        db.update("INSERT INTO telephony_call_log (id, institute_id, provider_type, direction, status, user_id, response_id, "
+                        + "counsellor_user_id, from_number, to_number, created_at, updated_at) "
+                        + "VALUES (?, ?, 'EXOTEL', ?, 'COMPLETED', ?, (SELECT MIN(id) FROM audience_response WHERE user_id = ?), "
+                        + "?, '1', '2', now(), now())",
+                name + "-" + run, inst, direction, user, user, by == null ? null : by + "-" + run);
     }
 
     private void enrol(String name, String centre) {
@@ -358,7 +392,7 @@ class CentreReportsDatabaseProofIT {
         assertThrows(VacademyException.class,
                 () -> resolver.resolveScopeUsersCsv(inst, head.getUserId(), null, "couB-" + run));
         assertEquals("couA-" + run, resolver.resolveScopeUsersCsv(inst, head.getUserId(), null, "couA-" + run));
-        assertNull(resolver.resolveReportingLineCsv(inst, head.getUserId(), null, null), "the Calls page is unchanged");
+        assertNull(resolver.resolveReportingLineCsv(inst, head.getUserId(), null, null), "the Calls page narrows by call, not here");
         var people = leadReports.getCounselorPerformance(inst, null, null, null, null, null, null, head).getBody();
         assertEquals(Set.of("couA-" + run, "roams-" + run),
                 people.getRows().stream().map(r -> r.getCounselorId()).collect(Collectors.toSet()));
@@ -385,5 +419,81 @@ class CentreReportsDatabaseProofIT {
     void anUncheckedRoleIsRefusedNotWidened() {
         when(roleClient.findRoleIdsOfUser(inst, regional.getUserId())).thenReturn(Optional.empty());
         assertThrows(VacademyException.class, () -> overview(regional));
+    }
+
+    // ------------------------------------------------------------------ the Calls page
+
+    private CallSearchFilterDTO callFilter() {
+        CallSearchFilterDTO filter = new CallSearchFilterDTO();
+        filter.setInstituteId(inst);
+        filter.setSize(100);
+        return filter;
+    }
+
+    private Set<String> callsSeen(CustomUserDetails user) {
+        as(user);
+        Set<String> seen = calls.search(callFilter(), user).getBody().getContent().stream()
+                .map(c -> c.getId().replace("-" + run, "")).collect(Collectors.toSet());
+        assertEquals(seen.size(), calls.metrics(callFilter(), user).getBody().getTotalCalls(), "the counts match the list");
+        assertEquals(seen.size(), calls.dispositionCounts(callFilter(), user).getBody().stream()
+                .mapToLong(d -> d.getCount()).sum());
+        return seen;
+    }
+
+    private static final Set<String> ALL_CALLS = Set.of("by-couA", "by-couB-own", "by-couB-on-list-A", "ai-on-list-A",
+            "ai-on-couA-lead", "ai-on-list-B", "in-list-B", "in-student-A", "in-student-B", "in-unknown", "in-no-centre", "by-office");
+
+    private static final Set<String> CALLS_OF_A = Set.of("by-couA", "by-couB-on-list-A", "ai-on-list-A",
+            "ai-on-couA-lead", "in-student-A", "in-unknown");
+
+    @Test
+    void centreStaffSeeTheirOwnCentresCalls() {
+        assertEquals(ALL_CALLS, callsSeen(admin));
+        assertEquals(ALL_CALLS, callsSeen(office), "staff of no centre are not limited");
+        assertEquals(CALLS_OF_A, callsSeen(head));
+        // A role given a centre counts. "by-couA" is about a lead whose counsellor works in both centres.
+        assertEquals(Set.of("by-couA", "by-couB-own", "by-couB-on-list-A", "ai-on-list-B", "in-list-B", "in-student-B",
+                "in-unknown"), callsSeen(regional));
+    }
+
+    @Test
+    void aCentreCounsellorLosesOnlyOtherCentresUnclaimedCalls() {
+        assertEquals(Set.of("by-couA", "ai-on-couA-lead", "in-student-A", "in-unknown", "in-no-centre"), callsSeen(counsellor));
+    }
+
+    @Test
+    void openingACallByIdFollowsTheList() {
+        for (CustomUserDetails user : List.of(head, regional, admin, office)) {
+            Set<String> seen = callsSeen(user);
+            for (String name : ALL_CALLS) {
+                String id = name + "-" + run;
+                if (seen.contains(name)) {
+                    recordings.recording(id, inst, user);
+                    calls.detail(id, inst, user);
+                } else {
+                    assertThrows(ForbiddenException.class, () -> recordings.recording(id, inst, user), name);
+                    assertThrows(ForbiddenException.class, () -> calls.detail(id, inst, user), name);
+                    assertThrows(ForbiddenException.class, () -> calls.actions(id, inst, user), name);
+                }
+            }
+        }
+        as(head);
+        BulkCallActionRequestDTO bulk = new BulkCallActionRequestDTO();
+        bulk.setInstituteId(inst);
+        bulk.setCallLogIds(List.of("by-couB-own-" + run));
+        bulk.setDispositionKey("INTERESTED");
+        assertThrows(VacademyException.class, () -> calls.bulkDisposition(bulk, head));
+        assertThrows(ForbiddenException.class, () -> calls.actionQueue(inst, "OPEN", 50, head));
+    }
+
+    @Test
+    void callHistoryIsLimitedToo() {
+        as(head);
+        assertEquals(List.of("by-couB-on-list-A-" + run), callHistory.list(null, "couB-" + run, inst, 0, 20, head)
+                .getBody().getContent().stream().map(c -> c.getId()).toList());
+        assertEquals(0, callHistory.list("referral-" + run, null, inst, 0, 20, head).getBody().getTotalElements());
+        as(admin);
+        assertEquals(2, callHistory.list(null, "couB-" + run, inst, 0, 20, admin).getBody().getTotalElements());
+        assertEquals(3, callHistory.list("referral-" + run, null, inst, 0, 20, admin).getBody().getTotalElements());
     }
 }

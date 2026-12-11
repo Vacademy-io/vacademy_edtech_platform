@@ -5,6 +5,7 @@ import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceEnqueueService;
 import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceQueryService;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
@@ -23,7 +24,8 @@ class CallIntelligenceControllerAccessTest {
     private final CallIntelligenceQueryService query = mock(CallIntelligenceQueryService.class);
     private final CallIntelligenceEnqueueService enqueue = mock(CallIntelligenceEnqueueService.class);
     private final InstituteAccessValidator access = mock(InstituteAccessValidator.class);
-    private final CallIntelligenceController c = new CallIntelligenceController(query, enqueue, access);
+    private final CallCentreScope centres = mock(CallCentreScope.class);
+    private final CallIntelligenceController c = new CallIntelligenceController(query, enqueue, access, centres);
     private final CustomUserDetails user = mock(CustomUserDetails.class);
 
     @Test
@@ -36,6 +38,15 @@ class CallIntelligenceControllerAccessTest {
         verify(query, never()).getTranscript(anyString());
         verify(query, never()).getByCallLogId(anyString());
         verify(enqueue, never()).triggerManual(anyString());
+    }
+
+    @Test
+    void aCallOfAnotherCentreIsRefused() {
+        when(user.getUserId()).thenReturn("me");
+        when(query.instituteOfCall("call-1")).thenReturn(Optional.of("inst-A"));
+        doThrow(new ForbiddenException("no")).when(centres).requireCall("inst-A", "me", "call-1");
+        assertThrows(ForbiddenException.class, () -> c.getTranscript("call-1", user));
+        verify(query, never()).getTranscript(anyString());
     }
 
     @Test

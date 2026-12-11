@@ -79,8 +79,8 @@ public class ReportScopeResolver {
     }
 
     /**
-     * {@link #resolveScopeUsersCsv} without the centre-staff limit, for the Calls page: it lists
-     * calls nobody owns by its own rules.
+     * {@link #resolveScopeUsersCsv} without the centre-staff limit, for the Calls page: which
+     * calls belong to a centre is decided there ({@code CallCentreScope}).
      */
     public String resolveReportingLineCsv(String instituteId, String callerUserId,
                                           String teamId, String counsellorUserId) {

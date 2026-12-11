@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.core.CallDetailService;
 import vacademy.io.admin_core_service.features.telephony.core.CallNumberVisibilityService;
 import vacademy.io.admin_core_service.features.telephony.core.CallDispositionOptionsService;
@@ -30,6 +31,7 @@ import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileS
 import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceEnqueueService;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.io.OutputStreamWriter;
@@ -58,6 +60,7 @@ public class CallDashboardController {
     private static final int EXPORT_CAP = 25_000;
 
     private final CallSearchService callSearchService;
+    private final CallCentreScope callCentreScope;
     private final CallNumberVisibilityService callNumberVisibilityService;
     private final CallDispositionService callDispositionService;
     private final CallDispositionOptionsService callDispositionOptionsService;
@@ -112,6 +115,7 @@ public class CallDashboardController {
              @RequestParam String instituteId,
              @RequestAttribute("user") CustomUserDetails user) {
          instituteAccessValidator.validateUserAccess(user, instituteId);
+         callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
          return ResponseEntity.ok(
                  actionRepository.findByCallRefPrefix(instituteId, callLogId + ":%")
                          .stream().map(CallActionDTO::from).toList());
@@ -136,6 +140,9 @@ public class CallDashboardController {
              @RequestParam(defaultValue = "50") int limit,
              @RequestAttribute("user") CustomUserDetails user) {
          instituteAccessValidator.validateUserAccess(user, instituteId);
+         if (callCentreScope.of(instituteId, user.getUserId()).isPresent()) {
+             throw new ForbiddenException("This list covers the whole institute");
+         }
          List<String> wanted = java.util.Arrays.stream(statuses.split(","))
                  .map(String::trim).filter(x -> !x.isEmpty()).toList();
          List<CallActionDTO> items = actionRepository
@@ -157,6 +164,7 @@ public class CallDashboardController {
             throw new VacademyException("instituteId is required");
         }
         instituteAccessValidator.validateUserAccess(user, instituteId);
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, instituteId);
         // Technical diagnostics ride the ADMIN role, NOT VIEW_CALL_NUMBERS. That
         // authority means "may see phone numbers"; whether someone may debug a call
@@ -217,6 +225,7 @@ public class CallDashboardController {
             throw new VacademyException("dispositionKey is required");
         }
         instituteAccessValidator.validateUserAccess(user, instituteId);
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         AppliedDisposition applied = callDispositionService.applyDisposition(
                 callLogId, instituteId, req.getDispositionKey().trim(), req.getNotes(),
                 req.getCallbackAtEpochMillis(), user.getUserId());
@@ -327,7 +336,7 @@ public class CallDashboardController {
         }));
     }
 
-    /** Resolve + authorise the selected rows: institute access, same-institute rows only, capped. */
+    /** Resolve + authorise the selected rows: institute access, same-institute rows the caller may see, capped. */
     private List<TelephonyCallLog> bulkTargets(BulkCallActionRequestDTO req, CustomUserDetails user) {
         if (req == null || req.getInstituteId() == null || req.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
@@ -339,8 +348,10 @@ public class CallDashboardController {
             throw new VacademyException("at most " + BULK_CAP + " calls per request");
         }
         instituteAccessValidator.validateUserAccess(user, req.getInstituteId());
+        java.util.Set<String> hidden = callCentreScope.hidden(
+                req.getInstituteId(), user.getUserId(), req.getCallLogIds());
         List<TelephonyCallLog> rows = callLogRepository.findAllById(req.getCallLogIds()).stream()
-                .filter(c -> req.getInstituteId().equals(c.getInstituteId()))
+                .filter(c -> req.getInstituteId().equals(c.getInstituteId()) && !hidden.contains(c.getId()))
                 .toList();
         if (rows.isEmpty()) throw new VacademyException("no matching calls");
         return rows;
