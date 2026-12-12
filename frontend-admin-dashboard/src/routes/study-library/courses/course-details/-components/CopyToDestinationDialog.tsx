@@ -92,7 +92,7 @@ export const CopyToDestinationDialog = ({ target, onClose }: Props) => {
                 submitLabel={t('copyDialog.submit')}
                 busyLabel={t('copyDialog.busy')}
                 isSubmitting={isSubmitting}
-                multiHint={t('copyDialog.linkedHint')}
+                note={t('copyDialog.linkedHint')}
                 onSubmit={handleSubmit}
             />
         </MyDialog>

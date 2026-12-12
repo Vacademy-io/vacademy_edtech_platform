@@ -79,6 +79,8 @@ interface Props {
     ) => void | Promise<void | CopyMoveDestination[]>;
     /** Extra caption under the destination list (e.g. what "move" to many places means). */
     multiHint?: string;
+    /** Caption under the destination list that shows for any selection, one place or many. */
+    note?: string;
 }
 
 interface Cascade {
@@ -133,6 +135,7 @@ export const CopyMoveDestinationPicker = ({
     isSubmitting,
     onSubmit,
     multiHint,
+    note,
 }: Props) => {
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
     const sessionTerm = getTerminology(ContentTerms.Session, SystemTerms.Session);
@@ -614,6 +617,7 @@ export const CopyMoveDestinationPicker = ({
                 {multiHint && combined.length > 1 && (
                     <p className="text-caption text-neutral-500">{multiHint}</p>
                 )}
+                {note && <p className="text-caption text-neutral-500">{note}</p>}
             </div>
 
             {showPlacementOptions && (
