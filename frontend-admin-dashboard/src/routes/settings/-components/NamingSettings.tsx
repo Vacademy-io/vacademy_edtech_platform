@@ -30,6 +30,10 @@ import {
     systemValueDescription,
 } from '../-constants/terms';
 import { toast } from 'sonner';
+import {
+    takeSuggestedWords,
+    withSuggestedWords,
+} from '@/components/shared/admission-setup/words';
 
 export enum ContentTerms {
     Course = 'Course',
@@ -218,8 +222,15 @@ export default function NamingSettings() {
                         };
                     });
 
-                    setSettings(settingsArray);
                     setNamingSettingsStorage(settingsArray);
+                    // Arriving from the admission set-up: its suggested words are filled in over the
+                    // fresh values, unsaved, for the admin to review and save here.
+                    const suggestedFor = takeSuggestedWords();
+                    const suggested = suggestedFor
+                        ? withSuggestedWords(suggestedFor, settingsArray)
+                        : null;
+                    setSettings(suggested?.changed ? suggested.settings : settingsArray);
+                    if (suggested?.changed) setHasChanges(true);
                 } else {
                     // API returned nothing: fall back to any cached customizations,
                     // merged onto defaults so new terms (e.g. Sub-Org) still appear.

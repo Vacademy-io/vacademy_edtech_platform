@@ -6,11 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { Archive, CalendarPlus, LinkSimple, PencilSimple, Plus } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
+import { formatDate } from '@/lib/formatters';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import {
     intakeState,
     intakesKey,
+    intakesToRollOver,
     localToday,
     nextYearDate,
     nextYearName,
@@ -116,6 +118,20 @@ export function IntakesPage() {
         return t('dates.always');
     };
     const startNew = () => setDialog({ id: null, start: EMPTY_INTAKE, names: [] });
+    const copyToNextYear = (intake: Intake) =>
+        setDialog({
+            id: null,
+            start: {
+                ...toSave(intake),
+                name: nextYearName(intake.name),
+                session_id: null,
+                opens_on: nextYearDate(intake.opens_on),
+                closes_on: nextYearDate(intake.closes_on),
+            },
+            names: intake.programmes,
+        });
+    // Closed with nothing after it: time to open next year's.
+    const toRollOver = isAdmin ? intakesToRollOver(intakes, localToday()) : [];
 
     return (
         <div className="flex flex-col gap-4 p-2">
@@ -143,6 +159,27 @@ export function IntakesPage() {
                     )}
                 </div>
             </div>
+
+            {toRollOver.map((intake) => (
+                <div
+                    key={intake.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-200 bg-warning-50 px-4 py-3"
+                >
+                    <p className="min-w-0 text-body text-neutral-800">
+                        {t('rollOver.text', {
+                            name: intake.name,
+                            date: formatDate(intake.closes_on as string),
+                        })}
+                    </p>
+                    <MyButton
+                        buttonType="primary"
+                        scale="small"
+                        onClick={() => copyToNextYear(intake)}
+                    >
+                        <CalendarPlus size={14} /> {t('copyNext')}
+                    </MyButton>
+                </div>
+            ))}
 
             {isLoading ? (
                 <p className="p-8 text-center text-body text-neutral-500">{t('loading')}</p>
@@ -214,19 +251,7 @@ export function IntakesPage() {
                                         <MyButton
                                             buttonType="secondary"
                                             scale="small"
-                                            onClick={() =>
-                                                setDialog({
-                                                    id: null,
-                                                    start: {
-                                                        ...toSave(intake),
-                                                        name: nextYearName(intake.name),
-                                                        session_id: null,
-                                                        opens_on: nextYearDate(intake.opens_on),
-                                                        closes_on: nextYearDate(intake.closes_on),
-                                                    },
-                                                    names: intake.programmes,
-                                                })
-                                            }
+                                            onClick={() => copyToNextYear(intake)}
                                         >
                                             <CalendarPlus size={14} /> {t('copyNext')}
                                         </MyButton>

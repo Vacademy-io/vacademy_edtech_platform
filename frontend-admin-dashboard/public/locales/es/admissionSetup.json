@@ -24,7 +24,9 @@
     "intake": {
         "title": "Una convocatoria",
         "text": "La convocatoria para la que admite personas, con sus cursos y plazas.",
-        "open": "Crear una convocatoria"
+        "open": "Crear una convocatoria",
+        "closed": "Su última convocatoria ha cerrado. Abra la siguiente para que haya una a la que unirse.",
+        "openNext": "Abrir la del próximo año"
     },
     "process": {
         "title": "Proceso de admisión",
@@ -36,5 +38,10 @@
         "text": "Nunca obligatorio. Los formularios sin convocatoria propia preguntan por la abierta, y un prospecto que aún no sabe se conserva y se marca «Por preguntar»."
     },
     "toAsk": "Prospectos de los últimos 90 días sin convocatoria ni curso: {{count}}.",
-    "toAskOpen": "Verlos"
+    "toAskOpen": "Verlos",
+    "words": {
+        "title": "Vocabulario",
+        "done": "Sus propias palabras ya están en uso.",
+        "open": "Revisar y guardar"
+    }
 }

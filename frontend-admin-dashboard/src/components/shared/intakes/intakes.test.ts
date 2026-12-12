@@ -8,6 +8,7 @@ import {
     toIntakeFilter,
     undecidedValue,
     type Intake,
+    intakesToRollOver,
 } from './intakes';
 
 const intake = {
@@ -56,5 +57,44 @@ describe('intakes', () => {
         });
         expect(undecidedValue('i1')).toBe(values[2]);
         expect(toIntakeFilter([], [intake])).toBeUndefined();
+    });
+});
+
+describe('intakesToRollOver', () => {
+    const intake = (id: string, closes_on: string | null, extra: Partial<Intake> = {}): Intake =>
+        ({
+            id,
+            name: id,
+            status: 'ACTIVE',
+            sub_org_id: null,
+            opens_on: null,
+            closes_on,
+            programmes: [],
+            lead_lists: [],
+            ...extra,
+        }) as unknown as Intake;
+
+    it('asks for the closed intake that nothing follows', () => {
+        const list = [intake('2026', '2026-03-31'), intake('2025', '2025-03-31')];
+        expect(intakesToRollOver(list, '2026-12-12').map((i) => i.id)).toEqual(['2026']);
+    });
+    it('asks for nothing while an intake is still open, has no end, or is archived', () => {
+        expect(
+            intakesToRollOver([intake('a', '2026-03-31'), intake('b', '2027-03-31')], '2026-12-12')
+        ).toEqual([]);
+        expect(
+            intakesToRollOver([intake('a', '2026-03-31'), intake('b', null)], '2026-12-12')
+        ).toEqual([]);
+        expect(
+            intakesToRollOver([intake('a', '2026-03-31', { status: 'ARCHIVED' })], '2026-12-12')
+        ).toEqual([]);
+        expect(intakesToRollOver([intake('a', '2026-12-12')], '2026-12-12')).toEqual([]);
+    });
+    it('looks at each centre on its own', () => {
+        const list = [
+            intake('head', '2027-03-31'),
+            intake('jaipur', '2026-03-31', { sub_org_id: 'j' }),
+        ];
+        expect(intakesToRollOver(list, '2026-12-12').map((i) => i.id)).toEqual(['jaipur']);
     });
 });

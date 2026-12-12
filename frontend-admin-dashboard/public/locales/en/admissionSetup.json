@@ -24,7 +24,9 @@
     "intake": {
         "title": "An intake",
         "text": "The session you are taking new people for, with its courses and seats.",
-        "open": "Create an intake"
+        "open": "Create an intake",
+        "closed": "Your last intake has closed. Open the next one so new people have a session to join.",
+        "openNext": "Open next year's"
     },
     "process": {
         "title": "Admission process",
@@ -36,5 +38,10 @@
         "text": "Never required. Forms with no intake of their own ask about the open intake, and a lead who does not know yet is kept and marked \"To ask\"."
     },
     "toAsk": "Leads from the last 90 days with no session or course yet: {{count}}.",
-    "toAskOpen": "See them"
+    "toAskOpen": "See them",
+    "words": {
+        "title": "Words",
+        "done": "Your own words are in place.",
+        "open": "Review and save"
+    }
 }

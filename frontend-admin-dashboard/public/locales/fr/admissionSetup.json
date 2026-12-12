@@ -24,7 +24,9 @@
     "intake": {
         "title": "Une rentrée",
         "text": "La rentrée pour laquelle vous recrutez, avec ses cours et ses places.",
-        "open": "Créer une rentrée"
+        "open": "Créer une rentrée",
+        "closed": "Votre dernière rentrée est close. Ouvrez la suivante pour accueillir de nouvelles personnes.",
+        "openNext": "Ouvrir celle de l'an prochain"
     },
     "process": {
         "title": "Parcours d'admission",
@@ -36,5 +38,10 @@
         "text": "Jamais obligatoire. Les formulaires sans rentrée propre interrogent sur la rentrée ouverte ; un prospect qui ne sait pas encore est conservé et marqué « À demander »."
     },
     "toAsk": "Prospects des 90 derniers jours sans rentrée ni cours : {{count}}.",
-    "toAskOpen": "Les voir"
+    "toAskOpen": "Les voir",
+    "words": {
+        "title": "Vocabulaire",
+        "done": "Votre vocabulaire est en place.",
+        "open": "Vérifier et enregistrer"
+    }
 }

@@ -107,5 +107,8 @@
         "online": "Applicants fill it in themselves",
         "onlineHint": "They get a login by email when their application starts.",
         "open": "See applications"
+    },
+    "rollOver": {
+        "text": "{{name}} closed on {{date}} and nothing follows it. Copy it to next year to keep taking enquiries and applications."
     }
 }
