@@ -73,6 +73,9 @@ public final class PlannerDtos {
                              long millis) {
     }
 
+    /** What a teacher is known to teach, from their classes and course assignments; most used first. */
+    public record TeacherSubjects(String userId, List<String> subjects) { }
+
     public record SavedPlanSummary(String id, String name, String status, Instant updatedAt, Instant publishedAt) {
     }
 

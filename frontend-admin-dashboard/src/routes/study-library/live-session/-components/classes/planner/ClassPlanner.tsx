@@ -30,6 +30,8 @@ import {
     type PlanInput,
     type PlanResult,
     type Problem as PlanProblem,
+    getTeacherSubjects,
+    teacherSubjectsKey,
 } from '@/services/class-planner';
 import { apiMessage, getVenues, venuesKey } from '@/services/class-timetable';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -70,6 +72,16 @@ export function ClassPlanner() {
         queryFn: () => getVenues(instituteId),
         enabled: !!instituteId,
     });
+    const known = useQuery({
+        queryKey: teacherSubjectsKey(instituteId),
+        queryFn: () => getTeacherSubjects(instituteId),
+        enabled: !!instituteId,
+        staleTime: 5 * 60 * 1000,
+    });
+    const knownByTeacher = useMemo(
+        () => Object.fromEntries((known.data ?? []).map((k) => [k.userId, k.subjects])),
+        [known.data]
+    );
     const plans = useQuery({
         queryKey: plansKey(instituteId),
         queryFn: () => listPlans(instituteId),
@@ -272,7 +284,12 @@ export function ClassPlanner() {
                 batchOptions={batches}
                 teacherOptions={teacherOptions}
             />
-            <TeachersStep input={input} onChange={setInput} teacherOptions={teacherOptions} />
+            <TeachersStep
+                input={input}
+                onChange={setInput}
+                teacherOptions={teacherOptions}
+                known={knownByTeacher}
+            />
             <RoomsStep input={input} onChange={setInput} venues={venues.data ?? []} />
 
             <Step title={t('check.title')}>

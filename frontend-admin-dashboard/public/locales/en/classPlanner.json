@@ -64,7 +64,10 @@
         "notFreeCount": "Not free: {{count}} periods",
         "notFreeHint": "Click the periods this teacher cannot take.",
         "remove": "Remove {{name}}",
-        "noSubjects": "{{name}} teaches none of the subjects above."
+        "noSubjects": "{{name}} teaches none of the subjects above.",
+        "knownHint": "Subjects are filled in from the classes each teacher has taken and their course assignments. Change them if needed.",
+        "fill_one": "Fill in subjects for 1 teacher from their classes",
+        "fill_other": "Fill in subjects for {{count}} teachers from their classes"
     },
     "rooms": {
         "title": "4. Rooms (optional)",

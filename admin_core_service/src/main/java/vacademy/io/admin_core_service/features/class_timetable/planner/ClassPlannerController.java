@@ -18,6 +18,7 @@ public class ClassPlannerController {
 
     private final PlannerSolver solver;
     private final ClassPlanService plans;
+    private final TeacherSubjectsService teacherSubjects;
     private final InstituteAccessValidator validator;
 
     @PostMapping("/check")
@@ -32,6 +33,14 @@ public class ClassPlannerController {
                             @RequestAttribute("user") CustomUserDetails user) {
         validator.requireInstituteAdminOrSuperAdmin(user, instituteId);
         return solver.solve(input);
+    }
+
+    /** Subjects each teacher of the institute already teaches, to fill in the planner's teacher rows. */
+    @GetMapping("/teacher-subjects")
+    public List<TeacherSubjects> teacherSubjects(@RequestParam String instituteId,
+                                                 @RequestAttribute("user") CustomUserDetails user) {
+        validator.requireInstituteAdminOrSuperAdmin(user, instituteId);
+        return teacherSubjects.of(instituteId);
     }
 
     @GetMapping("/plans")
