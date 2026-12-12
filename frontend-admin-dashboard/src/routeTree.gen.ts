@@ -303,6 +303,7 @@ import { Route as SettingsLeadsPoolsPoolIdRouteImport } from "./routes/settings/
 import { Route as ManagePagesProductPagesEditorProductPageIdRouteImport } from "./routes/manage-pages/product-pages/editor/$productPageId"
 import { Route as ManagePagesBlogEditorPostIdRouteImport } from "./routes/manage-pages/blog/editor/$postId"
 import { Route as StudyLibraryLiveSessionTimetableUploadIndexRouteImport } from "./routes/study-library/live-session/timetable/upload/index"
+import { Route as StudyLibraryLiveSessionTimetablePlannerIndexRouteImport } from "./routes/study-library/live-session/timetable/planner/index"
 import { Route as StudyLibraryLiveSessionScheduleStep2IndexRouteImport } from "./routes/study-library/live-session/schedule/step2/index"
 import { Route as StudyLibraryLiveSessionScheduleStep1IndexRouteImport } from "./routes/study-library/live-session/schedule/step1/index"
 import { Route as StudyLibraryLiveSessionScheduleBulkIndexRouteImport } from "./routes/study-library/live-session/schedule/bulk/index"
@@ -2598,6 +2599,12 @@ const StudyLibraryLiveSessionTimetableUploadIndexRoute =
     path: "/study-library/live-session/timetable/upload/",
     getParentRoute: () => rootRouteImport,
   } as any)
+const StudyLibraryLiveSessionTimetablePlannerIndexRoute =
+  StudyLibraryLiveSessionTimetablePlannerIndexRouteImport.update({
+    id: "/study-library/live-session/timetable/planner/",
+    path: "/study-library/live-session/timetable/planner/",
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StudyLibraryLiveSessionScheduleStep2IndexRoute =
   StudyLibraryLiveSessionScheduleStep2IndexRouteImport.update({
     id: "/study-library/live-session/schedule/step2/",
@@ -3200,6 +3207,7 @@ export interface FileRoutesByFullPath {
   "/study-library/live-session/schedule/bulk/": typeof StudyLibraryLiveSessionScheduleBulkIndexRoute
   "/study-library/live-session/schedule/step1/": typeof StudyLibraryLiveSessionScheduleStep1IndexRoute
   "/study-library/live-session/schedule/step2/": typeof StudyLibraryLiveSessionScheduleStep2IndexRoute
+  "/study-library/live-session/timetable/planner/": typeof StudyLibraryLiveSessionTimetablePlannerIndexRoute
   "/study-library/live-session/timetable/upload/": typeof StudyLibraryLiveSessionTimetableUploadIndexRoute
   "/evaluation/evaluate/$assessmentId/$attemptId/$examType/": typeof EvaluationEvaluateAssessmentIdAttemptIdExamTypeIndexRoute
   "/study-library/ai-copilot/course-outline/generating/processing/": typeof StudyLibraryAiCopilotCourseOutlineGeneratingProcessingIndexRoute
@@ -3526,6 +3534,7 @@ export interface FileRoutesByTo {
   "/study-library/live-session/schedule/bulk": typeof StudyLibraryLiveSessionScheduleBulkIndexRoute
   "/study-library/live-session/schedule/step1": typeof StudyLibraryLiveSessionScheduleStep1IndexRoute
   "/study-library/live-session/schedule/step2": typeof StudyLibraryLiveSessionScheduleStep2IndexRoute
+  "/study-library/live-session/timetable/planner": typeof StudyLibraryLiveSessionTimetablePlannerIndexRoute
   "/study-library/live-session/timetable/upload": typeof StudyLibraryLiveSessionTimetableUploadIndexRoute
   "/evaluation/evaluate/$assessmentId/$attemptId/$examType": typeof EvaluationEvaluateAssessmentIdAttemptIdExamTypeIndexRoute
   "/study-library/ai-copilot/course-outline/generating/processing": typeof StudyLibraryAiCopilotCourseOutlineGeneratingProcessingIndexRoute
@@ -3855,6 +3864,7 @@ export interface FileRoutesById {
   "/study-library/live-session/schedule/bulk/": typeof StudyLibraryLiveSessionScheduleBulkIndexRoute
   "/study-library/live-session/schedule/step1/": typeof StudyLibraryLiveSessionScheduleStep1IndexRoute
   "/study-library/live-session/schedule/step2/": typeof StudyLibraryLiveSessionScheduleStep2IndexRoute
+  "/study-library/live-session/timetable/planner/": typeof StudyLibraryLiveSessionTimetablePlannerIndexRoute
   "/study-library/live-session/timetable/upload/": typeof StudyLibraryLiveSessionTimetableUploadIndexRoute
   "/evaluation/evaluate/$assessmentId/$attemptId/$examType/": typeof EvaluationEvaluateAssessmentIdAttemptIdExamTypeIndexRoute
   "/study-library/ai-copilot/course-outline/generating/processing/": typeof StudyLibraryAiCopilotCourseOutlineGeneratingProcessingIndexRoute
@@ -4185,6 +4195,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/schedule/bulk/"
     | "/study-library/live-session/schedule/step1/"
     | "/study-library/live-session/schedule/step2/"
+    | "/study-library/live-session/timetable/planner/"
     | "/study-library/live-session/timetable/upload/"
     | "/evaluation/evaluate/$assessmentId/$attemptId/$examType/"
     | "/study-library/ai-copilot/course-outline/generating/processing/"
@@ -4511,6 +4522,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/schedule/bulk"
     | "/study-library/live-session/schedule/step1"
     | "/study-library/live-session/schedule/step2"
+    | "/study-library/live-session/timetable/planner"
     | "/study-library/live-session/timetable/upload"
     | "/evaluation/evaluate/$assessmentId/$attemptId/$examType"
     | "/study-library/ai-copilot/course-outline/generating/processing"
@@ -4839,6 +4851,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/schedule/bulk/"
     | "/study-library/live-session/schedule/step1/"
     | "/study-library/live-session/schedule/step2/"
+    | "/study-library/live-session/timetable/planner/"
     | "/study-library/live-session/timetable/upload/"
     | "/evaluation/evaluate/$assessmentId/$attemptId/$examType/"
     | "/study-library/ai-copilot/course-outline/generating/processing/"
@@ -5159,6 +5172,7 @@ export interface RootRouteChildren {
   StudyLibraryLiveSessionScheduleBulkIndexRoute: typeof StudyLibraryLiveSessionScheduleBulkIndexRoute
   StudyLibraryLiveSessionScheduleStep1IndexRoute: typeof StudyLibraryLiveSessionScheduleStep1IndexRoute
   StudyLibraryLiveSessionScheduleStep2IndexRoute: typeof StudyLibraryLiveSessionScheduleStep2IndexRoute
+  StudyLibraryLiveSessionTimetablePlannerIndexRoute: typeof StudyLibraryLiveSessionTimetablePlannerIndexRoute
   StudyLibraryLiveSessionTimetableUploadIndexRoute: typeof StudyLibraryLiveSessionTimetableUploadIndexRoute
   EvaluationEvaluateAssessmentIdAttemptIdExamTypeIndexRoute: typeof EvaluationEvaluateAssessmentIdAttemptIdExamTypeIndexRoute
   StudyLibraryAiCopilotCourseOutlineGeneratingProcessingIndexRoute: typeof StudyLibraryAiCopilotCourseOutlineGeneratingProcessingIndexRoute
@@ -7245,6 +7259,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof StudyLibraryLiveSessionTimetableUploadIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/study-library/live-session/timetable/planner/": {
+      id: "/study-library/live-session/timetable/planner/"
+      path: "/study-library/live-session/timetable/planner"
+      fullPath: "/study-library/live-session/timetable/planner/"
+      preLoaderRoute: typeof StudyLibraryLiveSessionTimetablePlannerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/study-library/live-session/schedule/step2/": {
       id: "/study-library/live-session/schedule/step2/"
       path: "/study-library/live-session/schedule/step2"
@@ -7864,6 +7885,8 @@ const rootRouteChildren: RootRouteChildren = {
     StudyLibraryLiveSessionScheduleStep1IndexRoute,
   StudyLibraryLiveSessionScheduleStep2IndexRoute:
     StudyLibraryLiveSessionScheduleStep2IndexRoute,
+  StudyLibraryLiveSessionTimetablePlannerIndexRoute:
+    StudyLibraryLiveSessionTimetablePlannerIndexRoute,
   StudyLibraryLiveSessionTimetableUploadIndexRoute:
     StudyLibraryLiveSessionTimetableUploadIndexRoute,
   EvaluationEvaluateAssessmentIdAttemptIdExamTypeIndexRoute:

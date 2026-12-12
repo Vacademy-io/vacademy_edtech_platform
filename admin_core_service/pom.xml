@@ -17,6 +17,12 @@
         <java.version>17</java.version>
     </properties>
     <dependencies>
+        <!-- Timetable planner: constraint solver (Apache 2.0). -->
+        <dependency>
+            <groupId>ai.timefold.solver</groupId>
+            <artifactId>timefold-solver-core</artifactId>
+            <version>1.35.0</version>
+        </dependency>
         <dependency>
             <groupId>vacademy.io</groupId>
             <artifactId>common_service</artifactId>

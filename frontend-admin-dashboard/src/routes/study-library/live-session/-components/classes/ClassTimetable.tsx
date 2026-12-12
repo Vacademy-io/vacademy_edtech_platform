@@ -7,6 +7,7 @@ import {
     CaretRight,
     CheckCircle,
     MapPin,
+    MagicWand,
     UploadSimple,
     UserSwitch,
 } from '@phosphor-icons/react';
@@ -137,6 +138,13 @@ export function ClassTimetable() {
                         <Link to="/study-library/live-session/timetable/upload">
                             <MyButton type="button" buttonType="secondary">
                                 <UploadSimple /> {t('upload.open')}
+                            </MyButton>
+                        </Link>
+                    )}
+                    {isAdmin && (
+                        <Link to="/study-library/live-session/timetable/planner">
+                            <MyButton type="button" buttonType="secondary">
+                                <MagicWand /> {t('planner.open')}
                             </MyButton>
                         </Link>
                     )}

@@ -166,5 +166,8 @@
     },
     "upload": {
         "open": "Upload timetable"
+    },
+    "planner": {
+        "open": "Plan a timetable"
     }
 }
