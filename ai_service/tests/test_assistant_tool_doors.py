@@ -52,6 +52,10 @@ ASSISTANT_ONLY = {
     "propose_platform_change": "shows that plan on the assistant's card; Confirm runs and checks it",
     "read_attachment": "reads a file the admin attached in the dashboard chat",
     "open_page": "moves the admin portal the chat sits in to a page",
+    # The set-up guide (pilot): it walks the admin through a checklist in the dashboard chat, one confirmation
+    # card per change, and opens the page for what it cannot do. Over MCP it follows once the pilot settles.
+    "setup_status": "the set-up checklist the dashboard chat walks the admin through (pilot)",
+    "setup_apply": "one set-up change confirmed on the assistant's card (pilot)",
     "search_capabilities": "searches the capability map for the dashboard chat (MCP apps get the help search)",
     "trigger_full_report": (
         "starts the dashboard's written progress report in the background, which spends AI credits and emails the "

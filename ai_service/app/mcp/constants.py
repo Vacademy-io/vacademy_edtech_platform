@@ -763,6 +763,7 @@ ASSISTANT_GROUP_PLACEMENT: Dict[str, Dict[str, str]] = {
     "identity": {"area": "identity", "level": "view"},
     "search_help_knowledge": {"area": "help", "level": "view"},
     "portal_agent": {"area": "help", "level": "edit"},
+    "setup_guide": {"area": "help", "level": "edit"},
     "institute_overview": {"area": "institute", "level": "view"},
     "website_builder": {"area": "website", "level": "view"},
     "website_builder_edits": {"area": "website", "level": "edit"},

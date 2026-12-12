@@ -22,14 +22,35 @@ const crmNoFinance = createEntitlement({
     staticItems: [],
 });
 
-/** Every starter's group with its tool — a full-access admin. */
+/** Pilot groups an institute has only when it was switched on for it. */
+const PILOT_GROUPS = ['setup_guide'];
+
+/** Every starter's group with its tool (pilot groups left out): a full-access admin. */
 const everything: AssistantCapabilities = {
-    groups: STARTERS.map((s) => ({ key: s.group, mode: 'WRITE' as const, tools: [s.tool] })),
+    groups: STARTERS.filter((s) => !PILOT_GROUPS.includes(s.group)).map((s) => ({
+        key: s.group,
+        mode: 'WRITE' as const,
+        tools: [s.tool],
+    })),
 };
 
 const keys = (list: { key: string }[]) => list.map((s) => s.key);
 
 describe('dashboard assistant starters', () => {
+    it('leads with the two set-up questions only where the set-up guide is on', () => {
+        const withGuide: AssistantCapabilities = {
+            groups: [
+                ...everything.groups,
+                { key: 'setup_guide', mode: 'WRITE' as const, tools: ['setup_status', 'setup_apply'] },
+            ],
+        };
+        expect(keys(pickStarters(withGuide, FULL_ENTITLEMENT)).slice(0, 2)).toEqual([
+            'setup',
+            'missing',
+        ]);
+        expect(keys(pickStarters(everything, FULL_ENTITLEMENT))).not.toContain('setup');
+    });
+
     it('maps only to real catalogue features and existing copy', () => {
         Object.values(STARTER_FEATURES)
             .flat()

@@ -1,6 +1,7 @@
 import {
     ClipboardText,
     Hourglass,
+    ListChecks,
     MagnifyingGlass,
     Megaphone,
     Money,
@@ -28,6 +29,9 @@ export interface LaunchBarStarter {
  * suggestion requires its actual tool: a read-only group can never suggest a write.
  */
 export const STARTERS: readonly LaunchBarStarter[] = [
+    // Set-up guide (pilot): first where it is switched on, absent everywhere else.
+    { key: 'setup', group: 'setup_guide', tool: 'setup_status', Icon: ListChecks },
+    { key: 'missing', group: 'setup_guide', tool: 'setup_status', Icon: ListChecks },
     { key: 'overview', group: 'institute_overview', tool: 'get_institute_overview', Icon: Money },
     { key: 'learner', group: 'learner_data', tool: 'list_recent_enrollments', Icon: MagnifyingGlass },
     {

@@ -119,6 +119,8 @@ const TOOL_ACTIVITY_LABELS: Record<string, string> = {
     screen_choose: 'Choosing an option…',
     screen_point: 'Pointing it out…',
     propose_platform_change: 'Preparing the confirmation…',
+    setup_status: 'Checking what is set up…',
+    setup_apply: 'Preparing the change…',
 };
 
 /** How often a background action's card is polled for progress, and how long before giving up. */

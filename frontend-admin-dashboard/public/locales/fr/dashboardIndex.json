@@ -128,6 +128,14 @@
             "crmFeesDue": {
                 "label": "Frais dus cette semaine",
                 "prompt": "Qui doit des frais cette semaine ?"
+            },
+            "setup": {
+                "label": "Configurer les admissions",
+                "prompt": "Configure les admissions de mon établissement"
+            },
+            "missing": {
+                "label": "Que me manque-t-il ?",
+                "prompt": "Que me manque-t-il ?"
             }
         },
         "instituteName": "Chatbot de l’établissement {{instituteName}}",
@@ -206,7 +214,8 @@
                 "extendAccess": "Prolonger l’accès d’un apprenant",
                 "pendingEvaluation": "Quelles copies attendent encore une correction ?",
                 "sendAnnouncement": "Affichez les 5 dernières annonces envoyées"
-            }
+            },
+            "setup_guide": "Guide de configuration : vérifie ce qui est en place et aide à terminer"
         },
         "panel": {
             "label": "Discussion avec {{chatbotName}}",
