@@ -26,6 +26,8 @@ export interface AssignedFeeValue {
 }
 
 export interface CPOFeeType {
+    /** Only billed to students who take it. */
+    is_optional?: boolean;
     id: string;
     name: string;
     code: string;

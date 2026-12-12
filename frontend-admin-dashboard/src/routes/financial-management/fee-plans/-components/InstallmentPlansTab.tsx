@@ -102,6 +102,11 @@ function FeeTypeCard({
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {feeType.is_optional && (
+                        <span className="rounded-md border border-warning-100 bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                            {t('feeType.optional')}
+                        </span>
+                    )}
                     {assigned_fee_value.is_refundable && (
                         <span className="rounded-md border border-info-100 bg-info-50 px-2 py-0.5 text-caption font-medium text-info-600">
                             {t('feeType.refundable')}

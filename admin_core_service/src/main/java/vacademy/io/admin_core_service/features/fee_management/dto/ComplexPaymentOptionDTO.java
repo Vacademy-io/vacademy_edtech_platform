@@ -66,6 +66,8 @@ public class ComplexPaymentOptionDTO {
         private String code;
         private String description;
         private String status;
+        /** Only billed to students who take it (transport, hostel). Stored as fee_type.is_skippable. */
+        private Boolean isOptional;
         private AssignedFeeValueDTO assignedFeeValue;
     }
 

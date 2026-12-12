@@ -45,6 +45,8 @@ export interface FeeTypeForm {
     amount: number | string;
     hasInstallment: boolean;
     isRefundable: boolean;
+    /** Only billed to students who take it, chosen when they are enrolled. */
+    isOptional?: boolean;
     hasPenalty: boolean;
     penaltyPercentage: number | string;
     noOfInstallments: number | string;
@@ -133,6 +135,7 @@ function buildFeeTypePresets(t: TFunction) {
             label: transportLabel,
             name: transportLabel,
             code: 'TRANSPORT_FEE',
+            isOptional: true,
             description: t('presets.feeType.transportDescription'),
             hasInstallment: true,
             isRefundable: false,
@@ -144,6 +147,7 @@ function buildFeeTypePresets(t: TFunction) {
             label: hostelLabel,
             name: hostelLabel,
             code: 'HOSTEL_FEE',
+            isOptional: true,
             description: t('presets.feeType.hostelDescription'),
             hasInstallment: true,
             isRefundable: true,
@@ -214,6 +218,7 @@ export function buildCreateCPOPayload(form: CPOForm, allBatches: any[] = []): Cr
             code: ft.code || ft.name.toUpperCase().replace(/\s+/g, '_'),
             description: ft.description,
             status: 'ACTIVE',
+            is_optional: !!ft.isOptional,
             assigned_fee_value: {
                 id: null,
                 amount: parseFloat(ft.amount as string) || 0,
@@ -420,6 +425,7 @@ function FeeTypeEditor({
             description: preset.description ?? '',
             hasInstallment: preset.hasInstallment ?? false,
             isRefundable: preset.isRefundable ?? false,
+            isOptional: preset.isOptional ?? false,
             hasPenalty: preset.hasPenalty ?? false,
             penaltyPercentage: preset.penaltyPercentage ?? '',
             noOfInstallments: count,
@@ -566,6 +572,15 @@ function FeeTypeEditor({
                             />
                             <span className="text-sm font-medium text-gray-700">
                                 {t('feeType.refundable')}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Toggle
+                                value={!!feeType.isOptional}
+                                onChange={(v) => update('isOptional', v)}
+                            />
+                            <span className="text-sm font-medium text-gray-700">
+                                {t('feeType.optional')}
                             </span>
                         </div>
                         <div className="flex items-center gap-2">

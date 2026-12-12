@@ -93,8 +93,11 @@ public class EnrolService {
                         .flatMap(p -> p.batches().stream()).toList())
                 .orElse(List.of());
         // With several fee plans on the batch somebody has to say which, so it waits for staff.
-        return batches.size() == 1 && batches.get(0).feePlans().size() <= 1
-                ? Optional.of(batches.get(0).id()) : Optional.empty();
+        // The same when the plan has optional parts: somebody has to ask the family what they take.
+        if (batches.size() != 1) return Optional.empty();
+        List<EnrolOptionsDTO.FeePlan> plans = batches.get(0).feePlans();
+        boolean nothingToAsk = plans.isEmpty() || (plans.size() == 1 && plans.get(0).options().isEmpty());
+        return nothingToAsk ? Optional.of(batches.get(0).id()) : Optional.empty();
     }
 
     /** The fee plans one batch is offered on, for the person choosing where this run enrols. */
@@ -106,7 +109,7 @@ public class EnrolService {
     }
 
     /** Inside the transaction that completes the step. */
-    public void enrol(OnboardingStepInstance stepInstance, String batchId, String feePlanId) {
+    public void enrol(OnboardingStepInstance stepInstance, String batchId, String feePlanId, List<String> feeOptionIds) {
         OnboardingInstance run = runs.findById(stepInstance.getOnboardingInstanceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Onboarding not found"));
         requireOwnBatch(run.getInstituteId(), batchId);
@@ -126,7 +129,7 @@ public class EnrolService {
         leadProfiles.markConvertedIfExists(run.getSubjectUserId(), run.getInstituteId());
         if (!userId.equals(run.getSubjectUserId())) leadProfiles.markConvertedIfExists(userId, run.getInstituteId());
         if (!joined) return;
-        if (planId != null) feePlans.bill(run.getInstituteId(), userId, batchId, planId, centreId);
+        if (planId != null) feePlans.bill(run.getInstituteId(), userId, batchId, planId, centreId, feeOptionIds);
         UserDTO user = authService.getUsersFromAuthServiceByUserIds(List.of(userId)).stream().findFirst().orElse(null);
         Institute centre = StringUtils.hasText(centreId) ? institutes.findById(centreId).orElse(null) : null;
         if (user != null) registrations.triggerEnrollmentWorkflow(run.getInstituteId(), user, batchId, centre);

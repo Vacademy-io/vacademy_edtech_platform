@@ -43,32 +43,59 @@ public class EnrolFeePlans {
     private final StudentSessionRepository enrolments;
     private final ComplexPaymentOptionRepository plans;
 
-    private record Offer(String planId, String name, java.math.BigDecimal total, String inviteId) {
+    private record Offer(String planId, String name, String inviteId, java.math.BigDecimal total,
+                         List<EnrolOptionsDTO.Option> options) {
     }
 
-    /** Plans in use for this batch, each once: the invite that offered it first is the one billed under. */
+    /**
+     * Plans in use for this batch, each once: the invite that offered it first is the one billed under.
+     * A plan's total is what everybody pays; its optional parts are listed beside it.
+     */
     private List<Offer> offers(String batchId) {
-        Map<String, Offer> out = new LinkedHashMap<>();
+        Map<String, String[]> plans = new LinkedHashMap<>();
         jdbc.query("""
-                SELECT cpo.id, cpo.name, b.enroll_invite_id,
-                       (SELECT COALESCE(SUM(ai.amount), 0) FROM fee_type ft
-                        JOIN assigned_fee_value afv ON afv.fee_type_id = ft.id
-                        JOIN aft_installments ai ON ai.assigned_fee_value_id = afv.id
-                        WHERE ft.cpo_id = cpo.id) AS total
+                SELECT cpo.id, cpo.name, b.enroll_invite_id
                 FROM package_session_learner_invitation_to_payment_option b
                 JOIN payment_option po ON po.id = b.payment_option_id
                 JOIN complex_payment_option cpo ON cpo.id = po.complex_payment_option_id
                 WHERE b.package_session_id = :batchId AND b.status = 'ACTIVE' AND cpo.status = 'ACTIVE'
                 ORDER BY cpo.name, b.created_at
                 """, new MapSqlParameterSource("batchId", batchId), rs -> {
-            out.putIfAbsent(rs.getString("id"), new Offer(rs.getString("id"), rs.getString("name"),
-                    rs.getBigDecimal("total"), rs.getString("enroll_invite_id")));
+            plans.putIfAbsent(rs.getString("id"), new String[]{rs.getString("name"), rs.getString("enroll_invite_id")});
         });
-        return new ArrayList<>(out.values());
+        if (plans.isEmpty()) return List.of();
+        Map<String, java.math.BigDecimal> totals = new java.util.HashMap<>();
+        Map<String, List<EnrolOptionsDTO.Option>> options = new java.util.HashMap<>();
+        // A part with instalments is worth their sum; one without is worth its own amount.
+        jdbc.query("""
+                SELECT ft.cpo_id, ft.id, ft.name, COALESCE(ft.is_skippable, FALSE) AS optional,
+                       COALESCE(SUM(COALESCE(
+                           (SELECT SUM(ai.amount) FROM aft_installments ai
+                            WHERE ai.assigned_fee_value_id = afv.id AND COALESCE(ai.status, '') <> 'DELETED'),
+                           afv.amount, 0)), 0) AS total
+                FROM fee_type ft
+                LEFT JOIN assigned_fee_value afv ON afv.fee_type_id = ft.id AND COALESCE(afv.status, '') <> 'DELETED'
+                WHERE ft.cpo_id IN (:ids) AND COALESCE(ft.status, '') <> 'DELETED'
+                GROUP BY ft.cpo_id, ft.id, ft.name, ft.is_skippable
+                ORDER BY ft.name
+                """, new MapSqlParameterSource("ids", plans.keySet()), rs -> {
+            String planId = rs.getString("cpo_id");
+            if (rs.getBoolean("optional")) {
+                options.computeIfAbsent(planId, k -> new ArrayList<>())
+                        .add(new EnrolOptionsDTO.Option(rs.getString("id"), rs.getString("name"), rs.getBigDecimal("total")));
+            } else {
+                totals.merge(planId, rs.getBigDecimal("total"), java.math.BigDecimal::add);
+            }
+        });
+        List<Offer> out = new ArrayList<>();
+        plans.forEach((id, plan) -> out.add(new Offer(id, plan[0], plan[1],
+                totals.getOrDefault(id, java.math.BigDecimal.ZERO), options.getOrDefault(id, List.of()))));
+        return out;
     }
 
     public List<EnrolOptionsDTO.FeePlan> offered(String batchId) {
-        return offers(batchId).stream().map(o -> new EnrolOptionsDTO.FeePlan(o.planId(), o.name(), o.total())).toList();
+        return offers(batchId).stream()
+                .map(o -> new EnrolOptionsDTO.FeePlan(o.planId(), o.name(), o.total(), o.options())).toList();
     }
 
     /**
@@ -87,10 +114,15 @@ public class EnrolFeePlans {
         return offers.isEmpty() ? null : offers.get(0).planId();
     }
 
-    /** Their plan and its bills, tied to the enrolment just made. Inside the caller's transaction. */
-    public void bill(String instituteId, String userId, String batchId, String planId, String centreId) {
+    /** Their plan and its bills, with the optional parts they take, tied to the enrolment just made. Inside the caller's transaction. */
+    public void bill(String instituteId, String userId, String batchId, String planId, String centreId,
+                     List<String> optionIds) {
         Offer offer = offers(batchId).stream().filter(o -> o.planId().equals(planId)).findFirst()
                 .orElseThrow(() -> new InvalidRequestException("That fee plan is not offered for this batch."));
+        List<String> taken = optionIds == null ? List.of() : optionIds;
+        if (!offer.options().stream().map(EnrolOptionsDTO.Option::id).toList().containsAll(taken)) {
+            throw new InvalidRequestException("One of the optional fees is not part of this fee plan.");
+        }
         cpoValidation.validateCpoForPackageSession(batchId, planId);
         EnrollInvite invite = enrollInvites.findById(offer.inviteId());
         PaymentOption option = paymentOptions.findByComplexPaymentOptionId(planId)
@@ -107,6 +139,6 @@ public class EnrolFeePlans {
                 enrolments.save(enrolment);
             }
         }
-        bills.generateFeeBills(userPlan.getId(), planId, userId, instituteId);
+        bills.generateFeeBills(userPlan.getId(), planId, userId, instituteId, taken);
     }
 }

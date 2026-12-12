@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.onboarding.steptype.OnboardingSte
 import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.InvalidRequestException;
 
+import java.util.List;
 import java.util.Map;
 
 /** Makes the person a student of one batch. Everything asked of them comes before this step. */
@@ -23,6 +24,7 @@ public class EnrolStepTypeHandler implements OnboardingStepTypeHandler {
 
     static final String BATCH = "package_session_id";
     static final String FEE_PLAN = "fee_plan_id";
+    static final String FEE_OPTIONS = "fee_option_ids";
 
     private final EnrolService enrolService;
     private final ApplicationEventPublisher eventPublisher;
@@ -51,7 +53,9 @@ public class EnrolStepTypeHandler implements OnboardingStepTypeHandler {
         String batchId = payload == null || payload.get(BATCH) == null ? null : String.valueOf(payload.get(BATCH));
         if (!StringUtils.hasText(batchId)) throw new InvalidRequestException("Choose the batch they join.");
         Object plan = payload.get(FEE_PLAN);
-        enrolService.enrol(stepInstance, batchId, plan == null ? null : String.valueOf(plan));
+        List<String> options = payload.get(FEE_OPTIONS) instanceof java.util.Collection<?> chosen
+                ? chosen.stream().map(String::valueOf).toList() : List.of();
+        enrolService.enrol(stepInstance, batchId, plan == null ? null : String.valueOf(plan), options);
         return OnboardingStepInstanceStatus.COMPLETED;
     }
 }

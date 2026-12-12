@@ -9,6 +9,7 @@ import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { courseName, refreshApplications } from '@/components/shared/applications/applications';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/formatters';
 import { fallbackCurrency } from '@/utils/institute-currency';
@@ -20,6 +21,7 @@ import { serverMessage } from '@/routes/audience-manager/onboarding/-services/st
 import {
     enrolFeePlansKey,
     feePlanToUse,
+    feeTotal,
     fetchEnrolFeePlans,
     fetchOnboardingEnrol,
     onboardingEnrolKey,
@@ -59,6 +61,11 @@ export function OnboardingEnrolDialog({
     });
     const planId = feePlanToUse(plans.data, pickedPlan);
     const needsPlan = (plans.data?.length ?? 0) > 1 && !planId;
+    const plan = plans.data?.find((item) => item.id === planId);
+    const [extras, setExtras] = useState<string[]>([]);
+    // Ticks made for another plan mean nothing on this one.
+    const taken = extras.filter((id) => (plan?.options ?? []).some((option) => option.id === id));
+    const money = (amount: number | null) => formatCurrency(amount ?? 0, fallbackCurrency());
     const planLabel = (plan: { name: string; total: number | null }) =>
         plan.total ? `${plan.name} · ${formatCurrency(plan.total, fallbackCurrency())}` : plan.name;
 
@@ -66,7 +73,7 @@ export function OnboardingEnrolDialog({
         mutationFn: () =>
             completeStepInstance(stepInstanceId, {
                 package_session_id: batchId,
-                ...(planId ? { fee_plan_id: planId } : {}),
+                ...(planId ? { fee_plan_id: planId, fee_option_ids: taken } : {}),
             }),
         onSuccess: () => {
             toast.success(t('staffEnrol.enrolled'));
@@ -172,6 +179,45 @@ export function OnboardingEnrolDialog({
                                     searchPlaceholder={t('common.search')}
                                     emptyText={t('staffEnrol.chooseFeePlan')}
                                 />
+                            )}
+                            {plan && (plan.options ?? []).length > 0 && (
+                                <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
+                                    <p className="text-caption font-medium text-neutral-700">
+                                        {t('staffEnrol.extras')}
+                                    </p>
+                                    {(plan.options ?? []).map((option) => {
+                                        const id = `enrol-extra-${option.id}`;
+                                        return (
+                                            <div key={option.id} className="flex items-center gap-2">
+                                                <Checkbox
+                                                    id={id}
+                                                    checked={taken.includes(option.id)}
+                                                    onCheckedChange={(next) =>
+                                                        setExtras((current) =>
+                                                            next
+                                                                ? [...current, option.id]
+                                                                : current.filter((x) => x !== option.id)
+                                                        )
+                                                    }
+                                                />
+                                                <Label
+                                                    htmlFor={id}
+                                                    className="min-w-0 flex-1 cursor-pointer text-body"
+                                                >
+                                                    {option.name}
+                                                </Label>
+                                                <span className="text-body text-neutral-700">
+                                                    {money(option.total)}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                    <p className="border-t border-neutral-100 pt-2 text-body font-medium text-neutral-900">
+                                        {t('staffEnrol.total', {
+                                            amount: money(feeTotal(plan, taken)),
+                                        })}
+                                    </p>
+                                </div>
                             )}
                             {plans.data.length > 0 && (
                                 <p className="text-caption text-neutral-500">

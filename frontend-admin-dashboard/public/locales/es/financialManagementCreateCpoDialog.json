@@ -60,7 +60,8 @@
         "columnDueDate": "Fecha de vencimiento",
         "remainingToAllocate": "Quedan ₹{{amount}} por asignar",
         "exceedsTotal": "Supera el total en ₹{{amount}}",
-        "total": "Total"
+        "total": "Total",
+        "optional": "Opcional (solo para quienes lo toman)"
     },
     "presets": {
         "installment": {

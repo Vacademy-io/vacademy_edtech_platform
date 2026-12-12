@@ -14,7 +14,8 @@
             "status": "स्थिति"
         },
         "total": "कुल",
-        "noSchedule": "कोई किस्त अनुसूची नहीं — एकमुश्त भुगतान {{amount}}"
+        "noSchedule": "कोई किस्त अनुसूची नहीं — एकमुश्त भुगतान {{amount}}",
+        "optional": "वैकल्पिक"
     },
     "package": {
         "totalLabel": "कुल <b>{{amount}}</b>",

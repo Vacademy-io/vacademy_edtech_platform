@@ -403,6 +403,8 @@
         "feePlan": "Fee plan",
         "chooseFeePlan": "Choose a fee plan",
         "billsHint": "Their fee bills are made when you enrol them.",
-        "noFeePlan": "This {{batch}} has no fee plan, so no fee bills are made. To bill them, attach a fee plan to the {{batch}} first."
+        "noFeePlan": "This {{batch}} has no fee plan, so no fee bills are made. To bill them, attach a fee plan to the {{batch}} first.",
+        "extras": "Optional fees they take",
+        "total": "Total to bill: {{amount}}"
     }
 }

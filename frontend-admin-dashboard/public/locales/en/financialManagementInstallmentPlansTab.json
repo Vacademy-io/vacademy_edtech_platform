@@ -14,7 +14,8 @@
             "status": "Status"
         },
         "total": "Total",
-        "noSchedule": "No installment schedule — one-time payment of {{amount}}"
+        "noSchedule": "No installment schedule — one-time payment of {{amount}}",
+        "optional": "Optional"
     },
     "package": {
         "totalLabel": "<b>{{amount}}</b> total",

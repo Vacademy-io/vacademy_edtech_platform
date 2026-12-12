@@ -403,6 +403,8 @@
         "feePlan": "Plan de pagos",
         "chooseFeePlan": "Elija un plan de pagos",
         "billsHint": "Sus cuotas se crean al matricularlos.",
-        "noFeePlan": "Este {{batch}} no tiene plan de pagos, así que no se crean cuotas. Para cobrar, asigne primero un plan de pagos al {{batch}}."
+        "noFeePlan": "Este {{batch}} no tiene plan de pagos, así que no se crean cuotas. Para cobrar, asigne primero un plan de pagos al {{batch}}.",
+        "extras": "Cuotas opcionales que toman",
+        "total": "Total a cobrar: {{amount}}"
     }
 }

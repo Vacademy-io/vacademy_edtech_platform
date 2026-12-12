@@ -19,6 +19,11 @@ public record EnrolOptionsDTO(boolean hasApplication, List<Programme> programmes
 
     /** A fee plan the batch is offered on. One = used by itself; several = staff choose; none = no bills. */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-    public record FeePlan(String id, String name, java.math.BigDecimal total) {
+    public record FeePlan(String id, String name, java.math.BigDecimal total, List<Option> options) {
+    }
+
+    /** A part of the plan only some students take, such as transport. total above leaves these out. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Option(String id, String name, java.math.BigDecimal total) {
     }
 }

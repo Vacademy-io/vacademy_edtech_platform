@@ -14,7 +14,8 @@
             "status": "Күйі"
         },
         "total": "Барлығы",
-        "noSchedule": "Бөліп төлеу кестесі жоқ — {{amount}} біржолғы төлем"
+        "noSchedule": "Бөліп төлеу кестесі жоқ — {{amount}} біржолғы төлем",
+        "optional": "Қосымша"
     },
     "package": {
         "totalLabel": "Барлығы <b>{{amount}}</b>",

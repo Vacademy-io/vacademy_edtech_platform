@@ -83,9 +83,15 @@ public class InstallmentScheduleService {
      * template installments when it has any, otherwise its amount. DELETED rows are ignored.
      */
     List<FeePart> loadFeeParts(String cpoId) {
+        return loadFeeParts(cpoId, java.util.Set.of());
+    }
+
+    /** Optional parts (transport, hostel) count only when this student takes them. */
+    List<FeePart> loadFeeParts(String cpoId, java.util.Collection<String> optionalFeeTypeIds) {
         List<FeePart> parts = new ArrayList<>();
         for (FeeType feeType : feeTypeRepository.findByCpoId(cpoId)) {
             if (DELETED.equalsIgnoreCase(feeType.getStatus())) continue;
+            if (Boolean.TRUE.equals(feeType.getIsSkippable()) && !optionalFeeTypeIds.contains(feeType.getId())) continue;
             for (AssignedFeeValue afv : assignedFeeValueRepository.findByFeeTypeIdAndStatusNot(feeType.getId(), DELETED)) {
                 List<AftInstallment> template = aftInstallmentRepository
                         .findByAssignedFeeValueIdOrderByInstallmentNumberAsc(afv.getId()).stream()
@@ -162,10 +168,18 @@ public class InstallmentScheduleService {
     public List<String> generateFromSchedule(String userPlanId, String cpoId, String userId,
                                              String instituteId, String currency,
                                              InstallmentScheduleDTO schedule) {
+        return generateFromSchedule(userPlanId, cpoId, userId, instituteId, currency, schedule, java.util.Set.of());
+    }
+
+    @Transactional
+    public List<String> generateFromSchedule(String userPlanId, String cpoId, String userId,
+                                             String instituteId, String currency,
+                                             InstallmentScheduleDTO schedule,
+                                             java.util.Collection<String> optionalFeeTypeIds) {
         if (!StringUtils.hasText(cpoId)) {
             throw new VacademyException("Cannot generate an installment schedule without a fee plan");
         }
-        List<FeePart> parts = loadFeeParts(cpoId);
+        List<FeePart> parts = loadFeeParts(cpoId, optionalFeeTypeIds);
         if (parts.isEmpty()) {
             throw new VacademyException("No fee types found for fee plan: " + cpoId);
         }

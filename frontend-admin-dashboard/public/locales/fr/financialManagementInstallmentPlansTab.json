@@ -15,7 +15,8 @@
             "status": "Statut"
         },
         "total": "Total",
-        "noSchedule": "Aucun échéancier — paiement unique de {{amount}}"
+        "noSchedule": "Aucun échéancier — paiement unique de {{amount}}",
+        "optional": "Optionnel"
     },
     "package": {
         "totalLabel": "<b>{{amount}}</b> au total",

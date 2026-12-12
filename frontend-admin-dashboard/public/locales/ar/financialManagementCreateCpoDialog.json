@@ -69,7 +69,8 @@
         "columnDueDate": "تاريخ الاستحقاق",
         "remainingToAllocate": "متبقٍ ₹{{amount}} لتخصيصه",
         "exceedsTotal": "يتجاوز الإجمالي بمقدار ₹{{amount}}",
-        "total": "الإجمالي"
+        "total": "الإجمالي",
+        "optional": "اختياري (لمن يأخذه فقط)"
     },
     "presets": {
         "installment": {

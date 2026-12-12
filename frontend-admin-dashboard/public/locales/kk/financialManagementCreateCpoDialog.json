@@ -57,7 +57,8 @@
         "columnDueDate": "Төлем мерзімі",
         "remainingToAllocate": "Бөлуге ₹{{amount}} қалды",
         "exceedsTotal": "Жалпы сомадан ₹{{amount}} асады",
-        "total": "Жиыны"
+        "total": "Жиыны",
+        "optional": "Қосымша (тек алатындарға)"
     },
     "presets": {
         "installment": {
