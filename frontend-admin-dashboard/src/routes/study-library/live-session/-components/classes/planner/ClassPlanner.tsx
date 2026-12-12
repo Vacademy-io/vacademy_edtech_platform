@@ -52,6 +52,7 @@ export function ClassPlanner() {
     const [name, setName] = useState('');
     const [input, setInputState] = useState<PlanInput>(emptyInput);
     const [result, setResult] = useState<PlanResult | null>(null);
+    const [movedByHand, setMovedByHand] = useState(false);
     const [madeFrom, setMadeFrom] = useState<string | null>(null);
     const [check, setCheck] = useState<CheckResult | null>(null);
     const [dirty, setDirty] = useState(false);
@@ -109,6 +110,7 @@ export function ClassPlanner() {
         mutationFn: () => solvePlan(instituteId, request()),
         onSuccess: (r) => {
             setResult(r);
+            setMovedByHand(false);
             setCheck(r.check);
             setMadeFrom(signature);
             setDirty(true);
@@ -137,6 +139,7 @@ export function ClassPlanner() {
             setName(saved.name);
             setInputState({ ...emptyInput(), ...saved.input, locks: [] });
             setResult(saved.result ?? null);
+            setMovedByHand(false);
             setCheck(saved.result?.check ?? null);
             setMadeFrom(saved.result ? JSON.stringify(cleanInput(saved.input, [])) : null);
             setViewId(saved.input.batches[0]?.batchId ?? '');
@@ -162,13 +165,14 @@ export function ClassPlanner() {
         setName('');
         setInputState(emptyInput());
         setResult(null);
+        setMovedByHand(false);
         setCheck(null);
         setMadeFrom(null);
         setViewId('');
         setDirty(false);
     };
 
-    const toggleLock = (p: Placement) =>
+    const toggleLock = (p: Placement) => {
         setResult((r) =>
             r
                 ? {
@@ -179,6 +183,13 @@ export function ClassPlanner() {
                   }
                 : r
         );
+        setDirty(true);
+    };
+    const moveByHand = (placements: Placement[]) => {
+        setResult((r) => (r ? { ...r, placements } : r));
+        setMovedByHand(true);
+        setDirty(true);
+    };
 
     const problemText = (p: PlanProblem) =>
         t(`check.problem.${p.kind}`, {
@@ -376,6 +387,11 @@ export function ClassPlanner() {
                                         })}
                                     </span>
                                 ))}
+                                {movedByHand && (
+                                    <span className="block text-caption text-neutral-500">
+                                        {t('make.movedByHand')}
+                                    </span>
+                                )}
                             </div>
                         )}
                         {result.placements.length > 0 && (
@@ -416,6 +432,7 @@ export function ClassPlanner() {
                                     id={shown}
                                     nameOf={nameOf}
                                     onToggleLock={toggleLock}
+                                    onMove={moveByHand}
                                 />
                             </>
                         )}
