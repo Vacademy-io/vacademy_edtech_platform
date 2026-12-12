@@ -651,7 +651,7 @@ const RecentLeadsContent = ({
         () => urlSearch.interest?.split(',').filter(Boolean) ?? []
     );
     const interestOptions = useMemo(
-        () => intakeFilterOptions(intakes, tIntakes('undecided')),
+        () => intakeFilterOptions(intakes, tIntakes('undecided'), tIntakes('filter.none')),
         [intakes, tIntakes]
     );
     const intakeFilter = useMemo(

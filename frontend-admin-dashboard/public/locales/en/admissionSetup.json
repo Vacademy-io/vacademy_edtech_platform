@@ -1,0 +1,40 @@
+{
+    "kind": {
+        "SCHOOL": "School",
+        "UNIVERSITY": "College or university",
+        "COACHING": "Coaching"
+    },
+    "choose": {
+        "title": "Set up admissions for your kind of institute",
+        "text": "Pick one and we suggest the usual lead stages, an intake, an admission process and a question for every lead about the session and course they want. You choose which of them to use, and can change any of it later.",
+        "notNow": "Not now"
+    },
+    "title": "Admission set-up: {{kind}}",
+    "subtitle": "Each step is optional and can be changed later.",
+    "changeKind": "Change kind",
+    "hide": "Hide",
+    "show": "Show",
+    "collapsed": "Admission set-up: {{kind}}. Done: {{done}} of {{of}}.",
+    "failed": "That did not work. Please try again.",
+    "stages": {
+        "title": "Lead stages",
+        "add": "Add these stages",
+        "added": "Stages added. The ones you already had are kept."
+    },
+    "intake": {
+        "title": "An intake",
+        "text": "The session you are taking new people for, with its courses and seats.",
+        "open": "Create an intake"
+    },
+    "process": {
+        "title": "Admission process",
+        "text": "The steps an applicant goes through, from the ready-made one for your kind of institute.",
+        "open": "Create it from the template"
+    },
+    "ask": {
+        "title": "Ask every lead which session and course they want",
+        "text": "Never required. Forms with no intake of their own ask about the open intake, and a lead who does not know yet is kept and marked \"To ask\"."
+    },
+    "toAsk": "Leads from the last 90 days with no session or course yet: {{count}}.",
+    "toAskOpen": "See them"
+}

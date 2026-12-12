@@ -65,10 +65,12 @@
         "add": "Add",
         "change": "Change",
         "saved": "Saved",
-        "saveError": "Could not save. Please try again."
+        "saveError": "Could not save. Please try again.",
+        "toAsk": "To ask"
     },
     "filter": {
-        "any": "Any intake"
+        "any": "Any intake",
+        "none": "No session or course yet"
     },
     "list": {
         "title": "Intake for this lead list",

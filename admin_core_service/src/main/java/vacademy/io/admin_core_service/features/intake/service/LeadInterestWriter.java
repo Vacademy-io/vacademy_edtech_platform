@@ -36,6 +36,7 @@ public class LeadInterestWriter {
     private static final String UNDECIDED = "-";
 
     private final LeadListIntakeRepository listIntakes;
+    private final AdmissionSetup admissionSetup;
     private final IntakeRepository intakes;
     private final IntakeProgrammeRepository programmes;
 
@@ -89,8 +90,29 @@ public class LeadInterestWriter {
             }
         }
         if (audienceId == null) return Optional.empty();
-        return listIntakes.findById(audienceId).map(list -> InterestDecision.forList(list, offered(list.getIntakeId()),
-                request == null ? null : request.getProgrammeIds()));
+        Optional<LeadListIntake> list = listIntakes.findById(audienceId);
+        if (list.isPresent()) {
+            return list.map(l -> InterestDecision.forList(l, offered(l.getIntakeId()),
+                    request == null ? null : request.getProgrammeIds()));
+        }
+        return fromDefaultQuestion(audienceId, request);
+    }
+
+    /**
+     * The list has no intake of its own, so its form asked about the institute's open intake (see
+     * IntakeService#defaultChoices). Only an actual answer is kept: a lead who chose nothing stays without
+     * a session, which is what marks it as still to be asked.
+     */
+    private Optional<InterestDecision> fromDefaultQuestion(String audienceId, SubmitLeadRequestDTO request) {
+        if (request == null || request.getProgrammeIds() == null || request.getProgrammeIds().isEmpty()) return Optional.empty();
+        List<?> found = entityManager.createNativeQuery("SELECT institute_id FROM audience WHERE id = :id")
+                .setParameter("id", audienceId).getResultList();
+        if (found.isEmpty() || found.get(0) == null) return Optional.empty();
+        String instituteId = String.valueOf(found.get(0));
+        if (!admissionSetup.asksEveryLead(instituteId)) return Optional.empty();
+        return admissionSetup.openIntake(instituteId)
+                .map(intakeId -> InterestDecision.byStaff(intakeId, offered(intakeId), request.getProgrammeIds()))
+                .filter(d -> !d.programmeIds().isEmpty());
     }
 
     /** Set from the token on the signed-in endpoints only, so it also tells staff from a public form. */

@@ -14,12 +14,14 @@ public class LeadIntakeFilterDTO {
     private List<String> intakeIds;
     private List<String> programmeIds;
     private List<String> undecidedIntakeIds;
+    /** Leads with no session or course at all. Used on its own: the lists above are ignored with it. */
+    private Boolean withoutIntake;
 
     private static boolean has(List<String> ids) {
         return ids != null && !ids.isEmpty();
     }
 
     public boolean hasAny() {
-        return has(intakeIds) || has(programmeIds) || has(undecidedIntakeIds);
+        return has(intakeIds) || has(programmeIds) || has(undecidedIntakeIds) || Boolean.TRUE.equals(withoutIntake);
     }
 }

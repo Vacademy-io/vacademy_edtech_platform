@@ -47,6 +47,8 @@ interface ProcessTemplateDialogProps {
     /** They would rather add every step themselves. */
     onStartEmpty: () => void;
     onCreated: (flow: OnboardingFlowDTO) => void;
+    /** Opens on this template instead of the picker. */
+    initialTemplate?: TemplateId;
 }
 
 /** New process: pick a ready-made one, untick what the institute does not do, and it is built. */
@@ -56,6 +58,7 @@ export function ProcessTemplateDialog({
     onOpenChange,
     onStartEmpty,
     onCreated,
+    initialTemplate,
 }: ProcessTemplateDialogProps) {
     const { t } = useTranslation('audienceManagerProcessTemplates');
     const { t: tTypes } = useTranslation('audienceManagerOnboardingStepTypes');
@@ -67,10 +70,6 @@ export function ProcessTemplateDialog({
     const [steps, setSteps] = useState<string[]>([]);
     const [amounts, setAmounts] = useState<Record<string, string>>({});
     const [intakeId, setIntakeId] = useState(NO_INTAKE);
-
-    useEffect(() => {
-        if (open) setTemplateId(null);
-    }, [open]);
 
     const template = PROCESS_TEMPLATES.find((item) => item.id === templateId);
     // An intake already taking applications keeps the process it has.
@@ -90,6 +89,14 @@ export function ProcessTemplateDialog({
         setAmounts({});
         setIntakeId(NO_INTAKE);
     };
+
+    // Each opening starts afresh: on the picker, or on the template the caller asked for.
+    useEffect(() => {
+        if (!open) return;
+        if (initialTemplate) choose(initialTemplate);
+        else setTemplateId(null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, initialTemplate]);
 
     const missing = templateId ? feesMissingAmount({ template: templateId, steps, amounts }) : [];
     const ready = !!template && name.trim().length > 0 && steps.length > 0 && missing.length === 0;

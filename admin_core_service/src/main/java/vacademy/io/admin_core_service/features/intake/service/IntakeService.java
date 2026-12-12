@@ -28,6 +28,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -41,6 +42,7 @@ public class IntakeService {
     private final IntakeRepository intakes;
     private final IntakeProgrammeRepository programmes;
     private final LeadListIntakeRepository listIntakes;
+    private final AdmissionSetup admissionSetup;
     private final LeadInterestWriter interestWriter;
     private final LeadInterestReader interestReader;
     private final OnboardingFlowRepository flows;
@@ -224,7 +226,9 @@ public class IntakeService {
 
     /** What the public form of a list asks. Nothing when the list does not ask or its intake was archived. */
     public IntakeChoicesDTO choices(String instituteId, String audienceId) {
-        LeadListIntake list = listIntakes.findById(audienceId).filter(LeadListIntake::isAskVisitor).orElse(null);
+        Optional<LeadListIntake> configured = listIntakes.findById(audienceId);
+        if (configured.isEmpty()) return defaultChoices(instituteId);
+        LeadListIntake list = configured.filter(LeadListIntake::isAskVisitor).orElse(null);
         if (list == null) return IntakeChoicesDTO.NONE;
         Intake intake = intakes.findById(list.getIntakeId()).orElse(null);
         if (intake == null || !instituteId.equals(intake.getInstituteId()) || !Intake.ACTIVE.equals(intake.getStatus())) {
@@ -237,6 +241,23 @@ public class IntakeService {
         Map<String, String> levels = names("level", "level_name", ids(offered, IntakeProgramme::getLevelId));
         return new IntakeChoicesDTO(intake.getName(), list.getMaxChoices(), offered.stream().map(p -> new IntakeChoicesDTO.Option(
                 p.getId(), courses.get(p.getPackageId()), levels.get(p.getLevelId()))).toList());
+    }
+
+    /**
+     * A list that was never given an intake of its own: when the institute asks every lead, its form asks
+     * about the intake that is open now. Answering stays optional.
+     */
+    private IntakeChoicesDTO defaultChoices(String instituteId) {
+        if (!admissionSetup.asksEveryLead(instituteId)) return IntakeChoicesDTO.NONE;
+        Intake intake = admissionSetup.openIntake(instituteId).flatMap(intakes::findById).orElse(null);
+        if (intake == null) return IntakeChoicesDTO.NONE;
+        List<IntakeProgramme> offered = active(intake.getId());
+        if (offered.isEmpty()) return IntakeChoicesDTO.NONE;
+        Map<String, String> courses = names("package", "package_name", ids(offered, IntakeProgramme::getPackageId));
+        Map<String, String> levels = names("level", "level_name", ids(offered, IntakeProgramme::getLevelId));
+        return new IntakeChoicesDTO(intake.getName(), Math.max(1, intake.getApplicationMaxChoices()),
+                offered.stream().map(p -> new IntakeChoicesDTO.Option(p.getId(), courses.get(p.getPackageId()),
+                        levels.get(p.getLevelId()))).toList());
     }
 
     private List<IntakeProgramme> active(String intakeId) {

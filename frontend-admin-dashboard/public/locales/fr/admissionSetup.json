@@ -1,0 +1,40 @@
+{
+    "kind": {
+        "SCHOOL": "École",
+        "UNIVERSITY": "École supérieure ou université",
+        "COACHING": "Centre de préparation"
+    },
+    "choose": {
+        "title": "Configurer les admissions pour votre type d'établissement",
+        "text": "Choisissez-en un : nous proposons les étapes habituelles des prospects, une rentrée, un parcours d'admission et une question posée à chaque prospect sur la rentrée et le cours voulus. Vous choisissez quoi utiliser et pouvez tout modifier ensuite.",
+        "notNow": "Pas maintenant"
+    },
+    "title": "Configuration des admissions : {{kind}}",
+    "subtitle": "Chaque étape est facultative et modifiable ensuite.",
+    "changeKind": "Changer de type",
+    "hide": "Masquer",
+    "show": "Afficher",
+    "collapsed": "Configuration des admissions : {{kind}}. Fait : {{done}} sur {{of}}.",
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "stages": {
+        "title": "Étapes des prospects",
+        "add": "Ajouter ces étapes",
+        "added": "Étapes ajoutées. Celles que vous aviez sont conservées."
+    },
+    "intake": {
+        "title": "Une rentrée",
+        "text": "La rentrée pour laquelle vous recrutez, avec ses cours et ses places.",
+        "open": "Créer une rentrée"
+    },
+    "process": {
+        "title": "Parcours d'admission",
+        "text": "Les étapes suivies par un candidat, à partir du modèle prévu pour votre type d'établissement.",
+        "open": "Le créer à partir du modèle"
+    },
+    "ask": {
+        "title": "Demander à chaque prospect la rentrée et le cours voulus",
+        "text": "Jamais obligatoire. Les formulaires sans rentrée propre interrogent sur la rentrée ouverte ; un prospect qui ne sait pas encore est conservé et marqué « À demander »."
+    },
+    "toAsk": "Prospects des 90 derniers jours sans rentrée ni cours : {{count}}.",
+    "toAskOpen": "Les voir"
+}

@@ -65,10 +65,12 @@
         "add": "Ajouter",
         "change": "Modifier",
         "saved": "Enregistré",
-        "saveError": "Impossible d'enregistrer. Réessayez."
+        "saveError": "Impossible d'enregistrer. Réessayez.",
+        "toAsk": "À demander"
     },
     "filter": {
-        "any": "Toutes les rentrées"
+        "any": "Toutes les rentrées",
+        "none": "Sans rentrée ni cours"
     },
     "list": {
         "title": "Rentrée de cette liste de prospects",

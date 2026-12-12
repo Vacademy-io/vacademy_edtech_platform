@@ -17,6 +17,8 @@ export interface AdmissionsSearch {
     intake?: string;
     course?: string;
     view?: 'merit';
+    /** Opens New process on the Steps tab with this template already chosen. */
+    template?: 'school' | 'college' | 'coaching';
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
@@ -27,5 +29,6 @@ export const Route = createFileRoute('/audience-manager/onboarding/')({
         intake: text(search.intake),
         course: text(search.course),
         view: search.view === 'merit' ? 'merit' : undefined,
+        template: (['school', 'college', 'coaching'] as const).find((id) => id === search.template),
     }),
 });

@@ -65,6 +65,12 @@ public class LeadInterestReader {
     /** The matching lead ids, in the shape the leads list combines with its other filters. */
     public Resolution filter(String instituteId, LeadIntakeFilterDTO filter) {
         if (filter == null || !filter.hasAny()) return new Resolution(null, null);
+        if (Boolean.TRUE.equals(filter.getWithoutIntake())) {
+            // Said as an exclusion: every lead except the ones that carry a session or course.
+            return new Resolution(null, new HashSet<>(jdbc.queryForList(
+                    "SELECT DISTINCT response_id FROM lead_interest WHERE institute_id = :instituteId",
+                    new MapSqlParameterSource("instituteId", instituteId), String.class)));
+        }
         return new Resolution(new HashSet<>(jdbc.queryForList("""
                 SELECT DISTINCT li.response_id FROM lead_interest li
                 WHERE li.institute_id = :instituteId

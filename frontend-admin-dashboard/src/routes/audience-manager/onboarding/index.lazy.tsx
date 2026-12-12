@@ -7,6 +7,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { ApplicationsPage } from '@/routes/admissions/applications/-components/applications-page';
 import { DepartmentsPage } from '@/routes/admissions/departments/-components/departments-page';
 import { ElectivesPage } from '@/routes/admissions/electives/-components/electives-page';
+import { AdmissionSetupCard } from '@/components/shared/admission-setup/admission-setup-card';
 import { IntakesPage } from '@/routes/admissions/intakes/-components/intakes-page';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -65,6 +66,12 @@ function OnboardingRoute() {
                     <AdmissionsSwitchedOff canSwitchOn={isAdmin} />
                 ) : (
                     <>
+                        {isAdmin && (
+                            <AdmissionSetupCard
+                                instituteId={instituteId}
+                                instituteType={instituteDetails?.type}
+                            />
+                        )}
                         <div
                             role="tablist"
                             aria-label={t('tablistAriaLabel')}
@@ -101,7 +108,7 @@ function OnboardingRoute() {
                         ) : tab === 'intakes' ? (
                             <IntakesPage />
                         ) : tab === 'flows' ? (
-                            <OnboardingFlowsPage />
+                            <OnboardingFlowsPage startTemplate={search.template} />
                         ) : tab === 'departments' ? (
                             <DepartmentsPage />
                         ) : tab === 'electives' ? (

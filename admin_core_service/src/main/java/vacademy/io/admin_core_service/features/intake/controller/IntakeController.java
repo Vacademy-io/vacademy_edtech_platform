@@ -44,6 +44,15 @@ public class IntakeController {
     private final SubOrgLeadScopeService subOrgScope;
     private final LearnerProfileEditGuard leadEditGuard;
     private final InstituteAccessValidator access;
+    private final vacademy.io.admin_core_service.features.intake.service.AdmissionSetup admissionSetup;
+
+    /** Leads of the last 90 days with no session or course yet: the ones a counsellor still has to ask. */
+    @GetMapping("/leads-to-ask/count")
+    public ResponseEntity<Map<String, Long>> leadsToAsk(@RequestAttribute("user") CustomUserDetails user,
+                                                        @RequestParam("instituteId") String instituteId) {
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        return ResponseEntity.ok(Map.of("count", admissionSetup.leadsWithoutInterest(instituteId)));
+    }
 
     @GetMapping
     public ResponseEntity<List<IntakeDTO>> list(@RequestAttribute("user") CustomUserDetails user,
