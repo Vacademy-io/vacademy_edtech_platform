@@ -272,7 +272,7 @@ function StatLinkCard({
           {icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
+          <span className="truncate text-caption font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
           {loading ? (
             <Skeleton className="h-5 w-28" />
           ) : (
@@ -315,7 +315,7 @@ export function ClassFirstHome(props: ClassFirstHomeProps) {
     <div className={cn("grid grid-cols-1 items-start gap-4 lg:gap-6", props.syllabusOn && "lg:grid-cols-3")}>
       <div className={cn("flex flex-col gap-4 lg:gap-6", props.syllabusOn && "lg:col-span-2")}>
         <NextClassCard {...props} onWatchLast={watchLast} />
-        <div className={cn("grid grid-cols-1 gap-4", showRecordings && "xs:grid-cols-2")}>
+        <div className={cn("grid grid-cols-1 gap-4", showRecordings && "sm:grid-cols-2")}>
           <StatLinkCard
             icon={<CalendarCheck size={20} weight="duotone" aria-hidden />}
             title={t("classFirst.attendanceTitle")}
