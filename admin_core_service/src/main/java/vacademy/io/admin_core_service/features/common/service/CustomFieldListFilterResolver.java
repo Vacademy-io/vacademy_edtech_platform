@@ -211,18 +211,31 @@ public class CustomFieldListFilterResolver {
                             + "JOIN audience_response ar ON ar.id = cfv.source_id ";
             String where = "WHERE cfv.source_type = 'AUDIENCE_RESPONSE' AND cfv.custom_field_id = :fieldId "
                     + (surface == Surface.CONTACT ? "AND ar.user_id IS NOT NULL " : "");
-            ids.addAll(runIdQuery(select + where, fieldId, operator, values));
+            ids.addAll(runIdQuery(select + where, fieldId, operator, values, false));
         }
         if (surface == Surface.USER || surface == Surface.CONTACT) {
+            // A learner answer is the USER answer, or the answer stored on an enrolment
+            // when the user has no USER answer for the field (what the learner list shows).
             String sql = "SELECT DISTINCT cfv.source_id FROM custom_field_values cfv "
                     + "WHERE cfv.source_type = 'USER' AND cfv.custom_field_id = :fieldId ";
-            ids.addAll(runIdQuery(sql, fieldId, operator, values));
+            ids.addAll(runIdQuery(sql, fieldId, operator, values, true));
+            String enrolmentSql = "SELECT DISTINCT ssigm_cf.user_id FROM custom_field_values cfv "
+                    + "JOIN student_session_institute_group_mapping ssigm_cf ON ssigm_cf.id = cfv.source_id "
+                    + "WHERE cfv.source_type IN " + CustomFieldValueSql.ENROLMENT_SOURCE_TYPES + " "
+                    + "AND cfv.custom_field_id = :fieldId "
+                    + "AND " + CustomFieldValueSql.noUserAnswer("ssigm_cf.user_id", ":fieldId") + " ";
+            ids.addAll(runIdQuery(enrolmentSql, fieldId, operator, values, true));
         }
         return ids;
     }
 
+    /**
+     * @param looseOptions match option values tolerantly (case, spacing, punctuation,
+     *        singular or plural), used for learner answers. Lead answers keep exact matching.
+     */
     @SuppressWarnings("unchecked")
-    private List<String> runIdQuery(String baseSql, String fieldId, String operator, List<String> values) {
+    private List<String> runIdQuery(String baseSql, String fieldId, String operator, List<String> values,
+            boolean looseOptions) {
         StringBuilder sql = new StringBuilder(baseSql).append("AND ");
         switch (operator) {
             case "CONTAINS" -> {
@@ -264,7 +277,9 @@ public class CustomFieldListFilterResolver {
                     sql.append("GTE".equals(operator) ? " >= " : " <= ").append(String.format(boundParam, 0));
                 }
             }
-            default -> sql.append(CustomFieldValueSql.matchesAnyOf("cfv.value", "values"));
+            default -> sql.append(looseOptions
+                    ? CustomFieldValueSql.matchesAnyOfLoosely("cfv.value", "values", "valueKeys")
+                    : CustomFieldValueSql.matchesAnyOf("cfv.value", "values"));
         }
 
         Query query = entityManager.createNativeQuery(sql.toString());
@@ -281,7 +296,14 @@ public class CustomFieldListFilterResolver {
                 query.setParameter("v1", values.get(1));
             }
             case "GTE", "LTE" -> query.setParameter("v0", values.get(0));
-            default -> query.setParameter("values", values);
+            default -> {
+                if (looseOptions) {
+                    query.setParameter("values", CustomFieldValueSql.rawValues(values));
+                    query.setParameter("valueKeys", CustomFieldValueSql.matchKeys(values));
+                } else {
+                    query.setParameter("values", values);
+                }
+            }
         }
 
         List<Object> raw = query.getResultList();

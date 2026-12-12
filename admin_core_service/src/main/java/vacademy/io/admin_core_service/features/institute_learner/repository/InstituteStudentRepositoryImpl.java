@@ -245,6 +245,34 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
                 + sub + " " + dir + " NULLS LAST";
     }
 
+    /**
+     * Value filters on custom fields (option lists from the filter bar). A learner matches
+     * when the answer the list shows for that enrolment matches one of the options: the
+     * USER answer, or the answer stored on the enrolment when there is no USER answer.
+     * Options match tolerantly (case, spacing, punctuation, singular or plural), see
+     * CustomFieldValueSql.matchesAnyOfLoosely.
+     */
+    private void appendCustomFieldFilters(StringBuilder whereClause, Map<String, Object> parameters,
+            Map<String, List<String>> customFieldFilters) {
+        if (customFieldFilters == null || customFieldFilters.isEmpty()) {
+            return;
+        }
+        int filterIndex = 0;
+        for (Map.Entry<String, List<String>> entry : customFieldFilters.entrySet()) {
+            String paramFieldId = "customFieldId" + filterIndex;
+            String paramValues = "customFieldValues" + filterIndex;
+            String paramKeys = "customFieldKeys" + filterIndex;
+            whereClause.append("AND ")
+                    .append(CustomFieldValueSql.learnerAnswerMatches("ssigm.user_id", "ssigm.id", paramFieldId,
+                            col -> CustomFieldValueSql.matchesAnyOfLoosely(col, paramValues, paramKeys)))
+                    .append(" ");
+            parameters.put(paramFieldId, entry.getKey());
+            parameters.put(paramValues, CustomFieldValueSql.rawValues(entry.getValue()));
+            parameters.put(paramKeys, CustomFieldValueSql.matchKeys(entry.getValue()));
+            filterIndex++;
+        }
+    }
+
     /** Applies the pre-resolved typed custom-field filter sets (matched → IN, excluded → NOT IN). */
     private void appendTypedCustomFieldFilter(StringBuilder whereClause, Map<String, Object> parameters,
             List<String> cfTypedMatchedUserIds, List<String> cfTypedExcludedUserIds) {
@@ -335,30 +363,7 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
             parameters.put("subOrgUserTypes", subOrgUserTypes);
         }
 
-        if (customFieldFilters != null && !customFieldFilters.isEmpty()) {
-            int filterIndex = 0;
-            for (Map.Entry<String, List<String>> entry : customFieldFilters.entrySet()) {
-                String fieldId = entry.getKey();
-                List<String> values = entry.getValue();
-                
-                String paramFieldId = "customFieldId" + filterIndex;
-                String paramValues = "customFieldValues" + filterIndex;
-                
-                whereClause.append("AND EXISTS ( ");
-                whereClause.append("  SELECT 1 FROM custom_field_values cfv_filter").append(filterIndex).append(" ");
-                whereClause.append("  WHERE cfv_filter").append(filterIndex).append(".source_type = 'USER' ");
-                whereClause.append("    AND cfv_filter").append(filterIndex).append(".source_id = ssigm.user_id ");
-                whereClause.append("    AND cfv_filter").append(filterIndex).append(".custom_field_id = :").append(paramFieldId).append(" ");
-                whereClause.append("    AND ")
-                        .append(CustomFieldValueSql.matchesAnyOf("cfv_filter" + filterIndex + ".value", paramValues))
-                        .append(" ");
-                whereClause.append(") ");
-                
-                parameters.put(paramFieldId, fieldId);
-                parameters.put(paramValues, values);
-                filterIndex++;
-            }
-        }
+        appendCustomFieldFilters(whereClause, parameters, customFieldFilters);
 
         // Typed custom-field filters (operator-aware: CONTAINS / IS_EMPTY / ranges),
         // pre-resolved by CustomFieldListFilterResolver into user-id sets — one
@@ -463,30 +468,7 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
             parameters.put("subOrgUserTypes", subOrgUserTypes);
         }
 
-        if (customFieldFilters != null && !customFieldFilters.isEmpty()) {
-            int filterIndex = 0;
-            for (Map.Entry<String, List<String>> entry : customFieldFilters.entrySet()) {
-                String fieldId = entry.getKey();
-                List<String> values = entry.getValue();
-                
-                String paramFieldId = "customFieldId" + filterIndex;
-                String paramValues = "customFieldValues" + filterIndex;
-                
-                whereClause.append("AND EXISTS ( ");
-                whereClause.append("  SELECT 1 FROM custom_field_values cfv_filter").append(filterIndex).append(" ");
-                whereClause.append("  WHERE cfv_filter").append(filterIndex).append(".source_type = 'USER' ");
-                whereClause.append("    AND cfv_filter").append(filterIndex).append(".source_id = ssigm.user_id ");
-                whereClause.append("    AND cfv_filter").append(filterIndex).append(".custom_field_id = :").append(paramFieldId).append(" ");
-                whereClause.append("    AND ")
-                        .append(CustomFieldValueSql.matchesAnyOf("cfv_filter" + filterIndex + ".value", paramValues))
-                        .append(" ");
-                whereClause.append(") ");
-                
-                parameters.put(paramFieldId, fieldId);
-                parameters.put(paramValues, values);
-                filterIndex++;
-            }
-        }
+        appendCustomFieldFilters(whereClause, parameters, customFieldFilters);
 
         // Typed custom-field filters (operator-aware: CONTAINS / IS_EMPTY / ranges),
         // pre-resolved by CustomFieldListFilterResolver into user-id sets — one

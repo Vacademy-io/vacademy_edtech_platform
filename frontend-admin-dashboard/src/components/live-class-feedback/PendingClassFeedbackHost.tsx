@@ -5,6 +5,7 @@ import { LIVE_SESSION_SETTINGS_QUERY_KEY } from '@/hooks/useLiveSessionSettings'
 import { getLiveSessionSettings } from '@/services/live-session-settings';
 import { fetchPendingFeedback, pendingFeedbackKey } from '@/services/live-class-feedback';
 import { ClassFeedbackDialog } from './ClassFeedbackDialog';
+import { HOSTED_CLASS_ENDED_EVENT, type HostedClassEnded } from './hostedClassWatch';
 
 /** Query parameter of the presenter's exit link; the backend sets it (BbbMeetingManager.HOST_FEEDBACK_PARAM). */
 const FOCUS_PARAM = 'classFeedback';
@@ -27,13 +28,23 @@ function clearFocusedClass() {
  * exit link the join call builds) and that class's form opens. It never opens on login or on an
  * ordinary page visit, and not again once it is saved or skipped (the backend then reports the
  * class as handled). A tutor who skipped it, or who left the room another way, fills the remark
- * on the attendance sheet instead. Only runs when the institute turned on Live Session settings >
+ * on the attendance sheet instead. Zoom and BBB come back through a link; Google Meet and Zoho run in a
+ * tab of their own, so closing that tab is the signal (hostedClassWatch). Only runs when the institute turned on Live Session settings >
  * Tutor Feedback, and only for a class the caller teaches. The route is staff only, so a failure
  * (a learner session, an old backend) just shows nothing.
  */
 export function PendingClassFeedbackHost() {
     const instituteId = getCurrentInstituteId();
     const [focusId, setFocusId] = useState<string | null>(readFocusedClass);
+    // A Google Meet / Zoho class tab the presenter just closed: same one-time form as the exit link.
+    useEffect(() => {
+        const onEnded = (e: Event) => {
+            const id = (e as CustomEvent<HostedClassEnded>).detail?.scheduleId;
+            if (id) setFocusId(id);
+        };
+        window.addEventListener(HOSTED_CLASS_ENDED_EVENT, onEnded);
+        return () => window.removeEventListener(HOSTED_CLASS_ENDED_EVENT, onEnded);
+    }, []);
     // Reads only the live-session setting, under the key the other screens use, so it shares their cache.
     // Only when an exit link names a class: an ordinary page visit makes no request here at all.
     const { data: settings, isError: settingsFailed } = useQuery({

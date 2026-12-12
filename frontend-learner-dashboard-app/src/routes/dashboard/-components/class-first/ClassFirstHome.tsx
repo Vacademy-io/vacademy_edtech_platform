@@ -315,6 +315,8 @@ export function ClassFirstHome(props: ClassFirstHomeProps) {
     <div className={cn("grid grid-cols-1 items-start gap-4 lg:gap-6", props.syllabusOn && "lg:grid-cols-3")}>
       <div className={cn("flex flex-col gap-4 lg:gap-6", props.syllabusOn && "lg:col-span-2")}>
         <NextClassCard {...props} onWatchLast={watchLast} />
+        {/* Side by side only from sm: on a phone each tile is ~170px, which left
+            the value one word per line after the icon and the arrow. */}
         <div className={cn("grid grid-cols-1 gap-4", showRecordings && "sm:grid-cols-2")}>
           <StatLinkCard
             icon={<CalendarCheck size={20} weight="duotone" aria-hidden />}

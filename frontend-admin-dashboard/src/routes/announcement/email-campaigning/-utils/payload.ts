@@ -93,6 +93,8 @@ interface ApiRecipient {
     recipientType?: string;
     recipientId?: string;
     recipientName?: string | null;
+    /** Filters narrowing this row, in the request shape (`fieldValue` comes back as a list). */
+    customFieldFilters?: unknown[] | null;
 }
 
 interface ApiAnnouncement {
@@ -153,10 +155,10 @@ const readExclusions = (raw: string | null | undefined): AudienceRule['exclusion
  * every filter on edit — hence the explicit mapping here.
  */
 const readFieldFilters = (
-    raw: string | null | undefined,
+    raw: string | unknown[] | null | undefined,
     customFields: CustomFieldOption[]
 ): AudienceRule['fieldFilters'] => {
-    const parsed = parseJsonArray(raw);
+    const parsed = Array.isArray(raw) ? raw : parseJsonArray(raw);
     if (!parsed) return [];
     return parsed.flatMap((item, index) => {
         const entry = item as {
@@ -172,6 +174,8 @@ const readFieldFilters = (
         if (!fieldId) return [];
         const known = customFields.find((f) => f.id === fieldId);
         const fieldType = known?.type ?? (Array.isArray(value) ? 'dropdown' : 'text');
+        // Text and number filters hold one value; the API returns every value as a list.
+        const single = Array.isArray(value) ? value[0] ?? '' : value;
         const operator =
             entry.operator === 'equals' ||
             entry.operator === 'contains' ||
@@ -185,7 +189,12 @@ const readFieldFilters = (
                 fieldId,
                 fieldName: entry.fieldName || known?.name || '',
                 fieldType,
-                filterValue: fieldType === 'dropdown' && !Array.isArray(value) ? [value] : value,
+                filterValue:
+                    fieldType === 'dropdown'
+                        ? Array.isArray(value)
+                            ? value
+                            : [value]
+                        : single,
                 operator: fieldType === 'text' ? operator ?? 'equals' : operator,
             },
         ];
@@ -201,7 +210,9 @@ export function rulesFromRecipients(
     customFields: CustomFieldOption[]
 ): AudienceRule[] {
     const rules = rulesFromRows(recipients, customFields);
-    const plainCampaigns = rules.filter((r) => r.type === 'AUDIENCE' && r.exclusions.length === 0);
+    const plainCampaigns = rules.filter(
+        (r) => r.type === 'AUDIENCE' && r.exclusions.length === 0 && r.fieldFilters.length === 0
+    );
     if (plainCampaigns.length < 2) return rules;
     const [first, ...rest] = plainCampaigns;
     if (!first) return rules;
@@ -227,6 +238,7 @@ function rulesFromRows(
                           createRule('ROLE', {
                               roleId: id,
                               exclusions: readExclusions(row.recipientName),
+                              fieldFilters: readFieldFilters(row.customFieldFilters, customFields),
                           }),
                       ]
                     : [];
@@ -236,6 +248,7 @@ function rulesFromRows(
                           createRule('USER', {
                               userIds: [id],
                               exclusions: readExclusions(row.recipientName),
+                              fieldFilters: readFieldFilters(row.customFieldFilters, customFields),
                           }),
                       ]
                     : [];
@@ -245,6 +258,7 @@ function rulesFromRows(
                           createRule('TAG', {
                               tagIds: [id],
                               exclusions: readExclusions(row.recipientName),
+                              fieldFilters: readFieldFilters(row.customFieldFilters, customFields),
                           }),
                       ]
                     : [];
@@ -254,6 +268,7 @@ function rulesFromRows(
                           createRule('PACKAGE_SESSION', {
                               packageSessionIds: [id],
                               exclusions: readExclusions(row.recipientName),
+                              fieldFilters: readFieldFilters(row.customFieldFilters, customFields),
                           }),
                       ]
                     : [];
@@ -266,6 +281,7 @@ function rulesFromRows(
                         packageSessionIds: [packageSessionId],
                         orgRole: role === 'ADMIN' || role === 'LEARNER' ? role : undefined,
                         exclusions: readExclusions(row.recipientName),
+                        fieldFilters: readFieldFilters(row.customFieldFilters, customFields),
                     }),
                 ];
             }
@@ -279,12 +295,15 @@ function rulesFromRows(
                               campaignIds: [id],
                               campaignNames: name ? { [id]: name } : {},
                               exclusions,
+                              fieldFilters: readFieldFilters(row.customFieldFilters, customFields),
                           }),
                       ]
                     : [];
             }
             case 'CUSTOM_FIELD_FILTER': {
-                const fieldFilters = readFieldFilters(row.recipientName, customFields);
+                const fieldFilters = row.customFieldFilters?.length
+                    ? readFieldFilters(row.customFieldFilters, customFields)
+                    : readFieldFilters(row.recipientName, customFields);
                 return fieldFilters.length
                     ? [createRule('CUSTOM_FIELD_FILTER', { fieldFilters })]
                     : [];

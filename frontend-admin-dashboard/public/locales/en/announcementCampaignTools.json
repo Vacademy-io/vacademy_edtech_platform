@@ -22,7 +22,8 @@
         "noAudienceBody": "Add at least one audience rule to see who will receive this.",
         "noMatchesTitle": "Nobody matches this audience",
         "noMatchesBody": "Check the selected groups, filters and exclusions — as it stands, this would reach no one.",
-        "loadFailed": "Couldn't load the recipient list."
+        "loadFailed": "Couldn't work out who will receive this. Nothing has been sent — please try again.",
+        "resolving": "Finding everyone who matches this audience — large audiences can take a few seconds."
     },
     "testSend": {
         "heading": "Send a test email",

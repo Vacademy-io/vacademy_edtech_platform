@@ -7,7 +7,8 @@
         "allTeachers": "كل {{noun}}",
         "specificBatches": "{{noun}} محددة",
         "byTag": "حسب الوسم",
-        "campaign": "حملة"
+        "campaign": "حملة",
+        "specificPeople": "أشخاص محددون"
     },
     "emptyTitle": "لا يوجد جمهور بعد",
     "emptyDescription": "اختر أحد الاختصارات أعلاه، أو أضف جمهورًا وحدد بدقة من سيستهدفه."
