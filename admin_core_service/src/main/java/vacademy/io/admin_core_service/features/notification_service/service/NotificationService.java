@@ -111,6 +111,8 @@ public class NotificationService {
                         .source(dto.getSource())
                         .sourceId(dto.getSourceId())
                         .logTemplateName(dto.getTemplateName())
+                        .cc(dto.getCc())
+                        .ccMode(dto.getCcMode())
                         .build())
                 .build());
     }
@@ -172,6 +174,15 @@ public class NotificationService {
                 request.getTo(), request.getSubject(), request.getBody(),
                 instituteId, null, null,
                 request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL");
+    }
+
+    /** As above, labelled with the kind of message, so the institute can pick its sender. */
+    public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId,
+                                                             String source) {
+        return sendHtmlEmailViaUnified(
+                request.getTo(), request.getSubject(), request.getBody(),
+                instituteId, null, null,
+                request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL", source);
     }
 
     /**
@@ -424,6 +435,8 @@ public class NotificationService {
                         .emailType(emailType)
                         .source(first.getSource())
                         .sourceId(first.getSourceId())
+                        .cc(first.getCc())
+                        .ccMode(first.getCcMode())
                         .build())
                 .build());
     }

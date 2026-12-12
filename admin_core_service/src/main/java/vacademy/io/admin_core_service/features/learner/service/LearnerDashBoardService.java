@@ -331,7 +331,8 @@ public class LearnerDashBoardService {
                                     req.setSubject("Student T&C Accepted: " + request.getName());
                                     req.setBody("<p>Student <b>" + request.getName() + "</b> (User ID: " + user.getUserId() + ") has accepted the Terms & Conditions.</p>" +
                                                 "<p>You can view their digitally signed agreement here: <a href='" + signedDocUrl + "'>View Document</a>.</p>");
-                                    notificationService.sendGenericHtmlMailViaUnified(req, request.getInstituteId());
+                                    notificationService.sendGenericHtmlMailViaUnified(req, request.getInstituteId(),
+                                            "TERMS_SIGNED");
                                 } catch (Exception emailEx) {
                                     // Log but don't fail — student has already accepted; email is best-effort
                                     System.err.println("TnC notification email failed for " + emailText + ": " + emailEx.getMessage());

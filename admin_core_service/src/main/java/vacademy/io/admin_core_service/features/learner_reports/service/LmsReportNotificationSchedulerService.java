@@ -217,7 +217,7 @@ public class LmsReportNotificationSchedulerService {
         for (LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData.StudentData studentData : Optional
                 .ofNullable(packageSessionData.getStudents()).orElse(Collections.emptyList())) {
             Set<String> types = extractStudentNotificationTypes(studentData, instituteSettingNotificationTypes);
-            if (types.isEmpty() || studentData.getParentEmail() == null || studentData.getParentEmail().isBlank())
+            if (!hasRecipient(types, studentData))
                 continue;
 
             ReportFilterDTO filterDTO = getFilterDTO(studentData.getUserId(),
@@ -358,32 +358,77 @@ public class LmsReportNotificationSchedulerService {
     private void categorizeAndAddUser(Set<String> types, Map<String, List<AttachmentUsersDTO>> groupMap,
             LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData.StudentData student,
             String batchPdf, String learnerPdf) {
-        if (types.contains("LEARNER_PROGRESS_REPORT") && types.contains("BATCH_PROGRESS_REPORT")) {
-            groupMap.get("BatchAndLearnerToLearner")
-                    .add(buildUserAttachment(student.getUserId(), student.getFullName(), student.getParentEmail(),
-                            Map.of("BatchReport.pdf", batchPdf, "LearnerReport.pdf", learnerPdf)));
-        } else if (types.contains("LEARNER_PROGRESS_REPORT")) {
-            groupMap.get("LearnerToLearner")
-                    .add(buildUserAttachment(student.getUserId(), student.getFullName(), student.getParentEmail(),
-                            Map.of("LearnerReport.pdf", learnerPdf)));
-        } else if (types.contains("BATCH_PROGRESS_REPORT")) {
-            groupMap.get("BatchToLearner")
-                    .add(buildUserAttachment(student.getUserId(), student.getFullName(), student.getParentEmail(),
-                            Map.of("BatchReport.pdf", batchPdf)));
+        for (String email : recipientEmails(student, false)) {
+            if (types.contains("LEARNER_PROGRESS_REPORT") && types.contains("BATCH_PROGRESS_REPORT")) {
+                groupMap.get("BatchAndLearnerToLearner")
+                        .add(buildUserAttachment(student.getUserId(), student.getFullName(), email,
+                                Map.of("BatchReport.pdf", batchPdf, "LearnerReport.pdf", learnerPdf)));
+            } else if (types.contains("LEARNER_PROGRESS_REPORT")) {
+                groupMap.get("LearnerToLearner")
+                        .add(buildUserAttachment(student.getUserId(), student.getFullName(), email,
+                                Map.of("LearnerReport.pdf", learnerPdf)));
+            } else if (types.contains("BATCH_PROGRESS_REPORT")) {
+                groupMap.get("BatchToLearner")
+                        .add(buildUserAttachment(student.getUserId(), student.getFullName(), email,
+                                Map.of("BatchReport.pdf", batchPdf)));
+            }
         }
 
-        if (types.contains("LEARNER_PROGRESS_REPORT_FOR_PARENT")
-                && types.contains("BATCH_PROGRESS_REPORT_FOR_PARENT")) {
-            groupMap.get("BatchAndLearnerToParent")
-                    .add(buildUserAttachment(null, student.getFullName(), student.getParentEmail(),
-                            Map.of("BatchReport.pdf", batchPdf, "LearnerReport.pdf", learnerPdf)));
-        } else if (types.contains("LEARNER_PROGRESS_REPORT_FOR_PARENT")) {
-            groupMap.get("LearnerToParent")
-                    .add(buildUserAttachment(null, student.getFullName(), student.getParentEmail(),
-                            Map.of("LearnerReport.pdf", learnerPdf)));
-        } else if (types.contains("BATCH_PROGRESS_REPORT_FOR_PARENT")) {
-            groupMap.get("BatchToParent").add(buildUserAttachment(null, student.getFullName(), student.getParentEmail(),
-                    Map.of("BatchReport.pdf", batchPdf)));
+        for (String email : recipientEmails(student, true)) {
+            if (types.contains("LEARNER_PROGRESS_REPORT_FOR_PARENT")
+                    && types.contains("BATCH_PROGRESS_REPORT_FOR_PARENT")) {
+                groupMap.get("BatchAndLearnerToParent")
+                        .add(buildUserAttachment(null, student.getFullName(), email,
+                                Map.of("BatchReport.pdf", batchPdf, "LearnerReport.pdf", learnerPdf)));
+            } else if (types.contains("LEARNER_PROGRESS_REPORT_FOR_PARENT")) {
+                groupMap.get("LearnerToParent")
+                        .add(buildUserAttachment(null, student.getFullName(), email,
+                                Map.of("LearnerReport.pdf", learnerPdf)));
+            } else if (types.contains("BATCH_PROGRESS_REPORT_FOR_PARENT")) {
+                groupMap.get("BatchToParent").add(buildUserAttachment(null, student.getFullName(), email,
+                        Map.of("BatchReport.pdf", batchPdf)));
+            }
+        }
+    }
+
+    private static final Set<String> LEARNER_TYPES = Set.of("LEARNER_PROGRESS_REPORT", "BATCH_PROGRESS_REPORT");
+    private static final Set<String> PARENT_TYPES = Set.of("LEARNER_PROGRESS_REPORT_FOR_PARENT",
+            "BATCH_PROGRESS_REPORT_FOR_PARENT");
+
+    /** Whether any report this student is due has somewhere to go, so PDFs are not built for nobody. */
+    static boolean hasRecipient(Set<String> types,
+            LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData.StudentData student) {
+        return (types.stream().anyMatch(LEARNER_TYPES::contains) && !recipientEmails(student, false).isEmpty())
+                || (types.stream().anyMatch(PARENT_TYPES::contains) && !recipientEmails(student, true).isEmpty());
+    }
+
+    /**
+     * Where this student's reports go: the addresses typed for the student (or parent) in the
+     * report settings, else the email on the student's profile. A student's own copy never falls
+     * back to the parent's address, nor the other way round.
+     */
+    static Set<String> recipientEmails(
+            LmsReportNotificationDetailsDTO.InstituteData.PackageSessionData.StudentData student, boolean parent) {
+        Set<String> types = parent ? PARENT_TYPES : LEARNER_TYPES;
+        Set<String> emails = new LinkedHashSet<>();
+        for (LmsReportNotificationDetailsDTO.InstituteData.NotificationSetting setting : Optional
+                .ofNullable(student.getNotificationSettings())
+                .orElse(Collections.emptyList())) {
+            if (types.contains(setting.getType())) {
+                addEmails(emails, setting.getCommaSeparatedEmailIds());
+            }
+        }
+        if (emails.isEmpty()) {
+            addEmails(emails, parent ? student.getParentEmail() : student.getEmail());
+        }
+        return emails;
+    }
+
+    private static void addEmails(Set<String> target, String commaSeparated) {
+        if (commaSeparated == null) return;
+        for (String part : commaSeparated.split(",")) {
+            String email = part.trim();
+            if (email.contains("@")) target.add(email);
         }
     }
 

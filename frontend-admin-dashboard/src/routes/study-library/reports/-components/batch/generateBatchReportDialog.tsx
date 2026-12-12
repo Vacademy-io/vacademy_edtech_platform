@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -468,6 +469,24 @@ export function GenerateBatchReportDialog({
                                     emptyText="No email templates."
                                 />
                             </div>
+                        )}
+                        {channel === 'EMAIL' && emailTemplate !== DEFAULT_EMAIL && (
+                            <EmailTemplatePreview
+                                subject={
+                                    emailTemplates.data?.find((tpl) => tpl.id === emailTemplate)
+                                        ?.subject
+                                }
+                                content={
+                                    emailTemplates.data?.find((tpl) => tpl.id === emailTemplate)
+                                        ?.content
+                                }
+                                collapsed
+                            />
+                        )}
+                        {channel === 'WHATSAPP' && picked?.bodyText && (
+                            <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                                {picked.bodyText}
+                            </p>
                         )}
                         {channel === 'WHATSAPP' && (
                             <div className="flex flex-col gap-1">

@@ -110,7 +110,8 @@ public class LearnerInvitationNotification {
                 genericEmailRequest.setSubject("Response recorded for " + instituteName);
                 genericEmailRequest.setTo(email);
                 genericEmailRequest.setBody(LearnerInvitationEmailBody.getLearnerStatusUpdateEmailBody(instituteName, portalUrl, themeColor));
-                notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId);
+                notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId,
+                        "LEARNER_INVITATION");
             } catch (Exception e) {
                 System.err.println("Error sending invitation response email: " + e.getMessage());
             }

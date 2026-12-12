@@ -629,7 +629,7 @@ public class UnifiedSendService implements SendChannelRouter {
                 ? bulkEmailType(opts.getEmailType(), true,
                         emailService.resolveFromEmailAddress(request.getInstituteId(), "PROMOTIONAL_EMAIL"),
                         emailService.resolveFromEmailAddress(request.getInstituteId(), "UTILITY_EMAIL"))
-                : opts.getEmailType() != null ? opts.getEmailType() : "UTILITY_EMAIL";
+                : chosenEmailType(request, opts, emailBillingClass(request, templateSubject, templateBody));
         String fromForUnsubCheck = null;
         if (request.getInstituteId() != null) {
             try {
@@ -995,6 +995,52 @@ public class UnifiedSendService implements SendChannelRouter {
         return commercialBulk && "UTILITY_EMAIL".equalsIgnoreCase(type)
                 && promotionalFrom != null && promotionalFrom.equals(utilityFrom)
                 ? "PROMOTIONAL_EMAIL" : type;
+    }
+
+    /**
+     * The sender for a single kind of email: the one named on the request, else the one the
+     * institute assigned to this kind of message, else the main one.
+     *
+     * <p>Receipts and login mail must arrive at once and reach everyone, so for those an assigned
+     * sender with a daily limit, a weekend pause or an unsubscribe list is ignored.
+     */
+    private String chosenEmailType(UnifiedSendRequest request, UnifiedSendRequest.SendOptions opts,
+            EmailBillingClass billingClass) {
+        String requested = opts.getEmailType() != null ? opts.getEmailType() : "UTILITY_EMAIL";
+        String instituteId = request.getInstituteId();
+        if (!"UTILITY_EMAIL".equalsIgnoreCase(requested) && !"TRANSACTIONAL".equalsIgnoreCase(requested)) {
+            return requested;
+        }
+        String assigned = emailCcResolver.resolveSender(instituteId, opts.getSource());
+        if (assigned == null || "UTILITY_EMAIL".equals(assigned)) {
+            return requested;
+        }
+        // Some callers spell out the main sender's address. Any other address was picked on purpose.
+        String named = opts.getFromEmail();
+        if (named != null && !named.isBlank()
+                && !bareAddress(named).equalsIgnoreCase(
+                        bareAddress(emailService.resolveFromEmailAddress(instituteId, "UTILITY_EMAIL")))) {
+            return requested;
+        }
+        if (billingClass == EmailBillingClass.FREE || billingClass == EmailBillingClass.ESSENTIAL) {
+            var status = emailService.sendingStatus(instituteId, assigned);
+            if (status.getMaxPerDay() > 0 || status.isRampEnabled() || status.isSkipWeekends()
+                    || status.isUnsubscribeFooter()) {
+                log.warn("Sender {} is limited, so {} goes from the main sender of institute {}",
+                        assigned, opts.getSource(), instituteId);
+                return requested;
+            }
+        }
+        opts.setFromEmail(null);
+        return assigned;
+    }
+
+    /** "Name &lt;a@b.com&gt;" or "a@b.com" → "a@b.com". */
+    static String bareAddress(String from) {
+        if (from == null) return "";
+        int open = from.indexOf('<');
+        int close = from.indexOf('>', open + 1);
+        return (open >= 0 && close > open ? from.substring(open + 1, close) : from).trim();
     }
 
     private static final java.util.regex.Pattern UNRESOLVED = java.util.regex.Pattern.compile("\\{\\{\\s*[\\w.\\-]+\\s*\\}\\}");

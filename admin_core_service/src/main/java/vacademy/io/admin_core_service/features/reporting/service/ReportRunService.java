@@ -537,7 +537,7 @@ public class ReportRunService {
                                 r.getEmail(), subject,
                                 renderer.render(branding, run.getScopeLabel(), period,
                                         forUser, groupNarrative),
-                                instituteId, null, null, "UTILITY_EMAIL");
+                                instituteId, null, null, "UTILITY_EMAIL", "SCHEDULED_REPORT");
                         ok = true;
                         sent++;
                         // Run-level count reflects what was RENDERED and delivered,

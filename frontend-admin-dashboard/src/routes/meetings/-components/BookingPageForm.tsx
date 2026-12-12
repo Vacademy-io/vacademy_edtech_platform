@@ -22,6 +22,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from '@/component
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { Switch } from '@/components/ui/switch';
 import { getUserId, getUserName } from '@/utils/userDetails';
 import {
@@ -649,6 +650,7 @@ export const BookingPageForm = ({
 
                         {remindWhatsapp && (
                             <div className="flex flex-col gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                                <WhatsAppSenderLine />
                                 <div className="flex flex-col gap-1.5">
                                     <Label>{t('reminders.templateLabel')}</Label>
                                     <TemplateSearchableSelect

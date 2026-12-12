@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
+import { MessageSendersCard } from '@/components/messaging/MessageSendersCard';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Bell, Gear, Info, Question, Trash, Warning } from '@phosphor-icons/react';
 import {
@@ -893,6 +894,16 @@ export default function NotificationSettings({ isTab = false }: Props) {
                     />
                 </CardContent>
             </Card>
+
+            <MessageSendersCard
+                value={mergeEmailCcSettings(settings.emailCc).senders ?? {}}
+                onChange={(senders) =>
+                    update('emailCc', () => ({
+                        ...mergeEmailCcSettings(settings.emailCc),
+                        senders,
+                    }))
+                }
+            />
 
             <EmailCcSection
                 value={mergeEmailCcSettings(settings.emailCc)}

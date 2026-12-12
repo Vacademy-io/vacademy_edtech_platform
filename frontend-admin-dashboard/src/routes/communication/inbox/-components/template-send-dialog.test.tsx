@@ -3,6 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 // `t` is backed by the REAL en catalog, so a key the dialog renders but the locale never defines
 // shows up as the raw key — exactly what an admin would see, and what these assertions catch.
+// The "send from" line looks the account up; it is not what is checked here.
+vi.mock('@/hooks/use-message-senders', () => ({
+    useWhatsAppAccount: () => ({ data: undefined, isLoading: false, isError: true }),
+}));
+
 vi.mock('react-i18next', async () => {
     const en = (await import('../../../../../public/locales/en/communicationReplyBox.json'))
         .default as Record<string, unknown>;

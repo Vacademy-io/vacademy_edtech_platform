@@ -202,11 +202,15 @@ public class SendEmailNodeHandler implements NodeHandler {
             // unsubscribe footer. Unset stays utility: most workflow mail is receipts and reminders,
             // which an unsubscribed learner must still get.
             String nodeLevelEmailType = null;
+            List<String> nodeLevelCc = List.of();
+            String nodeLevelCcMode = null;
             try {
                 com.fasterxml.jackson.databind.JsonNode configRoot = objectMapper.readTree(nodeConfigJson);
                 if (configRoot.has("emailType") && !configRoot.get("emailType").asText("").isBlank()) {
-                    nodeLevelEmailType = configRoot.get("emailType").asText().trim().toUpperCase(java.util.Locale.ROOT);
+                    nodeLevelEmailType = normaliseEmailType(configRoot.get("emailType").asText());
                 }
+                nodeLevelCc = readCopyRecipients(configRoot.path("cc"));
+                nodeLevelCcMode = "CC".equalsIgnoreCase(configRoot.path("ccMode").asText("")) ? "CC" : "BCC";
                 if (configRoot.has("templateName") && !configRoot.get("templateName").asText("").isBlank()) {
                     nodeLevelTemplateName = configRoot.get("templateName").asText();
                 }
@@ -232,6 +236,8 @@ public class SendEmailNodeHandler implements NodeHandler {
                 log.warn("Failed to parse node-level template config", e);
             }
             final String finalNodeEmailType = nodeLevelEmailType;
+            final List<String> finalNodeCc = nodeLevelCc;
+            final String finalNodeCcMode = nodeLevelCcMode;
 
             for (Object item : items) {
                 Map<String, Object> itemContext = new HashMap<>(context);
@@ -386,6 +392,9 @@ public class SendEmailNodeHandler implements NodeHandler {
                                         .notificationType("EMAIL")
                                         .source("WORKFLOW")
                                         .sourceId("send_attachment_email_batch")
+                                        .emailType(finalNodeEmailType)
+                                        .cc(finalNodeCc)
+                                        .ccMode(finalNodeCcMode)
                                         .users(new ArrayList<>())
                                         .build());
 
@@ -411,6 +420,8 @@ public class SendEmailNodeHandler implements NodeHandler {
                         NotificationDTO batchDTO = regularBatchMap.computeIfAbsent(groupingKey, k -> {
                             NotificationDTO newDto = new NotificationDTO();
                             newDto.setEmailType(finalNodeEmailType);
+                            newDto.setCc(finalNodeCc);
+                            newDto.setCcMode(finalNodeCcMode);
                             newDto.setSubject(subject);
                             newDto.setBody(body);
                             newDto.setNotificationType("EMAIL");
@@ -1251,6 +1262,35 @@ public class SendEmailNodeHandler implements NodeHandler {
      *    On any OTHER exception we propagate so the outer try/catch marks the
      *    batch failed exactly as it did before chunking was added.
      */
+    private static final Set<String> STANDARD_EMAIL_TYPES = Set.of(
+            "UTILITY_EMAIL", "PROMOTIONAL_EMAIL", "TRANSACTIONAL_EMAIL", "MARKETING_EMAIL");
+
+    /**
+     * The sender key for this step. Institutes name their own senders ("Teacher Email") and the key
+     * is matched exactly, so only the standard types are upper-cased.
+     */
+    static String normaliseEmailType(String raw) {
+        String trimmed = raw.trim();
+        String upper = trimmed.toUpperCase(java.util.Locale.ROOT);
+        return STANDARD_EMAIL_TYPES.contains(upper) ? upper : trimmed;
+    }
+
+    /** Copy recipients from a list or a comma-separated string; anything without an @ is dropped. */
+    static List<String> readCopyRecipients(com.fasterxml.jackson.databind.JsonNode node) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        List<String> raw = new ArrayList<>();
+        if (node.isArray()) {
+            node.forEach(n -> raw.add(n.asText("")));
+        } else if (node.isTextual()) {
+            raw.addAll(Arrays.asList(node.asText().split("[,;]")));
+        }
+        for (String value : raw) {
+            String email = value.trim();
+            if (email.contains("@")) out.add(email);
+        }
+        return new ArrayList<>(out);
+    }
+
     private void sendRegularBatchesChunked(List<NotificationDTO> batches, String instituteId,
             int chunkSize, long throttleMs, long chunkTimeoutMs) {
         boolean firstSend = true;
@@ -1276,6 +1316,8 @@ public class SendEmailNodeHandler implements NodeHandler {
                     chunkDto.setSourceId(batch.getSourceId());
                     chunkDto.setEmailType(batch.getEmailType());
                     chunkDto.setTemplateName(batch.getTemplateName());
+                    chunkDto.setCc(batch.getCc());
+                    chunkDto.setCcMode(batch.getCcMode());
                     chunkDto.setUsers(new ArrayList<>(users.subList(i, end)));
                 }
                 int chunkUserCount = end - i;
@@ -1310,6 +1352,9 @@ public class SendEmailNodeHandler implements NodeHandler {
                             .notificationType(batch.getNotificationType())
                             .source(batch.getSource())
                             .sourceId(batch.getSourceId())
+                            .emailType(batch.getEmailType())
+                            .cc(batch.getCc())
+                            .ccMode(batch.getCcMode())
                             .users(new ArrayList<>(users.subList(i, end)))
                             .build();
                 }

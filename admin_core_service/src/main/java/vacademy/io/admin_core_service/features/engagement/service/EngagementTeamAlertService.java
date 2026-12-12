@@ -150,7 +150,7 @@ public class EngagementTeamAlertService {
             for (UserDTO user : authService.getUsersFromAuthServiceByUserIds(userIds)) {
                 if (user.getEmail() == null || user.getEmail().isBlank()) continue;
                 notificationService.sendHtmlEmailViaUnified(user.getEmail(), title, html,
-                        engine.getInstituteId(), null, null, "UTILITY_EMAIL");
+                        engine.getInstituteId(), null, null, "UTILITY_EMAIL", "ENGAGEMENT_TEAM_ALERT");
             }
         } catch (Exception e) {
             log.warn("Team email failed for engine {}: {}", engine.getId(), e.getMessage());

@@ -80,10 +80,10 @@ class AssignmentAiEvaluationNotifierTest {
         verify(notificationService, times(1)).sendHtmlEmailViaUnified(eq("asha@school.test"), contains("review"),
                 argThat(body -> body.contains("Save Grade") && body.contains("Green Valley School")
                         && body.contains("#2E7D32") && body.contains("Clear &lt;b&gt;diagram&lt;/b&gt;")),
-                eq("inst-1"), isNull(), eq("Green Valley School"), anyString());
+                eq("inst-1"), isNull(), eq("Green Valley School"), anyString(), eq("AI_EVALUATION"));
         // The learner is never a recipient.
         verify(notificationService, never()).sendHtmlEmailViaUnified(eq("ravi@school.test"), anyString(), anyString(),
-                anyString(), any(), any(), anyString());
+                anyString(), any(), any(), anyString(), anyString());
     }
 
     @Test
@@ -106,7 +106,7 @@ class AssignmentAiEvaluationNotifierTest {
         verify(notificationService).createSystemAlertAnnouncement(anyString(), anyList(), anyString(), anyString(),
                 anyString(), anyString(), isNull(), anyMap());
         verify(notificationService, never()).sendHtmlEmailViaUnified(anyString(), anyString(), anyString(),
-                anyString(), any(), any(), anyString());
+                anyString(), any(), any(), anyString(), anyString());
     }
 
     @Test
@@ -135,7 +135,7 @@ class AssignmentAiEvaluationNotifierTest {
                         && text.contains("Photosynthesis") && text.contains("Save Grade")),
                 anyString(), anyString(), isNull(), anyMap());
         verify(notificationService, times(1)).sendHtmlEmailViaUnified(eq("asha@school.test"), contains("28 of 30"),
-                anyString(), eq("inst-1"), isNull(), eq("Green Valley School"), anyString());
+                anyString(), eq("inst-1"), isNull(), eq("Green Valley School"), anyString(), eq("AI_EVALUATION"));
     }
 
     @Test

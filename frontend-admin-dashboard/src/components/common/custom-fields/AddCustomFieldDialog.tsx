@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { MyInput } from '@/components/design-system/input';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -710,6 +711,7 @@ export const AddCustomFieldDialog = ({
 
                                 {verifyEnabled && (
                                     <>
+                                        <WhatsAppSenderLine />
                                         {/* The gate blocks submission, so a template that cannot
                                             send leaves a form nobody can complete. The resolver
                                             does NOT fall back to a platform default — it fails. */}
