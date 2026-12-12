@@ -96,6 +96,9 @@ public class AiCallQueueDrainJob {
             Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15)
     };
 
+    /** The reason every waiting call of an institute carries while its daily cap holds the lane. */
+    public static final String DAILY_CAP_HOLD_REASON = "This institute has hit its daily AI-call limit.";
+
     /** How long an institute that just hit its daily cap is left alone. */
     private static final Duration DAILY_CAP_BACKOFF = Duration.ofHours(1);
 
@@ -428,7 +431,7 @@ public class AiCallQueueDrainJob {
                 case SKIPPED_DAILY_CAP -> {
                     // Institute-wide, so hold the whole lane rather than burning through
                     // its remaining items one refused dial at a time.
-                    String reason = "This institute has hit its daily AI-call limit.";
+                    String reason = DAILY_CAP_HOLD_REASON;
                     Instant until = Instant.now().plus(DAILY_CAP_BACKOFF);
                     deferItem(item, until, reason);
                     repository.deferLane(item.getInstituteId(), until, reason);

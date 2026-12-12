@@ -12,6 +12,8 @@ import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsServic
 import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService.CallLimitsView;
 import vacademy.io.admin_core_service.features.telephony.core.dto.AiCallingSettingsPojo;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
+import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueDrainJob;
+import vacademy.io.admin_core_service.features.telephony.queue.repository.AiCallQueueItemRepository;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.sql.Timestamp;
@@ -30,7 +32,8 @@ class AiCallLimitsServiceTest {
     private final AiCallingSettingsService settings = mock(AiCallingSettingsService.class);
     private final AiCallingSettingsMutator mutator = mock(AiCallingSettingsMutator.class);
     private final TelephonyCallLogRepository logs = mock(TelephonyCallLogRepository.class);
-    private final AiCallLimitsService service = new AiCallLimitsService(settings, mutator, logs);
+    private final AiCallQueueItemRepository queue = mock(AiCallQueueItemRepository.class);
+    private final AiCallLimitsService service = new AiCallLimitsService(settings, mutator, logs, queue);
 
     AiCallLimitsServiceTest() {
         ReflectionTestUtils.setField(service, "globalMaxCallsPerDay", 500);
@@ -96,6 +99,38 @@ class AiCallLimitsServiceTest {
     }
 
     @Test
+    void aNewDailyCapReleasesTheHoldTheOldOnePutOnTheQueue() {
+        when(settings.get("inst-1")).thenReturn(pojo(25000));
+        CallLimitsUpdate body = new CallLimitsUpdate();
+        body.setMaxCallsPerDay(25000);
+
+        service.update("inst-1", body, "staff-1");
+
+        verify(queue).releaseDailyCapHold("inst-1", AiCallQueueDrainJob.DAILY_CAP_HOLD_REASON);
+    }
+
+    @Test
+    void aPerLeadChangeLeavesTheQueueAlone() {
+        when(settings.get("inst-1")).thenReturn(pojo(8000));
+        CallLimitsUpdate body = new CallLimitsUpdate();
+        body.setMaxCallsPerDayPerLead(4);
+
+        service.update("inst-1", body, "staff-1");
+
+        verifyNoInteractions(queue);
+    }
+
+    @Test
+    void aFailedReleaseDoesNotFailTheSavedChange() {
+        when(settings.get("inst-1")).thenReturn(pojo(25000));
+        when(queue.releaseDailyCapHold(any(), any())).thenThrow(new RuntimeException("db down"));
+        CallLimitsUpdate body = new CallLimitsUpdate();
+        body.setMaxCallsPerDay(25000);
+
+        assertDoesNotThrow(() -> service.update("inst-1", body, "staff-1"));
+    }
+
+    @Test
     void outOfRangeValuesAreRefusedBeforeAnyWrite() {
         CallLimitsUpdate negative = new CallLimitsUpdate();
         negative.setMaxCallsPerDay(-1);
@@ -106,5 +141,6 @@ class AiCallLimitsServiceTest {
         assertThrows(VacademyException.class, () -> service.update("inst-1", zeroPerLead, "s"));
         assertThrows(VacademyException.class, () -> service.update("inst-1", new CallLimitsUpdate(), "s"));
         verifyNoInteractions(mutator);
+        verifyNoInteractions(queue);
     }
 }
