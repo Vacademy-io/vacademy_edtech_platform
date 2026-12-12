@@ -6,9 +6,6 @@ import { getLiveSessionSettings } from '@/services/live-session-settings';
 import { fetchPendingFeedback, pendingFeedbackKey } from '@/services/live-class-feedback';
 import { ClassFeedbackDialog } from './ClassFeedbackDialog';
 
-/** How often an open admin tab looks for a class that has just ended. */
-const POLL_MS = 60_000;
-
 /** Query parameter of the presenter's exit link; the backend sets it (BbbMeetingManager.HOST_FEEDBACK_PARAM). */
 const FOCUS_PARAM = 'classFeedback';
 
@@ -25,40 +22,28 @@ function clearFocusedClass() {
 }
 
 /**
- * Mounted once in the admin layout. While the tutor has the portal open it checks for finished
- * classes (that have the feedback switch on, that they teach, and have not handled) and opens the
- * feedback dialog for the oldest one. Only runs when the institute turned on Live Session
- * settings > Tutor Feedback. "Later" hides it until the next reload. The route is staff
- * only, so a failure (a learner session, an old backend) just shows nothing.
+ * Mounted once in the admin layout. The feedback form opens exactly once, at the moment the
+ * presenter ends a class: the room sends them back here with ?classFeedback=<scheduleId> (the host
+ * exit link the join call builds) and that class's form opens. It never opens on login or on an
+ * ordinary page visit, and not again once it is saved or skipped (the backend then reports the
+ * class as handled). A tutor who skipped it, or who left the room another way, fills the remark
+ * on the attendance sheet instead. Only runs when the institute turned on Live Session settings >
+ * Tutor Feedback, and only for a class the caller teaches. The route is staff only, so a failure
+ * (a learner session, an old backend) just shows nothing.
  */
 export function PendingClassFeedbackHost() {
     const instituteId = getCurrentInstituteId();
-    // Institutes that have not switched Tutor Feedback on (the default) never poll. This reads
-    // only the live-session setting, under the key the other screens use, so it shares their
-    // cache and adds one request (not the role display settings too) to every admin page load.
-    const { data: settings } = useQuery({
+    const [focusId, setFocusId] = useState<string | null>(readFocusedClass);
+    // Reads only the live-session setting, under the key the other screens use, so it shares their cache.
+    // Only when an exit link names a class: an ordinary page visit makes no request here at all.
+    const { data: settings, isError: settingsFailed } = useQuery({
         queryKey: LIVE_SESSION_SETTINGS_QUERY_KEY,
         queryFn: getLiveSessionSettings,
         staleTime: 5 * 60 * 1000,
-        enabled: !!instituteId,
-    });
-    const [snoozed, setSnoozed] = useState<Set<string>>(new Set());
-    // A presenter who leaves a class lands here with ?classFeedback=<scheduleId> (the host exit link the
-    // join call builds): that class's form opens at once, without waiting for its scheduled end.
-    const [focusId, setFocusId] = useState<string | null>(readFocusedClass);
-
-    const { data } = useQuery({
-        queryKey: pendingFeedbackKey(instituteId),
-        queryFn: () => fetchPendingFeedback(instituteId as string),
-        enabled: !!instituteId && settings?.tutorFeedbackEnabled === true,
-        refetchInterval: POLL_MS,
-        refetchIntervalInBackground: false,
-        refetchOnWindowFocus: true,
-        retry: false,
-        staleTime: POLL_MS / 2,
+        enabled: !!instituteId && !!focusId,
     });
 
-    const { data: focused } = useQuery({
+    const { data: focused, isError: focusedFailed } = useQuery({
         queryKey: [...pendingFeedbackKey(instituteId), 'class', focusId],
         queryFn: () => fetchPendingFeedback(instituteId as string, focusId as string),
         enabled: !!instituteId && !!focusId && settings?.tutorFeedbackEnabled === true,
@@ -66,17 +51,20 @@ export function PendingClassFeedbackHost() {
         staleTime: 0,
     });
 
-    // Once the focused class is handled (saved, skipped) or was never ours to answer, forget the link.
+    // Forget the link once there is nothing to show: the class is handled (saved, skipped) or was never
+    // ours to answer, the switch is off, or a request failed. It must not linger in the address and
+    // reopen the form on a later reload, since the form is offered once.
     useEffect(() => {
-        if (focusId && focused && focused.length === 0) {
+        if (!focusId) return;
+        const handled = !!focused && !focused.some((c) => c.schedule_id === focusId);
+        const switchedOff = !!settings && settings.tutorFeedbackEnabled !== true;
+        if (handled || switchedOff || settingsFailed || focusedFailed) {
             clearFocusedClass();
             setFocusId(null);
         }
-    }, [focusId, focused]);
+    }, [focusId, focused, settings, settingsFailed, focusedFailed]);
 
-    const next =
-        (focusId ? (focused ?? [])[0] : undefined) ??
-        (data ?? []).find((c) => !snoozed.has(c.schedule_id));
+    const next = focusId ? (focused ?? []).find((c) => c.schedule_id === focusId) : undefined;
     if (!instituteId || !next) return null;
 
     return (
@@ -85,11 +73,8 @@ export function PendingClassFeedbackHost() {
             instituteId={instituteId}
             cls={next}
             onLater={() => {
-                setSnoozed((prev) => new Set(prev).add(next.schedule_id));
-                if (focusId) {
-                    clearFocusedClass();
-                    setFocusId(null);
-                }
+                clearFocusedClass();
+                setFocusId(null);
             }}
         />
     );
