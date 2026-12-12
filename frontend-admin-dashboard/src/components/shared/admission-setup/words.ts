@@ -37,11 +37,13 @@ export function suggestedWordChanges(
     return SUGGESTED_WORDS[kind].flatMap((word) => {
         const current = settings.find((item) => item.key === word.key);
         if (!current) return [];
-        const untouched =
-            !current.customValue.trim() ||
-            current.customValue.trim().toLowerCase() === current.systemValue.toLowerCase();
-        return untouched && current.systemValue.toLowerCase() !== word.singular.toLowerCase()
-            ? [{ ...word, from: current.systemValue }]
+        // Saved terms come from older caches too, where a value can be missing altogether.
+        const system = String(current.systemValue ?? '').trim();
+        const custom = String(current.customValue ?? '').trim();
+        if (!system) return [];
+        const untouched = !custom || custom.toLowerCase() === system.toLowerCase();
+        return untouched && system.toLowerCase() !== word.singular.toLowerCase()
+            ? [{ ...word, from: system }]
             : [];
     });
 }
