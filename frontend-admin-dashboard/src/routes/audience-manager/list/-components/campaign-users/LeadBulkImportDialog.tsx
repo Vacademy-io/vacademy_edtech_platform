@@ -906,7 +906,12 @@ export function LeadBulkImportDialog({
                             <div className="flex flex-wrap gap-1">
                                 {csvHeaders.map((h) => {
                                     const isSpecial =
-                                        h === ownerHeader || h === statusHeader || h === stageHeader;
+                                        h === ownerHeader ||
+                                        h === statusHeader ||
+                                        h === stageHeader ||
+                                        (activeIntakes.length > 0 &&
+                                            (h === interestColumns.courseHeader ||
+                                                h === interestColumns.intakeHeader));
                                     const mapped = headerToFieldId.has(h) || isSpecial;
                                     return (
                                         <span
