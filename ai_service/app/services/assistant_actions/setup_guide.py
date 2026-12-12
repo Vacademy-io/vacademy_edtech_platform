@@ -64,9 +64,15 @@ def _clean(s: Any, limit: int = 80) -> str:
     return re.sub(r"\s+", " ", str(s or "")).strip()[:limit]
 
 
+def _natural(s: Any) -> List[Any]:
+    """Sort key that puts Class 6 before Class 10."""
+    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", str(s or "").lower())]
+
+
 def _batches(ctx: Any) -> List[Dict[str, Any]]:
     try:
-        return [dict(r) for r in ctx.db.execute(text(_BATCHES_SQL), {"inst": ctx.principal.institute_id}).mappings().all()]
+        rows = [dict(r) for r in ctx.db.execute(text(_BATCHES_SQL), {"inst": ctx.principal.institute_id}).mappings().all()]
+        return sorted(rows, key=lambda b: (_natural(b.get("course")), _natural(b.get("level"))))
     except Exception:  # noqa: BLE001
         ctx.db.rollback()
         return []
