@@ -29,6 +29,7 @@ import { senderKey, stripHtml } from '../-utils/validation';
 import type { BatchOption, EmailCampaignDraft, EmailPriority, ScheduleType } from '../-types';
 import { LOCKED_STATUSES } from '../-types';
 import type { DuplicatePart } from '../../-utils/campaign';
+import { filterFieldType } from '../../create/-utils/field-type';
 
 /** Same key the Create Announcement page uses, so the chosen sender follows the admin around. */
 const SENDER_STORAGE_KEY = 'selectedFromEmail';
@@ -296,14 +297,29 @@ export function useEmailCampaignDraft(editingId?: string, duplicate?: DuplicateS
                     all.push({ id: f.id, name: f.name, type: 'text' })
                 );
                 settings.instituteFields.forEach((f: CustomField) =>
-                    all.push({ id: f.id, name: f.name, type: f.type, options: f.options })
+                    all.push({
+                        id: f.id,
+                        name: f.name,
+                        type: filterFieldType(f.type, f.options),
+                        options: f.options,
+                    })
                 );
                 settings.customFields.forEach((f: CustomField) =>
-                    all.push({ id: f.id, name: f.name, type: f.type, options: f.options })
+                    all.push({
+                        id: f.id,
+                        name: f.name,
+                        type: filterFieldType(f.type, f.options),
+                        options: f.options,
+                    })
                 );
                 settings.fieldGroups.forEach((group) =>
                     group.fields.forEach((f: GroupField) =>
-                        all.push({ id: f.id, name: f.name, type: f.type, options: f.options })
+                        all.push({
+                            id: f.id,
+                            name: f.name,
+                            type: filterFieldType(f.type, f.options),
+                            options: f.options,
+                        })
                     )
                 );
                 customFieldsRef.current = all;
