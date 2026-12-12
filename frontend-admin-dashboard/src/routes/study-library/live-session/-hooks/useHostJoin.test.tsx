@@ -135,6 +135,28 @@ describe('useHostJoin — provider routing', () => {
         expect(toast.error).toHaveBeenCalled();
     });
 
+    it('tells the layout when the Meet tab is closed, so the tutor feedback form can open', async () => {
+        vi.useFakeTimers();
+        const heard: string[] = [];
+        const onEnded = (e: Event) => heard.push((e as CustomEvent).detail.scheduleId);
+        window.addEventListener('vacademy:hosted-class-ended', onEnded);
+        try {
+            const tab = fakeTab();
+            openSpy.mockReturnValueOnce(tab);
+            get.mockResolvedValue({ data: { joinUrl: 'https://meet.google.com/abc-defg-hij' } });
+            await resolver()({ ...base, linkType: 'google meet' })?.run();
+
+            vi.advanceTimersByTime(6_000);
+            expect(heard).toEqual([]);
+            tab.closed = true;
+            vi.advanceTimersByTime(6_000);
+            expect(heard).toEqual(['sched-1']);
+        } finally {
+            window.removeEventListener('vacademy:hosted-class-ended', onEnded);
+            vi.useRealTimers();
+        }
+    });
+
     it('sends Google Meet to the meet-join endpoint', async () => {
         get.mockResolvedValue({ data: { joinUrl: 'https://meet.google.com/abc-defg-hij' } });
         await resolver()({ ...base, linkType: 'google meet' })?.run();
@@ -158,11 +180,8 @@ describe('useHostJoin — provider routing', () => {
             expect.stringContaining('/provider/meeting/session-links'),
             { params: { scheduleId: 'sched-1' } }
         );
-        expect(openSpy).toHaveBeenCalledWith(
-            'https://meeting.zoho.com/start/xyz',
-            '_blank',
-            'noopener,noreferrer'
-        );
+        // Opened as a watched tab (not noopener): closing it opens the tutor feedback form.
+        expect(openSpy).toHaveBeenCalledWith('https://meeting.zoho.com/start/xyz', '_blank');
     });
 
     it('accepts the enum-style link types the backend also emits', () => {
