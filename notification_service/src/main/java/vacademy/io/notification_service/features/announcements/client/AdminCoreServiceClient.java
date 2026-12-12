@@ -455,7 +455,11 @@ public class AdminCoreServiceClient {
                     continue;
                 }
                 
-                filterMap.put("fieldValue", filter.getFieldValue());
+                // This legacy endpoint takes one value. Filters with several values never get
+                // here: RecipientResolutionService resolves every filtered audience centrally.
+                List<String> values = filter.getFieldValue();
+                filterMap.put("fieldValue", values == null || values.isEmpty() ? null
+                        : values.size() == 1 ? values.get(0) : values);
                 filterMap.put("operator", filter.getOperator() != null ? filter.getOperator() : "equals");
                 filterList.add(filterMap);
             }
@@ -670,10 +674,12 @@ public class AdminCoreServiceClient {
 
             return result;
 
-        } catch (Exception e) {
+        } catch (RestClientException e) {
+            // Propagate: @Retryable retries it, then RecipientResolutionService decides whether
+            // the legacy resolvers may stand in. An empty page here would send to nobody and
+            // still report the announcement as delivered.
             log.error("Error calling centralized recipient resolution API for institute: {}", request.getInstituteId(), e);
-            return new vacademy.io.notification_service.features.announcements.dto.PaginatedUserIdResponse(
-                new ArrayList<>(), request.getPageNumber(), request.getPageSize(), 0, 0, false, false, true, true);
+            throw e;
         }
     }
 }

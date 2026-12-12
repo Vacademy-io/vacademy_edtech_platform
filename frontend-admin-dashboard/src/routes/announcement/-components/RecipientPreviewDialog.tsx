@@ -86,6 +86,10 @@ function PreviewBody({ source, title }: { source: RecipientPreviewSource; title?
         placeholderData: (prev) => prev,
     });
 
+    // A page change keeps the previous rows (placeholderData) while the next page loads; show the
+    // table as loading meanwhile, so stale rows are never read as the new page.
+    const pageLoading = q.isLoading || (q.isFetching && q.isPlaceholderData);
+
     const tableData = useMemo(() => {
         const users = q.data?.users ?? [];
         return {
@@ -165,7 +169,12 @@ function PreviewBody({ source, title }: { source: RecipientPreviewSource; title?
                         </p>
                     )}
                     {q.isLoading ? (
-                        <Skeleton className="mt-1 h-5 w-48 rounded-md" />
+                        <>
+                            <Skeleton className="mt-1 h-5 w-48 rounded-md" />
+                            <p className="mt-1 text-caption text-muted-foreground">
+                                {t('recipientPreview.resolving')}
+                            </p>
+                        </>
                     ) : q.data ? (
                         <p className="text-body text-neutral-700">
                             {t('recipientPreview.count', { count: q.data.totalCount })}
@@ -192,7 +201,7 @@ function PreviewBody({ source, title }: { source: RecipientPreviewSource; title?
                 <MyTable<Row>
                     data={tableData}
                     columns={columns}
-                    isLoading={q.isLoading}
+                    isLoading={pageLoading}
                     error={q.error}
                     currentPage={page}
                     enableColumnResizing={false}
@@ -205,7 +214,10 @@ function PreviewBody({ source, title }: { source: RecipientPreviewSource; title?
                     totalPages={tableData.total_pages}
                     totalElements={tableData.total_elements}
                     pageSize={PAGE_SIZE}
-                    onPageChange={setPage}
+                    // Ignore clicks while a page is on its way, so they do not queue up.
+                    onPageChange={(next) => {
+                        if (!pageLoading) setPage(next);
+                    }}
                 />
             )}
         </div>

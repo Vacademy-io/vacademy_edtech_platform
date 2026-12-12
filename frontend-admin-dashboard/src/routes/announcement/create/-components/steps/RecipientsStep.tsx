@@ -59,6 +59,7 @@ export function RecipientsStep(props: RecipientsStepProps) {
             label: t('quickAdd.specificBatches', { noun: props.batchNounPlural }),
             run: () => onAddRule('PACKAGE_SESSION'),
         },
+        { label: t('quickAdd.specificPeople'), run: () => onAddRule('USER') },
         { label: t('quickAdd.byTag'), run: () => onAddRule('TAG') },
         { label: t('quickAdd.campaign'), run: () => onAddRule('AUDIENCE') },
     ];

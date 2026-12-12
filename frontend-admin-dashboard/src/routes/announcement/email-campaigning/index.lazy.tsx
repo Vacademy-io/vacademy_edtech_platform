@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import {
     ArrowLeft,
     CheckCircle,
+    CircleNotch,
     Copy,
     DeviceMobile,
     EnvelopeSimple,
@@ -677,6 +678,33 @@ function EmailCampaigningPage({
                                     weight="fill"
                                 />
                                 {t('footer.blocked', { count: blockers.length })}
+                            </>
+                        ) : recipients.length > 0 && emailCost.audienceCounting ? (
+                            // Counting the audience can take a few seconds for a large product:
+                            // say so, rather than show a number that is about to change.
+                            <>
+                                <CircleNotch className="size-4 shrink-0 animate-spin text-primary-500" />
+                                {t('footer.counting')}
+                            </>
+                        ) : recipients.length > 0 && emailCost.audienceCount === 0 ? (
+                            <>
+                                <WarningCircle
+                                    className="size-4 shrink-0 text-warning-600"
+                                    weight="fill"
+                                />
+                                <span className="font-semibold text-warning-600">
+                                    {t('footer.nobodyMatches')}
+                                </span>
+                            </>
+                        ) : recipients.length > 0 && emailCost.audienceCount !== null ? (
+                            <>
+                                <CheckCircle
+                                    className="size-4 shrink-0 text-success-600"
+                                    weight="fill"
+                                />
+                                <span className="font-semibold text-foreground">
+                                    {t('footer.readyPeople', { count: emailCost.audienceCount })}
+                                </span>
                             </>
                         ) : recipients.length > 0 ? (
                             <>

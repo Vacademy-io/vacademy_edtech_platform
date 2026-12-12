@@ -931,6 +931,12 @@ class AssistantAgentService:
             warm_portal_map()
         if nudge:
             messages.append({"role": "system", "content": nudge})
+        from .assistant_actions import setup_guide
+
+        setup_nudge = setup_guide.nudge(latest.content, [(m or {}).get("tool_name") for m in earlier_tool_calls],
+                                        {spec.name for spec in usable_specs})
+        if setup_nudge:
+            messages.append({"role": "system", "content": setup_nudge})
 
         # ── Phase 4: agentic loop ──
         # Follow-up suggestions come from a block the model ends its answer with; it is cut out of

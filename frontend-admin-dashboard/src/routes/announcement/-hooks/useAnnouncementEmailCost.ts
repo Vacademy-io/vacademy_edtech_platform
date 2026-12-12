@@ -40,5 +40,15 @@ export function useAnnouncementEmailCost(
         billingClass: content && CREDENTIAL_TAG.test(content) ? ('FREE' as const) : undefined,
     };
     const { allowed } = useEmailCostEstimate(estimateParams, active);
-    return { instituteId, audienceSize, estimateParams, allowed };
+    /** How many people the audience reaches: null while counting, or when the count failed. */
+    const audienceCount = active && sizeQuery.isSuccess ? sizeQuery.data?.totalCount ?? 0 : null;
+    return {
+        instituteId,
+        audienceSize,
+        audienceCount,
+        audienceCounting: active && sizeQuery.isFetching,
+        audienceCountFailed: active && sizeQuery.isError,
+        estimateParams,
+        allowed,
+    };
 }

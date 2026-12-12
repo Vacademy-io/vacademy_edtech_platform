@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.announcements.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -123,9 +124,12 @@ public class CreateAnnouncementRequest {
             @Size(max = 255, message = "Field name must not exceed 255 characters")
             private String fieldName;
 
-            @NotBlank(message = "Field value is required")
-            @Size(max = 1000, message = "Field value must not exceed 1000 characters")
-            private String fieldValue;
+            // Selected values: a dropdown filter sends several (any of them matches), a text
+            // filter one. A plain string is still accepted, which keeps stored filters readable.
+            @NotEmpty(message = "Field value is required")
+            @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+            private List<@NotBlank(message = "Field value is required")
+                    @Size(max = 1000, message = "Field value must not exceed 1000 characters") String> fieldValue;
 
             // Optional: operator type (equals, contains, startsWith, etc.)
             @Size(max = 50, message = "Operator must not exceed 50 characters")

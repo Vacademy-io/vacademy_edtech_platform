@@ -25,7 +25,11 @@
         "blocked_other": "{{count}} things still need fixing.",
         "ready_one": "Ready to go — {{count}} audience selected.",
         "ready_other": "Ready to go — {{count}} audiences selected.",
-        "noAudience": "Add at least one audience before sending."
+        "noAudience": "Add at least one audience before sending.",
+        "counting": "Counting who will receive this…",
+        "readyPeople_one": "Ready to go — {{count}} person will receive this.",
+        "readyPeople_other": "Ready to go — {{count}} people will receive this.",
+        "nobodyMatches": "Nobody matches this audience yet — check the filters and exclusions."
     },
     "locked": {
         "banner": "This campaign is {{status}} and can no longer be edited. Create a new campaign instead.",
