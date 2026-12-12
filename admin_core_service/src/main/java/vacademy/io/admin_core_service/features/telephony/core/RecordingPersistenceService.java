@@ -36,8 +36,28 @@ public class RecordingPersistenceService {
 
     @Autowired private RecordingTxOps tx;
 
+    /**
+     * Calls whose fetch ladder is running on this pod right now. A provider that keeps
+     * re-posting the same recording callback would otherwise queue one 165 s ladder per
+     * post for the same call — hundreds of them, each ending in a failure write.
+     */
+    private final java.util.Set<String> inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Async("telephonyRecordingExecutor")
     public void persistAsync(String callLogId) {
+        if (!inFlight.add(callLogId)) {
+            log.info("recording persist already running for {} — skipping duplicate trigger", callLogId);
+            return;
+        }
+        try {
+            if (tx.isDoneOrExhausted(callLogId)) return;   // saved, or gave up after 5 rounds
+            runLadder(callLogId);
+        } finally {
+            inFlight.remove(callLogId);
+        }
+    }
+
+    private void runLadder(String callLogId) {
         Exception lastError = null;
         for (int attempt = 0; attempt < BACKOFF_MS.length; attempt++) {
             try {
