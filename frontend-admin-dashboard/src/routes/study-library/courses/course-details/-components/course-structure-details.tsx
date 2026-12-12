@@ -50,7 +50,7 @@ import {
     DotsThree,
     DotsSixVertical,
     Copy,
-} from 'phosphor-react';
+} from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -155,6 +155,7 @@ import {
 import { useCopyCourseContent } from '@/services/study-library/course-operations/copy-course-content';
 import { handleGetSlideCountDetails } from '../-services/get-slides-count';
 import { CopyContentLineageBadge } from './CopyContentLineageBadge';
+import { CopyToDestinationDialog, type CopyToTarget } from './CopyToDestinationDialog';
 import { BulkUploadDialogButton } from '@/components/common/study-library/bulk-content-uploading/bulk-upload-dialog-button';
 import { BatchChatPanel } from '@/components/chat/BatchChatPanel';
 import { getNotificationSettings } from '@/services/notification-settings';
@@ -190,7 +191,7 @@ const ChapterHeaderActions = ({
                 layoutVariant="default"
                 onClick={() => submitFn?.()}
                 disabled={isPending || !submitFn}
-                className="min-w-[120px]"
+                className="px-8"
             >
                 {isPending
                     ? t('chapterHeader.updating')
@@ -828,6 +829,7 @@ export const CourseStructureDetails = ({
     // REFERENCE) is picked in the dialog. REFERENCE mode is locked off when the
     // target batch already has slides — see COPY_COURSE_CONTENT_IMPLEMENTATION.md.
     const [showCopyContentDialog, setShowCopyContentDialog] = useState(false);
+    const [copyToTarget, setCopyToTarget] = useState<CopyToTarget | null>(null);
 
     const freePreview = useQuery({
         ...freePreviewQuery(courseId, batchPackageSessionId ?? ''),
@@ -2475,6 +2477,20 @@ export const CourseStructureDetails = ({
                                                                                                                                                 {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
                                                                                                                                             <DropdownMenuItem
                                                                                                                                                 onClick={(
@@ -3163,6 +3179,20 @@ export const CourseStructureDetails = ({
                                                                                                                                                 {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
                                                                                                                                             <DropdownMenuItem
                                                                                                                                                 onClick={(
@@ -3721,6 +3751,20 @@ export const CourseStructureDetails = ({
                                                                                                                                                 {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
                                                                                                                                             <DropdownMenuItem
                                                                                                                                                 onClick={(
@@ -4427,6 +4471,20 @@ export const CourseStructureDetails = ({
                                                                     {t('actions.edit')}
                                                                 </DropdownMenuItem>
                                                                 )}
+{/* Copy every chapter of this module into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'module',
+            name: mod.module.module_name,
+            chapterIds: (mod.chapters ?? []).map((c) => c.chapter.id),
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                 {canDeleteAllowed && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4604,6 +4662,20 @@ export const CourseStructureDetails = ({
                                                                     {t('actions.edit')}
                                                                 </DropdownMenuItem>
                                                                 )}
+{/* Copy every chapter of this module into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'module',
+            name: mod.module.module_name,
+            chapterIds: (mod.chapters ?? []).map((c) => c.chapter.id),
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                 {canDeleteAllowed && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4795,6 +4867,20 @@ export const CourseStructureDetails = ({
                                                                 {t('actions.edit')}
                                                             </DropdownMenuItem>
                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                             {dripConditionsEnabled && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4989,6 +5075,20 @@ export const CourseStructureDetails = ({
                                                                 {t('actions.edit')}
                                                             </DropdownMenuItem>
                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                             {dripConditionsEnabled && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -5190,6 +5290,20 @@ export const CourseStructureDetails = ({
                                                                     {t('actions.edit')}
                                                                 </DropdownMenuItem>
                                                                 )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                 {dripConditionsEnabled && (
                                                                     <DropdownMenuItem
                                                                         onClick={(e) => {
@@ -5667,11 +5781,14 @@ export const CourseStructureDetails = ({
                 onConfirm={handleCopyContentConfirm}
             />
 
+            {/* Copy a chapter / module into another course */}
+            <CopyToDestinationDialog target={copyToTarget} onClose={() => setCopyToTarget(null)} />
+
             {/* Edit Dialogs */}
             {/* Subject Edit Dialog */}
             <MyDialog
                 heading={t('editSubjectHeading')}
-                dialogWidth="w-[400px]"
+                dialogWidth="min-w-slide-dialog-sm w-auto"
                 open={editDialog.isOpen && editDialog.type === 'subject'}
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
@@ -5686,7 +5803,7 @@ export const CourseStructureDetails = ({
             {/* Module Edit Dialog */}
             <MyDialog
                 heading={t('editModuleHeading')}
-                dialogWidth="w-[400px]"
+                dialogWidth="min-w-slide-dialog-sm w-auto"
                 open={editDialog.isOpen && editDialog.type === 'module'}
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
@@ -5704,7 +5821,7 @@ export const CourseStructureDetails = ({
             {/* Chapter Edit Dialog */}
             <MyDialog
                 heading={t('editChapterHeading')}
-                dialogWidth="min-w-[800px]"
+                dialogWidth="w-dialog-lg"
                 open={editDialog.isOpen && editDialog.type === 'chapter'}
                 onOpenChange={(open) => !open && closeEditDialog()}
                 headerActions={
