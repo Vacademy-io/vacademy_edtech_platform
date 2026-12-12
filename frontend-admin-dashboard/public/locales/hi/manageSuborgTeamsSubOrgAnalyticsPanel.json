@@ -76,7 +76,9 @@
     },
     "coursesTab": {
         "heading": "{{term}} ({{count}})",
-        "noScopedInvites": "कोई सक्रिय स्कोप्ड आमंत्रण नहीं — शिक्षार्थी पहुंच नहीं है।"
+        "noScopedInvites": "कोई सक्रिय स्कोप्ड आमंत्रण नहीं — शिक्षार्थी पहुंच नहीं है।",
+        "learnerCount_one": "{{count}} शिक्षार्थी",
+        "learnerCount_other": "{{count}} शिक्षार्थी"
     },
     "learnersTab": {
         "heading": "शिक्षार्थी ({{count}})",
@@ -85,7 +87,20 @@
         "learnerSubtitle": "शिक्षार्थी",
         "addLearners": "शिक्षार्थी जोड़ें",
         "dueCount_one": "({{count}} देय)",
-        "dueCount_other": "({{count}} देय)"
+        "dueCount_other": "({{count}} देय)",
+        "export": "एक्सपोर्ट",
+        "searchPlaceholder": "नाम से शिक्षार्थी खोजें",
+        "noMatches": "आपकी खोज से कोई शिक्षार्थी मेल नहीं खाता।",
+        "loadFailed": "शिक्षार्थी लोड नहीं हो सके।",
+        "retry": "फिर कोशिश करें",
+        "columns": {
+            "name": "शिक्षार्थी",
+            "phone": "फ़ोन",
+            "course": "कोर्स",
+            "enrolled": "नामांकन",
+            "status": "स्थिति",
+            "dues": "देय"
+        }
     },
     "invoicesTab": {
         "heading": "इनवॉइस ({{count}})",
