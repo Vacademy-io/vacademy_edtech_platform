@@ -77,6 +77,7 @@ import {
     type OnboardingStepDTO,
 } from '@/routes/audience-manager/onboarding/-services/onboarding-service';
 import { ApplicationCard } from '@/components/shared/applications/application-card';
+import { ElectivesCard } from '@/components/shared/electives/electives-card';
 import { OnboardingStepDialog, OnboardingStepMenu } from './onboarding-step-dialog';
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
@@ -175,6 +176,7 @@ export function StudentOnboardingProfile({
         return (
             <div className="flex flex-col gap-3">
                 <ApplicationCard instituteId={instituteId} userId={userId} />
+                <ElectivesCard instituteId={instituteId} userId={userId} />
                 <ProfileEmpty
                     icon={Path}
                     title={t('empty.title')}
@@ -189,6 +191,7 @@ export function StudentOnboardingProfile({
     return (
         <div className="flex flex-col gap-3">
             <ApplicationCard instituteId={instituteId} userId={userId} />
+            <ElectivesCard instituteId={instituteId} userId={userId} />
             <div className="flex justify-end">{startButton}</div>
             {/* What is still open first and in full; what is over is folded away underneath. */}
             {instances

@@ -10,6 +10,12 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { courseName, refreshApplications } from '@/components/shared/applications/applications';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ElectiveChoiceFields } from '@/components/shared/electives/elective-choice-fields';
+import {
+    electivesOf,
+    unfinishedGroup,
+    useBatchElectives,
+} from '@/components/shared/electives/electives';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/formatters';
 import { fallbackCurrency } from '@/utils/institute-currency';
@@ -65,6 +71,11 @@ export function OnboardingEnrolDialog({
     const [extras, setExtras] = useState<string[]>([]);
     // Ticks made for another plan mean nothing on this one.
     const taken = extras.filter((id) => (plan?.options ?? []).some((option) => option.id === id));
+    const electives = useBatchElectives(batchId || undefined);
+    const groups = electives.data?.groups ?? [];
+    const [pickedSubjects, setPickedSubjects] = useState<string[]>([]);
+    const subjectIds = electivesOf(groups, pickedSubjects);
+    const unfinished = unfinishedGroup(groups, subjectIds);
     const money = (amount: number | null) => formatCurrency(amount ?? 0, fallbackCurrency());
     const planLabel = (plan: { name: string; total: number | null }) =>
         plan.total ? `${plan.name} · ${formatCurrency(plan.total, fallbackCurrency())}` : plan.name;
@@ -74,6 +85,7 @@ export function OnboardingEnrolDialog({
             completeStepInstance(stepInstanceId, {
                 package_session_id: batchId,
                 ...(planId ? { fee_plan_id: planId, fee_option_ids: taken } : {}),
+                ...(subjectIds.length > 0 ? { elective_subject_ids: subjectIds } : {}),
             }),
         onSuccess: () => {
             toast.success(t('staffEnrol.enrolled'));
@@ -188,7 +200,10 @@ export function OnboardingEnrolDialog({
                                     {(plan.options ?? []).map((option) => {
                                         const id = `enrol-extra-${option.id}`;
                                         return (
-                                            <div key={option.id} className="flex items-center gap-2">
+                                            <div
+                                                key={option.id}
+                                                className="flex items-center gap-2"
+                                            >
                                                 <Checkbox
                                                     id={id}
                                                     checked={taken.includes(option.id)}
@@ -196,7 +211,9 @@ export function OnboardingEnrolDialog({
                                                         setExtras((current) =>
                                                             next
                                                                 ? [...current, option.id]
-                                                                : current.filter((x) => x !== option.id)
+                                                                : current.filter(
+                                                                      (x) => x !== option.id
+                                                                  )
                                                         )
                                                     }
                                                 />
@@ -226,6 +243,21 @@ export function OnboardingEnrolDialog({
                             )}
                         </div>
                     )}
+                    {batchId && groups.length > 0 && (
+                        <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-neutral-200 p-3">
+                            <Label>{t('staffEnrol.electives')}</Label>
+                            <ElectiveChoiceFields
+                                groups={groups}
+                                subjects={electives.data?.subjects ?? []}
+                                chosen={subjectIds}
+                                onChange={setPickedSubjects}
+                                idPrefix="enrol"
+                            />
+                            <p className="text-caption text-neutral-500">
+                                {t('staffEnrol.electivesHint')}
+                            </p>
+                        </div>
+                    )}
                     <div className="flex justify-end gap-2">
                         <MyButton buttonType="secondary" scale="medium" onClick={onClose}>
                             {t('common.cancel')}
@@ -233,7 +265,13 @@ export function OnboardingEnrolDialog({
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            disable={!batchId || plans.isLoading || needsPlan || save.isPending}
+                            disable={
+                                !batchId ||
+                                plans.isLoading ||
+                                needsPlan ||
+                                !!unfinished ||
+                                save.isPending
+                            }
                             onClick={() => save.mutate()}
                         >
                             {t('staffEnrol.enrol')}

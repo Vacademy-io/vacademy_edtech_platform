@@ -6,7 +6,8 @@
         "todo": "À faire",
         "applications": "Candidatures",
         "intakes": "Rentrées",
-        "departments": "Départements"
+        "departments": "Départements",
+        "electives": "Options"
     },
     "off": {
         "title": "Les admissions sont désactivées",

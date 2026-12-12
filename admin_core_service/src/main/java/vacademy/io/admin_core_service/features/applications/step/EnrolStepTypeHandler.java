@@ -25,6 +25,7 @@ public class EnrolStepTypeHandler implements OnboardingStepTypeHandler {
     static final String BATCH = "package_session_id";
     static final String FEE_PLAN = "fee_plan_id";
     static final String FEE_OPTIONS = "fee_option_ids";
+    static final String ELECTIVES = "elective_subject_ids";
 
     private final EnrolService enrolService;
     private final ApplicationEventPublisher eventPublisher;
@@ -55,7 +56,9 @@ public class EnrolStepTypeHandler implements OnboardingStepTypeHandler {
         Object plan = payload.get(FEE_PLAN);
         List<String> options = payload.get(FEE_OPTIONS) instanceof java.util.Collection<?> chosen
                 ? chosen.stream().map(String::valueOf).toList() : List.of();
-        enrolService.enrol(stepInstance, batchId, plan == null ? null : String.valueOf(plan), options);
+        List<String> electives = payload.get(ELECTIVES) instanceof java.util.Collection<?> picked
+                ? picked.stream().map(String::valueOf).toList() : List.of();
+        enrolService.enrol(stepInstance, batchId, plan == null ? null : String.valueOf(plan), options, electives, actorUserId);
         return OnboardingStepInstanceStatus.COMPLETED;
     }
 }

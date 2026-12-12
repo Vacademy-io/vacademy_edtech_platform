@@ -6,7 +6,8 @@
         "todo": "Список дел",
         "applications": "Заявления",
         "intakes": "Наборы",
-        "departments": "Подразделения"
+        "departments": "Подразделения",
+        "electives": "Предметы по выбору"
     },
     "off": {
         "title": "Приём выключен",

@@ -6,7 +6,8 @@
         "todo": "المهام",
         "applications": "الطلبات",
         "intakes": "دورات القبول",
-        "departments": "الأقسام"
+        "departments": "الأقسام",
+        "electives": "المواد الاختيارية"
     },
     "off": {
         "title": "القبول متوقف",

@@ -6,7 +6,8 @@
         "todo": "To do",
         "applications": "Applications",
         "intakes": "Intakes",
-        "departments": "Departments"
+        "departments": "Departments",
+        "electives": "Electives"
     },
     "off": {
         "title": "Admissions is switched off",

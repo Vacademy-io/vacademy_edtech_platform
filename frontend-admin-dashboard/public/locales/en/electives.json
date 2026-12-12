@@ -1,0 +1,45 @@
+{
+    "chooseOf": "{{name}} (choose {{count}})",
+    "chooseExactly": "{{name}}: choose exactly {{count}}, or none for now.",
+    "removedSubject": "Removed subject",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "search": "Search",
+    "failed": "That did not work. Please try again.",
+    "card": {
+        "title": "Subjects they chose",
+        "notChosen": "Not chosen yet. Until then they see every subject.",
+        "choose": "Choose",
+        "change": "Change",
+        "saved": "Subjects saved"
+    },
+    "page": {
+        "title": "Electives",
+        "subtitle": "Subjects of a batch that each student chooses, such as a third language. Make a group, say how many they take, and record each student's choice when you enrol them. Once chosen, a student sees only those subjects.",
+        "chooseBatch": "Choose a {{batch}}",
+        "noBatches": "No {{batches}} found.",
+        "pickFirst": "Choose a batch to see its subjects and set up electives.",
+        "fewSubjects": "This batch has fewer than two subjects, so there is nothing to choose between. Add its subjects first.",
+        "noGroups": "No elective groups yet, so every student takes every subject of this batch.",
+        "newGroup": "New elective group",
+        "rule": "They choose {{count}} of {{of}}",
+        "takers": "Students: {{count}}",
+        "remove": "Remove",
+        "removed": "Group removed. Everyone takes its subjects again.",
+        "everyone": "Every subject that is not in a group is taken by everyone."
+    },
+    "group": {
+        "new": "New elective group",
+        "edit": "Edit elective group",
+        "name": "Name",
+        "namePlaceholder": "e.g. Third language",
+        "subjects": "Subjects to choose between",
+        "chooseSubjects": "Choose subjects",
+        "count": "How many each student takes",
+        "needTwo": "Put at least two subjects in the group.",
+        "badCount": "Enter a number from 1 to {{max}}.",
+        "editHint": "A student's choice of a subject you take out of the group is forgotten.",
+        "saved": "Elective group saved"
+    }
+}

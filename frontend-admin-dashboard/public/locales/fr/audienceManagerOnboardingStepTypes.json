@@ -405,6 +405,8 @@
         "billsHint": "Leurs échéances sont créées à l'inscription.",
         "noFeePlan": "Ce {{batch}} n'a pas de plan de frais : aucune échéance ne sera créée. Pour facturer, associez d'abord un plan de frais au {{batch}}.",
         "extras": "Frais optionnels retenus",
-        "total": "Total à facturer : {{amount}}"
+        "total": "Total à facturer : {{amount}}",
+        "electives": "Matières choisies",
+        "electivesHint": "Vous pouvez le faire plus tard ; d'ici là, toutes les matières sont visibles."
     }
 }

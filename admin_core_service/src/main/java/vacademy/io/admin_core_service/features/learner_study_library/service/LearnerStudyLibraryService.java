@@ -46,6 +46,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class LearnerStudyLibraryService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.elective.service.Electives electives;
+
     private final PackageRepository packageRepository;
     private final StudyLibraryService studyLibraryService;
     private final SlideRepository slideRepository;
@@ -187,12 +190,16 @@ public class LearnerStudyLibraryService {
         if (Objects.isNull(packageSessionId)) {
             throw new VacademyException("Please provide packageSessionId");
         }
-        return subjectPackageSessionRepository.findLearnerSubjectsWithOperationValue(
+        List<LearnerSubjectProjection> subjects = subjectPackageSessionRepository.findLearnerSubjectsWithOperationValue(
                 packageSessionId,
                 user.getUserId(),
             LearnerOperationEnum.PERCENTAGE_SUBJECT_COMPLETED.name(),
                 List.of(SubjectStatusEnum.ACTIVE.name())
         );
+        // Electives they did not choose are not theirs to study.
+        java.util.Set<String> notTaken = electives == null ? java.util.Set.of()
+                : electives.notTaken(user.getUserId(), List.of(packageSessionId));
+        return notTaken.isEmpty() ? subjects : subjects.stream().filter(s -> !notTaken.contains(s.getId())).toList();
     }
 
     public List<LearnerSlidesDetailDTO> getLearnerSlides(String chapterId, CustomUserDetails user) {
