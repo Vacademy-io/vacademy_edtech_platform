@@ -5,6 +5,7 @@ export const ADMISSIONS_TABS = [
     'intakes',
     'flows',
     'departments',
+    'electives',
     'todo',
     'dashboard',
 ] as const;

@@ -405,6 +405,8 @@
         "billsHint": "Their fee bills are made when you enrol them.",
         "noFeePlan": "This {{batch}} has no fee plan, so no fee bills are made. To bill them, attach a fee plan to the {{batch}} first.",
         "extras": "Optional fees they take",
-        "total": "Total to bill: {{amount}}"
+        "total": "Total to bill: {{amount}}",
+        "electives": "Subjects they chose",
+        "electivesHint": "You can leave this for later; until they choose, they see every subject."
     }
 }

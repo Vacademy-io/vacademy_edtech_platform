@@ -6,7 +6,8 @@
         "todo": "Pendientes",
         "applications": "Solicitudes",
         "intakes": "Convocatorias",
-        "departments": "Departamentos"
+        "departments": "Departamentos",
+        "electives": "Optativas"
     },
     "off": {
         "title": "Admisiones está desactivado",

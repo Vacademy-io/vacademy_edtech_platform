@@ -31,6 +31,9 @@ import java.util.*;
 public class LearnerInstituteManager {
 
     @Autowired
+    private vacademy.io.admin_core_service.features.elective.service.Electives electives;
+
+    @Autowired
     StudentSessionRepository studentSessionRepository;
 
     @Autowired
@@ -92,10 +95,11 @@ public class LearnerInstituteManager {
                     packageSessions.add(studentSession.getPackageSession());
             }
             if (!packageSessions.isEmpty()) {
+                List<String> batchIds = packageSessions.stream().map(PackageSession::getId).toList();
+                java.util.Set<String> notTaken = electives == null ? java.util.Set.of() : electives.notTaken(userId, batchIds);
                 instituteInfoDTO.setSubjects(subjectRepository
-                        .findDistinctSubjectsOfPackageSessions(
-                                packageSessions.stream().map(PackageSession::getId).toList())
-                        .stream().map(SubjectDTO::new).toList());
+                        .findDistinctSubjectsOfPackageSessions(batchIds)
+                        .stream().filter(s -> !notTaken.contains(s.getId())).map(SubjectDTO::new).toList());
             }
         } else {
             instituteInfoDTO.setBatchesForSessions(new ArrayList<>());

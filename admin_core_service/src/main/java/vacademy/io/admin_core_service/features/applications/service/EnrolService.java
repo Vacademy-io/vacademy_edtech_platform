@@ -50,15 +50,18 @@ public class EnrolService {
     /** Lazy: it reaches the workflow engine, which has a node that starts onboarding, which comes back here. */
     private final StudentRegistrationManager registrations;
     private final EnrolFeePlans feePlans;
+    private final vacademy.io.admin_core_service.features.elective.service.Electives electives;
     private final vacademy.io.admin_core_service.features.department.service.AcademicDepartments departments;
 
     public EnrolService(ApplicationDecisions decisions, IntakeRepository intakes, OnboardingInstanceRepository runs,
                         OnboardingStudentCreationService students, InstituteRepository institutes, AuthService authService,
                         @Lazy UserLeadProfileService leadProfiles, NamedParameterJdbcTemplate jdbc,
                         @Lazy StudentRegistrationManager registrations, EnrolFeePlans feePlans,
-                        vacademy.io.admin_core_service.features.department.service.AcademicDepartments departments) {
+                        vacademy.io.admin_core_service.features.department.service.AcademicDepartments departments,
+                        vacademy.io.admin_core_service.features.elective.service.Electives electives) {
         this.feePlans = feePlans;
         this.departments = departments;
+        this.electives = electives;
         this.decisions = decisions;
         this.intakes = intakes;
         this.runs = runs;
@@ -112,7 +115,8 @@ public class EnrolService {
     }
 
     /** Inside the transaction that completes the step. */
-    public void enrol(OnboardingStepInstance stepInstance, String batchId, String feePlanId, List<String> feeOptionIds) {
+    public void enrol(OnboardingStepInstance stepInstance, String batchId, String feePlanId, List<String> feeOptionIds,
+                      List<String> electiveSubjectIds, String actorUserId) {
         OnboardingInstance run = runs.findById(stepInstance.getOnboardingInstanceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Onboarding not found"));
         requireOwnBatch(run.getInstituteId(), batchId);
@@ -135,6 +139,10 @@ public class EnrolService {
         String userId = run.getEffectiveSubjectUserId();
         leadProfiles.markConvertedIfExists(run.getSubjectUserId(), run.getInstituteId());
         if (!userId.equals(run.getSubjectUserId())) leadProfiles.markConvertedIfExists(userId, run.getInstituteId());
+        // Their subject choice is theirs whether or not this made a new enrolment.
+        if (electiveSubjectIds != null && !electiveSubjectIds.isEmpty()) {
+            electives.choose(batchId, userId, electiveSubjectIds, actorUserId);
+        }
         if (!joined) return;
         if (planId != null) feePlans.bill(run.getInstituteId(), userId, batchId, planId, centreId, feeOptionIds);
         UserDTO user = authService.getUsersFromAuthServiceByUserIds(List.of(userId)).stream().findFirst().orElse(null);

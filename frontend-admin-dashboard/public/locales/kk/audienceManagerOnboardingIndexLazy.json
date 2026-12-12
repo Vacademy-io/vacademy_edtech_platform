@@ -6,7 +6,8 @@
         "todo": "Істер",
         "applications": "Өтініштер",
         "intakes": "Қабылдаулар",
-        "departments": "Бөлімдер"
+        "departments": "Бөлімдер",
+        "electives": "Таңдау пәндері"
     },
     "off": {
         "title": "Қабылдау өшірулі",

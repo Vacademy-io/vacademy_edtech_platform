@@ -61,6 +61,9 @@ import java.util.stream.Collectors;
 public class StudyLibraryService {
 
     @Autowired
+    private vacademy.io.admin_core_service.features.elective.service.Electives electives;
+
+    @Autowired
     private PackageRepository packageRepository;
 
     @Autowired
@@ -595,6 +598,11 @@ public class StudyLibraryService {
      * several batches. Two queries for all batches of the given courses.
      */
     public void attachSubjectsByPackageSession(List<CourseDTOWithDetails> courses) {
+        attachSubjectsByPackageSession(courses, null);
+    }
+
+    /** As above, without the electives this person did not choose. Staff have chosen none, so they see all. */
+    public void attachSubjectsByPackageSession(List<CourseDTOWithDetails> courses, String userId) {
         if (courses == null || courses.isEmpty()) {
             return;
         }
@@ -612,9 +620,10 @@ public class StudyLibraryService {
             Map<String, Subject> subjects = new HashMap<>();
             subjectRepository.findAllById(rows.stream().map(SubjectRepository.BatchSubjectProjection::getSubjectId)
                     .collect(Collectors.toSet())).forEach(s -> subjects.put(s.getId(), s));
+            Set<String> notTaken = electives == null ? Set.of() : electives.notTaken(userId, batchIds);
             for (SubjectRepository.BatchSubjectProjection row : rows) {
                 Subject subject = subjects.get(row.getSubjectId());
-                if (subject == null) {
+                if (subject == null || notTaken.contains(subject.getId())) {
                     continue;
                 }
                 SubjectDTO dto = new SubjectDTO();

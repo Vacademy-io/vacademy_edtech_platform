@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { ApplicationsPage } from '@/routes/admissions/applications/-components/applications-page';
 import { DepartmentsPage } from '@/routes/admissions/departments/-components/departments-page';
+import { ElectivesPage } from '@/routes/admissions/electives/-components/electives-page';
 import { IntakesPage } from '@/routes/admissions/intakes/-components/intakes-page';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -51,7 +52,7 @@ function OnboardingRoute() {
 
     // Intakes and steps are set up by admins; everyone else works the applications on them.
     const ids: AdmissionsTab[] = isAdmin
-        ? ['applications', 'intakes', 'flows', 'departments', 'todo', 'dashboard']
+        ? ['applications', 'intakes', 'flows', 'departments', 'electives', 'todo', 'dashboard']
         : ['applications', 'todo', 'dashboard'];
     const tab = search.tab && ids.includes(search.tab) ? search.tab : 'applications';
 
@@ -103,6 +104,8 @@ function OnboardingRoute() {
                             <OnboardingFlowsPage />
                         ) : tab === 'departments' ? (
                             <DepartmentsPage />
+                        ) : tab === 'electives' ? (
+                            <ElectivesPage />
                         ) : tab === 'todo' ? (
                             <OnboardingTodoPage instituteId={instituteId} />
                         ) : (
