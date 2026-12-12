@@ -18,6 +18,9 @@ import { Sparkle } from '@phosphor-icons/react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Label } from '@/components/ui/label';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import { Button } from '@/components/ui/button';
@@ -199,6 +202,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
 
     const [creatingSampleKey, setCreatingSampleKey] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
 
     const handleUseSample = async (sampleKey: string, target: 'primary' | string) => {
         setCreatingSampleKey(target);
@@ -253,7 +257,10 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
         setSaving(true);
         try {
             const dto = buildRecipeWorkflow(recipe, form, instituteId);
-            await createWorkflow(dto, getUserId());
+            await createWorkflow(
+                { ...dto, nodes: withEmailDelivery(dto.nodes, delivery) },
+                getUserId()
+            );
             await queryClient.invalidateQueries({
                 queryKey: ['GET_ACTIVE_WORKFLOWS_WITH_SCHEDULES'],
                 refetchType: 'all',
@@ -437,6 +444,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                             slot.sampleTemplateKey,
                             slot.answerKey,
                         )}
+                        <SavedEmailTemplatePreview name={slotAnswers[slot.answerKey]} collapsed />
                     </div>
                 ))
             ) : (
@@ -450,8 +458,17 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                         recipe.defaultSampleTemplateKey ?? recipe.useCaseTemplateId,
                         'primary',
                     )}
+                    <SavedEmailTemplatePreview name={primaryTemplate} collapsed />
                 </div>
             )}
+
+            <EmailDeliveryFields
+                value={delivery}
+                onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
+                copies
+                copiesHint="They get a copy of each email this automation sends."
+                disabled={saving}
+            />
 
             {/* Days-after for delayed lead follow-ups */}
             {recipe.extraQuestions?.includes('days_after_submission') && (

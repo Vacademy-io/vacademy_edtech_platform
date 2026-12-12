@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WarningCircle } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { MyInput } from '@/components/design-system/input';
 import { WhatsAppTemplatePreview } from '@/components/templates/WhatsAppTemplatePreview';
 import { splitTemplateText } from '@/components/templates/template-text';
@@ -128,6 +129,8 @@ export function TemplateSendDialog({ template, phone, onClose, onSend }: Props) 
                             {t('templateDialog.to', { phone })}
                         </p>
                     </div>
+
+                    <WhatsAppSenderLine />
 
                     <WhatsAppTemplatePreview
                         template={template}

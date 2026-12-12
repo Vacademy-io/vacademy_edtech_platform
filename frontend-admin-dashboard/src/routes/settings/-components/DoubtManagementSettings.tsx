@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import SelectChips from '@/components/design-system/SelectChips';
@@ -1028,6 +1029,7 @@ function NotificationEventCard({
                                         </option>
                                     ))}
                                 </select>
+                                <SavedEmailTemplatePreview id={prefs.email_template_id} collapsed />
                                 <p className="text-caption text-neutral-500">
                                     {t('notificationCard.emailTemplate.helpPrefix')}{' '}
                                     <em>{t('notificationCard.emailTemplate.helpEm')}</em>{' '}

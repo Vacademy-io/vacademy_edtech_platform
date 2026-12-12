@@ -72,6 +72,8 @@ import {
     useWhatsAppConnection,
     WhatsAppNotConnected,
 } from './PaymentReportWhatsApp';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { DEFAULT_EMAIL_DELIVERY, withEmailDelivery } from '@/lib/messaging/email-delivery';
 
 /** Roles whose members can be offered as recipients. */
 const TEAM_ROLES = ['ADMIN', 'TEACHER', 'COUNSELLOR'];
@@ -313,6 +315,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
 
     // Email: '' = the ready-made default for this report, otherwise an existing template.
     const [emailTemplate, setEmailTemplate] = useState('');
+    const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     const { data: emailTemplates = [], isLoading: emailTemplatesLoading } = useEmailTemplateNames(
         open && emailIds.size > 0
     );
@@ -407,12 +410,16 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                 },
                 instituteId
             );
-            await createWorkflow(dto, getUserId());
+            await createWorkflow(
+                { ...dto, nodes: withEmailDelivery(dto.nodes, delivery) },
+                getUserId()
+            );
             await refreshList();
             setChosenId(null);
             setWaOverrides({});
             setWaTemplateName('');
             setEmailTemplate('');
+            setDelivery(DEFAULT_EMAIL_DELIVERY);
             toast.success(`${recipe.label} is on.`);
             setTab('running');
         } catch (err) {
@@ -656,6 +663,16 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                         Tick at least one person above, then choose what they
                                         receive here.
                                     </p>
+                                )}
+                                {emailIds.size > 0 && (
+                                    <EmailDeliveryFields
+                                        value={delivery}
+                                        onChange={(patch) =>
+                                            setDelivery((prev) => ({ ...prev, ...patch }))
+                                        }
+                                        copies
+                                        copiesHint="They get a copy of each email this report sends."
+                                    />
                                 )}
                                 {emailIds.size > 0 && (
                                     <PaymentReportEmailTemplate

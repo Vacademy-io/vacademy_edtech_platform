@@ -97,7 +97,8 @@ public class InviteFormAdminNotificationService {
                 emailRequest.setBody(body);
 
                 try {
-                    notificationService.sendGenericHtmlMailViaUnified(emailRequest, enrollInvite.getInstituteId());
+                    notificationService.sendGenericHtmlMailViaUnified(emailRequest, enrollInvite.getInstituteId(),
+                            "INVITE_FORM_ALERT");
                     log.info("Sent invite-form notification to: {}", recipient);
                 } catch (Exception ex) {
                     log.error("Failed to send invite-form notification to {}: {}", recipient, ex.getMessage());

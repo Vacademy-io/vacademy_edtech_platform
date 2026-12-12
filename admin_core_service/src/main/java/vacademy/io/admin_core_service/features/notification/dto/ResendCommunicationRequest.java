@@ -58,6 +58,9 @@ public class ResendCommunicationRequest {
     /** EMAIL only: the rendered body the original send stored. */
     private String emailBody;
 
+    /** EMAIL only: sender key from the institute's email settings, when the admin picked one. */
+    private String emailType;
+
     /** WhatsApp only: IMAGE / VIDEO / DOCUMENT, when the template carries a media header. */
     private String headerType;
 

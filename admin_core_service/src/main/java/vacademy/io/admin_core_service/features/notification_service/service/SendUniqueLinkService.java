@@ -375,6 +375,15 @@ public class SendUniqueLinkService {
      */
     public void sendEmailWithTemplate(String instituteId, UserDTO user, Template template,
             NotificationTemplateVariables userVars) {
+        sendEmailWithTemplate(instituteId, user, template, userVars, null);
+    }
+
+    /**
+     * @param source the kind of email ("ENQUIRY_FORM_SUBMISSION"...), so the institute's choice of
+     *               sender and CC for it applies. Null sends it unlabelled, as before.
+     */
+    public void sendEmailWithTemplate(String instituteId, UserDTO user, Template template,
+            NotificationTemplateVariables userVars, String source) {
         Institute institute = service.findById(instituteId);
         if (institute != null && template != null) {
 
@@ -390,6 +399,7 @@ public class SendUniqueLinkService {
             notificationDTO.setNotificationType(CommunicationType.EMAIL.name());
             notificationDTO.setBody(processedContent);
             notificationDTO.setSubject(processedSubject);
+            notificationDTO.setSource(source);
 
             NotificationToUserDTO notificationToUserDTO = new NotificationToUserDTO();
             notificationToUserDTO.setUserId(user.getId());
@@ -403,6 +413,12 @@ public class SendUniqueLinkService {
 
     public void sendUniqueLinkByEmailByEnrollInvite(String instituteId, UserDTO user, String templateId,
             EnrollInvite enrollInvite, NotificationTemplateVariables templateVars) {
+        sendUniqueLinkByEmailByEnrollInvite(instituteId, user, templateId, enrollInvite, templateVars, null);
+    }
+
+    /** As above, labelled with the kind of email (see sendEmailWithTemplate). */
+    public void sendUniqueLinkByEmailByEnrollInvite(String instituteId, UserDTO user, String templateId,
+            EnrollInvite enrollInvite, NotificationTemplateVariables templateVars, String source) {
         Institute institute = service.findById(instituteId);
         if (institute != null) {
             // Fetch the actual Template entity instead of using templateReader
@@ -410,7 +426,7 @@ public class SendUniqueLinkService {
                     .orElseThrow(() -> new RuntimeException("Template not found with ID: " + templateId));
 
             // Use the Template entity with dynamic parameter merging
-            sendEmailWithTemplate(instituteId, user, template, templateVars);
+            sendEmailWithTemplate(instituteId, user, template, templateVars, source);
         }
     }
 

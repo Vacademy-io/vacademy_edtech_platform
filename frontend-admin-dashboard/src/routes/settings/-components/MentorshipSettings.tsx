@@ -22,6 +22,7 @@ import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import {
     Select,
     SelectContent,
@@ -216,6 +217,7 @@ const WhatsappBlock = ({
         [templates, value.template_name]
     );
     const tokens = useMemo(() => templateBodyTokens(selected), [selected]);
+    const wording = selected?.components?.find((c) => c.type === 'BODY')?.text;
 
     const setMapping = (token: string, field: string) => {
         const next = { ...value.variable_mapping };
@@ -242,6 +244,7 @@ const WhatsappBlock = ({
             </div>
             {value.enabled && (
                 <div className="ml-9 mt-3 space-y-3">
+                    <WhatsAppSenderLine />
                     <div>
                         <Label className="text-xs text-neutral-600">{t('whatsapp.approvedTemplateLabel')}</Label>
                         <TemplateSearchableSelect
@@ -265,6 +268,12 @@ const WhatsappBlock = ({
                             }
                         />
                     </div>
+
+                    {wording && (
+                        <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                            {wording}
+                        </p>
+                    )}
 
                     {selected && tokens.length > 0 && (
                         <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">

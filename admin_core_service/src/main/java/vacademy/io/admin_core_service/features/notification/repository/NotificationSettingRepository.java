@@ -57,6 +57,7 @@ public interface NotificationSettingRepository extends JpaRepository<Notificatio
                                         SELECT json_agg(json_build_object(
                                             'userId', st.user_id,
                                             'fullName', st.full_name,
+                                            'email', st.email,
                                             'parentEmail', st.parents_email,
                                             'parentsMobileNumber', st.parents_mobile_number,
                                             'notificationSettings', (

@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { ArrowLeft, Wrench, Lightning, CheckCircle, ArrowRight, Sparkle } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -314,6 +316,7 @@ function QuestionField({
                 return (
                 <div className="space-y-2">
                     {renderDropdown(templateOptions, templateLoading, t('template.emailPlaceholder'))}
+                    <SavedEmailTemplatePreview name={value as string} collapsed />
                     {/* Sample template option */}
                     {sample && (
                         <button
@@ -416,6 +419,7 @@ function QuestionField({
                 const selected = waTemplateOptions.find((opt) => opt.value === value);
                 return (
                 <div className="space-y-1">
+                    <WhatsAppSenderLine />
                     {/* Not renderDropdown: picking a template also records the
                         body placeholders it declares, which the generator needs
                         to keep Meta's parameter count exact. */}

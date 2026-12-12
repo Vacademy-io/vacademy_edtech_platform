@@ -41,6 +41,7 @@ public class LmsReportNotificationDetailsDTO {
             public static class StudentData {
                 private String userId;
                 private String fullName;
+                private String email;
                 private String parentEmail;
                 private String parentsMobileNumber;
                 private List<NotificationSetting> notificationSettings;

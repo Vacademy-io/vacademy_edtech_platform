@@ -24,4 +24,9 @@ public class NotificationDTO {
      */
     @JsonIgnore
     private String templateName;
+    /** Copy recipients for this send, and "CC" or "BCC". Empty keeps the institute CC settings. */
+    @JsonIgnore
+    private List<String> cc;
+    @JsonIgnore
+    private String ccMode;
 }

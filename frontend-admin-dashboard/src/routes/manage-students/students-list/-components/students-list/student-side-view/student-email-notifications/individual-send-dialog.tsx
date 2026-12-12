@@ -9,13 +9,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
@@ -55,6 +48,13 @@ import {
     type StudentCredentialsType,
 } from '@/services/student-list-section/getStudentCredentails';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import {
+    copyOptions,
+    DEFAULT_EMAIL_DELIVERY,
+    type EmailDelivery,
+} from '@/lib/messaging/email-delivery';
 import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
 import { useTranslation } from 'react-i18next';
@@ -281,9 +281,7 @@ export function IndividualSendDialog({
     const [loadingTemplateContent, setLoadingTemplateContent] = useState(false);
     const [subject, setSubject] = useState('');
     const [body, setBody] = useState('');
-    const [emailType, setEmailType] = useState<
-        'UTILITY_EMAIL' | 'PROMOTIONAL_EMAIL' | 'TRANSACTIONAL_EMAIL'
-    >('UTILITY_EMAIL');
+    const [emailDelivery, setEmailDelivery] = useState<EmailDelivery>(DEFAULT_EMAIL_DELIVERY);
     const [emailBodyView, setEmailBodyView] = useState<'preview' | 'edit'>('edit');
 
     // WhatsApp state
@@ -322,6 +320,7 @@ export function IndividualSendDialog({
             setSubject('');
             setBody('');
             setEmailBodyView('edit');
+            setEmailDelivery(DEFAULT_EMAIL_DELIVERY);
             setSelectedWaTemplate(null);
             setLanguageCode('en');
             setHeaderMediaUrl('');
@@ -671,7 +670,8 @@ export function IndividualSendDialog({
                     options: {
                         emailSubject: interpolate(subject),
                         emailBody: interpolate(body),
-                        emailType,
+                        emailType: emailDelivery.emailType,
+                        ...copyOptions(emailDelivery),
                         source: 'STUDENT_SIDE_VIEW',
                         sourceId: uuidv4(),
                     },
@@ -753,7 +753,7 @@ export function IndividualSendDialog({
         resolvedVariables,
         subject,
         body,
-        emailType,
+        emailDelivery,
         selectedWaTemplate,
         languageCode,
         interpolate,
@@ -870,28 +870,11 @@ export function IndividualSendDialog({
 
     const renderEmailComposeStep = () => (
         <div className="space-y-4">
-            <div className="space-y-2">
-                <Label>{t('emailComposeStep.emailTypeLabel')}</Label>
-                <Select
-                    value={emailType}
-                    onValueChange={(v) => setEmailType(v as typeof emailType)}
-                >
-                    <SelectTrigger className="w-60">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="UTILITY_EMAIL">
-                            {t('emailComposeStep.emailTypeUtility')}
-                        </SelectItem>
-                        <SelectItem value="PROMOTIONAL_EMAIL">
-                            {t('emailComposeStep.emailTypePromotional')}
-                        </SelectItem>
-                        <SelectItem value="TRANSACTIONAL_EMAIL">
-                            {t('emailComposeStep.emailTypeTransactional')}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
+            <EmailDeliveryFields
+                value={emailDelivery}
+                onChange={(patch) => setEmailDelivery((prev) => ({ ...prev, ...patch }))}
+                copies
+            />
             <div className="space-y-2">
                 <Label>{t('emailComposeStep.subjectLabel')}</Label>
                 <Input
@@ -945,6 +928,7 @@ export function IndividualSendDialog({
 
     const renderWaTemplateStep = () => (
         <div className="space-y-4">
+            <WhatsAppSenderLine />
             <div className="space-y-2">
                 <Label>{t('waTemplateStep.templateLabel')}</Label>
                 {loadingWaTemplates ? (

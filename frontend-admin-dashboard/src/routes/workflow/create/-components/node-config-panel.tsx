@@ -30,6 +30,10 @@ import {
     getTemplatesByTypeQuery,
     fetchContextSchema,
 } from '@/services/workflow-service';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { EmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { configWithDelivery, deliveryFromConfig } from '@/lib/messaging/email-delivery';
 import { whatsappTemplateParamSpec } from '@/components/shared/leads/lead-template-variables';
 
 /**
@@ -501,6 +505,31 @@ export function NodeConfigPanel() {
                                 />
                             </div>
 
+                            <EmailTemplatePreview
+                                subject={
+                                    emailTemplates?.find(
+                                        (tpl) => tpl.name === data.config.templateName
+                                    )?.subject
+                                }
+                                content={
+                                    emailTemplates?.find(
+                                        (tpl) => tpl.name === data.config.templateName
+                                    )?.content
+                                }
+                            />
+                            <EmailDeliveryFields
+                                key={selectedNode.id}
+                                value={deliveryFromConfig(data.config)}
+                                onChange={(patch) =>
+                                    updateNodeConfig(
+                                        selectedNode.id,
+                                        configWithDelivery(data.config, patch)
+                                    )
+                                }
+                                copies
+                                copiesHint="They get a copy of each email this step sends."
+                            />
+
                             {/* Recipient email field — for choosing which email to send to */}
                             <div>
                                 <Label className="text-xs">{t('email.sendToField')} <span className="text-gray-300 text-2xs">{t('email.sendToFieldHint')}</span></Label>
@@ -717,6 +746,7 @@ export function NodeConfigPanel() {
                             : whatsappTemplateParamSpec(selectedWhatsappTemplate);
                     return (
                     <>
+                        <WhatsAppSenderLine />
                         <div>
                             <Label className="text-xs">{t('whatsapp.template')}</Label>
                             <TemplateSearchableSelect

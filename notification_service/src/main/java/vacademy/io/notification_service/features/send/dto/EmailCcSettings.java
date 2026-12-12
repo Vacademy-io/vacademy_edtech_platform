@@ -43,6 +43,13 @@ public class EmailCcSettings {
     /** Event name (e.g. LEARNER_ENROLL) → per-trigger config. */
     private Map<String, TriggerCc> triggers;
 
+    /**
+     * Message type (same key as {@link #triggers}) → sender key in EMAIL_SETTING.data. Says which of
+     * the institute's addresses each kind of automatic email goes from. Independent of
+     * {@link #enabled}, which only switches copies on. A missing entry keeps the main sender.
+     */
+    private Map<String, String> senders;
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor

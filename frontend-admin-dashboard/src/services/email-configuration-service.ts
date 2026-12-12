@@ -10,6 +10,8 @@ export interface EmailConfiguration {
     type: string;
     description?: string;
     displayText?: string;
+    /** False = set up but not verified, so mail goes from the platform address. Null = not known. */
+    verified?: boolean | null;
     // Sending controls (see EMAIL_SETTING.data.<type> on the backend)
     maxPerDay?: number | null;
     timezone?: string | null;

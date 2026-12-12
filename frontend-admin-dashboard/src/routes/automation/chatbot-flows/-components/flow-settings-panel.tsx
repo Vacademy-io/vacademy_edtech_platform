@@ -1,3 +1,5 @@
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { useEffect, useState } from 'react';
 import { X, EnvelopeSimple, Plus, WhatsappLogo, Warning } from '@phosphor-icons/react';
 import { toast } from 'sonner';
@@ -111,6 +113,9 @@ export function FlowSettingsPanel({ onClose }: Props) {
                         onChange={(name) => patch({ escalationEmailTemplate: name })}
                         hint={t('email.template.hint')}
                     />
+                    <div className="mt-2">
+                        <SavedEmailTemplatePreview name={emailTemplate} collapsed />
+                    </div>
 
                     {/* ---------- WhatsApp ---------- */}
                     <div className="mt-6">
@@ -118,6 +123,9 @@ export function FlowSettingsPanel({ onClose }: Props) {
                             icon={<WhatsappLogo size={16} />}
                             label={t('whatsapp.sectionLabel')}
                         />
+                    </div>
+                    <div className="mb-2">
+                        <WhatsAppSenderLine />
                     </div>
                     <RecipientEditor
                         values={phones}
@@ -149,7 +157,7 @@ export function FlowSettingsPanel({ onClose }: Props) {
                     )}
 
                     {selectedWaTemplate?.bodyText && (
-                        <p className="mt-1 truncate text-caption text-gray-400">
+                        <p className="mt-1 whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
                             {selectedWaTemplate.bodyText}
                         </p>
                     )}
