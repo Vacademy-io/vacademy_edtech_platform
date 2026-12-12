@@ -10,6 +10,8 @@ import vacademy.io.admin_core_service.features.institute.setting_history.Institu
 import vacademy.io.admin_core_service.features.telephony.core.dto.AiCallingSettingsPojo;
 import vacademy.io.admin_core_service.features.telephony.enums.ProviderType;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
+import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueDrainJob;
+import vacademy.io.admin_core_service.features.telephony.queue.repository.AiCallQueueItemRepository;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.sql.Timestamp;
@@ -45,6 +47,7 @@ public class AiCallLimitsService {
     private final AiCallingSettingsService settingsService;
     private final AiCallingSettingsMutator settingsMutator;
     private final TelephonyCallLogRepository callLogRepo;
+    private final AiCallQueueItemRepository queueRepository;
 
     /** Same property and default as AiCallService and CallAiNodeHandler. */
     @Value("${telephony.ai.max-calls-per-day-default:500}")
@@ -107,7 +110,29 @@ public class AiCallLimitsService {
             if (daily != null) data.put(DAILY_CAP_FIELD, daily);
             if (perLead != null) data.put(PER_LEAD_FIELD, perLead);
         }, InstituteSettingWriter.Actor.platform(actorUserId, "AI-call daily limits changed by Vacademy staff"));
+        if (daily != null) releaseDailyCapHold(queueRepository, instituteId);
         return view(instituteId);
+    }
+
+    /**
+     * A new daily cap takes effect at once: the calls the old cap held for up to an hour go at
+     * the next tick. Kashi Institute, 2026-12-12: the cap was raised four minutes after it was
+     * hit, and nothing would have dialled for the rest of that hour. Best effort: the setting is
+     * already saved, and the hold still ends on its own.
+     */
+    static void releaseDailyCapHold(AiCallQueueItemRepository repository, String instituteId) {
+        try {
+            int released = repository.releaseDailyCapHold(instituteId, AiCallQueueDrainJob.DAILY_CAP_HOLD_REASON);
+            if (released > 0) {
+                org.slf4j.LoggerFactory.getLogger(AiCallLimitsService.class).info(
+                        "ai-call limits: daily cap changed for institute {}, released {} held call(s)",
+                        instituteId, released);
+            }
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(AiCallLimitsService.class).warn(
+                    "ai-call limits: could not release the daily-cap hold for institute {}: {}",
+                    instituteId, e.getMessage());
+        }
     }
 
     @Data

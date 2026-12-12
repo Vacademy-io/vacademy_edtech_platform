@@ -60,6 +60,7 @@ public class AiCallingSettingsAdminService {
     private final AiCallingSettingsMutator settingsMutator;
     private final InstituteRepository instituteRepository;
     private final AiVoiceProviderRegistry providerRegistry;
+    private final vacademy.io.admin_core_service.features.telephony.queue.repository.AiCallQueueItemRepository queueRepository;
 
     /** The stored data object as it is (fields the server does not model included). */
     public SettingsView view(String instituteId) {
@@ -94,6 +95,9 @@ public class AiCallingSettingsAdminService {
             // Thrown inside the locked transaction, so nothing is written.
             validate(data, changes.keySet(), providers);
         }, InstituteSettingWriter.Actor.platform(actorUserId, "AI calling settings changed by Vacademy staff"));
+        if (changes.containsKey(AiCallLimitsService.DAILY_CAP_FIELD)) {
+            AiCallLimitsService.releaseDailyCapHold(queueRepository, instituteId);
+        }
         return view(instituteId);
     }
 
