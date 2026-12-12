@@ -547,3 +547,79 @@ describe('sectionForFieldPath', () => {
         expect(sectionForFieldPath(path)).toBe(section);
     });
 });
+
+describe('per-row custom field filters', () => {
+    const jobTitle = {
+        id: 'jt',
+        name: 'Job Title',
+        type: 'dropdown' as const,
+        options: ['Veterinarian', 'Other'],
+    };
+
+    it('restores the filters stored on a product row, not only on CUSTOM_FIELD_FILTER rows', () => {
+        const rules = rulesFromRecipients(
+            [
+                {
+                    recipientType: 'PACKAGE_SESSION_COMMA_SEPARATED_ORG_ROLES',
+                    recipientId: 'ps1:LEARNER',
+                    recipientName: 'Practice Membership (LEARNER)',
+                    customFieldFilters: [
+                        {
+                            customFieldId: 'jt',
+                            fieldName: 'Job Title',
+                            fieldValue: ['Veterinarian', 'Other'],
+                            operator: null,
+                        },
+                    ],
+                },
+            ],
+            [jobTitle]
+        );
+        expect(rules).toHaveLength(1);
+        expect(rules[0]).toEqual(
+            expect.objectContaining({ packageSessionIds: ['ps1'], orgRole: 'LEARNER' })
+        );
+        expect(rules[0]?.fieldFilters).toEqual([
+            expect.objectContaining({
+                fieldId: 'jt',
+                fieldType: 'dropdown',
+                filterValue: ['Veterinarian', 'Other'],
+            }),
+        ]);
+    });
+
+    it('reads a text filter returned as a one-item list back as plain text', () => {
+        const rules = rulesFromRecipients(
+            [
+                {
+                    recipientType: 'PACKAGE_SESSION',
+                    recipientId: 'ps1',
+                    customFieldFilters: [
+                        { customFieldId: 'city', fieldValue: ['Pune'], operator: 'equals' },
+                    ],
+                },
+            ],
+            [{ id: 'city', name: 'City', type: 'text' as const }]
+        );
+        expect(rules[0]?.fieldFilters).toEqual([
+            expect.objectContaining({ fieldId: 'city', filterValue: 'Pune', operator: 'equals' }),
+        ]);
+    });
+
+    it('keeps filtered campaign rows apart instead of folding them into one rule', () => {
+        const rules = rulesFromRecipients(
+            [
+                { recipientType: 'AUDIENCE', recipientId: 'c1', recipientName: 'A' },
+                {
+                    recipientType: 'AUDIENCE',
+                    recipientId: 'c2',
+                    recipientName: 'B',
+                    customFieldFilters: [{ customFieldId: 'jt', fieldValue: ['Other'] }],
+                },
+            ],
+            [jobTitle]
+        );
+        expect(rules).toHaveLength(2);
+        expect(rules[1]?.fieldFilters).toHaveLength(1);
+    });
+});
