@@ -79,6 +79,8 @@ interface Props {
     ) => void | Promise<void | CopyMoveDestination[]>;
     /** Extra caption under the destination list (e.g. what "move" to many places means). */
     multiHint?: string;
+    /** Caption under the destination list that shows for any selection, one place or many. */
+    note?: string;
 }
 
 interface Cascade {
@@ -133,6 +135,7 @@ export const CopyMoveDestinationPicker = ({
     isSubmitting,
     onSubmit,
     multiHint,
+    note,
 }: Props) => {
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
     const sessionTerm = getTerminology(ContentTerms.Session, SystemTerms.Session);
@@ -190,7 +193,9 @@ export const CopyMoveDestinationPicker = ({
         queryKey: ['COPY_MOVE_MODULES_WITH_CHAPTERS', sel.subjectId, packageSessionId],
         queryFn: () => fetchModulesWithChapters(sel.subjectId, packageSessionId ?? ''),
         enabled: !!sel.subjectId && !!packageSessionId,
-        staleTime: 5 * 60 * 1000,
+        // Always refetch when the picker opens: a module added to the target a
+        // moment ago must show up. Cached data still renders while it refetches.
+        staleTime: 0,
     });
     const modules = useMemo(() => modulesQuery.data ?? [], [modulesQuery.data]);
     const selectedModule = modules.find((m) => m.module.id === sel.moduleId) ?? null;
@@ -612,6 +617,7 @@ export const CopyMoveDestinationPicker = ({
                 {multiHint && combined.length > 1 && (
                     <p className="text-caption text-neutral-500">{multiHint}</p>
                 )}
+                {note && <p className="text-caption text-neutral-500">{note}</p>}
             </div>
 
             {showPlacementOptions && (
