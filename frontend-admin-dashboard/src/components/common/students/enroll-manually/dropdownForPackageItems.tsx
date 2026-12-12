@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { CaretDown, CaretUp, CaretRight } from '@phosphor-icons/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CaretDown, CaretUp, CaretRight, MagnifyingGlass } from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -54,6 +54,7 @@ export const MyDropdown = ({
     onAddLevel,
     packageId = '',
     disableAddLevelButton = false,
+    searchable = false,
 }: myDropDownProps & {
     showAddCourseButton?: boolean;
     showAddSessionButton?: boolean;
@@ -67,8 +68,12 @@ export const MyDropdown = ({
     }) => void;
     packageId?: string;
     disableAddLevelButton?: boolean;
+    /** Shows a search box at the top of the list to filter options by text. */
+    searchable?: boolean;
 }) => {
     const [isOpen, setIsOpen] = useState<boolean>(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const searchInputRef = useRef<HTMLInputElement>(null);
     const [isAddSessionDialogOpen, setIsAddSessionDialogOpen] = useState(false);
     const [disableAddButton, setDisableAddButton] = useState(true);
     const addCourseMutation = useAddCourse();
@@ -92,6 +97,31 @@ export const MyDropdown = ({
             }
         }
     }, [dropdownList, currentValue, handleChange, onSelect]);
+
+    useEffect(() => {
+        if (!isOpen) setSearchQuery('');
+    }, [isOpen]);
+
+    const getItemText = (item: string | DropdownItem | DropdownItemType): string => {
+        if (isDropdownItem(item)) return item.label;
+        if (isDropdownItemType(item)) return item.name;
+        return item;
+    };
+
+    const visibleList = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!searchable || !q) return dropdownList;
+        return dropdownList.filter((item) => getItemText(item).toLowerCase().includes(q));
+    }, [dropdownList, searchQuery, searchable]);
+
+    // Radix moves focus to a menu item on pointer move, which would pull focus out of the
+    // search box mid-typing. Cancel that only when the search box is shown.
+    const keepSearchFocus = searchable
+        ? {
+              onPointerMove: (e: React.PointerEvent) => e.preventDefault(),
+              onPointerLeave: (e: React.PointerEvent) => e.preventDefault(),
+          }
+        : {};
 
     const handleValueChange = (value: string | DropdownItem | DropdownItemType) => {
         if (handleChange) {
@@ -241,6 +271,7 @@ export const MyDropdown = ({
                     } hover:outline-none`}
                     onClick={() => handleValueChange(item)}
                     disabled={disable}
+                    {...keepSearchFocus}
                 >
                     <div className="flex items-center gap-2">
                         {item.icon}
@@ -259,6 +290,7 @@ export const MyDropdown = ({
                     } hover:outline-none`}
                     onClick={() => handleValueChange(item)}
                     disabled={disable}
+                    {...keepSearchFocus}
                 >
                     {item.name}
                 </DropdownMenuItem>
@@ -273,6 +305,7 @@ export const MyDropdown = ({
                 } hover:outline-none`}
                 onClick={() => handleValueChange(item)}
                 disabled={disable}
+                {...keepSearchFocus}
             >
                 {item}
             </DropdownMenuItem>
@@ -311,7 +344,32 @@ export const MyDropdown = ({
                         className="z-[9999] mt-2 max-h-[300px] min-w-60 overflow-y-auto rounded-lg bg-white py-2 shadow focus:outline-none"
                         sideOffset={5}
                         align="start"
+                        onOpenAutoFocus={(e) => {
+                            if (searchable) {
+                                e.preventDefault();
+                                searchInputRef.current?.focus();
+                            }
+                        }}
                     >
+                        {searchable && (
+                            <div className="sticky top-0 z-10 -mt-2 mb-1 bg-white px-2 pb-2 pt-2">
+                                <div className="flex items-center gap-2 rounded-md border border-neutral-300 px-2 focus-within:border-primary-500">
+                                    <MagnifyingGlass className="size-4 shrink-0 text-neutral-400" />
+                                    <input
+                                        ref={searchInputRef}
+                                        type="text"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        // Stop Radix typeahead / arrow handling from stealing keystrokes
+                                        onKeyDown={(e) => {
+                                            if (e.key !== 'Escape') e.stopPropagation();
+                                        }}
+                                        placeholder="Search..."
+                                        className="h-8 w-full bg-transparent text-subtitle text-neutral-600 outline-none placeholder:text-neutral-400"
+                                    />
+                                </div>
+                            </div>
+                        )}
                         {/* Add "Clear All Fields" option */}
                         {dropdownList.length == 1 && required == true ? (
                             <></>
@@ -323,7 +381,12 @@ export const MyDropdown = ({
                                 Clear All Fields
                             </DropdownMenuItem>
                         )}
-                        {dropdownList.map((item) => renderMenuItem(item))}
+                        {visibleList.map((item) => renderMenuItem(item))}
+                        {searchable && visibleList.length === 0 && (
+                            <div className="px-3 py-2 text-center text-subtitle text-neutral-400">
+                                No results found
+                            </div>
+                        )}
                         {(showAddCourseButton || showAddSessionButton || showAddLevelButton) && (
                             <div className="border-t border-neutral-200 pt-2">
                                 {showAddCourseButton && (

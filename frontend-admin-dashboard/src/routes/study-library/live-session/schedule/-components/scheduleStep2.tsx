@@ -1688,6 +1688,7 @@ export default function ScheduleStep2() {
                                     dropdownList={sessionList}
                                     placeholder={`Select ${getTerminology(ContentTerms.Session, SystemTerms.Session)}`}
                                     handleChange={handleSessionChange}
+                                    searchable
                                 />
                             </div>
                             <LiveSessionParticipantsTab
