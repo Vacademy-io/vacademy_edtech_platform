@@ -190,7 +190,9 @@ export const CopyMoveDestinationPicker = ({
         queryKey: ['COPY_MOVE_MODULES_WITH_CHAPTERS', sel.subjectId, packageSessionId],
         queryFn: () => fetchModulesWithChapters(sel.subjectId, packageSessionId ?? ''),
         enabled: !!sel.subjectId && !!packageSessionId,
-        staleTime: 5 * 60 * 1000,
+        // Always refetch when the picker opens: a module added to the target a
+        // moment ago must show up. Cached data still renders while it refetches.
+        staleTime: 0,
     });
     const modules = useMemo(() => modulesQuery.data ?? [], [modulesQuery.data]);
     const selectedModule = modules.find((m) => m.module.id === sel.moduleId) ?? null;
