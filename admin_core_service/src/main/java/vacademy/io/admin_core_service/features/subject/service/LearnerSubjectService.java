@@ -25,7 +25,9 @@ public class LearnerSubjectService {
             CustomUserDetails user) {
         List<Subject> subjects = subjectRepository.findDistinctSubjectsByPackageSessionId(packageSessionId);
         List<SubjectDTOWithDetails> subjectDTOWithDetailsList = new ArrayList<>();
-        java.util.Set<String> notTaken = electives.notTaken(userId, List.of(packageSessionId));
+        // The app often leaves userId out and means "me"; a parent names the child.
+        String learnerId = userId != null && !userId.isBlank() ? userId : user == null ? null : user.getUserId();
+        java.util.Set<String> notTaken = electives.notTaken(learnerId, List.of(packageSessionId));
         for (Subject subject : subjects) {
             if (notTaken.contains(subject.getId())) continue;
             List<LearnerModuleDTOWithDetails> moduleDTOWithDetails = learnerModuleDetailsService
