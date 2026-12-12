@@ -11,6 +11,12 @@
  * refused change through — it only skips the early explanation.
  */
 import { useCallback, useRef, useState } from 'react';
+import i18n from 'i18next';
+import { toast } from 'sonner';
+import {
+    asksEveryLead,
+    countLeadsToAsk,
+} from '@/components/shared/admission-setup/admission-setup';
 import { WarningCircle } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -73,6 +79,31 @@ export function useAdmissionCourseGuard() {
         setPrompt(null);
     }, []);
 
+    // Where the institute asks every lead for a session and course, moving one that has neither is
+    // allowed, and the mover is told. Nothing here waits for it or depends on what surrounds the hook.
+    const tellAboutSession = useCallback(
+        (ids: string[], target: AdmissionTarget | null | undefined) => {
+            const instituteId = getCurrentInstituteId();
+            // A lead being marked lost needs no session.
+            if (ids.length === 0 || !instituteId || target?.group_key === 'LOST') return;
+            asksEveryLead()
+                .then((asks) => (asks ? countLeadsToAsk(instituteId, ids) : 0))
+                .then(async (without) => {
+                    if (without <= 0) return;
+                    await i18n.loadNamespaces('intakes');
+                    toast.warning(
+                        ids.length === 1
+                            ? i18n.t('intakes:interest.moveWarningOne')
+                            : i18n.t('intakes:interest.moveWarningMany', { count: without })
+                    );
+                })
+                .catch(() => {
+                    /* Only a notice: the move itself is never held up by it. */
+                });
+        },
+        []
+    );
+
     const confirmAdmission = useCallback(
         async (
             responseIds: (string | null | undefined)[],
@@ -80,6 +111,7 @@ export function useAdmissionCourseGuard() {
         ): Promise<boolean> => {
             const ids = responseIds.filter((id): id is string => !!id);
             const instituteId = getCurrentInstituteId();
+            tellAboutSession(ids, target);
             if (!isAdmissionStatus(target) || ids.length === 0 || !instituteId) {
                 return true;
             }
@@ -101,7 +133,7 @@ export function useAdmissionCourseGuard() {
                 });
             });
         },
-        []
+        [tellAboutSession]
     );
 
     const text = prompt ? describe(prompt) : null;

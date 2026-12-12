@@ -52,12 +52,14 @@ export function readAdmissionSetup(raw: unknown): AdmissionSetup {
     };
 }
 
-export const saveAdmissionSetup = (setup: AdmissionSetup) =>
-    authenticatedAxiosInstance.post(
+export const saveAdmissionSetup = (setup: AdmissionSetup) => {
+    asked.clear();
+    return authenticatedAxiosInstance.post(
         SAVE_URL,
         { setting_name: 'Admission set-up', setting_data: setup },
         { params: { instituteId: getCurrentInstituteId(), settingKey: SETTING_KEY } }
     );
+};
 
 export function useAdmissionSetup(enabled = true) {
     return useQuery({
@@ -77,6 +79,34 @@ export const fetchLeadsToAsk = async (instituteId: string): Promise<number> =>
     (
         await authenticatedAxiosInstance.get(
             `${BASE_URL}/admin-core-service/v1/intakes/leads-to-ask/count`,
+            { params: { instituteId } }
+        )
+    ).data?.count ?? 0;
+
+/**
+ * Whether the institute asks every lead, for code that is not a component. Remembered for five minutes
+ * per institute so a busy counsellor's stage changes do not each fetch the setting.
+ */
+const asked = new Map<string, { at: number; value: Promise<boolean> }>();
+export function asksEveryLead(): Promise<boolean> {
+    const instituteId = getCurrentInstituteId();
+    if (!instituteId) return Promise.resolve(false);
+    const known = asked.get(instituteId);
+    if (known && Date.now() - known.at < 5 * 60 * 1000) return known.value;
+    const value = fetchAdmissionSetup().then((setup) => setup.ask_every_lead);
+    asked.set(instituteId, { at: Date.now(), value });
+    return value;
+}
+
+/** Of these leads, how many have no session or course yet. */
+export const countLeadsToAsk = async (
+    instituteId: string,
+    responseIds: string[]
+): Promise<number> =>
+    (
+        await authenticatedAxiosInstance.post(
+            `${BASE_URL}/admin-core-service/v1/intakes/leads-to-ask/check`,
+            responseIds,
             { params: { instituteId } }
         )
     ).data?.count ?? 0;

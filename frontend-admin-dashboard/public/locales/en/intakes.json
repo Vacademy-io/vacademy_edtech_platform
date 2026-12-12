@@ -56,7 +56,9 @@
         "pick": "Choose {{courses}}",
         "remove": "Remove {{name}}",
         "undecidedHint": "Leave empty if they have not decided. Pick more than one in order of preference.",
-        "noIntake": "No intake"
+        "noIntake": "No intake",
+        "notSure": "Not sure yet",
+        "toAskHint": "You can save without it. The lead will be marked \"To ask\" so someone can fill it in later."
     },
     "interest": {
         "title": "Interested in",
@@ -66,7 +68,9 @@
         "change": "Change",
         "saved": "Saved",
         "saveError": "Could not save. Please try again.",
-        "toAsk": "To ask"
+        "toAsk": "To ask",
+        "moveWarningOne": "This lead has no session or course yet.",
+        "moveWarningMany": "Leads with no session or course yet: {{count}}."
     },
     "filter": {
         "any": "Any intake",

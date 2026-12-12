@@ -64,10 +64,13 @@ import { SimilarNameWarning } from '@/components/shared/leads/similar-name-warni
 import { ContactCodeCheck } from '@/components/audience/ContactCodeCheck';
 import { parseContactVerification } from '@/services/audience-contact-verification';
 import { IntakeChoiceFields } from '@/components/shared/intakes/intake-choice-fields';
+import { useAdmissionSetup } from '@/components/shared/admission-setup/admission-setup';
 import {
     fetchLeadListIntake,
     leadListIntakeKey,
     useIntakes,
+    intakeState,
+    localToday,
     type InterestChoice,
 } from '@/components/shared/intakes/intakes';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
@@ -422,10 +425,15 @@ export function AddResponsePage() {
     });
     // The list's own intake is filled in to start with; the person adding the lead can change it.
     const [pickedInterest, setInterest] = useState<InterestChoice | null>(null);
+    // Where the institute asks every lead, a list with no intake of its own starts on the intake
+    // that is open now, so only the course is left to pick. "Not sure yet" stays one click away.
+    const asksEveryLead = useAdmissionSetup().data?.ask_every_lead === true;
+    const openIntakes = activeIntakes.filter((i) => !i.sub_org_id && intakeState(i, localToday()) === 'open');
+    const openIntakeId = asksEveryLead && openIntakes.length === 1 ? openIntakes[0]!.id : '';
     const interest: InterestChoice = pickedInterest ?? {
         intakeId: activeIntakes.some((i) => i.id === listIntake?.intake_id)
             ? listIntake?.intake_id ?? ''
-            : '',
+            : openIntakeId,
         programmeIds: listIntake && !listIntake.ask_visitor ? listIntake.programme_ids : [],
     };
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
@@ -810,8 +818,15 @@ export function AddResponsePage() {
                                         value={interest}
                                         onChange={setInterest}
                                         disabled={isSubmitting}
-                                        noneLabel={tIntakes('choice.noIntake')}
+                                        noneLabel={tIntakes(
+                                            asksEveryLead ? 'choice.notSure' : 'choice.noIntake'
+                                        )}
                                     />
+                                )}
+                                {activeIntakes.length > 0 && asksEveryLead && !interest.intakeId && (
+                                    <p className="text-caption text-neutral-500">
+                                        {tIntakes('choice.toAskHint')}
+                                    </p>
                                 )}
                                 {canPickCounsellor && (
                                     <CounsellorPicker

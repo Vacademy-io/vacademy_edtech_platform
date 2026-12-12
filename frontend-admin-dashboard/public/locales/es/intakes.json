@@ -56,7 +56,9 @@
         "pick": "Elegir {{courses}}",
         "remove": "Quitar {{name}}",
         "undecidedHint": "Déjalo vacío si no lo ha decidido. Elige varios por orden de preferencia.",
-        "noIntake": "Sin convocatoria"
+        "noIntake": "Sin convocatoria",
+        "notSure": "Aún no lo sabe",
+        "toAskHint": "Puede guardar sin ello. El prospecto se marcará «Por preguntar» para completarlo después."
     },
     "interest": {
         "title": "Interés",
@@ -66,7 +68,9 @@
         "change": "Cambiar",
         "saved": "Guardado",
         "saveError": "No se pudo guardar. Inténtalo de nuevo.",
-        "toAsk": "Por preguntar"
+        "toAsk": "Por preguntar",
+        "moveWarningOne": "Este prospecto aún no tiene convocatoria ni curso.",
+        "moveWarningMany": "Prospectos sin convocatoria ni curso: {{count}}."
     },
     "filter": {
         "any": "Cualquier convocatoria",
