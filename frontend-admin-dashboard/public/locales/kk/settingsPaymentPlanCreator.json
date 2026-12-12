@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "editTitle": "Төлем жоспарын өңдеу",
+        "createTitle": "Төлем жоспарын жасау"
+    },
+    "step2": {
+        "planCurrencyLabel": "Жоспар валютасы",
+        "defaultCurrencyHint": "Әдепкі: {{currency}} ({{symbol}})"
+    }
+}

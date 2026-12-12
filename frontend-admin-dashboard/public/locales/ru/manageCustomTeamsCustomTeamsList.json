@@ -1,0 +1,50 @@
+{
+    "tabs": {
+        "active": "Активные",
+        "invited": "Приглашённые"
+    },
+    "addMember": "Добавить участника",
+    "search": {
+        "ariaLabel": "Поиск участников",
+        "placeholder": "Поиск по имени, эл. почте или телефону",
+        "clearAriaLabel": "Очистить поиск"
+    },
+    "filters": {
+        "roleLabel": "Роль",
+        "rolePlaceholder": "Поиск роли…",
+        "summary_one": "{{filtered}} из {{count}} участника",
+        "summary_few": "{{filtered}} из {{count}} участников",
+        "summary_many": "{{filtered}} из {{count}} участников",
+        "summary_other": "{{filtered}} из {{count}} участников",
+        "chipSearchLabel": "Поиск",
+        "chipRoleLabel": "Роль",
+        "clearAll": "Сбросить всё"
+    },
+    "table": {
+        "member": "Участник",
+        "email": "Эл. почта",
+        "phone": "Телефон",
+        "roles": "Роли",
+        "status": "Статус",
+        "pendingDues": "Ожидаемые платежи",
+        "actions": "Действия"
+    },
+    "empty": {
+        "noMatch": "Нет участников, соответствующих фильтрам.",
+        "none": "Участники не найдены."
+    },
+    "dues": {
+        "pendingCount_one": "{{count}} ожидает",
+        "pendingCount_few": "{{count}} ожидают",
+        "pendingCount_many": "{{count}} ожидают",
+        "pendingCount_other": "{{count}} ожидают"
+    },
+    "actions": {
+        "removeFrom": "Удалить из: {{org}}"
+    },
+    "toast": {
+        "removeScheduled": "Удаление участника запланировано — доступ сохраняется до выбранной даты",
+        "removed": "Участник удалён из: {{org}}",
+        "removeFailed": "Не удалось удалить участника"
+    }
+}

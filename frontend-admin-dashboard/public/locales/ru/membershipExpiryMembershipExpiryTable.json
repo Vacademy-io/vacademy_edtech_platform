@@ -1,0 +1,37 @@
+{
+    "columns": {
+        "user": "Пользователь",
+        "plan": "Тариф",
+        "status": "Статус",
+        "autoRenewal": "Автопродление",
+        "planEndDate": "Дата окончания тарифа",
+        "finalExpiry": "Окончательное истечение",
+        "reenrollment": "Повторное зачисление"
+    },
+    "unknownUser": "Неизвестный пользователь",
+    "unknownPlan": "Неизвестный тариф",
+    "notApplicable": "Н/Д",
+    "autoRenewal": "Автопродление",
+    "noAutoRenewal": "Без автопродления",
+    "paymentAttemptOn": "Попытка оплаты будет выполнена {{date}}",
+    "scheduledDate": "в запланированную дату",
+    "autoRenewalDisabled": "Автопродление для этой подписки отключено",
+    "gracePeriod_one": "Льготный период: {{count}} день",
+    "gracePeriod_few": "Льготный период: {{count}} дня",
+    "gracePeriod_many": "Льготный период: {{count}} дней",
+    "gracePeriod_other": "Льготный период: {{count}} дня",
+    "notAllowed": "Не разрешено",
+    "availableNow": "Доступно сейчас",
+    "reenrollmentGap_one": "Перед повторным зачислением требуется перерыв {{count}} день",
+    "reenrollmentGap_few": "Перед повторным зачислением требуется перерыв {{count}} дня",
+    "reenrollmentGap_many": "Перед повторным зачислением требуется перерыв {{count}} дней",
+    "reenrollmentGap_other": "Перед повторным зачислением требуется перерыв {{count}} дня",
+    "reenrollImmediately": "Можно зачислиться повторно сразу после истечения",
+    "errorLoadingData": "Ошибка загрузки данных",
+    "status": {
+        "ended": "Завершена",
+        "aboutToEnd": "Скоро закончится",
+        "lifetime": "Бессрочная",
+        "active": "Активна"
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "dialog": {
+        "heading_one": "Seleccionar preguntas ({{count}} en total)",
+        "heading_many": "Seleccionar preguntas ({{count}} en total)",
+        "heading_other": "Seleccionar preguntas ({{count}} en total)"
+    },
+    "footer": {
+        "selectedCount_one": "{{count}} seleccionada",
+        "selectedCount_many": "{{count}} seleccionadas",
+        "selectedCount_other": "{{count}} seleccionadas"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "addQuestions_one": "Agregar {{count}} pregunta",
+        "addQuestions_many": "Agregar {{count}} preguntas",
+        "addQuestions_other": "Agregar {{count}} preguntas"
+    },
+    "search": {
+        "placeholder": "Buscar preguntas..."
+    },
+    "tags": {
+        "filterLabel": "Filtrar por etiqueta:"
+    },
+    "list": {
+        "selectAll_one": "Seleccionar todas ({{count}})",
+        "selectAll_many": "Seleccionar todas ({{count}})",
+        "selectAll_other": "Seleccionar todas ({{count}})",
+        "matchingCount_one": "{{count}} coincidencia",
+        "matchingCount_many": "{{count}} coincidencias",
+        "matchingCount_other": "{{count}} coincidencias",
+        "emptyState": "Ninguna pregunta coincide con su búsqueda."
+    }
+}

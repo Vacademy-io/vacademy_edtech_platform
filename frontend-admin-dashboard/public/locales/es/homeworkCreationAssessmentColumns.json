@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "name": "Nombre",
+        "batch": "Lote",
+        "enrollmentNumber": "Número de matrícula",
+        "collegeSchool": "Universidad/Escuela",
+        "gender": "Género",
+        "mobileNumber": "Número de móvil",
+        "emailId": "Correo electrónico",
+        "city": "Ciudad",
+        "state": "Estado"
+    },
+    "sort": {
+        "ascending": "Ascendente",
+        "descending": "Descendente"
+    }
+}

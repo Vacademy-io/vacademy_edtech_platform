@@ -1,0 +1,96 @@
+{
+    "description": "Сколько учебное заведение задолжало бы сотрудникам за выслугу лет, а также обязательная премия за год. Это резервы для бухгалтерии — ничего из этого не выплачивается, пока вы не включите их в расчёт зарплаты.",
+    "tabs": {
+        "eosb": "Выходное пособие (EOSB)",
+        "gratuity": "Gratuity",
+        "bonus": "Обязательная премия"
+    },
+    "asOf": {
+        "label": "На дату",
+        "downloadCsv": "Скачать CSV",
+        "preparing": "Подготовка…"
+    },
+    "gratuity": {
+        "downloadSuccess": "Резерв по gratuity скачан",
+        "downloadError": "Не удалось скачать резерв по gratuity.",
+        "computeError": "Не удалось рассчитать резерв по gratuity.",
+        "emptyTitle": "Нет сотрудников для резервирования",
+        "emptyDescription": "Ни у кого из списка нет стажа на эту дату.",
+        "stats": {
+            "employees": "Сотрудники",
+            "totalLiability": "Общее обязательство",
+            "vested": "Полученное право",
+            "monthlyRunRate": "Ежемесячный взнос"
+        },
+        "table": {
+            "employee": "Сотрудник",
+            "years": "Лет",
+            "monthlyBasic": "Базовый оклад в месяц",
+            "liability": "Обязательство",
+            "runRate": "Ежемесячный взнос",
+            "vested": "Право получено"
+        },
+        "vestedChip": "Получено",
+        "notYetChip": "Ещё нет"
+    },
+    "eosb": {
+        "downloadSuccess": "Резерв по EOSB скачан",
+        "downloadError": "Не удалось скачать резерв по EOSB.",
+        "description": "Обязательство по закону — это то, что сотрудник мог бы потребовать сегодня; бухгалтерское начисление — то, что уже должно быть отражено в книгах. Они различаются, пока сотрудник не получил право.",
+        "computeError": "Не удалось рассчитать резерв по EOSB.",
+        "emptyTitle": "Нет сотрудников для резервирования",
+        "emptyDescription": "Ни у кого из списка нет стажа на эту дату.",
+        "stats": {
+            "employees": "Сотрудники",
+            "statutoryLiability": "Обязательство по закону",
+            "accountingAccrual": "Бухгалтерское начисление",
+            "monthlyRunRate": "Ежемесячный взнос"
+        },
+        "table": {
+            "employee": "Сотрудник",
+            "years": "Лет",
+            "monthlyBasic": "Базовый оклад в месяц",
+            "statutory": "По закону",
+            "accrual": "Начисление",
+            "eligible": "Имеет право"
+        },
+        "eligibleChip": "Имеет право",
+        "notYetChip": "Ещё нет"
+    },
+    "bonus": {
+        "financialYear": "Финансовый год",
+        "rate": "Ставка (%)",
+        "rateHint": "Закон допускает от 8,33% до 20%.",
+        "invalidRateTitle": "Введите ставку от 8,33 до 20",
+        "invalidRateDescription": "Закон об оплате премий (Payment of Bonus Act) устанавливает эти значения как минимум и максимум.",
+        "computeError": "Не удалось рассчитать премию.",
+        "emptyTitle": "Некому рассчитывать",
+        "emptyDescription": "В этом финансовом году в списке не было сотрудников.",
+        "stats": {
+            "eligibleEmployees": "Сотрудники с правом на премию",
+            "totalBonus": "Общая премия",
+            "appliedRate": "Применённая ставка"
+        },
+        "payCardTitle": "Выплатить эту премию",
+        "payCardDescription": "Создаёт по одной корректировке типа BONUS на каждого сотрудника с правом на премию. Премиальный расчёт зарплаты за этот месяц выплатит и обложит их налогом.",
+        "payoutLabel": "Выплата",
+        "materializing": "Создание…",
+        "materialize": "Включить в расчёт",
+        "table": {
+            "employee": "Сотрудник",
+            "monthlyBasic": "Базовый оклад в месяц",
+            "months": "Месяцев",
+            "wageBase": "База расчёта",
+            "bonus": "Премия"
+        },
+        "materializeSuccess_one": "Создана {{count}} корректировка премии за {{period}}",
+        "materializeSuccess_few": "Создано {{count}} корректировки премии за {{period}}",
+        "materializeSuccess_many": "Создано {{count}} корректировок премии за {{period}}",
+        "materializeSuccess_other": "Создано {{count}} корректировки премии за {{period}}",
+        "alreadyExisted_one": " · {{count}} уже существовала",
+        "alreadyExisted_few": " · {{count}} уже существовали",
+        "alreadyExisted_many": " · {{count}} уже существовали",
+        "alreadyExisted_other": " · {{count}} уже существовали",
+        "materializeError": "Не удалось создать корректировки премии."
+    }
+}

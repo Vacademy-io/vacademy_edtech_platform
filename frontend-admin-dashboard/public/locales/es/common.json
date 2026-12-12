@@ -1,0 +1,128 @@
+{
+    "login": {
+        "heading": "¡Qué bueno tenerle de vuelta!",
+        "subheading": "Inicie sesión y tome el control: ¡sus herramientas de administración le esperan!",
+        "emailPlaceholder": "usted@correo.com",
+        "passwordPlaceholder": "Contraseña",
+        "forgotPasswordLink": "¿Olvidó su contraseña?",
+        "loginButton": "Iniciar sesión",
+        "forgotPasswordHeading": "Olvidé mi contraseña",
+        "forgotPasswordSubheading": "Ingrese su correo electrónico y le enviaremos su contraseña a su bandeja de entrada",
+        "forgotPasswordEmailPlaceholder": "usted@correo.com",
+        "forgotPasswordButton": "Enviar enlace de restablecimiento",
+        "forgotPasswordBottomText": "¿Recuerda su contraseña?",
+        "setPasswordHeading": "Establecer nueva contraseña",
+        "setPasswordSubheading": "Proteja su cuenta con una nueva contraseña",
+        "setPasswordNewPlaceholder": "Nueva contraseña",
+        "setPasswordConfirmPlaceholder": "Confirmar nueva contraseña",
+        "setPasswordButton": "Restablecer contraseña",
+        "setPasswordBottomText": "¿Volver a iniciar sesión?"
+    },
+    "actions": {
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "delete": "Eliminar"
+    },
+    "table": {
+        "noResults": "No se encontraron resultados"
+    },
+    "common": {
+        "loading": "Cargando..."
+    },
+    "settings": {
+        "language": {
+            "title": "Idioma",
+            "description": "Elija los idiomas que ofrece el portal de este instituto y cómo se localiza el contenido.",
+            "defaultLabel": "Idioma predeterminado",
+            "defaultHelp": "El idioma que ven los usuarios antes de elegir uno por sí mismos.",
+            "enabledLabel": "Idiomas habilitados",
+            "enabledHelp": "Idiomas a los que los usuarios pueden cambiar. El idioma predeterminado siempre se incluye.",
+            "enabledPlaceholder": "Seleccionar idiomas",
+            "enabledRequired": "Habilite al menos un idioma",
+            "contentSourceLabel": "Idioma de origen del contenido",
+            "contentSourceHelp": "El idioma en el que se redacta originalmente su contenido.",
+            "timezoneLabel": "Zona horaria del instituto",
+            "timezoneHelp": "Se usa para mostrar fechas y horas en todo el portal.",
+            "timezonePlaceholder": "Seleccionar zona horaria",
+            "selectPlaceholder": "Seleccionar idioma",
+            "loading": "Cargando configuración de idioma…",
+            "save": "Guardar configuración de idioma",
+            "saving": "Guardando…",
+            "saved": "Configuración de idioma guardada",
+            "saveFailed": "No se pudo guardar la configuración de idioma"
+        }
+    },
+    "translation": {
+        "translateAction": "Traducir",
+        "credits": "{{value}} créditos",
+        "noContent": "Sin contenido",
+        "state": {
+            "DRAFT": "Borrador",
+            "IN_REVIEW": "En revisión",
+            "PUBLISHED": "Publicado",
+            "STALE": "Desactualizado"
+        },
+        "jobStatus": {
+            "PENDING": "Pendiente",
+            "IN_PROGRESS": "En curso",
+            "AWAITING_INPUT": "Esperando revisión",
+            "COMPLETED": "Completado",
+            "FAILED": "Fallido"
+        },
+        "jobStage": {
+            "PENDING": "Pendiente",
+            "EXTRACT": "Extrayendo contenido",
+            "TRANSLATE": "Traduciendo",
+            "REVIEW": "Revisión",
+            "WRITE_BACK": "Publicando",
+            "COMPLETED": "Completado"
+        },
+        "dialog": {
+            "heading": "Traducir curso",
+            "targetLanguage": "Idioma de destino",
+            "mode": "Modo de publicación",
+            "modeDraft": "Revisar antes de publicar",
+            "modeAutoPublish": "Publicar de inmediato",
+            "modeDraftHint": "Las traducciones se guardan como borradores. Los estudiantes las ven solo después de que usted las apruebe.",
+            "modeAutoPublishHint": "Las traducciones se publican para los estudiantes en cuanto se generan.",
+            "continue": "Continuar",
+            "confirm": "Iniciar traducción",
+            "topUp": "Recargar créditos",
+            "estimatedCost": "Costo estimado",
+            "currentBalance": "Saldo actual",
+            "balanceAfter": "Saldo posterior",
+            "itemsFound": "Se traducirán {{value}} elemento(s).",
+            "insufficientCredits": "Su saldo de créditos no cubre esta traducción. Recargue para continuar.",
+            "noLanguages": "No hay otros idiomas habilitados para este instituto. Habilite uno en Configuración > Idioma.",
+            "started": "Traducción iniciada",
+            "viewProgress": "Ver progreso",
+            "estimateFailed": "No se pudo estimar el costo de la traducción. Inténtelo de nuevo.",
+            "startFailed": "No se pudo iniciar la traducción. Inténtelo de nuevo."
+        },
+        "review": {
+            "heading": "Revisión de traducciones",
+            "subheading": "Revisando traducciones al {{language}}",
+            "back": "Volver al curso",
+            "baseContent": "Original",
+            "translatedContent": "{{language}}",
+            "state": "Estado",
+            "actions": "Acciones",
+            "approve": "Aprobar",
+            "reject": "Rechazar",
+            "approved": "Traducción aprobada",
+            "rejected": "Traducción rechazada",
+            "updateFailed": "No se pudo actualizar la traducción. Inténtelo de nuevo.",
+            "approvePage": "Aprobar esta página",
+            "bulkApproved": "{{value}} traducción(es) aprobada(s)",
+            "approveAndPublishJob": "Aprobar y publicar trabajo",
+            "jobApproved": "Trabajo aprobado. Publicando traducciones.",
+            "jobApproveFailed": "No se pudo aprobar el trabajo. Inténtelo de nuevo.",
+            "jobStatus": "Estado del trabajo",
+            "jobStage": "Etapa",
+            "jobProgress": "Progreso",
+            "filterAll": "Todos los estados",
+            "empty": "Aún no hay traducciones por revisar.",
+            "missingScope": "Seleccione un curso y un idioma para revisar traducciones."
+        }
+    }
+}

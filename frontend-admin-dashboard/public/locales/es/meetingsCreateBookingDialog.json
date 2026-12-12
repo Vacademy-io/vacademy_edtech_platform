@@ -1,0 +1,42 @@
+{
+    "schema": {
+        "titleRequired": "El título es obligatorio",
+        "dateRequired": "La fecha es obligatoria",
+        "startTimeRequired": "La hora de inicio es obligatoria",
+        "durationRequired": "La duración es obligatoria",
+        "emailInvalid": "Ingresa un correo válido",
+        "nameLooksLikeEmail": "Esto parece un correo: ponlo en Correo del invitado",
+        "inviteeContactRequired": "Agrega el correo o el teléfono del invitado para que reciba la invitación"
+    },
+    "durationOption_one": "{{count}} minuto",
+    "durationOption_many": "{{count}} minutos",
+    "durationOption_other": "{{count}} minutos",
+    "toast": {
+        "missingInstitute": "Falta el contexto del instituto",
+        "scheduled": "Reunión programada",
+        "scheduleFailed": "No se pudo programar la reunión. Inténtalo de nuevo."
+    },
+    "heading": "Nueva reunión",
+    "titleLabel": "Título",
+    "titlePlaceholder": "Título de la reunión",
+    "dateLabel": "Fecha",
+    "startTimeLabel": "Hora de inicio",
+    "durationLabel": "Duración",
+    "participantsLabel": "Participantes",
+    "inviteeFromLead": "Invitado (del lead)",
+    "inviteeExternal": "Invitado externo (opcional)",
+    "prefilledFromLead": "Rellenado desde el lead: edítalo solo si los datos son incorrectos.",
+    "inviteeNameLabel": "Nombre del invitado",
+    "inviteeNamePlaceholder": "Nombre completo",
+    "inviteeEmailLabel": "Correo del invitado",
+    "inviteeEmailPlaceholder": "name@example.com",
+    "inviteePhoneLabel": "Teléfono del invitado",
+    "inviteePhonePlaceholder": "Número de teléfono",
+    "allocateMeetTitle": "Asignar enlace de Google Meet",
+    "allocateMeetDescription": "Adjuntar automáticamente un enlace de Meet a esta reunión",
+    "actions": {
+        "cancel": "Cancelar",
+        "scheduling": "Programando...",
+        "scheduleMeeting": "Programar reunión"
+    }
+}

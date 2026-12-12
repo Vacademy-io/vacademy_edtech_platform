@@ -1,0 +1,92 @@
+{
+    "empty": {
+        "pickInstitute": "Қоңырау есептерін көру үшін институтты таңдаңыз.",
+        "noCallsInRange": "Бұл аралықта қоңыраулар жоқ.",
+        "noCounsellorActivity": "Бұл аралықта кеңесшілердің қоңырау белсенділігі жоқ."
+    },
+    "deployPending": {
+        "title": "Қоңырау есептері бұл серверде әлі қолжетімсіз",
+        "description": "Есеп беру эндпоинттері бұл ортаға әлі орналастырылмаған. Келесі бэкенд релизінен кейін қайта тексеріңіз."
+    },
+    "error": {
+        "loadFailed": "Бұл есепті жүктеу мүмкін болмады.",
+        "retry": "Қайталау"
+    },
+    "kpi": {
+        "totalDials": {
+            "label": "Барлық теру",
+            "sub_one": "{{count}} күн ішінде",
+            "sub_other": "{{count}} күн ішінде"
+        },
+        "connected": {
+            "label": "Байланысқан",
+            "sub_one": "{{dials}} терудің",
+            "sub_other": "{{dials}} терудің"
+        },
+        "connectRate": {
+            "label": "Байланыс деңгейі",
+            "sub": "байланысқан ÷ теру"
+        },
+        "talkTime": {
+            "label": "Сөйлесу уақыты",
+            "sub": "сағат : минут"
+        }
+    },
+    "dailyChart": {
+        "heading": "Күнделікті қоңырау белсенділігі",
+        "legendDials": "Теру",
+        "legendConnected": "Байланысқан",
+        "ariaLabel": "Күнделікті теру және байланысқан қоңыраулар",
+        "exportCsv": "CSV экспорттау"
+    },
+    "counsellorTable": {
+        "heading": "Кеңесшілердің қоңырау нәтижелілігі",
+        "exportCsv": "CSV экспорттау",
+        "headers": {
+            "counsellor": "Кеңесші",
+            "dials": "Теру",
+            "connected": "Байланысқан",
+            "connectRate": "Байланыс %",
+            "talkTime": "Сөйлесу уақыты",
+            "avgCall": "Орташа қоңырау",
+            "outcomes": "Нәтижелер"
+        }
+    },
+    "heatmap": {
+        "heading": "Қоңырау сағаттарының жылу картасы",
+        "timezoneNote": "Күн × сағат, институтыңыздың есеп уақыт белдеуінде",
+        "legendFewer": "Аз",
+        "legendMore": "Көп",
+        "days": {
+            "mon": "Дс",
+            "tue": "Сс",
+            "wed": "Ср",
+            "thu": "Бс",
+            "fri": "Жм",
+            "sat": "Сб",
+            "sun": "Жс"
+        },
+        "tooltip": {
+            "noDials": "{{day}} {{hour}} — теру жоқ",
+            "withDials_one": "{{day}} {{hour}} — {{count}} теру · {{pct}}% байланысқан",
+            "withDials_other": "{{day}} {{hour}} — {{count}} теру · {{pct}}% байланысқан"
+        }
+    },
+    "csv": {
+        "daily": {
+            "date": "Күні",
+            "dials": "Теру",
+            "connected": "Байланысқан",
+            "connectRate": "Байланыс деңгейі (%)",
+            "talkTime": "Сөйлесу уақыты (секунд)"
+        },
+        "counsellor": {
+            "counsellor": "Кеңесші",
+            "dials": "Теру",
+            "connected": "Байланысқан",
+            "connectRate": "Байланыс деңгейі (%)",
+            "talkTime": "Сөйлесу уақыты (секунд)",
+            "avgCall": "Орташа қоңырау (секунд)"
+        }
+    }
+}

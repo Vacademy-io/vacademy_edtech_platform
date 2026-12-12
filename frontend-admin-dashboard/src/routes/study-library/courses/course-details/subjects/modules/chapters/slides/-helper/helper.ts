@@ -15,6 +15,13 @@ import {
     encodeAllowedFileTypes,
 } from '../-form-schemas/assignmentFormSchema';
 import { parseHtmlToString } from '@/lib/utils';
+import {
+    buildCbeSlideFields,
+    CBE_RESPONSE_TYPE,
+    isCbeQuestionType,
+} from '@/routes/assessment/question-papers/-utils/cbe-question';
+import type { TFunction } from 'i18next';
+import { hasOwnStyles, mountHtmlPageFrame } from './html-page-frame';
 
 // Convert a UTC ISO timestamp from the backend ("2026-03-25T09:00:00Z")
 // into a "YYYY-MM-DDTHH:mm" string in the admin's LOCAL timezone for the
@@ -29,12 +36,11 @@ const isoUtcToLocalDatetimeLocal = (iso: string | undefined | null): string => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-
-
-export const convertHtmlToPdf = async (
-    htmlString: string,
-    options?: { watermarkDataUrl?: string | null }
-): Promise<{ pdfBlob: Blob; totalPages: number }> => {
+/**
+ * Off-screen mount for editor output (no CSS of its own), styled by the app's
+ * `.rich-text-content` class.
+ */
+const mountRichText = async (htmlString: string) => {
     // Create temporary div to hold the HTML content. Tag it with the global
     // .rich-text-content class so the slide's tables/lists/headings/paragraph
     // spacing are styled in the capture — otherwise Tailwind's preflight (applied
@@ -71,10 +77,38 @@ export const convertHtmlToPdf = async (
     // Append to body temporarily
     document.body.appendChild(tempDiv);
 
-    try {
-        // Wait for any potential image loading and layout
-        await new Promise((resolve) => setTimeout(resolve, 500));
+    // Wait for any potential image loading and layout
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
+    // Collect safe page-break points: the TOP of each block-level element, so a
+    // page never splits a block mid-way. offsetTop is relative to tempDiv (the
+    // nearest positioned ancestor), matching the captured canvas's coordinates.
+    let blocks = Array.from(tempDiv.children) as HTMLElement[];
+    const onlyChild = blocks.length === 1 ? blocks[0] : undefined;
+    if (onlyChild && onlyChild.children.length > 1) {
+        // Yoopta sometimes wraps all blocks in a single container div.
+        blocks = Array.from(onlyChild.children) as HTMLElement[];
+    }
+
+    return {
+        element: tempDiv,
+        width: tempDiv.scrollWidth,
+        height: tempDiv.scrollHeight,
+        windowHeight: tempDiv.scrollHeight,
+        blockTops: blocks.map((el) => el.offsetTop),
+        remove: () => tempDiv.remove(),
+    };
+};
+
+export const convertHtmlToPdf = async (
+    htmlString: string,
+    options?: { watermarkDataUrl?: string | null }
+): Promise<{ pdfBlob: Blob; totalPages: number }> => {
+    const source = hasOwnStyles(htmlString)
+        ? await mountHtmlPageFrame(htmlString)
+        : await mountRichText(htmlString);
+
+    try {
         // Initialize PDF
         const { default: jsPDF } = await import('jspdf');
         const pdf = new jsPDF({
@@ -87,29 +121,16 @@ export const convertHtmlToPdf = async (
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
 
-        const content = tempDiv;
-
-        // Collect safe page-break points: the TOP of each block-level element, so a
-        // page never splits a block mid-way. offsetTop is relative to tempDiv (the
-        // nearest positioned ancestor), matching the captured canvas's coordinates.
-        let blocks = Array.from(content.children) as HTMLElement[];
-        const onlyChild = blocks.length === 1 ? blocks[0] : undefined;
-        if (onlyChild && onlyChild.children.length > 1) {
-            // Yoopta sometimes wraps all blocks in a single container div.
-            blocks = Array.from(onlyChild.children) as HTMLElement[];
-        }
-        const blockTops = blocks.map((el) => el.offsetTop);
-
         const { default: html2canvas } = await import('html2canvas');
-        const canvas = await html2canvas(content, {
+        const canvas = await html2canvas(source.element, {
             scale: 2, // sharper text/images than 1.5
             useCORS: true,
             logging: false,
             backgroundColor: '#ffffff', // design-lint-ignore: html2canvas render background (canvas API, not a UI token)
-            width: content.scrollWidth,
-            height: content.scrollHeight,
-            windowWidth: content.scrollWidth,
-            windowHeight: content.scrollHeight,
+            width: source.width,
+            height: source.height,
+            windowWidth: source.width,
+            windowHeight: source.windowHeight,
             allowTaint: true,
         });
 
@@ -118,10 +139,10 @@ export const convertHtmlToPdf = async (
         // slice is added top-aligned at the page width, preserving aspect ratio (no
         // stretching). A block taller than a page is hard-cut as a fallback.
         const imgWidth = pdfWidth;
-        const renderScale = canvas.width / content.scrollWidth; // html2canvas scale actually used
+        const renderScale = canvas.width / source.width; // html2canvas scale actually used
         const pxPerPage = pdfHeight * (canvas.width / pdfWidth); // one A4 page in canvas px
         const candidates = Array.from(
-            new Set([0, ...blockTops.map((t) => Math.round(t * renderScale)), canvas.height])
+            new Set([0, ...source.blockTops.map((t) => Math.round(t * renderScale)), canvas.height])
         )
             .filter((y) => y >= 0 && y <= canvas.height)
             .sort((a, b) => a - b);
@@ -205,10 +226,7 @@ export const convertHtmlToPdf = async (
             totalPages,
         };
     } finally {
-        // Clean up
-        if (document.body.contains(tempDiv)) {
-            document.body.removeChild(tempDiv);
-        }
+        source.remove();
     }
 };
 
@@ -518,6 +536,13 @@ export const converDataToAssignmentFormat = ({
     };
 };
 
+/** The slide's "show answer after submit" setting as the backend sent it; unset = on. */
+export function readShowAnswerAfterSubmit(questionSlide: unknown): boolean {
+    const value = (questionSlide as { show_answer_after_submit?: unknown } | null | undefined)
+        ?.show_answer_after_submit;
+    return value !== false;
+}
+
 export function convertToQuestionSlideFormat(question: MyQuestion, sourceId?: string) {
     let options;
     if (question?.questionType === QuestionType.MCQS) {
@@ -627,20 +652,38 @@ export function convertToQuestionSlideFormat(question: MyQuestion, sourceId?: st
         question?.subjectiveAnswerText
     );
 
+    // Spreadsheet & Written Response (docs/CBE_RESPONSE_QUESTION.md §3, slide row):
+    // auto_evaluation_json holds the redacted config, the solution / marking
+    // scheme / grading notes go in evaluation_secret_json — and only when the
+    // editor holds them, so a secret that failed to load is never overwritten.
+    const cbe = isCbeQuestionType(question?.questionType)
+        ? buildCbeSlideFields(question?.cbeConfig, question?.cbeSecretStatus)
+        : null;
+
     return {
         id: sourceId ? sourceId : crypto.randomUUID(),
         parent_rich_text: generateTextBlock(question?.parentRichTextContent || ''),
         text_data: generateTextBlock(question?.questionName || ''),
         explanation_text_data: generateTextBlock(question?.explanation || ''),
         media_id: '',
-        question_response_type: 'OPTION',
+        question_response_type: cbe ? CBE_RESPONSE_TYPE : 'OPTION',
         question_type: question?.questionType,
         access_level: 'PUBLIC',
-        auto_evaluation_json: auto_evaluation_json,
+        auto_evaluation_json: cbe ? cbe.auto_evaluation_json : auto_evaluation_json,
+        ...(cbe?.evaluation_secret_json !== undefined
+            ? { evaluation_secret_json: cbe.evaluation_secret_json }
+            : {}),
         evaluation_type: 'AUTO',
         default_question_time_mins: parseInt(question?.questionDuration?.min || '0'),
         re_attempt_count: question?.reattemptCount || '',
-        points: '0',
+        // Learner sees correct/wrong + the correct answer after submitting (on unless the
+        // author turned it off; Spreadsheet & Written Response ignores it). Sent only when
+        // the editor holds the setting: a slide saved from a path that never loaded it
+        // (raw slide data, older drafts) sends nothing, and the stored value is kept.
+        ...(typeof question?.showAnswerAfterSubmit === 'boolean'
+            ? { show_answer_after_submit: question.showAnswerAfterSubmit }
+            : {}),
+        points: cbe ? cbe.points : '0',
         options: options?.map((opt, idx) => ({
             id: opt?.id || '',
             preview_id: opt?.id || idx,
@@ -689,11 +732,15 @@ export function convertToQuizBackendSlideFormat({
     status,
     notify,
     newSlide,
+    t,
 }: {
     activeItem: Slide;
     status: string;
     notify: boolean;
     newSlide: boolean;
+    /** Threaded in from the calling component's `useTranslation()` — this
+     *  helper isn't a component/hook, so it can't call useTranslation itself. */
+    t: TFunction;
 }) {
     return {
         id: activeItem?.id || '',
@@ -708,7 +755,11 @@ export function convertToQuizBackendSlideFormat({
         document_slide: null,
         question_slide: null,
         quiz_slide: activeItem?.quiz_slide
-            ? convertToQuizSlideFormat(activeItem.quiz_slide.questions as any, activeItem?.source_id)
+            ? convertToQuizSlideFormat(
+                  activeItem.quiz_slide.questions as any,
+                  t,
+                  activeItem?.source_id
+              )
             : null,
         assignment_slide: null,
         is_loaded: true,
@@ -840,11 +891,15 @@ export function cleanVideoQuestions(data: Slide[]) {
             if (item.source_type === 'QUESTION') {
                 return {
                     ...item,
-                    question_slide: transformResponseDataToMyQuestionsSchemaSingleQuestion(
-                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                        // @ts-expect-error
-                        item.question_slide
-                    ),
+                    question_slide: {
+                        ...transformResponseDataToMyQuestionsSchemaSingleQuestion(
+                            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                            // @ts-expect-error
+                            item.question_slide
+                        ),
+                        // Unset (slides saved before the setting existed) = on.
+                        showAnswerAfterSubmit: readShowAnswerAfterSubmit(item.question_slide),
+                    },
                 };
             }
             if (item.source_type === 'ASSIGNMENT') {
@@ -880,12 +935,16 @@ export function cleanVideoQuestions(data: Slide[]) {
     return cleanedData;
 }
 
-export function convertToQuizSlideFormat(questionList: MyQuestion[], sourceId?: string) {
+export function convertToQuizSlideFormat(
+  questionList: MyQuestion[],
+  t: TFunction,
+  sourceId?: string
+) {
   const quizSlideId = sourceId ?? crypto.randomUUID();
 
   return {
     id: quizSlideId,
-    title: 'Untitled Quiz',
+    title: t('studyLibrarySlidesHelper:quiz.untitledQuiz'),
     description: generateTextBlock(''),
     questions: questionList.map((q, index) => {
       // Get the appropriate options based on question type

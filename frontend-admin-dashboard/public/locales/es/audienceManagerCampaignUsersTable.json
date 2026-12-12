@@ -1,0 +1,233 @@
+{
+    "heading": {
+        "fallbackTitle": "Lista de audiencia",
+        "addResponse": "Agregar respuesta",
+        "loadingRespondents": "Cargando encuestados…",
+        "respondentsCount_one": "{{formattedCount}} encuestado",
+        "respondentsCount_many": "{{formattedCount}} de encuestados",
+        "respondentsCount_other": "{{formattedCount}} encuestados"
+    },
+    "filters": {
+        "tiers": {
+            "label": "Todos los niveles",
+            "hot": "Caliente",
+            "warm": "Tibio",
+            "cold": "Frío"
+        },
+        "leadStatus": {
+            "label": "Todos los leads",
+            "active": "Activos (sin inscribir)",
+            "converted": "Inscritos / Convertidos"
+        },
+        "sla": {
+            "label": "Todos los estados de SLA",
+            "anyOverdue": "Cualquier vencido",
+            "reachOutOverdue": "Contacto vencido",
+            "reachOutDueSoon": "Contacto por vencer",
+            "followUpDue": "Seguimiento pendiente",
+            "followUpOverdue": "Seguimiento vencido"
+        },
+        "callHistory": {
+            "placeholder": "Historial de llamadas",
+            "notCalled": "Sin llamar",
+            "called": "Llamados (cualquiera)",
+            "calledOnce": "Llamados una vez",
+            "calledTwicePlus": "Llamados 2 o más veces",
+            "aiCalled": "Llamados por IA",
+            "manualCalled": "Llamados manualmente",
+            "notConnected": "Llamado, nunca conectado"
+        },
+        "moreFilters": "Más filtros",
+        "dateFrom": "Desde",
+        "dateTo": "Hasta",
+        "applyDates": "Aplicar fechas",
+        "clearAll": "Borrar todo"
+    },
+    "chips": {
+        "search": "Búsqueda: {{query}}",
+        "datePlaceholder": "…",
+        "date": "Fecha: {{from}} → {{to}}",
+        "tier": "Nivel: {{values}}",
+        "status": "Estado: {{values}}",
+        "statusActive": "Activo",
+        "statusConverted": "Convertido",
+        "sla": "SLA: {{values}}",
+        "counsellor": "Asesor: {{values}}",
+        "counsellorUnassigned": "Sin asignar",
+        "counsellorSelected": "Seleccionado",
+        "customField": "{{fieldName}}: {{value}}",
+        "customFieldFallback": "Campo",
+        "removeAriaLabel": "Quitar {{label}}"
+    },
+    "toolbar": {
+        "sendMessage": "Enviar mensaje",
+        "importCsv": "Importar CSV",
+        "exporting": "Exportando…",
+        "export": "Exportar"
+    },
+    "search": {
+        "placeholder": "Buscar leads",
+        "ariaLabel": "Buscar leads",
+        "loadingResults": "Cargando resultados…",
+        "resultsCount_one": "Mostrando {{shown}} de {{total}} resultado",
+        "resultsCount_many": "Mostrando {{shown}} de {{total}} de resultados",
+        "resultsCount_other": "Mostrando {{shown}} de {{total}} resultados"
+    },
+    "bulkToolbar": {
+        "selectedCount_one": "{{count}} seleccionado",
+        "selectedCount_many": "{{count}} de seleccionados",
+        "selectedCount_other": "{{count}} seleccionados",
+        "selecting": "Seleccionando…",
+        "selectAll": "Seleccionar los {{count}}",
+        "clear": "Borrar",
+        "bulkActions": "Acciones masivas",
+        "assignLeads": "Asignar leads",
+        "unassignLeads": "Desasignar leads",
+        "deleteLeads": "Eliminar leads",
+        "moveLeads": "Mover a otra lista",
+        "sendMessage": "Enviar mensaje",
+        "changeStatus": "Cambiar estado"
+    },
+    "emptyState": {
+        "errorTitle": "No se pudieron cargar los encuestados",
+        "errorDescription": "Algo salió mal al obtener los usuarios de la campaña. Inténtelo de nuevo.",
+        "noResultsTitle": "Ningún encuestado coincide con estos filtros",
+        "noResultsDescription": "Pruebe a borrar los filtros para ver más resultados.",
+        "noDataTitle": "Aún no hay encuestados",
+        "noDataDescription": "Cuando las personas completen este formulario de audiencia, aparecerán aquí."
+    },
+    "exportColumns": {
+        "leadId": "ID del lead",
+        "submittedAt": "Enviado el",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "mobile": "Móvil",
+        "leadStatus": "Estado del lead",
+        "counsellor": "Asesor",
+        "activityNotes": "Actividad y notas",
+        "notesCount": "Cantidad de notas",
+        "leadJourney": "Recorrido del lead (resultado y notas)"
+    },
+    "csv": {
+        "headers": {
+            "leadId": "ID del lead",
+            "submittedAt": "Enviado el",
+            "name": "Nombre",
+            "email": "Correo electrónico",
+            "mobile": "Móvil",
+            "leadStatus": "Estado del lead",
+            "counsellor": "Asesor",
+            "activityNotes": "Actividad y notas",
+            "notesCount": "Cantidad de notas",
+            "leadJourney": "Recorrido del lead (resultado y notas)"
+        },
+        "noteFallbackLabel": "Nota",
+        "updatedByLabel": "actualizadopor",
+        "dateLabel": "fecha"
+    },
+    "toasts": {
+        "selectAllFailed": "No se pudieron seleccionar todos los leads",
+        "noLeadsToExport": "No hay leads para exportar",
+        "exportStarting": "Iniciando exportación…",
+        "noDataToExport": "No hay datos para exportar",
+        "exportSuccess_one": "Se exportó {{count}} lead",
+        "exportSuccess_many": "Se exportaron {{count}} de leads",
+        "exportSuccess_other": "Se exportaron {{count}} leads",
+        "exportFailed": "No se pudieron exportar los leads"
+    },
+    "campaignFields": {
+        "optedOutFrom": "Se dio de baja de"
+    },
+    "dialogs": {
+        "campaignFallbackName": "Campaña"
+    },
+    "detail": {
+        "status": {
+            "ACTIVE": "Activo",
+            "DRAFT": "Borrador",
+            "INACTIVE": "Inactivo"
+        },
+        "runs": "vigente {{start}} → {{end}}",
+        "editList": "Editar lista",
+        "none": "Sin definir",
+        "loadingList": "Cargando detalles de la lista…",
+        "pool": {
+            "title": "Los leads de esta lista se asignan mediante el grupo \"{{name}}\"",
+            "members_one": "{{count}} asesor",
+            "members_many": "{{count}} de asesores",
+            "members_other": "{{count}} asesores"
+        },
+        "tabs": {
+            "ariaLabel": "Secciones de la lista",
+            "leads": "Leads",
+            "history": "Mensajes enviados",
+            "share": "Compartir y formulario",
+            "auto": "Automatizaciones"
+        },
+        "share": {
+            "linkTitle": "Enlace del formulario",
+            "linkSub": "Compártalo donde quiera: cada respuesta llega a esta lista",
+            "copy": "Copiar enlace",
+            "copied": "Enlace copiado",
+            "copyFailed": "No se pudo copiar el enlace",
+            "open": "Vista previa del formulario público",
+            "inactive": "Establezca esta lista como Activa para obtener un enlace para compartir.",
+            "changeStatus": "Cambiar estado",
+            "qrTitle": "Código QR",
+            "qrText": "Para carteles y volantes: al escanearlo se abre este formulario.",
+            "qrOpen": "Mostrar código QR",
+            "embedTitle": "Insertar en su sitio web",
+            "embedText": "Un botón con ventana emergente, o el formulario completo en un iFrame.",
+            "embedOpen": "Obtener código de inserción",
+            "apiTitle": "API y Zapier",
+            "apiText": "Envíe leads a esta lista desde sus otras herramientas.",
+            "apiOpen": "Detalles de la API",
+            "fieldsTitle": "Campos del formulario",
+            "fieldsSub_one": "{{count}} campo",
+            "fieldsSub_many": "{{count}} de campos",
+            "fieldsSub_other": "{{count}} campos",
+            "fieldsEmpty": "No hay campos personalizados: el formulario solo solicita los datos estándar.",
+            "editForm": "Editar formulario",
+            "required": "Obligatorio",
+            "optional": "Opcional",
+            "afterTitle": "Después del envío y apariencia",
+            "afterText": "Pantalla de agradecimiento, redirección y aspecto del formulario público.",
+            "afterEdit": "Editar",
+            "objective": "Objetivo",
+            "description": "Descripción"
+        },
+        "auto": {
+            "workflowsTitle": "Flujos de trabajo",
+            "workflowsSub_one": "{{count}} flujo de trabajo se ejecuta cuando llega un lead",
+            "workflowsSub_many": "{{count}} de flujos de trabajo se ejecutan cuando llega un lead",
+            "workflowsSub_other": "{{count}} flujos de trabajo se ejecutan cuando llega un lead",
+            "viewAll": "Ver todos los flujos de trabajo vinculados",
+            "configure": "Configurar flujo de trabajo",
+            "loading": "Cargando flujos de trabajo…",
+            "loadError": "No se pudieron cargar los flujos de trabajo.",
+            "workflowsEmpty": "Ningún flujo de trabajo se ejecuta cuando llega un lead a esta lista.",
+            "thisList": "Esta lista",
+            "allLists": "Todas las listas",
+            "workflowsFoot": "Los flujos de trabajo programados que toman leads de esta lista aparecen en Ver todos los flujos de trabajo vinculados.",
+            "bookingTitle": "Página de reservas",
+            "bookingText": "Permita que los leads reserven una llamada o reunión desde una página pública.",
+            "bookingOpen": "Ajustes de reservas",
+            "poolTitle": "Grupo de asesores",
+            "poolNone": "Sin grupo vinculado",
+            "leadSettings": "Ajustes de leads",
+            "poolEmpty": "Los leads de esta lista permanecen sin asignar hasta que alguien los asigne. Agregue la lista a un grupo en Ajustes de leads.",
+            "poolNoMembers": "Este grupo no tiene asesores activos.",
+            "counsellorFallback": "Asesor",
+            "monthlyTarget_one": "meta {{count}} / mes",
+            "monthlyTarget_many": "meta {{count}} / mes",
+            "monthlyTarget_other": "meta {{count}} / mes",
+            "notifyTitle": "Notificaciones y puntuación",
+            "edit": "Editar",
+            "teamNotify": "Notificaciones al equipo",
+            "respondentEmail": "Correo de confirmación al encuestado",
+            "on": "Activado",
+            "off": "Desactivado",
+            "initialScore": "Puntuación inicial del lead"
+        }
+    }
+}

@@ -1,6 +1,10 @@
 import { useStudentFilters } from '@/routes/manage-students/students-list/-hooks/useStudentFilters';
 import { useStudentTable } from '@/routes/manage-students/students-list/-hooks/useStudentTable';
 import { useStudentCounts } from '@/routes/manage-students/students-list/-hooks/useStudentCounts';
+import {
+    useLearnerLocationFilters,
+    withLocationFiltersAfterGender,
+} from '@/routes/manage-students/students-list/-hooks/useLearnerLocationFilters';
 import { InviteFormProvider } from '@/routes/manage-students/invite/-context/useInviteFormContext';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { EmptyStudentListImage } from '@/assets/svgs';
@@ -19,6 +23,7 @@ import { useCrossPageSelection } from '@/hooks/use-cross-page-selection';
 import { reportApiError } from '@/lib/report-api-error';
 import { MyButton } from '@/components/design-system/button';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { StudentListHeader } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/student-list-header';
 import { DropdownItemType } from '@/components/common/students/enroll-manually/dropdownTypesForPackageItems';
@@ -138,7 +143,8 @@ const Students = ({
         handleClearSearch,
         setAppliedFilters,
         handleSessionChange,
-    } = useStudentFilters();
+        setColumnFilters,
+    } = useStudentFilters({ useRoleDefaultStatus: true });
     // In a sub-org portal, scope the learner list to the selected sub-org. Sub-org
     // learners are enrolled under the HOST institute id (which institute_ids already
     // resolves to) with a sub_org_id tag, and one package_session is shared across
@@ -198,9 +204,23 @@ const Students = ({
         staleTime: 1000 * 60 * 5,
     });
 
+    // City / Region chips, the same ones (and the same "Manage filters" switches) as the
+    // Learner List page. Like there, a role whose City / Region column is hidden gets no
+    // chip for it, so the values and counts stay out of its view.
+    const locationFilters = useLearnerLocationFilters({
+        instituteId,
+        appliedFilters: baseAppliedFilters,
+        setColumnFilters,
+        setAppliedFilters,
+    }).filter((f) => !roleHiddenColumns.has(f.id === 'cities' ? 'city' : 'region'));
+
+    const { t: tAllFilters } = useTranslation('manageStudentsAllFilters');
     const filters = [
-        ...GetFilterData(instituteDetails, currentSession?.id).filter(
-            (filter) => filter.id !== 'batch'
+        ...withLocationFiltersAfterGender(
+            GetFilterData(tAllFilters, instituteDetails, currentSession?.id).filter(
+                (filter) => filter.id !== 'batch'
+            ),
+            locationFilters
         ),
         ...(invitesForFilter && invitesForFilter.length > 0
             ? [{ id: 'enroll_invite_ids', title: getTerminology(OtherTerms.Invite, SystemTerms.Invite), filterList: invitesForFilter }]
@@ -216,6 +236,7 @@ const Students = ({
         reset: handleResetSelections,
         selectAllMatching,
         isSelectingAll,
+        selectAllProgress,
         canSelectAll,
     } = useCrossPageSelection<StudentTable>({
         page,
@@ -304,7 +325,9 @@ const Students = ({
                                                 onClick={selectAllMatching}
                                             >
                                                 {isSelectingAll
-                                                    ? 'Selecting…'
+                                                    ? selectAllProgress && selectAllProgress.loaded > 0
+                                                        ? `Selecting ${selectAllProgress.loaded.toLocaleString()} of ${selectAllProgress.total.toLocaleString()}…`
+                                                        : 'Selecting…'
                                                     : `Select all ${totalElements}`}
                                             </MyButton>
                                         ) : (

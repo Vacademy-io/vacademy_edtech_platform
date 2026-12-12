@@ -1,0 +1,85 @@
+{
+  "certificateDialog": {
+    "title": "{{course}} аяқталды",
+    "subtitle": "Құттықтаймыз! Сіз сертификат алдыңыз.",
+    "courseLabel": "{{course}}:",
+    "sessionLabel": "{{session}}:",
+    "levelLabel": "{{level}}:"
+  },
+  "videoPlayer": {
+    "vimeoTitle": "Vimeo бейне ойнатқышы",
+    "unsupported": "Браузеріңіз бейне тегін қолдамайды."
+  },
+  "youtubePlayer": {
+    "title": "YouTube бейне ойнатқышы"
+  },
+  "contentSections": {
+    "whatYoullLearn": "Нені үйренесіз",
+    "aboutCourse": "Бұл {{course}} туралы",
+    "whoShouldJoin": "Кімге арналған"
+  },
+  "enrollment": {
+    "configTitle": "{{course}} баптаулары",
+    "previewModeLabel": "{{course}} алдын ала қарау режимі",
+    "previewModeDescription": "{{course}} құрылымын қараңыз. {{slides}} және материалдарға қол жеткізу үшін тіркеліңіз.",
+    "noSessionForCourse": "Бұл {{course}} үшін {{session}} жоқ",
+    "notEnrolledInSession": "Сіз бұл {{course}} бойынша ешбір {{session}} тіркелмегенсіз",
+    "noActiveSessionsConfigured": "Бұл {{course}} үшін белсенді {{session}} бапталмаған болуы мүмкін.",
+    "contactToEnroll": "Тіркелу үшін {{teacher}} немесе {{admin}} қызметіне хабарласыңыз.",
+    "selectSessionPlaceholder": "{{session}} таңдаңыз",
+    "selectLevelPlaceholder": "{{level}} таңдаңыз",
+    "certificateAvailable": "Сертификат қолжетімді",
+    "certificateDescription": "Сертификатыңызды қазір көре немесе жүктей аласыз.",
+    "enrollButton": "Тіркелу"
+  },
+  "ratings": {
+    "heading": "Рейтингтер мен пікірлер",
+    "subheading": "Қауымдастық пікірлері мен бағалары",
+    "feedbackLabel": "Сіздің пікіріңіз",
+    "feedbackPlaceholder": "Пікіріңізді жазыңыз...",
+    "ratingLabel": "Рейтинг",
+    "starCount_one": "{{count}} жұлдыз",
+    "starCount_other": "{{count}} жұлдыз",
+    "submitting": "Жіберілуде...",
+    "submitFeedback": "Пікірді жіберу",
+    "notAvailable": "Жоқ",
+    "totalReviews": "{{count}} пікір",
+    "noReviewsTitle": "Пікірлер әзірге жоқ",
+    "noReviewsDescription": "Осы {{course}} туралы алғашқы болып пікір білдіріңіз",
+    "noReviewText": "Пікір мәтіні жоқ",
+    "toast": {
+      "failedToSubmit": "Рейтингті жіберу мүмкін болмады",
+      "unexpectedError": "Күтпеген қате орын алды",
+      "selectRatingRequired": "Жіберу алдында рейтингті таңдаңыз",
+      "thankYou": "Пікіріңіз үшін рақмет!"
+    }
+  },
+  "errorPage": {
+    "title": "Мазмұн қолжетімсіз",
+    "description": "Бұл мазмұн туралы деректерді жүктей алмадық. Ол жойылған болуы мүмкін немесе серверлерде ақау бар."
+  },
+  "subjectsRoute": {
+    "title": "Оқу орталығы",
+    "metaDescription": "Оқу орталығы беті"
+  },
+  "slideCounts": {
+    "video": "Бейне слайдтар",
+    "code": "Код слайдтары",
+    "pdf": "PDF слайдтар",
+    "document": "DOC слайдтар",
+    "question": "Сұрақ слайдтары",
+    "assignment": "Тапсырма слайдтары",
+    "presentation": "Презентация слайдтары",
+    "jupyterNotebook": "Jupyter Notebook слайдтары",
+    "scratchProject": "Scratch жоба слайдтары",
+    "discussion": "Талқылау слайдтары",
+    "quiz": "Викторина слайдтары",
+    "codeEditor": "Код редакторы слайдтары",
+    "genericFallback": "{{type}} слайдтары"
+  },
+  "common": {
+    "close": "Жабу",
+    "viewCertificate": "Сертификатты көру",
+    "goBack": "Артқа"
+  }
+}

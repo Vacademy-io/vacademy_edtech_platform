@@ -1,0 +1,23 @@
+{
+    "loading": "Cargando...",
+    "header": {
+        "title": "Motivo de baja",
+        "description": "Cuando un administrador retira a un estudiante de un curso con Baja definitiva, pregunta el motivo. El motivo se guarda en el registro de actividad del administrador."
+    },
+    "enabled": {
+        "label": "Pedir un motivo",
+        "description": "Mostrar un cuadro de motivo al seleccionar Baja definitiva."
+    },
+    "required": {
+        "label": "Hacer obligatorio el motivo",
+        "description": "No se puede dar de baja al estudiante hasta que se ingrese un motivo."
+    },
+    "saveButton": {
+        "saving": "Guardando...",
+        "save": "Guardar cambios"
+    },
+    "toasts": {
+        "saveSuccess": "Configuración del motivo de baja guardada",
+        "saveError": "Error al guardar la configuración"
+    }
+}

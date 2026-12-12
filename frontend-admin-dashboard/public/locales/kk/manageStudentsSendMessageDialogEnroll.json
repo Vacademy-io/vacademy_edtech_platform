@@ -1,0 +1,43 @@
+{
+    "dialogTitle": "WhatsApp хабарламасын жіберу",
+    "cancel": "Бас тарту",
+    "sending": "Жіберілуде...",
+    "sendButton_one": "{{count}} алушыға жіберу",
+    "sendButton_other": "{{count}} алушыға жіберу",
+    "selectTemplateNotice_one": "{{count}} студентке жіберу үшін үлгіні таңдаңыз.",
+    "selectTemplateNotice_other": "{{count}} студентке жіберу үшін үлгіні таңдаңыз.",
+    "templateLabel": "Хабарлама үлгісі",
+    "selectTemplatePlaceholder": "Үлгіні таңдаңыз",
+    "previewLabel": "Алдын ала қарау:",
+    "sendingProgress": "Жіберу барысы ({{done}}/{{total}}):",
+    "defaultCustomMessage": "Жаңартуларды басқару тақтаңыздан қараңыз.",
+    "status": {
+        "pending": "Күтілуде...",
+        "sent": "Жіберілді",
+        "failed": "Сәтсіз"
+    },
+    "toasts": {
+        "noTemplateOrStudents": "Үлгі таңдалмаған немесе студенттер жоқ.",
+        "templateNotFound": "Таңдалған үлгі табылмады.",
+        "startingSend": "Хабарламаларды жіберу басталуда...",
+        "finished": "Аяқталды: {{sent}} жіберілді, {{failed}} сәтсіз."
+    },
+    "templates": {
+        "welcome": {
+            "name": "Қош келдіңіз хабарламасы",
+            "content": "Сәлеметсіз бе, {{name}}! Біздің оқу платформамызға қош келдіңіз."
+        },
+        "sessionReminder": {
+            "name": "Сабақ туралы еске салу",
+            "content": "Сәлем, {{name}}! Алдағы сабағыңыз туралы еске саламыз."
+        },
+        "assignmentDue": {
+            "name": "Тапсырма мерзімі",
+            "content": "Сәлем, {{name}}! Тапсырмаңыздың мерзімі жақындап қалды. Оны уақытында орындаңыз."
+        },
+        "custom": {
+            "name": "Өзіндік хабарлама",
+            "content": "Сәлем, {{name}}! {{custom_message_text}}"
+        }
+    }
+}

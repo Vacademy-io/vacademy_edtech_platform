@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.live_session.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.Data;
 
 import java.util.List;
@@ -50,6 +51,13 @@ public class BbbAnalyticsCallbackDTO {
         private String name;
         private Boolean moderator;
         private Long duration; // seconds in meeting
+
+        /**
+         * Every time they entered / left the room: an array of ISO-8601 times with an offset. Kept as
+         * raw JSON so an unexpected shape cannot fail the whole callback, which carries attendance.
+         */
+        private JsonNode joins;
+        private JsonNode leaves;
 
         private Engagement engagement;
     }

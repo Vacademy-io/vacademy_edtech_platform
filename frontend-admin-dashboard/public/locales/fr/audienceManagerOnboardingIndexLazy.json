@@ -1,0 +1,20 @@
+{
+    "tablistAriaLabel": "Sections des admissions",
+    "tabs": {
+        "flows": "Étapes",
+        "dashboard": "Tableau de bord",
+        "todo": "À faire",
+        "applications": "Candidatures",
+        "intakes": "Rentrées",
+        "departments": "Départements",
+        "electives": "Options"
+    },
+    "off": {
+        "title": "Les admissions sont désactivées",
+        "text": "Activez-les pour recevoir des candidatures, collecter documents et frais, et organiser examens, entretiens et offres étape par étape.",
+        "button": "Activer les admissions",
+        "askAdmin": "Demandez à un administrateur de votre établissement de les activer.",
+        "done": "Admissions activées",
+        "failed": "Activation impossible. Veuillez réessayer."
+    }
+}

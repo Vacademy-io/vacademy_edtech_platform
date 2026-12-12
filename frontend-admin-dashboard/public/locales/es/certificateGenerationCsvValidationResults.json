@@ -1,0 +1,21 @@
+{
+    "validationPassed": "Validación del CSV superada",
+    "validationFailed": "Validación del CSV fallida",
+    "errorsCount_one": "{{count}} error",
+    "errorsCount_many": "{{count}} errores",
+    "errorsCount_other": "{{count}} errores",
+    "warningsCount_one": "{{count}} advertencia",
+    "warningsCount_many": "{{count}} advertencias",
+    "warningsCount_other": "{{count}} advertencias",
+    "allChecksPassed": "Todas las comprobaciones se superaron correctamente",
+    "hideDetails": "Ocultar detalles",
+    "showDetails": "Mostrar detalles",
+    "errorsHeading": "Errores ({{count}})",
+    "warningsHeading": "Advertencias ({{count}})",
+    "requirementsHeading": "Requisitos del CSV:",
+    "requirementFirstColumns": "Las primeras 3 columnas deben ser: user_id, enrollment_number, student_name",
+    "requirementAllSelectedIncluded": "Todos los estudiantes seleccionados deben estar incluidos en el CSV",
+    "requirementNoExtraStudents": "Ningún estudiante adicional a los seleccionados",
+    "requirementUniqueHeaders": "Los encabezados posteriores a la 3.ª columna deben ser únicos",
+    "requirementFileSize": "El tamaño del archivo no debe superar 1 MB"
+}

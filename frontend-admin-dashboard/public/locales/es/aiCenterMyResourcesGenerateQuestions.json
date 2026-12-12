@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "label": "Generar preguntas"
+    },
+    "dialog": {
+        "title": "Generar preguntas",
+        "promptLabel": "Indicación",
+        "promptPlaceholder": "Ingrese su indicación aquí",
+        "generateButton": "Generar"
+    },
+    "tasksList": {
+        "heading": "Vsmart Upload"
+    }
+}

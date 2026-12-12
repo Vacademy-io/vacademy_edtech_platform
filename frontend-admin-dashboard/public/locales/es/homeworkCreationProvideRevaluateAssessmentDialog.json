@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "heading": "Reevaluar evaluación",
+        "confirmMessage": "¿Está seguro de que desea reevaluar la evaluación de los <highlight>{{name}}</highlight> seleccionados?"
+    },
+    "doneButton": "Listo",
+    "toasts": {
+        "revaluateSuccess": "Su intento de esta evaluación se ha reevaluado para los estudiantes seleccionados. ¡Revise su correo!"
+    }
+}

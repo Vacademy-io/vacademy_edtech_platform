@@ -1,0 +1,32 @@
+{
+    "edit": "Editar",
+    "sections": {
+        "profile": "Perfil",
+        "emergencyContact": "Contacto de emergencia",
+        "statutoryIdentifiers": "Identificadores legales"
+    },
+    "fields": {
+        "employeeCode": "Código de empleado",
+        "name": "Nombre",
+        "employmentStatus": "Estado laboral",
+        "email": "Correo electrónico",
+        "mobile": "Móvil",
+        "employmentType": "Tipo de empleo",
+        "department": "Departamento",
+        "designation": "Cargo",
+        "reportingManager": "Responsable directo",
+        "joinDate": "Fecha de ingreso",
+        "noticePeriod": "Período de preaviso",
+        "nationality": "Nacionalidad",
+        "phone": "Teléfono",
+        "relation": "Parentesco",
+        "bloodGroup": "Grupo sanguíneo",
+        "maritalStatus": "Estado civil",
+        "pan": "PAN",
+        "uan": "UAN"
+    },
+    "noticePeriodDays_one": "{{count}} día",
+    "noticePeriodDays_many": "{{count}} de días",
+    "noticePeriodDays_other": "{{count}} días",
+    "maskedNumbersHint": "Los números almacenados se muestran parcialmente ocultos. La edición reemplaza un número solo cuando se escribe uno nuevo."
+}

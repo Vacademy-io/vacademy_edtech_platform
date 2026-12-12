@@ -2,6 +2,7 @@ import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 ('use client');
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { MyButton } from '@/components/design-system/button';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
@@ -20,6 +21,22 @@ import { convertHtmlToPdf } from './-helper/helper';
 import { formatHTMLString } from './-components/slide-operations/formatHtmlString';
 import { EMPTY_LEXICAL_INNER } from './-components/lexical-editor/lexical-doc-marker';
 import { docHtmlToLexicalIfSafe } from './-components/lexical-editor/convert-yoopta';
+import { HTML_DOC_TYPE } from './-components/html-doc/html-doc-utils';
+import { createQuizSlide, uploadScormPackage } from './-services/bulk-slide-creation';
+import StagedQuizEditorDialog from './-components/quiz/components/StagedQuizEditorDialog';
+import { transformFormQuestionsToBackend } from './-components/quiz/utils/api-helpers';
+import {
+    downloadQuizCsvTemplate,
+    downloadQuizExcelTemplate,
+    parseQuizFile,
+    type ParseError,
+} from './-components/quiz/utils/quiz-csv';
+import type { StagedQuizQuestions } from './-components/quiz/utils/staged-quiz';
+import {
+    formatBytes,
+    MAX_SCORM_BYTES,
+} from '@/components/common/study-library/bulk-content-uploading/conventions';
+import axios from 'axios';
 import {
     Plus,
     YoutubeLogo,
@@ -38,11 +55,16 @@ import {
     XCircle,
     CircleNotch,
     DotsSixVertical,
+    Package,
+    FileCsv,
+    ListChecks,
+    DownloadSimple,
 } from '@phosphor-icons/react';
 import { type DisplaySettingsData } from '@/types/display-settings';
 import { getDisplaySettings, getDisplaySettingsFromCache } from '@/services/display-settings';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { videoFileDurationOrZero, youTubeDurationOrZero } from '@/lib/video-duration';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
@@ -60,7 +82,9 @@ type StagedKind =
     | 'EMPTY_DOC'
     | 'CODE'
     | 'JUPYTER'
-    | 'PRESENTATION';
+    | 'PRESENTATION'
+    | 'SCORM'
+    | 'QUIZ';
 
 type StagedItem = {
     id: string;
@@ -71,6 +95,12 @@ type StagedItem = {
     mime?: string | null;
     status?: 'idle' | 'loading' | 'done' | 'failed';
     error?: string;
+    /** QUIZ only: the questions the slide will be created with. */
+    questions?: StagedQuizQuestions;
+    /** QUIZ only: rows of the uploaded file that could not be imported. */
+    skippedRows?: ParseError[];
+    /** Id of the slide already created for this item, so a retry does not create it again. */
+    createdId?: string;
 };
 
 export interface ChapterSearchParamsForQuickAdd {
@@ -84,6 +114,8 @@ export interface ChapterSearchParamsForQuickAdd {
 }
 
 export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAdd }) {
+    const { t } = useTranslation('quickAdd');
+    const { t: tCsv } = useTranslation('studyLibraryQuizAddViaCSVDialog');
     const router = useRouter();
     const { getPackageSessionId } = useInstituteDetailsStore();
 
@@ -108,6 +140,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
         addUpdateVideoSlide,
         addUpdateExcalidrawSlide,
         addUpdateAudioSlide,
+        addUpdateScormSlide,
         updateSlideOrder,
     } = useSlidesMutations(
         search.chapterId || '',
@@ -136,6 +169,14 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     const [editingTitle, setEditingTitle] = useState<string>('');
     const [dragIndex, setDragIndex] = useState<number | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const scormInputRef = useRef<HTMLInputElement | null>(null);
+    const scormAllowed = roleDisplay?.contentTypes?.scorm !== false;
+    const quizAllowed = roleDisplay?.contentTypes?.quiz !== false;
+    const quizInputRef = useRef<HTMLInputElement | null>(null);
+    // `itemId: null` is a quiz being created from scratch.
+    const [quizEditor, setQuizEditor] = useState<{ itemId: string | null } | null>(null);
+    const [isPublishing, setIsPublishing] = useState(false);
+    const quizBeingEdited = staged.find((s) => s.id === quizEditor?.itemId);
 
     const replaceBase64ImagesWithNetworkUrls = useReplaceBase64ImagesWithNetworkUrls();
     const normalizeHtmlQuotes = (html: string) => html.replace(/\\"/g, '"');
@@ -148,7 +189,34 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
         Array.from(files).forEach((file) => {
             const ext = file.name.split('.').pop()?.toLowerCase();
             const mime = file.type || '';
-            if (mime.includes('pdf') || ext === 'pdf') {
+            if (ext === 'zip') {
+                // A .zip here is a SCORM package; never let it fall through to the
+                // DOC fallback, which would try to read the archive as a document.
+                if (!scormAllowed) {
+                    toast.error(t('scorm.notAllowed', { name: file.name }));
+                    return;
+                }
+                // The server caps the multipart body at MAX_SCORM_BYTES and resets the
+                // connection past it (bare "Network Error"), so refuse it up front.
+                if (file.size > MAX_SCORM_BYTES) {
+                    toast.error(
+                        t('scorm.fileTooLarge', {
+                            name: file.name,
+                            size: formatBytes(file.size),
+                            max: formatBytes(MAX_SCORM_BYTES),
+                        }),
+                        { duration: 8000 }
+                    );
+                    return;
+                }
+                next.push({
+                    id: crypto.randomUUID(),
+                    kind: 'SCORM',
+                    title: file.name.replace(/\.[^/.]+$/, ''),
+                    file,
+                    mime,
+                });
+            } else if (mime.includes('pdf') || ext === 'pdf') {
                 next.push({
                     id: crypto.randomUUID(),
                     kind: 'PDF',
@@ -229,22 +297,75 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                 });
             }
         });
+        if (next.length === 0) return;
         setStaged((prev) => [...prev, ...next]);
-        toast.success(`${next.length} file(s) staged`);
+        toast.success(t('filesStaged', { count: next.length }));
+    };
+
+    // One CSV / Excel file becomes one quiz slide, staged in the order the files came in.
+    const addQuizFilesToStage = async (files: File[]) => {
+        const parsed = await Promise.all(
+            files.map(async (file) => {
+                try {
+                    return { file, ...(await parseQuizFile(file, tCsv)) };
+                } catch (error) {
+                    console.error('[QuickAdd] could not read quiz file', file.name, error);
+                    return { file, questions: [] as StagedQuizQuestions, errors: [] };
+                }
+            })
+        );
+
+        const next: StagedItem[] = [];
+        parsed.forEach(({ file, questions, errors }) => {
+            if (questions.length === 0) {
+                const first = errors[0];
+                toast.error(
+                    t('quiz.fileRejected', {
+                        name: file.name,
+                        reason: first
+                            ? tCsv('rowError', { row: first.row, message: first.message })
+                            : tCsv('noValidQuestionsFound'),
+                    }),
+                    { duration: 8000 }
+                );
+                return;
+            }
+            next.push({
+                id: crypto.randomUUID(),
+                kind: 'QUIZ',
+                title: file.name.replace(/\.[^/.]+$/, ''),
+                questions,
+                skippedRows: errors,
+            });
+        });
+
+        if (next.length === 0) return;
+        setStaged((prev) => [...prev, ...next]);
+        toast.success(t('filesStaged', { count: next.length }));
+    };
+
+    const saveStagedQuiz = (title: string, questions: StagedQuizQuestions) => {
+        const itemId = quizEditor?.itemId;
+        setStaged((prev) =>
+            itemId
+                ? prev.map((it) => (it.id === itemId ? { ...it, title, questions } : it))
+                : [...prev, { id: crypto.randomUUID(), kind: 'QUIZ', title, questions }]
+        );
+        setQuizEditor(null);
     };
 
     const removeStaged = (id: string) => setStaged((prev) => prev.filter((s) => s.id !== id));
     // removed unused keyboard reordering handler (drag is primary)
 
     const addYouTubeToStage = async () => {
-        const url = prompt('Enter YouTube URL');
+        const url = prompt(t('prompts.youtubeUrl'));
         if (!url) return;
         setStaged((prev) => [
             ...prev,
             {
                 id: crypto.randomUUID(),
                 kind: 'YOUTUBE',
-                title: 'YouTube Video',
+                title: t('defaultTitles.youtubeVideo'),
                 url,
                 file: null,
                 mime: null,
@@ -253,14 +374,14 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     };
 
     const addExternalLinkToStage = async () => {
-        const url = prompt('Enter external link URL');
+        const url = prompt(t('prompts.externalLinkUrl'));
         if (!url) return;
         setStaged((prev) => [
             ...prev,
             {
                 id: crypto.randomUUID(),
                 kind: 'EXTERNAL_LINK',
-                title: 'Link',
+                title: t('defaultTitles.link'),
                 url,
                 file: null,
                 mime: null,
@@ -274,7 +395,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             {
                 id: crypto.randomUUID(),
                 kind: 'CODE',
-                title: 'Code Editor',
+                title: t('defaultTitles.codeEditor'),
                 file: null,
                 url: null,
                 mime: null,
@@ -288,7 +409,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             {
                 id: crypto.randomUUID(),
                 kind: 'JUPYTER',
-                title: 'Jupyter Notebook',
+                title: t('defaultTitles.jupyterNotebook'),
                 file: null,
                 url: null,
                 mime: null,
@@ -302,7 +423,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             {
                 id: crypto.randomUUID(),
                 kind: 'PRESENTATION',
-                title: 'Presentation',
+                title: t('defaultTitles.presentation'),
                 file: null,
                 url: null,
                 mime: null,
@@ -316,7 +437,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             {
                 id: crypto.randomUUID(),
                 kind: 'EMPTY_DOC',
-                title: 'Untitled Document',
+                title: t('defaultTitles.untitledDocument'),
                 file: null,
                 url: null,
                 mime: null,
@@ -325,14 +446,14 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     };
 
     const addEmbedUrlToStage = async () => {
-        const url = prompt('Enter URL to embed');
+        const url = prompt(t('prompts.embedUrl'));
         if (!url) return;
         setStaged((prev) => [
             ...prev,
             {
                 id: crypto.randomUUID(),
                 kind: 'EMBED',
-                title: 'Embedded URL',
+                title: t('defaultTitles.embeddedUrl'),
                 file: null,
                 url,
                 mime: null,
@@ -359,6 +480,10 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     return ct.jupyterNotebook !== false;
                 case 'presentation':
                     return ct.document !== false;
+                case 'scorm':
+                    return ct.scorm !== false;
+                case 'quiz':
+                    return ct.quiz !== false;
                 default:
                     return true;
             }
@@ -366,87 +491,105 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
         return [
             allow('bulk') && {
                 key: 'bulk',
-                label: 'Upload files',
+                label: t('bubbles.uploadFiles'),
                 icon: <Plus className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
             },
             {
                 key: 'empty-doc',
-                label: 'Empty Doc',
+                label: t('bubbles.emptyDoc'),
                 icon: <FileDoc className="size-4" />,
                 onClick: addEmptyDocToStage,
             },
             allow('youtube') && {
                 key: 'youtube',
-                label: 'YouTube',
+                label: t('bubbles.youtube'),
                 icon: <YoutubeLogo className="size-4" />,
                 onClick: addYouTubeToStage,
             },
             {
                 key: 'link',
-                label: 'External link',
+                label: t('bubbles.externalLink'),
                 icon: <LinkSimple className="size-4" />,
                 onClick: addExternalLinkToStage,
             },
             {
                 key: 'embed-url',
-                label: 'Embed URL',
+                label: t('bubbles.embedUrl'),
                 icon: <LinkSimple className="size-4" />,
                 onClick: addEmbedUrlToStage,
             },
             allow('pdf') && {
                 key: 'pdf',
-                label: 'PDF',
+                label: t('bubbles.pdf'),
                 icon: <FilePdf className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
             },
             allow('doc') && {
                 key: 'doc',
-                label: 'Doc',
+                label: t('bubbles.doc'),
                 icon: <FileDoc className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
             },
             allow('pdf') && {
                 key: 'ppt',
-                label: 'PPT',
+                label: t('bubbles.ppt'),
                 icon: <PresentationChart className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
             },
             allow('presentation') && {
                 key: 'presentation',
-                label: 'Presentation',
+                label: t('bubbles.presentation'),
                 icon: <PresentationChart className="size-4" />,
                 onClick: addPresentationToStage,
             },
             allow('code') && {
                 key: 'code',
-                label: 'Code',
+                label: t('bubbles.code'),
                 icon: <Code className="size-4" />,
                 onClick: addCodeToStage,
             },
             allow('jupyter') && {
                 key: 'jupyter',
-                label: 'Jupyter',
+                label: t('bubbles.jupyter'),
                 icon: <PresentationChart className="size-4" />,
                 onClick: addJupyterToStage,
             },
             {
                 key: 'image',
-                label: 'Image',
+                label: t('bubbles.image'),
                 icon: <ImageIcon className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
             },
             {
                 key: 'audio',
-                label: 'Audio',
+                label: t('bubbles.audio'),
                 icon: <MusicNotes className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
             },
             {
                 key: 'html',
-                label: 'HTML',
+                label: t('bubbles.html'),
                 icon: <FileHtml className="size-4" />,
                 onClick: () => fileInputRef.current?.click(),
+            },
+            allow('scorm') && {
+                key: 'scorm',
+                label: t('bubbles.scorm'),
+                icon: <Package className="size-4" />,
+                onClick: () => scormInputRef.current?.click(),
+            },
+            allow('quiz') && {
+                key: 'quiz-csv',
+                label: t('bubbles.quizCsv'),
+                icon: <FileCsv className="size-4" />,
+                onClick: () => quizInputRef.current?.click(),
+            },
+            allow('quiz') && {
+                key: 'quiz-create',
+                label: t('bubbles.createQuiz'),
+                icon: <ListChecks className="size-4" />,
+                onClick: () => setQuizEditor({ itemId: null }),
             },
         ].filter(Boolean) as {
             key: string;
@@ -454,13 +597,14 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             icon: JSX.Element;
             onClick: () => void;
         }[];
-    }, [roleDisplay?.contentTypes]);
+    }, [roleDisplay?.contentTypes, t]);
 
     const onAddAll = async () => {
         if (staged.length === 0) {
-            toast.error('No items to add');
+            toast.error(t('noItemsToAdd'));
             return;
         }
+        setIsPublishing(true);
         try {
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const decoded = getTokenDecodedData(accessToken);
@@ -469,6 +613,12 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             const createdIds: string[] = [];
 
             for (const item of staged) {
+                // Created by an earlier attempt that failed further down the list.
+                if (item.createdId) {
+                    createdIds.push(item.createdId);
+                    continue;
+                }
+                const createdBefore = createdIds.length;
                 // mark loading
                 setStaged((prev) =>
                     prev.map((it) =>
@@ -597,6 +747,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         true
                     );
                     const id = crypto.randomUUID();
+                    const durationMillis = await videoFileDurationOrZero(item.file);
                     const resp: string = await addUpdateVideoSlide({
                         id,
                         title: item.title,
@@ -608,9 +759,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             description: '',
                             url: String(fileId || ''),
                             title: item.title,
-                            video_length_in_millis: 0,
+                            video_length_in_millis: durationMillis,
                             published_url: String(fileId || ''),
-                            published_video_length_in_millis: 0,
+                            published_video_length_in_millis: durationMillis,
                             source_type: 'FILE_ID',
                         },
                         status,
@@ -623,6 +774,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     );
                 } else if (item.kind === 'YOUTUBE' && item.url) {
                     const id = crypto.randomUUID();
+                    const durationMillis = await youTubeDurationOrZero(item.url);
                     const resp: string = await addUpdateVideoSlide({
                         id,
                         title: item.title,
@@ -634,9 +786,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             description: '',
                             url: String(item.url || ''),
                             title: item.title,
-                            video_length_in_millis: 0,
+                            video_length_in_millis: durationMillis,
                             published_url: String(item.url || ''),
-                            published_video_length_in_millis: 0,
+                            published_video_length_in_millis: durationMillis,
                             source_type: 'VIDEO',
                         },
                         status,
@@ -753,7 +905,13 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         slide_order: 0,
                         document_slide: {
                             id: crypto.randomUUID(),
-                            type: 'DOC',
+                            // 'HTML', not 'DOC': a self-contained HTML file keeps its
+                            // own <style>/<script>, so it must land on the creative
+                            // HTML path (sandboxed iframe in both admin and learner).
+                            // 'DOC' routes it into the rich-text editors, which parse
+                            // the markup into blocks — scripts never run and inline
+                            // <br/> is dropped, so interactive docs render as dead text.
+                            type: HTML_DOC_TYPE,
                             data: normalized,
                             title: item.title,
                             cover_file_id: '',
@@ -775,7 +933,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     const id = crypto.randomUUID();
                     const resp: string = await addUpdateDocumentSlide({
                         id,
-                        title: item.title || 'Link',
+                        title: item.title || t('defaultTitles.link'),
                         image_file_id: '',
                         description: 'External link',
                         slide_order: 0,
@@ -783,7 +941,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             id: crypto.randomUUID(),
                             type: 'DOC',
                             data: normalized,
-                            title: item.title || 'Link',
+                            title: item.title || t('defaultTitles.link'),
                             cover_file_id: '',
                             total_pages: 1,
                             published_data: normalized,
@@ -800,7 +958,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     const id = crypto.randomUUID();
                     const resp: string = await addUpdateDocumentSlide({
                         id,
-                        title: item.title || 'Embedded URL',
+                        title: item.title || t('defaultTitles.embeddedUrl'),
                         image_file_id: '',
                         description: 'Embedded URL',
                         slide_order: 0,
@@ -808,7 +966,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             id: crypto.randomUUID(),
                             type: 'DOC',
                             data: normalized,
-                            title: item.title || 'Embedded URL',
+                            title: item.title || t('defaultTitles.embeddedUrl'),
                             cover_file_id: '',
                             total_pages: 1,
                             published_data: normalized,
@@ -828,7 +986,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     const id = crypto.randomUUID();
                     const resp: string = await addUpdateDocumentSlide({
                         id,
-                        title: item.title || 'Untitled Document',
+                        title: item.title || t('defaultTitles.untitledDocument'),
                         image_file_id: '',
                         description: null,
                         slide_order: 0,
@@ -836,7 +994,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             id: crypto.randomUUID(),
                             type: 'DOC',
                             data: normalized,
-                            title: item.title || 'Untitled Document',
+                            title: item.title || t('defaultTitles.untitledDocument'),
                             cover_file_id: '',
                             total_pages: totalPages || 1,
                             published_data: normalized,
@@ -939,6 +1097,72 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     setStaged((prev) =>
                         prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
                     );
+                } else if (item.kind === 'SCORM' && item.file) {
+                    // Two-step, same as the Add SCORM dialog: the server unzips and
+                    // parses the package, then the returned ScormSlide id is attached
+                    // to a new slide. The loop is sequential, so big zips never upload
+                    // in parallel.
+                    const id = crypto.randomUUID();
+                    try {
+                        const scormSlideId = await uploadScormPackage(item.file);
+                        const resp: unknown = await addUpdateScormSlide({
+                            id,
+                            title: item.title,
+                            description: null,
+                            status,
+                            slide_order: 0,
+                            new_slide: true,
+                            notify: false,
+                            scorm_slide: { id: scormSlideId },
+                        });
+                        // This endpoint returns the slide object, not a bare id string.
+                        const returnedId =
+                            typeof resp === 'string' ? resp : (resp as { id?: string } | null)?.id;
+                        createdIds.push(returnedId || id);
+                    } catch (err) {
+                        // Surface the backend's reason (e.g. not a SCORM package, no
+                        // launch file) instead of axios' generic status-code message.
+                        if (axios.isAxiosError(err)) {
+                            const data = err.response?.data as
+                                | { ex?: string; responseCode?: string; detail?: string }
+                                | undefined;
+                            throw new Error(
+                                data?.ex || data?.responseCode || data?.detail || err.message
+                            );
+                        }
+                        throw err;
+                    }
+                    setStaged((prev) =>
+                        prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
+                    );
+                } else if (item.kind === 'QUIZ' && item.questions) {
+                    const slideId = await createQuizSlide(
+                        {
+                            chapterId: search.chapterId || '',
+                            moduleId: search.moduleId || '',
+                            subjectId: search.subjectId || '',
+                            packageSessionId,
+                            instituteId: INSTITUTE_ID || '',
+                            status,
+                            notify: false,
+                        },
+                        {
+                            title: item.title,
+                            questions: transformFormQuestionsToBackend(item.questions),
+                            slideOrder: 0,
+                        }
+                    );
+                    createdIds.push(slideId);
+                    setStaged((prev) =>
+                        prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
+                    );
+                }
+
+                const createdId = createdIds[createdBefore];
+                if (createdId) {
+                    setStaged((prev) =>
+                        prev.map((it) => (it.id === item.id ? { ...it, createdId } : it))
+                    );
                 }
             }
 
@@ -961,7 +1185,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                 slideOrderPayload: reordered,
             });
 
-            toast.success(`Added ${createdIds.length} slide(s)`);
+            toast.success(t('addedSlides', { count: createdIds.length }));
 
             // Navigate back to slides main view (remove quickAdd param) and replace history
             router.navigate({
@@ -980,7 +1204,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             });
         } catch (err) {
             console.error(err);
-            toast.error('Failed to add slides');
+            toast.error(t('addFailed'));
             // mark current item as failed if we can’t granularly identify which
             setStaged((prev) =>
                 prev.map((it) =>
@@ -989,16 +1213,18 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         : it
                 )
             );
+        } finally {
+            setIsPublishing(false);
         }
     };
 
     return (
         <div className="flex size-full flex-col gap-4 p-4">
             <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Quick Add Slides</h2>
+                <h2 className="text-lg font-semibold">{t('heading')}</h2>
                 <div className="flex items-center gap-2">
                     <button
-                        aria-label="Close"
+                        aria-label={t('close')}
                         className="rounded p-1 text-neutral-500 hover:bg-neutral-100"
                         onClick={() => {
                             router.navigate({
@@ -1023,9 +1249,11 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         buttonType="primary"
                         scale="medium"
                         onClick={onAddAll}
-                        disabled={staged.length === 0}
+                        disabled={staged.length === 0 || isPublishing}
                     >
-                        {`Publish All ${getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide)}`}
+                        {t('publishAll', {
+                            term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide),
+                        })}
                     </MyButton>
                 </div>
             </div>
@@ -1060,16 +1288,68 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         '.html,.htm',
                     ].join(',')}
                 />
+                <input
+                    ref={scormInputRef}
+                    type="file"
+                    className="hidden"
+                    multiple
+                    accept=".zip,application/zip,application/x-zip-compressed"
+                    onChange={(e) => {
+                        addFilesToStage(e.target.files);
+                        // Reset so picking the same package again still fires onChange.
+                        e.target.value = '';
+                    }}
+                />
+                <input
+                    ref={quizInputRef}
+                    type="file"
+                    className="hidden"
+                    multiple
+                    accept=".csv,.xlsx,.xls"
+                    onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        // Reset so picking the same file again still fires onChange.
+                        e.target.value = '';
+                        void addQuizFilesToStage(files);
+                    }}
+                />
             </div>
 
+            {quizAllowed && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
+                    <p className="text-caption text-neutral-600">{t('quiz.bulkHint')}</p>
+                    <div className="flex items-center gap-2">
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={downloadQuizCsvTemplate}
+                        >
+                            <DownloadSimple className="me-1 size-3.5" />
+                            {t('quiz.csvTemplate')}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={downloadQuizExcelTemplate}
+                        >
+                            <DownloadSimple className="me-1 size-3.5" />
+                            {t('quiz.excelTemplate')}
+                        </MyButton>
+                    </div>
+                </div>
+            )}
+
             <div className="rounded-lg border bg-white">
-                <div className="border-b p-3 text-sm text-neutral-600">
-                    Staged items ({staged.length})
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3 text-sm text-neutral-600">
+                    <span>{t('stagedItems', { count: staged.length })}</span>
+                    {staged.length > 1 && (
+                        <span className="text-caption text-neutral-500">{t('orderHint')}</span>
+                    )}
                 </div>
                 {staged.length === 0 ? (
-                    <div className="p-6 text-sm text-neutral-500">
-                        Nothing staged yet. Use the quick actions above to add.
-                    </div>
+                    <div className="p-6 text-sm text-neutral-500">{t('emptyState')}</div>
                 ) : (
                     <ul className="divide-y">
                         {staged.map((s, idx) => (
@@ -1093,6 +1373,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             >
                                 <div className="flex min-w-0 items-center gap-2">
                                     <DotsSixVertical className="size-4 cursor-grab text-neutral-400" />
+                                    <span className="min-w-5 text-caption tabular-nums text-neutral-500">
+                                        {idx + 1}.
+                                    </span>
                                     {renderKindIcon(s.kind)}
                                     <div className="truncate">
                                         {editingId === s.id ? (
@@ -1147,7 +1430,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                                         setEditingId(s.id);
                                                         setEditingTitle(s.title);
                                                     }}
-                                                    aria-label="Edit title"
+                                                    aria-label={t('editTitle')}
                                                 >
                                                     <PencilSimple className="size-4" />
                                                 </button>
@@ -1157,34 +1440,56 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                             <span>
                                                 {s.kind}
                                                 {s.url ? ` • ${s.url}` : ''}
+                                                {s.questions
+                                                    ? ` • ${t('quiz.questionCount', { count: s.questions.length })}`
+                                                    : ''}
                                             </span>
+                                            {!!s.skippedRows?.length && (
+                                                <span className="text-warning-600">
+                                                    {t('quiz.rowsSkipped', {
+                                                        count: s.skippedRows.length,
+                                                    })}
+                                                </span>
+                                            )}
                                             {s.status === 'loading' && (
                                                 <span className="flex items-center gap-1 text-primary-600">
                                                     <CircleNotch className="size-3 animate-spin" />
-                                                    Adding...
+                                                    {t('adding')}
                                                 </span>
                                             )}
                                             {s.status === 'done' && (
                                                 <span className="flex items-center gap-1 text-green-600">
                                                     <CheckCircle className="size-3" />
-                                                    Done
+                                                    {t('done')}
                                                 </span>
                                             )}
                                             {s.status === 'failed' && (
                                                 <span className="flex items-center gap-1 text-red-600">
                                                     <XCircle className="size-3" />
-                                                    {`Failed${s.error ? `: ${s.error}` : ''}`}
+                                                    {s.error
+                                                        ? t('failedWithReason', { reason: s.error })
+                                                        : t('failed')}
                                                 </span>
                                             )}
                                         </div>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
+                                    {s.kind === 'QUIZ' && !s.createdId && (
+                                        <button
+                                            className="rounded border px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-50"
+                                            onClick={() => setQuizEditor({ itemId: s.id })}
+                                            disabled={isPublishing}
+                                        >
+                                            {t('quiz.editQuestions')}
+                                        </button>
+                                    )}
                                     <button
                                         className="rounded border px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                                         onClick={() => removeStaged(s.id)}
+                                        disabled={isPublishing}
                                     >
-                                        Remove
+                                        {t('remove')}
                                     </button>
                                 </div>
                             </li>
@@ -1192,6 +1497,16 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     </ul>
                 )}
             </div>
+
+            {quizEditor && (
+                <StagedQuizEditorDialog
+                    initialTitle={quizBeingEdited?.title ?? t('defaultTitles.quiz')}
+                    initialQuestions={quizBeingEdited?.questions ?? []}
+                    skippedRows={quizBeingEdited?.skippedRows}
+                    onSave={saveStagedQuiz}
+                    onClose={() => setQuizEditor(null)}
+                />
+            )}
         </div>
     );
 }
@@ -1223,6 +1538,10 @@ function renderKindIcon(kind: StagedKind) {
             return <PresentationChart className={cls} />;
         case 'PPT':
             return <PresentationChart className={cls} />;
+        case 'SCORM':
+            return <Package className={cls} />;
+        case 'QUIZ':
+            return <ListChecks className={cls} />;
         default:
             return null;
     }

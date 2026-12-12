@@ -2,10 +2,12 @@ package vacademy.io.auth_service.core.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
+import vacademy.io.auth_service.feature.auth.service.LoginCutoffService;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -27,6 +29,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Autowired
     private UserRoleRepository userRoleRepository;
 
+    @Autowired
+    @Lazy
+    private LoginCutoffService loginCutoffService;
+
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         String usernameWithoutInstitute = username;
@@ -41,7 +47,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Optional<User> user = userRepository.findByUsername(usernameWithoutInstitute);
 
         if (user.isEmpty()) {
-            log.error("Username not found: " + usernameWithoutInstitute);
+            // A mistyped username, not a failure -- warn (error logs become Sentry issues).
+            log.warn("Username not found: " + usernameWithoutInstitute);
             throw new UsernameNotFoundException("could not found user..!!");
         }
 
@@ -51,7 +58,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         if (instituteId == null && !userRoles.isEmpty()) {
             instituteId = userRoles.get(0).getInstituteId();
         }
-        return new CustomUserDetails(user.get(), instituteId, userRoles);
+        CustomUserDetails details = new CustomUserDetails(user.get(), instituteId, userRoles);
+        loginCutoffService.apply(details);
+        return details;
     }
 
 }

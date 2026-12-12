@@ -1,0 +1,30 @@
+{
+    "ariaLabel": "{{sceneNumber}}-көрініс — мәліметтер үшін басыңыз",
+    "aiVideoTooltip": "AI жасаған бейне (fal.ai Veo)",
+    "aiBadge": "AI",
+    "intrinsicTooltip": "{{field}} — бұл аралықта негізгі дикторлық дыбыс өшірілген; кадр өз аудиосын ойнатады (Veo аудиосы / бастапқы клип).",
+    "intrinsicBadge": "ӨЗ",
+    "regenTooltip_one": "{{count}} қайта жасау әрекеті — шешімдер журналын көру үшін басыңыз",
+    "regenTooltip_other": "{{count}} қайта жасау әрекеті — шешімдер журналын көру үшін басыңыз",
+    "intentRoleTooltip": "Мақсат рөлі: {{value}}",
+    "backgroundTreatmentTooltip": "Фонды өңдеу: {{value}}",
+    "transitionInTooltip": "Кіру ауысуы: {{value}}",
+    "workingFallback": "Орындалуда…",
+    "htmlPreviewTitle": "{{sceneNumber}}-көріністің HTML алдын ала көрінісі",
+    "htmlSceneLabel": "html көрінісі",
+    "textSceneLabel": "мәтіндік көрініс",
+    "substage": {
+        "htmlGen": "HTML жасалуда",
+        "density": "Анимация тығыздығы",
+        "bboxLint": "Шектеуші жақтауды тексеру",
+        "brandAsset": "Бренд ресурсын тексеру",
+        "visionReview": "Визуалды тексеру",
+        "screenshot": "Скриншот түсірілуде",
+        "tts": "Дикторлық мәтін дыбысталуда",
+        "mediaPolling": "Медиа тапсырмасы тексерілуде"
+    },
+    "externalCallState": {
+        "queued": "кезекте",
+        "polling": "тексерілуде"
+    }
+}

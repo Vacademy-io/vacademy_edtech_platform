@@ -14,6 +14,8 @@ import {
     GET_EXPORT_PDF_URL_RANK_MARK,
     GET_EXPORT_PDF_URL_RESPONDENT_LIST,
     GET_EXPORT_PDF_URL_STUDENT_REPORT,
+    GET_EXPORT_PDF_URL_AI_STUDENT_REPORT,
+    GET_AI_STUDENT_REPORT_STATUS_URL,
     GET_EXPORT_PDF_URL_SUBMISSIONS_LIST,
     GET_INDIVIDUAL_STUDENT_DETAILS_URL,
     GET_LEADERBOARD_URL,
@@ -29,6 +31,7 @@ import {
     REPORT_ZIP_EXPORT_CANCEL_URL,
     REPORT_ZIP_EXPORT_CONTINUE_URL,
     REPORT_ZIP_EXPORT_INITIATE_URL,
+    ANSWER_COPIES_EXPORT_URL,
     REPORT_ZIP_EXPORT_RECENT_URL,
     REPORT_ZIP_EXPORT_STATUS_URL,
     STUDENT_REPORT_DETAIL_URL,
@@ -233,6 +236,65 @@ export const handleGetStudentReportExportPDF = async (
     return response?.data;
 };
 
+export type AiStudentReportStatus = 'AVAILABLE' | 'NOT_GENERATED' | 'UNSUPPORTED';
+
+export interface AiStudentReportStatusResponse {
+    status: AiStudentReportStatus;
+    available: boolean;
+    requires_generation: boolean;
+    message?: string;
+}
+
+/**
+ * Whether the AI diagnostic report for this attempt already exists. Free and
+ * read-only — asked before offering the download so the teacher is told
+ * up-front whether it will cost AI credits.
+ */
+export const getAiStudentReportStatus = async (
+    assessmentId: string,
+    instituteId: string | undefined,
+    attemptId: string
+): Promise<AiStudentReportStatusResponse> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: GET_AI_STUDENT_REPORT_STATUS_URL,
+        params: {
+            assessmentId,
+            attemptId,
+            instituteId,
+        },
+    });
+    return response?.data;
+};
+
+/**
+ * The teacher's AI diagnostic PDF. Generates the analysis on the first download
+ * for an attempt, which is the call that spends AI credits; later downloads of
+ * the same attempt reuse the stored analysis and cost nothing.
+ */
+export const handleGetAiStudentReportExportPDF = async (
+    assessmentId: string,
+    instituteId: string | undefined,
+    attemptId: string,
+    generate = true
+) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        responseType: 'blob',
+        headers: {
+            Accept: 'application/pdf',
+        },
+        url: GET_EXPORT_PDF_URL_AI_STUDENT_REPORT,
+        params: {
+            assessmentId,
+            attemptId,
+            instituteId,
+            generate,
+        },
+    });
+    return response?.data;
+};
+
 export const handleGetRespondentExportPDF = async (
     instituteId: string | undefined,
     sectionId: string,
@@ -328,8 +390,25 @@ export const handleExportResultCSV = async (
     instituteId: string | undefined,
     assessmentId: string,
     assessmentType: string,
-    customFieldIds?: string[]
+    customFieldIds?: string[],
+    // Present only for the not-attempted sheet, which is not a slice of the attempt
+    // tables at all and so needs the tab's own scope (batch source + PENDING, plus
+    // whatever batch chips and name search are on screen) rather than the
+    // all-sources result scope below.
+    notAttemptedScope?: { batches: string[]; name: string; registrationSource?: string },
+    // Learner profile columns from admin_core, appended after everything else. Empty
+    // lists mean none — the backend then never calls admin_core for this export.
+    profileColumns?: {
+        system: Array<{ key: string; label: string }>;
+        custom: Array<{ key: string; label: string }>;
+    }
 ) => {
+    const toWire = (columns: Array<{ key: string; label: string }> | undefined) =>
+        (columns ?? []).map((column) => ({ key: column.key, header: column.label }));
+    const profile = {
+        system_field_columns: toWire(profileColumns?.system),
+        learner_custom_field_columns: toWire(profileColumns?.custom),
+    };
     const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: GET_EXPORT_CSV_URL_SUBMISSIONS_LIST,
@@ -337,16 +416,32 @@ export const handleExportResultCSV = async (
             instituteId,
             assessmentId,
         },
-        data: {
-            name: '',
-            assessment_type: assessmentType,
-            attempt_type: ['ENDED'],
-            registration_source: '', // empty = all sources (batch + open)
-            batches: [],
-            status: ['ACTIVE'],
-            custom_field_ids: customFieldIds ?? null,
-            sort_columns: {},
-        },
+        data: notAttemptedScope
+            ? {
+                  name: notAttemptedScope.name,
+                  assessment_type: assessmentType,
+                  attempt_type: ['PENDING'],
+                  // Batch learners, pre-registered individuals or open-link participants:
+                  // whichever Pending sub-tab the admin is looking at.
+                  registration_source:
+                      notAttemptedScope.registrationSource ?? 'BATCH_PREVIEW_REGISTRATION',
+                  batches: notAttemptedScope.batches,
+                  status: ['ACTIVE'],
+                  custom_field_ids: null,
+                  ...profile,
+                  sort_columns: {},
+              }
+            : {
+                  name: '',
+                  assessment_type: assessmentType,
+                  attempt_type: ['ENDED'],
+                  registration_source: '', // empty = all sources (batch + open)
+                  batches: [],
+                  status: ['ACTIVE'],
+                  custom_field_ids: customFieldIds ?? null,
+                  ...profile,
+                  sort_columns: {},
+              },
     });
     return response?.data;
 };
@@ -370,12 +465,15 @@ export interface ResultExportColumns {
 
 export const getResultExportColumns = async (
     instituteId: string | undefined,
-    assessmentId: string
+    assessmentId: string,
+    // Which sheet the dialog is about to export. The not-attempted sheet carries
+    // contact columns instead of marks, and no registration fields at all.
+    notAttempted = false
 ): Promise<ResultExportColumns> => {
     const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_EXPORT_CSV_COLUMNS_SUBMISSIONS_LIST,
-        params: { instituteId, assessmentId },
+        params: { instituteId, assessmentId, notAttempted },
     });
     return response?.data;
 };
@@ -450,11 +548,48 @@ export const initiateReportZipExport = async ({
             assessment_id: assessmentId,
             institute_id: instituteId,
             attempt_ids: attemptIds,
-            filter,
+            filter: filter ? toParticipantsFilterPayload(filter) : undefined,
             regenerate: !!regenerate,
         },
     });
     return response?.data as { job_id: string; total_count: number; already_running: boolean; status: string };
+};
+
+/** One submission's answer copies (file ids only — the browser fetches and zips them). */
+export interface AnswerCopyItem {
+    attempt_id: string;
+    student_name: string | null;
+    username: string | null;
+    email: string | null;
+    /** The sheet the learner (or an admin for them) uploaded. */
+    original_file_id: string | null;
+    /** The checked copy from manual or AI checking. */
+    checked_file_id: string | null;
+}
+
+/** The answer copies of the submissions listed on the tab (the same filter the list uses), or of the checked rows. */
+export const listAnswerCopies = async ({
+    assessmentId,
+    instituteId,
+    attemptIds,
+    filter,
+}: {
+    assessmentId: string;
+    instituteId: string | undefined;
+    attemptIds?: string[];
+    filter?: SelectedSubmissionsFilterInterface;
+}) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: ANSWER_COPIES_EXPORT_URL,
+        data: {
+            assessment_id: assessmentId,
+            institute_id: instituteId,
+            attempt_ids: attemptIds,
+            filter: filter ? toParticipantsFilterPayload(filter) : undefined,
+        },
+    });
+    return (response?.data?.items ?? []) as AnswerCopyItem[];
 };
 
 export const getReportZipExportStatus = async (jobId: string, instituteId: string | undefined) => {
@@ -573,6 +708,23 @@ export const handleGetLeaderboardData = ({
     };
 };
 
+// The submissions filter as the backend's AssessmentUserFilter reads it: the picker
+// options become plain ids. Shared by the list and the report-card ZIP, which resolves
+// its selection with that same filter — sent raw, the option objects fail to bind to
+// List<String> and any batch / evaluation filter broke the export.
+const toParticipantsFilterPayload = (selectedFilter: SelectedSubmissionsFilterInterface) => ({
+    ...selectedFilter,
+    batches: (selectedFilter.batches ?? []).map((batch: { id: string }) => batch.id),
+    // Send raw result_status values; empty array => backend treats as no filter.
+    evaluation_status: (selectedFilter.evaluation_status ?? []).map(
+        (option: { id: string }) => option.id
+    ),
+    // SUBMITTED / NOT_SUBMITTED; empty array => backend treats as no filter.
+    submission_status: (selectedFilter.submission_status ?? []).map(
+        (option: { id: string }) => option.id
+    ),
+});
+
 export const getAdminParticipants = async (
     assessmentId: string,
     instituteId: string | undefined,
@@ -589,18 +741,7 @@ export const getAdminParticipants = async (
             pageNo,
             pageSize,
         },
-        data: {
-            ...selectedFilter,
-            batches: selectedFilter.batches.map((batch: { id: string }) => batch.id),
-            // Send raw result_status values; empty array => backend treats as no filter.
-            evaluation_status: (selectedFilter.evaluation_status ?? []).map(
-                (option: { id: string }) => option.id
-            ),
-            // SUBMITTED / NOT_SUBMITTED; empty array => backend treats as no filter.
-            submission_status: (selectedFilter.submission_status ?? []).map(
-                (option: { id: string }) => option.id
-            ),
-        },
+        data: toParticipantsFilterPayload(selectedFilter),
     });
     return response?.data;
 };

@@ -1,0 +1,5 @@
+{
+    "defaultObjectives": "<h2>Objetivos de aprendizaje</h2><p>Al final de esta sesión, los estudiantes habrán alcanzado los objetivos de aprendizaje previstos para {{sessionTitle}}.</p>",
+    "defaultTopic": "<h2>{{slideTitle}}</h2><p>Este tema abarca conceptos importantes relacionados con {{sessionTitle}}.</p>",
+    "defaultAssignment": "Completa la tarea de {{sessionTitle}}."
+}

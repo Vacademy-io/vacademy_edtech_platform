@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Input } from '@/components/ui/input';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import { FilterChips } from '@/components/design-system/chips';
@@ -11,6 +13,7 @@ import {
 } from '@/services/manage-finances';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { NO_CENTRE_FILTER_VALUE, useInstituteCentres } from '../-hooks/useInstituteCentres';
 
 interface ManageFinancesFiltersProps {
     filter: FeeSearchFilterDTO;
@@ -19,11 +22,11 @@ interface ManageFinancesFiltersProps {
     selectedSessionId: string;
 }
 
-const STATUS_OPTIONS = [
-    { id: 'PAID', label: 'Paid' },
-    { id: 'PARTIAL', label: 'Partial' },
-    { id: 'PENDING', label: 'Pending' },
-    { id: 'OVERDUE', label: 'Overdue' },
+const buildStatusOptions = (t: TFunction) => [
+    { id: 'PAID', label: t('status.paid') },
+    { id: 'PARTIAL', label: t('status.partial') },
+    { id: 'PENDING', label: t('status.pending') },
+    { id: 'OVERDUE', label: t('status.overdue') },
 ];
 
 type FilterItem = { id: string; label: string };
@@ -34,6 +37,8 @@ export function ManageFinancesFilters({
     onClearFilters,
     selectedSessionId,
 }: ManageFinancesFiltersProps) {
+    const { t } = useTranslation('financialManagementManageFinancesFilters');
+    const STATUS_OPTIONS = useMemo(() => buildStatusOptions(t), [t]);
     const { getCourseFromPackage, getAllLevels, instituteDetails } =
         useInstituteDetailsStore();
 
@@ -47,12 +52,45 @@ export function ManageFinancesFilters({
     const [selectedPackages, setSelectedPackages] = useState<FilterItem[]>([]);
     const [selectedLevels, setSelectedLevels] = useState<FilterItem[]>([]);
     const [selectedFeeTypes, setSelectedFeeTypes] = useState<FilterItem[]>([]);
+    const [selectedCentres, setSelectedCentres] = useState<FilterItem[]>([]);
     const [selectedStatuses, setSelectedStatuses] = useState<FilterItem[]>(
         (filter.filters.statuses || []).map((s) => ({
             id: s,
             label: STATUS_OPTIONS.find((o) => o.id === s)?.label || s,
         }))
     );
+
+    // Centre filter: offered only when the institute has centres.
+    const { centres, hasCentres, centreTerm } = useInstituteCentres();
+    const centreOptions: FilterItem[] = useMemo(
+        () => [
+            ...centres.map((c) => ({ id: c.id, label: c.name })),
+            { id: NO_CENTRE_FILTER_VALUE, label: t('noCentre', { term: centreTerm }) },
+        ],
+        [centres, centreTerm, t]
+    );
+
+    const applyCentres = (updated: FilterItem[]) => {
+        setSelectedCentres(updated);
+        const current = filterRef.current;
+        onFilterChange({
+            ...current,
+            page: 0,
+            filters: {
+                ...current.filters,
+                sub_org_ids: updated.length > 0 ? updated.map((c) => c.id) : undefined,
+            },
+        });
+    };
+
+    const handleCentreSelect = (option: FilterItem) => {
+        const exists = selectedCentres.some((c) => c.id === option.id);
+        applyCentres(
+            exists
+                ? selectedCentres.filter((c) => c.id !== option.id)
+                : [...selectedCentres, option]
+        );
+    };
 
     // Fetch fee types from API
     const { data: feeTypesData } = useQuery({
@@ -106,8 +144,10 @@ export function ManageFinancesFilters({
             !filter.filters.statuses?.length &&
             !filter.filters.packageSessionIds?.length &&
             !filter.filters.feeTypeIds?.length &&
+            !filter.filters.sub_org_ids?.length &&
             !filter.filters.studentSearchQuery
         ) {
+            setSelectedCentres([]);
             setSelectedPackages([]);
             setSelectedLevels([]);
             setSelectedFeeTypes([]);
@@ -230,6 +270,7 @@ export function ManageFinancesFilters({
         selectedStatuses.length > 0 ||
         selectedPackages.length > 0 ||
         selectedLevels.length > 0 ||
+        selectedCentres.length > 0 ||
         selectedFeeTypes.length > 0;
 
     return (
@@ -242,7 +283,7 @@ export function ManageFinancesFilters({
                     </div>
                     <Input
                         type="search"
-                        placeholder="Search by name or phone..."
+                        placeholder={t('searchPlaceholder')}
                         className="pl-9 h-8 rounded-lg border-gray-300 bg-gray-50 text-sm font-medium text-gray-700 focus:border-blue-500 hover:bg-white"
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
@@ -260,7 +301,7 @@ export function ManageFinancesFilters({
 
                 {/* Fee Type filter */}
                 <FilterChips
-                    label="Fee Type"
+                    label={t('feeType')}
                     filterList={feeTypeOptions}
                     selectedFilters={selectedFeeTypes}
                     handleSelect={handleFeeTypeSelect}
@@ -277,7 +318,7 @@ export function ManageFinancesFilters({
 
                 {/* Status filter */}
                 <FilterChips
-                    label="Status"
+                    label={t('status.label')}
                     filterList={STATUS_OPTIONS}
                     selectedFilters={selectedStatuses}
                     handleSelect={handleStatusSelect}
@@ -301,6 +342,17 @@ export function ManageFinancesFilters({
                     handleClearFilters={() => setSelectedLevels([])}
                 />
 
+                {/* Centre filter — only for institutes that have centres */}
+                {hasCentres && (
+                    <FilterChips
+                        label={centreTerm}
+                        filterList={centreOptions}
+                        selectedFilters={selectedCentres}
+                        handleSelect={handleCentreSelect}
+                        handleClearFilters={() => applyCentres([])}
+                    />
+                )}
+
                 {/* Spacer + Clear all */}
                 <div className="flex-1" />
                 {hasActiveFilters && (
@@ -309,6 +361,7 @@ export function ManageFinancesFilters({
                             setSelectedPackages([]);
                             setSelectedLevels([]);
                             setSelectedFeeTypes([]);
+                            setSelectedCentres([]);
                             setSelectedStatuses([]);
                             setSearchInput('');
                             onClearFilters();
@@ -316,7 +369,7 @@ export function ManageFinancesFilters({
                         className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 transition flex-shrink-0"
                     >
                         <X size={12} weight="bold" />
-                        Clear All
+                        {t('clearAll')}
                     </button>
                 )}
             </div>

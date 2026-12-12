@@ -1,0 +1,11 @@
+{
+    "videoFallbackTitle": "Video",
+    "unknownSplitScreenType": "Tipo de pantalla dividida desconocido",
+    "videoNotFoundTitle": "Video no encontrado",
+    "videoNotFoundDescription": "No se encontró la diapositiva de video de esta pantalla dividida. Comprueba si la diapositiva de video todavía existe.",
+    "videoIdLabel": "ID del video: {{videoId}}",
+    "splitScreenModeTitle": "Modo de pantalla dividida",
+    "untitledVideo": "Video sin título",
+    "videoBeingGenerated": "Se está generando el video...",
+    "videoBeingGeneratedHint": "Esto puede tardar unos minutos. Vuelve a comprobarlo más tarde."
+}

@@ -1,0 +1,93 @@
+{
+    "title": "Precios regionales — {{name}}",
+    "section": {
+        "title": "Precios regionales",
+        "afterSave": "Después de guardar, se abre el panel de precios regionales. Allí puedes revisar los precios automáticos y fijar precios exactos para países concretos."
+    },
+    "steps": {
+        "settings": "1. Activa y elige las monedas",
+        "prices": "2. Precios de cada plan"
+    },
+    "settings": {
+        "enabledLabel": "Cobrar a los estudiantes al precio de su propio país",
+        "enabledHelp": "Detectamos el país de cada estudiante a partir de su conexión a internet. Los estudiantes de un país al que hayas puesto precio pagan ese precio; el resto paga el precio normal de este plan.",
+        "currenciesLabel": "Monedas con precio automático",
+        "currenciesHelp": "Por cada moneda que elijas, cada plan recibe un precio convertido desde su precio normal al tipo de cambio de hoy y redondeado a una cifra limpia (por ejemplo, ₹999 pasa a ser $11.99). Los estudiantes de todos los países que usan esa moneda la pagan.",
+        "currenciesPlaceholder": "Busca y elige monedas, p. ej. dólar estadounidense",
+        "noCurrencies": "Aún no has elegido ninguna moneda, así que solo los países a los que des un precio fijo verán un precio distinto.",
+        "ratesFetched": "Tipos de cambio actualizados el {{date}}",
+        "ratesNever": "Aún no se han obtenido los tipos de cambio",
+        "gatewayNote": "A los estudiantes solo se les cobra en una moneda que acepte tu pasarela de pago. PhonePe y Cashfree solo aceptan INR, y eWay acepta AUD y NZD. Razorpay necesita los pagos internacionales activados en tu cuenta de Razorpay."
+    },
+    "plans": {
+        "explain": "Los precios automáticos siguen el tipo de cambio. Puedes escribir sobre cualquiera de ellos o añadir un precio fijo para un solo país. El precio de un país siempre prevalece sobre el precio de la moneda.",
+        "offNote": "Los precios regionales están desactivados, así que todos los estudiantes pagan el precio normal. Los precios de abajo se conservan para cuando los actives.",
+        "empty": "Esta opción de pago no tiene planes.",
+        "basePrice": "Precio normal {{price}}",
+        "freePlan": "Los planes gratuitos son gratis en todas partes.",
+        "byCurrency": "Precios automáticos por moneda",
+        "byCountry": "Precios fijos para países concretos",
+        "noCurrencyPrices": "Ninguno todavía. Elige monedas en el paso 1 para crearlos.",
+        "noCountryPrices": "Ninguno todavía."
+    },
+    "row": {
+        "allCountries": "Todos los que pagan en {{currency}}",
+        "paidIn": "Se paga en {{currency}}",
+        "reviewHint": "El precio normal de este plan cambió después de que lo fijaras. Comprueba que siga siendo adecuado.",
+        "price": "Precio ({{currency}})",
+        "strikePrice": "Precio tachado (opcional)",
+        "priceInvalid": "Introduce un precio superior a 0"
+    },
+    "source": {
+        "auto": "Automático",
+        "manual": "Fijado por ti",
+        "review": "Revisar precio"
+    },
+    "add": {
+        "button": "Añadir un precio para un país concreto",
+        "title": "Precio fijo para un país",
+        "country": "País",
+        "countryPlaceholder": "Elige un país",
+        "countrySearch": "Buscar países…",
+        "countryEmpty": "No se encontró ningún país",
+        "currency": "Moneda en que pagan",
+        "currencyPlaceholder": "Elige una moneda",
+        "currencySearch": "Buscar monedas…",
+        "currencyEmpty": "No se encontró ninguna moneda",
+        "currencyHint": "Se rellena con la moneda local de {{country}}. Cámbiala si quieres cobrar en otra.",
+        "price": "Precio {{currency}}",
+        "auto": "Calcular el precio a partir del tipo de cambio",
+        "save": "Añadir precio"
+    },
+    "delete": {
+        "title": "¿Quitar el precio para {{region}}?",
+        "description": "Los estudiantes de allí recibirán el precio de su moneda o el precio normal."
+    },
+    "actions": {
+        "close": "Cerrar",
+        "retry": "Reintentar",
+        "refresh": "Actualizar tipos ahora",
+        "refreshing": "Actualizando…",
+        "saveSettings": "Guardar",
+        "saving": "Guardando…",
+        "save": "Guardar",
+        "keep": "Conservar este precio",
+        "resetToAuto": "Restablecer a automático",
+        "delete": "Quitar",
+        "cancel": "Cancelar",
+        "openDialog": "Precios regionales"
+    },
+    "toast": {
+        "settingsSaved": "Precios regionales guardados",
+        "refreshed": "Precios actualizados con los tipos de cambio de hoy",
+        "refreshFailed": "No se pudieron actualizar los tipos de cambio",
+        "priceSaved": "Precio guardado",
+        "kept": "Precio conservado",
+        "reset": "Precio restablecido a automático",
+        "deleted": "Precio quitado",
+        "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "error": {
+        "load": "No se pudieron cargar los precios regionales."
+    }
+}

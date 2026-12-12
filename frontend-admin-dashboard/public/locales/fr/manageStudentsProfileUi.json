@@ -1,0 +1,22 @@
+{
+    "fieldRow": {
+        "copyAriaLabel": "Copier {{label}}"
+    },
+    "error": {
+        "defaultTitle": "Impossible de charger cette section",
+        "defaultHint": "Une erreur s'est produite. Veuillez réessayer.",
+        "retry": "Réessayer"
+    },
+    "quickContact": {
+        "email": "E-mail",
+        "call": "Appeler",
+        "whatsapp": "WhatsApp"
+    },
+    "whatsappChat": {
+        "notSetUp": "WhatsApp n'est pas encore configuré pour cet établissement.",
+        "openDirect": "Écrire directement sur WhatsApp",
+        "numberHidden": "Ce numéro est masqué pour votre rôle, il ne peut donc pas être ouvert hors de l'application. Demandez à un administrateur.",
+        "checkFailed": "Impossible d'ouvrir la discussion ici. Réessayez ou rechargez la page.",
+        "loadFailed": "Impossible de charger les messages."
+    }
+}

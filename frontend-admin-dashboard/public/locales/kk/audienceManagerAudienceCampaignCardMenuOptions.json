@@ -1,0 +1,37 @@
+{
+    "menu": {
+        "openMenu": "Мәзірді ашу",
+        "edit": "Өңдеу",
+        "addResponse": "Жауап қосу",
+        "bulkImportCsv": "CSV жаппай импорттау",
+        "sendMessage": "Хабарлама жіберу",
+        "configureWorkflow": "Жұмыс процесін баптау",
+        "viewLinkedWorkflows": "Байланысты жұмыс процестерін көру",
+        "bookingSettings": "Брондау баптаулары",
+        "shareQrCode": "QR кодпен бөлісу",
+        "copyShortLink": "Қысқа сілтемені көшіру",
+        "apiIntegration": "API интеграциясы",
+        "getEmbedCode": "Ендіру кодын алу",
+        "delete": "Жою"
+    },
+    "deleteDialog": {
+        "title": "{{term}} жою",
+        "description": "\"{{campaignName}}\" кампаниясын жоюға сенімдісіз бе? Бұл әрекетті қайтару мүмкін емес.",
+        "cancel": "Бас тарту",
+        "deleting": "Жойылуда...",
+        "confirm": "Жою"
+    },
+    "toast": {
+        "deleteSuccess": "Кампания сәтті жойылды",
+        "deleteError": "Кампанияны жою сәтсіз аяқталды",
+        "editComingSoon": "Кампанияны өңдеу функциясы жақында қосылады",
+        "campaignIdMissing": "Кампания ID жоқ",
+        "shortLinkCopied": "Қысқа сілтеме көшірілді",
+        "shortLinkCopyFailed": "Қысқа сілтеме жасалды, бірақ оны көшіру сәтсіз аяқталды",
+        "shortLinkFailed": "Қысқа сілтеме жасау мүмкін болмады"
+    },
+    "defaults": {
+        "campaignName": "Кампания",
+        "thisCampaign": "осы кампания"
+    }
+}

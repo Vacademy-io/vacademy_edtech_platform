@@ -1,0 +1,29 @@
+{
+    "q1": {
+        "question": "Машиналық оқытудың негізгі мақсаты қандай?",
+        "options": {
+            "0": "Дерекқорлар жасау",
+            "1": "Компьютерлерге деректерден үйренуге мүмкіндік беру",
+            "2": "Пайдаланушы интерфейстерін жобалау",
+            "3": "Желі қауіпсіздігін басқару"
+        }
+    },
+    "q2": {
+        "question": "Қай ансамбльдік әдіс бірнеше әлсіз модельді тізбектей біріктіреді?",
+        "options": {
+            "0": "Bagging",
+            "1": "Boosting",
+            "2": "Stacking",
+            "3": "Random Forest"
+        }
+    },
+    "q3": {
+        "question": "Өлшемділікті азайтуда PCA нені білдіреді?",
+        "options": {
+            "0": "Principal Component Analysis",
+            "1": "Primary Correlation Assessment",
+            "2": "Progressive Component Algorithm",
+            "3": "Practical Classification Approach"
+        }
+    }
+}

@@ -1,0 +1,62 @@
+{
+    "toolbar": {
+        "fieldsPlaced_one": "{{count}} өріс орналастырылды",
+        "fieldsPlaced_other": "{{count}} өріс орналастырылды",
+        "dropToAdd": "— қосу үшін жіберіңіз",
+        "uploadCustomImage": "Өз суретіңізді жүктеу"
+    },
+    "canvas": {
+        "removeFieldTitle": "Алып тастау"
+    },
+    "badge": {
+        "certificateIdFieldLabel": "Сертификат ID",
+        "autoStampTitle": "Әр сертификатқа автоматты түрде басылады — орнын өзіңіз белгілеу үшін сүйреңіз",
+        "stopPrintingTitle": "Мұны автоматты түрде баспау",
+        "turnOffAriaLabel": "Автоматты мөрді өшіру",
+        "certificateNumberLabel": "Сертификат нөмірі",
+        "stampedFooter": "{{names}} әр сертификаттың төменгі оң жағына басылады. Орнын өзіңіз белгілеу үшін үзік сызықты жақтауды сүйреңіз немесе мүлде баспау үшін оны алып тастаңыз."
+    },
+    "properties": {
+        "title": "Өріс қасиеттері",
+        "removeButton": "Алып тастау",
+        "closeTitle": "Қасиеттерді жабу",
+        "fontSize": {
+            "label": "Қаріп өлшемі",
+            "pxValue": "{{value}}px",
+            "customPlaceholder": "Өз мәніңіз (px)"
+        },
+        "fontFamily": {
+            "label": "Қаріп гарнитурасы"
+        },
+        "fontWeight": {
+            "label": "Қаріп қалыңдығы",
+            "normal": "Қалыпты",
+            "bold": "Қалың"
+        },
+        "textColor": {
+            "label": "Мәтін түсі"
+        },
+        "textAlignment": {
+            "label": "Мәтінді туралау",
+            "left": "Сол жақ",
+            "center": "Ортасы",
+            "right": "Оң жақ"
+        },
+        "backgroundColor": {
+            "label": "Фон түсі",
+            "clear": "Тазарту",
+            "current": "Ағымдағы: {{value}}",
+            "transparentValue": "мөлдір"
+        },
+        "position": {
+            "label": "Орны",
+            "x": "X орны",
+            "y": "Y орны"
+        },
+        "fieldSize": {
+            "label": "Өріс өлшемі",
+            "width": "Ені",
+            "height": "Биіктігі"
+        }
+    }
+}

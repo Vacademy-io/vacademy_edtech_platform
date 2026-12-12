@@ -1,0 +1,25 @@
+{
+    "searchPlaceholder": "Оқушының аты немесе телефоны бойынша іздеу...",
+    "table": {
+        "coursePackage": "Курс / Пакет",
+        "due": "Төлеуге",
+        "overdue": "Мерзімі өткен",
+        "status": "Күйі"
+    },
+    "errors": {
+        "unableToLoad": "Оқушыларды жүктеу мүмкін болмады",
+        "tryAgain": "Қайталап көріңіз."
+    },
+    "empty": {
+        "noStudentsFound": "Оқушылар табылмады.",
+        "trySearching": "Аты немесе телефон нөмірі бойынша іздеп көріңіз."
+    },
+    "pagination": {
+        "showing": "Көрсетілуде",
+        "of": "/"
+    },
+    "redesign": {
+        "findTitle": "{{learner}} табу",
+        "findHint": "бөліп төлемдерін көру үшін {{learner}} таңдаңыз"
+    }
+}

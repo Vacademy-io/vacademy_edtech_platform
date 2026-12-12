@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "serialNumber": "№",
+        "details": "Данные",
+        "status": "Статус",
+        "reachOutIn": "Связаться через",
+        "followUpAt": "Follow-up в",
+        "counsellor": "Консультант",
+        "activityNotes": "Активность и заметки",
+        "submittedOn": "Отправлено"
+    },
+    "actions": {
+        "reassign": "Переназначить",
+        "assign": "Назначить",
+        "deleteLead": "Удалить лида"
+    }
+}

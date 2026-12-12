@@ -1,0 +1,40 @@
+{
+    "unknownUser": "Белгісіз пайдаланушы",
+    "titleFallback": "{{action}} {{entityType}}",
+    "sections": {
+        "performedBy": "Орындаған",
+        "request": "Сұрау",
+        "whatChanged": "Не өзгерді",
+        "submittedData": "Жіберілген деректер"
+    },
+    "fields": {
+        "name": "Аты",
+        "email": "Электрондық пошта",
+        "userId": "Пайдаланушы ID",
+        "method": "Әдіс",
+        "endpoint": "Эндпоинт",
+        "ipAddress": "IP мекенжайы",
+        "response": "Жауап",
+        "latency": "Кідіріс",
+        "entityId": "Нысан ID",
+        "logId": "Журнал ID",
+        "device": "Құрылғы"
+    },
+    "buttons": {
+        "seeEverythingByPerson": "Осы адамның барлық әрекетін көру",
+        "fields": "Өрістер",
+        "rawJson": "Өңделмеген JSON",
+        "copy": "Көшіру",
+        "copied": "Көшірілді"
+    },
+    "payload": {
+        "before": "Дейін",
+        "afterSubmitted": "Кейін (жіберілген)",
+        "noPayloadCaptured": "Бұл әрекет үшін деректер жазылмаған.",
+        "null": "null",
+        "emptyList": "бос тізім",
+        "noFields": "өрістер жоқ",
+        "yes": "Иә",
+        "no": "Жоқ"
+    }
+}

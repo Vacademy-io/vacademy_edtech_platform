@@ -1,0 +1,95 @@
+{
+    "changeStudent": "Сменить студента",
+    "refresh": "Обновить",
+    "downloadReceiptTooltip": "Скачать квитанцию",
+    "filters": {
+        "all": "Все",
+        "overdue": "Просрочено",
+        "due": "К оплате",
+        "partial": "Частично",
+        "paid": "Оплачено",
+        "from": "С:",
+        "to": "По:",
+        "clear": "Очистить"
+    },
+    "emptyState": {
+        "noDues": "Задолженностей не найдено.",
+        "noPendingInstallments": "У этого студента нет неоплаченных взносов."
+    },
+    "summaryCards": {
+        "totalFee": "Всего к оплате",
+        "paid": "Оплачено",
+        "due": "К оплате"
+    },
+    "selectAllBanner": {
+        "allSelectedOnPage_one": "Выбрана все {{count}} доступная строка на этой странице.",
+        "allSelectedOnPage_few": "Выбраны все {{count}} доступные строки на этой странице.",
+        "allSelectedOnPage_many": "Выбраны все {{count}} доступных строк на этой странице.",
+        "allSelectedOnPage_other": "Выбраны все {{count}} доступной строки на этой странице.",
+        "selecting": "Выбор…",
+        "selectAllFiltered_one": "Выбрать все {{count}} отфильтрованную строку",
+        "selectAllFiltered_few": "Выбрать все {{count}} отфильтрованные строки",
+        "selectAllFiltered_many": "Выбрать все {{count}} отфильтрованных строк",
+        "selectAllFiltered_other": "Выбрать все {{count}} отфильтрованной строки"
+    },
+    "resultsRange": {
+        "showing": "Показано",
+        "of": "из"
+    },
+    "table": {
+        "feeType": "Вид платежа",
+        "cpoPlan": "CPO / План",
+        "expected": "Ожидается",
+        "adjustment": "Корректировка",
+        "paid": "Оплачено",
+        "due": "К оплате",
+        "dueOverdue": "К оплате / Просрочено",
+        "dueDate": "Срок оплаты",
+        "status": "Статус",
+        "noResults": "Нет взносов, соответствующих выбранным фильтрам."
+    },
+    "adjustment": {
+        "pending": "Ожидает",
+        "adjustTooltip": "Скорректировать"
+    },
+    "status": {
+        "overdue": "Просрочено",
+        "due": "К оплате",
+        "daysOverdue_one": "({{count}} дн.)",
+        "daysOverdue_few": "({{count}} дн.)",
+        "daysOverdue_many": "({{count}} дн.)",
+        "daysOverdue_other": "({{count}} дн.)"
+    },
+    "pagination": {
+        "prev": "Назад",
+        "next": "Вперёд",
+        "page": "Страница",
+        "of": "из"
+    },
+    "bottomBar": {
+        "installmentsSelected_one": "взнос выбран",
+        "installmentsSelected_few": "взноса выбрано",
+        "installmentsSelected_many": "взносов выбрано",
+        "installmentsSelected_other": "взноса выбрано",
+        "totalDue": "Всего к оплате:",
+        "generateInvoice": "Создать счёт",
+        "proceedToPay": "Перейти к оплате"
+    },
+    "errors": {
+        "unableToLoad": "Не удалось загрузить взносы",
+        "tryAgain": "Попробуйте ещё раз."
+    },
+    "toast": {
+        "selectedInstallments_one": "Выбран {{count}} взнос",
+        "selectedInstallments_few": "Выбрано {{count}} взноса",
+        "selectedInstallments_many": "Выбрано {{count}} взносов",
+        "selectedInstallments_other": "Выбрано {{count}} взноса",
+        "selectAllFailed": "Не удалось выбрать все",
+        "noReceiptFound": "Для этого взноса квитанция не найдена",
+        "invoiceDownloaded": "Счёт успешно скачан",
+        "invoiceDownloadUrlMissing": "Счёт создан, но ссылка для скачивания недоступна",
+        "invoiceGenerateFailed": "Не удалось создать счёт",
+        "invoiceEmailed": "Счёт успешно отправлен на почту",
+        "invoiceEmailFailed": "Не удалось отправить счёт на почту"
+    }
+}

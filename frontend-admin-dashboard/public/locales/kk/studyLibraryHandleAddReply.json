@@ -1,0 +1,15 @@
+{
+    "toast": {
+        "errorAddingDoubt": "Сұрақ қосу қатесі"
+    },
+    "doubt": {
+        "status": {
+            "unknown": "Белгісіз",
+            "resolved": "Шешілді",
+            "unresolved": "Шешілмеген"
+        },
+        "anonymousUser": "Анонимді пайдаланушы",
+        "timestampLabel": "Уақыт белгісі: {{time}}",
+        "pageLabel": "Бет: {{page}}"
+    }
+}

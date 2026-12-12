@@ -1,0 +1,61 @@
+{
+    "heading": "Materiales",
+    "subtitle": "Folletos, videos, listas de precios y enlaces que el agente puede compartir por WhatsApp.",
+    "hint": "Hasta {{max}} elementos. El agente lee cada descripción para decidir cuándo enviarlo.",
+    "noDescriptionWarning": "Agregue una descripción para que el agente sepa cuándo enviarlo.",
+    "limitReached": "La lista de materiales está llena ({{max}} elementos). Elimine uno para agregar más.",
+    "loadFailed": "No se pudieron cargar los materiales.",
+    "empty": {
+        "title": "Aún no hay materiales",
+        "text": "Agregue folletos, videos o enlaces. El agente envía el adecuado cuando se lo piden, o avisa al asesor si nada encaja."
+    },
+    "kind": {
+        "document": "Documentos",
+        "image": "Imágenes",
+        "video": "Videos",
+        "audio": "Audio",
+        "link": "Enlaces"
+    },
+    "actions": {
+        "uploadFile": "Subir un archivo",
+        "addLink": "Agregar un enlace",
+        "edit": "Editar",
+        "remove": "Eliminar",
+        "retry": "Reintentar"
+    },
+    "dialog": {
+        "fileHeading": "Agregar un archivo",
+        "linkHeading": "Agregar un enlace",
+        "editHeading": "Editar material",
+        "title": "Título",
+        "titlePlaceholder": "p. ej., Folleto del curso 2026",
+        "url": "Enlace (https)",
+        "description": "Descripción",
+        "descriptionPlaceholder": "p. ej., Folleto completo 2026 con costos y detalles de becas. Enviar cuando alguien pida un folleto o detalles del curso.",
+        "descriptionHint": "Indique qué es esto y cuándo debe enviarlo el agente.",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "add": "Agregar"
+    },
+    "remove": {
+        "title": "¿Eliminar este material?",
+        "description": "El agente ya no enviará \"{{title}}\".",
+        "confirm": "Eliminar",
+        "cancel": "Cancelar"
+    },
+    "errors": {
+        "unsupported": "Este tipo de archivo no se puede enviar por WhatsApp. Use un PDF o documento de Office, una imagen, un video o un archivo de audio.",
+        "tooLarge": "{{kind}} debe pesar {{mb}} MB o menos para WhatsApp.",
+        "httpsOnly": "El enlace debe comenzar con https://",
+        "uploadFailed": "La carga falló. Inténtelo de nuevo.",
+        "saveFailed": "No se pudo guardar. Inténtelo de nuevo."
+    },
+    "toast": {
+        "added": "Material agregado.",
+        "addFailed": "No se pudo agregar el material.",
+        "updated": "Material actualizado.",
+        "updateFailed": "No se pudo actualizar el material.",
+        "removed": "Material eliminado.",
+        "removeFailed": "No se pudo eliminar el material."
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "tutorPreparing": "Preparando en segundo plano al profesor de IA para este curso…",
+    "tutorReady_one": "Profesor de IA listo: {{count}} diapositiva preparada.",
+    "tutorReady_other": "Profesor de IA listo: {{count}} diapositivas preparadas.",
+    "tutorReady_many": "Profesor de IA listo: {{count}} diapositivas preparadas.",
+    "tutorPartial": "Profesor de IA: {{ready}} preparadas, {{failed}} fallidas; consulta la pestaña Modo tutor del curso.",
+    "unknownError": "error desconocido",
+    "tutorPrepFailed": "No se pudo preparar al profesor de IA ({{msg}}). Abre la pestaña Modo tutor del curso para reintentarlo.",
+    "metadataMissing": "No se encontraron los metadatos del curso. Vuelve a generar el esquema del curso.",
+    "noSessions": "No se encontraron sesiones. Genera primero el contenido.",
+    "progress": {
+        "initializing": "Iniciando la creación del curso...",
+        "creating": "Creando el curso...",
+        "created": "¡Curso creado correctamente!",
+        "submitting": "Enviando a revisión...",
+        "publishing": "Publicando el curso..."
+    },
+    "defaultCourseName": "Nuevo curso",
+    "reviewSubmitted": "¡Curso enviado a revisión!",
+    "reviewSubmitFailed": "Curso creado, pero no se pudo enviar a revisión.",
+    "createFailed": "Error al crear el curso",
+    "coursePublished": "¡Curso publicado!",
+    "publishFailed": "Curso creado, pero no se pudo publicar."
+}

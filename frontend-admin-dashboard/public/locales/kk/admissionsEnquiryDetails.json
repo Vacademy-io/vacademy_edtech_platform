@@ -1,0 +1,73 @@
+{
+    "loading": "Сұрау мәліметтері жүктелуде…",
+    "loadError": "Сұрау мәліметтерін жүктеу сәтсіз аяқталды.",
+    "duplicateBanner": {
+        "message": "Бұл лидтің көшірмесі.",
+        "primaryLabel": "Негізгі: {{id}}…"
+    },
+    "header": {
+        "trackingId": "Бақылау ID",
+        "copy": "Көшіру",
+        "copiedToast": "Бақылау ID көшірілді!",
+        "enquiryStatus": "Сұрау күйі",
+        "overallStatus": "Жалпы күйі"
+    },
+    "sections": {
+        "child": {
+            "title": "Оқушы / бала",
+            "name": "Аты",
+            "dob": "Туған күні",
+            "gender": "Жынысы",
+            "applyingForClass": "Өтініш берілетін сынып",
+            "academicYear": "Оқу жылы",
+            "previousSchool": "Алдыңғы мектеп"
+        },
+        "parent": {
+            "title": "Ата-ана / қамқоршы",
+            "name": "Аты",
+            "email": "Электрондық пошта",
+            "phone": "Телефон",
+            "address": "Мекенжай",
+            "city": "Қала",
+            "pinCode": "Пошта индексі"
+        },
+        "enquiryInfo": {
+            "title": "Сұрау туралы ақпарат",
+            "mode": "Режим",
+            "referenceSource": "Ұсыныс көзі",
+            "leadInterestScore": "Лидтің қызығушылық балы",
+            "feeRangeExpectation": "Күтілетін төлемақы диапазоны",
+            "transportRequirement": "Көлік қажеттілігі",
+            "currentStage": "Ағымдағы кезең",
+            "createdAt": "Жасалған уақыты",
+            "updatedAt": "Жаңартылған уақыты",
+            "notes": "Жазбалар"
+        },
+        "campaign": {
+            "title": "Сұрау",
+            "enquiry": "Сұрау",
+            "source": "Дереккөз",
+            "classLevel": "Сынып / деңгей",
+            "session": "Сессия"
+        },
+        "applicationStatus": {
+            "title": "Өтініш-анкета күйі",
+            "applied": "Өтініш берілген",
+            "applicantId": "Өтініш беруші ID",
+            "assignedCounselor": "Тағайындалған кеңесші",
+            "yes": "Иә",
+            "no": "Жоқ"
+        },
+        "customFields": {
+            "title": "Реттелетін өрістер"
+        }
+    },
+    "status": {
+        "NEW": "Жаңа",
+        "CONTACTED": "Байланысқан",
+        "QUALIFIED": "Сәйкес",
+        "NOT_ELIGIBLE": "Сәйкес емес",
+        "ENQUIRY": "Сұрау",
+        "APPLICATION": "Өтініш-анкета"
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "emptyState": "Agregue una pregunta para ver sus detalles",
+    "settings": {
+        "title": "Configuración de preguntas",
+        "questionType": "Tipo de pregunta",
+        "marks": "Puntos",
+        "negativeMarking": "Puntuación negativa",
+        "timeLimit": "Límite de tiempo",
+        "hours": "h",
+        "minutes": "min"
+    },
+    "question": {
+        "label": "Pregunta {{number}}"
+    },
+    "answer": {
+        "label": "Respuesta:",
+        "optionLabel": "({{letter}}.)",
+        "removeOption": "Quitar opción",
+        "addOption": "Agregar opción"
+    },
+    "explanation": {
+        "label": "Explicación:"
+    }
+}

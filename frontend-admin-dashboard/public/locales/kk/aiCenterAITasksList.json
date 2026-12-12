@@ -1,0 +1,39 @@
+{
+    "statusFilters": {
+        "all": "Барлығы",
+        "ready": "Дайын",
+        "inProgress": "Орындалуда",
+        "failed": "Сәтсіз"
+    },
+    "dateBuckets": {
+        "today": "Бүгін",
+        "yesterday": "Кеше",
+        "earlierThisWeek": "Осы аптаның басында",
+        "older": "Ескі"
+    },
+    "taskCard": {
+        "download": "Жүктеу"
+    },
+    "dialog": {
+        "viewAll": "Барлығын көру",
+        "refresh": "Жаңарту",
+        "close": "Жабу",
+        "searchPlaceholder": "Аты немесе файл атауы бойынша іздеу…",
+        "clearSearch": "Іздеуді тазалау",
+        "itemCount_one": "{{count}} элемент",
+        "itemCount_other": "{{count}} элемент"
+    },
+    "emptyState": {
+        "nothingHereYet": "Әзірге ештеңе жоқ",
+        "nothingHereYetDescription": "Осы құралмен жасаған барлық жобаларыңыз осында көрсетіледі.",
+        "noMatches": "Сәйкестік жоқ",
+        "noMatchesDescription": "Басқа іздеу сөзін немесе сүзгіні қолданып көріңіз.",
+        "clearFilters": "Сүзгілерді тазалау"
+    },
+    "pagination": {
+        "showingRange": "{{start}}–{{end}} көрсетілуде, барлығы {{total}}",
+        "prev": "Алдыңғы",
+        "next": "Келесі",
+        "pageOf": "{{current}}-бет, барлығы {{total}}"
+    }
+}

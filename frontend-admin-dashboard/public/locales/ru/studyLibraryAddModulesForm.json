@@ -1,0 +1,20 @@
+{
+    "validation": {
+        "moduleNameRequired": "Укажите название модуля",
+        "descriptionMaxLength": "Описание должно содержать не более {{max}} символов"
+    },
+    "moduleNameLabel": "Название ({{term}})",
+    "moduleNamePlaceholder": "Введите название ({{term}})",
+    "descriptionLabel": "Описание (необязательно)",
+    "descriptionPlaceholder": "Введите описание модуля",
+    "descriptionHint": "Отображается на карточке ({{term}}) — {{count}}/{{max}} символов",
+    "thumbnailImage": "Изображение миниатюры",
+    "loadingThumbnail": "Загрузка миниатюры...",
+    "thumbnailPreviewAlt": "Предпросмотр миниатюры модуля",
+    "uploadThumbnail": "Загрузить миниатюру",
+    "uploadThumbnailHint": "PNG, JPG · рекомендуется 16:9",
+    "uploading": "Загрузка...",
+    "saveChanges": "Сохранить изменения",
+    "add": "Добавить",
+    "cropModuleThumbnail": "Обрезать миниатюру модуля"
+}

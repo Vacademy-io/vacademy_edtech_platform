@@ -1,0 +1,107 @@
+{
+    "startOnboarding": {
+        "button": "Кезеңдерді бастау",
+        "dialogHeading": "Осы адам үшін кезеңдерді бастау",
+        "cancel": "Бас тарту",
+        "start": "Бастау",
+        "starting": "Басталуда…",
+        "loadingFlows": "Ағындар жүктелуде…",
+        "noActiveFlows": "Әзірге іске қосылған процесс жоқ. «Қабылдау», «Кезеңдер» бөлімінде біреуін іске қосыңыз.",
+        "flowLabel": "Қай процесс",
+        "pickFlowPlaceholder": "Таңдаңыз…",
+        "started": "Басталды",
+        "startFailed": "Осы адам үшін бастау мүмкін болмады."
+    },
+    "loadError": {
+        "title": "Кезеңдерін жүктеу мүмкін болмады"
+    },
+    "empty": {
+        "title": "Кезеңдер басталмаған",
+        "hint": "Бұл адам әлі ешбір қабылдау кезеңіне қойылмаған."
+    },
+    "credentials": {
+        "copiedToClipboard": "{{label}} алмасу буферіне көшірілді",
+        "copyFailed": "{{label}} көшіру мүмкін болмады",
+        "passwordVisibilityOff": "Бұл институтта құпиясөзді көрсету өшірулі — осы білім алушының кіру деректерін мұнда көру үшін Параметрлер → Рөлдерді көрсету бөлімінде қосыңыз.",
+        "loading": "Кіру деректері жүктелуде…",
+        "usernameLabel": "Пайдаланушы аты:",
+        "passwordLabel": "Құпиясөз:",
+        "notAvailable": "Жоқ",
+        "notFound": "Табылмады",
+        "usernameFieldName": "Пайдаланушы аты",
+        "passwordFieldName": "Құпиясөз"
+    },
+    "instance": {
+        "heading": "Кезеңдер — {{status}}",
+        "resolvedSubjectPrefix": "Мұны ата-ана білім алушының атынан толтырды. Нақты білім алушы",
+        "resolvedSubjectFallback": "жасалды",
+        "resolvedSubjectSuffix": "— бұл бейімдеу осында, бастапқы лид/контактіде көрініп тұрады.",
+        "stepStatusWithReason": "{{status}} — {{reason}}",
+        "viewForm": "Пішінді көру",
+        "complete": "Аяқтау",
+        "skip": "Өткізіп жіберу",
+        "noSteps": "Әзірге қадамдар тіркелмеген.",
+        "stepCompleted": "Қадам аяқталды деп белгіленді",
+        "completeFailed": "Бұл қадамды аяқтау мүмкін болмады.",
+        "progressSaved": "Барыс сақталды",
+        "saveFailed": "Бұл қадамды сақтау мүмкін болмады.",
+        "stepSkipped": "Қадам өткізіп жіберілді",
+        "skipFailed": "Бұл қадамды өткізіп жіберу мүмкін болмады.",
+        "later": "Кейінірек"
+    },
+    "status": {
+        "pending": "Күтуде",
+        "inProgress": "Орындалуда",
+        "completed": "Аяқталды",
+        "skipped": "Өткізіп жіберілді",
+        "stopped": "Тоқтатылды"
+    },
+    "skipDialog": {
+        "heading": "Бұл қадамды өткізіп жіберу керек пе?",
+        "cancel": "Бас тарту",
+        "skipStep": "Қадамды өткізіп жіберу",
+        "skipping": "Өткізіп жіберілуде…",
+        "description": "\"{{stepName}}\" міндетті емес және өткізіп жіберуге болады. Себебін қосыңыз (міндетті емес).",
+        "reasonPlaceholder": "Себеп (міндетті емес)",
+        "defaultReason": "Әкімші өткізіп жіберді"
+    },
+    "completeStepDialog": {
+        "heading": "Аяқтау — {{stepName}}",
+        "cancel": "Бас тарту",
+        "save": "Сақтау",
+        "saving": "Сақталуда…",
+        "completeStep": "Қадамды аяқтау",
+        "completing": "Аяқталуда…",
+        "parentToggleLabel": "Бұл пішінді ата-ана білім алушының атынан толтырды",
+        "existingDetailsHint": "Білім алушы осы адамның бар мәліметтерімен жасалады:",
+        "noNameOnFile": "Аты көрсетілмеген",
+        "noContactOnFile": "Email немесе ұялы телефон нөмірі көрсетілмеген",
+        "studentDetailsHint": "Білім алушының өз мәліметтерін енгізіңіз — ата-ана емес, ол тіркеліп, қолжетімділік алады.",
+        "studentFullNameLabel": "Білім алушының толық аты-жөні",
+        "studentFullNamePlaceholder": "мысалы, Aarav Sharma",
+        "studentEmailLabel": "Білім алушының email мекенжайы",
+        "studentEmailPlaceholder": "student@example.com",
+        "studentMobileLabel": "Білім алушының ұялы телефон нөмірі",
+        "studentMobilePlaceholder": "Email берілсе, міндетті емес",
+        "enrollLabel": "Тіркеу (курс / топ)",
+        "optionalIfEnrolled": "(тіркеліп қойған болса, міндетті емес)",
+        "skipCourseHint": "Білім алушының белсенді тіркелуі болса, бұл қадамды курс таңдамай аяқтауға болады.",
+        "pickCoursePlaceholder": "Курсты таңдаңыз…",
+        "searchCoursePlaceholder": "Курс / топ іздеу…",
+        "searchPlaceholder": "Іздеу…",
+        "noFieldsHint": "Бұл қадамда тіркелген өрістер жоқ — аяқталды деп белгілеу үшін ештеңе енгізу қажет емес.",
+        "formFieldsLabel": "Пішін өрістері",
+        "defaultFieldLabel": "Өріс"
+    },
+    "submittedFormDialog": {
+        "heading": "Пішін — {{stepName}}",
+        "close": "Жабу",
+        "noFields": "Бұл қадамда тіркелген өрістер жоқ.",
+        "untitledField": "Атаусыз өріс",
+        "notAnswered": "Жауап берілмеген"
+    },
+    "noAccess": {
+        "hint": "Рөліңізде бұл институт бойынша бейімдеуге қолжетімділік жоқ."
+    },
+    "earlier": "Бұрын аяқталған не тоқтатылған ({{count}})"
+}

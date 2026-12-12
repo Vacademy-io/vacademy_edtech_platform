@@ -1,0 +1,16 @@
+{
+    "copyHistory": "Historial de copias",
+    "copiedContent": "Contenido copiado",
+    "usedByBatches_one": "Usado por {{count}} lote",
+    "usedByBatches_many": "Usado por {{count}} lotes",
+    "usedByBatches_other": "Usado por {{count}} lotes",
+    "showCopyHistory": "Mostrar historial de copias",
+    "contentBroughtInFrom": "El contenido se importó desde",
+    "usedAsSourceBy": "Usado como origen por",
+    "batchCount_one": "{{count}} lote",
+    "batchCount_many": "{{count}} lotes",
+    "batchCount_other": "{{count}} lotes",
+    "linkedCopy": "Copia vinculada",
+    "separateCopy": "Copia independiente",
+    "unknownBatch": "Lote desconocido"
+}

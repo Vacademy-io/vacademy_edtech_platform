@@ -1,0 +1,7 @@
+{
+    "validation": {
+        "inviteLinkRequired": "Шақыру сілтемесі міндетті",
+        "maxCoursesRequired": "Бұл өрісті толтыру міндетті",
+        "inviteLinkAlreadyPresent": "бұл топтамаға арналған шақыру сілтемесі бұрыннан бар"
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "defaultAcceptMsg": "Поддерживаемые форматы: MP3, WAV, M4A, OGG",
+    "dropHere": "Перетащите файл сюда",
+    "dragDrop": "Перетащите файл сюда",
+    "clickToBrowse": "или нажмите для выбора",
+    "formatsAndMaxSize": "{{formats}} (макс. {{maxSize}} МБ)",
+    "uploading": "Загрузка... {{percent}}%",
+    "units": {
+        "bytes": "Байт",
+        "kb": "КБ",
+        "mb": "МБ",
+        "gb": "ГБ"
+    },
+    "errors": {
+        "fileTooLarge": "Файл слишком большой. Максимальный размер — {{maxSize}} МБ.",
+        "invalidFileType": "Недопустимый тип файла. {{formats}}",
+        "uploadFailed": "Не удалось загрузить файл. Попробуйте ещё раз."
+    }
+}

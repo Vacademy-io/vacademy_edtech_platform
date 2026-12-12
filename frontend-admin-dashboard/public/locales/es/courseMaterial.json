@@ -1,0 +1,18 @@
+{
+    "deletedSuccess": "Curso eliminado correctamente",
+    "deleteFailed": "No se pudo eliminar el curso",
+    "exploreTerm": "Explorar {{term}}",
+    "tabs": {
+        "authoredTerm": "{{term}} creados",
+        "allTerm": "Todos: {{term}}",
+        "termInReview": "{{term}} en revisión",
+        "termApproval": "Aprobación de {{term}}"
+    },
+    "noTermFound": "No se encontraron {{term}}",
+    "tryAddingNewTerm": "Intente agregar un nuevo elemento de {{term}}.",
+    "courseSettings": "Configuración del curso",
+    "createTermWithAI": "Crear {{term}} con IA",
+    "exploreSubtitle": "Organice, cargue y haga seguimiento de los recursos educativos fácilmente en un solo lugar.",
+    "noTermFoundForTab": "No se encontraron {{term}} para esta pestaña.",
+    "noTermFoundForFilters": "No se encontraron {{term}} para los filtros aplicados."
+}

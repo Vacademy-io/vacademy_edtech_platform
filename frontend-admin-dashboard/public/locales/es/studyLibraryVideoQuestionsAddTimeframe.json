@@ -1,0 +1,9 @@
+{
+    "addQuestion": "Añadir pregunta",
+    "timeStamp": "Marca de tiempo",
+    "hrs": "h",
+    "min": "min",
+    "sec": "s",
+    "useCurrentPosition": "Usar posición actual",
+    "allowSkip": "Permitir a los estudiantes omitir esta pregunta"
+}

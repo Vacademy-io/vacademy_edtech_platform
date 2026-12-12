@@ -1,0 +1,37 @@
+{
+    "addToBatches_one": "Добавить в группы (выбрано: {{count}})",
+    "addToBatches_few": "Добавить в группы (выбрано: {{count}})",
+    "addToBatches_many": "Добавить в группы (выбрано: {{count}})",
+    "addToBatches_other": "Добавить в группы (выбрано: {{count}})",
+    "applyToAllBatches": "Применить ко всем группам",
+    "position": {
+        "label": "Позиция",
+        "endOfChapter": "В конце главы",
+        "beginningOfChapter": "В начале главы"
+    },
+    "status": {
+        "label": "Статус",
+        "published": "Опубликовано",
+        "draft": "Черновик"
+    },
+    "notifyLearners": {
+        "label": "Уведомить учащихся",
+        "on": "Вкл.",
+        "off": "Выкл."
+    },
+    "actions": {
+        "adding": "Добавление…",
+        "add": "Добавить"
+    },
+    "fields": {
+        "subject": "Предмет",
+        "module": "Модуль",
+        "chapter": "Глава"
+    },
+    "fixedOrSelect": {
+        "loading": "Загрузка: {{label}}…",
+        "select": "Выберите {{label}}",
+        "search": "Поиск: {{label}}…",
+        "noMatches": "Нет совпадений"
+    }
+}

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.call_intelligence.core.ManualCallUploadService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -22,6 +23,7 @@ import java.util.Map;
 public class ManualCallController {
 
     private final ManualCallUploadService manualCallUploadService;
+    private final InstituteAccessValidator access;
 
     @PostMapping(value = "/upload", consumes = {"multipart/form-data"})
     public ResponseEntity<Map<String, String>> upload(
@@ -35,6 +37,8 @@ public class ManualCallController {
             @RequestParam(value = "counterpartyNumber", required = false) String counterpartyNumber,
             @RequestParam(value = "callStartedAtMillis", required = false) Long callStartedAtMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        // The upload is analyzed on this institute's credits: staff of it only.
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
 
         String actor = user == null ? null : user.getUserId();
         String counsellor = (counsellorUserId != null && !counsellorUserId.isBlank()) ? counsellorUserId : actor;

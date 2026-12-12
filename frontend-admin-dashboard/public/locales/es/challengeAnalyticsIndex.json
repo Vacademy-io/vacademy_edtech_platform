@@ -1,0 +1,17 @@
+{
+    "pageHeading": "Panel de análisis de desafíos",
+    "pageTitle": "Panel de análisis de desafíos | Vacademy",
+    "metaDescription": "Siga la participación de los padres en los programas de desafíos con información accionable",
+    "loadingTemplates": "Cargando plantillas de análisis...",
+    "centerFilterLabel": "Centro",
+    "tabs": {
+        "overview": "Resumen",
+        "centers": "Centros",
+        "participation": "Participación",
+        "churn": "Abandono",
+        "referrals": "Referidos",
+        "leaderboard": "Clasificación",
+        "completions": "Finalizaciones",
+        "templates": "Plantillas"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "instructorEmailInvalid": "Dirección de correo no válida.",
+    "instructorNameRequired": "El nombre del instructor es obligatorio.",
+    "levelNameRequired": "El nombre del nivel es obligatorio.",
+    "durationNonNegative": "La duración debe ser un entero no negativo.",
+    "sessionNameRequired": "El nombre de la sesión es obligatorio.",
+    "statusNameRequired": "El nombre del estado es obligatorio.",
+    "startDateFormat": "La fecha de inicio debe tener el formato AAAA-MM-DD.",
+    "levelDetailsRequired": "Se requiere al menos un detalle de nivel por sesión.",
+    "titleRequired": "El título es obligatorio.",
+    "descriptionMinLength": "La descripción debe tener al menos 10 caracteres.",
+    "tagsRequired": "Se requiere al menos una etiqueta.",
+    "imageUrlInvalid": "Debe ser una URL válida para la imagen.",
+    "instructorsRequired": "Se requiere al menos un instructor.",
+    "sessionsRequired": "Se requiere al menos una sesión.",
+    "mockCourseTitleRequired": "El título del curso de prueba es obligatorio."
+}

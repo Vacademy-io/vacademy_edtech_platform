@@ -1,0 +1,23 @@
+{
+    "heading": {
+        "title": "Acciones pendientes",
+        "description": "Elementos que esperan su atención ahora"
+    },
+    "error": "No se pudieron cargar las acciones pendientes.",
+    "partialError": "Algunos elementos no se pudieron cargar.",
+    "empty": {
+        "title": "Todo al día",
+        "description": "Nada requiere su atención en este momento."
+    },
+    "actionType": {
+        "overduePayment": "Pago vencido",
+        "pendingApproval": "Aprobación pendiente",
+        "unreadAlert": "Alerta sin leer"
+    },
+    "age": {
+        "now": "ahora",
+        "lessThanHour": "<1h",
+        "hoursFormat": "{{hours}}h",
+        "daysFormat": "{{days}}d"
+    }
+}

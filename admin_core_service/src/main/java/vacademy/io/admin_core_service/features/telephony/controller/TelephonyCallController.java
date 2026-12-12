@@ -7,13 +7,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.core.CallOrchestrator;
+import vacademy.io.admin_core_service.features.telephony.core.dto.CallAvailabilityDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallLogDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallOptionsResponseDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.ConnectCallRequestDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.ConnectCallResponseDTO;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.AiCallResult;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.AiCallResultRepository;
+import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -44,11 +48,37 @@ public class TelephonyCallController {
     @Autowired
     private AiCallResultRepository aiCallResultRepo;
 
+    @Autowired
+    private InstituteAccessValidator instituteAccessValidator;
+
+    @Autowired
+    private CallCentreScope callCentreScope;
+
+    /**
+     * Staff of the institute only, with no root bypass — the same guard as the
+     * click-to-AI-call next door ({@code AiCallController}): this dials a phone and can
+     * spend the institute's credits, and the instituteId comes from the request body.
+     */
     @PostMapping("/connect")
     public ResponseEntity<ConnectCallResponseDTO> connect(
             @RequestBody ConnectCallRequestDTO req,
             @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteStaff(user, req == null ? null : req.getInstituteId());
         return ResponseEntity.ok(orchestrator.connect(req, user));
+    }
+
+    /**
+     * Should a Call button render for this person, and can they actually dial?
+     *
+     * <p>Split out from {@code /options} because that one throws when calling is
+     * off, which is correct for a picker opened by a deliberate click but wrong
+     * for a page merely deciding whether to show a button. Always 200.
+     */
+    @GetMapping("/availability")
+    public ResponseEntity<CallAvailabilityDTO> availability(
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(orchestrator.computeAvailability(instituteId, user.getUserId()));
     }
 
     /**
@@ -59,10 +89,13 @@ public class TelephonyCallController {
     @GetMapping("/options")
     public ResponseEntity<CallOptionsResponseDTO> options(
             @RequestParam("instituteId") String instituteId,
-            @RequestParam(value = "userId", required = false) String leadUserId) {
+            @RequestParam(value = "userId", required = false) String leadUserId,
+            @RequestAttribute("user") CustomUserDetails user) {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
+        // The institute's caller-ID pool is not public: only its own staff may read it.
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
         return ResponseEntity.ok(orchestrator.computeOptions(instituteId, leadUserId));
     }
 
@@ -85,9 +118,21 @@ public class TelephonyCallController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
+        // instituteId scopes the query, but it is the caller's own claim: without this a
+        // signed-in user of any institute could page through another's call history
+        // (numbers, recordings, notes) by passing its id.
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
         PageRequest pageable = PageRequest.of(page, Math.min(size, 100));
         Page<CallLogDTO> result;
-        if (counsellorUserId != null && !counsellorUserId.isBlank()) {
+        boolean byCounsellor = counsellorUserId != null && !counsellorUserId.isBlank();
+        CallCentreScope.Limit limit = callCentreScope.of(instituteId, user.getUserId()).orElse(null);
+        if (limit != null && (byCounsellor || (userId != null && !userId.isBlank()))) {
+            Page<String> ids = callCentreScope.history(
+                    limit, instituteId, userId, byCounsellor ? counsellorUserId : null, pageable);
+            Map<String, TelephonyCallLog> rows = callLogRepo.findAllById(ids.getContent()).stream()
+                    .collect(Collectors.toMap(TelephonyCallLog::getId, r -> r));
+            result = ids.map(id -> CallLogDTO.from(rows.get(id)));
+        } else if (byCounsellor) {
             result = callLogRepo
                     .findByCounsellorUserIdAndInstituteIdOrderByCreatedAtDesc(
                             counsellorUserId, instituteId, pageable)

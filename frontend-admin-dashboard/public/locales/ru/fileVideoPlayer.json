@@ -1,0 +1,27 @@
+{
+    "unsupportedFormat": "Ваш браузер не поддерживает тег video или формат этого видео.",
+    "controls": {
+        "play": "Воспроизвести",
+        "pause": "Пауза",
+        "mute": "Выключить звук",
+        "unmute": "Включить звук",
+        "seek": "Перемотка",
+        "fullScreen": "Во весь экран",
+        "exitFullScreen": "Выйти из полноэкранного режима",
+        "moreOptions": "Дополнительные параметры",
+        "rewindSeconds_one": "Назад на {{count}} секунду",
+        "rewindSeconds_few": "Назад на {{count}} секунды",
+        "rewindSeconds_many": "Назад на {{count}} секунд",
+        "rewindSeconds_other": "Назад на {{count}} секунды",
+        "forwardSeconds_one": "Вперёд на {{count}} секунду",
+        "forwardSeconds_few": "Вперёд на {{count}} секунды",
+        "forwardSeconds_many": "Вперёд на {{count}} секунд",
+        "forwardSeconds_other": "Вперёд на {{count}} секунды"
+    },
+    "menu": {
+        "playbackSpeed": "Скорость воспроизведения",
+        "normalSpeed": "Обычная",
+        "pictureInPicture": "Картинка в картинке",
+        "download": "Скачать"
+    }
+}

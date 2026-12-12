@@ -1,0 +1,6 @@
+{
+    "switchToInstructorView": "Cambiar a la vista de instructor",
+    "switchToLearnerView": "Cambiar a la vista de alumno",
+    "readOnlyCourseBanner": "Este curso está {{status}}. Solo puedes ver el contenido y responder dudas.",
+    "unsavedChangesBanner": "Tienes cambios sin guardar en \"{{slideTitle}}\". No olvides guardar antes de cambiar de diapositiva."
+}

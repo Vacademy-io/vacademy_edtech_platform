@@ -34,20 +34,10 @@ public class CentralizedRecipientResolutionController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
+            // Fail loudly: an empty 200 reads as "nobody matched" and the campaign would be
+            // marked sent to zero people. The caller decides whether it may retry or fall back.
             log.error("Error in centralized recipient resolution for institute: {}", request.getInstituteId(), e);
-            // Return empty response on error
-            PaginatedUserIdResponse errorResponse = new PaginatedUserIdResponse();
-            errorResponse.setUserIds(java.util.Collections.emptyList());
-            errorResponse.setPageNumber(request.getPageNumber());
-            errorResponse.setPageSize(request.getPageSize());
-            errorResponse.setTotalElements(0);
-            errorResponse.setTotalPages(0);
-            errorResponse.setHasNext(false);
-            errorResponse.setHasPrevious(request.getPageNumber() > 0);
-            errorResponse.setFirst(request.getPageNumber() == 0);
-            errorResponse.setLast(true);
-
-            return ResponseEntity.ok(errorResponse);
+            return ResponseEntity.internalServerError().build();
         }
     }
 }

@@ -1,0 +1,6 @@
+{
+    "errors": {
+        "createFailed": "Не удалось создать ({{status}}): {{detail}}",
+        "deleteFailed": "Не удалось удалить ({{status}})"
+    }
+}

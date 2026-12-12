@@ -1,0 +1,60 @@
+{
+    "hero": {
+        "eyebrow": "АКТИВНОЕ ЧЛЕНСТВО",
+        "noActiveMembership": "Нет активного членства",
+        "statusExpiry": "{{status}} · Истекает {{date}}",
+        "statusNeverExpires": "{{status}} · Бессрочно",
+        "noExpiry": "Без срока действия",
+        "status": {
+            "active": "Активно",
+            "pending": "Ожидает"
+        }
+    },
+    "newEnrollment": {
+        "heading": "Новое зачисление",
+        "purchaseMembership": "Купить членство",
+        "rentBook": "Взять книгу в аренду",
+        "buyBook": "Купить книгу"
+    },
+    "cancelMembership": {
+        "heading": "Отмена членства",
+        "dateLabel": "Активно с",
+        "actionLabel": "Отменить",
+        "dialogLabel": "Отмена членства",
+        "empty": {
+            "title": "Нет активного членства",
+            "hint": "У этого учащегося нет действующей подписки."
+        }
+    },
+    "returnBook": {
+        "heading": "Вернуть арендованную книгу",
+        "dateLabel": "Взята в аренду",
+        "actionLabel": "Вернуть",
+        "dialogLabel": "Возврат арендованной книги",
+        "empty": {
+            "title": "Нет арендованных книг",
+            "hint": "Этот учащийся не брал книги в аренду."
+        }
+    },
+    "planRow": {
+        "activeBadge": "Активен",
+        "defaultPlanName": "Активный план"
+    },
+    "compliance": {
+        "heading": "Соответствие требованиям",
+        "note": "Это действие подлежит аудиту. Все изменения зачисления записываются с отметками времени и данными администратора для контроля соответствия."
+    },
+    "dialog": {
+        "aboutToProceed": "Вы собираетесь выполнить действие",
+        "forStudent": "для",
+        "terminationNote": "Прекращение происходит немедленно, доступ будет отозван.",
+        "cancel": "Отмена",
+        "confirmAction": "Подтвердить действие",
+        "processing": "Обработка…"
+    },
+    "toasts": {
+        "actionSuccess": "Действие успешно выполнено",
+        "cancelFailed": "Не удалось отменить план",
+        "noStudentSelected": "Учащийся не выбран"
+    }
+}

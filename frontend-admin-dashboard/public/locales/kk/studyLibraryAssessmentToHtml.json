@@ -1,0 +1,12 @@
+{
+    "noQuestionsAvailable": "Сұрақтар жоқ.",
+    "questionFallback": "{{number}}-сұрақ",
+    "correctAnswer_one": "Дұрыс жауап: {{answers}}",
+    "correctAnswer_other": "Дұрыс жауаптар: {{answers}}",
+    "explanation": "Түсіндірме: {{text}}",
+    "defaultTitle": "Бағалау",
+    "invalidQuestion": "Жарамсыз сұрақ",
+    "optionA": "A нұсқасы",
+    "questionParsingFailed": "Сұрақты талдау сәтсіз аяқталды",
+    "questionCouldNotBeParsed": "Сұрақты талдау мүмкін болмады"
+}

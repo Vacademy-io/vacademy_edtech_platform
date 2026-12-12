@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.webhook.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -8,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
 import vacademy.io.notification_service.features.webhook.handler.MetaWebhookHandler;
 import vacademy.io.notification_service.features.webhook.service.WebhookEventProcessor;
+import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallAiHandoff;
+import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -31,6 +35,8 @@ public class MetaWebhookController {
 
     private final MetaWebhookHandler metaHandler;
     private final WebhookEventProcessor eventProcessor;
+    private final WhatsAppCallingService callingService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Meta webhook verification endpoint (GET request).
@@ -106,6 +112,22 @@ public class MetaWebhookController {
             if (!metaHandler.verifySignature(payload, headers)) {
                 log.warn("Meta signature verification failed");
                 return metaHandler.buildErrorResponse("Signature verification failed");
+            }
+
+            // Calls and call statuses are not messages: they would parse as an unknown event (or, for
+            // a call's RINGING status, as a message status), so they go to the calling service. The
+            // text check keeps ordinary message traffic from paying for a second JSON parse.
+            if (payload != null && (payload.contains("\"calls\"") || payload.contains("\"call\""))) {
+                JsonNode root = objectMapper.readTree(payload);
+                if (WhatsAppCallingService.isCallingPayload(root)) {
+                    callingService.handleWebhook(root, new WhatsAppCallAiHandoff.Signed(
+                            payload, headers.getFirst("X-Hub-Signature-256")));
+                    // A body that carried only calls is done. One that also carried messages still
+                    // goes through the normal path below, exactly as before.
+                    if (WhatsAppCallingService.isCallingOnly(root)) {
+                        return metaHandler.buildSuccessResponse();
+                    }
+                }
             }
 
             // Step 2: Extract business channel ID (Meta provides in payload)

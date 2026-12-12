@@ -1,0 +1,40 @@
+{
+    "page": {
+        "title": "Қолжетімділікті басқару",
+        "updateButton": "Жаңарту",
+        "saveButton": "Сақтау",
+        "publishButton": "Жариялау"
+    },
+    "sections": {
+        "creationAccess": "Бағалауды жасау қолжетімділігі",
+        "liveAssessmentNotification": "Бағалау басталғаны туралы хабарландыру",
+        "submissionAndReportAccess": "Бағалауды тапсыру және есепке қолжетімділік",
+        "evaluationProcess": "Бағалау процесі"
+    },
+    "toast": {
+        "updateSuccess": "Бағалауыңыз сәтті жаңартылды!",
+        "saveSuccess": "Бағалауыңыз сәтті сақталды!",
+        "updateAndPublishSuccess": "Бағалауыңыз сәтті жаңартылып, жарияланды!",
+        "publishSuccess": "Бағалауыңыз сәтті жарияланды!",
+        "cancelInvitationSuccess": "Осы пайдаланушыға шақыру сәтті бас тартылды!"
+    },
+    "errors": {
+        "saveFailed": "Қолжетімділік параметрлерін сақтау мүмкін болмады.",
+        "publishFailed": "Бағалауды жариялау мүмкін болмады."
+    },
+    "addUserDialog": {
+        "addButton": "Қосу",
+        "title": "Пайдаланушыны қосу",
+        "roleTypeFilterLabel": "Рөл түрі",
+        "selectAllLabel": "Барлығын таңдау",
+        "doneButton": "Дайын"
+    },
+    "cancelInvitationDialog": {
+        "trigger": "Шақырудан бас тарту",
+        "title": "Шақырудан бас тарту",
+        "attention": "Назар аударыңыз",
+        "confirmMessagePrefix": "Мына пайдаланушыға шақырудан бас тартқыңыз келетініне сенімдісіз бе:",
+        "confirmMessageSuffix": "?",
+        "confirmButton": "Иә"
+    }
+}

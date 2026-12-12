@@ -5,6 +5,7 @@ import { getInstituteId } from '@/constants/helper';
 import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import {
     VideoPlayerTimeFormType,
@@ -13,6 +14,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UploadQuestionPaperFormType } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
 import { uploadQuestionPaperFormSchema } from '@/routes/assessment/question-papers/-utils/upload-question-paper-form-schema';
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import VideoQuestionsTimeFrameAddDialog from './video-questions-add-timeframe';
 import VideoQuestionsTimeFrameEditDialog from './video-questions-edit-timeframe';
 import VideoQuestionDialogEditPreview from './slides-sidebar/video-question-dialog-edit-preview';
@@ -42,6 +44,8 @@ import {
     TEACHER_DISPLAY_SETTINGS_KEY, CUSTOM_ROLE_DISPLAY_SETTINGS_KEY,
     type DisplaySettingsData,
 } from '@/types/display-settings';
+import { extractYouTubeVideoId } from '@/utils/youtube';
+import { YouTubePlayerControls } from './youtube-player-controls';
 
 export interface YTPlayer {
     destroy(): void;
@@ -49,6 +53,17 @@ export interface YTPlayer {
     getDuration(): number;
     seekTo(seconds: number, allowSeekAhead: boolean): void;
     getPlayerState(): number;
+    playVideo(): void;
+    pauseVideo(): void;
+    getPlaybackRate(): number;
+    setPlaybackRate(rate: number): void;
+    getAvailablePlaybackRates(): number[];
+    getVideoLoadedFraction(): number;
+    getVolume(): number;
+    setVolume(volume: number): void;
+    isMuted(): boolean;
+    mute(): void;
+    unMute(): void;
 }
 
 interface YouTubePlayerEvent {
@@ -98,6 +113,9 @@ interface YouTubePlayerProps {
 }
 
 export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
+    const { t } = useTranslation('studyLibraryYoutubePlayer');
+    // Shared lecture opened view-only (branch lectures): no question authoring.
+    const lectureReadOnly = useLectureReadOnly();
     const searchParams = Route.useSearch();
     // Convert formRefData from a ref to useState to trigger re-renders
     const isAddTimeFrameRef = useRef<HTMLButtonElement | null>(null);
@@ -185,19 +203,28 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
 
     const playerRef = useRef<YTPlayer | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const timelineRef = useRef<HTMLDivElement>(null);
+    const fullscreenRef = useRef<HTMLDivElement>(null);
+    const isScrubbingRef = useRef(false);
 
-    // When Slide Content Protection is on, an overlay blocks right-click on the
-    // (cross-origin) YouTube iframe. The overlay also swallows clicks, so we
-    // forward a click to play/pause; the custom seek bar below still scrubs.
+    // YouTube's own controls are off and ours cover the iframe; Slide Content
+    // Protection additionally blocks the right-click menu on that cover.
     const contentProtected = useSlideContentProtectionEnabled();
     const togglePlayPause = () => {
         const p = playerRef.current;
-        if (!p) return;
-        const isPlaying = p.getPlayerState() === window.YT?.PlayerState?.PLAYING;
+        if (!p || typeof p.playVideo !== 'function') return;
         if (isPlaying) p.pauseVideo();
         else p.playVideo();
     };
+    const [isPlayerReady, setIsPlayerReady] = useState(false);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [playbackRate, setPlaybackRate] = useState(1);
+    const [playbackRates, setPlaybackRates] = useState<number[]>([1]);
+    const [loadedFraction, setLoadedFraction] = useState(0);
+    const [volume, setVolume] = useState(100);
+    const [isMuted, setIsMuted] = useState(false);
+    const [hasPlayerError, setHasPlayerError] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled;
     const [isAPIReady, setIsAPIReady] = useState(false);
     const [videoDuration, setVideoDuration] = useState(0);
     const [currentTime, setCurrentTime] = useState(0);
@@ -257,22 +284,14 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                 newSlide: false,
             });
             await addUpdateVideoSlide(payload);
-            toast.success('Question deleted');
+            toast.success(t('toasts.questionDeleted'));
         } catch (err) {
             console.error('Failed to delete question:', err);
-            toast.error('Failed to delete question');
+            toast.error(t('errors.deleteQuestionFailed'));
         }
     };
 
-    const extractVideoId = (url: string): string => {
-        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-        const match = url.match(regExp);
-
-        if (match && match[2] && match[2].length === 11) {
-            return match[2];
-        }
-        return '';
-    };
+    const extractVideoId = (url: string): string => extractYouTubeVideoId(url) ?? '';
 
     // Function to load YouTube IFrame API
     const loadYouTubeAPI = () => {
@@ -292,17 +311,54 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
         firstScriptTag?.parentNode?.insertBefore(tag, firstScriptTag);
     };
 
-    const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!playerRef.current || !timelineRef.current) return;
-
-        const rect = timelineRef.current.getBoundingClientRect();
-        const clickPosition = e.clientX - rect.left;
-        const clickPercentage = clickPosition / rect.width;
-        const newTime = videoDuration * clickPercentage;
-
-        playerRef.current.seekTo(newTime, true);
-        setCurrentTime(newTime);
+    const handleSeek = (seconds: number, isFinal: boolean) => {
+        const p = playerRef.current;
+        if (!p || typeof p.seekTo !== 'function') return;
+        isScrubbingRef.current = !isFinal;
+        setCurrentTime(seconds);
+        // While dragging only our handle moves; YouTube gets a single seek on
+        // release instead of a burst it may drop.
+        if (isFinal) p.seekTo(seconds, true);
     };
+
+    const handlePlaybackRateChange = (rate: number) => {
+        playerRef.current?.setPlaybackRate?.(rate);
+        setPlaybackRate(rate);
+    };
+
+    const handleVolumeChange = (next: number) => {
+        const p = playerRef.current;
+        if (!p || typeof p.setVolume !== 'function') return;
+        p.setVolume(next);
+        if (next > 0) p.unMute();
+        else p.mute();
+        setVolume(next);
+        setIsMuted(next === 0);
+    };
+
+    const toggleMute = () => {
+        const p = playerRef.current;
+        if (!p || typeof p.mute !== 'function') return;
+        if (isMuted || volume === 0) {
+            handleVolumeChange(volume || 50);
+        } else {
+            p.mute();
+            setIsMuted(true);
+        }
+    };
+
+    // The wrapper goes full screen (not the iframe) so our controls stay visible.
+    const toggleFullscreen = () => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void fullscreenRef.current?.requestFullscreen?.();
+    };
+
+    useEffect(() => {
+        const onFullscreenChange = () =>
+            setIsFullscreen(document.fullscreenElement === fullscreenRef.current);
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+    }, []);
 
     const handleQuestionClick = (timestamp: number) => {
         if (!playerRef.current) return;
@@ -412,6 +468,15 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
             playerRef.current = null;
         }
 
+        setIsPlayerReady(false);
+        setIsPlaying(false);
+        setPlaybackRate(1);
+        setCurrentTime(0);
+        setVideoDuration(0);
+        setLoadedFraction(0);
+        setHasPlayerError(false);
+        isScrubbingRef.current = false;
+
         // Create container element
         const playerContainer = document.createElement('div');
         containerRef.current.innerHTML = '';
@@ -424,7 +489,11 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
             videoId: videoId,
             playerVars: {
                 autoplay: 0,
-                controls: 1,
+                controls: 0,
+                disablekb: 1,
+                fs: 0,
+                iv_load_policy: 3,
+                playsinline: 1,
                 showinfo: 0,
                 rel: 0,
                 modestbranding: 1,
@@ -433,14 +502,26 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
             events: {
                 onReady: (event) => {
                     setVideoDuration(event.target.getDuration());
+                    const rates = event.target.getAvailablePlaybackRates?.();
+                    if (rates?.length) setPlaybackRates(rates);
+                    setVolume(event.target.getVolume?.() ?? 100);
+                    setIsMuted(event.target.isMuted?.() ?? false);
+                    setIsPlayerReady(true);
                 },
                 onStateChange: (event) => {
+                    // Buffering happens both mid-play and after a seek while
+                    // paused, so it leaves the play / pause state as it was.
+                    if (event.data !== window.YT.PlayerState.BUFFERING) {
+                        setIsPlaying(event.data === window.YT.PlayerState.PLAYING);
+                    }
                     if (event.data === window.YT.PlayerState.PLAYING) {
                         setVideoDuration(event.target.getDuration());
                     }
                 },
+                onPlaybackRateChange: (event) => setPlaybackRate(event.data),
                 onError: (event) => {
                     console.error('Player error:', event);
+                    setHasPlayerError(true);
                 },
             },
         });
@@ -453,14 +534,17 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
         const interval = setInterval(() => {
             try {
                 const player = playerRef.current;
-                if (player && player.getPlayerState && player.getPlayerState() !== 2) {
-                    // not paused
-                    setCurrentTime(player.getCurrentTime());
+                // Polled while paused too: seeking on YouTube's own bar moves the
+                // time without starting playback.
+                if (player?.getCurrentTime && !isScrubbingRef.current) {
+                    const time = player.getCurrentTime();
+                    if (Number.isFinite(time)) setCurrentTime(time);
+                    setLoadedFraction(player.getVideoLoadedFraction?.() || 0);
                 }
             } catch (e) {
                 console.error('Error getting player state:', e);
             }
-        }, 1000);
+        }, 500);
 
         return () => clearInterval(interval);
     }, []);
@@ -478,15 +562,15 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                 setCurrentTime(videoSeekTime);
                 clearVideoSeekTime();
                 toast.success(
-                    `Video jumped to ${Math.floor(videoSeekTime / 60)}:${Math.floor(
-                        videoSeekTime % 60
-                    )
-                        .toString()
-                        .padStart(2, '0')}`
+                    t('toasts.videoJumpedTo', {
+                        time: `${Math.floor(videoSeekTime / 60)}:${Math.floor(videoSeekTime % 60)
+                            .toString()
+                            .padStart(2, '0')}`,
+                    })
                 );
             } catch (error) {
                 console.error('Error seeking video:', error);
-                toast.error('Failed to seek video');
+                toast.error(t('errors.seekFailed'));
                 clearVideoSeekTime();
             }
         }
@@ -509,82 +593,86 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
 
     return (
         <div className="flex w-full flex-col">
-            {/* Video Player Container (preserving your aspect ratio) */}
-            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-                <div
-                    ref={containerRef}
-                    className="absolute left-0 top-0 size-full bg-neutral-100"
-                />
-                {contentProtected && (
+            <div
+                ref={fullscreenRef}
+                className={cn(
+                    'relative w-full overflow-hidden bg-black',
+                    isFullscreen ? 'h-screen' : 'aspect-video rounded-lg'
+                )}
+            >
+                <div ref={containerRef} className="absolute start-0 top-0 size-full" />
+                {/* A video YouTube refuses to play keeps its own error screen. */}
+                {hasPlayerError && contentProtected && (
                     <div
-                        className="pointer-events-auto absolute inset-0 z-50 cursor-pointer"
+                        className="absolute inset-0 z-50"
                         onContextMenu={(e) => e.preventDefault()}
-                        onClick={togglePlayPause}
                         aria-hidden
                     />
                 )}
-            </div>
-
-            {/* Timeline with Question Markers */}
-            <div className="relative mt-2 w-full">
-                <div
-                    ref={timelineRef}
-                    className="relative h-2 w-full cursor-pointer rounded-md bg-gray-200"
-                    onClick={handleTimelineClick}
-                >
-                    {/* Progress Indicator */}
-                    <div
-                        className="pointer-events-none absolute left-0 top-0 h-2 bg-primary-300 opacity-50"
-                        style={{
-                            width: `${videoDuration ? (currentTime / videoDuration) * 100 : 0}%`,
-                        }}
-                    ></div>
-
-                    {/* Question Markers */}
-                    {formData.questions?.map((question: StudyLibraryQuestion, idx) => (
-                        <div
-                            key={idx}
-                            className="absolute top-0 -ml-1.5 size-3 -translate-y-1/2 cursor-pointer rounded-full bg-red-500"
-                            style={{
-                                left: `${(timestampToSeconds(question.timestamp) / videoDuration) * 100
-                                    }%`,
-                                top: '50%',
-                            }}
-                            onMouseEnter={() => setHoveredQuestion(question)}
-                            onMouseLeave={() => setHoveredQuestion(null)}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                handleQuestionClick(timestampToSeconds(question.timestamp));
-                            }}
-                        >
-                            {hoveredQuestion === question && (
-                                <div className="absolute bottom-5 left-1/2 z-10 w-48 -translate-x-1/2 rounded border border-gray-300 bg-white p-4 shadow-xl">
-                                    <p className="text-sm text-gray-500">
-                                        Timestamp:{' '}
-                                        {formatTimeStudyLibraryInSeconds(
-                                            timestampToSeconds(question.timestamp)
-                                        )}
-                                    </p>
-                                    <span
-                                        className="text-sm font-medium"
-                                        dangerouslySetInnerHTML={{
-                                            __html: question.questionName || '',
-                                        }}
-                                    />
+                {!hasPlayerError && (
+                    <YouTubePlayerControls
+                        isReady={isPlayerReady}
+                        isPlaying={isPlaying}
+                        currentTime={currentTime}
+                        duration={videoDuration}
+                        loadedFraction={loadedFraction}
+                        volume={volume}
+                        isMuted={isMuted}
+                        playbackRate={playbackRate}
+                        playbackRates={playbackRates}
+                        isFullscreen={isFullscreen}
+                        canFullscreen={canFullscreen}
+                        blockContextMenu={contentProtected}
+                        onTogglePlay={togglePlayPause}
+                        onSeek={handleSeek}
+                        onVolumeChange={handleVolumeChange}
+                        onToggleMute={toggleMute}
+                        onPlaybackRateChange={handlePlaybackRateChange}
+                        onToggleFullscreen={toggleFullscreen}
+                    >
+                        {/* Question Markers */}
+                        {videoDuration > 0 &&
+                            formData.questions?.map((question: StudyLibraryQuestion, idx) => (
+                                <div
+                                    key={idx}
+                                    className="absolute top-1/2 z-10 size-3 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-white bg-danger-500"
+                                    style={{
+                                        left: `${(timestampToSeconds(question.timestamp) / videoDuration) * 100}%`,
+                                    }}
+                                    onMouseEnter={() => setHoveredQuestion(question)}
+                                    onMouseLeave={() => setHoveredQuestion(null)}
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleQuestionClick(timestampToSeconds(question.timestamp));
+                                    }}
+                                >
+                                    {hoveredQuestion === question && (
+                                        <div className="absolute bottom-5 start-1/2 z-10 w-48 -translate-x-1/2 rounded border border-neutral-300 bg-white p-4 text-neutral-700 shadow-xl">
+                                            <p className="text-body text-neutral-500">
+                                                {t('timestampLabel', {
+                                                    time: formatTimeStudyLibraryInSeconds(
+                                                        timestampToSeconds(question.timestamp)
+                                                    ),
+                                                })}
+                                            </p>
+                                            <span
+                                                className="text-body font-medium"
+                                                dangerouslySetInnerHTML={{
+                                                    __html: question.questionName || '',
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                        </div>
-                    ))}
-                </div>
-                <div className="mt-1 flex justify-between text-xs text-gray-500">
-                    <span>{formatTimeStudyLibraryInSeconds(currentTime)}</span>
-                    <span>{formatTimeStudyLibraryInSeconds(videoDuration)}</span>
-                </div>
+                            ))}
+                    </YouTubePlayerControls>
+                )}
             </div>
 
             {/* Add Question Form */}
 
-            <div className="flex gap-2">
+            <div className={cn('mt-2 flex gap-2', lectureReadOnly && 'hidden')}>
                 {showInVideoQuestion && (
                     <VideoQuestionsTimeFrameAddDialog
                         addedQuestionForm={addedQuestionForm}
@@ -618,7 +706,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                 {formData.questions?.length === 0 ? (
                     <p className="text-sm italic text-gray-500"></p>
                 ) : (
-                    <ul className="max-h-60 space-y-1 overflow-y-auto">
+                    <ul
+                        className={cn(
+                            'max-h-60 space-y-1 overflow-y-auto',
+                            lectureReadOnly && 'pointer-events-none'
+                        )}
+                    >
                         {formData.questions?.map((question, idx) => (
                             <li
                                 key={idx}
@@ -630,10 +723,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                             >
                                 <div className="flex items-center gap-2">
                                     <p className="font-semibold">
-                                        {idx + 1}. Time stamp -{' '}
-                                        {formatTimeStudyLibraryInSeconds(
-                                            timestampToSeconds(question.timestamp)
-                                        )}
+                                        {t('questionsList.timeStampLine', {
+                                            index: idx + 1,
+                                            time: formatTimeStudyLibraryInSeconds(
+                                                timestampToSeconds(question.timestamp)
+                                            ),
+                                        })}
                                     </p>
                                     <VideoQuestionsTimeFrameEditDialog
                                         playerRef={playerRef}
@@ -679,16 +774,14 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                     />
                                                 </DialogClose>
                                                 <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
-                                                    Delete Question
+                                                    {t('deleteDialog.title')}
                                                 </h1>
                                                 <div className="flex flex-col gap-1 p-5">
                                                     <p className="text-subtitle font-semibold text-neutral-700">
-                                                        Are you sure you want to delete this
-                                                        question?
+                                                        {t('deleteDialog.confirmMessage')}
                                                     </p>
                                                     <p className="text-body text-neutral-500">
-                                                        This permanently removes the question at this
-                                                        timestamp and can&apos;t be undone.
+                                                        {t('deleteDialog.description')}
                                                     </p>
                                                 </div>
                                                 <div className="flex flex-col-reverse justify-end gap-2 border-t border-neutral-200 p-4 sm:flex-row sm:gap-3">
@@ -701,7 +794,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                             closeDeleteDialogRef.current?.click()
                                                         }
                                                     >
-                                                        Cancel
+                                                        {t('deleteDialog.cancel')}
                                                     </MyButton>
                                                     <MyButton
                                                         type="button"
@@ -716,7 +809,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                             );
                                                         }}
                                                     >
-                                                        Delete
+                                                        {t('deleteDialog.delete')}
                                                     </MyButton>
                                                 </div>
                                             </DialogContent>
@@ -799,12 +892,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                                         />
                                                                     </span>
                                                                     {option?.isSelected && (
-                                                                        <span className="ml-2 flex shrink-0 items-center gap-1 text-success-600">
+                                                                        <span className="ms-2 flex shrink-0 items-center gap-1 text-success-600">
                                                                             <CheckCircle
                                                                                 size={16}
                                                                                 weight="fill"
                                                                             />
-                                                                            Correct
+                                                                            {t('correctBadge')}
                                                                         </span>
                                                                     )}
                                                                 </span>

@@ -1,0 +1,41 @@
+{
+ "corr": "kashi-fixture",
+ "instituteId": "fixture-institute",
+ "instituteName": "Kashi Institute",
+ "direction": "OUTBOUND",
+ "leadName": "राहुल",
+ "leadFields": {},
+ "responseId": null,
+ "userId": null,
+ "handoff": {
+  "enabled": false,
+  "numbers": []
+ },
+ "callRetry": 0,
+ "webhookToken": null,
+ "agent": {
+  "id": "kashi-fixture",
+  "name": "आरुषि",
+  "language": "hinglish",
+  "voice": "aarushi",
+  "tts_model": "smallest_pro",
+  "speech_cache_mode": "FIXED",
+  "openingLine": "नमस्ते! मैं Kashi Institute, वाराणसी से आरुषि बोल रही हूँ। क्या आप Bihar Student Credit Card Scheme से college में admission लेना चाहते हैं?",
+  "systemPrompt": "You are आरुषि from Kashi Institute, Varanasi, calling a student about college admission through the Bihar Student Credit Card Scheme. Ask: do they want admission (yes/no); which course — BBA, BCA, Polytechnic or B.Tech; which city they are calling from. One question at a time, short Hindi lines.",
+  "extractionQuestions": [
+   "Wants admission",
+   "Course",
+   "City"
+  ],
+  "dispositions": [
+   "Interested",
+   "Callback",
+   "Not_Interested",
+   "Incomplete"
+  ],
+  "maxCallMinutes": 3,
+  "pace": 1.05,
+  "temperature": 0.9,
+  "voiceModulation": 2.0
+ }
+}

@@ -1,4 +1,6 @@
+import type { OfflinePaymentDetails } from '@/services/offline-payment-modes';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { hideUnassignableCommerceRoles } from '@/lib/commerce/commerce-role-viewer';
 import {
     GRANT_USER_ACCESS,
     GET_ALL_FACULTY_V2,
@@ -23,8 +25,10 @@ import {
     SUB_ORG_TEAM_PENDING_INSTALLMENTS,
     GET_SUB_ORG_FINANCE_DETAIL,
     GET_INVOICES_BY_USER,
+    UPDATE_DASHBOARD_URL,
     BASE_URL,
 } from '@/constants/urls';
+import type { SubOrgLocationPayload } from '../-utils/sub-org-location';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 export interface GrantUserAccessRequest {
@@ -58,12 +62,23 @@ export interface CreateSubOrgRequest {
     phone?: string;
     description?: string;
     institute_logo_file_id?: string;
+    /** Optional location, stored on the sub-org's own institute row. */
+    city?: string;
+    state?: string;
+    pin_code?: string;
 }
 
 export interface CustomRole {
     id: string;
     name: string;
     permissions: string[]; // IDs of permissions
+    /**
+     * Owning institute: null for platform roles, this institute's id for roles it
+     * created. CustomRoleDTO has no naming strategy, so the wire name is camelCase;
+     * the snake_case spelling is accepted too in case that ever changes.
+     */
+    instituteId?: string | null;
+    institute_id?: string | null;
 }
 
 /** Request body for POST /institute/{instituteId}/roles (Create) and PUT .../roles/{roleId} (Update) */
@@ -171,10 +186,16 @@ export interface SubOrgListItem {
     suborg_id?: string | null;
     name?: string | null;
     status?: string | null;
+    /** auth user id of the root admin — the recipient of the row's "Share credentials" action. */
+    admin_user_id?: string | null;
     admin_name?: string | null;
     admin_email?: string | null;
     admin_phone?: string | null;
-    /** Address stamped on the spawned institute at registration; null when never collected. */
+    /** Address stamped on the spawned institute at registration; null when never collected.
+     *  `address_line` is the street line as typed (registration line 1 + line 2 joined) —
+     *  free text that often repeats the city/state, so it is shown as its own column rather
+     *  than composed together with the fields below. */
+    address_line?: string | null;
     city?: string | null;
     state?: string | null;
     pincode?: string | null;
@@ -247,13 +268,28 @@ export const getSubOrgsWithDetails = async (
     };
 };
 
+// Global role rows seeded in 2024 that nothing uses any more. "Admin" (id 1) is a
+// near-duplicate of the real "ADMIN" (id 5): both render as "Admin" in pickers, and
+// anyone given id 1 lands on a stripped admin dashboard because the FE gates on
+// 'ADMIN' case-sensitively. Matched by exact name — role_name is unique, so these
+// strings can never collide with ADMIN or a custom role. The auth service filters
+// the same list; this keeps them hidden regardless of deploy order.
+export const LEGACY_ROLE_NAMES = ['Admin', 'User', 'Moderator', 'Guest'];
+
 export const getAllRoles = async () => {
     const instituteId = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: `${ROLES_BASE}/${instituteId}/roles`,
     });
-    return response.data;
+    if (!Array.isArray(response.data)) return response.data;
+    const roles = response.data.filter(
+        (role: { name?: string }) => !LEGACY_ROLE_NAMES.includes(role?.name ?? '')
+    );
+    // The four commerce roles are platform rows, so every institute gets them
+    // back. Offer them only where a grant can succeed: to an institute ADMIN of
+    // an institute that has the commerce module.
+    return hideUnassignableCommerceRoles(roles);
 };
 
 export const createCustomRole = async (payload: CreateRoleDTO) => {
@@ -293,6 +329,10 @@ export interface CreateSubOrgSubscriptionRequest {
         email?: string;
         phone?: string;
         institute_logo_file_id?: string;
+        /** Optional location, stored on the sub-org's own institute row. */
+        city?: string;
+        state?: string;
+        pin_code?: string;
     };
     package_session_ids: string[];
     payment_type: 'SUBSCRIPTION' | 'ONE_TIME' | 'FREE' | 'CPO';
@@ -380,12 +420,18 @@ export interface SubOrgConfigurationUpdate {
     member_count?: number;
     validity_in_days?: number;
     /**
-     * Add-only list of new PS ids to link to this sub-org. Existing PSes can't be
-     * removed via this surface — removing would orphan already-enrolled learners.
-     * The backend returns the actual subset added under `applied.added_package_session_ids`
-     * so duplicates are surfaced as such in the FE toast.
+     * New PS ids to link to this sub-org. The backend returns the actual subset added
+     * under `applied.added_package_session_ids` so duplicates are surfaced as such in the
+     * FE toast.
      */
     add_package_session_ids?: string[];
+    /**
+     * PS ids to unlink from this sub-org. Applied before `add_package_session_ids`. The
+     * backend refuses the whole request (error message names the courses) when a course
+     * still has enrolled learners, or when it would leave the sub-org with no course.
+     * Actual subset removed comes back under `applied.removed_package_session_ids`.
+     */
+    remove_package_session_ids?: string[];
     /**
      * Swap the institute-level PaymentOption that backs the sub-org admin's payment
      * collection. Rewrites the org-level invite's PSLIPO rows. Affects FUTURE admin
@@ -415,6 +461,25 @@ export const updateSubOrgConfiguration = async (
 };
 
 /**
+ * Save a sub-org's name and / or city / state / pincode. These live on the
+ * sub-org's own institute row, which the sub-org configuration route does not
+ * touch, so this goes through the institute update route with the sub-org's id.
+ * That route only changes the fields present in the body ('' clears a field,
+ * except the name, which the form never sends blank).
+ */
+export const updateSubOrgLocation = async (
+    subOrgId: string,
+    location: SubOrgLocationPayload & { institute_name?: string }
+): Promise<void> => {
+    await authenticatedAxiosInstance({
+        method: 'POST',
+        url: UPDATE_DASHBOARD_URL,
+        params: { instituteId: subOrgId },
+        data: location,
+    });
+};
+
+/**
  * Re-run the SUBORG_LEARNER mirror logic for every PS already linked to this sub-org's
  * org-level invite. Idempotent — only creates invites for institute-wide PaymentOptions
  * that aren't already mirrored. Used by the "Re-sync invites" button on the deep page.
@@ -433,6 +498,62 @@ export const resyncSubOrgInvites = async (
 }> => {
     const parentInstituteId = getCurrentInstituteId();
     const url = `${BASE_URL}/admin-core-service/institute/v1/sub-org/${subOrgId}/resync-invites`;
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url,
+        params: { parentInstituteId },
+    });
+    return response.data;
+};
+
+/** Rows switched off (deactivate) or restored (activate), by kind. */
+export interface SubOrgStatusChangeResult {
+    sub_org_id: string;
+    status: string;
+    switched_off?: Record<string, number>;
+    restored?: Record<string, number>;
+}
+
+/**
+ * Deactivate (active=false) or re-activate a sub-org. Deactivating switches off its
+ * learners' enrolments, its team's access and its invite links; activating restores
+ * exactly what the deactivation switched off.
+ */
+export const setSubOrgActive = async (
+    subOrgId: string,
+    active: boolean
+): Promise<SubOrgStatusChangeResult> => {
+    const parentInstituteId = getCurrentInstituteId();
+    const action = active ? 'activate' : 'deactivate';
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: `${BASE_URL}/admin-core-service/institute/v1/sub-org/${subOrgId}/${action}`,
+        params: { parentInstituteId },
+    });
+    return response.data;
+};
+
+/** What the backend reports after re-sending a sub-org admin's login details. */
+export interface ResendSubOrgAdminCredentialsResult {
+    sub_org_id: string;
+    user_id: string;
+    /** 1 when the notification service accepted the email, else 0. */
+    sent: number;
+    failed: number;
+    /** Backend's own explanation — surfaced verbatim when nothing was sent. */
+    message?: string | null;
+}
+
+/**
+ * Re-send the sub-org admin's current login details by email (Manage VLEs → row menu →
+ * "Share credentials"). The mail is branded for the parent institute and links to its admin
+ * portal. Read-only on the admin's account: nothing is rotated or re-enrolled.
+ */
+export const resendSubOrgAdminCredentials = async (
+    subOrgId: string
+): Promise<ResendSubOrgAdminCredentialsResult> => {
+    const parentInstituteId = getCurrentInstituteId();
+    const url = `${BASE_URL}/admin-core-service/institute/v1/sub-org/${subOrgId}/resend-admin-credentials`;
     const response = await authenticatedAxiosInstance({
         method: 'POST',
         url,
@@ -540,6 +661,8 @@ export interface AddSubOrgMemberRequest {
     offline_payment_currency?: string;
     offline_payment_date?: string; // ISO
     offline_payment_reference?: string;
+    /** How the offline payment was made (mode, option, reference, proof). */
+    offline_payment_details?: OfflinePaymentDetails | null;
     generate_invoice?: boolean;
 
     // Per-learner payment-option override. When set to a CPO mirror id, the backend
@@ -741,12 +864,14 @@ export interface AccessibleGrants {
 /** Returns the caller's accessible package sessions for the Add Member form.
  *  Invite-level access is auto-linked server-side from the selected PSes — no client choice. */
 export const listAccessibleGrants = async (
-    instituteId: string
+    instituteId: string,
+    subOrgId?: string
 ): Promise<AccessibleGrants> => {
     const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: SUB_ORG_TEAM_ACCESSIBLE_GRANTS,
-        params: { instituteId },
+        // subOrgId narrows the list to that sub-org's own courses.
+        params: { instituteId, ...(subOrgId ? { subOrgId } : {}) },
     });
     return response.data;
 };
@@ -927,7 +1052,7 @@ export const sendInvoiceReminder = async (
  */
 export const markInvoicePaidManually = async (
     invoiceId: string,
-    body: { transaction_id?: string; notes?: string }
+    body: { transaction_id?: string; notes?: string; payment_details?: OfflinePaymentDetails | null }
 ): Promise<InvoiceSummary> => {
     const response = await authenticatedAxiosInstance({
         method: 'POST',
@@ -951,6 +1076,7 @@ export const recordSubOrgAdminOfflinePayment = async (
         reference?: string | null;
         currency?: string;
         generate_invoice?: boolean;
+        payment_details?: OfflinePaymentDetails | null;
     }
 ): Promise<unknown> => {
     const url = `${BASE_URL}/admin-core-service/v1/fee-management/user-plan/${userPlanId}/record-offline-payment`;

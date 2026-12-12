@@ -1,0 +1,127 @@
+{
+    "header": {
+        "title": "Стандартная форма зачисления",
+        "admissionForm": "Форма зачисления",
+        "bulkImport": "Массовый импорт",
+        "subtitle": "Зачисления и заявления за сессию: начните новое или преобразуйте запрос.",
+        "sessionLabel": "Сессия"
+    },
+    "filters": {
+        "status": "Статус",
+        "source": "Источник",
+        "dateRange": "Период",
+        "class": "Класс",
+        "section": "Параллель",
+        "applyFilter": "Применить фильтр",
+        "applying": "Применение...",
+        "clearAll": "Сбросить всё"
+    },
+    "dateRanges": {
+        "today": "Сегодня",
+        "last7Days": "Последние 7 дней",
+        "last30Days": "Последние 30 дней",
+        "last3Months": "Последние 3 месяца",
+        "last6Months": "Последние 6 месяцев",
+        "lastYear": "Последний год"
+    },
+    "overallStatuses": {
+        "application": "Заявление",
+        "admission": "Зачисление"
+    },
+    "sourceTypes": {
+        "website": "Сайт",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "google": "Google",
+        "friends": "Друзья",
+        "zohoForms": "Zoho Forms",
+        "audienceCampaign": "Кампания по аудитории",
+        "directApplication": "Прямое заявление",
+        "manualAdmission": "Ручное зачисление",
+        "other": "Другое"
+    },
+    "searchByOptions": {
+        "studentName": "Имя ученика",
+        "applicationNo": "Номер заявления",
+        "parentMobile": "Телефон родителя"
+    },
+    "search": {
+        "criteriaHeading": "Критерии поиска",
+        "searchByLabel": "Искать по",
+        "enterDetailsLabel": "Введите данные",
+        "enterDetailsPlaceholder": "Введите {{field}}",
+        "searchButton": "Поиск",
+        "searching": "Поиск..."
+    },
+    "results": {
+        "totalResponses": "Всего ответов:",
+        "noRecordsFound": "Записи, соответствующие критериям поиска, не найдены.",
+        "createAdmission": "Создать зачисление",
+        "alreadyAdmitted": "Уже зачислен"
+    },
+    "table": {
+        "sNo": "№",
+        "class": "Класс",
+        "studentName": "Имя ученика",
+        "gender": "Пол",
+        "dateOfBirth": "Дата рождения",
+        "parentName": "Имя родителя",
+        "parentEmail": "Эл. почта родителя",
+        "parentMobile": "Телефон родителя",
+        "trackingId": "ID отслеживания",
+        "status": "Статус",
+        "source": "Источник",
+        "actions": "Действия"
+    },
+    "genderLabels": {
+        "male": "Мужской",
+        "female": "Женский",
+        "other": "Другой"
+    },
+    "statusLabels": {
+        "new": "Новый",
+        "contacted": "Связались",
+        "followUp": "Повторный контакт",
+        "qualified": "Квалифицирован",
+        "notEligible": "Не подходит",
+        "enquiry": "Запрос",
+        "application": "Заявление",
+        "admission": "Зачисление"
+    },
+    "emptyState": {
+        "title": "Выберите ученика, чтобы начать",
+        "description": "Воспользуйтесь панелью поиска выше, чтобы найти существующий запрос или заявление. Либо нажмите «Форма зачисления», чтобы начать новую форму."
+    },
+    "admissionTypeModal": {
+        "title": "Выберите тип зачисления",
+        "subtitle": "Выберите, как создать новое зачисление",
+        "newAdmissionTitle": "Новое зачисление",
+        "newAdmissionDesc": "Начать новую форму зачисления",
+        "fromEnquiryTitle": "Из запроса",
+        "fromEnquiryDesc": "Создать зачисление из существующего запроса",
+        "fromApplicationTitle": "Из заявления",
+        "fromApplicationDesc": "Создать зачисление из существующего заявления"
+    },
+    "applicationModal": {
+        "title": "Введите данные заявления",
+        "applicationIdLabel": "ID заявления / ID отслеживания",
+        "applicationIdPlaceholder": "напр., APP-12345",
+        "or": "ИЛИ",
+        "phoneLabel": "Номер телефона",
+        "phonePlaceholder": "напр., 9876543210",
+        "helperText": "Введите ID заявления или номер телефона заявления, которое нужно преобразовать в зачисление",
+        "cancel": "Отмена",
+        "continueButton": "Продолжить",
+        "loading": "Загрузка..."
+    },
+    "alerts": {
+        "enterIdOrPhone": "Введите ID заявления или номер телефона",
+        "noApplicationFound": "Заявление с указанными данными не найдено.",
+        "fetchFailed": "Не удалось получить данные заявления. Проверьте ID или номер телефона."
+    },
+    "quickViews": {
+        "admitted": "Зачислены",
+        "applications": "Заявления",
+        "all": "Все записи"
+    }
+}

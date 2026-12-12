@@ -1,0 +1,14 @@
+{
+    "questionsSettings": "Configuración de preguntas",
+    "questionType": "Tipo de pregunta",
+    "comprehensionText": "Texto de comprensión",
+    "comprehensionTextPlaceholder": "Texto de comprensión",
+    "questionNumber": "Pregunta {{number}}",
+    "writeTheQuestion": "Escriba la pregunta",
+    "answer": "Respuesta:",
+    "optionPlaceholder": "Opción {{letter}}",
+    "removeOption": "Quitar opción",
+    "addOption": "Agregar opción",
+    "explanation": "Explicación:",
+    "explanationPlaceholder": "Explicación"
+}

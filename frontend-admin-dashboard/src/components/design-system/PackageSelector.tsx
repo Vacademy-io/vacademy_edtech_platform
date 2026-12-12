@@ -81,11 +81,17 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
             initialPackageSessionIds.forEach(id => {
                 const batch = instituteDetails.batches_for_sessions.find(b => b.id === id);
                 if (batch) {
+                    // Level and session too, so the chip reads "Package · Level · Session" and
+                    // two batches of one course don't look the same.
                     initialPkgs.push({
                         id: batch.package_dto.id,
                         package_name: batch.package_dto.package_name,
                         package_id: batch.package_dto.id,
-                        package_session_id: batch.id
+                        package_session_id: batch.id,
+                        level_id: batch.level?.id,
+                        level_name: batch.level?.level_name,
+                        session_id: batch.session?.id,
+                        session_name: batch.session?.session_name,
                     });
                 }
             });

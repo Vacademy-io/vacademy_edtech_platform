@@ -1,11 +1,13 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.chapter.entity.Chapter;
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterRepository;
+import vacademy.io.admin_core_service.features.course_knowledge.service.ContentIndexMarker;
 import vacademy.io.admin_core_service.features.slide.dto.AddAudioSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.AudioSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
@@ -38,6 +40,8 @@ public class AudioSlideService {
     private final ChapterToSlidesRepository chapterToSlidesRepository;
     private final ChapterRepository chapterRepository;
     private final SlideNotificationService slideNotificationService;
+    private final ContentIndexMarker contentIndexMarker;
+    private final ContentScopeGuard contentScopeGuard;
 
     /**
      * Add or update an audio slide using the full SlideDTO.
@@ -46,6 +50,8 @@ public class AudioSlideService {
     public String addOrUpdateAudioSlide(SlideDTO slideDTO, String chapterId,
             String packageSessionId, String moduleId,
             String subjectId, CustomUserDetails userDetails) {
+        // Branch lectures: a branch-scoped caller may write slides only in their own chapters.
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addAudioSlide(slideDTO, chapterId);
         } else {
@@ -59,7 +65,9 @@ public class AudioSlideService {
     @Transactional
     public String addOrUpdateAudioSlideSimple(AddAudioSlideDTO dto, String chapterId,
             String moduleId, String subjectId,
-            String packageSessionId, String instituteId) {
+            String packageSessionId, String instituteId, CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, dto.getId(),
+                dto.getAudioSlide() == null ? null : dto.getAudioSlide().getId());
 
         String status = dto.getStatus() != null ? dto.getStatus() : SlideStatus.DRAFT.name();
 
@@ -125,6 +133,7 @@ public class AudioSlideService {
             slideNotificationService.sendNotificationForAddingSlide(instituteId, chapter, slide);
         }
 
+        contentIndexMarker.mark(slideId, chapterId, "AUDIO_SLIDE_ADDED");
         log.info("Created new audio slide: slideId={}, audioSlideId={}", slideId, audioSlideId);
         return slideId;
     }
@@ -184,6 +193,7 @@ public class AudioSlideService {
             }
         }
 
+        contentIndexMarker.mark(slideId, chapterId, "AUDIO_SLIDE_UPDATED");
         log.info("Updated audio slide: slideId={}", slideId);
         return slideId;
     }
@@ -239,6 +249,7 @@ public class AudioSlideService {
         mapping.setSlideOrder(slideOrder);
         mapping.setStatus(status);
         chapterToSlidesRepository.save(mapping);
+        contentIndexMarker.mark(slideId, chapterId, "AUDIO_SLIDE_ADDED");
 
         return slideId;
     }
@@ -292,6 +303,7 @@ public class AudioSlideService {
             mapping.setStatus(status);
             chapterToSlidesRepository.save(mapping);
         }
+        contentIndexMarker.mark(slideId, chapterId, "AUDIO_SLIDE_UPDATED");
 
         return slideId;
     }

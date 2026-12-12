@@ -1,0 +1,55 @@
+{
+    "navHeading": "Crear anuncio",
+    "fixIssues_one": "Corrija {{count}} problema antes de crear este anuncio.",
+    "fixIssues_many": "Corrija {{count}} de problemas antes de crear este anuncio.",
+    "fixIssues_other": "Corrija {{count}} problemas antes de crear este anuncio.",
+    "toast": {
+        "createdImmediate": "Anuncio creado y en cola para su entrega.",
+        "scheduled": "Anuncio programado."
+    },
+    "sections": {
+        "howItWillLook": "Cómo se verá"
+    },
+    "actions": {
+        "reviewAndPreview": "Revisar y previsualizar",
+        "keepEditing": "Seguir editando",
+        "createAndSend": "Crear y enviar",
+        "scheduleAnnouncement": "Programar anuncio",
+        "creating": "Creando…"
+    },
+    "dialog": {
+        "reviewHeading": "Revisar y previsualizar"
+    },
+    "header": {
+        "subtitle": "Un solo mensaje para ubicaciones dentro de la app, push, correo y WhatsApp, para cualquier combinación de audiencias, ahora, más tarde o de forma recurrente."
+    },
+    "steps": {
+        "label": "Progreso del anuncio",
+        "message": "Mensaje",
+        "recipients": "Destinatarios",
+        "placements": "Ubicaciones",
+        "channels": "Canales",
+        "schedule": "Programación",
+        "review": "Revisión"
+    },
+    "rail": {
+        "livePreview": "Vista previa en vivo",
+        "soFar": "Hasta ahora",
+        "audiences": "Audiencias",
+        "audienceCount_one": "{{count}} audiencia",
+        "audienceCount_many": "{{count}} de audiencias",
+        "audienceCount_other": "{{count}} audiencias",
+        "none": "Ninguna aún",
+        "appearsIn": "Aparece en",
+        "channels": "Entregado por",
+        "inProductOnly": "Solo dentro del producto",
+        "when": "Cuándo"
+    },
+    "footer": {
+        "blocked_one": "{{count}} problema por corregir antes de crear.",
+        "blocked_many": "{{count}} de problemas por corregir antes de crear.",
+        "blocked_other": "{{count}} problemas por corregir antes de crear.",
+        "ready": "Listo para continuar",
+        "progress": "{{done}} de {{total}} pasos completados"
+    }
+}

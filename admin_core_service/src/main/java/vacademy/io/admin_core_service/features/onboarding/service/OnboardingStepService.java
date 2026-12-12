@@ -17,24 +17,34 @@ import vacademy.io.admin_core_service.features.onboarding.dto.OnboardingStepFiel
 import vacademy.io.admin_core_service.features.onboarding.dto.ReorderStepsRequest;
 import vacademy.io.admin_core_service.features.onboarding.entity.OnboardingStep;
 import vacademy.io.admin_core_service.features.onboarding.enums.OnboardingStepTypeEnum;
+import vacademy.io.admin_core_service.features.onboarding.owner.OnboardingStepOwners;
+import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingFlowRepository;
 import vacademy.io.admin_core_service.features.onboarding.repository.OnboardingStepRepository;
+import vacademy.io.common.exceptions.InvalidRequestException;
 import vacademy.io.common.exceptions.ResourceNotFoundException;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class OnboardingStepService {
 
     private final OnboardingStepRepository onboardingStepRepository;
+    private final OnboardingFlowRepository onboardingFlowRepository;
     private final InstituteCustomFieldRepository instituteCustomFieldRepository;
     private final InstituteCustomFiledService instituteCustomFiledService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional
     public OnboardingStep createStep(String instituteId, String flowId, OnboardingStepDTO request) {
+        OnboardingStepConfigRules.requireValid(
+                StringUtils.hasText(request.getStepType()) ? request.getStepType() : OnboardingStepTypeEnum.FORM.name(),
+                request.getStepTypeConfig());
         // Always server-derived, ignoring any client-supplied step_order: uq_onboarding_step_flow_order
         // is unique per (flow_id, step_order) across EVERY status, including ARCHIVED (deleted) steps,
         // so counting only ACTIVE steps (as both this and the frontend's own count previously did)
@@ -53,16 +63,22 @@ public class OnboardingStepService {
                 .roleAccess(toJson(request.getRoleAccess()))
                 .status("ACTIVE")
                 .build();
+        applyOwner(step, request);
         step = onboardingStepRepository.save(step);
         // Inline "new_field" creation needs the step's own id (institute_custom_fields.type_id),
         // which only exists after the first save -- resolve fields now and persist them.
         step.setFieldsConfig(toJson(resolveFieldConfigs(instituteId, step.getId(), request.getFields())));
+        onboardingFlowRepository.touch(flowId, new Date());
         return onboardingStepRepository.save(step);
     }
 
     @Transactional
     public OnboardingStep updateStep(String instituteId, String stepId, OnboardingStepDTO request) {
         OnboardingStep step = getStep(stepId);
+        String stepType = StringUtils.hasText(request.getStepType()) ? request.getStepType() : step.getStepType();
+        if (request.getStepTypeConfig() != null || !stepType.equalsIgnoreCase(step.getStepType())) {
+            OnboardingStepConfigRules.requireValid(stepType, request.getStepTypeConfig());
+        }
         if (StringUtils.hasText(request.getStepName())) step.setStepName(request.getStepName());
         if (StringUtils.hasText(request.getStepType())) step.setStepType(request.getStepType());
         if (request.getStepTypeConfig() != null) step.setStepTypeConfig(toJson(request.getStepTypeConfig()));
@@ -70,16 +86,75 @@ public class OnboardingStepService {
         if (request.getGrantsStudentRole() != null) step.setGrantsStudentRole(request.getGrantsStudentRole());
         if (request.getSendsLoginCredentials() != null) step.setSendsLoginCredentials(request.getSendsLoginCredentials());
         if (request.getRoleAccess() != null) step.setRoleAccess(toJson(request.getRoleAccess()));
+        applyOwner(step, request);
         if (request.getFields() != null) {
-            step.setFieldsConfig(toJson(resolveFieldConfigs(instituteId, stepId, request.getFields())));
+            List<OnboardingStepFieldConfigDTO> resolved = resolveFieldConfigs(instituteId, stepId, request.getFields());
+            step.setFieldsConfig(toJson(resolved));
+            deactivateMappingsNotIn(instituteId, stepId, resolved);
         }
+        onboardingFlowRepository.touch(step.getFlowId(), new Date());
         return onboardingStepRepository.save(step);
+    }
+
+    /** Saved together: a request without an owner_rule leaves owner and due date as they are. */
+    private static void applyOwner(OnboardingStep step, OnboardingStepDTO request) {
+        if (!StringUtils.hasText(request.getOwnerRule())) return;
+        String rule = request.getOwnerRule().trim().toUpperCase();
+        if (!OnboardingStepOwners.RULES.contains(rule)) {
+            throw new InvalidRequestException("Unknown owner choice: " + request.getOwnerRule());
+        }
+        boolean person = OnboardingStepOwners.PERSON.equals(rule);
+        if (person && !StringUtils.hasText(request.getOwnerUserId())) {
+            throw new InvalidRequestException("Choose who looks after this step.");
+        }
+        Integer days = request.getDueInDays();
+        if (days != null && (days < 0 || days > 365)) {
+            throw new InvalidRequestException("Days to finish must be between 0 and 365.");
+        }
+        step.setOwnerRule(rule);
+        step.setOwnerUserId(person ? request.getOwnerUserId() : null);
+        step.setDueInDays(days);
+    }
+
+    /**
+     * Soft-deletes the step's ONBOARDING_STEP mappings that this save no longer lists.
+     *
+     * <p>Removing a field from the builder used to drop it from fields_config and leave its
+     * institute_custom_fields mapping ACTIVE forever, so the two sources of "which fields does
+     * this step have" silently diverged -- and they are read by different screens: the builder
+     * (and anything else using the feature-fields lookup) reads the MAPPINGS, while every form
+     * renders from FIELDS_CONFIG. A field present in one and not the other is therefore visible
+     * in the step but absent from the form it's supposed to appear on, with nothing to explain
+     * the difference. Making a removal actually deactivate the mapping is what lets the builder
+     * safely union the two on load (see the frontend's step-dialog hydration): anything in the
+     * mappings but not in fields_config is then genuine drift to restore, rather than a field
+     * someone deliberately deleted coming back from the dead.
+     */
+    private void deactivateMappingsNotIn(String instituteId, String stepId,
+                                          List<OnboardingStepFieldConfigDTO> keptFields) {
+        Set<String> keptIds = keptFields.stream()
+                .map(OnboardingStepFieldConfigDTO::getInstituteCustomFieldId)
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toSet());
+        List<InstituteCustomField> existing = instituteCustomFieldRepository
+                .findByInstituteIdAndTypeAndTypeIdAndStatusIn(instituteId,
+                        CustomFieldTypeEnum.ONBOARDING_STEP.name(), stepId, List.of(StatusEnum.ACTIVE.name()));
+        for (InstituteCustomField mapping : existing) {
+            if (keptIds.contains(mapping.getId())) continue;
+            // Soft-delete only: the master custom_fields row and any already-submitted
+            // custom_field_values answers are untouched, matching how the shared custom-field
+            // machinery deletes mappings everywhere else -- re-attaching the field later
+            // reactivates it and brings the existing answers back with it.
+            mapping.setStatus(StatusEnum.DELETED.name());
+            instituteCustomFieldRepository.save(mapping);
+        }
     }
 
     public void deleteStep(String stepId) {
         OnboardingStep step = getStep(stepId);
         step.setStatus("ARCHIVED");
         onboardingStepRepository.save(step);
+        onboardingFlowRepository.touch(step.getFlowId(), new Date());
     }
 
     /**
@@ -107,6 +182,8 @@ public class OnboardingStepService {
             step.setStepOrder(request.getSteps().get(i).getOrder());
             onboardingStepRepository.save(step);
         }
+        steps.stream().map(OnboardingStep::getFlowId).distinct()
+                .forEach(flowId -> onboardingFlowRepository.touch(flowId, new Date()));
     }
 
     public OnboardingStep getStep(String stepId) {

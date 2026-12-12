@@ -1,0 +1,16 @@
+{
+    "heading": {
+        "title": "Бағалау орталығы",
+        "description": "Бағалауларды жасау, басқару және тексеру"
+    },
+    "badges": {
+        "tests": "Тесттер",
+        "papers": "Қағаздар"
+    },
+    "features": {
+        "createAssessment": "Бағалау жасау",
+        "viewAssessments": "Бағалауларды көру",
+        "questionPapers": "Сұрақ қағаздары",
+        "evaluationCenter": "Тексеру орталығы"
+    }
+}

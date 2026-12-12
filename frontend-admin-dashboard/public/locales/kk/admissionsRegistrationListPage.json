@@ -1,0 +1,73 @@
+{
+    "pageTitle": "Өтініштер - Қабылдау",
+    "navHeading": "Өтініштерді басқару",
+    "search": {
+        "placeholder": "Бақылау ID, аты бойынша іздеу..."
+    },
+    "filters": {
+        "classLabel": "Сынып",
+        "statusLabel": "Мәртебе"
+    },
+    "session": {
+        "placeholder": "Сессияны таңдаңыз",
+        "newGoTo": "Жаңа өтініштер мынаған түседі"
+    },
+    "buttons": {
+        "newApplication": "Жаңа өтініш",
+        "bulkImport": "Жаппай импорт",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "table": {
+        "loading": "Өтініштер жүктелуде...",
+        "empty": {
+            "title": "Өтініштер табылмады",
+            "subtitle": "Сүзгілерді өзгертіп көріңіз"
+        },
+        "headers": {
+            "trackingId": "Бақылау ID",
+            "studentName": "Оқушының аты-жөні",
+            "class": "Сынып",
+            "parentName": "Ата-ананың аты-жөні",
+            "mobile": "Телефон",
+            "date": "Күні",
+            "status": "Мәртебе",
+            "actions": "Әрекеттер"
+        },
+        "error": "Өтініштерді жүктеу мүмкін болмады. Қайталап көріңіз."
+    },
+    "status": {
+        "submitted": "Жіберілген",
+        "admitted": "Қабылданған",
+        "approved": "Мақұлданған",
+        "pending": "Күтуде",
+        "rejected": "Қабылданбаған",
+        "admissionCompleted": "Аяқталған"
+    },
+    "pagination": {
+        "showing_one": "{{count}} жазбадан {{from}}–{{to}} көрсетілуде",
+        "showing_other": "{{count}} жазбадан {{from}}–{{to}} көрсетілуде"
+    },
+    "modal": {
+        "title": "Өтініш түрін таңдаңыз",
+        "subtitle": "Жаңа өтінішті қалай жасағыңыз келетінін таңдаңыз",
+        "newApplication": {
+            "title": "Жаңа өтініш",
+            "description": "Жаңа өтініш формасын бастау"
+        },
+        "fromEnquiry": {
+            "title": "Сауалдан",
+            "description": "Бар сауал негізінде өтініш жасау"
+        }
+    },
+    "toast": {
+        "enquiryAlreadyConverted": "Бұл сауал өтінішке бұрын түрлендірілген."
+    },
+    "header": {
+        "title": "Өтініштер",
+        "subtitle": "Өтініштерді қарап, төлемақыны жинаңыз, содан кейін қабылдаңыз."
+    },
+    "quickViews": {
+        "all": "Барлық өтініштер"
+    }
+}

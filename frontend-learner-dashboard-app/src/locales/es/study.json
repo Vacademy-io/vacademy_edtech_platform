@@ -1,0 +1,471 @@
+{
+    "catalog": {
+        "tab": {
+            "all": "Todos: {{courses}}",
+            "inProgress": "En curso",
+            "completed": "Completados",
+            "scrollStart": "Desplazar pestañas hacia atrás",
+            "scrollEnd": "Desplazar pestañas hacia adelante"
+        },
+        "search": {
+            "placeholder": "Buscar {{courses}}..."
+        },
+        "sort": {
+            "label": "Ordenar por:",
+            "ariaLabel": "Ordenar {{courses}}",
+            "placeholder": "Orden",
+            "newest": "Más recientes primero",
+            "oldest": "Más antiguos primero",
+            "highestRated": "Mejor valorados",
+            "shortest": "Más cortos primero"
+        },
+        "empty": {
+            "title": "No se encontraron {{courses}}",
+            "description": "No encontramos nada que coincida con su búsqueda. Pruebe con otras palabras clave, ajuste los filtros o bórrelos para ver todos los {{courses}} disponibles."
+        },
+        "emptyProgress": {
+            "title": "No hay {{courses}} en curso",
+            "description": "Todo lo que empiece aparecerá aquí, para que pueda retomarlo donde lo dejó."
+        },
+        "emptyCompleted": {
+            "title": "Aún no hay {{courses}} completados",
+            "description": "Cuando termine uno, aparecerá aquí."
+        },
+        "emptyAll": {
+            "title": "Aún no hay {{courses}} disponibles",
+            "description": "Los nuevos {{courses}} aparecerán aquí en cuanto se agreguen."
+        },
+        "loadError": {
+            "title": "No se pudieron cargar sus {{courses}}"
+        },
+        "results": {
+            "summary": "{{total}} {{courses}} • Página {{page}}/{{totalPages}} • Mostrando {{showing}} de {{total}}"
+        },
+        "card": {
+            "untitledPackage": "Paquete sin título"
+        },
+        "customTab": {
+            "open": "Abrir",
+            "coursesCount": "{{count}} cursos",
+            "productPagesEmpty": "Aún no hay nada que mostrar"
+        }
+    },
+    "filters": {
+        "title": "Filtros",
+        "clearAll": "Borrar todo",
+        "close": "Cerrar",
+        "show": "Mostrar",
+        "apply": "Aplicar filtros",
+        "applyShort": "Aplicar",
+        "applyWithCount": "Aplicar ({{selected}})",
+        "appliedCount_one": "{{count}} filtro(s) aplicado(s)",
+        "appliedCount_many": "{{count}} filtro(s) aplicado(s)",
+        "appliedCount_other": "{{count}} filtro(s) aplicado(s)",
+        "noOptions": "No hay opciones disponibles",
+        "unavailable": "No disponible",
+        "unnamedLevel": "{{level}} sin nombre",
+        "unnamedSession": "{{session}} sin nombre",
+        "unnamedInstructor": "{{instructor}} sin nombre"
+    },
+    "catalogFilterWizard": {
+        "title": "Elija su {{term}}",
+        "description": "Seleccione una o más opciones a continuación; le mostraremos los cursos que coincidan.",
+        "stepOf": "Paso {{current}} de {{total}}",
+        "next": "Siguiente",
+        "back": "Atrás",
+        "showCourses": "Mostrar cursos",
+        "skip": "Omitir, mostrar todos los cursos"
+    },
+    "pagination": {
+        "ariaLabel": "Paginación",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    },
+    "dialog": {
+        "close": "Cerrar"
+    },
+    "enrollment": {
+        "success": {
+            "title": "¡Inscripción exitosa!",
+            "welcome": "¡Bienvenido a {{courseTitle}}!",
+            "description": "Se ha inscrito correctamente en {{course}}. Ya puede acceder a todos los {{slides}} y comenzar a aprender.",
+            "exploreCourse": "Explorar {{course}}"
+        },
+        "pending": {
+            "title": "Solicitud de inscripción enviada",
+            "heading": "Solicitud enviada correctamente",
+            "nextTitle": "¿Qué sigue?",
+            "step1": "El {{admin}} revisará su solicitud de inscripción",
+            "step2": "Recibirá una notificación cuando sea aprobada",
+            "step3": "Se le concederá acceso a los {{slides}} de {{course}}"
+        }
+    },
+    "approval": {
+        "success": {
+            "srTitle": "Aprobación exitosa",
+            "srDescription": "Su inscripción ha sido aprobada y ya tiene acceso a {{course}}",
+            "heading": "¡Aprobación exitosa!",
+            "readyTitle": "¡Listo para aprender!",
+            "readyMessage": "Ya puede acceder al contenido de {{course}} y comenzar a aprender.",
+            "startLearning": "Comenzar a aprender"
+        }
+    },
+    "payment": {
+        "success": {
+            "srTitle": "Pago exitoso",
+            "srDescription": "Su pago se procesó correctamente",
+            "heading": "¡Pago exitoso!",
+            "approvalTitle": "Se requiere la aprobación del {{admin}}",
+            "approvalStep1": "El administrador revisará su solicitud de inscripción",
+            "approvalStep2": "Recibirá una notificación por correo cuando sea aprobada",
+            "approvalStep3": "El acceso a {{course}} se concederá automáticamente",
+            "accessMessage": "Ya puede acceder al contenido de {{course}} y comenzar a aprender.",
+            "exploreCourse": "Explorar {{course}}"
+        },
+        "failed": {
+            "srTitle": "Pago fallido",
+            "srDescription": "No se pudo procesar su pago",
+            "heading": "Pago fallido",
+            "description": "No se pudo procesar su pago. Inténtelo de nuevo.",
+            "nextTitle": "¿Qué hacer ahora?",
+            "step1": "Revise su método de pago e inténtelo de nuevo",
+            "step2": "Comuníquese con soporte si el problema persiste",
+            "step3": "Puede iniciar de nuevo el proceso de inscripción",
+            "tryAgain": "Reintentar"
+        }
+    },
+    "hero": {
+        "resume": {
+            "eyebrow": "Retome su avance",
+            "continue": "Continuar"
+        },
+        "catalogEyebrow": "Catálogo de {{course}}",
+        "title": "Explore y descubra",
+        "description": "Retome donde lo dejó o descubra algo nuevo para aprender.",
+        "createCourse": "Crear {{course}}"
+    },
+    "card": {
+        "unknownInstructor": "{{instructor}} desconocido",
+        "cta": {
+            "review": "Repasar",
+            "continue": "Continuar",
+            "startLearning": "Comenzar a aprender",
+            "view": "Ver {{course}}"
+        },
+        "tagsMore_one": "+{{count}} más",
+        "tagsMore_many": "+{{count}} más",
+        "tagsMore_other": "+{{count}} más",
+        "status": {
+            "notStarted": "Sin comenzar",
+            "percentComplete": "{{percent}}% completado",
+            "keepGoing": "¡Siga así!"
+        },
+        "nextSlide": "Siguiente: {{title}}",
+        "overview": "Resumen",
+        "overviewAriaLabel": "Ver resumen de {{course}}"
+    },
+    "liveClass": {
+        "badge": {
+            "live": "EN VIVO",
+            "liveNow": "EN VIVO AHORA",
+            "session": "SESIÓN",
+            "startingSoon": "COMIENZA PRONTO",
+            "waitingRoom": "SALA DE ESPERA"
+        },
+        "button": {
+            "join": "Unirse",
+            "joinEarly": "Unirse antes",
+            "joinLiveClass": "Unirse a la clase en vivo",
+            "joinSession": "Unirse a la sesión",
+            "joinWaitingRoom": "Unirse a la sala de espera",
+            "next": "Siguiente",
+            "nextSessions": "{{sessions}} siguientes",
+            "notStarted": "Sin comenzar",
+            "previous": "Anterior",
+            "previousSessions": "{{sessions}} anteriores",
+            "settingUp": "Preparando…",
+            "today": "Hoy"
+        },
+        "calendar": {
+            "clickDayHint": "Haga clic en un día para ver todos: {{liveSessions}}",
+            "dayNamesShort": [
+                "Dom",
+                "Lun",
+                "Mar",
+                "Mié",
+                "Jue",
+                "Vie",
+                "Sáb"
+            ],
+            "monthNames": [
+                "Enero",
+                "Febrero",
+                "Marzo",
+                "Abril",
+                "Mayo",
+                "Junio",
+                "Julio",
+                "Agosto",
+                "Septiembre",
+                "Octubre",
+                "Noviembre",
+                "Diciembre"
+            ],
+            "moreCount": "+{{count}} más"
+        },
+        "countdown": {
+            "hours": "Horas",
+            "minutes": "Minutos",
+            "seconds": "Segundos"
+        },
+        "dayModal": {
+            "classesOn": "Clases del {{date}}",
+            "noneScheduled": "No hay {{liveSessions}} programadas para este día",
+            "pastSessions": "{{sessions}} pasadas",
+            "upcomingSessions": "{{sessions}} próximas"
+        },
+        "defaultClassCard": {
+            "defaultTitle": "{{session}} predeterminada",
+            "description": "Actualmente no hay {{liveSession}}. Puede ver esta {{session}}.",
+            "noLiveSession": "Sin {{liveSession}}",
+            "viewSession": "Ver {{session}}"
+        },
+        "disclaimer": {
+            "continue": "Continuar a la clase",
+            "description": "Mire este breve video.",
+            "iframeTitle": "Aviso",
+            "title": "Antes de unirse"
+        },
+        "embed": {
+            "back": "← Atrás",
+            "classReady": "{{liveClass}} está lista",
+            "clickToJoinNewWindow": "Haga clic abajo para unirse a {{liveClass}} en una ventana nueva.",
+            "clickToViewLive": "Haga clic aquí para ver la transmisión en vivo",
+            "errorLoadingSessionDetails": "Error al cargar los detalles de {{session}}: {{message}}",
+            "goToLogin": "Ir a iniciar sesión",
+            "invalidYoutubeUrl": "Formato de URL de YouTube no válido",
+            "loginRequired": "Se requiere iniciar sesión",
+            "loginRequiredDescription": "Inicie sesión para asistir a esta {{session}}. Es una {{session}} privada y requiere autenticación.",
+            "noMeetingLink": "No hay un enlace de reunión disponible para esta {{session}}.",
+            "openingInNewTab": "Abriendo el enlace de la reunión en una pestaña nueva...",
+            "rec": "Grab.",
+            "recording": "Grabación",
+            "tapToJoin": "Toque abajo para unirse a {{liveClass}}.",
+            "toast": {
+                "classNotStarted": "Su {{instructor}} aún no ha iniciado {{liveClass}}. Espere un momento e inténtelo de nuevo.",
+                "joinFailed": "No se pudo unir a {{liveClass}}. Inténtelo de nuevo.",
+                "liveSessionStarted": "¡Ha comenzado {{liveSession}}!"
+            },
+            "unsupportedSessionType": "Tipo de {{session}} no compatible: {{linkType}}"
+        },
+        "feedback": {
+            "backToLiveClasses": "Volver a {{liveSessions}}",
+            "fieldRequired": "Este campo es obligatorio",
+            "hopeFoundGeneric": "Esperamos que la {{session}} le haya resultado útil.",
+            "hopeFoundTitled": "Esperamos que \"{{title}}\" le haya resultado útil.",
+            "instituteLogoAlt": "Logotipo del instituto",
+            "loadingForm": "Cargando formulario de comentarios…",
+            "rating": {
+                "excellent": "Excelente",
+                "fair": "Regular",
+                "good": "Bueno",
+                "poor": "Deficiente",
+                "starAriaLabel_one": "{{count}} estrella",
+                "starAriaLabel_many": "{{count}} estrellas",
+                "starAriaLabel_other": "{{count}} estrellas",
+                "veryGood": "Muy bueno"
+            },
+            "requiredBody": "Su {{instructor}} ha marcado los comentarios como obligatorios para esta {{session}}; complete todas las preguntas requeridas para continuar.",
+            "requiredLabel": "Se requieren comentarios.",
+            "responsePlaceholder": "Escriba su respuesta aquí…",
+            "responsesRecorded": "Sus respuestas se han registrado. Redirigiéndolo…",
+            "sessionFeedbackTitle": "Comentarios de {{session}}",
+            "skip": "Omitir",
+            "submitFeedback": "Enviar comentarios",
+            "submitting": "Enviando…",
+            "thankYouTitle": "¡Gracias por sus comentarios!",
+            "thanksForAttending": "¡Gracias por asistir!"
+        },
+        "field": {
+            "duration": "Duración:",
+            "starts": "Inicio:"
+        },
+        "filter": {
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días"
+        },
+        "loginForm": {
+            "continue": "Continuar",
+            "enterOtp": "Ingrese el OTP",
+            "findingUser": "Buscando usuario...",
+            "findingUserDetails": "Buscando datos del usuario...",
+            "heading": "Inicie sesión para ver las sesiones",
+            "loadingUserDetails": "Cargando datos del usuario...",
+            "otpSentTo": "Hemos enviado un código de 6 dígitos a",
+            "quickLoginDescription": "Iniciará sesión directamente, sin verificación por correo.",
+            "quickLoginTitle": "Modo de inicio de sesión rápido",
+            "subtitle": "Ingrese su nombre de usuario para acceder a {{liveSession}}",
+            "toast": {
+                "emailServiceUnavailable": "El servicio de correo no está disponible temporalmente.",
+                "invalidUserData": "Se recibieron datos de usuario no válidos",
+                "loggingIn": "Iniciando sesión...",
+                "linkExpired": "Este enlace de inicio de sesión ha caducado",
+                "linkExpiredDescription": "Solicite un enlace nuevo o inicie sesión con su nombre de usuario y contraseña.",
+                "loginFailedLater": "Error al iniciar sesión. Inténtelo más tarde.",
+                "loginFailedRetry": "Error al iniciar sesión. Inténtelo de nuevo.",
+                "loginSuccessTitle": "¡Inicio de sesión exitoso! Redirigiendo...",
+                "otpIncomplete": "Ingrese el OTP completo de 6 dígitos",
+                "otpInvalid": "OTP no válido. Inténtelo de nuevo.",
+                "otpSendFailed": "No se pudo enviar el OTP",
+                "otpSent": "¡Hemos enviado un OTP! Revise su correo.",
+                "otpVerified": "¡OTP verificado correctamente!",
+                "studentDetailsFailed": "No se pudieron obtener los datos del estudiante",
+                "tryAgain": "Inténtelo de nuevo",
+                "userLookupFailed": "No se pudo encontrar al usuario",
+                "userNotFound": "Usuario no encontrado",
+                "welcome": "Bienvenido a su {{liveSession}}"
+            },
+            "usernameLabel": "Nombre de usuario",
+            "usernamePlaceholder": "Ingrese su nombre de usuario",
+            "verifyAndContinue": "Verificar y continuar",
+            "verifying": "Verificando..."
+        },
+        "meta": {
+            "pageDescription": "{{liveClasses}} y próximas sesiones",
+            "pageTitle": "{{liveClasses}}"
+        },
+        "pagination": {
+            "pageOf": "Página {{page}} de {{totalPages}}",
+            "viewingPage": "Viendo la página {{page}}"
+        },
+        "pastSession": {
+            "activity": {
+                "attended": "Asistió {{minutes}} min",
+                "chats": "{{count}} mensajes de chat",
+                "handRaises": "{{count}} manos levantadas",
+                "pollVotes": "{{count}} votos en encuestas",
+                "reactions": "{{count}} reacciones"
+            },
+            "attendance": {
+                "absent": "Ausente",
+                "notMarked": "Sin registrar",
+                "present": "Presente"
+            },
+            "materialFallback": "Material",
+            "materialsLabel": "Materiales de la clase",
+            "recording": {
+                "expired": "Grabación caducada",
+                "part": "Parte {{number}}",
+                "watch": "Ver grabación",
+                "attendeesOnly": "La grabación de esta clase se comparte con quienes asistieron."
+            },
+            "toast": {
+                "materialOpenFailed": "No se pudo abrir este material."
+            }
+        },
+        "recordingDialog": {
+            "copy": "Copiar",
+            "expiresAround": "Este enlace puede caducar alrededor del {{date}}.",
+            "loading": "Cargando grabación…",
+            "openRecording": "Abrir grabación",
+            "passcodeLabel": "Código de acceso:",
+            "toast": {
+                "loadFailed": "No se pudo cargar la grabación.",
+                "passcodeCopied": "Código de acceso copiado"
+            },
+            "unableToEmbed": "No se puede incrustar este video.",
+            "zoomCloudHosted": "Esta grabación está alojada en Zoom Cloud. Ábrala en una pestaña nueva para verla."
+        },
+        "section": {
+            "adjustFilters": "Pruebe a ajustar los filtros o bórrelos para ver todas: {{sessions}}",
+            "checkBackLaterCalendar": "Vuelva más tarde o abra la vista de calendario",
+            "checkBackLater": "Vuelva más tarde o consulte las próximas: {{sessions}}",
+            "classesWillShowUp": "Las clases aparecerán aquí cuando se hayan realizado.",
+            "foundCount_one": "{{count}} {{liveSessions}} encontrada",
+            "foundCount_many": "{{count}} {{liveSessions}} encontradas",
+            "foundCount_other": "{{count}} {{liveSessions}} encontradas",
+            "liveSessionsHeading": "{{liveSessions}} - {{timezone}}",
+            "newSessionsWillAppear": "Las nuevas {{sessions}} aparecerán aquí cuando se programen",
+            "noPastSessionsYet": "Aún no hay sesiones pasadas",
+            "noUpcomingMatchFilters": "Ninguna de las próximas {{sessions}} coincide con sus filtros",
+            "noUpcomingScheduled": "No hay próximas {{sessions}} programadas",
+            "noneAtTheMoment": "No hay {{liveSessions}} por el momento",
+            "noneFound": "No se encontraron {{liveSessions}}",
+            "pastSessionsSubtitle": "Clases que ya se realizaron para su {{batch}}.",
+            "sessionCount_one": "{{count}} sesión",
+            "sessionCount_many": "{{count}} sesiones",
+            "sessionCount_other": "{{count}} sesiones"
+        },
+        "sessionSelection": {
+            "description": "Hay {{count}} {{sessions}} activas en este momento. Seleccione a cuál desea unirse:",
+            "tipBody": "Solo puede unirse a una {{session}} a la vez. Elija la {{session}} a la que desea asistir.",
+            "tipLabel": "Consejo:",
+            "title": "Varias sesiones activas"
+        },
+        "state": {
+            "errorLoadingPrefix": "Error al cargar las sesiones:",
+            "loadingSessions": "Cargando sesiones..."
+        },
+        "tabs": {
+            "calendar": "Vista de calendario",
+            "list": "Vista de lista"
+        },
+        "toast": {
+            "classEnded": "Esta {{liveClass}} ha finalizado",
+            "classNotStartedYet": "La clase aún no ha comenzado. Espere a que se abra la sala de espera.",
+            "markAttendanceFailed": "No se pudo registrar la asistencia",
+            "paymentRequired": "Esta {{session}} requiere pago. Complete su pago para unirse.",
+            "statusUndetermined": "No se pudo determinar el estado de {{session}}. Inténtelo de nuevo."
+        },
+        "usernameLogin": {
+            "footerHelp": "¿Necesita ayuda? Comuníquese con soporte para acceder a su {{liveSession}}."
+        },
+        "zoomSdk": {
+            "couldNotInit": "No se pudo inicializar la reunión de Zoom ({{code}}).",
+            "couldNotJoin": "No se pudo unir a la reunión de Zoom ({{code}}).",
+            "couldNotLoad": "No pudimos cargar esta {{liveClass}}. Actualice la página o comuníquese con su instructor.",
+            "couldNotLoadCheckConnection": "No se pudo cargar la reunión de Zoom. Revise su conexión e inténtelo de nuevo.",
+            "failedToLoad": "No se pudo cargar la reunión de Zoom.",
+            "initError": "error de inicialización",
+            "joinError": "error al unirse",
+            "joiningMeeting": "Uniéndose a la reunión…",
+            "notReadyToJoin": "Esta {{liveClass}} aún no está lista para unirse; puede que todavía se esté preparando. Actualice la página en un momento o comuníquese con su instructor si continúa.",
+            "openInZoomApp": "Abrir en la aplicación de Zoom",
+            "preparingMeeting": "Preparando la reunión…",
+            "refreshOrRejoin": "Actualice la página o intente unirse de nuevo.",
+            "stillSettingUp": "Esta {{liveClass}} aún se está preparando. Actualice la página en un momento."
+        },
+        "zoomSettingUpTooltip": "La reunión de Zoom aún se está preparando. Vuelva en breve.",
+        "classroom": {
+            "title": "Clase en vivo",
+            "leave": "Salir",
+            "leaveConfirm": "¿Salir de la clase?",
+            "loading": "Conectando con su clase…",
+            "error": "No pudimos abrir su clase.",
+            "retry": "Reintentar"
+        }
+    },
+    "supportersSection": {
+        "headingPrefix": "Nuestros",
+        "headingHighlight": "Patrocinadores"
+    },
+    "courseCatalogBanner": {
+        "alt": "Banner del catálogo de {{course}}"
+    },
+    "instructorCta": {
+        "headingBefore": "¿Desea crear sus propios",
+        "headingAfter": "?",
+        "subtitle": "¡Comparta su conocimiento con el mundo!",
+        "description": "Inicie sesión y comience a crear sus propios {{courses}} para que otros los exploren y aprendan de ellos.",
+        "login": "Iniciar sesión"
+    },
+    "legacyNav": {
+        "brandName": "Centro de aprendizaje",
+        "logoAlt": "Logotipo del Centro de aprendizaje",
+        "userProfileAlt": "Perfil de usuario"
+    },
+    "studyCourseCatalog": {
+        "heading": "Catálogo de {{course}} de estudio"
+    }
+}

@@ -1,0 +1,45 @@
+{
+    "chooseOf": "{{name}} (elegir {{count}})",
+    "chooseExactly": "{{name}}: elija exactamente {{count}}, o ninguna por ahora.",
+    "removedSubject": "Asignatura eliminada",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "edit": "Editar",
+    "search": "Buscar",
+    "failed": "No funcionó. Inténtelo de nuevo.",
+    "card": {
+        "title": "Asignaturas elegidas",
+        "notChosen": "Aún sin elegir. Hasta entonces ven todas las asignaturas.",
+        "choose": "Elegir",
+        "change": "Cambiar",
+        "saved": "Asignaturas guardadas"
+    },
+    "page": {
+        "title": "Optativas",
+        "subtitle": "Asignaturas de un grupo que cada alumno elige, como un tercer idioma. Cree un bloque, indique cuántas se toman y registre la elección de cada alumno al matricularlo. Una vez elegidas, el alumno solo ve esas asignaturas.",
+        "chooseBatch": "Elegir un {{batch}}",
+        "noBatches": "No se encontraron {{batches}}.",
+        "pickFirst": "Elija un grupo para ver sus asignaturas y configurar las optativas.",
+        "fewSubjects": "Este grupo tiene menos de dos asignaturas, así que no hay nada que elegir. Añada primero sus asignaturas.",
+        "noGroups": "Aún no hay bloques de optativas, así que cada alumno cursa todas las asignaturas de este grupo.",
+        "newGroup": "Nuevo bloque de optativas",
+        "rule": "Eligen {{count}} de {{of}}",
+        "takers": "Alumnos: {{count}}",
+        "remove": "Eliminar",
+        "removed": "Bloque eliminado. Todos vuelven a cursar sus asignaturas.",
+        "everyone": "Toda asignatura fuera de un bloque la cursan todos."
+    },
+    "group": {
+        "new": "Nuevo bloque de optativas",
+        "edit": "Editar bloque de optativas",
+        "name": "Nombre",
+        "namePlaceholder": "p. ej., Tercer idioma",
+        "subjects": "Asignaturas entre las que elegir",
+        "chooseSubjects": "Elegir asignaturas",
+        "count": "Cuántas toma cada alumno",
+        "needTwo": "Ponga al menos dos asignaturas en el bloque.",
+        "badCount": "Escriba un número de 1 a {{max}}.",
+        "editHint": "Se olvida la elección de un alumno para una asignatura que saque del bloque.",
+        "saved": "Bloque de optativas guardado"
+    }
+}

@@ -1,5 +1,6 @@
 package vacademy.io.notification_service.features.combot.controller;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.combot.constants.CombotWebhookKeys;
 import vacademy.io.notification_service.features.combot.service.CombotWebhookService;
+import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
 
 import java.util.*;
 
@@ -24,6 +26,7 @@ import java.util.*;
 public class CombotWebhookController {
 
     private final CombotWebhookService webhookService;
+    private final WhatsAppCallingService callingService;
     private final ObjectMapper objectMapper;
 
     @Value("${combot.webhook.verify.token:vacademy_webhook_secret}")
@@ -81,6 +84,16 @@ public class CombotWebhookController {
                         Map<String, Object> resolvedValue = resolveNestedValueMap(change);
                         if (resolvedValue == null) {
                             log.warn("Unable to resolve nested value for change: {}", change);
+                            continue;
+                        }
+
+                        // 0) calls / call statuses: WhatsApp calling, not a message. Checked on the Map
+                        // itself so ordinary message and status traffic does no extra work.
+                        if (isCallingChange(change, resolvedValue)) {
+                            ObjectNode callChange = objectMapper.createObjectNode();
+                            callChange.put("field", "calls");
+                            callChange.set("value", objectMapper.valueToTree(resolvedValue));
+                            callingService.handleCallChange(callChange);
                             continue;
                         }
 
@@ -237,5 +250,13 @@ public class CombotWebhookController {
             log.error("Error in testWebhook", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Test error");
         }
+    }
+
+    /** A change whose field is "calls", or whose first status is a call's (RINGING / ACCEPTED / REJECTED). */
+    private static boolean isCallingChange(Map<String, Object> change, Map<String, Object> value) {
+        if ("calls".equals(change.get("field")) || value.get("calls") instanceof List) return true;
+        Object statuses = value.get(CombotWebhookKeys.STATUSES);
+        return statuses instanceof List<?> list && !list.isEmpty()
+                && list.get(0) instanceof Map<?, ?> first && "call".equals(first.get("type"));
     }
 }

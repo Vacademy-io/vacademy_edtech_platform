@@ -1,0 +1,48 @@
+{
+    "sectionInfo": {
+        "descriptionTitle": "Описание раздела"
+    },
+    "stats": {
+        "sectionDuration": {
+            "label": "Длительность раздела",
+            "value": "{{duration}} мин"
+        },
+        "avgMarksPerQuestion": "Сред. баллов / вопрос",
+        "totalMarks": "Всего баллов",
+        "negativeMarking": "Штрафные баллы"
+    },
+    "badges": {
+        "partialMarking": "Частичное оценивание",
+        "cutoffMarks": "Проходной балл",
+        "problemRandomization": "Случайный порядок задач"
+    },
+    "table": {
+        "heading": {
+            "survey": "Вопросы опроса",
+            "adaptiveMarking": "Правила адаптивного оценивания"
+        },
+        "columns": {
+            "index": "№",
+            "question": "Вопрос",
+            "type": "Тип",
+            "marks": "Баллы",
+            "penalty": "Штраф",
+            "criteria": "Критерии",
+            "time": "Время"
+        },
+        "criteriaNotSet": "Не задано"
+    },
+    "toasts": {
+        "invalidCriteriaFormat": "Не удалось показать критерии. Неверный формат данных."
+    },
+    "accordion": {
+        "questionCount_one": "{{count}} вопрос",
+        "questionCount_few": "{{count}} вопроса",
+        "questionCount_many": "{{count}} вопросов",
+        "questionCount_other": "{{count}} вопроса",
+        "mcqSingle": "Выбор · один {{count}}",
+        "mcqMultiple": "Выбор · несколько {{count}}",
+        "total": "Всего {{count}}"
+    },
+    "sectionTotal": "Итого по разделу"
+}

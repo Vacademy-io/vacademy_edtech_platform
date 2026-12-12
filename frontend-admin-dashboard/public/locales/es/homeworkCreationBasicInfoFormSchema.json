@@ -1,0 +1,5 @@
+{
+    "assessmentNameRequired": "El nombre de la evaluación es obligatorio",
+    "endDateAfterStartDate": "La fecha de finalización debe ser posterior a la fecha de inicio",
+    "reattemptCountPositive": "El número de reintentos debe ser mayor que 0"
+}

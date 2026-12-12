@@ -1,0 +1,15 @@
+{
+    "heading": "Оқуды жалғастыру",
+    "action": {
+        "viewProgress": "Үлгерімді көру"
+    },
+    "course": {
+        "fallbackName": "Белсенді курс",
+        "session": "Сессия {{session}}"
+    },
+    "behindBadge_one": "{{count}} курс бойынша артта",
+    "behindBadge_other": "{{count}} курс бойынша артта",
+    "ring": {
+        "complete": "Аяқталды"
+    }
+}

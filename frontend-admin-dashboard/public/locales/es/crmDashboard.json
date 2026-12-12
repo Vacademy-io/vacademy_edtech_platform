@@ -1,0 +1,214 @@
+{
+    "header": {
+        "title": "Panel de CRM",
+        "greeting": "Qué bueno verle, {{name}}",
+        "subtitleAdmin": "Cómo van los leads, los seguimientos y las llamadas en todo el instituto.",
+        "subtitleScoped": "Sus leads, seguimientos y llamadas: los mismos que ve en sus listas de leads.",
+        "updated_zero": "Actualizado justo ahora",
+        "updated_one": "Actualizado hace {{count}} minuto",
+        "updated_many": "Actualizado hace {{count}} minutos",
+        "updated_other": "Actualizado hace {{count}} minutos"
+    },
+    "range": {
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} d",
+        "days_other": "{{count}} d"
+    },
+    "common": {
+        "refresh": "Actualizar",
+        "retry": "Reintentar",
+        "viewAll": "Ver todo",
+        "vsPrevious": "En comparación con el período anterior de la misma duración",
+        "noLeads": "Aún no hay leads en este período.",
+        "unavailable": "No disponible para su rol.",
+        "loadFailed": "No se pudieron cargar las cifras del panel.",
+        "noAccess": "Aún no se le ha dado acceso a ninguna lista de leads, así que no hay nada que mostrar. Pida a un administrador que le asigne listas en Configuración."
+    },
+    "quick": {
+        "recentLeads": "Leads recientes",
+        "checkLead": "Revisar lead",
+        "followUps": "Seguimientos",
+        "callLog": "Registro de llamadas",
+        "leadLists": "Listas de leads",
+        "reports": "Informes",
+        "announce": "Enviar anuncio"
+    },
+    "hero": {
+        "eyebrow": "Leads · últimos {{days}} días",
+        "unit": "leads nuevos",
+        "sub": "{{converted}} convertidos · {{rate}} de conversión",
+        "compare": "{{days}} días anteriores: {{total}} leads",
+        "series": {
+            "leads": "Leads nuevos",
+            "converted": "Convertidos",
+            "previous": "Período anterior",
+            "contacted": "Contactados"
+        }
+    },
+    "today": {
+        "overdue": "Seguimientos vencidos",
+        "overdueDetail": "pasada su hora límite",
+        "dueToday": "Vencen hoy",
+        "dueTodayDetail": "aún pendientes hoy",
+        "closedToday": "{{count}} cerrados hoy",
+        "upcoming": "Próximos",
+        "upcomingDetail": "después de hoy",
+        "notContacted": "Aún sin contactar",
+        "notContactedDetail": "leads nuevos desde {{days}}",
+        "calls": "Llamadas",
+        "callsDetail": "{{rate}} conectadas"
+    },
+    "kpi": {
+        "newLeads": "Leads nuevos",
+        "newLeadsDetail": "unos {{perDay}} al día",
+        "firstResponse": "Primera respuesta (mediana)",
+        "firstResponseDetail": "{{share}} de los leads nuevos contactados hasta ahora",
+        "converted": "Convertidos",
+        "convertedDetail": "{{rate}} de los leads nuevos",
+        "overdue": "Seguimientos vencidos",
+        "overdueDetail": "{{today}} más vencen hoy"
+    },
+    "insights": {
+        "overdueCounsellor": {
+            "title": "{{name}} tiene {{count}} vencidos",
+            "text": "Los seguimientos más vencidos del equipo. Abra la lista para llamar o reasignar."
+        },
+        "uncontacted": {
+            "title": "{{count}} leads nuevos sin contactar",
+            "text": "{{share}} de los leads de este período aún no tiene llamada, nota ni mensaje."
+        },
+        "bestSource": {
+            "title": "{{source}} convierte mejor",
+            "text": "{{rate}} de sus {{count}} leads se inscribió en este período."
+        },
+        "topCounsellor": {
+            "title": "{{name}} convirtió {{count}}",
+            "text": "Mayor conversión de este período, con {{rate}} de los leads asignados."
+        },
+        "dueToday": {
+            "title": "{{count}} seguimientos vencen hoy",
+            "text": "Resuélvalos antes de que termine el día para mantener el interés de los leads."
+        }
+    },
+    "pipeline": {
+        "title": "Embudo de leads",
+        "subtitle": "Leads que llegaron en este período, según su estado actual. Haga clic en una etapa para abrirla.",
+        "noStatus": "Sin estado",
+        "showAll": "Mostrar los {{count}} estados",
+        "showLess": "Mostrar menos",
+        "more_one": "+{{count}} estado más ({{leads}} leads)",
+        "more_many": "+{{count}} estados más ({{leads}} leads)",
+        "more_other": "+{{count}} estados más ({{leads}} leads)"
+    },
+    "sources": {
+        "title": "De dónde vienen los leads",
+        "subtitle": "Leads y conversiones por fuente",
+        "row": "{{leads}} leads · {{converted}} inscritos ({{rate}}%)"
+    },
+    "followups": {
+        "title": "Estado de los seguimientos",
+        "subtitle": "Ahora mismo: las mismas cifras que en la página de Seguimientos",
+        "overdue": "Vencidos",
+        "today": "Vencen hoy",
+        "upcoming": "Próximos",
+        "closedToday": "Cerrados hoy",
+        "byCounsellor": "Vencidos por asesor"
+    },
+    "attention": {
+        "title": "Requiere atención",
+        "subtitle": "Lo más urgente primero",
+        "allClear": "Nada urgente por ahora.",
+        "open": "Abrir",
+        "overdue": {
+            "title": "{{total}} seguimientos vencidos",
+            "text": "Leads que esperan más allá de la hora de devolución de llamada prometida"
+        },
+        "counsellor": {
+            "title": "{{name}} tiene {{count}} seguimientos vencidos",
+            "text": "Consulte con esa persona o reasigne algunos de sus leads"
+        },
+        "notContacted": {
+            "title": "{{total}} leads nuevos sin contactar",
+            "text": "Aún sin llamada, nota ni mensaje"
+        },
+        "today": {
+            "title": "{{total}} seguimientos vencen hoy",
+            "text": "Aún abiertos para hoy"
+        },
+        "coldList": {
+            "title": "{{name}} no tiene conversiones",
+            "text": "{{total}} leads en este período y ninguno se ha inscrito"
+        }
+    },
+    "counsellors": {
+        "title": "Desempeño de los asesores",
+        "subtitle": "Leads que llegaron en este período, por responsable",
+        "empty": "No hay leads asignados en este período.",
+        "contacted": "{{share}} contactados",
+        "col": {
+            "name": "Asesor",
+            "assigned": "Asignados",
+            "converted": "Convertidos",
+            "firstResponse": "Primera respuesta",
+            "overdue": "Vencidos"
+        }
+    },
+    "leaderboard": {
+        "title": "Mejores conversiones",
+        "subtitle": "Este período",
+        "empty": "Aún no hay conversiones en este período.",
+        "joined": "{{count}} inscritos"
+    },
+    "calls": {
+        "title": "Llamadas",
+        "subtitle": "Cuándo se conectan las llamadas · día × hora",
+        "dials": "Marcaciones",
+        "connected": "Conectadas",
+        "talk": "Tiempo de conversación",
+        "empty": "No hay llamadas en este período.",
+        "cellTip": "{{count}} conectadas a las {{hour}}:00",
+        "bestWindow": "Las llamadas se conectan mejor entre las {{from}}:00 y las {{to}}:00."
+    },
+    "weekday": {
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mié",
+        "thu": "Jue",
+        "fri": "Vie",
+        "sat": "Sáb",
+        "sun": "Dom"
+    },
+    "lists": {
+        "title": "Listas de leads y campañas",
+        "subtitle": "Listas con más actividad en este período",
+        "col": {
+            "name": "Lista de leads",
+            "leads": "Leads",
+            "contacted": "Contactados",
+            "converted": "Convertidos"
+        }
+    },
+    "quality": {
+        "title": "Calidad y antigüedad de los leads",
+        "subtitle": "Leads abiertos ahora mismo (no convertidos ni perdidos)",
+        "notScored": "Sin puntuación",
+        "ageTitle": "Días desde el último contacto",
+        "age": {
+            "TODAY": "Hoy",
+            "D1_3": "1–3 días",
+            "D4_7": "4–7 días",
+            "D8_14": "8–14 días",
+            "D15_PLUS": "15+ días"
+        }
+    },
+    "lms": {
+        "title": "Panel del LMS",
+        "subtitle": "Clases, {{learners}}, dudas y actividad de aprendizaje: la parte de aprendizaje de la página de inicio.",
+        "links": {
+            "pulse": "Pulso del instituto",
+            "liveDashboard": "Panel de clases en vivo",
+            "reports": "Informes de aprendizaje",
+            "assessments": "Evaluaciones"
+        }
+    }
+}

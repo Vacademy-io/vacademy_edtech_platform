@@ -1,0 +1,171 @@
+{
+    "productPageOffer": {
+        "seeAll": "Ver todo",
+        "pickPage": "Elija una página de producto en el panel de propiedades para mostrar sus cursos aquí.",
+        "loading": "Cargando cursos…",
+        "noCourses": "Esta página de producto aún no tiene cursos activos.",
+        "courseFallback": "Curso",
+        "free": "Gratis",
+        "viewCourse": "Ver curso",
+        "enrolNow": "Inscribirse ahora",
+        "addToCart": "Agregar al carrito",
+        "checkout": "Proceder al pago",
+        "basketPreviewCount_one": "{{count}} curso seleccionado",
+        "basketPreviewCount_many": "{{count}} cursos seleccionados",
+        "basketPreviewCount_other": "{{count}} cursos seleccionados",
+        "hiddenCountCapped_one": "+ {{count}} curso más: la fila termina con una tarjeta que enlaza a la página de producto completa.",
+        "hiddenCountCapped_many": "+ {{count}} cursos más: la fila termina con una tarjeta que enlaza a la página de producto completa.",
+        "hiddenCountCapped_other": "+ {{count}} cursos más: la fila termina con una tarjeta que enlaza a la página de producto completa.",
+        "hiddenCountPaged_one": "+ {{count}} curso más: los visitantes navegan por {{totalPages}} páginas{{suffix}}.",
+        "hiddenCountPaged_many": "+ {{count}} cursos más: los visitantes navegan por {{totalPages}} páginas{{suffix}}.",
+        "hiddenCountPaged_other": "+ {{count}} cursos más: los visitantes navegan por {{totalPages}} páginas{{suffix}}.",
+        "pagedSuffixCarousel": ", desplazando cada fila hacia los lados",
+        "pagedSuffixScrollable": ", desplazándose dentro de la sección"
+    },
+    "leadForm": {
+        "pickCampaign": "Elija una campaña en el panel de propiedades: los campos de su formulario se muestran aquí.",
+        "loading": "Cargando campos del formulario…",
+        "noFields": "Esta campaña aún no tiene campos de formulario: agréguelos en el Administrador de audiencia.",
+        "submit": "Enviar"
+    },
+    "detailBlocks": {
+        "empty": "Agregue un bloque por cada programa que quiera documentar."
+    },
+    "header": {
+        "getStarted": "Comenzar",
+        "logoAlt": "Logotipo"
+    },
+    "hero": {
+        "titleFallback": "Título principal",
+        "getStarted": "Comenzar",
+        "photoFallback": "Foto {{index}}",
+        "imageArea": "Área de imagen"
+    },
+    "footer": {
+        "platform": "Plataforma",
+        "bottomNote": "© 2025"
+    },
+    "stats": {
+        "empty": "Aún no se han agregado estadísticas"
+    },
+    "testimonial": {
+        "textFallback": "Texto del testimonio…",
+        "authorFallback": "Estudiante",
+        "empty": "Agregue testimonios en el panel de propiedades"
+    },
+    "mediaShowcase": {
+        "slideFallback": "Diapositiva {{index}}",
+        "moreSlides_one": "+{{count}} más",
+        "moreSlides_many": "+{{count}} más",
+        "moreSlides_other": "+{{count}} más",
+        "slideCount_one": "{{count}} diapositiva · diseño de carrusel",
+        "slideCount_many": "{{count}} diapositivas · diseño de carrusel",
+        "slideCount_other": "{{count}} diapositivas · diseño de carrusel",
+        "mediaItemFallback": "Elemento multimedia",
+        "typeImage": "Imagen",
+        "typeVideo": "Video",
+        "empty": "Agregue diapositivas o elementos multimedia en el panel de propiedades"
+    },
+    "video": {
+        "addUrl": "Agregue una URL de video en las propiedades"
+    },
+    "ctaBanner": {
+        "headingFallback": "Llamado a la acción"
+    },
+    "gallery": {
+        "imageFallback": "Imagen {{index}}"
+    },
+    "dataPlaceholder": {
+        "defaultDescription": "Muestra datos en vivo en la página publicada"
+    },
+    "marquee": {
+        "defaultItem1": "Cursos mejor valorados",
+        "defaultItem2": "Más de 10 000 estudiantes",
+        "defaultItem3": "Instructores expertos",
+        "scrollingHint": "→ desplazamiento"
+    },
+    "dispatcher": {
+        "buyRentHeading": "Elija su camino",
+        "buy": "Comprar",
+        "rent": "Alquilar",
+        "courseCatalogLabel": "Catálogo de cursos",
+        "courseCatalogDesc": "Muestra cursos en vivo: \"{{title}}\"",
+        "ourCoursesDefault": "Nuestros cursos",
+        "bookCatalogueLabel": "Catálogo de libros",
+        "bookCatalogueDesc": "Muestra libros en vivo: \"{{title}}\"",
+        "bookCollectionDefault": "Colección de libros",
+        "cartLabel": "Carrito de compras",
+        "cartDesc": "Carrito del estudiante con artículos y proceso de pago",
+        "courseDetailsLabel": "Detalles del curso",
+        "courseDetailsDesc": "Muestra los datos de detalle del curso actual",
+        "bookDetailsLabel": "Detalles del libro",
+        "bookDetailsDesc": "Muestra los datos de detalle del libro actual",
+        "policyLabel": "Página de políticas",
+        "policyDesc": "Muestra el contenido de políticas o términos",
+        "tabItemFallback": "Elemento {{index}}",
+        "tabTabFallback": "Pestaña {{index}}",
+        "tabContentDefault": "Contenido de la pestaña",
+        "logoCloudEmptyTicker": "Agregue elementos del rótulo desde el panel de propiedades",
+        "logoCloudEmptyLogos": "Agregue logotipos desde el panel de propiedades",
+        "mapEmbedPreview": "Vista previa del mapa incrustado",
+        "mapEmbedAddUrl": "Agregue una URL de mapa incrustado de Google Maps",
+        "countdownHeadingFallback": "El evento comienza en",
+        "unitDays": "Días",
+        "unitHours": "Horas",
+        "unitMins": "Min",
+        "unitSecs": "Seg",
+        "textBlockDefault": "Bloque de texto: haga clic para editar el contenido",
+        "uploadImage": "Subir una imagen",
+        "buttonFallback": "Botón",
+        "newsletterPlaceholder": "Ingrese su correo electrónico",
+        "newsletterButton": "Suscribirse",
+        "columnLayoutLabel": "Diseño de {{cols}} columnas · espacio: {{gap}}",
+        "slotEmpty": "Espacio {{index}}: vacío",
+        "slotComponentCount_one": "{{count}} componente",
+        "slotComponentCount_many": "{{count}} componentes",
+        "slotComponentCount_other": "{{count}} componentes",
+        "filterCategory": "Categoría",
+        "filterLevel": "Nivel",
+        "filterPrice": "Precio",
+        "courseImage": "Imagen del curso",
+        "courseGridNote": "Cuadrícula de cursos · el contenido se carga en tiempo de ejecución",
+        "htmlPageEmptyTitle": "Página HTML vacía",
+        "htmlPageEmptyBody": "Pegue su HTML y CSS en el panel de propiedades.",
+        "htmlBlockLabel": "Bloque HTML",
+        "htmlBlockEmpty": "Bloque HTML vacío",
+        "unknownComponent": "Componente desconocido: {{type}}"
+    },
+    "documentViewer": {
+        "noFile": "Aún no hay PDF",
+        "addPdf": "Agregue un PDF en el panel de la derecha",
+        "openDocument": "Abrir documento",
+        "download": "Descargar PDF"
+    },
+    "scormViewer": {
+        "title": "Paquete SCORM",
+        "noPackage": "Suba un zip SCORM en el panel",
+        "playsInPreview": "El paquete se reproduce en la vista del sitio web"
+    },
+    "blog": {
+        "sampleCategory": "Consejos de estudio",
+        "sampleTitle": "Publicación de ejemplo {{n}}",
+        "sampleExcerpt": "Aquí se muestra un breve adelanto del artículo.",
+        "readMore": "Leer más",
+        "liveNote": "Las publicaciones aparecen aquí en el sitio en vivo. Escríbalas en Administrar páginas → Blog."
+    },
+    "jobOpenings": {
+        "view": "Ver descripción del puesto",
+        "empty": "Aún no hay puestos: agregue uno en la configuración de la sección.",
+        "liveNote": "Cada puesto se abre en su propia página en el sitio en vivo."
+    },
+    "catalogFeatures": {
+        "hero": "Banner principal",
+        "streamIcons": "Íconos de áreas",
+        "streamTabs": "Pestañas de áreas",
+        "filterSidebar": "Barra lateral de filtros",
+        "highlightedRows_one": "{{count}} fila destacada",
+        "highlightedRows_many": "{{count}} filas destacadas",
+        "highlightedRows_other": "{{count}} filas destacadas",
+        "editorialCards": "Tarjetas editoriales"
+    }
+}

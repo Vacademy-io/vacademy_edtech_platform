@@ -1,0 +1,22 @@
+{
+    "dimensions": {
+        "source": "UTM көзі",
+        "medium": "UTM арнасы (medium)",
+        "campaign": "UTM науқаны",
+        "content": "UTM мазмұны",
+        "term": "UTM термині",
+        "sourceType": "UTM каналы"
+    },
+    "sourceTypes": {
+        "audience": "Аудитория формасы",
+        "liveSession": "Тікелей сабақ",
+        "assessment": "Бағалау",
+        "enrollInvite": "Тіркелу шақыруы",
+        "productPage": "Өнім беті",
+        "catalogue": "Каталог сайты",
+        "custom": "Басқа бет"
+    },
+    "untagged": "Науқан жоқ (тегсіз)",
+    "searchPlaceholder": "{{dimension}} іздеу…",
+    "chip": "{{dimension}}: {{value}}"
+}

@@ -1,0 +1,18 @@
+{
+    "employmentType": {
+        "fullTime": "Полная занятость",
+        "partTime": "Частичная занятость",
+        "contract": "Договор",
+        "intern": "Стажёр"
+    },
+    "employmentStatus": {
+        "active": "Работает",
+        "probation": "Испытательный срок",
+        "noticePeriod": "Срок уведомления",
+        "onLeave": "В отпуске",
+        "terminated": "Уволен",
+        "relieved": "Освобождён",
+        "absconding": "Самовольно ушёл"
+    },
+    "unchangedPlaceholder": "без изменений"
+}

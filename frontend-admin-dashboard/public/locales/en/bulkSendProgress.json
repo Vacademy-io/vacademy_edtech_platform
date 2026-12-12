@@ -1,0 +1,35 @@
+{
+    "status": {
+        "QUEUED": "Queued",
+        "SENDING": "Sending",
+        "PAUSED": "Paused",
+        "COMPLETED": "Sent",
+        "PARTIAL": "Sent, some failed",
+        "STOPPED": "Stopped",
+        "FAILED": "Failed"
+    },
+    "recipients_one": "{{formatted}} recipient",
+    "recipients_other": "{{formatted}} recipients",
+    "counts": "{{sent}} of {{total}} sent",
+    "failed_one": "{{formatted}} failed",
+    "failed_other": "{{formatted}} failed",
+    "queuing": "Getting your email ready to send…",
+    "startsNow": "Starting now",
+    "startsIn": "Your earlier send goes first. Starts in about {{time}}",
+    "timeLeft": "About {{time}} left",
+    "paused": "Today's sending limit is reached. It carries on by itself in about {{time}}",
+    "stopped": "Sending stopped.",
+    "speed": "Sending at about {{rate}} emails a minute",
+    "speedShared_one": "Sending at about {{rate}} emails a minute — {{count}} other institute is sending too",
+    "speedShared_other": "Sending at about {{rate}} emails a minute — {{count}} other institutes are sending too",
+    "closeSafely": "You can close this page; sending continues.",
+    "dismiss": "Dismiss",
+    "time": {
+        "underAMinute": "less than a minute",
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} hour",
+        "hours_other": "{{count}} hours",
+        "hoursMinutes": "{{hours}} h {{minutes}} min"
+    }
+}

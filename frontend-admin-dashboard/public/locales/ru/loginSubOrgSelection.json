@@ -1,0 +1,15 @@
+{
+    "noSubOrgsFound": "Подорганизации не найдены",
+    "pleaseSelectASubOrg": "Выберите подорганизацию",
+    "loadingSubOrgs": "Загрузка подорганизаций...",
+    "logoAlt": "Логотип",
+    "selectSubOrg": "Выберите подорганизацию",
+    "pleaseChooseSubOrgToAccess": "Выберите подорганизацию, к которой нужен доступ",
+    "availableSubOrgs": "Доступные подорганизации",
+    "subOrgFallbackName": "Подорганизация {{subOrgId}}",
+    "chooseASubOrg": "Выберите подорганизацию",
+    "idLabel": "ID: {{idPrefix}}...",
+    "continueToPortal": "Перейти на портал",
+    "selectASubOrg": "Выберите подорганизацию",
+    "backToLogin": "Назад ко входу"
+}

@@ -1,0 +1,57 @@
+{
+    "heading": {
+        "titleLoading": "{{term}}",
+        "titleWithCount": "{{formattedCount}} {{term}}",
+        "subtitle": "Управляйте и делитесь: {{term}} — по всем кампаниям."
+    },
+    "settingsButton": "Настройки аудитории",
+    "addButton": "Добавить: {{term}}",
+    "status": {
+        "active": "Активна",
+        "draft": "Черновик",
+        "inactive": "Неактивна"
+    },
+    "statusFilter": {
+        "allStatus": "Все статусы",
+        "placeholder": "Фильтр по статусу"
+    },
+    "typeFilter": {
+        "allTypes": "Все: {{term}}",
+        "placeholder": "Фильтр: {{term}}"
+    },
+    "toolbar": {
+        "searchPlaceholder": "Поиск: {{term}}",
+        "searchAriaLabel": "Поиск: {{term}}",
+        "subOrgPlaceholder": "Фильтр по подорганизации",
+        "allSubOrgs": "Все подорганизации",
+        "subOrgFallback": "Подорганизация"
+    },
+    "errorState": {
+        "title": "Не удалось загрузить: {{term}}",
+        "subtitle": "Что-то пошло не так. Повторите попытку."
+    },
+    "emptyState": {
+        "noMatches": "Нет совпадений с вашими фильтрами: {{term}}.",
+        "noneYet": "Вы ещё ничего не создали: {{term}}.",
+        "clearFilters": "Сбросить фильтры",
+        "createFirst": "Создайте первое: {{term}}"
+    },
+    "toast": {
+        "missingCampaignId": "Не удаётся открыть сведения о кампании. Отсутствует идентификатор кампании."
+    },
+    "card": {
+        "openAriaLabel": "Открыть {{campaignName}}",
+        "activateHint": "Активируйте, чтобы создать ссылку для распространения ({{term}}).",
+        "tagsAriaLabel": "Теги"
+    },
+    "actions": {
+        "addResponse": "Добавить ответ",
+        "addResponseTooltip": "Добавить ответ от имени респондента",
+        "qr": "QR",
+        "qrTooltip": "Показать QR-код, который можно отсканировать, чтобы открыть эту форму",
+        "api": "API",
+        "apiTooltip": "Получить данные API-интеграции для автоматизации",
+        "embed": "Встроить",
+        "embedTooltip": "Получить код для встраивания на ваш сайт"
+    }
+}

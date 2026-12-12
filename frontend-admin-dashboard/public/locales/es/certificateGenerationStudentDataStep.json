@@ -1,0 +1,14 @@
+{
+    "columns": {
+        "userId": "ID de usuario",
+        "enrollmentId": "ID de matrícula",
+        "nameHeader": "Nombre de {{term}}",
+        "email": "Correo electrónico",
+        "institute": "Instituto",
+        "phoneNumber": "Número de teléfono"
+    },
+    "downloadTemplate": "Descargar plantilla",
+    "headerSelected": "{{term}} seleccionado ({{count}})",
+    "reviewSubtitle": "Revise los datos de {{term}} y cargue información dinámica mediante CSV",
+    "nextPdfAnnotation": "Siguiente: Anotación del PDF"
+}

@@ -1,0 +1,47 @@
+{
+    "kind": {
+        "SCHOOL": "Colegio",
+        "UNIVERSITY": "Instituto o universidad",
+        "COACHING": "Academia"
+    },
+    "choose": {
+        "title": "Configure las admisiones para su tipo de institución",
+        "text": "Elija uno y le sugerimos las etapas habituales de los prospectos, una convocatoria, un proceso de admisión y una pregunta a cada prospecto sobre la convocatoria y el curso que quiere. Usted decide qué usar y puede cambiarlo después.",
+        "notNow": "Ahora no"
+    },
+    "title": "Configuración de admisiones: {{kind}}",
+    "subtitle": "Cada paso es opcional y se puede cambiar después.",
+    "changeKind": "Cambiar tipo",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "collapsed": "Configuración de admisiones: {{kind}}. Hecho: {{done}} de {{of}}.",
+    "failed": "No funcionó. Inténtelo de nuevo.",
+    "stages": {
+        "title": "Etapas de los prospectos",
+        "add": "Añadir estas etapas",
+        "added": "Etapas añadidas. Las que ya tenía se conservan."
+    },
+    "intake": {
+        "title": "Una convocatoria",
+        "text": "La convocatoria para la que admite personas, con sus cursos y plazas.",
+        "open": "Crear una convocatoria",
+        "closed": "Su última convocatoria ha cerrado. Abra la siguiente para que haya una a la que unirse.",
+        "openNext": "Abrir la del próximo año"
+    },
+    "process": {
+        "title": "Proceso de admisión",
+        "text": "Los pasos que sigue un solicitante, a partir del modelo para su tipo de institución.",
+        "open": "Crearlo desde el modelo"
+    },
+    "ask": {
+        "title": "Preguntar a cada prospecto qué convocatoria y curso quiere",
+        "text": "Nunca obligatorio. Los formularios sin convocatoria propia preguntan por la abierta, y un prospecto que aún no sabe se conserva y se marca «Por preguntar»."
+    },
+    "toAsk": "Prospectos de los últimos 90 días sin convocatoria ni curso: {{count}}.",
+    "toAskOpen": "Verlos",
+    "words": {
+        "title": "Vocabulario",
+        "done": "Sus propias palabras ya están en uso.",
+        "open": "Revisar y guardar"
+    }
+}

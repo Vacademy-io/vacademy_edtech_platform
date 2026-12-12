@@ -1,0 +1,25 @@
+{
+    "tabs": {
+        "attempted": "Орындалған",
+        "ongoing": "Орындалуда",
+        "pending": "Күтілуде"
+    },
+    "participantsTabs": {
+        "internal": "Ішкі қатысушылар",
+        "external": "Сыртқы қатысушылар"
+    },
+    "batchSelectionTabs": {
+        "batch": "Топты таңдау",
+        "individual": "Жеке таңдау"
+    },
+    "actions": {
+        "revaluate": "Қайта бағалау"
+    },
+    "dialogs": {
+        "revaluateResultTitle": "Нәтижені қайта бағалау"
+    },
+    "toasts": {
+        "exportPdfSuccess": "Оқушылардың жұмыстар тізімі PDF форматында сәтті экспортталды",
+        "exportCsvSuccess": "Оқушылардың жұмыстар тізімі CSV форматында сәтті экспортталды"
+    }
+}

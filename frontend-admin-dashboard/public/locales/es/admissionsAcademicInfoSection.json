@@ -1,0 +1,70 @@
+{
+    "sections": {
+        "previousSchoolDetails": "Datos de la escuela actual / anterior",
+        "transferCertificateDetails": "Datos del certificado de traslado (TC)",
+        "applyingFor": "Solicita ingreso a"
+    },
+    "fields": {
+        "previousSchoolName": {
+            "label": "Nombre de la escuela anterior",
+            "placeholder": "Ingrese el nombre de la escuela anterior"
+        },
+        "previousSchoolBoard": {
+            "label": "Junta educativa de la escuela anterior",
+            "placeholder": "Seleccione la junta",
+            "hint": "CBSE / ICSE"
+        },
+        "lastClassAttended": {
+            "label": "Último grado cursado",
+            "placeholder": "Seleccione el grado"
+        },
+        "academicYear": {
+            "label": "Año académico",
+            "placeholder": "La sesión se completará automáticamente",
+            "hint": "Según la sesión seleccionada"
+        },
+        "lastExamResult": {
+            "label": "Resultado / porcentaje del último examen",
+            "placeholder": "P. ej., 85 % o calificación A1 o 9 CGPA"
+        },
+        "subjectsStudied": {
+            "label": "Materias cursadas (grado anterior)",
+            "placeholder": "P. ej., inglés, hindi, matemáticas, ciencias, ciencias sociales"
+        },
+        "tcNumber": {
+            "label": "Número de TC",
+            "placeholder": "Ingrese el número de TC"
+        },
+        "tcIssueDate": {
+            "label": "Fecha de emisión del TC"
+        },
+        "tcPending": {
+            "label": "TC pendiente / se entregará más tarde",
+            "hint": "(La admisión no puede confirmarse sin el TC)"
+        },
+        "applyingForClass": {
+            "label": "Clase / grado al que solicita ingreso",
+            "placeholder": "Seleccione la clase",
+            "hint": "Seleccione la clase o el grado para la admisión"
+        },
+        "preferredBoard": {
+            "label": "Junta educativa preferida",
+            "placeholder": "Seleccione la junta"
+        }
+    },
+    "boardOptions": {
+        "cbse": "CBSE",
+        "icse": "ICSE",
+        "stateBoard": "Junta estatal",
+        "ib": "IB",
+        "igcse": "IGCSE",
+        "other": "Otra"
+    },
+    "classLevelOptions": {
+        "kindergarten": "Jardín de infancia",
+        "nursery": "Maternal",
+        "lkg": "LKG",
+        "ukg": "UKG"
+    },
+    "classNumber": "Clase {{number}}"
+}

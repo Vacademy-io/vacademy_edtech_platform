@@ -1,0 +1,24 @@
+{
+    "title": "Teacher access",
+    "description": "Teachers see only the courses, batches and learners they're assigned to (Faculty assignments). Admins always see everything.",
+    "loadFailed": "Could not load this setting.",
+    "retry": "Try again",
+    "toggleLabel": "Teachers see only their assigned batches",
+    "teachers": {
+        "title": "What teachers see",
+        "point1": "Courses: only courses with a batch assigned to them.",
+        "point2": "Batches: only their assigned batches in course pages, batch pickers and filters.",
+        "point3": "Learners: only learners of their assigned batches, in lists, counts and exports. A teacher with no batch assigned sees nothing until an admin assigns one."
+    },
+    "admins": {
+        "title": "Who is not affected",
+        "point1": "Admins always see every course, batch and learner.",
+        "point2": "Give a teacher batches where you manage teachers (faculty assignments)."
+    },
+    "notCoveredNote": "Live classes, assessments, reports, doubts and attendance screens are not limited by this setting yet.",
+    "offNote": "Switching this off gives teachers back the full view straight away. Nothing is deleted.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Teacher access setting saved.",
+    "saveFailed": "Could not save the setting."
+}

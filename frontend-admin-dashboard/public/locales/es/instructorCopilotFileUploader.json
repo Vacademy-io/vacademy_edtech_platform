@@ -1,0 +1,19 @@
+{
+    "defaultAcceptMsg": "Formatos compatibles: MP3, WAV, M4A, OGG",
+    "dropHere": "Suelte el archivo aquí",
+    "dragDrop": "Arrastre y suelte un archivo aquí",
+    "clickToBrowse": "o haga clic para explorar",
+    "formatsAndMaxSize": "{{formats}} (máx. {{maxSize}} MB)",
+    "uploading": "Cargando... {{percent}}%",
+    "units": {
+        "bytes": "Bytes",
+        "kb": "KB",
+        "mb": "MB",
+        "gb": "GB"
+    },
+    "errors": {
+        "fileTooLarge": "El archivo es demasiado grande. El tamaño máximo es {{maxSize}} MB.",
+        "invalidFileType": "Tipo de archivo no válido. {{formats}}",
+        "uploadFailed": "No se pudo cargar el archivo. Inténtelo de nuevo."
+    }
+}

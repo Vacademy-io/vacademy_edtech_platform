@@ -1,0 +1,16 @@
+{
+    "trigger": {
+        "makeAnnouncement": "Hacer un anuncio"
+    },
+    "dialog": {
+        "heading": "Hacer un anuncio",
+        "titleLabel": "Título del anuncio",
+        "titlePlaceholder": "Escriba un título conciso para el anuncio (p. ej., Tiempo restante, Problema técnico resuelto)",
+        "instructionsHeading": "Instrucciones de la evaluación",
+        "instructionsPlaceholder": "Agregar instrucciones",
+        "publishButton": "Publicar anuncio"
+    },
+    "validation": {
+        "titleRequired": "El título es obligatorio"
+    }
+}

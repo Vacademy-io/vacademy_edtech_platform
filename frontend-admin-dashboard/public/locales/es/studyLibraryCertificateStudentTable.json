@@ -1,0 +1,38 @@
+{
+    "status": {
+        "generated": "Generado",
+        "awaiting": "En espera",
+        "pending": "Pendiente"
+    },
+    "columns": {
+        "learner": "Estudiante",
+        "completion": "Finalización",
+        "status": "Estado",
+        "generatedOn": "Generado el",
+        "certificateNumber": "Número de certificado",
+        "actions": "Acciones"
+    },
+    "actions": {
+        "generate": "Generar"
+    },
+    "toast": {
+        "regenerated": "Certificado regenerado",
+        "generated": "Certificado generado",
+        "regeneratedDescription": "El número de certificado no cambia; se ha reemplazado el PDF.",
+        "generatedDescription": "Se ha enviado el certificado por correo al estudiante.",
+        "generateError": "No se pudo generar el certificado",
+        "generateErrorDescription": "Comprueba que los certificados estén activados para este curso y que el estudiante haya superado el umbral de finalización.",
+        "emailSent": "Correo del certificado enviado",
+        "emailError": "No se pudo enviar el correo del certificado",
+        "openedInNewTab": "Certificado abierto en una pestaña nueva",
+        "openedInNewTabDescription": "Tu navegador bloqueó la descarga directa: guárdalo desde allí."
+    },
+    "searchPlaceholder": "Buscar por nombre, correo o número de certificado",
+    "learnerCount_one": "{{count}} estudiante",
+    "learnerCount_many": "{{count}} estudiantes",
+    "learnerCount_other": "{{count}} estudiantes",
+    "emptyState": {
+        "noMatch": "Ningún estudiante coincide con tu búsqueda.",
+        "noLearners": "Aún no hay estudiantes matriculados en este lote."
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "title": "¿Cambiar la numeración de facturas?",
+    "description": "Las nuevas facturas usarán el nuevo formato a partir de ahora.",
+    "before": {
+        "label": "Última factura utilizada"
+    },
+    "after": {
+        "label": "La próxima factura será"
+    },
+    "impact": {
+        "prefix": "La",
+        "suffix_one": "factura ya emitida conserva su numeración actual: no se renumera nada y nunca se reutiliza un número.",
+        "suffix_many": "facturas ya emitidas conservan su numeración actual: no se renumera nada y nunca se reutiliza un número.",
+        "suffix_other": "facturas ya emitidas conservan su numeración actual: no se renumera nada y nunca se reutiliza un número.",
+        "none": "Este instituto aún no ha emitido ninguna factura, por lo que el cambio no afecta a nada."
+    },
+    "warning": {
+        "text": "Este formato genera números que no son estrictamente secuenciales. Muchas autoridades fiscales exigen que los números de factura sigan una secuencia ininterrumpida: consulte con su contador antes de guardar."
+    },
+    "confirm": {
+        "instructionPrefix": "Escriba",
+        "instructionSuffix": "para confirmar"
+    },
+    "checkbox": {
+        "label": "Entiendo que las facturas creadas a partir de ahora usarán el nuevo formato."
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "save": "Guardar numeración",
+        "saving": "Guardando…"
+    }
+}

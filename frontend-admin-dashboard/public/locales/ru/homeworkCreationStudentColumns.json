@@ -1,0 +1,27 @@
+{
+    "columns": {
+        "details": "Подробности",
+        "name": "Имя",
+        "attemptDate": "Дата попытки",
+        "startTime": "Время начала",
+        "endTime": "Время окончания",
+        "duration": "Длительность",
+        "score": "Результат",
+        "evaluationStatus": "Статус проверки",
+        "enrollmentNumber": "Номер зачисления",
+        "gender": "Пол",
+        "responseTime": "Время ответа",
+        "phoneNumber": "Номер телефона",
+        "emailId": "Эл. почта",
+        "city": "Город",
+        "state": "Регион"
+    },
+    "status": {
+        "evaluated": "Проверено",
+        "pending": "Ожидает"
+    },
+    "sort": {
+        "ascending": "По возрастанию",
+        "descending": "По убыванию"
+    }
+}

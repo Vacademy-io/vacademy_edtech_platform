@@ -1,0 +1,196 @@
+{
+    "unavailable": {
+        "noDataForPeriod": "Нет данных за этот период.",
+        "reportNotAvailable": "Данные отчёта недоступны."
+    },
+    "common": {
+        "notAvailable": "Н/Д",
+        "stats": {
+            "present": "Присутствовал",
+            "absent": "Отсутствовал",
+            "late": "Опоздал",
+            "unmarked": "Не отмечен",
+            "notMarked": "Не отмечено",
+            "attended": "Посетил",
+            "missed": "Пропустил"
+        },
+        "headings": {
+            "strengths": "Сильные стороны",
+            "areasToImprove": "Что улучшить",
+            "liveClasses": "Онлайн-занятия",
+            "assignments": "Задания"
+        }
+    },
+    "overview": {
+        "studentDetailsHeading": "Данные студента",
+        "stats": {
+            "batch": "Группа",
+            "enrollmentNo": "№ зачисления",
+            "status": "Статус",
+            "enrolled": "Зачислен",
+            "reportPeriod": "Период отчёта",
+            "generated": "Создан"
+        },
+        "loginActivityHeading": "Активность входов",
+        "loginStats": {
+            "totalLogins": "Всего входов",
+            "lastLogin": "Последний вход",
+            "avgSession": "Средняя сессия",
+            "totalActiveTime": "Общее активное время"
+        },
+        "avgSessionValue": "{{minutes}} мин",
+        "totalActiveTimeValue": "{{hours}} ч"
+    },
+    "attendance": {
+        "overallHeading": "Общая посещаемость",
+        "attendanceRate": "Процент посещаемости",
+        "recentSessionsHeading": "Последние занятия",
+        "sessionFallbackTitle": "Занятие"
+    },
+    "academics": {
+        "summary": {
+            "assessments": "Оценивания",
+            "avgScore": "Средний балл",
+            "best": "Лучший",
+            "needsWork": "Требует работы"
+        },
+        "assessmentScoresHeading": "Результаты оцениваний",
+        "chart": {
+            "marks": "Баллы",
+            "total": "Всего"
+        },
+        "allAssessmentsHeading": "Все оценивания",
+        "assessmentFallbackName": "Оценивание"
+    },
+    "activity": {
+        "totalTime": "Общее время",
+        "avgConcentration": "Средняя концентрация",
+        "dailyActivityHeading": "Ежедневная активность",
+        "chart": {
+            "timeMinutes": "Время (мин)"
+        },
+        "contentEngagementHeading": "Вовлечённость в материалы",
+        "minutesValue": "{{minutes}} мин"
+    },
+    "progress": {
+        "courseCompletionHeading": "Прохождение курса",
+        "overallProgress": "Общий прогресс",
+        "subjectProgressHeading": "Прогресс по предметам"
+    },
+    "liveClasses": {
+        "summaryHeading": "Сводка по онлайн-занятиям",
+        "totalClasses": "Всего занятий:",
+        "attendanceSuffix": "посещаемость {{value}}"
+    },
+    "certificates": {
+        "completion": "Завершение"
+    },
+    "assignments": {
+        "summary": {
+            "submitted": "Сдано",
+            "graded": "Оценено",
+            "late": "С опозданием"
+        },
+        "notGraded": "Не оценено",
+        "lateBadge": "Опоздание",
+        "doubtsHeading": "Вопросы",
+        "doubtsStats": {
+            "raised": "Задано",
+            "resolved": "Решено",
+            "avgResolution": "Среднее время решения"
+        }
+    },
+    "insights": {
+        "summaryHeading": "Сводка",
+        "keyInsightsHeading": "Ключевые выводы",
+        "recommendationsHeading": "Рекомендации"
+    },
+    "adminSections": {
+        "attendance": "Посещаемость",
+        "academicPerformance": "Успеваемость",
+        "marksBySubject": "Баллы по предметам",
+        "studyHabits": "Привычки обучения и ежедневная вовлечённость",
+        "courseProgress": "Прогресс по курсу — завершено {{percentage}}%"
+    },
+    "adminReport": {
+        "title": "Отчёт о прогрессе студента",
+        "periodGenerated": "{{period}} · Создан {{date}}",
+        "statusGrade": "{{status}} · Оценка {{grade}}",
+        "studentLabels": {
+            "student": "Студент",
+            "class": "Класс",
+            "enrollmentNo": "№ зачисления",
+            "rollNo": "№ в списке"
+        },
+        "atAGlanceHeading": "Кратко",
+        "summaryForParentsHeading": "Сводка для родителей",
+        "weeklyTrend": "Недельная динамика",
+        "averagePrefix": "Среднее",
+        "vsClassAverage": "против среднего по классу {{percentage}}%",
+        "bestSubjectLabel": "Лучший:",
+        "weakestSubjectLabel": "Требует работы:",
+        "subjectPerformanceVsClass": "Успеваемость по предметам в сравнении с классом",
+        "marksAggregationNote": "Агрегировано по оцениваниям, заданиям, тестам и практическим вопросам.",
+        "needsWorkBadge": "Требует работы",
+        "studyHabitsStats": {
+            "activeDays": "Активных дней",
+            "longestStreak": "Самая длинная серия",
+            "focusScore": "Показатель концентрации",
+            "mostActive": "Самое активное время"
+        },
+        "dailyStudyTimeDays_one": "Ежедневное время учёбы (минуты) · {{count}} день",
+        "dailyStudyTimeDays_few": "Ежедневное время учёбы (минуты) · {{count}} дня",
+        "dailyStudyTimeDays_many": "Ежедневное время учёбы (минуты) · {{count}} дней",
+        "dailyStudyTimeDays_other": "Ежедневное время учёбы (минуты) · {{count}} дня",
+        "dayLabel": "День {{count}}",
+        "contentExplored": "Изучено материалов:",
+        "videosWatched": "видео",
+        "documentsRead": "документов",
+        "quizzesAttempted": "тестов",
+        "liveClassesStats": {
+            "totalClasses": "Всего занятий",
+            "attended": "Посещено",
+            "missed": "Пропущено",
+            "notMarked": "Не отмечено",
+            "attendance": "Посещаемость"
+        },
+        "assignmentsStats": {
+            "assigned": "Назначено",
+            "submitted": "Сдано",
+            "onTime": "Вовремя",
+            "late": "С опозданием",
+            "pending": "В ожидании",
+            "avgScore": "Средний балл"
+        },
+        "achievementsHeading": "Достижения",
+        "whatWeNoticedHeading": "Что мы заметили",
+        "recommendedNextStepsHeading": "Рекомендуемые следующие шаги",
+        "footer": "{{instituteName}} · Создано в Vacademy {{date}} · {{period}}"
+    },
+    "dialog": {
+        "headingWithName": "{{reportName}} — {{studentName}}",
+        "headingDefault": "Полный отчёт — {{studentName}}",
+        "headingWithPeriod": "Полный отчёт — {{studentName}} ({{periodLabel}})",
+        "studentFallbackName": "Студент",
+        "reportNotAvailable": "Данные отчёта недоступны.",
+        "tabs": {
+            "overview": "Обзор",
+            "attendance": "Посещаемость",
+            "academics": "Успеваемость",
+            "activity": "Активность",
+            "progress": "Прогресс",
+            "liveClasses": "Онлайн-занятия",
+            "certificates": "Сертификаты",
+            "assignments": "Задания",
+            "insights": "ИИ-аналитика"
+        },
+        "actions": {
+            "downloading": "Скачивание…",
+            "downloadPdf": "Скачать PDF",
+            "close": "Закрыть"
+        },
+        "toast": {
+            "downloadFailed": "Не удалось скачать PDF"
+        }
+    }
+}

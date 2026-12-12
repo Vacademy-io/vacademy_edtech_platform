@@ -1,0 +1,11 @@
+{
+    "errors": {
+        "researchCut": "Investigación omitida de la producción",
+        "beatsCut": "Planificación de secuencias omitida de la producción",
+        "talentCut": "Talento omitido de la producción",
+        "scoreCut": "Banda sonora omitida de la producción",
+        "shotPlanningCut": "Planificación de planos omitida de la producción",
+        "narrationWritingCut": "Redacción de la narración omitida de la producción",
+        "productionHalted": "Producción detenida"
+    }
+}

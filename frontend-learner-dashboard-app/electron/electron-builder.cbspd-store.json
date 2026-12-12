@@ -1,0 +1,53 @@
+{
+  "appId": "com.cbspd.app",
+  "productName": "e-CBSPD",
+  "directories": {
+    "buildResources": "resources-cbspd",
+    "output": "dist-store"
+  },
+  "files": [
+    "assets/**/*",
+    "build/**/*",
+    "app/**/*",
+    "capacitor.config.*",
+    "electron-flavor.json",
+    "package.json"
+  ],
+  "asar": true,
+  "asarUnpack": [
+    "**/*.node",
+    "node_modules/node-notifier/**/*"
+  ],
+  "compression": "normal",
+  "nodeGypRebuild": false,
+  "buildDependenciesFromSource": false,
+  "npmRebuild": false,
+  "extraMetadata": {
+    "version": "1.0.0"
+  },
+  "win": {
+    "target": [
+      {
+        "target": "appx",
+        "arch": [
+          "x64",
+          "ia32"
+        ]
+      }
+    ],
+    "icon": "assets/cbspd.ico"
+  },
+  "appx": {
+    "identityName": "CBSPD.e-CBSPD",
+    "publisher": "CN=CA4BA4F9-779B-4D89-8951-3B87E0E5ED91",
+    "publisherDisplayName": "CBSPD",
+    "applicationId": "eCBSPD",
+    "displayName": "e-CBSPD",
+    "backgroundColor": "#5B0214",
+    "showNameOnTiles": true,
+    "setBuildNumber": false,
+    "languages": [
+      "en-US"
+    ]
+  }
+}

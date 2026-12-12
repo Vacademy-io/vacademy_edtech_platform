@@ -1,0 +1,169 @@
+{
+    "leaderboard": {
+        "trigger": {
+            "compactAriaLabel": "Clasificación de {{course}}",
+            "compactTitle": "Clasificación",
+            "cardTitle": "Clasificación",
+            "cardSubtitleRanked_one": "Usted es {{rank}} · {{count}} insignia",
+            "cardSubtitleRanked_many": "Usted es {{rank}} · {{count}} de insignias",
+            "cardSubtitleRanked_other": "Usted es {{rank}} · {{count}} insignias",
+            "cardSubtitleDefault": "Vea su posición en este {{course}}",
+            "unranked": "sin clasificar"
+        },
+        "dialog": {
+            "title": "Clasificación de {{course}}",
+            "copyLinkTitle": "Copiar enlace público",
+            "shareTitle": "Compartir",
+            "shareAriaLabel": "Compartir clasificación",
+            "loading": "Cargando clasificación…",
+            "emptyText": "Aún no hay actividad en la clasificación. ¡Empiece a aprender para subir de posición!",
+            "rankingLabel": "Posición",
+            "learnersCount": "{{count}} {{learners}}",
+            "footer": "Clasificado por actividad de aprendizaje • sube mientras aprende"
+        },
+        "standing": {
+            "label": "Su posición",
+            "unranked": "Sin clasificar",
+            "badgesEarned_one": "insignia obtenida",
+            "badgesEarned_many": "de insignias obtenidas",
+            "badgesEarned_other": "insignias obtenidas",
+            "viewYourBadgesTitle": "Ver sus insignias"
+        },
+        "row": {
+            "viewBadgesTitle": "Ver insignias"
+        },
+        "badgesDialog": {
+            "yourBadges": "Sus insignias",
+            "othersBadges": "Insignias de {{name}}",
+            "defaultName": "Estudiante",
+            "empty": "Aún no se han obtenido insignias."
+        },
+        "toast": {
+            "linkCopied": "Enlace de la clasificación copiado"
+        }
+    },
+    "subscriptionCancel": {
+        "autoRenewing": "Suscripción con renovación automática",
+        "renewsOn": "Se renueva el {{date}}",
+        "recurringActive": "Suscripción recurrente activa",
+        "cancelButton": "Cancelar suscripción",
+        "cancelling": "Cancelando...",
+        "confirmTitle": "¿Cancelar esta suscripción?",
+        "confirmDescription": "La renovación automática se detendrá. Conservará el acceso hasta {{endDate}} y no se le volverá a cobrar.",
+        "endOfCurrentPeriod": "el final de su periodo actual",
+        "keepButton": "Mantener suscripción",
+        "toast": {
+            "successTitle": "Pago automático cancelado",
+            "successDescription": "Conservará el acceso hasta el final de su periodo actual.",
+            "errorTitle": "No se pudo cancelar el pago automático",
+            "errorDescription": "Inténtelo de nuevo en un momento."
+        }
+    },
+    "certificate": {
+        "completedTitle": "¡{{course}} completado!",
+        "congratsMessage": "¡Felicitaciones! Ha obtenido un certificado.",
+        "viewCertificate": "Ver certificado",
+        "downloadCertificate": "Descargar certificado",
+        "previewAriaLabel": "Vista previa del certificado",
+        "previewTitle": "Vista previa del certificado",
+        "previewHeading": "{{courseTitle}} — Vista previa del certificado",
+        "refreshAriaLabel": "Actualizar certificado",
+        "refreshTitle": "Volver a emitir con la plantilla más reciente",
+        "refreshing": "Actualizando",
+        "refresh": "Actualizar",
+        "closePreviewAriaLabel": "Cerrar vista previa",
+        "close": "Cerrar",
+        "courseFieldLabel": "{{course}}:",
+        "sessionFieldLabel": "Sesión:",
+        "levelFieldLabel": "Nivel:"
+    },
+    "contentSections": {
+        "aboutThisCourse": "Acerca de este {{course}}",
+        "whatYoullLearn": "Lo que aprenderá",
+        "whoShouldJoin": "A quién va dirigido"
+    },
+    "detailsCollapsible": {
+        "highlights": "Aspectos destacados de {{course}}"
+    },
+    "detailsPage": {
+        "heading": "Detalles de {{course}}"
+    },
+    "ratings": {
+        "heading": "Calificaciones y reseñas",
+        "subheading": "Opiniones y calificaciones de la comunidad",
+        "form": {
+            "feedbackLabel": "Su opinión",
+            "feedbackPlaceholder": "Escriba su opinión...",
+            "ratingLabel": "Calificación",
+            "starCount_one": "{{count}} estrella",
+            "starCount_many": "{{count}} de estrellas",
+            "starCount_other": "{{count}} estrellas",
+            "submitting": "Enviando...",
+            "submit": "Enviar opinión"
+        },
+        "reviewsCount": "{{count}} reseñas",
+        "empty": {
+            "title": "Aún no hay reseñas",
+            "description": "Sea la primera persona en compartir su experiencia con este {{course}}"
+        },
+        "toast": {
+            "submitFailed": "No se pudo enviar la calificación",
+            "unexpectedError": "Ocurrió un error inesperado",
+            "thankYou": "¡Gracias por su opinión!",
+            "selectRatingFirst": "Seleccione una calificación antes de enviar"
+        }
+    },
+    "detailsSkeleton": {
+        "loadingAriaLabel": "Cargando contenido de {{course}}"
+    },
+    "enrollment": {
+        "configurationTitle": "Configuración de {{course}}",
+        "previewMode": "Modo de vista previa de {{course}}",
+        "previewNotice": "Explore la estructura. Inscríbase para acceder a {{slides}} y materiales.",
+        "classSection": "Clase / Sección",
+        "classSectionPlaceholder": "Seleccionar clase o sección",
+        "noActiveSessions": "No hay {{sessions}} activas",
+        "notEnrolled": "No inscrito",
+        "requiresConfiguration": "Este {{course}} requiere configuración.",
+        "contactTeacherToEnroll": "Comuníquese con su {{teacher}} para inscribirse.",
+        "enrollNow": "Inscribirse ahora"
+    },
+    "header": {
+        "viewLess": "Ver menos",
+        "viewMore": "Ver más",
+        "courseMediaAlt": "Multimedia de {{course}}",
+        "courseBannerAlt": "Banner de {{course}}"
+    },
+    "sidebar": {
+        "overview": "Resumen de {{course}}",
+        "author": "Autor",
+        "courseTime": "Duración de {{course}}",
+        "enrollNow": "Inscribirse ahora",
+        "courseProgress": "Progreso de {{course}}",
+        "completion": "Finalización",
+        "certificateOnCompletion": "El certificado se generará al finalizar",
+        "unknownInstructor": "{{teacher}} desconocido"
+    },
+    "statsSidebar": {
+        "overview": "Resumen de {{course}}",
+        "author": "Autor",
+        "courseTime": "Duración de {{course}}"
+    },
+    "schema": {
+        "invalidEmail": "Dirección de correo no válida.",
+        "instructorNameRequired": "El nombre del instructor es obligatorio.",
+        "levelNameRequired": "El nombre del nivel es obligatorio.",
+        "durationNonNegative": "La duración debe ser un entero no negativo.",
+        "sessionNameRequired": "El nombre de la sesión es obligatorio.",
+        "statusNameRequired": "El nombre del estado es obligatorio.",
+        "startDateFormat": "La fecha de inicio debe tener el formato AAAA-MM-DD.",
+        "levelDetailRequired": "Se requiere al menos un detalle de nivel por sesión.",
+        "titleRequired": "El título es obligatorio.",
+        "descriptionMinLength": "La descripción debe tener al menos 10 caracteres.",
+        "tagRequired": "Se requiere al menos una etiqueta.",
+        "invalidImageUrl": "Debe ser una URL válida para la imagen.",
+        "instructorRequired": "Se requiere al menos un instructor.",
+        "sessionRequired": "Se requiere al menos una sesión.",
+        "mockCourseTitleRequired": "El título del {{course}} de prueba es obligatorio."
+    }
+}

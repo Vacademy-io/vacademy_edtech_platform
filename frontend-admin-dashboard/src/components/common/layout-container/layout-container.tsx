@@ -8,20 +8,36 @@ import { InternalSideBar } from './internal-sidebar/internalSideBar';
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { InternalSidebarComponent } from './internal-sidebar/internalSidebarComponent';
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
-import { ADMIN_DISPLAY_SETTINGS_KEY, TEACHER_DISPLAY_SETTINGS_KEY } from '@/types/display-settings';
-import { getTokenFromCookie, getUserRoles } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { useAssistDockVisible } from '@/components/assist-dock/visibility';
+import { useAssistDock } from '@/components/assist-dock/store';
+import {
+    PUSH_MIN_VIEWPORT,
+    clampPanelWidth,
+    useViewportWidth,
+} from '@/components/vacademy-assistant/panel-width';
+
+/** The Assist Dock rail is w-14. */
+const DOCK_RAIL_WIDTH = 56;
 import { useIsMobile, useIsTablet } from '@/hooks/use-mobile';
 import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { RouteAccessGuard } from './route-access-guard';
+import { TrialBanner } from '@/components/common/trial-banner/TrialBanner';
+import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
+import { TELLEO_PLANS_PATH } from '@/services/ai-plans/storefront';
+import { isIOS } from '@/native/platform';
+import { isEvalezyMode } from '@/lib/evalezy-mode';
+import { EvalezyPageShell } from '@/routes/evalezy/-components/EvalezyPageShell';
+import { PendingClassFeedbackHost } from '@/components/live-class-feedback/PendingClassFeedbackHost';
+import { IncomingWhatsAppCallHost } from '@/components/whatsapp-calls/IncomingWhatsAppCallHost';
 
 /**
  * New sidebar dimensions (Gmail-style two-bar):
- * - Rail:    64px (always visible on desktop)
+ * - Rail:    80px (always visible on desktop)
  * - Panel:  250px (collapsible)
- * - Total expanded:  64 + 250 = 314px  (set via --sidebar-width in sidebar.tsx)
- * - Total collapsed: 64px (rail only)   (set via --sidebar-width-icon in sidebar.tsx)
+ * - Total expanded:  80 + 250 = 330px  (set via --sidebar-width in sidebar.tsx)
+ * - Total collapsed: 80px (rail only)   (set via --sidebar-width-icon in sidebar.tsx)
  *
  * The shadcn <Sidebar> component handles its own spacer div via CSS variables,
  * so LayoutContainer no longer needs to manually reserve width.
@@ -57,11 +73,9 @@ export const LayoutContainer = ({
     const { open, setOpen } = useSidebar();
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const roles = getUserRoles(accessToken);
-    const isAdmin = roles.includes('ADMIN');
-    const roleKey = isAdmin ? ADMIN_DISPLAY_SETTINGS_KEY : TEACHER_DISPLAY_SETTINGS_KEY;
-    const roleDisplay = getDisplaySettingsFromCache(roleKey);
+    // Same key the sidebar and navbar read (admin / teacher / custom role, for the CURRENT
+    // institute), so `showSidebar` follows the role the user is actually signed in as.
+    const roleDisplay = getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey());
     const { instituteDetails } = useInstituteDetailsStore();
     const hasFacultyPermission = hasFacultyAssignedPermission(instituteDetails?.id);
     const showMainSidebar = roleDisplay?.ui?.showSidebar !== false;
@@ -70,6 +84,28 @@ export const LayoutContainer = ({
     // for this role — shares AssistDock's own resolution so the reserved right
     // gutter collapses exactly when the rail is hidden.
     const showAssistDock = useAssistDockVisible();
+    const assistantFabEnabled = useAssistDock((s) => s.assistantFabEnabled);
+    // The assistant side panel: on wide screens the page narrows to sit beside it
+    // instead of being covered (the panel itself is mounted in __root).
+    const assistantOpen = useAssistDock((s) => s.panel === 'assistant');
+    const assistantWidth = useAssistDock((s) => s.assistantWidth);
+    const dockMinimized = useAssistDock((s) => s.minimized);
+    const viewport = useViewportWidth();
+    const assistantRoom =
+        assistantOpen && viewport >= PUSH_MIN_VIEWPORT
+            ? clampPanelWidth(assistantWidth, viewport) +
+              (showAssistDock && !dockMinimized ? DOCK_RAIL_WIDTH : 0)
+            : 0;
+    const allowListOnly = useNavSnapshotStore((s) => s.snapshot?.allowListOnly === true);
+
+    // Drawers that slide in from the right (shared Sheet and Sidebar) open beside the assistant's
+    // panel instead of under it, so what the assistant opens stays in view (index.css reads this).
+    useEffect(() => {
+        document.documentElement.style.setProperty('--assistant-room', `${assistantRoom}px`);
+        return () => {
+            document.documentElement.style.setProperty('--assistant-room', '0px');
+        };
+    }, [assistantRoom]);
 
     // Track previous sidebar config to detect actual changes vs re-renders
     const prevConfigRef = useRef<string | null>(null);
@@ -104,8 +140,14 @@ export const LayoutContainer = ({
         isTablet,
     ]);
 
+    // In the Evalezy app only one checked copy opens outside /evalezy (evalezy-mode.ts):
+    // it gets the Evalezy shell, not the portal's sidebar and navbar.
+    if (isEvalezyMode()) return <EvalezyPageShell>{children}</EvalezyPageShell>;
+
     return (
         <div className="flex min-h-screen w-full">
+            <PendingClassFeedbackHost />
+            <IncomingWhatsAppCallHost />
             {/* Main Sidebar — the <Sidebar> component handles its own spacer div */}
             {showMainSidebar && !isMobile && (
                 <MySidebar sidebarComponent={sidebarComponent} />
@@ -150,19 +192,42 @@ export const LayoutContainer = ({
                     'flex w-full min-w-0 flex-1 flex-col text-neutral-600',
                     showAssistDock && 'md:pr-14'
                 )}
+                style={assistantRoom ? { paddingInlineEnd: assistantRoom } : undefined} // design-lint-ignore: user-chosen panel width
             >
                 <Navbar showMobileBackButton={showMobileBackButton} />
+                {/* Product sign-ups shown the four-page dashboard (Telleo): the platform trial
+                    banner, asked only for them. Upgrade opens Telleo's plan page. */}
+                <TrialBanner
+                    ns="telleoSetup"
+                    enabled={allowListOnly}
+                    renderUpgrade={(label) =>
+                        // Apple Guideline 3.1.1: no purchase link in the iPhone app.
+                        isIOS() ? null : (
+                            <a
+                                href={TELLEO_PLANS_PATH}
+                                className="shrink-0 font-semibold underline"
+                            >
+                                {label}
+                            </a>
+                        )
+                    }
+                />
                 <StudentSidebarProvider>
                     <div
                         className={cn(
                             intrnalMargin
                                 ? 'flex flex-1 flex-col p-2 sm:p-3 md:p-4 lg:m-7'
                                 : 'm-0',
+                            // Below md the floating assistant button sits over the
+                            // bottom-right corner; extra bottom room lets the last
+                            // actions on the page scroll clear of it.
+                            intrnalMargin && assistantFabEnabled && 'pb-20 sm:pb-20',
                             'overflow-x-hidden',
                             className
                         )}
                     >
-                        {children}
+                        {/* Plan (MANAGED only) + locked-for-role guard for deep links. */}
+                        <RouteAccessGuard>{children}</RouteAccessGuard>
                     </div>
                 </StudentSidebarProvider>
             </div>

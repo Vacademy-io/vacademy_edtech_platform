@@ -1,0 +1,20 @@
+{
+    "emptyState": "Добавьте вопрос, чтобы увидеть его подробности",
+    "header": {
+        "questionsSettings": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "answer": {
+        "label": "Ответ:"
+    },
+    "explanation": {
+        "label": "Пояснение:"
+    },
+    "optionLabelFormat": "({{letter}}.)",
+    "addOption": "Добавить вариант",
+    "removeOption": "Удалить вариант"
+}

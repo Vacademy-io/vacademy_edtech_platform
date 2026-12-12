@@ -27,10 +27,16 @@ public class InstituteCSVBulkStudentController {
     @Autowired
     private StudentBulkUploadManager studentBulkUpload;
 
+    /** Bulk learner upload is for institute staff. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     // Add User to Institute
     @PostMapping("/init-institute_learner-upload")
     public ResponseEntity<CsvInitResponse> getCSVUploadSetupDetailsForStudent(@RequestParam(name = "instituteId") String instituteId,
-                                                                              @RequestBody BulkUploadInitRequest bulkUploadInitRequest) {
+                                                                              @RequestBody BulkUploadInitRequest bulkUploadInitRequest,
+                                                                              @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("learnerBulkUpload.init", user, instituteId);
         return ResponseEntity.ok(studentBulkInitUploadManager.generateCsvUploadForStudents(instituteId, bulkUploadInitRequest));
     }
 
@@ -48,6 +54,9 @@ public class InstituteCSVBulkStudentController {
             @RequestParam(value = "notify", required = false, defaultValue = "true") Boolean notify,
             @RequestParam(value = "subOrgId", required = false) String subOrgId,
             @RequestAttribute(name = "user") CustomUserDetails user) {
+
+        staffRouteGuard.staffOfPackageSessions("learnerBulkUpload.upload", user,
+                packageSessionId == null ? null : java.util.List.of(packageSessionId), instituteId);
 
         // Convert JSON string to BulkUploadInitRequest object
         ObjectMapper objectMapper = new ObjectMapper();

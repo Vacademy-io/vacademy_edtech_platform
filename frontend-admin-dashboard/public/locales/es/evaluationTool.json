@@ -1,0 +1,19 @@
+{
+    "totalAwarded": "Total otorgado",
+    "marksAwarded": "Puntaje otorgado",
+    "viewTask": "Ver tarea",
+    "outOf": "de {{max}}",
+    "enterOverallScoreHint": "Ingrese el puntaje general de este envío. 0 es un puntaje válido: escríbalo para enviar un cero.",
+    "sectionNumber": "Sección {{number}}",
+    "questionNo": "N.º de pregunta",
+    "scoredMarks": "Puntaje obtenido",
+    "maxMarks": "Puntaje máximo",
+    "remarks": "Observaciones",
+    "addRemarksPlaceholder": "Agregar observaciones…",
+    "pagesReviewed": "Páginas revisadas",
+    "notVisited": "No visitada",
+    "timeOnEvaluation": "Tiempo en la evaluación",
+    "timeFormat": "{{mins}} min {{secs}} s",
+    "previewQuestionHeading": "Vista previa de la pregunta",
+    "questionLabel": "Pregunta:"
+}

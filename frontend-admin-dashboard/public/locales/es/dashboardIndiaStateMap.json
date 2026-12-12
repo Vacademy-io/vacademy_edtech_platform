@@ -1,0 +1,16 @@
+{
+    "legend": {
+        "title": "Distribución en la India",
+        "hoverPrompt": "Pase el cursor sobre un estado"
+    },
+    "actions": {
+        "enlargeMap": "Ampliar mapa"
+    },
+    "map": {
+        "ariaLabel": "{{subOrgPlural}} por estado de la India",
+        "tooltip": "{{name}}: {{count}}"
+    },
+    "dialog": {
+        "heading": "{{subOrgPlural}} por estado"
+    }
+}

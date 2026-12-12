@@ -1,0 +1,16 @@
+{
+    "button": "Nuevo ticket",
+    "heading": "Nuevo ticket interno",
+    "hint": "Un ticket interno para tu equipo. Los alumnos nunca lo ven. Solo se notifica al compañero que elijas.",
+    "description": "¿Qué hay que hacer?",
+    "descriptionPlaceholder": "Describe la tarea o el problema",
+    "category": "Categoría",
+    "assignee": "Asignar a",
+    "assigneeHint": "Recibe la notificación habitual de nuevo ticket. Tú nunca recibes notificaciones de tus propios tickets.",
+    "unassigned": "Sin asignar",
+    "cancel": "Cancelar",
+    "create": "Crear ticket",
+    "creating": "Creando…",
+    "created": "Ticket creado.",
+    "failed": "No se pudo crear el ticket."
+}

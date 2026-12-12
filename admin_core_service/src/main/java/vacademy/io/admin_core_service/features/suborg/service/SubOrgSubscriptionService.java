@@ -25,6 +25,7 @@ import vacademy.io.admin_core_service.features.fee_management.repository.Complex
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteTerminologyService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteTerminologyService.Terms;
+import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSessionInstituteGroupMapping;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerSessionStatusEnum;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
 import vacademy.io.admin_core_service.features.packages.service.PackageSessionService;
@@ -34,6 +35,7 @@ import vacademy.io.admin_core_service.features.suborg.dto.SeatUsageDTO;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentPlan;
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserPlan;
+import vacademy.io.admin_core_service.features.user_subscription.repository.UserPlanRepository;
 import vacademy.io.admin_core_service.features.user_subscription.enums.PaymentOptionType;
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentOptionRepository;
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentOptionService;
@@ -46,6 +48,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,6 +61,7 @@ public class SubOrgSubscriptionService {
 
     private final SubOrgManagementService subOrgManagementService;
     private final EnrollInviteRepository enrollInviteRepository;
+    private final SubOrgSeatCapResolver seatCapResolver;
     private final PaymentOptionRepository paymentOptionRepository;
     private final PackageSessionService packageSessionService;
     private final PackageSessionEnrollInviteToPaymentOptionService packageSessionEnrollInviteToPaymentOptionService;
@@ -70,6 +74,7 @@ public class SubOrgSubscriptionService {
     private final FacultySubjectPackageSessionMappingRepository facultyMappingRepository;
     private final InstituteTerminologyService instituteTerminologyService;
     private final InstituteRepository instituteRepository;
+    private final UserPlanRepository userPlanRepository;
 
     /**
      * Creates a sub-org with an org-level EnrollInvite that the sub-org admin
@@ -289,9 +294,9 @@ public class SubOrgSubscriptionService {
         String instituteId = orgInvite.getInstituteId();
         Terms terms = instituteTerminologyService.forInstitute(instituteId);
 
-        // For CPO sub-orgs the org PaymentPlan is the shared CPO synthetic plan and
-        // carries no per-sub-org memberCount — fall back to settingJson.MEMBER_COUNT.
-        Integer fallbackMemberCount = readSubOrgMemberCountFromSettings(orgInvite);
+        // The sub-org's own cap. A shared option's plan (CPO synthetic or a picked institute
+        // option) says nothing about this sub-org, so settingJson.MEMBER_COUNT beats it.
+        Integer settingMemberCount = readSubOrgMemberCountFromSettings(orgInvite);
 
         // Find all package sessions linked to the org-level invite
         List<PackageSessionLearnerInvitationToPaymentOption> orgMappings =
@@ -347,7 +352,7 @@ public class SubOrgSubscriptionService {
             freePlan.setElevatedPrice(0);
             freePlan.setTag("DEFAULT");
             Integer planMemberCount = orgPlan != null ? orgPlan.getMemberCount() : null;
-            freePlan.setMemberCount(planMemberCount != null ? planMemberCount : fallbackMemberCount);
+            freePlan.setMemberCount(settingMemberCount != null ? settingMemberCount : planMemberCount);
             freePlan.setValidityInDays(orgPlan != null ? orgPlan.getValidityInDays()
                     : orgInvite.getLearnerAccessDays());
             freePlan.setPaymentOption(freeOption);
@@ -367,34 +372,27 @@ public class SubOrgSubscriptionService {
     }
 
     /**
-     * Returns seat usage for a sub-org in a specific package session.
+     * Seat usage for one batch of a sub-org: the numbers add-member enforces, so what the
+     * admin dashboard shows is exactly what decides whether one more learner fits.
+     *
+     * <p>{@code totalSeats} goes through {@link SubOrgSeatCapResolver}: the sub-org setting
+     * first, then the plan the batch ROOT_ADMIN bought. A sub-org with neither has no cap
+     * (null). The scoped FREE invite plan is deliberately not a fallback: sub-orgs on a
+     * shared plan without a ROOT_ADMIN were never capped by it, and must not start now.
      */
-    public SeatUsageDTO getSeatUsage(String subOrgId, String packageSessionId) {
+    @Transactional(readOnly = true)
+    public SeatUsageDTO getSeatUsage(String subOrgId, String parentInstituteId, String packageSessionId) {
         PackageSession ps = packageSessionService.findById(packageSessionId);
 
         long usedSeats = mappingRepository.countBySubOrgIdAndPackageSessionIdAndStatus(
                 subOrgId, packageSessionId, LearnerSessionStatusEnum.ACTIVE.name());
 
-        // Find the scoped invite's plan to get totalSeats
-        Integer totalSeats = null;
         Optional<EnrollInvite> scopedInvite = enrollInviteRepository
                 .findScopedInviteForSubOrgAndPackageSession(subOrgId, packageSessionId);
-        if (scopedInvite.isPresent()) {
-            List<PackageSessionLearnerInvitationToPaymentOption> inviteMappings =
-                    packageSessionEnrollInviteToPaymentOptionService.findByInvite(scopedInvite.get());
-            for (PackageSessionLearnerInvitationToPaymentOption mapping : inviteMappings) {
-                if (mapping.getPaymentOption() != null
-                        && mapping.getPaymentOption().getPaymentPlans() != null) {
-                    for (PaymentPlan plan : mapping.getPaymentOption().getPaymentPlans()) {
-                        if (plan.getMemberCount() != null) {
-                            totalSeats = plan.getMemberCount();
-                            break;
-                        }
-                    }
-                }
-                if (totalSeats != null) break;
-            }
-        }
+        String instituteId = StringUtils.hasText(parentInstituteId)
+                ? parentInstituteId
+                : scopedInvite.map(EnrollInvite::getInstituteId).orElse(null);
+        Integer totalSeats = seatCapResolver.resolve(subOrgId, instituteId, rootAdminPlan(subOrgId, packageSessionId));
 
         return SeatUsageDTO.builder()
                 .packageSessionId(packageSessionId)
@@ -403,6 +401,16 @@ public class SubOrgSubscriptionService {
                 .usedSeats(usedSeats)
                 .totalSeats(totalSeats)
                 .build();
+    }
+
+    /** The plan the batch ROOT_ADMIN bought, or null when the batch has no ROOT_ADMIN plan. */
+    private PaymentPlan rootAdminPlan(String subOrgId, String packageSessionId) {
+        return mappingRepository.findRootAdminMappingBySubOrgAndPackageSession(subOrgId, packageSessionId)
+                .map(StudentSessionInstituteGroupMapping::getUserPlanId)
+                .filter(StringUtils::hasText)
+                .flatMap(userPlanRepository::findById)
+                .map(UserPlan::getPaymentPlan)
+                .orElse(null);
     }
 
     /**
@@ -951,6 +959,107 @@ public class SubOrgSubscriptionService {
     }
 
     /**
+     * Unlinks package sessions from a sub-org — the reverse of {@link #addSubOrgPackageSessions}.
+     *
+     * <p>A course is removed only when no learner is enrolled in it through this sub-org
+     * (ROOT_ADMIN rows are not counted, same rule as the seat count). If any requested course
+     * still has active learners, NOTHING is changed and the call fails naming those courses —
+     * so a removal can never orphan an enrolled learner. A sub-org must also keep at least one
+     * course (the add flow reads the admin payment option off the remaining links).
+     *
+     * <p>For each removed PS: the org-level invite's PSLIPO row is soft-deleted, the
+     * SUBORG_LEARNER mirror and scoped invites of that PS are soft-deleted (their PSLIPO rows
+     * too), and every team member's SUB_ORG-linked access rows for it are soft-deleted. The
+     * ROOT_ADMIN's own enrollment row and the org invite itself are left untouched.
+     *
+     * @return the PS ids that were actually unlinked (ids not linked to the sub-org are skipped).
+     */
+    @Transactional
+    public List<String> removeSubOrgPackageSessions(String subOrgId, String parentInstituteId,
+                                                     List<String> psIds) {
+        if (!StringUtils.hasText(subOrgId) || !StringUtils.hasText(parentInstituteId)) {
+            throw new VacademyException("sub_org_id and parent_institute_id are required");
+        }
+        if (CollectionUtils.isEmpty(psIds)) return List.of();
+
+        EnrollInvite orgInvite = findOrgLevelSubOrgInvite(subOrgId, parentInstituteId)
+                .orElseThrow(() -> new VacademyException(
+                        "No active org-level invite found for sub-org " + subOrgId));
+
+        List<PackageSessionLearnerInvitationToPaymentOption> orgLinks = pslipoRepository
+                .findByEnrollInviteAndStatusIn(orgInvite, List.of(StatusEnum.ACTIVE.name()));
+        Map<String, String> linkedPsLabels = new LinkedHashMap<>();
+        for (PackageSessionLearnerInvitationToPaymentOption link : orgLinks) {
+            PackageSession ps = link.getPackageSession();
+            if (ps != null) linkedPsLabels.putIfAbsent(ps.getId(), buildPsLabel(ps));
+        }
+
+        Set<String> toRemove = new LinkedHashSet<>();
+        for (String psId : psIds) {
+            if (StringUtils.hasText(psId) && linkedPsLabels.containsKey(psId)) toRemove.add(psId);
+        }
+        if (toRemove.isEmpty()) return List.of();
+
+        if (linkedPsLabels.size() - toRemove.size() < 1) {
+            throw new VacademyException("A sub-org must keep at least one linked course");
+        }
+
+        // Refuse the whole request up front if any course still has enrolled learners.
+        List<String> blocked = new ArrayList<>();
+        for (String psId : toRemove) {
+            long enrolled = mappingRepository.countBySubOrgIdAndPackageSessionIdAndStatus(
+                    subOrgId, psId, LearnerSessionStatusEnum.ACTIVE.name());
+            if (enrolled > 0) {
+                blocked.add(linkedPsLabels.get(psId) + " (" + enrolled + " enrolled)");
+            }
+        }
+        if (!blocked.isEmpty()) {
+            throw new VacademyException(
+                    "Cannot remove course(s) that still have enrolled learners: "
+                            + String.join("; ", blocked)
+                            + ". Remove or move those learners first.");
+        }
+
+        for (String psId : toRemove) {
+            // Invites of this sub-org that touch the PS: org invite + mirrors + scoped FREE.
+            List<String> inviteIds = enrollInviteRepository
+                    .findInviteIdsForSubOrgAndPackageSession(subOrgId, psId);
+            for (String inviteId : inviteIds) {
+                EnrollInvite invite = enrollInviteRepository.findById(inviteId).orElse(null);
+                if (invite == null) continue;
+                List<PackageSessionLearnerInvitationToPaymentOption> links = pslipoRepository
+                        .findByEnrollInviteAndStatusIn(invite, List.of(StatusEnum.ACTIVE.name()));
+                boolean otherPsLeft = false;
+                for (PackageSessionLearnerInvitationToPaymentOption link : links) {
+                    if (link.getPackageSession() != null
+                            && psId.equals(link.getPackageSession().getId())) {
+                        link.setStatus(StatusEnum.DELETED.name());
+                        pslipoRepository.save(link);
+                    } else {
+                        otherPsLeft = true;
+                    }
+                }
+                // Mirror and scoped invites are one-PS-each; retire them with their PS. The org
+                // invite is never retired here — it keeps the remaining courses.
+                if (!otherPsLeft && !invite.getId().equals(orgInvite.getId())) {
+                    invite.setStatus(StatusEnum.DELETED.name());
+                    enrollInviteRepository.save(invite);
+                }
+            }
+            int revoked = facultyMappingRepository.markDeletedForSubOrgPackageSession(subOrgId, psId);
+            log.info("Unlinked PS {} from sub-org {}: {} invite(s) touched, {} access row(s) revoked",
+                    psId, subOrgId, inviteIds.size(), revoked);
+        }
+
+        if (linkedPsLabels.size() - toRemove.size() <= 1
+                && Boolean.TRUE.equals(orgInvite.getIsBundled())) {
+            orgInvite.setIsBundled(false);
+            enrollInviteRepository.save(orgInvite);
+        }
+        return new ArrayList<>(toRemove);
+    }
+
+    /**
      * Grant every existing team member of {@code subOrgId} SUB_ORG-linked FSPSSM access to a
      * newly-added package session, mirroring what create-time / add-team-member write:
      * one PACKAGE_SESSION row plus one ENROLL_INVITE row per active invite (org-level +
@@ -1036,8 +1145,10 @@ public class SubOrgSubscriptionService {
      *   - member_count          → settingJson.MEMBER_COUNT (CPO) AND/OR org invite's PaymentPlan.memberCount (non-CPO)
      *   - validity_in_days      → org invite.learnerAccessDays + PaymentPlan.validityInDays
      *
+     *   - add_package_session_ids / remove_package_session_ids → link / unlink courses
+     *     (unlinking is refused while learners are enrolled in the course)
+     *
      * NOT YET editable (deferred — too entangled with already-enrolled UserPlans):
-     *   - linked package sessions (PSLIPO add/remove)
      *   - CPO swap (would require migrating the admin's UserPlan to a new mirror)
      */
     @Transactional
@@ -1070,8 +1181,18 @@ public class SubOrgSubscriptionService {
 
         Map<String, Object> applied = new HashMap<>();
 
-        // Add-only PS linking. Removal is deliberately not supported here (would orphan
-        // already-enrolled learners). Returns the actual added subset so the FE toast
+        // PS unlinking runs BEFORE linking so a swap (remove A, add B) in one save works.
+        // Refused as a whole when a course still has enrolled learners — see
+        // removeSubOrgPackageSessions.
+        if (body.containsKey("remove_package_session_ids")) {
+            List<String> toRemove = stringList(body.get("remove_package_session_ids"));
+            if (!toRemove.isEmpty()) {
+                List<String> removedIds = removeSubOrgPackageSessions(subOrgId, parentInstituteId, toRemove);
+                applied.put("removed_package_session_ids", removedIds);
+            }
+        }
+
+        // PS linking. Returns the actual added subset so the FE toast
         // tells the admin exactly what got linked vs. what was skipped as duplicate.
         if (body.containsKey("add_package_session_ids")) {
             List<String> toAdd = stringList(body.get("add_package_session_ids"));

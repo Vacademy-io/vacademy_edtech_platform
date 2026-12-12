@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Активность по часам",
+        "subtitle": "Распределение активности в течение дня"
+    },
+    "peakHour": {
+        "label": "Час пик"
+    },
+    "error": {
+        "message": "Не удалось загрузить почасовые данные"
+    },
+    "empty": {
+        "message": "Нет почасовых данных"
+    },
+    "tooltip": {
+        "activity": "Активность: {{value}}",
+        "users": "Пользователи: {{value}}"
+    },
+    "period": {
+        "night": "Ночь",
+        "morning": "Утро",
+        "afternoon": "День",
+        "evening": "Вечер"
+    },
+    "time": {
+        "am": "{{hour}} AM",
+        "pm": "{{hour}} PM"
+    }
+}

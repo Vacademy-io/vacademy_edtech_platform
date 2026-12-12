@@ -1,0 +1,22 @@
+{
+    "dropzoneHint": "Arrastra y suelta un documento aquí o haz clic para seleccionarlo",
+    "dropzoneFormats": "DOC o DOCX, hasta 25 MB",
+    "invalidFileType": "Sube solo archivos de documento (DOC, DOCX)",
+    "fileTooLarge": "El archivo pesa {{sizeMb}} MB. El tamaño máximo es 25 MB.",
+    "fileSelected": "Documento seleccionado correctamente",
+    "selectFileFirst": "Selecciona un archivo primero",
+    "titleRequired": "Ingresa un título para el documento",
+    "stageStarting": "Iniciando…",
+    "stageConverting": "Convirtiendo documento…",
+    "stageProcessingImages": "Procesando imágenes…",
+    "stageGeneratingPreview": "Generando vista previa…",
+    "stageSaving": "Guardando diapositiva…",
+    "stageFinalizing": "Finalizando…",
+    "stageDone": "Listo",
+    "uploadSuccess": "¡Documento subido correctamente!",
+    "conversionFailed": "Falló la conversión. Inténtalo de nuevo.",
+    "reorderFailed": "Diapositiva creada, pero no se pudo reordenar",
+    "processingHint": "Esto puede tardar unos momentos…",
+    "uploading": "Subiendo…",
+    "uploadDocument": "Subir documento"
+}

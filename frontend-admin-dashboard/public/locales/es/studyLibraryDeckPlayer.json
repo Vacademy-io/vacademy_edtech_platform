@@ -1,0 +1,13 @@
+{
+    "error": {
+        "noSlides": "Esta presentación no tiene diapositivas.",
+        "loadFailed": "No se pudo cargar la presentación."
+    },
+    "slideAlt": "Diapositiva {{number}}",
+    "aria": {
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "exitFullScreen": "Salir de pantalla completa",
+        "playFullScreen": "Reproducir en pantalla completa"
+    }
+}

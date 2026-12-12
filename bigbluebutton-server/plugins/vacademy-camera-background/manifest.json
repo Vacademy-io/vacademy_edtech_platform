@@ -1,0 +1,6 @@
+{
+  "requiredSdkVersion": "~0.0.96",
+  "name": "VacademyCameraBackground",
+  "version": "0.1.0",
+  "javascriptEntrypointUrl": "VacademyCameraBackground.js"
+}

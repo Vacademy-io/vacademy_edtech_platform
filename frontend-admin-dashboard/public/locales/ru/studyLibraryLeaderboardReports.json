@@ -1,0 +1,54 @@
+{
+    "badgesStats": {
+        "loading": "Загрузка статистики значков…",
+        "heading": "Выданные значки",
+        "totalAwarded": "Всего выдано",
+        "learnersRecognised": "Отмеченные учащиеся",
+        "noneAwarded": "Значки ещё не выдавались."
+    },
+    "badgesDialog": {
+        "title": "Значки",
+        "titleWithName": "Значки: {{name}}",
+        "noneEarned": "Значки ещё не получены."
+    },
+    "leaderboardRow": {
+        "viewBadges": "Посмотреть значки",
+        "points_one": "{{count}} балл",
+        "points_few": "{{count}} балла",
+        "points_many": "{{count}} баллов",
+        "points_other": "{{count}} балла"
+    },
+    "toasts": {
+        "linkCopied": "Публичная ссылка на рейтинг скопирована"
+    },
+    "share": {
+        "dialogTitle": "Рейтинг института"
+    },
+    "viewToggle": {
+        "instituteWide": "По институту",
+        "byCourse": "По курсам"
+    },
+    "batchSelector": {
+        "course": "Курс",
+        "selectCourse": "Выберите курс",
+        "searchCourse": "Поиск курса...",
+        "session": "Сессия",
+        "selectSession": "Выберите сессию",
+        "level": "Уровень",
+        "selectLevel": "Выберите уровень"
+    },
+    "leaderboardPanel": {
+        "instituteWideHeading": "Общий рейтинг института",
+        "courseHeading": "Рейтинг курса",
+        "learnersCount_one": "{{count}} учащийся",
+        "learnersCount_few": "{{count}} учащихся",
+        "learnersCount_many": "{{count}} учащихся",
+        "learnersCount_other": "{{count}} учащегося",
+        "copyLink": "Копировать ссылку",
+        "shareAriaLabel": "Поделиться публичной ссылкой на рейтинг",
+        "selectToView": "Выберите курс, сессию и уровень, чтобы увидеть рейтинг.",
+        "loading": "Загрузка рейтинга…",
+        "noInstituteActivity": "Активность учащихся пока не зафиксирована.",
+        "noBatchActivity": "Для этой группы пока нет активности."
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "title": "Departamentos",
+    "subtitle": "Agrupe sus {{courses}} según la organización de su institución: escuelas, facultades, departamentos o secciones. Un departamento puede estar dentro de otro y cobrar sus propias cuotas.",
+    "new": "Nuevo departamento",
+    "edit": "Editar",
+    "archive": "Archivar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "search": "Buscar",
+    "saved": "Departamento guardado",
+    "archived": "Departamento archivado",
+    "failed": "No funcionó. Inténtelo de nuevo.",
+    "noCourses": "Aún sin {{courses}}",
+    "collectsAs": "Cobra sus cuotas como {{centre}}",
+    "organisesOnly": "Solo organiza; las cuotas las cobra la institución",
+    "archiveTitle": "¿Archivar {{name}}?",
+    "archiveText": "Sus {{courses}} quedan como están, sin departamento. Lo que contiene pasa al nivel superior.",
+    "empty": {
+        "title": "Aún no hay departamentos",
+        "hint": "Solo los necesita si su institución se divide en escuelas, facultades o secciones. Así las solicitudes e informes se leen por departamento."
+    },
+    "form": {
+        "new": "Nuevo departamento",
+        "edit": "Editar departamento",
+        "name": "Nombre",
+        "namePlaceholder": "p. ej., Escuela de Ingeniería",
+        "code": "Código corto (opcional)",
+        "codePlaceholder": "p. ej., ENG",
+        "partOf": "Forma parte de",
+        "partOfNothing": "Ninguno: está en el nivel superior",
+        "chooseCourses": "Elegir {{courses}}",
+        "moving": "Cursos que pasan aquí desde otro departamento: {{count}}",
+        "money": "Quién cobra sus cuotas",
+        "moneyNone": "La institución (el departamento solo organiza)",
+        "moneyHint": "Elija un centro y los alumnos admitidos en los cursos de este departamento se facturan a su nombre: sus recibos, su numeración y sus informes de cobro.",
+        "noCentres": "La institución cobra las cuotas. Para que un departamento cobre las suyas, cree primero un centro para él en Centros."
+    }
+}

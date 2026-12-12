@@ -1,0 +1,20 @@
+{
+    "toasts": {
+        "questionDeleted": "Вопрос удалён",
+        "questionDeleteFailed": "Не удалось удалить вопрос"
+    },
+    "labels": {
+        "timestamp": "Метка времени: {{time}}",
+        "timeStampIndexed": "{{index}}. Метка времени — {{time}}",
+        "correct": "Верно"
+    },
+    "deleteDialog": {
+        "title": "Удалить вопрос",
+        "confirmMessage": "Вы уверены, что хотите удалить этот вопрос?",
+        "description": "Вопрос на этой метке времени будет удалён безвозвратно."
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "delete": "Удалить"
+    }
+}

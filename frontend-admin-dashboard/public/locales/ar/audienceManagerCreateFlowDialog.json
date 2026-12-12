@@ -1,0 +1,27 @@
+{
+    "heading": "مسار جديد",
+    "fields": {
+        "name": {
+            "label": "الاسم",
+            "placeholder": "مثال: قبول الصف 11"
+        },
+        "description": {
+            "label": "الوصف",
+            "placeholder": "الغرض منه (اختياري)"
+        }
+    },
+    "actions": {
+        "cancel": "إلغاء",
+        "createFlow": "إنشاء",
+        "creating": "جارٍ الإنشاء…"
+    },
+    "validation": {
+        "nameRequired": "أدخل اسمًا",
+        "nameMaxLength": "يجب ألا يتجاوز 150 حرفًا",
+        "descriptionMaxLength": "يجب ألا يتجاوز 1000 حرف"
+    },
+    "toasts": {
+        "created": "تم إنشاء المسار",
+        "createError": "تعذّر الإنشاء. حاول مرة أخرى."
+    }
+}

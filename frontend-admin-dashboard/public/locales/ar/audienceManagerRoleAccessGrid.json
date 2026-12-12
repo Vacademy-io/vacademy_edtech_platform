@@ -1,0 +1,14 @@
+{
+    "roleLabels": {
+        "admin": "مسؤول",
+        "student": "طالب",
+        "parent": "ولي أمر"
+    },
+    "actions": {
+        "view": "يمكنه الرؤية",
+        "edit": "يمكنه التعبئة"
+    },
+    "addRolePlaceholder": "إضافة دور…",
+    "addRoleButton": "إضافة",
+    "removeRole": "إزالة {{role}}"
+}

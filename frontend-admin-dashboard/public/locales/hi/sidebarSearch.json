@@ -1,0 +1,25 @@
+{
+    "categoryAiTools": "एआई टूल्स",
+    "categoryCrm": "सीआरएम",
+    "categoryErp": "ERP",
+    "categoryLms": "LMS",
+    "locked": "लॉक्ड",
+    "noResultsFound": "कोई परिणाम नहीं मिला",
+    "searchPlaceholder": "पेज, विद्यार्थी, लीड, कोर्स, सेटिंग खोजें… या सवाल पूछें",
+    "settingsDomainHeading": "सेटिंग्स · {{domain}}",
+    "tryDifferentSearchTerm": "कोई दूसरा खोज शब्द आज़माएं",
+    "categoryCommerce": "दुकान",
+    "topBarPlaceholder": "पेज, विद्यार्थी, लीड खोजें…",
+    "groups": {
+        "learners": "विद्यार्थी",
+        "leads": "लीड",
+        "courses": "कोर्स",
+        "staff": "स्टाफ",
+        "assistant": "असिस्टेंट",
+        "recent": "हाल ही में"
+    },
+    "askAssistant": "असिस्टेंट से पूछें: “{{query}}”",
+    "askHint": "Enter",
+    "searchingRecords": "विद्यार्थी, लीड और कोर्स खोजे जा रहे हैं…",
+    "panelPlaceholder": "पेज, विद्यार्थी, लीड खोजें…"
+}

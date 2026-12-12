@@ -1,0 +1,155 @@
+{
+    "loadError": "Не удалось загрузить данные наставничества.",
+    "retry": "Повторить",
+    "mentorFallback": "Наставник",
+    "learnerFallback": "Учащийся",
+    "viewAllSessions": "Все сессии",
+    "viewAllMentors": "Все наставники",
+    "kpi": {
+        "mentors": {
+            "label": "Наставники",
+            "hint": "В вашей команде"
+        },
+        "studentsMentored": {
+            "label": "Учащиеся с наставником",
+            "hint_one": "{{count}} активная пара",
+            "hint_few": "{{count}} активные пары",
+            "hint_many": "{{count}} активных пар",
+            "hint_other": "{{count}} активные пары",
+            "detail_one": "{{count}} пара · наставников: {{mentors}}",
+            "detail_few": "{{count}} пары · наставников: {{mentors}}",
+            "detail_many": "{{count}} пар · наставников: {{mentors}}",
+            "detail_other": "{{count}} пары · наставников: {{mentors}}"
+        },
+        "sessionsAhead": {
+            "label": "Предстоящие сессии",
+            "hint": "Следующие 7 дней"
+        },
+        "averageRating": {
+            "label": "Средняя оценка",
+            "hintRated_one": "По {{count}} наставнику с оценками",
+            "hintRated_few": "По {{count}} наставникам с оценками",
+            "hintRated_many": "По {{count}} наставникам с оценками",
+            "hintRated_other": "По {{count}} наставникам с оценками",
+            "hintNone": "Оценок пока нет",
+            "detailRated_one": "По {{count}} наставнику с оценками · оценок: {{ratings}}",
+            "detailRated_few": "По {{count}} наставникам с оценками · оценок: {{ratings}}",
+            "detailRated_many": "По {{count}} наставникам с оценками · оценок: {{ratings}}",
+            "detailRated_other": "По {{count}} наставникам с оценками · оценок: {{ratings}}"
+        },
+        "requests": {
+            "label": "Ожидающие запросы",
+            "detail": "Ждут вашего решения"
+        }
+    },
+    "outcomes": {
+        "cardTitle": "Итоги сессий",
+        "cardSubtitle": "Сводка по сессиям за всё время",
+        "empty": "Сессий пока нет. Итоги появятся здесь, когда наставники их зафиксируют.",
+        "completed": "Завершены",
+        "noShows": "Неявки",
+        "cancelled": "Отменены",
+        "awaitingReview": "Ожидают проверки",
+        "totalLabel": "всего сессий"
+    },
+    "workload": {
+        "cardTitle": "Нагрузка наставников",
+        "cardSubtitle": "Учащихся на наставника",
+        "empty": "Наставников пока нет.",
+        "countOfCap": "{{count}} / {{cap}}",
+        "fullSuffix": " · заполнен",
+        "noUpcoming": "нет предстоящих",
+        "upcomingCount_one": "{{count}} предстоящая",
+        "upcomingCount_few": "{{count}} предстоящие",
+        "upcomingCount_many": "{{count}} предстоящих",
+        "upcomingCount_other": "{{count}} предстоящие"
+    },
+    "attention": {
+        "cardTitle": "Требует внимания",
+        "cardSubtitle": "Что ждёт ваших действий",
+        "allCaughtUp": "Всё выполнено",
+        "allCaughtUpDescription": "Нет ожидающих запросов, и все сессии зафиксированы.",
+        "requestsTitle": "Ожидающие запросы учащихся",
+        "requestsDetail_one": "{{count}} учащийся ждёт назначения наставника",
+        "requestsDetail_few": "{{count}} учащихся ждут назначения наставника",
+        "requestsDetail_many": "{{count}} учащихся ждут назначения наставника",
+        "requestsDetail_other": "{{count}} учащихся ждут назначения наставника",
+        "reviewRequests": "Посмотреть запросы",
+        "awaitingTitle": "Сессии, ожидающие проверки",
+        "awaitingDetail_one": "Для {{count}} сессии нужно зафиксировать итог",
+        "awaitingDetail_few": "Для {{count}} сессий нужно зафиксировать итог",
+        "awaitingDetail_many": "Для {{count}} сессий нужно зафиксировать итог",
+        "awaitingDetail_other": "Для {{count}} сессий нужно зафиксировать итог",
+        "reviewSessions": "Проверить сессии",
+        "fullTitle": "Наставники, достигшие лимита",
+        "fullDetail_one": "{{count}} наставник не может принимать новых ({{learners}})",
+        "fullDetail_few": "{{count}} наставника не могут принимать новых ({{learners}})",
+        "fullDetail_many": "{{count}} наставников не могут принимать новых ({{learners}})",
+        "fullDetail_other": "{{count}} наставника не могут принимать новых ({{learners}})",
+        "noBookingTitle": "Наставники без страницы бронирования",
+        "noBookingDetail_one": "К {{count}} наставнику не могут записаться подопечные ({{learners}})",
+        "noBookingDetail_few": "К {{count}} наставникам не могут записаться подопечные ({{learners}})",
+        "noBookingDetail_many": "К {{count}} наставникам не могут записаться подопечные ({{learners}})",
+        "noBookingDetail_other": "К {{count}} наставникам не могут записаться подопечные ({{learners}})",
+        "openMentors": "Открыть наставников"
+    },
+    "upcoming": {
+        "cardTitle": "Предстоящие сессии",
+        "cardSubtitle": "Следующие 5 сессий",
+        "empty": "Пока ничего не забронировано.",
+        "durationMinutes_one": "{{count}} мин",
+        "durationMinutes_few": "{{count}} мин",
+        "durationMinutes_many": "{{count}} мин",
+        "durationMinutes_other": "{{count}} мин",
+        "linkReady": "Ссылка Meet готова",
+        "linkPending": "Ссылка ожидается"
+    },
+    "hero": {
+        "eyebrow": "Наставничество · за всё время",
+        "unit": "проведённых сессий",
+        "sub": "Предстоящих: {{upcoming}} · ожидают фиксации итога: {{awaiting}}",
+        "today": "Сессии сегодня",
+        "attendance": "Посещаемость",
+        "listed": "Показаны в каталоге"
+    },
+    "insights": {
+        "top": {
+            "title": "{{name}}: самые довольные подопечные",
+            "text_one": "★ {{rating}} по {{count}} оценке — сейчас это наставник с лучшим рейтингом.",
+            "text_few": "★ {{rating}} по {{count}} оценкам — сейчас это наставник с лучшим рейтингом.",
+            "text_many": "★ {{rating}} по {{count}} оценкам — сейчас это наставник с лучшим рейтингом.",
+            "text_other": "★ {{rating}} по {{count}} оценкам — сейчас это наставник с лучшим рейтингом."
+        },
+        "noShow": {
+            "title": "{{rate}}% зафиксированных сессий — неявки",
+            "text_one": "{{count}} сессия без явки ({{learners}}). Напоминание накануне вечером помогает.",
+            "text_few": "{{count}} сессии без явки ({{learners}}). Напоминание накануне вечером помогает.",
+            "text_many": "{{count}} сессий без явки ({{learners}}). Напоминание накануне вечером помогает.",
+            "text_other": "{{count}} сессии без явки ({{learners}}). Напоминание накануне вечером помогает."
+        },
+        "full": {
+            "title_one": "{{count}} наставник достиг лимита",
+            "title_few": "{{count}} наставника достигли лимита",
+            "title_many": "{{count}} наставников достигли лимита",
+            "title_other": "{{count}} наставника достигли лимита",
+            "text": "Запросы к ним нельзя одобрить, пока не увеличен лимит или не снят кто-то из подопечных."
+        },
+        "noBooking": {
+            "title_one": "У {{count}} наставника нет страницы бронирования",
+            "title_few": "У {{count}} наставников нет страницы бронирования",
+            "title_many": "У {{count}} наставников нет страницы бронирования",
+            "title_other": "У {{count}} наставников нет страницы бронирования",
+            "text": "Их подопечные ({{learners}}) пока не могут записаться на индивидуальную встречу."
+        }
+    },
+    "top": {
+        "cardTitle": "Лучшие наставники",
+        "cardSubtitle": "По оценке и количеству оценок",
+        "empty": "Оценок пока нет. Наставники появятся здесь после оценки их сессий.",
+        "rating": "★ {{rating}}",
+        "detail_one": "{{count}} оценка · {{learners}}: {{students}}",
+        "detail_few": "{{count}} оценки · {{learners}}: {{students}}",
+        "detail_many": "{{count}} оценок · {{learners}}: {{students}}",
+        "detail_other": "{{count}} оценки · {{learners}}: {{students}}"
+    }
+}

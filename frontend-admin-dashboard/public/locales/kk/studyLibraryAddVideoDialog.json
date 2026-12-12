@@ -1,0 +1,32 @@
+{
+    "validation": {
+        "urlRequired": "URL міндетті",
+        "urlInvalid": "Жарамды URL енгізіңіз",
+        "youtubeUrlInvalid": "Жарамды YouTube URL енгізіңіз"
+    },
+    "defaults": {
+        "videoName": "YouTube бейнесі"
+    },
+    "fields": {
+        "urlPlaceholder": "https://www.youtube.com/watch?v=..."
+    },
+    "preview": {
+        "thumbnailAlt": "Бейне нобайы"
+    },
+    "toasts": {
+        "invalidYoutubeUrl": "YouTube URL жарамсыз",
+        "durationReadFailed": "YouTube-тен бейне ұзақтығын оқу мүмкін болмады. Қайталап көріңіз.",
+        "youtubeLoading": "YouTube әлі жүктелуде. Сәл күтіп, қайталап көріңіз.",
+        "updateSuccess": "Бейне сілтемесі сәтті жаңартылды!",
+        "addSuccess": "Бейне сәтті қосылды!",
+        "updateFailed": "Сілтемені жаңарту сәтсіз аяқталды",
+        "addFailed": "Бейнені қосу сәтсіз аяқталды",
+        "reorderFailed": "Слайд жасалды, бірақ ретін өзгерту сәтсіз аяқталды"
+    },
+    "actions": {
+        "updatingLink": "Сілтеме жаңартылуда...",
+        "addingVideo": "Бейне қосылуда...",
+        "updateLink": "YouTube сілтемесін жаңарту",
+        "addVideo": "YouTube бейнесін қосу"
+    }
+}

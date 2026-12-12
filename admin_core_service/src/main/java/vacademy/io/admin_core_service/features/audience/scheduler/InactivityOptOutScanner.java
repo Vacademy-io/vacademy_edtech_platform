@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.audience.scheduler;
 
+import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,7 @@ import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
 import vacademy.io.admin_core_service.features.audience.enums.OptOutReason;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.audience.service.AudienceOptOutService;
+import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -53,8 +55,9 @@ public class InactivityOptOutScanner {
     private final InactivityScanProperties props;
     private final AudienceResponseRepository audienceResponseRepository;
     private final AudienceOptOutService audienceOptOutService;
+    private final HmacUtils hmacUtils;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = ExternalCallLog.attach(new RestTemplate());
 
     @Value("${notification.server.baseurl:http://localhost:8076}")
     private String notificationServiceUrl;
@@ -127,6 +130,9 @@ public class InactivityOptOutScanner {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        // The route answers only to our own services.
+        headers.set("clientName", "admin_core_service");
+        headers.set("Signature", hmacUtils.retrieveSecretKeyFromDatabase("admin_core_service"));
 
         try {
             ResponseEntity<List<String>> resp = restTemplate.exchange(

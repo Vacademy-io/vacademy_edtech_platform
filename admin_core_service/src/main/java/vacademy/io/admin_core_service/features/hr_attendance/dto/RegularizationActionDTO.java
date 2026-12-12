@@ -10,4 +10,14 @@ public class RegularizationActionDTO {
 
     private Boolean approved;
     private String remarks;
+
+    /**
+     * The admin screens send the decision as a word (approval_status: APPROVED / REJECTED),
+     * not as the boolean. Without this the field was dropped and the decision lost.
+     */
+    @com.fasterxml.jackson.annotation.JsonSetter("approval_status")
+    public void setDecision(String decision) {
+        if ("APPROVED".equalsIgnoreCase(decision)) this.approved = Boolean.TRUE;
+        else if ("REJECTED".equalsIgnoreCase(decision)) this.approved = Boolean.FALSE;
+    }
 }

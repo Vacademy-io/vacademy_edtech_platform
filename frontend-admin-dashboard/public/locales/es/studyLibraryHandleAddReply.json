@@ -1,0 +1,15 @@
+{
+    "toast": {
+        "errorAddingDoubt": "Error al añadir la duda"
+    },
+    "doubt": {
+        "status": {
+            "unknown": "Desconocido",
+            "resolved": "Resuelta",
+            "unresolved": "Sin resolver"
+        },
+        "anonymousUser": "Usuario anónimo",
+        "timestampLabel": "Marca de tiempo: {{time}}",
+        "pageLabel": "Página: {{page}}"
+    }
+}

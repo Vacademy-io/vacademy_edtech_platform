@@ -1,0 +1,50 @@
+{
+    "validation": {
+        "titleRequired": "Asigne un título a esta biblioteca",
+        "summaryRequired": "Escriba una línea que describa de qué se trata",
+        "summaryMax": "Mantenga el resumen por debajo de 280 caracteres",
+        "subjectRequired": "La materia es necesaria para filtrar",
+        "levelRequired": "El grado o examen es necesario para filtrar"
+    },
+    "toast": {
+        "identifyFailed": "No se pudo identificarlo. Inicie sesión de nuevo.",
+        "uploadFailed": "No se pudo cargar esa imagen. Inténtelo de nuevo.",
+        "saveSuccess": "Detalles de la biblioteca guardados",
+        "saveFailed": "No se pudieron guardar estos detalles"
+    },
+    "heading": {
+        "edit": "Editar detalles de la biblioteca",
+        "create": "Describir esta biblioteca"
+    },
+    "cancel": "Cancelar",
+    "save": "Guardar detalles",
+    "saving": "Guardando…",
+    "intro": "Esto es lo que lee una institución al decidir si gasta créditos. Escríbalo pensando en alguien que nunca ha visto el material.",
+    "cover": {
+        "defaultTitle": "Biblioteca",
+        "replace": "Reemplazar portada",
+        "add": "Agregar imagen de portada",
+        "remove": "Quitar",
+        "altLabel": "Describa la portada",
+        "altPlaceholder": "p. ej., portada del libro de Física NCERT de 11.º grado",
+        "altHint": "Se lee en voz alta a quienes usan un lector de pantalla y se muestra si la imagen no se carga."
+    },
+    "fields": {
+        "titleLabel": "Título",
+        "titlePlaceholder": "p. ej., Física NCERT — 11.º grado",
+        "summaryLabel": "Resumen en una línea",
+        "summaryPlaceholder": "p. ej., Temario completo, ambas partes, con ejemplos resueltos",
+        "descriptionLabel": "Descripción completa",
+        "descriptionPlaceholder": "Qué abarca, a quién le conviene y todo lo que un docente debe saber antes de usarla.",
+        "subjectLabel": "Materia",
+        "subjectPlaceholder": "Física",
+        "levelLabel": "Grado o examen",
+        "levelPlaceholder": "11.º grado",
+        "boardLabel": "Junta",
+        "boardPlaceholder": "CBSE",
+        "languageLabel": "Idioma",
+        "languagePlaceholder": "Inglés",
+        "tagsLabel": "Etiquetas",
+        "tagsPlaceholder": "mecánica, termodinámica, ejemplos resueltos"
+    }
+}

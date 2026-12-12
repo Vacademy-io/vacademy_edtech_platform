@@ -31,21 +31,30 @@ import {
     getAuthoredChapterDescription,
 } from '@/constants/study-library/content-description';
 import { ADMIN_DISPLAY_SETTINGS_KEY, TEACHER_DISPLAY_SETTINGS_KEY, CUSTOM_ROLE_DISPLAY_SETTINGS_KEY } from '@/types/display-settings';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { MyRadioButton } from '@/components/design-system/radio';
+import { useContentScope, wasContentScopeRefusal } from '@/services/content-scope';
+import { editChapterBatchIds } from './utils/edit-chapter-batch-ids';
+import { keepLectureBatchIds, lectureBatchOptions } from '@/lib/content-scope';
 
-const formSchema = z.object({
-    chapterName: z.string().min(1, 'Chapter name is required'),
-    description: z
-        .string()
-        .max(
-            CONTENT_DESCRIPTION_MAX_LENGTH,
-            `Description must be ${CONTENT_DESCRIPTION_MAX_LENGTH} characters or fewer`
-        )
-        .optional(),
-    visibility: z.record(z.string(), z.array(z.string())),
-    thumbnailFileId: z.string().optional(),
-});
+const buildFormSchema = (t: TFunction) =>
+    z.object({
+        chapterName: z.string().min(1, t('studyLibraryAddChapterForm:validation.chapterNameRequired')),
+        description: z
+            .string()
+            .max(
+                CONTENT_DESCRIPTION_MAX_LENGTH,
+                t('studyLibraryAddChapterForm:validation.descriptionMaxLength', {
+                    max: CONTENT_DESCRIPTION_MAX_LENGTH,
+                })
+            )
+            .optional(),
+        visibility: z.record(z.string(), z.array(z.string())),
+        thumbnailFileId: z.string().optional(),
+    });
 
-type FormValues = z.infer<typeof formSchema>;
+type FormValues = z.infer<ReturnType<typeof buildFormSchema>>;
 
 interface AddChapterFormProps {
     initialValues?: ChapterWithSlides;
@@ -62,6 +71,11 @@ interface AddChapterFormProps {
      * the generic session+level mapping.
      */
     package_session_id_override?: string;
+    /**
+     * The batch open on the page that shows this form. Unlike the override it does not limit the
+     * chapter to this batch; it only replaces the session + level guess, which can be another batch.
+     */
+    open_package_session_id?: string;
     hideSubmitButton?: boolean;
     onFormReady?: (submitFn: () => void, isPending: boolean) => void;
 }
@@ -75,15 +89,19 @@ export const AddChapterForm = ({
     level_id,
     subject_id,
     package_session_id_override,
+    open_package_session_id,
     hideSubmitButton = false,
     onFormReady,
 }: AddChapterFormProps) => {
+    const { t } = useTranslation(['studyLibraryAddChapterForm', 'contentScope', 'batchContent']);
     const router = useRouter();
     const courseId: string = router.state.location.search.courseId || '';
-    const subjectId: string = router.state.location.search.subjectId || subject_id || '';
-    const levelId: string = router.state.location.search.levelId || level_id || '';
-    const sessionId: string = router.state.location.search.sessionId || session_id || '';
-    const moduleId: string = router.state.location.search.moduleId || module_id || '';
+    // What the page passes wins over the URL: the course page does not update the URL when another
+    // batch is picked, so the URL can still name the batch that was open before.
+    const subjectId: string = subject_id || router.state.location.search.subjectId || '';
+    const levelId: string = level_id || router.state.location.search.levelId || '';
+    const sessionId: string = session_id || router.state.location.search.sessionId || '';
+    const moduleId: string = module_id || router.state.location.search.moduleId || '';
     const addChapterMutation = useAddChapter();
     const updateChapterMutation = useUpdateChapter();
     // Try to get packageSessionId from course-init API first (new approach)
@@ -98,12 +116,34 @@ export const AddChapterForm = ({
     // Prefer explicit override from parent (Batch/Subgroup selection). When not
     // provided, fall back to session+level mapping as before.
     const package_session_id =
-        package_session_id_override || packageSessionIdFromCourseInit || packageSessionIdFromInstitute;
+        package_session_id_override ||
+        open_package_session_id ||
+        packageSessionIdFromCourseInit ||
+        packageSessionIdFromInstitute;
 
     // When a specific Batch/Subgroup is driving this form (override present),
     // we treat the chapter as belonging ONLY to that package_session_id and
     // do not allow multi-batch visibility selection.
     const isPerBatchMode = Boolean(package_session_id_override);
+
+    // Branch lectures. `branchOptions` is null unless the institute turned the
+    // feature on AND this user is limited to their own batches; null leaves the
+    // whole form exactly as it was. Otherwise the batch choice below replaces
+    // the usual visibility picker, and only the user's own batches can be sent.
+    const contentScope = useContentScope();
+    const courseBatches = useInstituteDetailsStore((s) => s.instituteDetails?.batches_for_sessions);
+    const branchOptions = useMemo(
+        () =>
+            lectureBatchOptions({
+                scope: contentScope,
+                currentBatchId: package_session_id,
+                courseBatchIds: (courseBatches ?? [])
+                    .filter((b) => b.package_dto?.id === courseId)
+                    .map((b) => b.id),
+            }),
+        [contentScope, courseBatches, courseId, package_session_id]
+    );
+    const [branchBatchChoice, setBranchBatchChoice] = useState<'current' | 'all'>('current');
     const { getPackageWiseLevels, getPackageSessionId, getAllSessions } = useInstituteDetailsStore();
     const allSessions = getAllSessions();
     const [selectedVisibilitySessionId, setSelectedVisibilitySessionId] = useState<string>(sessionId);
@@ -180,6 +220,8 @@ export const AddChapterForm = ({
                 : [],
         [selectedVisibilitySessionId, getPackageWiseLevels]
     );
+
+    const formSchema = useMemo(() => buildFormSchema(t), [t]);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -392,7 +434,7 @@ export const AddChapterForm = ({
             };
             reader.readAsDataURL(file);
         } else {
-            toast.error('Please select a valid image file');
+            toast.error(t('studyLibraryAddChapterForm:toast.invalidImageFile'));
         }
         // Reset input
         if (fileInputRef.current) {
@@ -416,11 +458,11 @@ export const AddChapterForm = ({
                 form.setValue('thumbnailFileId', fileId);
                 const publicUrl = await getPublicUrl(fileId);
                 setThumbnailPreview(publicUrl);
-                toast.success('Thumbnail uploaded successfully');
+                toast.success(t('studyLibraryAddChapterForm:toast.thumbnailUploadSuccess'));
             }
         } catch (error) {
             console.error('Failed to upload thumbnail:', error);
-            toast.error('Failed to upload thumbnail');
+            toast.error(t('studyLibraryAddChapterForm:toast.thumbnailUploadFailed'));
         } finally {
             setIsUploadingImage(false);
         }
@@ -466,13 +508,46 @@ export const AddChapterForm = ({
                 // visibility selection or the resolved package_session_id.
                 let selectedPackageSessionIds: string | null = null;
 
-                if (isPerBatchMode) {
+                if (branchOptions) {
+                    if (mode === 'edit') {
+                        // An own lecture stays in the batches it is already in.
+                        selectedPackageSessionIds =
+                            keepLectureBatchIds(
+                                contentScope,
+                                initialValues?.chapter_in_package_sessions,
+                                package_session_id
+                            ).join(',') || null;
+                    } else if (branchOptions.canAdd) {
+                        selectedPackageSessionIds =
+                            branchBatchChoice === 'all' && branchOptions.allMyBatchIds
+                                ? branchOptions.allMyBatchIds.join(',')
+                                : branchOptions.currentBatchId;
+                    }
+                    if (!selectedPackageSessionIds) {
+                        toast.error(
+                            t('contentScope:addTo.notYourBatch', {
+                                term: getTerminology(
+                                    ContentTerms.Chapters,
+                                    SystemTerms.Chapters
+                                ).toLowerCase(),
+                            })
+                        );
+                        return;
+                    }
+                } else if (isPerBatchMode) {
                     selectedPackageSessionIds = package_session_id || null;
                 } else if (requirePackageSelection) {
                     // Deduplicate IDs using Set to prevent sending duplicate package session IDs
                     selectedPackageSessionIds = [...new Set(Object.values(data.visibility).flat())].join(
                         ','
                     );
+                } else if (mode === 'edit') {
+                    // No picker on screen: an edit must not move the chapter to another batch.
+                    const knownBatchIds = initialValues?.chapter_in_package_sessions?.length
+                        ? initialValues.chapter_in_package_sessions
+                        : completeChapterData?.chapter_in_package_sessions;
+                    selectedPackageSessionIds =
+                        editChapterBatchIds(knownBatchIds, package_session_id).join(',') || null;
                 } else {
                     selectedPackageSessionIds = package_session_id || null;
                 }
@@ -480,8 +555,8 @@ export const AddChapterForm = ({
                 if (!selectedPackageSessionIds) {
                     toast.error(
                         requirePackageSelection
-                            ? 'Please select at least one package for visibility'
-                            : 'Package session not found'
+                            ? t('studyLibraryAddChapterForm:toast.selectPackageRequired')
+                            : t('studyLibraryAddChapterForm:toast.packageSessionNotFound')
                     );
                     return;
                 }
@@ -503,10 +578,10 @@ export const AddChapterForm = ({
                         chapter: newChapter,
                     });
 
-                    toast.success('Chapter added successfully');
+                    toast.success(t('studyLibraryAddChapterForm:toast.chapterAddSuccess'));
                 } else {
                     if (!initialValues) {
-                        toast.error('No chapter to update');
+                        toast.error(t('studyLibraryAddChapterForm:toast.noChapterToUpdate'));
                         return;
                     }
 
@@ -524,13 +599,19 @@ export const AddChapterForm = ({
                         chapter: updatedChapter,
                     });
 
-                    toast.success('Chapter updated successfully');
+                    toast.success(t('studyLibraryAddChapterForm:toast.chapterUpdateSuccess'));
                 }
 
                 onSubmitSuccess();
             } catch (error) {
                 console.error('Error handling chapter:', error);
-                toast.error(`Failed to ${mode} chapter. Please try again.`);
+                // The server already explained why it refused (shown as a toast).
+                if (wasContentScopeRefusal(error)) return;
+                toast.error(
+                    mode === 'create'
+                        ? t('studyLibraryAddChapterForm:toast.chapterActionFailedCreate')
+                        : t('studyLibraryAddChapterForm:toast.chapterActionFailedEdit')
+                );
             }
         },
         [
@@ -544,6 +625,11 @@ export const AddChapterForm = ({
             isPerBatchMode,
             requirePackageSelection,
             package_session_id,
+            completeChapterData,
+            t,
+            branchOptions,
+            branchBatchChoice,
+            contentScope,
         ]
     );
 
@@ -553,14 +639,22 @@ export const AddChapterForm = ({
     // Check if we should disable the form (when loading complete data in edit mode)
     const isFormDisabled = mode === 'edit' && isLoadingCompleteData;
 
-    // Provide submit function and pending state to parent component
+    // Provide submit function and pending state to parent component.
+    // The parents pass a new onFormReady on every render and onSubmit changes with the mutations, so they are
+    // read through refs: listing them as deps re-ran this effect after every render (parent setState ->
+    // re-render -> new callbacks -> effect again), an endless render loop once the dialog opened.
+    const onFormReadyRef = useRef(onFormReady);
+    const onSubmitRef = useRef(onSubmit);
+    onFormReadyRef.current = onFormReady;
+    onSubmitRef.current = onSubmit;
+    const submitForm = useCallback(
+        () => form.handleSubmit((values) => onSubmitRef.current(values))(),
+        [form]
+    );
     useEffect(() => {
-        if (onFormReady) {
-            // Disable the external submit button when loading complete data
-            const effectiveIsPending = isPending || isFormDisabled;
-            onFormReady(() => form.handleSubmit(onSubmit)(), effectiveIsPending);
-        }
-    }, [onFormReady, form, onSubmit, isPending, isFormDisabled]);
+        // Disable the external submit button when loading complete data
+        onFormReadyRef.current?.(submitForm, isPending || isFormDisabled);
+    }, [submitForm, isPending, isFormDisabled]);
 
     return (
         <Form {...form}>
@@ -572,7 +666,9 @@ export const AddChapterForm = ({
                 {isLoadingCompleteData && mode === 'edit' && (
                     <div className="flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-blue-700">
                         <div className="size-4 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700"></div>
-                        <span className="text-sm">Loading complete visibility data...</span>
+                        <span className="text-sm">
+                            {t('studyLibraryAddChapterForm:loadingVisibilityData')}
+                        </span>
                     </div>
                 )}
                 {/* Chapter Name field */}
@@ -583,10 +679,12 @@ export const AddChapterForm = ({
                         <FormItem>
                             <FormControl>
                                 <MyInput
-                                    label={`${getTerminology(
-                                        ContentTerms.Chapters,
-                                        SystemTerms.Chapters
-                                    )} Name`}
+                                    label={t('studyLibraryAddChapterForm:nameLabel', {
+                                        term: getTerminology(
+                                            ContentTerms.Chapters,
+                                            SystemTerms.Chapters
+                                        ),
+                                    })}
                                     required={true}
                                     inputType="text"
                                     className="w-full"
@@ -607,12 +705,17 @@ export const AddChapterForm = ({
                         <FormItem>
                             <FormControl>
                                 <MyInput
-                                    label="Description (Optional)"
+                                    label={t('studyLibraryAddChapterForm:descriptionLabel')}
                                     inputType="text"
-                                    inputPlaceholder={`Enter ${getTerminology(
-                                        ContentTerms.Chapters,
-                                        SystemTerms.Chapters
-                                    ).toLowerCase()} description`}
+                                    inputPlaceholder={t(
+                                        'studyLibraryAddChapterForm:descriptionPlaceholder',
+                                        {
+                                            term: getTerminology(
+                                                ContentTerms.Chapters,
+                                                SystemTerms.Chapters
+                                            ).toLowerCase(),
+                                        }
+                                    )}
                                     className="w-full"
                                     input={field.value || ''}
                                     onChangeFunction={(e) => field.onChange(e.target.value)}
@@ -621,11 +724,14 @@ export const AddChapterForm = ({
                                 />
                             </FormControl>
                             <p className="text-caption text-neutral-400">
-                                Shown on the {getTerminology(
-                                    ContentTerms.Chapters,
-                                    SystemTerms.Chapters
-                                ).toLowerCase()} card — {(field.value || '').length}/
-                                {CONTENT_DESCRIPTION_MAX_LENGTH} characters
+                                {t('studyLibraryAddChapterForm:descriptionCharCount', {
+                                    term: getTerminology(
+                                        ContentTerms.Chapters,
+                                        SystemTerms.Chapters
+                                    ).toLowerCase(),
+                                    current: (field.value || '').length,
+                                    max: CONTENT_DESCRIPTION_MAX_LENGTH,
+                                })}
                             </p>
                             <FormMessage />
                         </FormItem>
@@ -640,21 +746,24 @@ export const AddChapterForm = ({
                         <FormItem>
                             <div className="flex flex-col gap-2">
                                 <label className="text-subtitle font-semibold text-neutral-700">
-                                    {getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}{' '}
-                                    Thumbnail
-                                    <span className="ml-1 font-normal text-neutral-500">
-                                        (Optional)
+                                    {t('studyLibraryAddChapterForm:thumbnailLabel', {
+                                        term: getTerminology(
+                                            ContentTerms.Chapters,
+                                            SystemTerms.Chapters
+                                        ),
+                                    })}
+                                    <span className="ms-1 font-normal text-neutral-500">
+                                        {t('studyLibraryAddChapterForm:optional')}
                                     </span>
                                 </label>
                                 <div className="text-body text-neutral-500">
-                                    Upload a thumbnail image for this chapter. It will be cropped to
-                                    a 16:9 ratio for consistency (16:9 recommended).
+                                    {t('studyLibraryAddChapterForm:thumbnailHelpText')}
                                 </div>
                                 {thumbnailPreview ? (
                                     <div className="relative h-20 w-32 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
                                         <img
                                             src={thumbnailPreview}
-                                            alt="Thumbnail preview"
+                                            alt={t('studyLibraryAddChapterForm:thumbnailPreviewAlt')}
                                             className="size-full object-cover"
                                         />
                                         <button
@@ -686,11 +795,11 @@ export const AddChapterForm = ({
                                             className="w-fit"
                                         >
                                             {isUploadingImage ? (
-                                                <>Uploading...</>
+                                                <>{t('studyLibraryAddChapterForm:uploading')}</>
                                             ) : (
                                                 <>
-                                                    <Upload size={16} className="mr-2" />
-                                                    Select Thumbnail
+                                                    <Upload size={16} className="me-2" />
+                                                    {t('studyLibraryAddChapterForm:selectThumbnail')}
                                                 </>
                                             )}
                                         </MyButton>
@@ -707,21 +816,61 @@ export const AddChapterForm = ({
                  * Batch/Subgroup in Course Details), we hide this section entirely so the
                  * chapter is always scoped to that single package_session_id.
                  */}
-                {requirePackageSelection && !isPerBatchMode && (
+                {branchOptions && mode === 'create' && !branchOptions.canAdd && (
+                    <p className="text-body text-danger-600" data-lecture-batch-blocked>
+                        {t('contentScope:addTo.notYourBatch', {
+                            term: getTerminology(
+                                ContentTerms.Chapters,
+                                SystemTerms.Chapters
+                            ).toLowerCase(),
+                        })}
+                    </p>
+                )}
+                {branchOptions && mode === 'create' && branchOptions.allMyBatchIds && (
+                    <div className="flex flex-col gap-2" data-lecture-batch-choice>
+                        <div className="text-subtitle font-semibold">
+                            {t('contentScope:addTo.label', {
+                                term: getTerminology(
+                                    ContentTerms.Chapters,
+                                    SystemTerms.Chapters
+                                ).toLowerCase(),
+                            })}
+                        </div>
+                        <MyRadioButton
+                            name="lecture-batch-choice"
+                            className="flex flex-col gap-3 text-body text-neutral-700"
+                            value={branchBatchChoice}
+                            onChange={(value) =>
+                                setBranchBatchChoice(value === 'all' ? 'all' : 'current')
+                            }
+                            options={[
+                                { value: 'current', label: t('contentScope:addTo.thisBatch') },
+                                {
+                                    value: 'all',
+                                    label: t('contentScope:addTo.allMyBatches', {
+                                        count: branchOptions.allMyBatchIds.length,
+                                    }),
+                                },
+                            ]}
+                        />
+                    </div>
+                )}
+
+                {requirePackageSelection && !isPerBatchMode && !branchOptions && (
                     <div className="flex flex-col gap-2 overflow-y-auto">
                         <div className="text-subtitle font-semibold">
-                            {getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)} Visibility
+                            {t('studyLibraryAddChapterForm:visibilityHeading', {
+                                term: getTerminology(ContentTerms.Chapters, SystemTerms.Chapters),
+                            })}
                         </div>
                         <div className="text-body text-neutral-500">
-                            Select the levels you want to grant access to this chapter. Only the
-                            chosen levels will be able to view the content. You can update
-                            visibility at any time.
+                            {t('studyLibraryAddChapterForm:visibilityHelpText')}
                         </div>
 
                         {allSessions.length > 1 && (
                             <div className="flex items-center gap-2">
                                 <label className="text-sm font-medium text-neutral-600">
-                                    Academic Session:
+                                    {t('studyLibraryAddChapterForm:academicSession')}
                                 </label>
                                 <select
                                     className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm focus:border-primary-500 focus:outline-none"
@@ -807,14 +956,27 @@ export const AddChapterForm = ({
                                                                     );
                                                                 }}
                                                                 disabled={isFormDisabled}
-                                                                aria-label="Select all"
+                                                                aria-label={t(
+                                                                    'studyLibraryAddChapterForm:selectAllAriaLabel'
+                                                                )}
                                                             />
                                                             <span className="font-semibold">
                                                                 {course.package_dto.package_name}
                                                                 {isDefaultSessionCourse &&
-                                                                    ' (Default)'}
+                                                                    t(
+                                                                        'studyLibraryAddChapterForm:defaultSuffix'
+                                                                    )}
                                                             </span>
                                                         </div>
+                                                        {course.package_dto.id !== courseId && (
+                                                            // Ticking another course's batches links
+                                                            // THIS chapter there: same rows, edits show in both.
+                                                            <span className="text-caption text-warning-700">
+                                                                {t(
+                                                                    'batchContent:otherCourseShared'
+                                                                )}
+                                                            </span>
+                                                        )}
 
                                                         {/* Only show level checkboxes for non-DEFAULT session courses */}
                                                         {!isDefaultSessionCourse && (
@@ -918,7 +1080,7 @@ export const AddChapterForm = ({
                             <div className="flex items-center gap-2 text-neutral-500">
                                 <div className="size-4 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-500"></div>
                                 <span className="text-sm">
-                                    Please wait while we load complete data...
+                                    {t('studyLibraryAddChapterForm:loadingCompleteData')}
                                 </span>
                             </div>
                         ) : (
@@ -931,10 +1093,22 @@ export const AddChapterForm = ({
                                 disabled={isPending}
                             >
                                 {isPending
-                                    ? `${mode === 'create' ? 'Adding' : 'Updating'}...`
+                                    ? mode === 'create'
+                                        ? t('studyLibraryAddChapterForm:adding')
+                                        : t('studyLibraryAddChapterForm:updating')
                                     : mode === 'create'
-                                      ? `Add ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}`
-                                      : `Edit ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)}`}
+                                      ? t('studyLibraryAddChapterForm:addButton', {
+                                            term: getTerminology(
+                                                ContentTerms.Chapters,
+                                                SystemTerms.Chapters
+                                            ),
+                                        })
+                                      : t('studyLibraryAddChapterForm:editButton', {
+                                            term: getTerminology(
+                                                ContentTerms.Chapters,
+                                                SystemTerms.Chapters
+                                            ),
+                                        })}
                             </MyButton>
                         )}
                     </div>
@@ -946,10 +1120,10 @@ export const AddChapterForm = ({
                     onOpenChange={setCropperOpen}
                     src={selectedImage || ''}
                     aspectRatio={16 / 9} // 16:9 ratio to match the display tile (no crop on display)
-                    title="Crop Chapter Thumbnail"
+                    title={t('studyLibraryAddChapterForm:cropDialogTitle')}
                     outputMimeType="image/jpeg"
                     outputQuality={0.9}
-                    confirmLabel="Save Thumbnail"
+                    confirmLabel={t('studyLibraryAddChapterForm:saveThumbnail')}
                     onCropped={handleImageCropped}
                 />
             </form>

@@ -7,26 +7,36 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import vacademy.io.admin_core_service.features.credits.dto.BillingProfileDTO;
 import vacademy.io.admin_core_service.features.credits.dto.CreditPackDTO;
 import vacademy.io.admin_core_service.features.credits.dto.CreditPackOrderStatusDTO;
 import vacademy.io.admin_core_service.features.credits.dto.CreditPackPurchaseResponseDTO;
+import vacademy.io.admin_core_service.features.credits.dto.PlatformInvoiceSummaryDTO;
 import vacademy.io.admin_core_service.features.credits.dto.TaxBreakup;
 import vacademy.io.admin_core_service.features.credits.entity.CreditPack;
 import vacademy.io.admin_core_service.features.credits.entity.CreditPackPrice;
 import vacademy.io.admin_core_service.features.credits.repository.CreditPackPriceRepository;
 import vacademy.io.admin_core_service.features.credits.repository.CreditPackRepository;
 import vacademy.io.admin_core_service.features.credits.util.CurrencyResolver;
+import vacademy.io.admin_core_service.features.credits.util.ReturnUrlPolicy;
 import vacademy.io.admin_core_service.features.credits.util.TaxResolver;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.payments.manager.RazorpayPaymentManager;
+import vacademy.io.admin_core_service.features.platform_billing.entity.PlatformInvoice;
 import vacademy.io.admin_core_service.features.platform_billing.entity.PlatformPayment;
 import vacademy.io.admin_core_service.features.platform_billing.entity.PlatformPaymentConfig;
 import vacademy.io.admin_core_service.features.platform_billing.entity.PlatformPaymentItem;
+import vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind;
 import vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentResult;
 import vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentStatus;
+import vacademy.io.admin_core_service.features.platform_billing.enums.TaxHead;
 import vacademy.io.admin_core_service.features.platform_billing.repository.PlatformInvoiceRepository;
 import vacademy.io.admin_core_service.features.platform_billing.repository.PlatformPaymentItemRepository;
 import vacademy.io.admin_core_service.features.platform_billing.repository.PlatformPaymentRepository;
+import vacademy.io.admin_core_service.features.platform_billing.service.BrandModeService;
+import vacademy.io.admin_core_service.features.platform_billing.service.IndianStates;
+import vacademy.io.admin_core_service.features.platform_billing.service.PlatformBillingFlags;
+import vacademy.io.admin_core_service.features.platform_billing.service.PlatformInvoiceService;
 import vacademy.io.admin_core_service.features.platform_billing.service.PlatformPaymentConfigService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
@@ -37,6 +47,8 @@ import vacademy.io.common.payment.enums.PaymentType;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,7 +81,18 @@ public class CreditPackService {
     private final CurrencyResolver currencyResolver;
     private final TaxResolver taxResolver;
     private final RazorpayPaymentManager razorpayManager;
+    private final PlatformInvoiceService platformInvoiceService;
+    private final PlatformBillingProfileService billingProfileService;
+    private final ReturnUrlPolicy returnUrlPolicy;
+    private final PlatformBillingFlags billingFlags;
+    private final BrandModeService brandModeService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * Credit-pack Payment Links expire after 48 h (F7): an abandoned top-up can no longer be paid
+     * days later, and the reconcile pass can close it as EXPIRED.
+     */
+    public static final Duration PACK_LINK_TTL = Duration.ofHours(48);
     /**
      * REQUIRES_NEW so each call gets its own short-lived TX, isolated from
      * any ambient TX the caller might have. We never want this inside a
@@ -88,6 +111,11 @@ public class CreditPackService {
             CurrencyResolver currencyResolver,
             TaxResolver taxResolver,
             RazorpayPaymentManager razorpayManager,
+            PlatformInvoiceService platformInvoiceService,
+            PlatformBillingProfileService billingProfileService,
+            ReturnUrlPolicy returnUrlPolicy,
+            PlatformBillingFlags billingFlags,
+            BrandModeService brandModeService,
             PlatformTransactionManager transactionManager) {
         this.packRepository = packRepository;
         this.priceRepository = priceRepository;
@@ -99,6 +127,11 @@ public class CreditPackService {
         this.currencyResolver = currencyResolver;
         this.taxResolver = taxResolver;
         this.razorpayManager = razorpayManager;
+        this.platformInvoiceService = platformInvoiceService;
+        this.billingProfileService = billingProfileService;
+        this.returnUrlPolicy = returnUrlPolicy;
+        this.billingFlags = billingFlags;
+        this.brandModeService = brandModeService;
         this.txTemplate = new TransactionTemplate(transactionManager);
         this.txTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -113,6 +146,8 @@ public class CreditPackService {
 
         String currency = currencyResolver.resolveCurrency(institute);
         String supplierStateCode = configService.load().getSupplierStateCode();
+        Institute taxBuyer = withBuyerState(institute,
+                billingProfileService.resolve(institute).stateCode());
 
         List<CreditPack> packs = packRepository.findByIsActiveTrueOrderByDisplayOrderAsc();
         List<CreditPackDTO> out = new ArrayList<>(packs.size());
@@ -131,7 +166,7 @@ public class CreditPackService {
             // If an admin later flips is_tax_inclusive, we'd back-derive base
             // here — out of scope until that flag is actually used.
             long baseMinor = price.getAmountMinor();
-            TaxBreakup tax = taxResolver.resolveTax(institute, currency, baseMinor, supplierStateCode);
+            TaxBreakup tax = taxResolver.resolveTax(taxBuyer, currency, baseMinor, supplierStateCode);
 
             int combinedTaxBps = tax.getCgstRateBps() + tax.getSgstRateBps() + tax.getIgstRateBps();
 
@@ -177,10 +212,22 @@ public class CreditPackService {
 
     public CreditPackPurchaseResponseDTO createOrder(
             String instituteId, String packId, UserDTO buyer, String returnUrl) {
+        return createOrder(instituteId, packId, buyer, returnUrl, null, null);
+    }
+
+    public CreditPackPurchaseResponseDTO createOrder(
+            String instituteId, String packId, UserDTO buyer, String returnUrl,
+            String buyerGstin, String buyerStateCode) {
 
         // ── Phase A: validate + compute (no DB writes) ──
         Institute institute = instituteRepository.findById(instituteId)
                 .orElseThrow(() -> new VacademyException("Institute not found: " + instituteId));
+
+        // Persist the buyer's GST identity (platform_billing_profile, never the
+        // institutes row) BEFORE tax is computed, then freeze it on the order (F4).
+        billingProfileService.applyOrderFields(institute, buyerGstin, buyerStateCode,
+                buyer != null ? buyer.getId() : null);
+        PlatformBillingProfileService.BuyerIdentity buyerIdentity = billingProfileService.resolve(institute);
 
         CreditPack pack = packRepository.findById(packId)
                 .orElseThrow(() -> new VacademyException("Pack not found: " + packId));
@@ -195,9 +242,134 @@ public class CreditPackService {
                 .orElseThrow(() -> new VacademyException(
                         "No active price for pack " + pack.getCode() + " in " + currency));
 
+        if (CurrencyResolver.INR.equalsIgnoreCase(currency) && buyerIdentity.stateCode() == null
+                && billingFlags.buyerStateRequiredForPacks()) {
+            throw new TaxResolver.TaxException(TaxResolver.BUYER_STATE_REQUIRED,
+                    "Select your GST state before buying (place of supply, Circular 242/2024)");
+        }
+
         PlatformPaymentConfig config = configService.load();
+        // Legacy pack rule (unchanged amounts), fed the profile's state instead of institutes.state_code.
         TaxBreakup tax = taxResolver.resolveTax(
-                institute, currency, price.getAmountMinor(), config.getSupplierStateCode());
+                withBuyerState(institute, buyerIdentity.stateCode()), currency, price.getAmountMinor(),
+                config.getSupplierStateCode());
+        return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, tax,
+                new OrderLine(pack.getId(), pack.getCode(), pack.getCredits(), pack.getHsnSacCode(),
+                        pack.getName() + " — " + pack.getCredits().stripTrailingZeros().toPlainString() + " AI credits",
+                        pack.getName() + " — " + pack.getCredits() + " AI credits",
+                        snapshotForAudit(pack, price, tax), PlatformPaymentItemKind.CREDIT_PACK));
+    }
+
+    /**
+     * What one order sells: a catalogue pack, or a quantity of credits priced per unit
+     * (product page top-ups). {@code packId} is null when there is no catalogue pack; the
+     * webhook grants {@code credits} either way.
+     */
+    public record OrderLine(String packId, String code, BigDecimal credits, String hsnSac,
+            String itemDescription, String paymentDescription, Map<String, Object> snapshot,
+            PlatformPaymentItemKind kind) {
+        /** A catalogue pack is CREDIT_PACK (pack required); a line without one says what it is. */
+        public PlatformPaymentItemKind kindOrDefault() {
+            if (kind != null) return kind;
+            return packId != null ? PlatformPaymentItemKind.CREDIT_PACK : PlatformPaymentItemKind.PRODUCT_PAGES;
+        }
+    }
+
+    /**
+     * An order for a quantity of credits at a price worked out by the caller (never sent by
+     * the client): same payment link, webhook grant and GST invoice as a pack. INR only.
+     */
+    /** One line of a custom order and its price before GST. */
+    public record PricedLine(long baseAmountMinor, OrderLine line) {
+    }
+
+    public CreditPackPurchaseResponseDTO createCustomOrder(
+            String instituteId, UserDTO buyer, String returnUrl, String buyerGstin, String buyerStateCode,
+            long baseAmountMinor, OrderLine line) {
+        return createCustomOrder(instituteId, buyer, returnUrl, buyerGstin, buyerStateCode,
+                List.of(new PricedLine(baseAmountMinor, line)));
+    }
+
+    /**
+     * An order of several lines (pages and the one-time setup charge), each taxed on its own price,
+     * on one payment link and one invoice. The first line describes the order. INR only.
+     */
+    public CreditPackPurchaseResponseDTO createCustomOrder(
+            String instituteId, UserDTO buyer, String returnUrl, String buyerGstin, String buyerStateCode,
+            List<PricedLine> priced) {
+        if (priced == null || priced.isEmpty()) {
+            throw new VacademyException("Nothing to buy");
+        }
+        Institute institute = instituteRepository.findById(instituteId)
+                .orElseThrow(() -> new VacademyException("Institute not found: " + instituteId));
+        billingProfileService.applyOrderFields(institute, buyerGstin, buyerStateCode,
+                buyer != null ? buyer.getId() : null);
+        PlatformBillingProfileService.BuyerIdentity buyerIdentity = billingProfileService.resolve(institute);
+        String currency = currencyResolver.resolveCurrency(institute);
+        if (!CurrencyResolver.INR.equalsIgnoreCase(currency)) {
+            throw new VacademyException("This purchase is available in INR only");
+        }
+        if (buyerIdentity.stateCode() == null && billingFlags.buyerStateRequiredForPacks()) {
+            throw new TaxResolver.TaxException(TaxResolver.BUYER_STATE_REQUIRED,
+                    "Select your GST state before buying (place of supply, Circular 242/2024)");
+        }
+        PlatformPaymentConfig config = configService.load();
+        Institute taxBuyer = withBuyerState(institute, buyerIdentity.stateCode());
+        List<TaxedLine> lines = new ArrayList<>();
+        for (PricedLine pl : priced) {
+            TaxBreakup tax = taxResolver.resolveTax(taxBuyer, currency, pl.baseAmountMinor(),
+                    config.getSupplierStateCode());
+            OrderLine line = pl.line();
+            Map<String, Object> snapshot = new HashMap<>(line.snapshot() == null ? Map.of() : line.snapshot());
+            snapshot.put("currency", currency);
+            snapshot.put("taxAmountMinor", tax.getTaxAmountMinor());
+            snapshot.put("totalAmountMinor", tax.getTotalAmountMinor());
+            snapshot.put("placeOfSupply", tax.getPlaceOfSupply());
+            snapshot.put("isExport", tax.isExport());
+            snapshot.put("auditCorrelationId", UUID.randomUUID().toString());
+            lines.add(new TaxedLine(new OrderLine(line.packId(), line.code(), line.credits(), line.hsnSac(),
+                    line.itemDescription(), line.paymentDescription(), snapshot, line.kindOrDefault()), tax));
+        }
+        return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, lines);
+    }
+
+    /** Tax on a custom order's base amount, for showing the price before the buyer confirms. */
+    public TaxBreakup previewTax(String instituteId, long baseAmountMinor) {
+        Institute institute = instituteRepository.findById(instituteId)
+                .orElseThrow(() -> new VacademyException("Institute not found: " + instituteId));
+        String currency = currencyResolver.resolveCurrency(institute);
+        return taxResolver.resolveTax(
+                withBuyerState(institute, billingProfileService.resolve(institute).stateCode()), currency,
+                baseAmountMinor, configService.load().getSupplierStateCode());
+    }
+
+    /** The currency this institute is billed in (INR for Indian institutes). */
+    public String currencyOf(String instituteId) {
+        Institute institute = instituteRepository.findById(instituteId)
+                .orElseThrow(() -> new VacademyException("Institute not found: " + instituteId));
+        return currencyResolver.resolveCurrency(institute);
+    }
+
+    /** One line of an order with its own GST (every line of one order shares the buyer and place of supply). */
+    public record TaxedLine(OrderLine line, TaxBreakup tax) {
+    }
+
+    private CreditPackPurchaseResponseDTO placeOrder(
+            String instituteId, PlatformBillingProfileService.BuyerIdentity buyerIdentity, UserDTO buyer,
+            String returnUrl, String currency, TaxBreakup tax, OrderLine line) {
+        return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, List.of(new TaxedLine(line, tax)));
+    }
+
+    private CreditPackPurchaseResponseDTO placeOrder(
+            String instituteId, PlatformBillingProfileService.BuyerIdentity buyerIdentity, UserDTO buyer,
+            String returnUrl, String currency, List<TaxedLine> lines) {
+        TaxBreakup tax = lines.get(0).tax();
+        OrderLine line = lines.get(0).line();
+        long baseTotal = lines.stream().mapToLong(l -> l.tax().getBaseAmountMinor()).sum();
+        long taxTotal = lines.stream().mapToLong(l -> l.tax().getTaxAmountMinor()).sum();
+        long grandTotal = lines.stream().mapToLong(l -> l.tax().getTotalAmountMinor()).sum();
+        String brandMode = brandModeService.resolve(instituteId).name();
+        Instant linkExpiresAt = Instant.now().plus(PACK_LINK_TTL);
 
         // ── Phase B (TX1): persist initial order row + line item ──
         PlatformPayment payment = txTemplate.execute(status -> {
@@ -206,56 +378,77 @@ public class CreditPackService {
             p.setBuyerUserId(buyer != null ? buyer.getId() : null);
             p.setVendor(PaymentGateway.RAZORPAY.name());
             p.setCurrency(currency);
-            p.setBaseAmountMinor(tax.getBaseAmountMinor());
-            p.setTaxAmountMinor(tax.getTaxAmountMinor());
-            p.setTotalAmountMinor(tax.getTotalAmountMinor());
+            p.setBaseAmountMinor(baseTotal);
+            p.setTaxAmountMinor(taxTotal);
+            p.setTotalAmountMinor(grandTotal);
             p.setStatus(PlatformPaymentStatus.INITIATED);
             p.setPaymentStatus(PlatformPaymentResult.PAYMENT_PENDING);
-            p.setPaymentSpecificData(toJson(snapshotForAudit(pack, price, tax)));
+            p.setPaymentSpecificData(toJson(line.snapshot()));
+            // Order-time snapshot: the invoice and any credit note read only these (critique #2).
+            p.setBuyerLegalName(buyerIdentity.legalName());
+            p.setBuyerGstin(buyerIdentity.gstin());
+            p.setBuyerStateCode(buyerIdentity.stateCode());
+            p.setBuyerAddress(buyerIdentity.address());
+            p.setPlaceOfSupply(tax.getPlaceOfSupply());
+            TaxHead head = TaxResolver.taxHeadOf(tax);
+            p.setTaxHead(head == null ? null : head.name());
+            p.setBrandMode(brandMode);
+            p.setLinkExpiresAt(linkExpiresAt);
             p = platformPaymentRepository.saveAndFlush(p);
 
-            PlatformPaymentItem item = new PlatformPaymentItem();
-            item.setPlatformPaymentId(p.getId());
-            item.setPackId(pack.getId());
-            item.setPackCodeSnapshot(pack.getCode());
-            item.setCredits(pack.getCredits());
-            item.setCurrency(currency);
-            item.setBaseAmountMinor(tax.getBaseAmountMinor());
-            item.setTaxRateBps(tax.getCgstRateBps() + tax.getSgstRateBps() + tax.getIgstRateBps());
-            item.setTaxAmountMinor(tax.getTaxAmountMinor());
-            item.setTotalAmountMinor(tax.getTotalAmountMinor());
-            item.setHsnSacSnapshot(pack.getHsnSacCode());
-            platformPaymentItemRepository.save(item);
+            for (TaxedLine tl : lines) {
+                OrderLine l = tl.line();
+                TaxBreakup t = tl.tax();
+                PlatformPaymentItem item = new PlatformPaymentItem();
+                item.setPlatformPaymentId(p.getId());
+                item.setPackId(l.packId());
+                item.setPackCodeSnapshot(l.code());
+                item.setCredits(l.credits());
+                item.setCurrency(currency);
+                item.setBaseAmountMinor(t.getBaseAmountMinor());
+                item.setTaxRateBps(t.getCgstRateBps() + t.getSgstRateBps() + t.getIgstRateBps());
+                item.setTaxAmountMinor(t.getTaxAmountMinor());
+                item.setTotalAmountMinor(t.getTotalAmountMinor());
+                item.setHsnSacSnapshot(l.hsnSac());
+                item.setItemKind(l.kindOrDefault());
+                item.setDescriptionSnapshot(l.itemDescription());
+                platformPaymentItemRepository.save(item);
+            }
             return p;
         });
 
         // ── Phase C: Razorpay HTTP call — explicitly OUTSIDE any TX ──
         // convertAmountToPaise(double) inside the manager rounds *100 HALF_UP
-        // back to paise — lossless for our amounts (< ₹10,000 / $100).
+        // back to paise — lossless for any amount a double holds exactly to the paisa (well past ₹1 crore).
         PaymentInitiationRequestDTO razorpayReq = new PaymentInitiationRequestDTO();
-        razorpayReq.setAmount(toMajor(tax.getTotalAmountMinor()));
+        razorpayReq.setAmount(toMajor(grandTotal));
         razorpayReq.setCurrency(currency);
         razorpayReq.setOrderId(payment.getId());     // becomes Razorpay receipt + notes.orderId
         razorpayReq.setInstituteId(instituteId);
         razorpayReq.setEmail(buyer != null ? buyer.getEmail() : null);
         razorpayReq.setVendor(PaymentGateway.RAZORPAY.name());
         razorpayReq.setPaymentType(PaymentType.AI_CREDIT_PACK);
-        razorpayReq.setDescription(pack.getName() + " — " + pack.getCredits() + " AI credits");
+        razorpayReq.setDescription(lines.size() == 1 ? line.paymentDescription()
+                : line.paymentDescription() + " + " + lines.get(1).line().paymentDescription());
 
         // Razorpay redirects the browser to this URL after the hosted payment.
         // We append our platform_payment_id so the returning page can resume
         // status polling. Payment happens on Razorpay's domain (always allowed) —
         // this is what lets the top-up work on custom white-labelled admin domains.
+        // F8: only a Vacademy-owned host or one of this institute's own domains; anything
+        // else gets no callback (the buyer still pays, on Razorpay's confirmation page).
+        String allowedReturnUrl = returnUrlPolicy.sanitize(instituteId, returnUrl);
         String callbackUrl = null;
-        if (returnUrl != null && !returnUrl.isBlank()) {
-            callbackUrl = returnUrl + (returnUrl.contains("?") ? "&" : "?")
+        if (allowedReturnUrl != null) {
+            callbackUrl = allowedReturnUrl + (allowedReturnUrl.contains("?") ? "&" : "?")
                     + "topup_pp=" + payment.getId();
         }
 
         Map<String, Object> creds = configService.getRazorpayCredsMap();
         Map<String, Object> linkData;
         try {
-            linkData = razorpayManager.createPaymentLink(buyer, razorpayReq, creds, callbackUrl);
+            linkData = razorpayManager.createPaymentLink(buyer, razorpayReq, creds, callbackUrl,
+                    RazorpayPaymentManager.PaymentLinkOptions.expiringAt(linkExpiresAt));
         } catch (RuntimeException e) {
             // Razorpay rejected / timed out. Flip the row to FAILED so it
             // doesn't sit at INITIATED forever, then propagate so the caller
@@ -284,10 +477,10 @@ public class CreditPackService {
                 .platformPaymentId(payment.getId())
                 .paymentLinkUrl(paymentLinkUrl)
                 .razorpayKeyId(razorpayKeyId)
-                .amountMinor(tax.getTotalAmountMinor())
+                .amountMinor(grandTotal)
                 .currency(currency)
-                .packCode(pack.getCode())
-                .displayPriceMajor(formatMajor(tax.getTotalAmountMinor(), currency))
+                .packCode(line.code())
+                .displayPriceMajor(formatMajor(grandTotal, currency))
                 .build();
     }
 
@@ -326,8 +519,10 @@ public class CreditPackService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
-        String invoiceUrl = platformInvoiceRepository.findByPlatformPaymentId(platformPaymentId)
-                .map(inv -> inv.getPdfS3Url())
+        // Relative download path — the PDF is rendered on demand (no S3 copy).
+        Optional<PlatformInvoice> invoiceOpt = platformInvoiceRepository.findByPlatformPaymentId(platformPaymentId);
+        String invoiceUrl = invoiceOpt
+                .map(inv -> "/admin-core-service/credits/packs/invoices/" + inv.getId() + "/pdf")
                 .orElse(null);
 
         return CreditPackOrderStatusDTO.builder()
@@ -336,7 +531,165 @@ public class CreditPackService {
                 .paymentStatus(payment.getPaymentStatus().name())
                 .creditsGranted(credits)
                 .invoiceUrl(invoiceUrl)
+                .invoiceId(invoiceOpt.map(PlatformInvoice::getId).orElse(null))
+                .invoiceNumber(invoiceOpt.map(PlatformInvoice::getInvoiceNumber).orElse(null))
                 .build();
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // Billing profile (buyer GSTIN / state)
+    // ─────────────────────────────────────────────────────────────────
+
+    public BillingProfileDTO getBillingProfile(String instituteId) {
+        Institute institute = instituteRepository.findById(instituteId)
+                .orElseThrow(() -> new VacademyException("Institute not found: " + instituteId));
+        PlatformBillingProfileService.BuyerIdentity id = billingProfileService.resolve(institute);
+        boolean hasProfile = billingProfileService.find(instituteId) != null;
+        return BillingProfileDTO.builder()
+                .legalName(id.legalName() != null ? id.legalName() : institute.getInstituteName())
+                .gstin(id.gstin())
+                .stateCode(id.stateCode())
+                .stateName(IndianStates.nameFor(id.stateCode()))
+                // Before a profile exists this stays the raw institutes.address, as it always was.
+                .address(hasProfile ? id.address() : institute.getAddress())
+                .billingEmail(id.billingEmail())
+                .currency(currencyResolver.resolveCurrency(institute))
+                .build();
+    }
+
+    /**
+     * Validate + persist the buyer's GSTIN / state code. Since V590 this writes
+     * {@code platform_billing_profile} only (never {@code institutes.gstin / state_code},
+     * which also drive the institute's own learner receipts). The institute is returned
+     * unchanged.
+     */
+    public Institute saveBillingProfile(Institute institute, String gstinRaw, String stateCodeRaw) {
+        billingProfileService.applyOrderFields(institute, gstinRaw, stateCodeRaw, null);
+        return institute;
+    }
+
+    /** A detached copy carrying only what the legacy pack tax rule reads (the buyer state). */
+    static Institute withBuyerState(Institute institute, String stateCode) {
+        Institute copy = new Institute();
+        copy.setId(institute == null ? null : institute.getId());
+        copy.setStateCode(stateCode);
+        return copy;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // Invoice history
+    // ─────────────────────────────────────────────────────────────────
+
+    /**
+     * All AI-credit invoices for an institute, newest first. PAID payments
+     * that somehow have no invoice row (webhook-side generation failed, or
+     * payments fulfilled before invoicing existed) are back-filled here so
+     * historical purchases show up too.
+     */
+    public List<PlatformInvoiceSummaryDTO> listInvoices(String instituteId) {
+        List<PlatformPayment> settled = platformPaymentRepository
+                .findByInstituteIdAndPaymentStatusInOrderByCreatedAtDesc(instituteId, List.of(
+                        PlatformPaymentResult.PAID,
+                        PlatformPaymentResult.PARTIALLY_REFUNDED,
+                        PlatformPaymentResult.REFUNDED));
+
+        Map<String, PlatformPayment> byId = new HashMap<>();
+        for (PlatformPayment p : settled) {
+            byId.put(p.getId(), p);
+        }
+
+        List<PlatformInvoice> invoices = new ArrayList<>(
+                platformInvoiceRepository.findByBuyerInstituteIdOrderByIssuedAtDesc(instituteId));
+        java.util.Set<String> invoiced = new java.util.HashSet<>();
+        for (PlatformInvoice inv : invoices) {
+            invoiced.add(inv.getPlatformPaymentId());
+        }
+        for (PlatformPayment p : settled) {
+            if (invoiced.contains(p.getId())) continue;
+            // Never invoice a DUPLICATE / LATE payment (critique #7); subscription invoices are
+            // issued by their own pipeline, not on a page read.
+            if (!PlatformInvoiceService.isInvoiceable(p)) continue;
+            if (!allCreditPack(platformPaymentItemRepository.findByPlatformPaymentId(p.getId()))) continue;
+            try {
+                PlatformInvoice generated = platformInvoiceService.generateInvoice(p.getId());
+                invoices.add(generated);
+                log.info("Back-filled invoice {} for platform_payment {}", generated.getInvoiceNumber(), p.getId());
+            } catch (Exception e) {
+                log.error("Invoice back-fill failed for platform_payment {}: {}", p.getId(), e.getMessage());
+            }
+        }
+        invoices.sort((a, b) -> {
+            if (a.getIssuedAt() == null || b.getIssuedAt() == null) return 0;
+            return b.getIssuedAt().compareTo(a.getIssuedAt());
+        });
+
+        List<PlatformInvoiceSummaryDTO> out = new ArrayList<>(invoices.size());
+        for (PlatformInvoice inv : invoices) {
+            PlatformPayment payment = byId.get(inv.getPlatformPaymentId());
+            List<PlatformPaymentItem> items =
+                    platformPaymentItemRepository.findByPlatformPaymentId(inv.getPlatformPaymentId());
+            BigDecimal credits = items.stream()
+                    .map(PlatformPaymentItem::getCredits)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            String packName = lineName(items);
+            long tax = nz(inv.getCgstAmountMinor()) + nz(inv.getSgstAmountMinor()) + nz(inv.getIgstAmountMinor());
+            out.add(PlatformInvoiceSummaryDTO.builder()
+                    .invoiceId(inv.getId())
+                    .invoiceNumber(inv.getInvoiceNumber())
+                    .platformPaymentId(inv.getPlatformPaymentId())
+                    .issuedAt(inv.getIssuedAt())
+                    .currency(inv.getCurrency())
+                    .baseAmountMinor(inv.getBaseAmountMinor())
+                    .taxAmountMinor(tax)
+                    .totalAmountMinor(inv.getTotalAmountMinor())
+                    .displayTotalMajor(formatMajor(nz(inv.getTotalAmountMinor()), inv.getCurrency()))
+                    .credits(credits)
+                    .packName(packName)
+                    .paymentStatus(payment == null ? PlatformPaymentResult.PAID.name()
+                            : payment.getPaymentStatus().name())
+                    .isExport(inv.getIsExport())
+                    .buyerGstin(inv.getBuyerGstin())
+                    .build());
+        }
+        return out;
+    }
+
+    /**
+     * The name shown for an invoice row. Pack items read the live pack name as before; a
+     * pack-less item (AI_SUBSCRIPTION, pack_id NULL) uses its description snapshot (F2: this
+     * used to call findById(null) and 500 the whole list).
+     */
+    String lineName(List<PlatformPaymentItem> items) {
+        if (items == null || items.isEmpty()) {
+            return "AI Credits";
+        }
+        PlatformPaymentItem first = items.get(0);
+        if (first.getItemKind() == PlatformPaymentItemKind.AI_SUBSCRIPTION || first.getPackId() == null) {
+            if (first.getDescriptionSnapshot() != null && !first.getDescriptionSnapshot().isBlank()) {
+                return first.getDescriptionSnapshot();
+            }
+            return first.getPackCodeSnapshot() != null ? first.getPackCodeSnapshot() : "AI plan";
+        }
+        return packRepository.findById(first.getPackId())
+                .map(CreditPack::getName)
+                .orElse(first.getPackCodeSnapshot());
+    }
+
+    /** Credit purchases only (packs, product pages, their setup line): no plan subscription item. */
+    private static boolean allCreditPack(List<PlatformPaymentItem> items) {
+        for (PlatformPaymentItem i : items) {
+            if (i.getItemKind() == PlatformPaymentItemKind.AI_SUBSCRIPTION) {
+                return false;
+            }
+            if (i.getItemKind() == PlatformPaymentItemKind.CREDIT_PACK && i.getPackId() == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static long nz(Long v) {
+        return v == null ? 0L : v;
     }
 
     // ─────────────────────────────────────────────────────────────────

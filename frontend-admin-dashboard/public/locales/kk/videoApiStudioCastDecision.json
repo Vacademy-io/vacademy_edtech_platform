@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Актерлер құрамымен танысыңыз · {{count}}"
+    },
+    "voice": {
+        "autoOption": "Авто дауыс",
+        "ariaLabel": "{{name}} үшін дауыс"
+    },
+    "redo": {
+        "button": "Қайта жасау",
+        "placeholder": "Не өзгеруі керек? мысалы, жасы үлкенірек, жылырақ күлкі, ресми сари…"
+    },
+    "upload": {
+        "uploading": "Жүктелуде…",
+        "replace": "Ауыстыру",
+        "useMyImage": "Өз суретімді қолдану"
+    },
+    "footer": {
+        "changesSummary_one": "Түсіру алдында {{count}} өзгеріс қолданылады.",
+        "changesSummary_other": "Түсіру алдында {{count}} өзгеріс қолданылады.",
+        "noChanges": "Бұл бейнелер барлық көріністе болады.",
+        "submitDefault": "Құрамды мақұлдап, түсіру",
+        "submitWithChanges_one": "{{count}} жаңартып, түсіру",
+        "submitWithChanges_other": "{{count}} жаңартып, түсіру"
+    },
+    "toast": {
+        "uploadFailed": "Жүктеу сәтсіз аяқталды. Кішірек суретті қолданып көріңіз."
+    }
+}

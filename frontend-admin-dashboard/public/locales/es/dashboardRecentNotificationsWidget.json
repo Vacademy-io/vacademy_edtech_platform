@@ -1,0 +1,10 @@
+{
+    "heading": {
+        "title": "Notificaciones recientes",
+        "description": "Últimas alertas del sistema para su cuenta"
+    },
+    "seeAll": "Ver todo",
+    "empty": {
+        "title": "No hay notificaciones recientes"
+    }
+}

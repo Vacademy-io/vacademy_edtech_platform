@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "Демонстрация разбора ответов",
+        "subtitle": "До и после: как теперь отображаются ответы"
+    },
+    "card": {
+        "title": "В{{number}}. Вопрос опроса {{number}}",
+        "beforeLabel": "❌ До (исходный JSON):",
+        "afterLabel": "✅ После (разобрано):",
+        "visited": "Просмотрен",
+        "markedForReview": "Отмечен для проверки",
+        "timeTaken": "Затраченное время: {{seconds}} с",
+        "durationLeft": "Осталось времени: {{seconds}} с",
+        "questionId": "ID вопроса: {{id}}"
+    },
+    "improvements": {
+        "title": "✨ Основные улучшения:",
+        "humanReadable": {
+            "bold": "Читаемые ответы",
+            "text": "вместо исходного JSON"
+        },
+        "questionTypeBadges": {
+            "bold": "Значки типов вопросов",
+            "text": "для быстрого распознавания"
+        },
+        "statusIndicators": {
+            "bold": "Индикаторы статуса ответа",
+            "text": "(Просмотрен, Отмечен для проверки)"
+        },
+        "timeTracking": {
+            "bold": "Учёт времени",
+            "text": "(Затраченное время, Осталось времени)"
+        },
+        "questionIdReference": {
+            "bold": "Ссылка на ID вопроса",
+            "text": "для отладки"
+        },
+        "surveySpecific": {
+            "bold": "Обработка, специфичная для опросов",
+            "text": "(правильные ответы не нужны)"
+        }
+    },
+    "response": {
+        "unknown": "Неизвестно",
+        "unknownType": "Неизвестный тип ответа",
+        "parseError": "Ошибка разбора данных ответа",
+        "selectedOptions": "Выбранные варианты: {{options}}",
+        "noOptionsSelected": "Варианты не выбраны",
+        "answerValue": "Ответ: {{value}}",
+        "noNumericAnswer": "Числовой ответ не указан",
+        "noTextAnswer": "Текстовый ответ не указан"
+    }
+}

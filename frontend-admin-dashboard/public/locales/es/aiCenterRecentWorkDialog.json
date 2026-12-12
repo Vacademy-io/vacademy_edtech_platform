@@ -1,0 +1,38 @@
+{
+    "dialog": {
+        "title": "Su trabajo reciente",
+        "close": "Cerrar",
+        "searchPlaceholder": "Buscar por nombre o nombre de archivo…",
+        "clearSearch": "Borrar búsqueda",
+        "itemCount_one": "{{count}} elemento en todas las herramientas",
+        "itemCount_other": "{{count}} elementos en todas las herramientas",
+        "itemCount_many": "{{count}} elementos en todas las herramientas"
+    },
+    "sourceFilters": {
+        "all": "Todas las fuentes",
+        "pdf": "PDF",
+        "audio": "Audio",
+        "image": "Fotos",
+        "doc": "Documentos",
+        "none": "Por tema"
+    },
+    "dateBuckets": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "earlierThisWeek": "Antes esta semana",
+        "older": "Anteriores"
+    },
+    "emptyState": {
+        "nothingHereYet": "Aún no hay nada",
+        "nothingHereYetDescription": "Todo lo que genere aparecerá aquí.",
+        "noMatches": "Sin coincidencias",
+        "noMatchesDescription": "Pruebe con otro término de búsqueda o filtro.",
+        "clearFilters": "Borrar filtros"
+    },
+    "pagination": {
+        "showingRange": "Mostrando {{start}}–{{end}} de {{total}}",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {{current}} de {{total}}"
+    }
+}

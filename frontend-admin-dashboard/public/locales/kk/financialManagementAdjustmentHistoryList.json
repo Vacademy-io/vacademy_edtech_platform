@@ -1,0 +1,37 @@
+{
+    "searchPlaceholder": "Оқушы аты немесе телефоны бойынша іздеу…",
+    "clear": "Тазарту",
+    "filters": {
+        "allTypes": "Барлық түрлер",
+        "from": "Бастап:",
+        "to": "Дейін:"
+    },
+    "adjustmentType": {
+        "concession": "Жеңілдік",
+        "penalty": "Айыппұл"
+    },
+    "errors": {
+        "unableToLoad": "Тарихты жүктеу мүмкін болмады",
+        "tryAgain": "Қайталап көріңіз."
+    },
+    "empty": {
+        "noActivity": "Әрекет жоқ",
+        "tryClearingFilters": "Сүзгілерді тазартып көріңіз.",
+        "noActivityYet": "Бұл көрініске сәйкес түзету әрекеттері әлі жоқ."
+    },
+    "table": {
+        "date": "Күні",
+        "student": "Оқушы",
+        "feeType": "Төлем түрі",
+        "type": "Түрі",
+        "amount": "Сома",
+        "event": "Оқиға",
+        "by": "Орындаған",
+        "reason": "Себебі"
+    },
+    "pagination": {
+        "pageOf": "{{totalPages}} ішінен {{page}}-бет",
+        "total": "барлығы",
+        "updating": "жаңартылуда…"
+    }
+}

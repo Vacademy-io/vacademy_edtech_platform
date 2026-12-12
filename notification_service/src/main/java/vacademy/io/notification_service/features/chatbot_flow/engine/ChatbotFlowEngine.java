@@ -12,6 +12,9 @@ import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeT
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotSessionStatus;
 import vacademy.io.notification_service.features.chatbot_flow.repository.*;
 import vacademy.io.notification_service.features.chatbot_flow.service.UserLookupService;
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppSendFailureService;
+import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -36,6 +39,18 @@ public class ChatbotFlowEngine {
     private final List<ChatbotNodeExecutor> executors;
     private final ObjectMapper objectMapper;
     private final UserLookupService userLookupService;
+    private final WhatsAppSendFailureService sendFailureService;
+    private final WhatsAppOptOutStore optOuts;
+
+    /** Session context: the branch to continue on once the contact of a flow we started replies. */
+    private static final String KEY_AWAITING_REPLY = "__awaiting_reply";
+    /** Session context: that contact has replied, so the flow now runs like any other. */
+    public static final String KEY_CONTACT_REPLIED = "__contact_replied";
+    /** Steps that may send something only a replied-to conversation allows, or that answer a reply. */
+    private static final Set<String> NEEDS_REPLY = Set.of(ChatbotNodeType.AI_RESPONSE.name(),
+            ChatbotNodeType.ASK_FIELD.name(), ChatbotNodeType.SEND_MESSAGE.name(),
+            ChatbotNodeType.SEND_INTERACTIVE.name(), ChatbotNodeType.CRM_LEAD_CHECK.name(),
+            ChatbotNodeType.SAVE_TO_CRM.name());
 
     /**
      * Main entry point called from CombotWebhookService.
@@ -60,13 +75,18 @@ public class ChatbotFlowEngine {
 
             if (activeSession.isPresent()) {
                 ChatbotFlowSession session = activeSession.get();
+                if (session.getSource() != null && continueOutbound(session, channelType, userText,
+                        businessChannelId, messageType, buttonId, buttonPayload, listReplyId)) {
+                    return true;
+                }
 
-                // Check if current node is a CONDITION or AI_RESPONSE (waiting for input)
+                // Check if current node is a CONDITION, AI_RESPONSE or ASK_FIELD (waiting for input)
                 ChatbotFlowNode currentNode = session.getCurrentNodeId() != null
                         ? nodeRepository.findById(session.getCurrentNodeId()).orElse(null) : null;
                 boolean isWaitingNode = currentNode != null && (
                         ChatbotNodeType.CONDITION.name().equals(currentNode.getNodeType())
-                        || ChatbotNodeType.AI_RESPONSE.name().equals(currentNode.getNodeType()));
+                        || ChatbotNodeType.AI_RESPONSE.name().equals(currentNode.getNodeType())
+                        || ChatbotNodeType.ASK_FIELD.name().equals(currentNode.getNodeType()));
 
                 if (isWaitingNode) {
                     // Session is waiting for user input on a CONDITION/AI_RESPONSE node.
@@ -79,8 +99,13 @@ public class ChatbotFlowEngine {
                     // Try executing the node with the user's input
                     ChatbotNodeExecutor executor = findExecutor(currentNode.getNodeType());
                     if (executor != null) {
+                        // Tell the node this is the reply it was waiting for (ASK_FIELD uses it to
+                        // tell "answer" from "ask"); clear it at once so nodes reached next in this
+                        // same turn are executed as fresh arrivals.
+                        context.setReplyToWaitingNode(true);
                         NodeExecutionResult condResult = executor.execute(currentNode, session,
                                 userText, context);
+                        context.setReplyToWaitingNode(false);
                         if (condResult.isSuccess()) {
                             // Log outgoing message (esp. AI_RESPONSE replies) so they appear
                             // in the WhatsApp Inbox / chat view. Without this, AI turns inside
@@ -91,8 +116,10 @@ public class ChatbotFlowEngine {
                             mergeSessionContext(session, condResult.getOutputVariables());
 
                             if (condResult.isWaitForInput()
-                                    && ChatbotNodeType.AI_RESPONSE.name().equals(currentNode.getNodeType())) {
-                                // AI_RESPONSE wants to stay in conversation mode
+                                    && (ChatbotNodeType.AI_RESPONSE.name().equals(currentNode.getNodeType())
+                                        || ChatbotNodeType.ASK_FIELD.name().equals(currentNode.getNodeType()))) {
+                                // AI_RESPONSE wants to stay in conversation mode; ASK_FIELD re-asked
+                                // after an invalid answer and waits for another try.
                                 // History is already saved via mergeSessionContext above
                                 session.setLastActivityAt(new Timestamp(System.currentTimeMillis()));
                                 sessionRepository.save(session);
@@ -105,7 +132,7 @@ public class ChatbotFlowEngine {
                                         + "sessionId={}, branchId={}",
                                         session.getId(), condResult.getSelectedBranchId());
                                 advanceToNextNodes(session, currentNode.getId(),
-                                        condResult.getSelectedBranchId(), context, 0);
+                                        condResult.getSelectedBranchId(), condResult.isStrictBranch(), context, 0);
                                 return true;
                             }
 
@@ -284,6 +311,68 @@ public class ChatbotFlowEngine {
     }
 
     /**
+     * Run a flow we are starting, from its opening template (see ChatbotFlowStartService).
+     *
+     * @return null when the template was sent, else why it was not; the session is then closed
+     */
+    public String startOutbound(ChatbotFlowSession session, ChatbotFlowNode opening) {
+        FlowExecutionContext context = buildContextWithUserLookup(session.getInstituteId(), session.getChannelType(),
+                session.getUserPhone(), null, session.getBusinessChannelId(), null, null, null, null, session);
+        ChatbotNodeExecutor executor = findExecutor(opening.getNodeType());
+        NodeExecutionResult result = executor == null
+                ? NodeExecutionResult.builder().success(false).errorMessage("Unknown step.").build()
+                : executor.execute(opening, session, null, context);
+        if (!result.isSuccess()) {
+            logFailedOutgoingMessage(opening, context, result.getErrorMessage());
+            session.setStatus(ChatbotSessionStatus.ERROR.name());
+            session.setCompletedAt(new Timestamp(System.currentTimeMillis()));
+            sessionRepository.save(session);
+            return result.getErrorMessage() == null ? "The opening message was not sent." : result.getErrorMessage();
+        }
+        logOutgoingMessage(opening, context, result);
+        mergeSessionContext(session, result.getOutputVariables());
+        try {
+            advanceToNextNodes(session, opening.getId(), result.getSelectedBranchId(), result.isStrictBranch(), context, 0);
+        } catch (RuntimeException e) {
+            // The person has the message; a later step failing must not make the caller send it again.
+            log.error("Flow session {} failed after its opening template: {}", session.getId(), e.getMessage(), e);
+        }
+        return null;
+    }
+
+    /** A reply in a flow we started. True when it was dealt with here. */
+    private boolean continueOutbound(ChatbotFlowSession session, String channelType, String userText,
+                                     String businessChannelId, String messageType, String buttonId,
+                                     String buttonPayload, String listReplyId) {
+        Map<String, Object> vars = parseJson(session.getContext());
+        Object waitingBranch = vars.remove(KEY_AWAITING_REPLY);
+        vars.put(KEY_CONTACT_REPLIED, true);
+        session.setContext(toJson(vars));
+        session.setLastActivityAt(new Timestamp(System.currentTimeMillis()));
+        sessionRepository.save(session);
+
+        if (waitingBranch != null) {
+            FlowExecutionContext context = buildContextWithUserLookup(session.getInstituteId(), channelType,
+                    session.getUserPhone(), userText, businessChannelId, messageType, buttonId, buttonPayload,
+                    listReplyId, session);
+            String branch = waitingBranch.toString();
+            advanceToNextNodes(session, session.getCurrentNodeId(), branch.isEmpty() ? null : branch, context, 0);
+            return true;
+        }
+        // Writing during a DELAY must not start the delay again and double what follows it. The
+        // message is in the Inbox for the team.
+        return nodeRepository.findById(String.valueOf(session.getCurrentNodeId()))
+                .map(n -> ChatbotNodeType.DELAY.name().equals(n.getNodeType())).orElse(false);
+    }
+
+    private boolean mustAwaitReply(ChatbotFlowSession session, ChatbotFlowNode next, FlowExecutionContext context) {
+        if (session.getSource() == null || !NEEDS_REPLY.contains(next.getNodeType())) return false;
+        // No message behind this run (a delay ended): the AI has nothing to answer yet.
+        if (ChatbotNodeType.AI_RESPONSE.name().equals(next.getNodeType()) && context.getMessageText() == null) return true;
+        return !Boolean.TRUE.equals(parseJson(session.getContext()).get(KEY_CONTACT_REPLIED));
+    }
+
+    /**
      * Resume an existing session: execute the current node with user's input,
      * then advance to next nodes.
      */
@@ -309,6 +398,9 @@ public class ChatbotFlowEngine {
 
         if (!result.isSuccess()) {
             log.warn("Node execution failed: nodeId={}, error={}", currentNodeId, result.getErrorMessage());
+            // A send node that failed means the learner never got this message — record it so the
+            // gap is visible in the WhatsApp Inbox instead of silently disappearing.
+            logFailedOutgoingMessage(currentNode, context, result.getErrorMessage());
             // Don't complete session on failure — let user retry
             return;
         }
@@ -344,7 +436,8 @@ public class ChatbotFlowEngine {
         }
 
         // Advance to next node(s)
-        advanceToNextNodes(session, currentNodeId, result.getSelectedBranchId(), context, 0);
+        advanceToNextNodes(session, currentNodeId, result.getSelectedBranchId(), result.isStrictBranch(),
+                context, 0);
     }
 
     /**
@@ -354,6 +447,17 @@ public class ChatbotFlowEngine {
      */
     private void advanceToNextNodes(ChatbotFlowSession session, String fromNodeId,
                                      String selectedBranchId, FlowExecutionContext context, int depth) {
+        advanceToNextNodes(session, fromNodeId, selectedBranchId, false, context, depth);
+    }
+
+    /**
+     * @param strictBranch follow only an edge whose branchId equals {@code selectedBranchId}; when
+     *                     none is connected the flow ends instead of falling back to the default /
+     *                     first edge (see {@link NodeExecutionResult#isStrictBranch()}).
+     */
+    private void advanceToNextNodes(ChatbotFlowSession session, String fromNodeId,
+                                     String selectedBranchId, boolean strictBranch,
+                                     FlowExecutionContext context, int depth) {
         if (depth >= MAX_TRAVERSAL_DEPTH) {
             log.error("Max traversal depth ({}) reached for session {}, completing to prevent infinite loop",
                     MAX_TRAVERSAL_DEPTH, session.getId());
@@ -371,7 +475,15 @@ public class ChatbotFlowEngine {
 
         // For CONDITION nodes: filter edges by branch ID
         ChatbotFlowEdge nextEdge = null;
-        if (selectedBranchId != null) {
+        if (selectedBranchId != null && strictBranch) {
+            nextEdge = outgoingEdges.stream()
+                    .filter(e -> {
+                        Map<String, Object> config = parseJson(e.getConditionConfig());
+                        return config != null && selectedBranchId.equals(config.get("branchId"));
+                    })
+                    .findFirst()
+                    .orElse(null);
+        } else if (selectedBranchId != null) {
             nextEdge = outgoingEdges.stream()
                     .filter(e -> {
                         Map<String, Object> config = parseJson(e.getConditionConfig());
@@ -401,6 +513,12 @@ public class ChatbotFlowEngine {
         if (nextNode == null) {
             log.error("Next node not found: {}", nextNodeId);
             completeSession(session);
+            return;
+        }
+
+        if (mustAwaitReply(session, nextNode, context)) {
+            session.setCurrentNodeId(fromNodeId);
+            mergeSessionContext(session, Map.of(KEY_AWAITING_REPLY, selectedBranchId == null ? "" : selectedBranchId));
             return;
         }
 
@@ -441,7 +559,14 @@ public class ChatbotFlowEngine {
                         return;
                     }
                     // Continue advancing
-                    advanceToNextNodes(session, nextNodeId, result.getSelectedBranchId(), context, depth + 1);
+                    advanceToNextNodes(session, nextNodeId, result.getSelectedBranchId(), result.isStrictBranch(),
+                            context, depth + 1);
+                } else {
+                    // Send refused by the provider — record the undelivered message so it shows
+                    // up in the Inbox rather than leaving a hole in the conversation.
+                    log.warn("Node execution failed while advancing: nodeId={}, error={}",
+                            nextNodeId, result.getErrorMessage());
+                    logFailedOutgoingMessage(nextNode, context, result.getErrorMessage());
                 }
             }
         }
@@ -458,7 +583,10 @@ public class ChatbotFlowEngine {
                 || ChatbotNodeType.WORKFLOW_ACTION.name().equals(nodeType)
                 || ChatbotNodeType.DELAY.name().equals(nodeType)
                 || ChatbotNodeType.HTTP_WEBHOOK.name().equals(nodeType)
-                || ChatbotNodeType.AI_RESPONSE.name().equals(nodeType);
+                || ChatbotNodeType.AI_RESPONSE.name().equals(nodeType)
+                || ChatbotNodeType.CRM_LEAD_CHECK.name().equals(nodeType)
+                || ChatbotNodeType.ASK_FIELD.name().equals(nodeType)
+                || ChatbotNodeType.SAVE_TO_CRM.name().equals(nodeType);
     }
 
     /**
@@ -468,6 +596,10 @@ public class ChatbotFlowEngine {
         ChatbotFlowSession session = sessionRepository.findById(task.getSessionId()).orElse(null);
         if (session == null || !ChatbotSessionStatus.ACTIVE.name().equals(session.getStatus())) {
             log.warn("Session not active for delay task: {}", task.getId());
+            return;
+        }
+        if (optOuts.isOptedOut(session.getInstituteId(), session.getUserPhone())) {
+            completeSession(session); // replied STOP while a later message was waiting
             return;
         }
 
@@ -575,8 +707,31 @@ public class ChatbotFlowEngine {
                                      NodeExecutionResult result) {
         try {
             String nodeType = node.getNodeType();
-            // Only log for send nodes and AI response
-            if (!nodeType.startsWith("SEND_") && !ChatbotNodeType.AI_RESPONSE.name().equals(nodeType)) {
+            // CRM nodes build their message at run time and may send nothing at all this turn
+            // (e.g. ASK_FIELD accepting an answer): log exactly what they report having sent.
+            String crmSentBody = null;
+            if (isCrmNode(nodeType)) {
+                crmSentBody = context.getLastSentBody();
+                context.setLastSentBody(null);
+                if (crmSentBody == null) {
+                    context.setLastProviderMessageId(null);
+                    return;
+                }
+            } else if (!nodeType.startsWith("SEND_") && !ChatbotNodeType.AI_RESPONSE.name().equals(nodeType)) {
+                // Only log for send nodes and AI response
+                return;
+            }
+
+            // The executor already wrote a FAILED row for this attempt (provider refused the
+            // send). Logging a second, delivered-looking row would show the learner a message
+            // they never received. Read-and-clear so the next node in the chain still logs.
+            if (context.isSendFailureLogged()) {
+                context.setSendFailureLogged(false);
+                // Drop any id from an earlier message of this same node — no row is written here,
+                // and a leftover id would end up on the NEXT node's row, giving one message the
+                // ticks of another.
+                context.setLastProviderMessageId(null);
+                context.setLastTemplateSend(null);
                 return;
             }
 
@@ -584,7 +739,9 @@ public class ChatbotFlowEngine {
             String messageBody = node.getName();
 
             // For AI_RESPONSE: use the actual LLM-generated reply from output variables
-            if (ChatbotNodeType.AI_RESPONSE.name().equals(nodeType)
+            if (crmSentBody != null) {
+                messageBody = crmSentBody;
+            } else if (ChatbotNodeType.AI_RESPONSE.name().equals(nodeType)
                     && result != null && result.getOutputVariables() != null) {
                 Object aiReply = result.getOutputVariables().get("ai_last_response");
                 if (aiReply != null) {
@@ -592,19 +749,7 @@ public class ChatbotFlowEngine {
                 }
             } else {
                 // For SEND_* nodes: extract from config
-                Map<String, Object> config = parseJson(node.getConfig());
-                if (config != null) {
-                    if (config.containsKey("text")) {
-                        messageBody = (String) config.get("text");
-                    } else if (config.containsKey("templateName")) {
-                        messageBody = "Template: " + config.get("templateName");
-                    } else if (config.containsKey("body")) {
-                        messageBody = (String) config.get("body");
-                    } else if (config.containsKey("mediaUrl")) {
-                        messageBody = "[" + config.getOrDefault("messageType", "media") + "] "
-                                + config.getOrDefault("mediaCaption", config.get("mediaUrl"));
-                    }
-                }
+                messageBody = describeNodeMessage(node);
             }
 
             NotificationLog outLog = new NotificationLog();
@@ -612,6 +757,16 @@ public class ChatbotFlowEngine {
             outLog.setChannelId(context.getPhoneNumber());
             outLog.setBody(messageBody);
             outLog.setSource("CHATBOT_FLOW");
+            // The provider message id from the send this row describes. It is the only key the
+            // sent/delivered/read webhooks join on, so without it a bot reply keeps a single grey
+            // tick no matter how many status events arrive. Read-and-clear, like sendFailureLogged,
+            // so the next node in the chain cannot inherit this node's id.
+            outLog.setSourceId(context.getLastProviderMessageId());
+            context.setLastProviderMessageId(null);
+            // A template send keeps its name and params, so the Inbox renders the real message
+            // (header image, body, buttons) rather than the "Template: name" body line; every
+            // bot message keeps which flow sent it.
+            outLog.setMessagePayload(toJson(logPayload(takeTemplateSend(context), node)));
             outLog.setSenderBusinessChannelId(context.getBusinessChannelId());
             outLog.setNotificationDate(Instant.now());
             outLog.setUserId(context.getUserId());
@@ -623,6 +778,99 @@ public class ChatbotFlowEngine {
         } catch (Exception e) {
             log.warn("Failed to log outgoing message for node {}: {}", node.getId(), e.getMessage());
         }
+    }
+
+    /**
+     * The message text a SEND_* node is configured to deliver, for the Inbox bubble. Falls back to
+     * the node's display name when the config carries nothing recognisable.
+     */
+    private String describeNodeMessage(ChatbotFlowNode node) {
+        String messageBody = node.getName();
+        Map<String, Object> config = parseJson(node.getConfig());
+        if (config != null) {
+            if (config.containsKey("text")) {
+                messageBody = (String) config.get("text");
+            } else if (config.containsKey("templateName")) {
+                messageBody = "Template: " + config.get("templateName");
+            } else if (config.containsKey("body")) {
+                messageBody = (String) config.get("body");
+            } else if (config.containsKey("mediaUrl")) {
+                messageBody = "[" + config.getOrDefault("messageType", "media") + "] "
+                        + config.getOrDefault("mediaCaption", config.get("mediaUrl"));
+            } else if (config.containsKey("question")) {
+                // ASK_FIELD — only reached for its undelivered-question row
+                messageBody = (String) config.get("question");
+            }
+        }
+        return messageBody;
+    }
+
+    /**
+     * Record a send node whose provider call was refused. Writes a FAILED row through
+     * {@link WhatsAppSendFailureService} so the WhatsApp Inbox can show the message as not
+     * delivered — previously these attempts vanished into the application log only.
+     */
+    private void logFailedOutgoingMessage(ChatbotFlowNode node, FlowExecutionContext context,
+                                          String error) {
+        if (node == null || context == null) return;
+        String nodeType = node.getNodeType();
+        // Read-and-clear up front, so no exit below can leave it for the next node.
+        Map<String, Object> templateSend = takeTemplateSend(context);
+        if (nodeType == null) return;
+        if (ChatbotNodeType.ASK_FIELD.name().equals(nodeType)) {
+            // The question never reached the user — show it as undelivered in the Inbox.
+            context.setLastSentBody(null);
+        } else if (!nodeType.startsWith("SEND_")) {
+            return;
+        }
+        // The executor may already have logged it (AI_RESPONSE path); read-and-clear the flag.
+        if (context.isSendFailureLogged()) {
+            context.setSendFailureLogged(false);
+            return;
+        }
+        sendFailureService.logFailure(context.getInstituteId(), context.getPhoneNumber(),
+                context.getBusinessChannelId(), context.getUserId(),
+                attemptedTypeOf(node), describeNodeMessage(node), "CHATBOT_FLOW", error,
+                logPayload(templateSend, node));
+    }
+
+    /**
+     * The log row's payload: what a template node sent, plus the flow that sent it, so the Inbox
+     * and the student timeline can say "sent by chatbot flow X". The flow's name is looked up
+     * when the row is read, so a renamed flow shows its current name.
+     */
+    private Map<String, Object> logPayload(Map<String, Object> templateSend, ChatbotFlowNode node) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        if (templateSend != null) payload.putAll(templateSend);
+        if (node.getFlowId() != null) {
+            payload.put(MessageOriginPayload.TYPE_KEY, MessageOriginPayload.TYPE_CHATBOT_FLOW);
+            payload.put(MessageOriginPayload.ID_KEY, node.getFlowId());
+        }
+        return payload.isEmpty() ? null : payload;
+    }
+
+    /** The template the last SEND_TEMPLATE node sent, cleared so it is logged exactly once. */
+    private Map<String, Object> takeTemplateSend(FlowExecutionContext context) {
+        Map<String, Object> templateSend = context.getLastTemplateSend();
+        context.setLastTemplateSend(null);
+        return templateSend;
+    }
+
+    /** What kind of message the node was trying to send, for the Inbox failure bubble. */
+    private String attemptedTypeOf(ChatbotFlowNode node) {
+        String nodeType = node.getNodeType();
+        if (ChatbotNodeType.SEND_TEMPLATE.name().equals(nodeType)) return "template";
+        if (ChatbotNodeType.SEND_INTERACTIVE.name().equals(nodeType)) return "interactive";
+        Map<String, Object> config = parseJson(node.getConfig());
+        Object messageType = config != null ? config.get("messageType") : null;
+        return messageType != null ? messageType.toString() : "text";
+    }
+
+    /** Nodes that turn a conversation into a CRM lead; they report what they sent via lastSentBody. */
+    private static boolean isCrmNode(String nodeType) {
+        return ChatbotNodeType.CRM_LEAD_CHECK.name().equals(nodeType)
+                || ChatbotNodeType.ASK_FIELD.name().equals(nodeType)
+                || ChatbotNodeType.SAVE_TO_CRM.name().equals(nodeType);
     }
 
     private ChatbotNodeExecutor findExecutor(String nodeType) {
@@ -662,6 +910,7 @@ public class ChatbotFlowEngine {
         Map<String, Object> sessionVars = parseJson(session != null ? session.getContext() : null);
         Map<String, Object> userDetails = readCachedUserDetails(sessionVars);
         return FlowExecutionContext.builder()
+                .userId(session != null ? session.getUserId() : null)
                 .instituteId(instituteId)
                 .channelType(channelType)
                 .phoneNumber(userPhone)
@@ -690,6 +939,7 @@ public class ChatbotFlowEngine {
         Map<String, Object> sessionVars = parseJson(session != null ? session.getContext() : null);
         Map<String, Object> userDetails = ensureUserDetails(sessionVars, userPhone, session);
         return FlowExecutionContext.builder()
+                .userId(session != null ? session.getUserId() : null)
                 .instituteId(instituteId)
                 .channelType(channelType)
                 .phoneNumber(userPhone)

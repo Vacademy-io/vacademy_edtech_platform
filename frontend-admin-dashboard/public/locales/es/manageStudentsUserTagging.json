@@ -1,0 +1,26 @@
+{
+    "errors": {
+        "loadTitle": "No se pudieron cargar las etiquetas",
+        "loadHint": "Algo salió mal al obtener las etiquetas de este estudiante."
+    },
+    "toast": {
+        "addSuccess": "Etiqueta añadida correctamente",
+        "addError": "No se pudo añadir la etiqueta",
+        "removeSuccess": "Etiqueta quitada correctamente",
+        "removeError": "No se pudo quitar la etiqueta"
+    },
+    "activeSection": {
+        "heading": "Etiquetas",
+        "activeCount_one": "{{count}} activa",
+        "activeCount_many": "{{count}} activas",
+        "activeCount_other": "{{count}} activas",
+        "inputPlaceholder": "Añade una etiqueta (p. ej. VIP, Alto rendimiento)",
+        "addButton": "Añadir",
+        "defaultLabel": "(predeterminada)",
+        "removeAriaLabel": "Quitar etiqueta {{tagName}}",
+        "emptyState": "Aún no hay etiquetas: añade una arriba para empezar a segmentar a este estudiante."
+    },
+    "inactiveSection": {
+        "heading": "Etiquetas inactivas"
+    }
+}

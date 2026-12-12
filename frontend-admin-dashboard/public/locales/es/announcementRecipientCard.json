@@ -1,0 +1,91 @@
+{
+    "ruleTypes": {
+        "role": "Todos los que tienen un rol",
+        "packageSession": "Lotes específicos",
+        "packageSessionSpecific": "{{batchNounPlural}} específicos",
+        "user": "Personas específicas",
+        "tag": "Personas con etiquetas",
+        "audience": "Una audiencia de campaña",
+        "customFieldFilter": "Personas que coinciden con valores de campo"
+    },
+    "removeAudience": "Quitar audiencia {{index}}",
+    "role": {
+        "label": "Rol",
+        "placeholder": "Elija un rol",
+        "admins": "Administradores"
+    },
+    "packageSession": {
+        "orgRoleLabel": "¿Quiénes dentro de la suborganización?",
+        "orgRolePlaceholder": "Elija Administrador o Estudiante",
+        "orgRoleLearners": "Estudiantes",
+        "orgRoleAdmins": "Administradores",
+        "orgRoleHint": "Uno o más de los {{batchNounPlural}} seleccionados pertenecen a una suborganización, que requiere un rol explícito."
+    },
+    "user": {
+        "label": "ID de usuario o correos electrónicos",
+        "placeholder": "Pegue ID o correos, separados por comas",
+        "add": "Agregar",
+        "remove": "Quitar {{id}}"
+    },
+    "tag": {
+        "label": "Etiquetas",
+        "scopeAll": "Todas las etiquetas",
+        "scopeDefault": "Etiquetas predeterminadas",
+        "scopeInstitute": "Etiquetas del instituto",
+        "loading": "Cargando etiquetas…",
+        "placeholder": "Seleccione una o más etiquetas",
+        "hintPrefix": "Cualquier persona con",
+        "hintAny": "alguna",
+        "hintSuffix": "de las etiquetas seleccionadas recibe esto."
+    },
+    "audience": {
+        "label": "Campañas",
+        "loading": "Cargando campañas…",
+        "placeholder": "Seleccione una o más campañas",
+        "searchPlaceholder": "Buscar campañas…",
+        "emptyText": "No se encontraron campañas.",
+        "hint": "Cualquier persona de las campañas seleccionadas recibe esto."
+    },
+    "customFieldFilter": {
+        "hintPrefix": "Todas las personas cuyo perfil coincida con los filtros de abajo reciben esto. Agréguelos en",
+        "hintRefine": "Refinar"
+    },
+    "refine": {
+        "toggle": "Refinar: filtros por campo y exclusiones",
+        "fieldFiltersLabel": "Filtros por campo",
+        "addFilter": "Agregar filtro",
+        "noCustomFields": "No hay campos personalizados configurados para este instituto.",
+        "noFilters": "Sin filtros: se incluye a todos los de arriba.",
+        "chooseField": "Elija un campo",
+        "removeFilter": "Quitar filtro",
+        "selectValues": "Seleccione valores",
+        "enterNumber": "Ingrese un número",
+        "operatorEquals": "Es igual a",
+        "operatorContains": "Contiene",
+        "operatorStartsWith": "Empieza con",
+        "operatorEndsWith": "Termina con",
+        "valueToMatch": "Valor a coincidir",
+        "exclusionsLabel": "Exclusiones",
+        "addExclusion": "Agregar exclusión",
+        "noExclusions": "Nadie queda excluido de esta audiencia.",
+        "exclusionRole": "Rol",
+        "exclusionTag": "Etiqueta",
+        "exclusionUser": "Usuario",
+        "selectRole": "Seleccione un rol",
+        "removeExclusion": "Quitar exclusión",
+        "selectBatch": "Seleccione: {{batchNoun}}",
+        "searchBatches": "Buscar {{batchNounPlural}}…",
+        "noBatchesFound": "No se encontraron {{batchNounPlural}}.",
+        "selectTag": "Seleccione una etiqueta",
+        "searchTags": "Buscar etiquetas…",
+        "noTagsFound": "No se encontraron etiquetas.",
+        "userIdOrEmail": "ID de usuario o correo electrónico"
+    },
+    "reach": {
+        "estimating": "Estimando alcance…",
+        "unavailable": "Estimación de alcance no disponible.",
+        "summary_one": "Aproximadamente {{formattedCount}} persona tiene las etiquetas seleccionadas en este anuncio.",
+        "summary_many": "Aproximadamente {{formattedCount}} de personas tienen las etiquetas seleccionadas en este anuncio.",
+        "summary_other": "Aproximadamente {{formattedCount}} personas tienen las etiquetas seleccionadas en este anuncio."
+    }
+}

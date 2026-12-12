@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Uso de servicios",
+        "subtitle": "Servicios y API más activos"
+    },
+    "tooltip": {
+        "usage": "Uso: {{value}}",
+        "users": "Usuarios: {{value}}",
+        "avgResponse": "Resp. prom.: {{value}}ms"
+    },
+    "empty": {
+        "message": "No hay datos de servicios disponibles"
+    },
+    "error": {
+        "widgetName": "uso de servicios"
+    },
+    "list": {
+        "users_one": "{{count}} usuario",
+        "users_many": "{{count}} usuarios",
+        "users_other": "{{count}} usuarios"
+    },
+    "footer": {
+        "avgResponseTime": "Tiempo de respuesta prom.:",
+        "ms": "{{value}}ms"
+    }
+}

@@ -1,0 +1,412 @@
+{
+    "picker": {
+        "label": "Type d’étape"
+    },
+    "types": {
+        "FORM": {
+            "name": "Formulaire",
+            "hint": "Questions à remplir"
+        },
+        "DOCUMENTS": {
+            "name": "Documents",
+            "hint": "Pièces à envoyer, lire et vérifier",
+            "placeholder": "ex. Documents d’admission"
+        },
+        "PAYMENT": {
+            "name": "Paiement",
+            "hint": "Des frais à régler avant de continuer",
+            "placeholder": "ex. Frais d’inscription"
+        },
+        "EXAM": {
+            "name": "Examen",
+            "hint": "Test en ligne ou sur place",
+            "placeholder": "ex. Test d’entrée"
+        },
+        "INTERVIEW": {
+            "name": "Entretien",
+            "hint": "Un rendez-vous et une décision",
+            "placeholder": "ex. Rencontre avec la direction"
+        },
+        "SELECTION": {
+            "name": "Offre",
+            "hint": "Vous décidez, puis ils acceptent",
+            "placeholder": "ex. Offre d’admission"
+        },
+        "ENROL": {
+            "name": "Inscription",
+            "hint": "Les place dans un groupe",
+            "placeholder": "ex. Inscription"
+        },
+        "TASK": {
+            "name": "Tâche du personnel",
+            "hint": "Un travail pour votre équipe",
+            "placeholder": "ex. Préparer la carte d’élève"
+        }
+    },
+    "open": {
+        "DOCUMENTS": "Ouvrir les documents",
+        "PAYMENT": "Ouvrir le paiement",
+        "EXAM": "Ouvrir l’examen",
+        "INTERVIEW": "Ouvrir l’entretien",
+        "TASK": "Ouvrir la tâche",
+        "SELECTION": "Ouvrir l’offre",
+        "ENROL": "Ouvrir l’inscription"
+    },
+    "summary": {
+        "documents": "Documents : {{count}}",
+        "payment": "{{amount}} · Jours pour payer : {{count}}",
+        "pass": "Seuil de réussite {{percent}} %",
+        "familyBooks": "La famille choisit l’horaire",
+        "task": "Liste : {{count}}",
+        "offer": "Jours pour accepter : {{count}}",
+        "offerOpen": "Sans date limite",
+        "enrolAuto": "Inscription automatique",
+        "enrolStaff": "L’équipe choisit le groupe"
+    },
+    "common": {
+        "instructions": "Note pour la famille (facultatif)",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "failed": "Cela n’a pas fonctionné. Réessayez.",
+        "loadFailed": "Chargement impossible. Réessayez.",
+        "saved": "Enregistré",
+        "search": "Rechercher",
+        "staffNote": "Note pour le personnel"
+    },
+    "payment": {
+        "section": "Montant à payer",
+        "sectionHint": "Une facture est créée à l’arrivée sur cette étape, qui se termine une fois payée.",
+        "amount": "Montant",
+        "amountHint": "Dans la devise de votre établissement. Modifiable au cas par cas.",
+        "dueInDays": "Jours pour payer",
+        "dueInDaysHint": "À compter du jour où l’étape est atteinte.",
+        "title": "Libellé sur la facture",
+        "titleHint": "Laissez vide pour reprendre le nom de l’étape.",
+        "titlePlaceholder": "ex. Frais d’inscription",
+        "problems": {
+            "amount": "Saisissez un montant supérieur à zéro.",
+            "days": "Le délai doit être compris entre 0 et 365 jours."
+        }
+    },
+    "documents": {
+        "section": "Pièces à demander",
+        "sectionHint": "Photos et PDF, jusqu’à 6 fichiers par pièce.",
+        "addHint": "Ajoutez une pièce. Tout reste modifiable ensuite.",
+        "addOther": "Autre chose",
+        "review": "Vérification par l’équipe",
+        "reviewOnHint": "L’étape se termine quand toutes les pièces obligatoires sont validées.",
+        "reviewOffHint": "La famille termine elle-même l’étape une fois les pièces envoyées.",
+        "name": "Nom de la pièce",
+        "namePlaceholder": "ex. Pièce d’identité",
+        "required": "Obligatoire",
+        "optional": "Facultatif",
+        "remove": "Retirer {{name}}",
+        "hint": "Ce qu’il faut envoyer",
+        "hintPlaceholder": "Aide, ex. Recto verso, quatre coins visibles (facultatif)",
+        "readTitle": "Lecture automatique",
+        "readHint": "L’équipe les voit à côté du fichier. La lecture consomme des crédits IA et ne valide jamais seule.",
+        "readEmpty": "Rien n’est lu sur cette pièce. Ajoutez une information à relever.",
+        "detailName": "Information à lire",
+        "detailPlaceholder": "ex. Numéro de candidat",
+        "detailUse": "Utilisation de {{name}}",
+        "addDetail": "Ajouter une information",
+        "use": {
+            "NONE": "Afficher seulement",
+            "NAME": "Comparer au nom",
+            "DATE_OF_BIRTH": "Comparer à la date de naissance",
+            "PHONE": "Comparer au téléphone",
+            "EMAIL": "Comparer à l’e-mail",
+            "LAST_FOUR": "Garder seulement les 4 derniers caractères"
+        },
+        "problems": {
+            "none": "Ajoutez au moins une pièce.",
+            "documentName": "Donnez un nom à chaque pièce.",
+            "detailName": "Nommez chaque information à lire, ou retirez-la."
+        }
+    },
+    "suggestions": {
+        "photoId": "Pièce d’identité",
+        "birthCertificate": "Acte de naissance",
+        "marksheet": "Relevé de notes",
+        "transferCertificate": "Certificat de transfert",
+        "addressProof": "Justificatif de domicile",
+        "photo": "Photo d’identité"
+    },
+    "suggestedDetails": {
+        "fullName": "Nom complet",
+        "dateOfBirth": "Date de naissance",
+        "idNumber": "Numéro de la pièce",
+        "board": "Organisme ou université",
+        "passingYear": "Année d’obtention",
+        "result": "Résultat ou pourcentage",
+        "lastInstitution": "Dernier établissement",
+        "lastClass": "Dernière classe suivie",
+        "address": "Adresse"
+    },
+    "paymentStatus": {
+        "PREPARING": "En préparation",
+        "DUE": "À payer",
+        "PAID": "Payé",
+        "WAIVED": "Dispensé",
+        "CANCELLED": "Annulé"
+    },
+    "staffPayment": {
+        "dueOn": "Échéance : {{date}}",
+        "invoice": "Facture {{number}}",
+        "preparing": "La facture est en cours de création, quelques secondes en général.",
+        "record": "Enregistrer un paiement",
+        "copyLink": "Copier le lien de paiement",
+        "linkCopied": "Lien de paiement copié",
+        "change": "Modifier le montant ou la date",
+        "changed": "Paiement mis à jour",
+        "dueDate": "Date d’échéance",
+        "waive": "Dispenser de ce paiement",
+        "waived": "Paiement dispensé",
+        "waiveReason": "Pourquoi cette dispense ?",
+        "waivePlaceholder": "ex. Bourse",
+        "waiveHint": "La facture est annulée et la personne passe à l’étape suivante."
+    },
+    "documentStatus": {
+        "MISSING": "Non envoyé",
+        "IN_REVIEW": "À vérifier",
+        "APPROVED": "Validé",
+        "SENT_BACK": "Renvoyé"
+    },
+    "staffDocuments": {
+        "approve": "Valider",
+        "sendBack": "Renvoyer",
+        "sendBackNote": "Que faut-il corriger ?",
+        "upload": "Envoyer à leur place",
+        "uploading": "Envoi…",
+        "replace": "Remplacer",
+        "finish": "Terminer cette étape"
+    },
+    "reading": {
+        "title": "Lu sur cette pièce",
+        "inProgress": "Lecture en cours…",
+        "again": "Relire",
+        "notFound": "Non trouvé",
+        "same": "Correspond",
+        "different": "Le profil indique {{value}}",
+        "wrongDocument": "Cela ressemble à une autre pièce : {{seen}}",
+        "maybeWrongDocument": "Il s’agit peut-être d’une autre pièce.",
+        "unclear": "Le fichier est difficile à lire. Vérifiez-le vous-même.",
+        "errors": {
+            "NO_CREDITS": "Non lu : vos crédits IA sont épuisés.",
+            "UNREADABLE": "Fichier illisible. Vérifiez-le vous-même.",
+            "UNAVAILABLE": "La lecture n’a pas fonctionné cette fois."
+        }
+    },
+    "task": {
+        "section": "Ce qu’il faut faire",
+        "sectionHint": "Visible par le personnel seulement. La famille voit que vous vous en occupez.",
+        "instructions": "Consignes (facultatif)",
+        "checklistHint": "Points à cocher avant de terminer l’étape (facultatif).",
+        "item": "Point",
+        "itemPlaceholder": "ex. Trajet de bus choisi",
+        "addItem": "Ajouter un point",
+        "problems": {
+            "item": "Nommez chaque point ou supprimez-le."
+        }
+    },
+    "exam": {
+        "section": "L’examen",
+        "sectionHint": "Un résultat au moins égal au seuil termine l’étape. En dessous, votre personnel décide.",
+        "mode": "Mode de passage",
+        "modes": {
+            "ONLINE": "En ligne",
+            "IN_PERSON": "Sur place"
+        },
+        "pass": "Seuil en % (facultatif)",
+        "passHint": "Laissez vide pour laisser continuer toute personne ayant un résultat.",
+        "assessment": "Évaluation",
+        "assessmentHint": "Toute personne arrivant à cette étape y est ajoutée. Seules les évaluations publiées apparaissent.",
+        "choose": "Choisir une évaluation",
+        "none": "Aucune évaluation publiée.",
+        "maxMarks": "Note maximale (facultatif)",
+        "maxMarksHint": "Le personnel saisit la note après l’examen.",
+        "problems": {
+            "assessment": "Choisissez l’évaluation à passer.",
+            "pass": "Le seuil doit être compris entre 0 et 100.",
+            "max": "La note maximale doit être supérieure à zéro."
+        }
+    },
+    "interview": {
+        "section": "L’entretien",
+        "sectionHint": "L’étape se termine quand votre personnel note le résultat.",
+        "page": "Comment fixer l’horaire",
+        "pageHint": "Avec une page de réservation, la famille choisit elle-même un créneau libre.",
+        "pageGone": "La page de réservation utilisée n’existe plus. Choisissez-en une autre ou fixez les horaires à la main.",
+        "choose": "Choisir",
+        "byHand": "Le personnel fixe l’horaire",
+        "place": "Lieu (facultatif)",
+        "placePlaceholder": "ex. Bureau des admissions",
+        "maxScore": "Note sur (facultatif)",
+        "maxScoreHint": "Laissez vide si vous ne notez pas.",
+        "problems": {
+            "score": "La note maximale doit être comprise entre 0 et 1000."
+        }
+    },
+    "owner": {
+        "section": "Qui s’en occupe",
+        "sectionHint": "La personne est prévenue quand quelqu’un arrive à cette étape, ajoutée à sa liste de tâches.",
+        "who": "Responsable",
+        "noneHint": "Toute personne ayant accès peut la prendre dans la liste de tâches.",
+        "hostHint": "L’hôte de la page de réservation s’en occupe.",
+        "rules": {
+            "NONE": "Personne en particulier",
+            "COUNSELLOR": "Leur conseiller",
+            "PERSON": "Une personne"
+        },
+        "choosePerson": "Choisir une personne",
+        "nobody": "Personne trouvé.",
+        "days": "Jours pour terminer (facultatif)",
+        "daysHint": "Les étapes en retard sont signalées.",
+        "problems": {
+            "person": "Choisissez qui s’occupe de cette étape.",
+            "days": "Le nombre de jours doit être compris entre 0 et 365."
+        }
+    },
+    "assign": {
+        "action": "Changer le responsable ou la date",
+        "heading": "Qui s’occupe de « {{step}} »",
+        "clear": "Effacer",
+        "due": "Échéance"
+    },
+    "menu": {
+        "label": "Plus d’options pour {{step}}",
+        "skip": "Passer cette étape"
+    },
+    "stop": {
+        "action": "Arrêter ce parcours",
+        "heading": "Arrêter ce parcours ?",
+        "text": "Il se termine ici et aucune autre étape ne s’ouvre. Vous pourrez en lancer un autre. La famille ne voit pas votre motif.",
+        "reason": "Motif",
+        "confirm": "Arrêter",
+        "stopped": "Parcours arrêté",
+        "because": "Arrêté : {{reason}}",
+        "notSelected": "Non retenu",
+        "belowPass": "Sous le seuil de réussite"
+    },
+    "staffTask": {
+        "finish": "Terminer la tâche",
+        "finished": "Tâche terminée",
+        "left": "Reste à cocher : {{count}}"
+    },
+    "examState": {
+        "PREPARING": "En préparation",
+        "NOT_TAKEN": "Pas encore passé",
+        "MARKING": "En attente de note",
+        "BELOW_PASS": "Sous le seuil",
+        "PASSED": "Réussi",
+        "LET_THROUGH": "Admis par dérogation"
+    },
+    "staffExam": {
+        "preparing": "Ajout à l’évaluation en cours. Cela prend quelques secondes.",
+        "notAdded": "Ajout à l’évaluation impossible. Vérifiez qu’elle existe encore. Nouvel essai toutes les 10 minutes.",
+        "marks": "Note",
+        "outOf": "Sur",
+        "saveMarks": "Enregistrer la note",
+        "recorded": "Note enregistrée",
+        "another": "Accorder un autre essai",
+        "anotherGiven": "Nouvel essai accordé",
+        "letThrough": "Laisser passer",
+        "letThroughDone": "Passé à l’étape suivante",
+        "letThroughReason": "Pourquoi les laissez-vous passer ?",
+        "letThroughPlaceholder": "ex. Quota sportif",
+        "opens": "Ouvre le {{date}}",
+        "closes": "Ferme le {{date}}"
+    },
+    "interviewState": {
+        "TO_BOOK": "Pas d’horaire",
+        "SCHEDULED": "Planifié",
+        "AWAITING_DECISION": "Décision à prendre",
+        "DECIDED": "Terminé"
+    },
+    "staffInterview": {
+        "familyPicks": "La famille doit choisir un horaire",
+        "noTime": "Fixez l’horaire de cet entretien",
+        "awaitingApproval": "L’hôte n’a pas encore accepté cet horaire.",
+        "pickForThem": "Choisir un horaire pour eux",
+        "pickAnother": "Choisir un autre horaire",
+        "typeTime": "Saisir un horaire",
+        "when": "Date et heure",
+        "link": "Lien de réunion (facultatif)",
+        "setTime": "Fixer cet horaire",
+        "timeSet": "Horaire fixé",
+        "cancelTime": "Annuler cet horaire",
+        "timeCancelled": "Horaire annulé",
+        "decide": "Noter le résultat",
+        "score": "Note",
+        "selected": "Retenu, continuer",
+        "selectedDone": "Passé à l’étape suivante",
+        "notSelected": "Non retenu"
+    },
+    "todo": {
+        "title": "À faire",
+        "subtitle": "Étapes ouvertes, les plus en retard d’abord.",
+        "scope": {
+            "ALL": "Toutes",
+            "MINE": "Les miennes",
+            "NO_OWNER": "Sans responsable",
+            "OVERDUE": "En retard"
+        },
+        "columns": {
+            "person": "Personne",
+            "step": "Étape",
+            "waitingOn": "En attente de",
+            "owner": "Responsable",
+            "due": "Échéance"
+        },
+        "waitingOn": {
+            "STAFF": "Votre équipe",
+            "FAMILY": "La famille"
+        },
+        "noOwner": "Personne",
+        "open": "Ouvrir",
+        "empty": "Rien à faire ici."
+    },
+    "selection": {
+        "section": "L’offre",
+        "sectionHint": "Les personnes attendent ici jusqu’à ce que vous leur proposiez une place depuis le classement, dans Candidatures. L’étape se termine quand elles acceptent.",
+        "days": "Jours pour accepter (facultatif)",
+        "daysHint": "Laissez vide pour des offres sans expiration.",
+        "message": "Note jointe à l’offre (facultatif)",
+        "problems": {
+            "days": "Le nombre de jours doit être compris entre 1 et 365."
+        }
+    },
+    "enrol": {
+        "section": "L’inscription",
+        "sectionHint": "En fait des apprenants du groupe rejoint et les place sur son plan de frais. Placez avant cette étape tout ce qui doit être payé ou remis d'abord.",
+        "auto": "Inscrire automatiquement s’il n’y a qu’un groupe",
+        "autoHint": "Avec plusieurs groupes ou plusieurs plans de frais, votre équipe choisit."
+    },
+    "staffSelection": {
+        "noApplication": "Cette personne n’a pas de candidature, il n’y a donc rien à proposer. Vous pouvez la faire avancer.",
+        "moveOn": "Passer à l’étape suivante",
+        "accept": "Accepter pour la personne",
+        "decline": "La personne a refusé",
+        "accepted": "Passé à l’étape suivante",
+        "declined": "Offre refusée",
+        "noCourses": "Aucun cours sur cette candidature pour le moment.",
+        "hint": "Les offres se font depuis le classement, dans Candidatures. Accepter ici fonctionne aussi sans offre."
+    },
+    "staffEnrol": {
+        "choose": "Choisir : {{batch}}",
+        "none": "Aucun résultat ({{batches}}).",
+        "noBatches": "Rien d’ouvert pour cette rentrée ({{batches}}). Créez-en d’abord.",
+        "theirChoice": "Son choix",
+        "enrol": "Inscrire",
+        "enrolled": "Inscription effectuée",
+        "joined": "Inscription effectuée : {{batch}}",
+        "feePlan": "Plan de frais",
+        "chooseFeePlan": "Choisir un plan de frais",
+        "billsHint": "Leurs échéances sont créées à l'inscription.",
+        "noFeePlan": "Ce {{batch}} n'a pas de plan de frais : aucune échéance ne sera créée. Pour facturer, associez d'abord un plan de frais au {{batch}}.",
+        "extras": "Frais optionnels retenus",
+        "total": "Total à facturer : {{amount}}",
+        "electives": "Matières choisies",
+        "electivesHint": "Vous pouvez le faire plus tard ; d'ici là, toutes les matières sont visibles."
+    }
+}

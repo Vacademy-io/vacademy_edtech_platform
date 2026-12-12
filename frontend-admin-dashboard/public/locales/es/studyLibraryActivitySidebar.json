@@ -1,0 +1,33 @@
+{
+    "activityStats": "Estadísticas de actividad",
+    "trackEngagementSubtitle": "Sigue la participación y las entregas de los estudiantes",
+    "downloadAllSubmissions": "Descargar todas las entregas (CSV)",
+    "downloading": "Descargando...",
+    "downloadCsv": "Descargar CSV",
+    "participants": "Participantes",
+    "avgTime": "Tiempo prom.",
+    "onThisPage": "En esta página",
+    "searchPlaceholder": "Buscar por nombre, correo o teléfono...",
+    "failedToLoad": "No se pudieron cargar los datos de actividad",
+    "noMatchesFound": "No se encontraron coincidencias",
+    "noActivityYet": "Aún no hay actividad de estudiantes",
+    "tryDifferentSearch": "Prueba con otro término de búsqueda",
+    "activityWillAppear": "La actividad aparecerá cuando los estudiantes empiecen a participar",
+    "lateSubmissionTooltip": "Entregado después de la fecha de cierre de la tarea",
+    "late": "Tarde",
+    "checked": "Revisado",
+    "pendingReview": "Pendiente de revisión",
+    "viewActivity": "Ver actividad",
+    "time": {
+        "justNow": "Justo ahora",
+        "minutesAgo_one": "hace {{count}} min",
+        "minutesAgo_many": "hace {{count}} min",
+        "minutesAgo_other": "hace {{count}} min",
+        "hoursAgo_one": "hace {{count}} h",
+        "hoursAgo_many": "hace {{count}} h",
+        "hoursAgo_other": "hace {{count}} h",
+        "daysAgo_one": "hace {{count}} d",
+        "daysAgo_many": "hace {{count}} d",
+        "daysAgo_other": "hace {{count}} d"
+    }
+}

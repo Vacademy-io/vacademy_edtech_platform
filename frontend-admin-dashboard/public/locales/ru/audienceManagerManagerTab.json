@@ -1,0 +1,40 @@
+{
+    "sectionTitle": "Эффективность команд",
+    "teamsBadge_one": "{{count}} команда",
+    "teamsBadge_few": "{{count}} команды",
+    "teamsBadge_many": "{{count}} команд",
+    "teamsBadge_other": "{{count}} команды",
+    "unassigned": "Не назначено",
+    "total": "Итого",
+    "emptyHint": "Нет активности команд за этот период.",
+    "breakdownTitle": "Коэффициент конверсии по командам",
+    "footnote": "Ответили = лиды хотя бы с одним ответом. Конв. % = конверсии ÷ лиды. Средний ответ = среднее время до первого ответа. Выполнение % = конверсии ÷ цель.",
+    "table": {
+        "team": "Команда",
+        "head": "Руководитель",
+        "counsellors": "Консультанты",
+        "leads": "Лиды",
+        "responded": "Ответили",
+        "conversions": "Конверсии",
+        "convRate": "Конв. %",
+        "open": "Открыто",
+        "overdue": "Просрочено",
+        "avgResponse": "Средний ответ",
+        "target": "Цель",
+        "attainmentPct": "Выполнение %"
+    },
+    "csv": {
+        "team": "Команда",
+        "head": "Руководитель",
+        "counsellors": "Консультанты",
+        "leads": "Лиды",
+        "responded": "Ответили",
+        "conversions": "Конверсии",
+        "conversionRatePct": "Коэффициент конверсии (%)",
+        "open": "Открыто",
+        "overdue": "Просрочено",
+        "avgResponseMinutes": "Средний ответ (минуты)",
+        "target": "Цель",
+        "attainmentPct": "Выполнение (%)"
+    }
+}

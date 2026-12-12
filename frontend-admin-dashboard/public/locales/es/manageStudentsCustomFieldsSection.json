@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Campos del formulario ({{count}})",
+        "subtitle": "Arrastra para reordenar los campos"
+    },
+    "quickAddButtons": {
+        "gender": "Añadir género",
+        "state": "Añadir estado/provincia",
+        "city": "Añadir ciudad",
+        "schoolCollege": "Añadir escuela/universidad",
+        "address": "Añadir dirección",
+        "pincode": "Código postal",
+        "fatherName": "Nombre del padre",
+        "motherName": "Nombre de la madre",
+        "parentPhoneNumber": "Teléfono de los padres",
+        "parentEmail": "Correo de los padres"
+    },
+    "addCustomFieldButton": "Añadir campo personalizado"
+}

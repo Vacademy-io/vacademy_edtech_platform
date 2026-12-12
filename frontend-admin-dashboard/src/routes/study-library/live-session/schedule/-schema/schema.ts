@@ -1,6 +1,35 @@
 import { z } from 'zod';
+import { BBB_LAYOUTS } from '../../-constants/enums';
 import { toast } from 'sonner';
+import type { TFunction } from 'i18next';
+import i18n from '@/i18n';
 import { AccessType, RecurringType, WaitingRoomType } from '../../-constants/enums';
+import {
+    FieldRole,
+    classifyFieldRole,
+    hasRequiredIdentityField,
+} from '@/components/common/custom-fields/field-roles';
+
+const NAMESPACE = 'studyLibraryScheduleSchema';
+
+/**
+ * These zod schemas (sessionFormSchema, weeklyClassSchema, addParticipantsSchema,
+ * addCustomFiledSchema) are module-scope singletons whose exact shape is consumed
+ * via `z.infer<typeof X>` across many other files in this route (scheduleStep1.tsx,
+ * scheduleStep2.tsx, BulkScheduleGrid.tsx, LiveSessionParticipantsTab.tsx,
+ * LiveSessionStudentListTab.tsx, sessionIdstore.ts, -constants/helper.ts, and two
+ * test files) — none of which are in this i18n batch. Converting these to
+ * `buildXxx(t)` factories (the guide's usual module-scope-constant convention)
+ * would require touching every one of those type-inference call sites outside
+ * this batch. Instead we use the same "outside a React render tree" fallback the
+ * rollout already established for exactly this situation (see globalT in
+ * manage-students/.../bulk-upload-table.tsx): call the shared i18next singleton
+ * directly with a fixed namespace, so validation copy is still real, translated
+ * text — it just doesn't hot-swap without a reload, same tradeoff already
+ * accepted there.
+ */
+const t: TFunction = ((key: string, options?: Record<string, unknown>) =>
+    i18n.t(key, { ns: NAMESPACE, ...options })) as TFunction;
 
 const weekDaysEnum = z.enum([
     'monday',
@@ -14,10 +43,10 @@ const weekDaysEnum = z.enum([
 
 // Schema for learner button configuration
 const learnerButtonConfigSchema = z.object({
-    text: z.string().min(1, 'Button text is required').max(50, 'Button text must be 50 characters or less'),
-    url: z.string().url('Invalid URL'),
-    background_color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid hex color format'),
-    text_color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid hex color format'),
+    text: z.string().min(1, t('validation.buttonTextRequired')).max(50, t('validation.buttonTextMaxLength')),
+    url: z.string().url(t('validation.invalidUrl')),
+    background_color: z.string().regex(/^#[0-9A-F]{6}$/i, t('validation.invalidHexColor')),
+    text_color: z.string().regex(/^#[0-9A-F]{6}$/i, t('validation.invalidHexColor')),
     visible: z.boolean(),
 }).optional().nullable();
 
@@ -31,7 +60,7 @@ const sessionDetailsSchema = z.object({
                 const num = parseInt(val);
                 return !val || (num >= 0 && num <= 24);
             },
-            { message: 'Hours must be between 0 and 24' }
+            { message: t('validation.hoursRange') }
         )
         .optional(),
     durationMinutes: z
@@ -41,10 +70,10 @@ const sessionDetailsSchema = z.object({
                 const num = parseInt(val);
                 return !val || (num >= 0 && num <= 59);
             },
-            { message: 'Minutes must be between 0 and 59' }
+            { message: t('validation.minutesRange') }
         )
         .optional(),
-    link: z.string().url('Invalid URL').optional().or(z.literal('')),
+    link: z.string().url(t('validation.invalidUrl')).optional().or(z.literal('')),
     countAttendanceDaily: z.boolean().optional(),
     thumbnailFileId: z.string().optional(),
 });
@@ -54,8 +83,8 @@ export const weeklyClassSchema = z.object({
     day: weekDaysEnum,
     isSelect: z.boolean(),
     // Day-level configurations (shared across all sessions on this day)
-    default_class_link: z.string().url('Invalid URL').optional().or(z.literal('')).nullable(),
-    default_class_name: z.string().max(100, 'Class name must be 100 characters or less').optional().nullable(),
+    default_class_link: z.string().url(t('validation.invalidUrl')).optional().or(z.literal('')).nullable(),
+    default_class_name: z.string().max(100, t('validation.classNameMaxLength')).optional().nullable(),
     learner_button_config: learnerButtonConfigSchema,
     sessions: z.array(sessionDetailsSchema),
 });
@@ -63,7 +92,7 @@ export const weeklyClassSchema = z.object({
 export const sessionFormSchema = z
     .object({
         id: z.string().optional(),
-        title: z.string().min(1, 'Title must be at least 1 characters'),
+        title: z.string().min(1, t('validation.titleMinLength')),
         subject: z.string().optional(),
         openWaitingRoomBefore: z.string().optional(),
         // DEFAULT (waiting-room screen) | PRE_JOINING (join live class directly).
@@ -74,24 +103,31 @@ export const sessionFormSchema = z
         streamingType: z.string(),
         allowRewind: z.boolean(),
         allowPause: z.boolean(),
+        // Attendance-only institutes: show this class to learners.
+        showToLearners: z.boolean().optional(),
+        // Ask each instructor for learner feedback once an occurrence has ended.
+        tutorFeedbackEnabled: z.boolean().optional(),
+        // In a room, online or both. Set only by institutes that teach in person.
+        deliveryMode: z.enum(['ONLINE', 'IN_PERSON', 'BOTH']).optional(),
+        venueId: z.string().optional(),
         startTime: z.string({
-            required_error: 'Start time is required',
-            invalid_type_error: 'Invalid date',
+            required_error: t('validation.startTimeRequired'),
+            invalid_type_error: t('validation.invalidDate'),
         }),
         endDate: z
             .string({
-                required_error: 'End date is required',
-                invalid_type_error: 'Invalid date',
+                required_error: t('validation.endDateRequired'),
+                invalid_type_error: t('validation.invalidDate'),
             })
             .optional(),
-        timeZone: z.string().min(1, 'Time zone is required'),
-        events: z.string().regex(/^\d+$/, 'Must be a number'),
+        timeZone: z.string().min(1, t('validation.timeZoneRequired')),
+        events: z.string().regex(/^\d+$/, t('validation.mustBeNumber')),
         description: z.string().optional(),
         durationMinutes: z.string({
-            required_error: 'Duration is required',
+            required_error: t('validation.durationRequired'),
         }),
         durationHours: z.string({
-            required_error: 'Duration is required',
+            required_error: t('validation.durationRequired'),
         }),
         defaultLink: z.string().optional().or(z.literal('')),
         meetingType: z.nativeEnum(RecurringType),
@@ -103,6 +139,7 @@ export const sessionFormSchema = z
         bbbMuteOnStart: z.boolean().optional(),
         bbbWebcamsOnlyForModerator: z.boolean().optional(),
         bbbGuestPolicy: z.enum(['ALWAYS_ACCEPT', 'ASK_MODERATOR', 'ALWAYS_DENY']).optional(),
+        bbbDefaultLayout: z.enum(BBB_LAYOUTS).optional(),
         // Lock settings — restrict students only; the host keeps full access
         bbbDisableMic: z.boolean().optional(),
         bbbDisableCam: z.boolean().optional(),
@@ -111,6 +148,10 @@ export const sessionFormSchema = z
         bbbDisableSharedNotes: z.boolean().optional(),
         bbbHideUserList: z.boolean().optional(),
         bbbEndWhenNoModerator: z.boolean().optional(),
+        // Opt-in on-device camera activeness score (per session; no institute default yet)
+        bbbActivenessScore: z.boolean().optional(),
+        // Everyone joins with the whiteboard minimized (per session; off by default)
+        bbbHideWhiteboardOnJoin: z.boolean().optional(),
         // Zoom meeting configuration (only used when sessionPlatform = 'zoom' and an
         // account is selected). When no account is chosen, Zoom falls back to the
         // manual defaultLink paste just like YouTube/Meet/Other.
@@ -120,6 +161,18 @@ export const sessionFormSchema = z
         // Google Meet account integration (only used when sessionPlatform = 'google meet' and a
         // connected account is selected; otherwise Meet falls back to the manual defaultLink paste).
         googleMeetAccountId: z.string().optional(),
+        // Per-class Meet space settings (GoogleMeetManager.buildSpaceConfig). Recording and
+        // access start from the account defaults; restrictions apply only with host management on.
+        googleAccessType: z.enum(['OPEN', 'TRUSTED', 'RESTRICTED']).optional(),
+        googleRecord: z.boolean().optional(),
+        googleTranscription: z.boolean().optional(),
+        googleSmartNotes: z.boolean().optional(),
+        googleAttendanceReport: z.boolean().optional(),
+        googleHostManagement: z.boolean().optional(),
+        googleChatHostsOnly: z.boolean().optional(),
+        googleReactionsHostsOnly: z.boolean().optional(),
+        googlePresentHostsOnly: z.boolean().optional(),
+        googleJoinAsViewer: z.boolean().optional(),
         // Entry / security
         zoomWaitingRoom: z.boolean().optional(),
         zoomJoinBeforeHost: z.boolean().optional(),
@@ -156,26 +209,27 @@ export const sessionFormSchema = z
         // Platforms whose meeting is auto-generated by the backend and therefore
         // don't need a pasted link: Zoho, BBB, and Zoom WHEN an account is chosen.
         // Zoom without an account (integration off) falls back to manual paste.
-        const autoGeneratesMeeting =
+        const needsNoLink =
+            data.deliveryMode === 'IN_PERSON' || // held in a room only
             data.sessionPlatform === 'zoho' ||
             data.sessionPlatform === 'bbb' ||
             (data.sessionPlatform === 'zoom' && !!data.zoomAccountId) ||
             (data.sessionPlatform === 'google meet' && !!data.googleMeetAccountId);
 
-        if (!autoGeneratesMeeting && !data.defaultLink) {
+        if (!needsNoLink && !data.defaultLink) {
             ctx.addIssue({
                 code: 'custom',
-                message: 'Live class link is required',
+                message: t('validation.liveClassLinkRequired'),
                 path: ['defaultLink'],
             });
         }
-        if (!autoGeneratesMeeting && data.defaultLink) {
+        if (!needsNoLink && data.defaultLink) {
             try {
                 new URL(data.defaultLink);
             } catch {
                 ctx.addIssue({
                     code: 'custom',
-                    message: 'Invalid URL',
+                    message: t('validation.invalidUrl'),
                     path: ['defaultLink'],
                 });
             }
@@ -186,7 +240,7 @@ export const sessionFormSchema = z
         if (hours === 0 && minutes === 0) {
             ctx.addIssue({
                 code: 'custom',
-                message: 'Duration must be greater than zero.',
+                message: t('validation.durationGreaterThanZero'),
                 path: ['durationMinutes'],
             });
         }
@@ -194,7 +248,7 @@ export const sessionFormSchema = z
         if (data.meetingType === RecurringType.WEEKLY && !data.endDate) {
             ctx.addIssue({
                 code: 'custom',
-                message: 'End date is required for recurring meetings.',
+                message: t('validation.endDateRequiredRecurring'),
                 path: ['endDate'],
             });
         }
@@ -202,10 +256,10 @@ export const sessionFormSchema = z
         if (data.meetingType === RecurringType.WEEKLY && data.endDate && data.startTime) {
             const startDateStr = data.startTime.split('T')[0];
             if (startDateStr && data.endDate <= startDateStr) {
-                toast.error('End date should be greater than start date.');
+                toast.error(t('validation.endDateAfterStartDate'));
                 ctx.addIssue({
                     code: 'custom',
-                    message: 'End date should be greater than start date.',
+                    message: t('validation.endDateAfterStartDate'),
                     path: ['endDate'],
                 });
             }
@@ -223,7 +277,13 @@ export const addParticipantsSchema = z.object({
         })
     ),
     selectedLearners: z.array(z.string()).optional(),
-    joinLink: z.string().url('Enter a valid URL'),
+    /**
+     * Instructors / presenters of the class, as user ids. Optional so the
+     * transform can tell "the admin didn't touch instructors" (undefined, leave
+     * them alone) from "the admin removed them all" (empty array).
+     */
+    instructorUserIds: z.array(z.string()).optional(),
+    joinLink: z.string().url(t('validation.enterValidUrl')),
     notifyBy: z.object({
         mail: z.boolean(),
         whatsapp: z.boolean(),
@@ -237,17 +297,19 @@ export const addParticipantsSchema = z.object({
         beforeLiveTime: z
             .array(
                 z.object({
-                    time: z.string().min(1, 'Select time'), // e.g., "10 min"
+                    time: z.string().min(1, t('validation.selectTime')), // e.g., "10 min"
                 })
             )
             .optional(),
         onLive: z.boolean(),
         onAttendance: z.boolean(),
+        // Public classes: confirmation (with the personal join link) when someone registers.
+        onRegistration: z.boolean().optional(),
     }),
     fields: z.array(
         z.object({
             id: z.string().optional(),
-            label: z.string().min(1, 'Field label is required').max(100, 'Field label too long'),
+            label: z.string().min(1, t('validation.fieldLabelRequired')).max(100, t('validation.fieldLabelTooLong')),
             required: z.boolean(),
             isDefault: z.boolean(),
             type: z.string(),
@@ -297,16 +359,71 @@ export const addParticipantsSchema = z.object({
         if (!data.paymentPrice || isNaN(price) || price <= 0) {
             ctx.addIssue({
                 code: 'custom',
-                message: 'Enter a price greater than 0 for a paid live class.',
+                message: t('validation.paidClassPriceRequired'),
                 path: ['paymentPrice'],
             });
         }
         if (!data.paymentCurrency) {
             ctx.addIssue({
                 code: 'custom',
-                message: 'Select a currency for the paid live class.',
+                message: t('validation.paidClassCurrencyRequired'),
                 path: ['paymentCurrency'],
             });
+        }
+    }
+    // Every registration field is the admin's to make optional, phone number included — but a
+    // registrant is looked up by their email or their mobile number, and the backend rejects a
+    // submission that carries neither. So one of the two has to stay required.
+    if (data.accessType === AccessType.PUBLIC && data.fields.length > 0) {
+        if (!hasRequiredIdentityField(data.fields)) {
+            ctx.addIssue({
+                code: 'custom',
+                message: t('validation.emailOrPhoneRequired'),
+                path: ['fields'],
+            });
+        }
+
+        // Whether the form collects this channel at all, and collects it from everyone. Fields
+        // can be deleted as well as made optional, so "no phone field on the form" fails the
+        // same rules as "phone field, not required".
+        const collectedFrom = (role: FieldRole) => {
+            const match = data.fields.find(
+                (field) => field.required && classifyFieldRole(field) === role
+            );
+            if (match) return { ok: true as const, label: match.label };
+            const optional = data.fields.find((field) => classifyFieldRole(field) === role);
+            return { ok: false as const, label: optional?.label };
+        };
+
+        const demand = (role: FieldRole, why: string) => {
+            const { ok, label } = collectedFrom(role);
+            if (ok) return;
+            ctx.addIssue({
+                code: 'custom',
+                message: label
+                    ? t('validation.fieldStaysRequired', { label, why })
+                    : t('validation.fieldRequiredGeneric', {
+                          role:
+                              role === FieldRole.PHONE
+                                  ? t('validation.roleName.phone')
+                                  : t('validation.roleName.email'),
+                          why,
+                      }),
+                path: ['fields'],
+            });
+        };
+
+        // A channel the form verifies by OTP must be collected, or every learner is stopped at
+        // submit over a field the form never asked for.
+        if (data.requirePhoneVerification) {
+            demand(FieldRole.PHONE, t('validation.whyReason.whatsappOtp'));
+        }
+        if (data.requireEmailVerification) {
+            demand(FieldRole.EMAIL, t('validation.whyReason.emailOtp'));
+        }
+        // A paid class bills and mails its invoice to the learner's email.
+        if (data.paymentEnabled) {
+            demand(FieldRole.EMAIL, t('validation.whyReason.paidClass'));
         }
     }
     if (
@@ -316,7 +433,7 @@ export const addParticipantsSchema = z.object({
     ) {
         ctx.addIssue({
             code: 'custom',
-            message: 'Select at least one audience list, or turn the toggle off.',
+            message: t('validation.selectAudienceList'),
             path: ['audiencePushAudienceIds'],
         });
     }

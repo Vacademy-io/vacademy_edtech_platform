@@ -1,0 +1,35 @@
+{
+    "toasts": {
+        "pdfExportSuccess": "Данные аналитики по вопросам для PDF успешно экспортированы"
+    },
+    "questionCard": {
+        "heading": "Вопрос ({{number}}.)",
+        "correctAnswerLabel": "Правильный ответ:",
+        "explanationLabel": "Пояснение:",
+        "topResponsesTitle": "Топ-3 самых быстрых верных ответа",
+        "secondsSuffix_one": "{{count}} сек",
+        "secondsSuffix_few": "{{count}} сек",
+        "secondsSuffix_many": "{{count}} сек",
+        "secondsSuffix_other": "{{count}} сек"
+    },
+    "summary": {
+        "totalAttempts_one": "Всего попыток: {{count}} ученик",
+        "totalAttempts_few": "Всего попыток: {{count}} ученика",
+        "totalAttempts_many": "Всего попыток: {{count}} учеников",
+        "totalAttempts_other": "Всего попыток: {{count}} учеников"
+    },
+    "respondents": {
+        "correctLabel": "Ответили верно: ",
+        "partialLabel": "Ответили частично верно: ",
+        "wrongLabel": "Ответили неверно: ",
+        "skippedLabel": "Пропустили: ",
+        "viewList": "Показать список",
+        "notAvailable": "Н/Д"
+    },
+    "dialogs": {
+        "correctTitle": "Ответили верно",
+        "partialTitle": "Ответили частично верно",
+        "wrongTitle": "Ответили неверно",
+        "skippedTitle": "Пропустили"
+    }
+}

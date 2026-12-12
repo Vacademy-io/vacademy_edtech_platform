@@ -1,0 +1,16 @@
+{
+    "settings": {
+        "title": "Настройки вопросов",
+        "questionType": "Тип вопроса",
+        "numericalType": "Числовой тип",
+        "decimalPrecision": "Точность десятичных знаков"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "defaults": {
+        "answer": "Ответ:",
+        "explanation": "Пояснение:"
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "dialog": {
+        "heading": "Invitar alumno"
+    },
+    "inviteLink": {
+        "label": "Nombre del enlace de invitación",
+        "placeholder": "Introduce el nombre del enlace de invitación"
+    },
+    "activeStatus": {
+        "label": "Estado activo"
+    },
+    "batchSelection": {
+        "label": "Selección de lotes",
+        "createBatch": "Crear lote",
+        "assignBatches": "Quiero asignar lotes",
+        "learnersChooseBatches": "Quiero que los {{term}} elijan los lotes",
+        "maxBatchesLabel": "Introduce el número máximo de lotes que un alumno puede seleccionar"
+    },
+    "linkExpiration": {
+        "label": "Días de caducidad del enlace",
+        "days": "días"
+    },
+    "inviteeEmail": {
+        "label": "Introduce el correo del invitado",
+        "placeholder": "tu@correo.com",
+        "addButton": "Añadir"
+    },
+    "validation": {
+        "invalidEmail": "Introduce un correo electrónico válido",
+        "duplicateEmail": "Este correo ya se ha añadido"
+    },
+    "toast": {
+        "batchCreateSuccess": "Lote creado correctamente",
+        "batchCreateError": "No se pudo crear el lote",
+        "inviteError": "Error al actualizar o crear la invitación",
+        "formErrors": "Corrige los errores del formulario antes de enviarlo"
+    }
+}

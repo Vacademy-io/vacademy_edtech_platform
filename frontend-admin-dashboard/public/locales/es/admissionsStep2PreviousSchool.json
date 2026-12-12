@@ -1,0 +1,71 @@
+{
+    "previousSchool": {
+        "heading": "Datos de la escuela anterior",
+        "schoolName": {
+            "label": "Nombre de la escuela",
+            "placeholder": "Ingrese el nombre de la escuela anterior"
+        },
+        "previousClass": {
+            "label": "Clase anterior",
+            "placeholder": "Seleccionar clase"
+        },
+        "board": {
+            "label": "Junta educativa",
+            "placeholder": "Seleccionar junta"
+        },
+        "yearOfPassing": {
+            "label": "Año de egreso",
+            "placeholder": "AAAA"
+        },
+        "percentage": {
+            "label": "Porcentaje",
+            "placeholder": "%"
+        },
+        "percentageScience": {
+            "label": "Porcentaje en Ciencias",
+            "placeholder": "%"
+        },
+        "percentageMaths": {
+            "label": "Porcentaje en Matemáticas",
+            "placeholder": "%"
+        },
+        "previousAdmissionNo": {
+            "label": "N.º de admisión anterior",
+            "placeholder": "Ingrese el número"
+        }
+    },
+    "otherDetails": {
+        "heading": "Otros datos",
+        "religion": {
+            "label": "Religión",
+            "placeholder": "Ingrese la religión"
+        },
+        "caste": {
+            "label": "Casta",
+            "placeholder": "Ingrese la casta"
+        },
+        "motherTongue": {
+            "label": "Lengua materna",
+            "placeholder": "Ingrese la lengua materna"
+        },
+        "bloodGroup": {
+            "label": "Grupo sanguíneo",
+            "placeholder": "Seleccionar grupo"
+        },
+        "nationality": {
+            "label": "Nacionalidad",
+            "placeholder": "p. ej. india"
+        },
+        "howDidYouKnow": {
+            "label": "¿Cómo se enteró de nosotros?",
+            "placeholder": "Seleccionar opción",
+            "options": {
+                "socialMedia": "Redes sociales",
+                "friendsFamily": "Amigos/Familia",
+                "advertisement": "Publicidad",
+                "website": "Sitio web",
+                "other": "Otro"
+            }
+        }
+    }
+}

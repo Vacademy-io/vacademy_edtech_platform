@@ -1,0 +1,35 @@
+{
+    "title": "Pausas y suspensiones",
+    "description": "Permite que el personal detenga durante un tiempo los recordatorios de un estudiante, o pause una matrícula, desde la pestaña Membresía del estudiante.",
+    "loadFailed": "No se pudo cargar este ajuste.",
+    "retry": "Intentar de nuevo",
+    "hold": {
+        "title": "Suspensión de recordatorios",
+        "point1": "Para una ausencia breve o un pago prometido para más adelante.",
+        "point2": "Los recordatorios de clases y/o de tarifas se detienen hasta el último día.",
+        "point3": "El estudiante sigue matriculado, sigue pagando y aún puede unirse a las clases."
+    },
+    "pause": {
+        "title": "Pausa",
+        "point1": "Para un descanso largo en el que el estudiante no paga mientras tanto.",
+        "point2": "Sin cargos, renovaciones ni vencimiento; el curso se puede desactivar.",
+        "point3": "Al volver, las fechas de la membresía se desplazan según los días de pausa (o se mantienen igual tras una pausa larga, si se define abajo)."
+    },
+    "audit": "Cada pausa se registra en la cronología del estudiante y en el registro de actividad, con quién la hizo y cuándo.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Ajuste de pausas y suspensiones guardado.",
+    "saveFailed": "No se pudo guardar el ajuste.",
+    "toggleLabel": "Permitir pausas y suspensiones",
+    "offNote": "Al desactivarlo no se permiten nuevas pausas. Las que ya están en curso continúan hasta que terminen.",
+    "keepDates": {
+        "label": "Mantener las fechas de vencimiento tras una pausa larga (días)",
+        "hint": "Cuando una pausa ha durado más que esto, al reanudar se mantienen las fechas de la membresía tal como estaban; el personal aún puede moverlas o fijar una nueva fecha. Déjalo vacío para desplazar siempre las fechas según los días de pausa."
+    },
+    "extra": {
+        "title": "Clases adicionales",
+        "point1": "Vincula a un estudiante con otro lote durante unos días, p. ej., una clase de recuperación.",
+        "point2": "Sin tarifa, sin plan de pago y sin mensaje.",
+        "point3": "El acceso empieza el primer día y termina por sí solo después del último día."
+    }
+}

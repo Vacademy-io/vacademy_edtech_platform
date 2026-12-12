@@ -1,0 +1,107 @@
+{
+    "gateMeta": {
+        "creativeConcept": {
+            "title": "Dirección creativa",
+            "blurb": "La tesis, el tono y la metáfora visual de todo el video."
+        },
+        "shotPlan": {
+            "title": "Plan de planos",
+            "blurb": "La lista de planos: tipos, orden, ritmo y lo que cubre cada momento."
+        },
+        "styleframe": {
+            "title": "Identidad de diseño",
+            "blurb": "La firma visual de este video: fuentes, movimiento, acabado."
+        },
+        "narration": {
+            "title": "Guion de narración",
+            "blurb": "Las palabras exactas que se dirán antes de generar el audio."
+        },
+        "visualCasting": {
+            "title": "Visual",
+            "blurb": "Qué imagen o clip de stock usar en este plano."
+        },
+        "shotLook": {
+            "title": "Aspecto del plano",
+            "blurb": "Qué aspecto renderizado usar en este plano."
+        },
+        "contactSheet": {
+            "title": "Hoja de contactos",
+            "blurb": "Cada plano como un fotograma real: aprueba o devuelve planos con notas."
+        },
+        "assetRequest": {
+            "title": "Hazlo real",
+            "blurb": "La IA pidió recursos reales: tus capturas de pantalla, fotos y cifras."
+        },
+        "cast": {
+            "title": "Tu reparto",
+            "blurb": "Los retratos de los personajes: se aprueban antes de filmar cualquier escena."
+        },
+        "dailies": {
+            "title": "Tomas del día",
+            "blurb": "Mira cada escena filmada: apruébala o devuélvela para una nueva toma."
+        },
+        "voice": {
+            "title": "Voz",
+            "blurb": "La voz de la narración."
+        },
+        "music": {
+            "title": "Música de fondo",
+            "blurb": "La pista de música de fondo."
+        },
+        "avatar": {
+            "title": "Presentador",
+            "blurb": "El presentador / avatar en pantalla."
+        }
+    },
+    "gatePrompt": {
+        "creativeConcept": "Esta es la dirección creativa: apruébala o refínala.",
+        "shotPlan": "Este es el plan de planos: apruébalo, edita cualquier plano o déjame decidir.",
+        "styleframe": "Aprueba la identidad de diseño o ajusta el aspecto.",
+        "narration": "Este es el guion de narración: edítalo, apruébalo o déjame decidir.",
+        "visualCasting": "¿Qué visual deberíamos usar en este plano?",
+        "shotLook": "¿Qué aspecto deberíamos usar en este plano?",
+        "contactSheet": "Todos los planos están listos: aprueba la hoja de contactos o devuelve planos.",
+        "assetRequest": "Podría hacer más reales algunos planos con cosas que solo tú tienes.",
+        "cast": "Conoce a tu reparto: aprueba los retratos antes de que filme las escenas.",
+        "dailies": "Las escenas están filmadas: mira las tomas del día y aprueba o devuelve.",
+        "voice": "¿Qué voz deberíamos usar?",
+        "music": "¿Qué música de fondo encaja?",
+        "avatar": "¿Qué presentador debería presentar?"
+    },
+    "ledgerSummary": {
+        "auto": "Que la IA decida: {{label}}",
+        "autoAll": "Que la IA se encargue de todas las opciones restantes de {{label}}",
+        "select": "Aprobado: {{label}}",
+        "freeform": "Preguntó: “{{text}}”",
+        "editShotPlan": "Editó el plan de planos",
+        "editStyleframe": "Ajustó la identidad de diseño",
+        "editNarration": "Editó el guion de narración",
+        "editContactSheet": "Devolvió {{count}} plano(s) con notas",
+        "editAssetRequestProvided": "Aportó {{count}} recurso(s) real(es)",
+        "editAssetRequestSkipped": "Omitido: la IA crea todo",
+        "editCastUpdated": "Actualizó {{count}} retrato(s)",
+        "editCastApproved": "Aprobó el reparto",
+        "editDailiesSent": "Devolvió {{count}} escena(s) para una nueva toma",
+        "editDailiesApproved": "Aprobó las tomas del día",
+        "editDefault": "Eligió los visuales",
+        "resolved": "Resuelto: {{label}}"
+    },
+    "turnSummary": {
+        "acceptRecommended": "Aprobó {{label}} tal como estaba en el borrador",
+        "chooseOption": "Eligió una opción para {{label}}",
+        "freeform": "Preguntó: “{{text}}”",
+        "auto": "Que la IA decida: {{label}}",
+        "autoAll": "Que la IA se encargue de todas las opciones restantes de {{label}}",
+        "editShotPlan": "Editó el plan de planos ({{count}} planos)",
+        "editStyleframe": "Ajustó la identidad de diseño",
+        "editNarration": "Editó el guion de narración",
+        "editCreativeConcept": "Editó la dirección creativa",
+        "editContactSheet": "Devolvió {{count}} plano(s) con notas",
+        "editAssetRequestProvided": "Aportó {{count}} recurso(s) real(es)",
+        "editAssetRequestSkipped": "Omitió las solicitudes de recursos",
+        "editCast": "Actualizó {{count}} retrato(s) antes de filmar",
+        "editDailies": "Devolvió {{count}} escena(s) para una nueva toma",
+        "editDefault": "Eligió visuales para {{count}} plano(s)",
+        "resolved": "Resuelto {{label}}"
+    }
+}

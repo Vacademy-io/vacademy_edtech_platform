@@ -1,0 +1,28 @@
+{
+    "noReferrals": "Nadie se ha unido todavía a través del enlace de este miembro.",
+    "unknownFriend": "Desconocido",
+    "fields": {
+        "code": "Código de referido",
+        "link": "Enlace de referido",
+        "opens": "Aperturas del enlace"
+    },
+    "labels": {
+        "rewards": "Recompensas obtenidas",
+        "referred": "Referidos ({{count}})"
+    },
+    "rewards": {
+        "ready": "Listo para la próxima renovación",
+        "pending": "Esperando que el amigo pague",
+        "used": "Usado"
+    },
+    "status": {
+        "converted": "Convertido",
+        "pending": "Pendiente",
+        "convertedHint": "Realizó su primer pago",
+        "pendingHint": "En periodo de prueba o aún no ha pagado"
+    },
+    "toast": {
+        "copied": "{{field}} copiado",
+        "copyFailed": "No se pudo copiar {{field}}"
+    }
+}

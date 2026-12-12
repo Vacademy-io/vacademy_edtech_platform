@@ -1,0 +1,18 @@
+{
+    "columns": {
+        "user": "Пользователь",
+        "userType": "Тип пользователя",
+        "joinedOn": "Дата присоединения",
+        "roles": "Роли"
+    },
+    "newUser": "Новый пользователь",
+    "retainer": "Постоянный",
+    "noPackages": "Нет пакетов",
+    "errorLoading": "Ошибка загрузки статистики подписок",
+    "noRecordsFound": "Записи не найдены",
+    "tryAdjustingFilters": "Измените фильтры, чтобы увидеть больше результатов",
+    "showingRange_one": "Показаны {{start}} - {{end}} из {{count}} записи",
+    "showingRange_few": "Показаны {{start}} - {{end}} из {{count}} записей",
+    "showingRange_many": "Показаны {{start}} - {{end}} из {{count}} записей",
+    "showingRange_other": "Показаны {{start}} - {{end}} из {{count}} записей"
+}

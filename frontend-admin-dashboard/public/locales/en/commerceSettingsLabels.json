@@ -1,0 +1,63 @@
+{
+    "description": "Default label size and language, what labels print, and the counter bill's footer line and logo.",
+    "readOnly": "You can see these settings; a store manager who acts for every location changes them.",
+    "saved": "Print settings saved",
+    "conflict": "Someone else saved these settings since you opened them. Reload to see their values.",
+    "reload": "Reload",
+    "appliesFromNow": "Applies from now on to new labels and bills. Labels and bills already printed do not change.",
+    "errors": {
+        "footerTooLong": "At most {{max}} characters"
+    },
+    "labels": {
+        "title": "Labels",
+        "description": "The size and language a label print starts with, and the lines a label carries.",
+        "defaultTemplate": "Default label size",
+        "defaultLanguage": "Default label language",
+        "deviceNote": "A device that has printed labels before keeps its own last size and language; these defaults apply where no choice was made yet.",
+        "switches": {
+            "show_qr": {
+                "label": "QR code",
+                "hint": "The code the shop link and the till read."
+            },
+            "show_sku": {
+                "label": "SKU",
+                "hint": "Printed after the scan code under the barcode."
+            },
+            "show_variant": {
+                "label": "Size or colour line",
+                "hint": "The variant name under the product name."
+            },
+            "show_price": {
+                "label": "Price of items without an MRP",
+                "hint": "Items with an MRP always print it. Off: an item with no MRP prints no price."
+            }
+        },
+        "alwaysTitle": "Always printed",
+        "always": {
+            "name": "Product name",
+            "code": "Barcode and scan code",
+            "mrp": "MRP with \"incl. of all taxes\" when the item has an MRP (legal metrology)"
+        },
+        "preview": "Preview (test data): one sticker and one A4 label",
+        "testPrint": "Print test label"
+    },
+    "receipt": {
+        "title": "Counter bill",
+        "description": "The bill printed at the counter.",
+        "width": "Paper width",
+        "width80": "80 mm (the only width offered for now)",
+        "footer": {
+            "hi": "Footer line (Hindi)",
+            "en": "Footer line (English)",
+            "counter": "{{count}} / {{max}}"
+        },
+        "logo": {
+            "label": "Institute logo",
+            "hint": "Printed above the shop name when the institute has a logo."
+        },
+        "alwaysTitle": "Always printed",
+        "always": "Seller name and address, GSTIN when registered, bill number and date, lines, tax rows and total: the bill is the tax document of a counter sale.",
+        "preview": "Preview (test data)",
+        "testPrint": "Print test bill"
+    }
+}

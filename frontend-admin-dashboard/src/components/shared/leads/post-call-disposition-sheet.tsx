@@ -18,7 +18,9 @@
  * sheet doesn't auto-open; a toast with a "Log disposition" action is shown
  * instead (same sheet, on demand).
  */
+import { groupedStatusRows } from './lead-status-tree';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { createRoot } from 'react-dom/client';
 import { create } from 'zustand';
 import {
@@ -46,7 +48,17 @@ import { cn } from '@/lib/utils';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { CREATE_TIMELINE_EVENT, CREATE_LEAD_FOLLOWUP } from '@/constants/urls';
 import {
+    FollowUpFields,
+    useFollowUpFeatures,
+    useFollowUpFields,
+    useFollowUpNotesRequired,
+} from './follow-up-fields';
+import { LeadAttributeFields, useLeadAttributeFields } from './lead-attribute-fields';
+import { useAdmissionCourseGuard } from './admission-course-guard';
+import { serverRefusal } from './services/admission-check';
+import {
     fetchLeadStatuses,
+    statusPathLabel,
     setLeadStatusForLead,
     LEAD_STATUSES_QUERY_KEY,
     type LeadStatus,
@@ -138,11 +150,7 @@ function PostCallDispositionHost() {
     return (
         <QueryClientProvider client={payload.queryClient}>
             {/* key resets the form state when a new call's disposition opens */}
-            <PostCallDispositionSheet
-                key={payload.callLogId}
-                payload={payload}
-                onClose={close}
-            />
+            <PostCallDispositionSheet key={payload.callLogId} payload={payload} onClose={close} />
         </QueryClientProvider>
     );
 }
@@ -165,7 +173,10 @@ export function openPostCallDisposition(payload: PostCallDispositionPayload): vo
     const store = usePostCallDispositionStore.getState();
     // Auto-open disabled, or a sheet for a *different* call is already open
     // (never clobber a counsellor's in-progress typing) → toast action instead.
-    if (isPostCallAutoOpenDisabled() || (store.payload && store.payload.callLogId !== payload.callLogId)) {
+    if (
+        isPostCallAutoOpenDisabled() ||
+        (store.payload && store.payload.callLogId !== payload.callLogId)
+    ) {
         toast(STATUS_TOAST_LABEL[payload.status], {
             description: payload.leadName
                 ? `Log the outcome for ${payload.leadName}?`
@@ -242,8 +253,18 @@ function PostCallDispositionSheet({
 }) {
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(true);
+    // The institute's own word for "Lead status" (e.g. "Action Label").
+    const terminology = useLeadTerminology();
     const [note, setNote] = useState('');
     const [followUpAt, setFollowUpAt] = useState('');
+    const followUpFields = useFollowUpFields();
+    // Tier only: this sheet already has its own status picker above. No
+    // audienceResponseId on purpose, so apply() can never post a status.
+    const leadAttributes = useLeadAttributeFields({ userId: payload.leadUserId });
+    const tierChanged = leadAttributes.showTier && !!leadAttributes.tierKey;
+    const notesRequired = useFollowUpNotesRequired();
+    const { keepPopupsOpen } = useFollowUpFeatures();
+    const keepOpen = keepPopupsOpen ? (e: Event) => e.preventDefault() : undefined;
     const [statusPickerOpen, setStatusPickerOpen] = useState(false);
     // null = untouched (keep the lead's current status — nothing is posted).
     const [selectedStatusId, setSelectedStatusId] = useState<string | null>(null);
@@ -266,7 +287,7 @@ function PostCallDispositionSheet({
     // Pipeline statuses — shared cache with the rest of the leads UI.
     const { data: statuses = [], isLoading: statusesLoading } = useQuery({
         queryKey: LEAD_STATUSES_QUERY_KEY,
-        queryFn: fetchLeadStatuses,
+        queryFn: () => fetchLeadStatuses(),
         staleTime: 5 * 60 * 1000,
     });
 
@@ -277,6 +298,7 @@ function PostCallDispositionSheet({
                 label: s.label,
                 color: s.color,
                 order: s.display_order,
+                path: s.parent_id ? statusPathLabel(s, statuses) : undefined,
             })),
         [statuses]
     );
@@ -286,10 +308,11 @@ function PostCallDispositionSheet({
     const initialStatusId = useMemo(() => {
         const norm = payload.currentStatus ? normalizeStatus(payload.currentStatus) : null;
         if (!norm) return null;
+        // Key first: sub-statuses under different stages may share a name ("Other").
         return (
-            statuses.find(
-                (s) =>
-                    normalizeStatus(s.status_key) === norm || normalizeStatus(s.label) === norm
+            (
+                statuses.find((s) => normalizeStatus(s.status_key) === norm) ??
+                statuses.find((s) => normalizeStatus(s.label) === norm)
             )?.id ?? null
         );
     }, [statuses, payload.currentStatus]);
@@ -302,7 +325,13 @@ function PostCallDispositionSheet({
     // A note needs the lead's userId for the timeline event; without one it can
     // still ride along as the follow-up's content.
     const noteSavable = noteTrimmed.length > 0 && (!!payload.leadUserId || !!followUpAt);
-    const canSave = statusChanged || !!followUpAt || noteSavable;
+    // Only blocks the paths that actually create a follow-up — a counsellor who just
+    // sets a status here is not logging a follow-up and must stay unblocked.
+    const followUpNoteMissing = !!followUpAt && notesRequired && noteTrimmed.length === 0;
+    const canSave =
+        (statusChanged || tierChanged || !!followUpAt || noteSavable) &&
+        !followUpNoteMissing &&
+        !(!!followUpAt && followUpFields.missingRequired);
 
     // Tracks which steps already succeeded so a retry after a partial failure
     // doesn't duplicate the completed requests.
@@ -314,6 +343,8 @@ function PostCallDispositionSheet({
                 await setLeadStatusForLead(payload.responseId, selectedStatusId, 'MANUAL');
                 doneRef.current.status = true;
             }
+            // Tracks its own done-state, so a retry doesn't post the tier twice.
+            await leadAttributes.apply();
             if (noteTrimmed && payload.leadUserId && !doneRef.current.note) {
                 // Same payload shape as AddLeadNoteDialog's CALL_LOG tab.
                 await authenticatedAxiosInstance.post(CREATE_TIMELINE_EVENT, {
@@ -343,6 +374,7 @@ function PostCallDispositionSheet({
                     audience_response_id: payload.responseId,
                     schedule_time: new Date(followUpAt).toISOString(),
                     content: noteTrimmed || null,
+                    ...followUpFields.payload,
                 });
                 doneRef.current.followUp = true;
             }
@@ -359,8 +391,19 @@ function PostCallDispositionSheet({
             });
             requestClose();
         },
-        onError: () => toast.error('Could not save disposition — try again'),
+        onError: (error) =>
+            toast.error(serverRefusal(error) ?? 'Could not save disposition — try again'),
     });
+
+    // Moving someone with no course or fee plan to the admission status asks first (or
+    // explains why it can't), when the institute has that rule switched on.
+    const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const save = async () => {
+        if (statusChanged && !doneRef.current.status) {
+            if (!(await confirmAdmission([payload.responseId], effectiveStatus))) return;
+        }
+        saveMutation.mutate();
+    };
 
     const handleStatusPick = (status: LeadStatus) => {
         setStatusPickerOpen(false);
@@ -381,6 +424,10 @@ function PostCallDispositionSheet({
             <SheetContent
                 side="right"
                 className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md"
+                // "Close pop-ups only with X" on: only X / Skip close it, so a
+                // stray click does not drop the typed note.
+                onInteractOutside={keepOpen}
+                onEscapeKeyDown={keepOpen}
             >
                 <SheetHeader className="space-y-0 border-b border-neutral-100 px-6 py-4 text-left">
                     <div className="flex items-center gap-3">
@@ -400,7 +447,9 @@ function PostCallDispositionSheet({
                 <div className="flex-1 space-y-5 px-6 py-4">
                     {/* Lead status — deferred picker; persisted only on Save. */}
                     <div className="space-y-1.5">
-                        <span className="text-xs font-medium text-neutral-700">Lead status</span>
+                        <span className="text-xs font-medium text-neutral-700">
+                            {terminology.leadStatus}
+                        </span>
                         {statusesLoading ? (
                             <div className="flex h-9 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs text-neutral-400">
                                 <CircleNotch className="size-3.5 animate-spin" />
@@ -433,8 +482,26 @@ function PostCallDispositionSheet({
                                 </PopoverTrigger>
                                 <PopoverContent align="start" className="w-64 p-1">
                                     <div className="flex max-h-64 flex-col overflow-y-auto">
-                                        {statuses.map((s) => {
+                                        {groupedStatusRows(statuses).map((row) => {
+                                            const s = row.status;
                                             const active = s.id === effectiveStatusId;
+                                            // A stage that asks for a reason is a heading here: the
+                                            // server refuses it as a pick.
+                                            if (row.headerOnly) {
+                                                return (
+                                                    <span
+                                                        key={s.id}
+                                                        className="flex items-center gap-2 px-2 py-1.5 text-xs text-neutral-500"
+                                                    >
+                                                        <span
+                                                            className="size-2 shrink-0 rounded-full"
+                                                            // Status colour is arbitrary user-picked hex — no token equivalent.
+                                                            style={{ backgroundColor: s.color }}
+                                                        />
+                                                        {s.label}
+                                                    </span>
+                                                );
+                                            }
                                             return (
                                                 <button
                                                     key={s.id}
@@ -442,6 +509,7 @@ function PostCallDispositionSheet({
                                                     onClick={() => handleStatusPick(s)}
                                                     className={cn(
                                                         'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-neutral-100',
+                                                        row.depth === 1 && 'ps-6',
                                                         active
                                                             ? 'font-medium text-neutral-900'
                                                             : 'text-neutral-700'
@@ -467,6 +535,16 @@ function PostCallDispositionSheet({
                         )}
                     </div>
 
+                    {/* The lead's tier (institute switch, off by default). */}
+                    {leadAttributes.showTier && (
+                        <LeadAttributeFields
+                            fields={leadAttributes}
+                            only={['tier']}
+                            portal={false}
+                            className="sm:grid-cols-1"
+                        />
+                    )}
+
                     {/* Note — posts a CALL_LOG timeline event linked to this call. */}
                     <div className="space-y-1.5">
                         <label
@@ -486,14 +564,14 @@ function PostCallDispositionSheet({
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && canSave) {
                                     e.preventDefault();
-                                    saveMutation.mutate();
+                                    void save();
                                 }
                             }}
                         />
                         {noteTrimmed.length > 0 && !payload.leadUserId && !followUpAt && (
                             <p className="text-xs text-warning-600">
-                                No lead profile linked — add a follow-up time to keep this note,
-                                or it can&apos;t be saved.
+                                No lead profile linked — add a follow-up time to keep this note, or
+                                it can&apos;t be saved.
                             </p>
                         )}
                     </div>
@@ -535,6 +613,27 @@ function PostCallDispositionSheet({
                                 );
                             })}
                         </div>
+                        {followUpNoteMissing && (
+                            <p className="text-xs text-danger-600">
+                                Your institute requires a note on every follow-up.
+                            </p>
+                        )}
+                        {!!followUpAt && followUpFields.missingRequired && (
+                            <p className="text-xs text-danger-600">
+                                Answer every field marked * before scheduling this follow-up.
+                            </p>
+                        )}
+                        {/* Institute-configured response / mode / next-action dropdowns.
+                            Only once a time is set — they describe the follow-up being
+                            scheduled, so they'd be answering about nothing before that. */}
+                        {followUpAt && followUpFields.visible && (
+                            <FollowUpFields
+                                values={followUpFields.values}
+                                onChange={followUpFields.setValues}
+                                portal={false}
+                                className="pt-1"
+                            />
+                        )}
                     </div>
                 </div>
 
@@ -562,7 +661,7 @@ function PostCallDispositionSheet({
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            onClick={() => saveMutation.mutate()}
+                            onClick={() => void save()}
                             disable={!canSave || saveMutation.isPending}
                         >
                             {saveMutation.isPending ? 'Saving…' : 'Save disposition'}
@@ -570,6 +669,7 @@ function PostCallDispositionSheet({
                     </div>
                 </div>
             </SheetContent>
+            {admissionDialog}
         </Sheet>
     );
 }

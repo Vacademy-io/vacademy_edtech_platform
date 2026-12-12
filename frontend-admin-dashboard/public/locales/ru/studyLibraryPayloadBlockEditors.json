@@ -1,0 +1,62 @@
+{
+    "flashcard": {
+        "title": "Карточка",
+        "flip": "Перевернуть",
+        "front": "ЛИЦЕВАЯ",
+        "back": "ОБОРОТ",
+        "frontPlaceholder": "Лицевая сторона карточки…",
+        "backPlaceholder": "Обратная сторона карточки…",
+        "aspectRatio": "Соотношение сторон:"
+    },
+    "tabs": {
+        "title": "Контент с вкладками",
+        "addTab": "Добавить вкладку",
+        "tabDefaultLabel": "Вкладка {{number}}",
+        "tabLabelPlaceholder": "Название вкладки",
+        "contentPlaceholder": "Содержимое вкладки…"
+    },
+    "quiz": {
+        "title": "Тест",
+        "mcq": "Выбор ответа",
+        "trueFalse": "Верно/Неверно",
+        "true": "Верно",
+        "false": "Неверно",
+        "questionPlaceholder": "Вопрос…",
+        "optionPlaceholder": "Вариант {{letter}}…",
+        "addOption": "Добавить вариант",
+        "explanationLabel": "Объяснение (показывается после ответа)",
+        "explanationPlaceholder": "Почему этот ответ правильный?"
+    },
+    "timeline": {
+        "title": "Хронология",
+        "addStep": "Добавить шаг",
+        "stepDefaultTitle": "Шаг {{number}}",
+        "stepTitlePlaceholder": "Название шага",
+        "descriptionPlaceholder": "Описание (необязательно)",
+        "stepColorAriaLabel": "Цвет шага"
+    },
+    "columns": {
+        "title": "Столбцы ({{count}})",
+        "addColumn": "Добавить столбец",
+        "removeLast": "Удалить последний",
+        "columnPlaceholder": "Столбец {{number}}…"
+    },
+    "accordion": {
+        "title": "Аккордеон",
+        "addSection": "Добавить раздел",
+        "sectionDefaultHeading": "Раздел {{number}}",
+        "toggleSectionAriaLabel": "Свернуть или развернуть раздел",
+        "sectionHeadingPlaceholder": "Заголовок раздела",
+        "sectionContentPlaceholder": "Содержимое раздела…"
+    },
+    "code": {
+        "languageAriaLabel": "Язык кода",
+        "placeholder": "// код"
+    },
+    "multiLangCode": {
+        "title": "Редактор кода {{language}}",
+        "languageAriaLabel": "Язык",
+        "placeholder": "# код на {{language}} — учащиеся получат интерактивный запуск",
+        "output": "Вывод:"
+    }
+}

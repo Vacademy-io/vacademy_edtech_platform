@@ -1,0 +1,6 @@
+{
+    "comprehensionText": "Texto de comprensión",
+    "optionLabelFallback": "({{letter}}.)",
+    "duplicateSlide": "Duplicar diapositiva",
+    "deleteSlide": "Eliminar diapositiva"
+}

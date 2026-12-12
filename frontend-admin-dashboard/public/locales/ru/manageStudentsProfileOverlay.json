@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Профиль: {{term}}",
+        "unknownName": "Неизвестно",
+        "photoAlt": "Фото профиля"
+    },
+    "leadTier": {
+        "hot": "Горячий",
+        "warm": "Тёплый",
+        "cold": "Холодный",
+        "titleSimple": "Категория лида: {{tier}}",
+        "titleWithScore": "Категория лида: {{tier}} · балл {{score}}"
+    },
+    "nav": {
+        "prevLearner": "Предыдущий учащийся (←)",
+        "nextLearner": "Следующий учащийся (→)",
+        "close": "Закрыть (Esc)"
+    },
+    "contextStrip": {
+        "enrollmentNo": "Номер зачисления",
+        "joined": "Присоединился",
+        "city": "Город",
+        "email": "Эл. почта",
+        "phone": "Телефон"
+    }
+}

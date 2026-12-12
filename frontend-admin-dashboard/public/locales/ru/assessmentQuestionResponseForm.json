@@ -1,0 +1,28 @@
+{
+    "header": {
+        "questionOf": "Вопрос {{current}} из {{total}}",
+        "typeAndMaxMarks": "{{type}} | Макс. баллов: {{maxMarks}}"
+    },
+    "question": {
+        "noContent": "Текст вопроса отсутствует"
+    },
+    "options": {
+        "selectOne": "Выберите один вариант:",
+        "selectAll": "Выберите все подходящие:",
+        "optionFallback": "Вариант {{number}}"
+    },
+    "directMarks": {
+        "marksLabel": "Баллы",
+        "statusLabel": "Статус",
+        "statusSelect": "Выбрать",
+        "statusCorrect": "Верно",
+        "statusIncorrect": "Неверно",
+        "statusPartialCorrect": "Частично верно"
+    },
+    "navigation": {
+        "clearResponse": "Очистить ответ",
+        "previous": "Назад",
+        "submit": "Отправить",
+        "next": "Далее"
+    }
+}

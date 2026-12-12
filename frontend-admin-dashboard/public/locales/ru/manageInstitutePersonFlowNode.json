@@ -1,0 +1,5 @@
+{
+    "fallbackName": "Пользователь {{id}}",
+    "editPositionLabel": "Изменить название должности",
+    "removeFromTeam": "Удалить из этой команды"
+}

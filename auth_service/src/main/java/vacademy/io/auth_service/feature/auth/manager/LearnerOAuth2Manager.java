@@ -138,7 +138,7 @@ public class LearnerOAuth2Manager {
                     .toList();
             log.debug("User permissions for {}: {}", user.getUsername(), userPermissions);
 
-            String accessToken = jwtService.generateToken(user, userRoles, userPermissions);
+            String accessToken = jwtService.generateLearnerPortalToken(user, userRoles, userPermissions);
 
             // Register the new session (noop for institutes without limit configured)
             userSessionService.createSession(user.getId(), instituteId, accessToken, "WEB"); // Google login usually

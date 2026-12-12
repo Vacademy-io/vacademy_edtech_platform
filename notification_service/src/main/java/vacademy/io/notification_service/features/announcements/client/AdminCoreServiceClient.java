@@ -258,6 +258,124 @@ public class AdminCoreServiceClient {
     }
 
     /**
+     * Members' personal referral links, {@code userId -> {referral_code, short_referral_link,
+     * referral_link}}, for filling referral placeholders per recipient. With an enroll invite
+     * the links open that invite (e.g. the trial). Empty map on any failure: the caller fails
+     * those recipients rather than send a message with a blank link.
+     */
+    public Map<String, Map<String, String>> getReferralLinks(String instituteId, List<String> userIds,
+                                                             String enrollInviteId) {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("instituteId", instituteId);
+            body.put("userIds", userIds);
+            body.put("enrollInviteId", enrollInviteId);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                    adminCoreServiceBaseUrl, "/admin-core-service/internal/referral/links", body);
+            if (response == null || response.getBody() == null || response.getBody().isBlank()) {
+                return Map.of();
+            }
+            return new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<Map<String, Map<String, String>>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to fetch referral links for {} users at institute {}: {}",
+                    userIds.size(), instituteId, e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
+     * One member's referral details keyed on their PHONE, {@code {referral_code,
+     * short_referral_link, referral_link}}, for the chatbot flow. An inbound WhatsApp message
+     * carries a phone and nothing else, and the chatbot session's user id is almost never
+     * populated, so {@link #getReferralLinks} cannot serve that path.
+     *
+     * Empty map when the number matches no ACTIVE member of the institute (admin_core answers
+     * 204) and on any failure, so the caller sends nothing rather than a blank code.
+     */
+    public Map<String, String> getReferralLinksByPhone(String instituteId, String phone,
+                                                        String enrollInviteId) {
+        if (instituteId == null || phone == null || phone.isBlank()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("instituteId", instituteId);
+            body.put("phone", phone);
+            body.put("enrollInviteId", enrollInviteId);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                    adminCoreServiceBaseUrl, "/admin-core-service/internal/referral/links-by-phone", body);
+            if (response == null || response.getBody() == null || response.getBody().isBlank()) {
+                return Map.of();
+            }
+            return new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<Map<String, String>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to fetch referral links by phone at institute {}: {}",
+                    instituteId, e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
+     * Members' membership merge tags, {@code userId -> {practice_name, expiry_date_long,
+     * subscription_link, ...}} (see {@link vacademy.io.notification_service.features.send.service.MembershipPlaceholders#KEYS}). Empty map on any
+     * failure: the caller then leaves those tokens to the usual unresolved-placeholder handling.
+     */
+    public Map<String, Map<String, String>> getMembershipPlaceholders(String instituteId, List<String> userIds) {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("instituteId", instituteId);
+            body.put("userIds", userIds);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                    adminCoreServiceBaseUrl, "/admin-core-service/internal/membership/placeholders", body);
+            if (response == null || response.getBody() == null || response.getBody().isBlank()) {
+                return Map.of();
+            }
+            return new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<Map<String, Map<String, String>>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to fetch membership placeholders for {} users at institute {}: {}",
+                    userIds.size(), instituteId, e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
+     * The learner list's rows (JSON objects, snake_case, as the admin app gets them) for up to 500
+     * learners of the institute, in the order given; learners outside the institute are left out.
+     * Throws when admin-core does not answer, so the caller can retry instead of mailing nobody.
+     */
+    public List<com.fasterxml.jackson.databind.JsonNode> getLearnerRows(String instituteId, List<String> userIds)
+            throws Exception {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("filter", Map.of("institute_ids", List.of(instituteId)));
+        body.put("user_ids", userIds);
+        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                adminCoreServiceBaseUrl, "/admin-core-service/internal/institute_learner/v1/rows-by-user-ids", body);
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("admin-core returned "
+                    + (response == null ? "no response" : response.getStatusCode()) + " for learner rows");
+        }
+        com.fasterxml.jackson.databind.JsonNode rows = new ObjectMapper().readTree(response.getBody());
+        if (!rows.isArray()) {
+            throw new IllegalStateException("admin-core returned learner rows that are not a list");
+        }
+        List<com.fasterxml.jackson.databind.JsonNode> list = new ArrayList<>(rows.size());
+        rows.forEach(list::add);
+        return list;
+    }
+
+    /**
      * Get user IDs by tags for a given institute
      */
     @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))
@@ -337,7 +455,11 @@ public class AdminCoreServiceClient {
                     continue;
                 }
                 
-                filterMap.put("fieldValue", filter.getFieldValue());
+                // This legacy endpoint takes one value. Filters with several values never get
+                // here: RecipientResolutionService resolves every filtered audience centrally.
+                List<String> values = filter.getFieldValue();
+                filterMap.put("fieldValue", values == null || values.isEmpty() ? null
+                        : values.size() == 1 ? values.get(0) : values);
                 filterMap.put("operator", filter.getOperator() != null ? filter.getOperator() : "equals");
                 filterList.add(filterMap);
             }
@@ -552,10 +674,12 @@ public class AdminCoreServiceClient {
 
             return result;
 
-        } catch (Exception e) {
+        } catch (RestClientException e) {
+            // Propagate: @Retryable retries it, then RecipientResolutionService decides whether
+            // the legacy resolvers may stand in. An empty page here would send to nobody and
+            // still report the announcement as delivered.
             log.error("Error calling centralized recipient resolution API for institute: {}", request.getInstituteId(), e);
-            return new vacademy.io.notification_service.features.announcements.dto.PaginatedUserIdResponse(
-                new ArrayList<>(), request.getPageNumber(), request.getPageSize(), 0, 0, false, false, true, true);
+            throw e;
         }
     }
 }

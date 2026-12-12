@@ -1,0 +1,25 @@
+{
+    "categoryAiTools": "أدوات الذكاء الاصطناعي",
+    "categoryCrm": "إدارة علاقات العملاء",
+    "categoryErp": "ERP",
+    "categoryLms": "LMS",
+    "locked": "مقفل",
+    "noResultsFound": "لم يتم العثور على نتائج",
+    "searchPlaceholder": "ابحث في الصفحات والمتعلمين والعملاء والدورات والإعدادات… أو اطرح سؤالاً",
+    "settingsDomainHeading": "الإعدادات · {{domain}}",
+    "tryDifferentSearchTerm": "جرّب كلمة بحث مختلفة",
+    "categoryCommerce": "المتجر",
+    "topBarPlaceholder": "ابحث في الصفحات والمتعلمين والعملاء…",
+    "groups": {
+        "learners": "المتعلمون",
+        "leads": "العملاء المحتملون",
+        "courses": "الدورات",
+        "staff": "الموظفون",
+        "assistant": "المساعد",
+        "recent": "الأخيرة"
+    },
+    "askAssistant": "اسأل المساعد: «{{query}}»",
+    "askHint": "Enter",
+    "searchingRecords": "جارٍ البحث في المتعلمين والعملاء والدورات…",
+    "panelPlaceholder": "ابحث عن صفحة أو متعلم أو عميل…"
+}

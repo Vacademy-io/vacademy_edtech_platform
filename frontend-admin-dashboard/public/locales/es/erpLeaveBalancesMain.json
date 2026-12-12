@@ -1,0 +1,43 @@
+{
+    "description": "Lo que le queda a cada empleado, por tipo de licencia. El saldo final es el saldo inicial más lo devengado y trasladado, menos lo utilizado o cobrado, más cualquier ajuste manual.",
+    "runAccrual": "Ejecutar devengo",
+    "yearEndProcess": "Proceso de cierre de año",
+    "tabs": {
+        "balances": "Saldos",
+        "compOff": "Compensatorios"
+    },
+    "yearLabel": "Año",
+    "employeeLabel": "Empleado",
+    "allEmployeesPlaceholder": "Todos los empleados",
+    "showEveryone": "Mostrar a todos",
+    "loadError": "No se pudieron cargar los saldos de licencias.",
+    "noBalancesTitle": "No hay saldos para {{year}}",
+    "noBalancesForEmployeeDescription": "Este empleado no tiene una fila de saldo para el año seleccionado. Los saldos los crea la ejecución del devengo una vez que se les aplica una política.",
+    "noBalancesDescription": "Los saldos aparecen cuando hay una política de licencias vigente y el devengo se ha ejecutado para el período. Configure primero las políticas en Tipos y políticas.",
+    "accrualFinished": "Ejecución del devengo finalizada",
+    "yearEndFinished": "Proceso de cierre de año finalizado",
+    "accrualError": "No se pudo ejecutar el devengo.",
+    "yearEndError": "No se pudo ejecutar el proceso de cierre de año.",
+    "notNow": "Ahora no",
+    "runYearEnd": "Ejecutar cierre de año",
+    "accrualDialog": {
+        "title": "¿Ejecutar ahora el devengo de licencias?",
+        "description": "Esto acredita las licencias de este período a todos los empleados elegibles, según la política de cada tipo de licencia. Es seguro ejecutarlo más de una vez: el libro de devengos hace que una repetición para el mismo período no tenga efecto, por lo que nadie recibe créditos dos veces."
+    },
+    "yearEndDialog": {
+        "title": "¿Ejecutar el proceso de cierre de año?",
+        "description": "Esto cierra el año de licencias: cada saldo se traslada o se cobra según la política de su tipo de licencia, hasta el tope de traslado. Ejecútelo solo cuando el año en cierre haya terminado realmente: los saldos que caducan no se pueden recuperar desde aquí."
+    },
+    "columns": {
+        "employee": "Empleado",
+        "leaveType": "Tipo de licencia",
+        "opening": "Inicial",
+        "accrued": "Devengado",
+        "used": "Utilizado",
+        "adjustment": "Ajuste",
+        "carriedForward": "Trasladado",
+        "encashed": "Cobrado",
+        "closing": "Final",
+        "adjust": "Ajustar"
+    }
+}

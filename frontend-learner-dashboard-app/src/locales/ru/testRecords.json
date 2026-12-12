@@ -1,0 +1,287 @@
+{
+    "revisedTag": "Пересмотрено {{date}}",
+    "revisedTagShort": "Пересмотрено",
+    "revisedTagHint": "Преподаватель изменил этот результат после публикации. Показаны актуальные баллы.",
+    "common": {
+        "correct": "Верно",
+        "incorrect": "Неверно",
+        "skipped": "Пропущено",
+        "notAnswered": "Нет ответа",
+        "download": "Скачать",
+        "downloadingEllipsis": "Скачивание…",
+        "loadingEllipsis": "Загрузка…",
+        "tryAgain": "Повторить",
+        "view": "Просмотр",
+        "accuracy": "Точность",
+        "timeTaken": "Затраченное время",
+        "you": "Вы",
+        "marks": "Баллы",
+        "percentile": "Процентиль",
+        "excellent": "Отлично",
+        "good": "Хорошо",
+        "average": "Средне",
+        "low": "Низко",
+        "yourResponse": "Ваш ответ",
+        "hiddenByInstitute": "Не показано в этом отчёте",
+        "explanation": "Пояснение",
+        "resultReport": "Отчёт о результатах",
+        "classAverageValue": "Среднее по классу: {{value}}",
+        "studentsCount_one": "{{count}} учащийся",
+        "studentsCount_few": "{{count}} учащихся",
+        "studentsCount_many": "{{count}} учащихся",
+        "studentsCount_other": "{{count}} учащихся"
+    },
+    "annotatedCopyDialog": {
+        "title": "Работа с пометками",
+        "toastError": "Не удалось загрузить работу с пометками."
+    },
+    "attemptPapersCard": {
+        "title": "Ваши работы",
+        "opening": "Открытие...",
+        "errors": {
+            "fileUnavailable": "Этот файл больше недоступен.",
+            "popupBlocked": "Браузер заблокировал всплывающее окно. Разрешите всплывающие окна для этого сайта и повторите попытку.",
+            "openFailed": "Не удалось открыть этот файл. Повторите попытку."
+        }
+    },
+    "evaluatedReportDialog": {
+        "defaultTitle": "Проверенный ответ",
+        "downloadError": "Не удалось скачать файл.",
+        "evaluatorRemark": "Комментарий проверяющего"
+    },
+    "comparisonDashboard": {
+        "errors": {
+            "fileNotAvailable": "Файл недоступен.",
+            "openFileFailed": "Не удалось открыть файл.",
+            "downloadReportFailed": "Не удалось скачать отчёт."
+        },
+        "empty": {
+            "title": "Данных для сравнения пока нет",
+            "description": "Сравнение с группой появится здесь, когда ваша попытка будет проверена, а результаты опубликованы.",
+            "noQuestionsTitle": "В этом разделе нет вопросов",
+            "noQuestionsDescription": "Выберите другую вкладку раздела, чтобы просмотреть остальные ответы."
+        },
+        "masthead": {
+            "reportType": "Индивидуальный отчёт об успеваемости",
+            "attempted": "Попытка: {{date}}",
+            "submitted": "Отправлено: {{time}}"
+        },
+        "reportOptionsAriaLabel": "Параметры отчёта",
+        "menu": {
+            "downloadReport": "Скачать отчёт",
+            "yourSubmission": "Ваша работа",
+            "viewEvaluated": "Смотреть проверенную",
+            "viewSubmitted": "Смотреть отправленную",
+            "viewResultReport": "Смотреть отчёт о результатах",
+            "viewAnnotatedCopy": "Смотреть работу с пометками"
+        },
+        "stats": {
+            "yourScore": "Ваш результат",
+            "classRank": "Место в классе",
+            "of": "из {{count}}",
+            "classAccuracy": "класс {{pct}}%",
+            "classDuration": "класс {{duration}}",
+            "highest": "Максимум",
+            "lowest": "Минимум",
+            "participants": "Участники"
+        },
+        "sections": {
+            "whereYouStand": "Ваше положение — в целом (из {{maxMarks}})",
+            "summaryTitle": "Итоги вашей успеваемости",
+            "vsClassAverage": "Вы и среднее по классу",
+            "sectionWisePerformance": "Результаты по разделам",
+            "marksDistribution": "Распределение баллов — все учащиеся",
+            "leaderboardPosition": "Рейтинг — ваше место",
+            "reviewAndPractice": "Разбор и практика",
+            "answerReview": "Разбор ответов",
+            "easyMissesCount": "Лёгкие ошибки — {{count}}",
+            "easyMissesNone": "Лёгкие ошибки — нет",
+            "expertiseCount": "Ваши сильные стороны — {{count}}",
+            "expertiseNone": "Ваши сильные стороны — нет"
+        },
+        "summary": {
+            "strengthsLead": "Ваши сильные стороны.",
+            "strengthsText": "{{section}} — ваша лучшая область: примерно на {{delta}} балла выше среднего по классу.",
+            "weaknessLead": "Над чем стоит поработать.",
+            "weaknessText": "{{section}} — примерно на {{delta}} балла ниже среднего по классу, это наибольший разрыв в этой работе.",
+            "paceLead": "Ваш темп.",
+            "paceTextAhead": "Вы справились за {{duration}}, быстрее среднего по классу ({{avgDuration}}).",
+            "paceTextBehind": "Вы справились за {{duration}}, при среднем по классу {{avgDuration}}."
+        },
+        "compare": {
+            "you": "Вы {{value}}",
+            "avg": "Среднее {{value}}"
+        },
+        "leaderboard": {
+            "rankOf": "Место {{rank}} из {{total}}",
+            "rank": "Место",
+            "student": "Учащийся",
+            "time": "Время"
+        },
+        "review": {
+            "everyQuestionDesc": "Все вопросы с вашим ответом, правильным ответом и тем, как ответил остальной класс.",
+            "viewAnswerReview": "Открыть разбор ответов",
+            "noEasyMisses": "Вы не ошиблись ни в одном вопросе, на который правильно ответило большинство класса — потерянные баллы пришлись на более сложные задания.",
+            "noExpertise": "Пока нет вопросов, в которых вы справились лучше большинства класса — продолжайте решать более сложные задачи.",
+            "pctOfClassCorrect": "класса ответили верно",
+            "moreInAnswerReview": "+ ещё {{count}} в разборе ответов ниже",
+            "questionsCount_one": "{{count}} вопрос",
+            "questionsCount_few": "{{count}} вопроса",
+            "questionsCount_many": "{{count}} вопросов",
+            "questionsCount_other": "{{count}} вопроса",
+            "classPctCorrect": "{{pct}}% класса ответили верно",
+            "yourResponse": "Ваш ответ",
+            "marksAwardedDirectly": "Баллы выставлены напрямую ({{value}})",
+            "notAttempted": "Не выполнялось",
+            "correctAnswer": "Правильный ответ",
+            "feedback": "Отзыв",
+            "aiAssistedReviewed": "С помощью ИИ, проверено преподавателем",
+            "aiAssisted": "С помощью ИИ",
+            "criteria": "Критерии",
+            "reason": "Причина",
+            "howClassAnswered": "Как ответил класс"
+        }
+    },
+    "marksBreakdown": {
+        "partiallyCorrect": "Частично верно",
+        "wrongResponse": "Неверный ответ"
+    },
+    "marksChip": {
+        "markLabel_one": "Балл",
+        "markLabel_few": "Балла",
+        "markLabel_many": "Баллов",
+        "markLabel_other": "Балла"
+    },
+    "marksDistributionChart": {
+        "yourScoreRange": "Ваш диапазон баллов",
+        "restOfBatch": "Остальная группа"
+    },
+    "pdfDownloadButton": {
+        "downloading": "Скачивание...",
+        "downloadFailed": "Не удалось скачать",
+        "downloadPdf": "Скачать PDF"
+    },
+    "performanceBand": {
+        "tooltip": {
+            "classTopper": "Лучший в классе: {{value}}",
+            "you": "Вы: {{value}}"
+        },
+        "legend": {
+            "classAverage": "Среднее по классу",
+            "classTopper": "Лучший в классе"
+        }
+    },
+    "pieChart": {
+        "noData": "Нет данных для круговой диаграммы"
+    },
+    "questionResponseRenderer": {
+        "noResponse": "Нет ответа",
+        "noOptionSelected": "Вариант не выбран",
+        "noOptionsSelected": "Варианты не выбраны",
+        "hiddenWord": "скрытый",
+        "sampleWord": "пример",
+        "testsFraction": "{{passed}}/{{total}} тестов",
+        "scorePts": "· {{score}} балл.",
+        "pasteAttempts_one": "{{count}} попытка вставки",
+        "pasteAttempts_few": "{{count}} попытки вставки",
+        "pasteAttempts_many": "{{count}} попыток вставки",
+        "pasteAttempts_other": "{{count}} попытки вставки",
+        "testCasesPassed": "Пройдено тестовых случаев:",
+        "sampleFraction": "Примеры: {{passed}}/{{total}}",
+        "timeTakenLabel": "Затраченное время:",
+        "msValue": "{{value}} мс",
+        "msAllowed": "/ допустимо {{value}} мс",
+        "memoryLabel": "Память:",
+        "kbValue": "{{value}} КБ",
+        "kbAllowed": "/ допустимо {{value}} КБ",
+        "showSourceCode": "Показать отправленный исходный код",
+        "testCasesHeading": "Тестовые случаи",
+        "testNumber": "Тест {{number}}",
+        "hiddenParenthetical": "(скрытый)",
+        "noCorrectAnswerProvided": "Правильный ответ не указан",
+        "noAnswerProvided": "Ответ не указан",
+        "noCorrectOptionsProvided": "Правильные варианты не указаны",
+        "codingTestCaseSummary": "Видимых тестовых случаев: {{visible}}, скрытых: {{hidden}} — результаты тестов смотрите в панели ответа.",
+        "errorDisplayingResponse": "Ошибка при отображении ответа",
+        "errorDisplayingCorrectAnswer": "Ошибка при отображении правильного ответа"
+    },
+    "responseBreakdown": {
+        "errorDisplayingResponseWithError": "Ошибка при отображении ответа: {{error}}",
+        "errorDisplayingCorrectAnswerWithError": "Ошибка при отображении правильного ответа: {{error}}"
+    },
+    "sectionComparisonTable": {
+        "section": "Раздел",
+        "yourMarks": "Ваши баллы",
+        "total": "Всего",
+        "classAvg": "Среднее по классу",
+        "classMax": "Максимум по классу",
+        "cutOff": "Проходной балл",
+        "status": "Статус",
+        "pass": "Сдано",
+        "fail": "Не сдано"
+    },
+    "surveyReportDialog": {
+        "title": "Отчёт об опросе",
+        "responseNotAvailable": "Ответ недоступен",
+        "errorParsingResponse": "Ошибка при обработке ответа",
+        "noSurveyData": "Данные опроса недоступны"
+    },
+    "testReportDialog": {
+        "navHeadingReport": "Отчёт",
+        "attemptDate": "Дата попытки",
+        "duration": "Длительность",
+        "startTime": "Время начала",
+        "endTime": "Время окончания",
+        "subjectLabel": "{{subject}}: {{name}}",
+        "papers": {
+            "answerSheetLabel": "Ваш бланк ответов",
+            "answerSheetDescription": "Отправленная вами работа в виде скана, сделанного вашим учебным заведением.",
+            "checkedCopyLabel": "Проверенная работа",
+            "checkedCopyDescription": "Ваш бланк ответов с баллами и комментариями проверяющего.",
+            "resultReportDescription": "Отчёт о результатах, подготовленный вашим учебным заведением."
+        },
+        "yourScore": "Ваш результат",
+        "marksFraction": "{{achieved}} / {{total}} баллов",
+        "veryGood": "Очень хорошо",
+        "needsImprovement": "Нужно улучшить",
+        "classRank": "Место в классе",
+        "notAvailable": "Н/Д",
+        "topPercentile": "Топ {{pct}}% по процентилю",
+        "quickStats": "Краткая статистика",
+        "performanceAnalytics": "Аналитика успеваемости",
+        "performanceAnalyticsDesc": "Подробный разбор ваших ответов и баллов",
+        "responseBreakdown": "Разбор ответов",
+        "attemptedCount": "Выполнено: {{count}}",
+        "skippedCount": "Пропущено: {{count}}",
+        "marksBreakdown": "Разбор баллов",
+        "partial": "Частично",
+        "marksAwardedWithPlus": "{{count}} (+{{marks}})",
+        "marksAwardedPlain": "{{count}} ({{marks}})",
+        "answerReview": "Разбор ответов",
+        "answerReviewDesc": "Подробный анализ ваших ответов",
+        "sectionTotal": "Итого по разделу: {{marks}} баллов",
+        "questionNumber": "Вопрос {{number}}",
+        "correctAnswerLabel": "Правильный ответ",
+        "evaluatorFeedback": "Отзыв проверяющего",
+        "noQuestionsAvailable": "Нет вопросов для разбора",
+        "exporting": "Экспорт...",
+        "exportReport": "Экспортировать отчёт",
+        "viewEvaluatedCopy": "Смотреть проверенную работу",
+        "close": "Закрыть",
+        "evaluatedFileName": "Evaluated File.pdf"
+    },
+    "cbeReview": {
+        "typeLabel": "Таблица и письменный ответ",
+        "scenario": "Сценарий",
+        "kindSpreadsheet": "Таблица",
+        "kindDocument": "Документ",
+        "marks_one": "{{count}} балл",
+        "marks_few": "{{count}} балла",
+        "marks_many": "{{count}} баллов",
+        "marks_other": "{{count}} балла",
+        "noAnswerForPart": "Ответа на эту часть нет.",
+        "noSolutionForPart": "Образцового решения для этой части нет.",
+        "expected": "ожидается {{value}}",
+        "solutionAfterRelease": "Образцовое решение будет доступно после публикации результатов."
+    }
+}

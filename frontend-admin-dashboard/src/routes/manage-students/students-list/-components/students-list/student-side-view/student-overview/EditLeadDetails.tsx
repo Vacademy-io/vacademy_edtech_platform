@@ -1,3 +1,4 @@
+import { useCanEditLeadProfile } from './use-can-edit-lead-profile';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -6,18 +7,31 @@ import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, FormProvider } from 'react-hook-form';
 import { z } from 'zod';
-import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { UPDATE_LEAD_PROFILE } from '@/constants/urls';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { recentLeadResponseFields } from '@/components/shared/leads/lead-view-model';
+import {
+    audienceLeadKey,
+    fetchAudienceLeadByResponseId,
+} from '@/routes/audience-manager/list/-services/get-recent-leads';
+import { getCampaignById } from '@/routes/audience-manager/list/-services/get-campaign-by-id';
+import { parseCustomFieldsFromJson } from '@/routes/audience-manager/list/-utils/lead-bulk-import-utils';
+import { parseFieldOptions } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
+import SelectField from '@/components/design-system/select-field';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     PencilSimple,
     UserCircle,
     Phone,
     UsersThree,
     SlidersHorizontal,
+    X,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
@@ -25,25 +39,60 @@ import {
 // (guardian) + custom field answers. This dialog edits exactly those — nothing the
 // lead doesn't have (no enrollment/student fields). Branch into it from the shared
 // sidebar when the selected row carries a `_response_id` (i.e. it's a lead).
+//
+// Additional Details lists every field on the lead's list form, answered or not, so
+// an admin can fill in what the lead left blank. Answers to fields no longer on the
+// form are still listed after them.
 
-const EditLeadFormSchema = z.object({
-    full_name: z.string().min(1, 'This field is required'),
-    email: z.string().email('Invalid email address'),
-    contact_number: z.string().optional().or(z.literal('')),
-    guardian_name: z.string().optional(),
-    guardian_mobile: z.string().optional(),
-    guardian_email: z.string().email('Invalid email').optional().or(z.literal('')),
-    custom_fields: z.record(z.string()).optional(),
-});
+// `emailRequired`: a lead that has an email must keep one (a blank email is not sent,
+// so clearing it would silently do nothing). A lead that came in with only a phone
+// number (Lead Agent, phone-only forms) may stay without one.
+const buildEditLeadFormSchema = (t: TFunction, emailRequired: boolean) =>
+    z.object({
+        full_name: z.string().min(1, t('validation.required')),
+        email: emailRequired
+            ? z.string().email(t('validation.invalidEmail'))
+            : z.string().email(t('validation.invalidEmail')).optional().or(z.literal('')),
+        contact_number: z.string().optional().or(z.literal('')),
+        guardian_name: z.string().optional(),
+        guardian_mobile: z.string().optional(),
+        guardian_email: z
+            .string()
+            .email(t('validation.invalidEmailShort'))
+            .optional()
+            .or(z.literal('')),
+        custom_fields: z.record(z.string()).optional(),
+    });
 
-type EditLeadFormValues = z.infer<typeof EditLeadFormSchema>;
+type EditLeadFormValues = {
+    full_name: string;
+    email?: string;
+    contact_number?: string;
+    guardian_name?: string;
+    guardian_mobile?: string;
+    guardian_email?: string;
+    custom_fields?: Record<string, string>;
+};
 
 interface LeadResponseField {
     id: string;
     name: string;
     type: string;
     rawValue: string | null;
+    /** A single-choice field's options (shown as a dropdown); absent for other fields. */
+    options?: string[];
 }
+
+// Field types answered with one choice from a list. Multi-select answers hold several
+// values, which a single dropdown can't edit, so they stay text inputs.
+const SINGLE_CHOICE_TYPES = new Set(['dropdown', 'select', 'radio']);
+
+/** The options to offer for a choice field: its own, plus the lead's current answer
+ *  when it is no longer one of them (so the dropdown never shows it as blank). */
+const choicesFor = (options: string[], current?: string | null) => {
+    const values = current && !options.includes(current) ? [current, ...options] : options;
+    return values.map((value) => ({ _id: value, value, label: value }));
+};
 
 const FormCard = ({
     icon: Icon,
@@ -84,13 +133,16 @@ const PHONE_INPUT_OVERRIDE_CSS = `
 .elp-phone .react-tel-input .selected-flag { height: 36px !important; }
 `;
 
-export const EditLeadDetails = () => {
+export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
+    const canEditLeadProfile = useCanEditLeadProfile();
+    const { t } = useTranslation('manageStudentsEditLeadDetails');
     const { selectedStudent, setSelectedStudent } = useStudentSidebar();
     const queryClient = useQueryClient();
     const [openDialog, setOpenDialog] = useState(false);
 
-    const responseId =
-        (selectedStudent as unknown as Record<string, unknown>)?._response_id as string | null;
+    const responseId = (selectedStudent as unknown as Record<string, unknown>)?._response_id as
+        | string
+        | null;
     const allResponseFields =
         ((selectedStudent as unknown as Record<string, unknown>)?._response_fields as
             | LeadResponseField[]
@@ -103,63 +155,153 @@ export const EditLeadDetails = () => {
     const digits = (s?: string | null) => (s ?? '').replace(/\D/g, '');
     const norm = (s?: string | null) => (s ?? '').trim().toLowerCase();
     const isIdentityMirror = (f: LeadResponseField): boolean => {
-        const t = (f.type ?? '').toLowerCase().trim();
+        const fieldType = (f.type ?? '').toLowerCase().trim();
         const n = (f.name ?? '').toLowerCase();
         const v = norm(f.rawValue);
         // Email
-        if (t === 'email' || /e-?mail/.test(n)) return true;
+        if (fieldType === 'email' || /e-?mail/.test(n)) return true;
         if (v && v === norm(selectedStudent?.email)) return true;
         // Phone / mobile
-        if (['phone', 'mobile', 'telephone'].includes(t) || /\bphone\b|\bmobile\b|\btelephone\b/.test(n))
+        if (
+            ['phone', 'mobile', 'telephone'].includes(fieldType) ||
+            /\bphone\b|\bmobile\b|\btelephone\b/.test(n)
+        )
             return true;
         if (digits(f.rawValue) && digits(f.rawValue) === digits(selectedStudent?.mobile_number))
             return true;
-        // Full name
+        // Full name. A value equal to the lead's name only counts when the field is
+        // itself a name field: a Lead Agent lead named after its organisation has an
+        // Organisation answer equal to its name, and that is a field of its own.
         if (/\bfull\s*name\b|^name$/.test(n)) return true;
-        if (v && v === norm(selectedStudent?.full_name)) return true;
+        if (v && v === norm(selectedStudent?.full_name) && /\bname\b/.test(n)) return true;
         return false;
     };
-    const responseFields = allResponseFields.filter((f) => !isIdentityMirror(f));
+
+    // The lead as stored now (its list id and current answers) and that list's form.
+    // Fetched on open, so a field added to the form later still shows for old leads.
+    const instituteId = getCurrentInstituteId() ?? '';
+    const leadQuery = useQuery({
+        queryKey: audienceLeadKey(responseId ?? ''),
+        queryFn: () => fetchAudienceLeadByResponseId(responseId as string),
+        enabled: openDialog && !!responseId,
+        staleTime: 0,
+    });
+    const audienceId = leadQuery.data?.audience_id ?? '';
+    const listFormQuery = useQuery({
+        queryKey: ['lead-edit-list-form', instituteId, audienceId],
+        queryFn: () => getCampaignById(instituteId, audienceId),
+        enabled: openDialog && !!instituteId && !!audienceId,
+        staleTime: 60_000,
+    });
+    const fieldsLoading = leadQuery.isLoading || (!!audienceId && listFormQuery.isLoading);
+
+    // Every field on the list form in form order, with the lead's answer or blank,
+    // then answers to fields no longer on the form. Until the lead and form load (or
+    // if either call fails) this falls back to the answers the row already carries.
+    const responseFields = useMemo<LeadResponseField[]>(() => {
+        const answered = leadQuery.data
+            ? recentLeadResponseFields(leadQuery.data)
+            : allResponseFields;
+        const formFields = parseCustomFieldsFromJson(
+            listFormQuery.data?.institute_custom_fields
+                ? JSON.stringify(listFormQuery.data.institute_custom_fields)
+                : undefined
+        );
+        const answerById = new Map(answered.map((f) => [f.id, f]));
+        const seen = new Set<string>();
+        const fields: LeadResponseField[] = [];
+        formFields.forEach((ff) => {
+            if (seen.has(ff.id)) return;
+            seen.add(ff.id);
+            const options = SINGLE_CHOICE_TYPES.has((ff.fieldType ?? '').toLowerCase().trim())
+                ? parseFieldOptions(ff.config)
+                : [];
+            fields.push({
+                id: ff.id,
+                name: ff.fieldName,
+                type: ff.fieldType,
+                rawValue: answerById.get(ff.id)?.rawValue ?? null,
+                ...(options.length > 0 ? { options } : {}),
+            });
+        });
+        answered.forEach((f) => {
+            if (seen.has(f.id)) return;
+            seen.add(f.id);
+            fields.push(f);
+        });
+        return fields.filter((f) => !isIdentityMirror(f));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [leadQuery.data, listFormQuery.data, selectedStudent]);
+
+    const emailRequired = !!selectedStudent?.email?.trim();
+    const editLeadFormSchema = useMemo(
+        () => buildEditLeadFormSchema(t, emailRequired),
+        [t, emailRequired]
+    );
 
     const form = useForm<EditLeadFormValues>({
-        resolver: zodResolver(EditLeadFormSchema),
+        resolver: zodResolver(editLeadFormSchema),
         defaultValues: {},
     });
+    // Live answers, so each dropdown's clear button knows whether there is anything to clear.
+    const customFieldAnswers = form.watch('custom_fields');
 
-    // Seed from the same values the sidebar reads, so the edit round-trips.
+    // The answers the form opened with, so a save sends only what the admin changed
+    // (an untouched blank field is not written as an empty answer).
+    const seededCustomFields = useRef<Record<string, string>>({});
+    // Whether this opening of the dialog has been seeded yet.
+    const seededThisOpen = useRef(false);
+
+    // Seed from the same values the sidebar reads, so the edit round-trips. Each opening
+    // starts clean; when the form fields arrive afterwards, keepDirtyValues keeps
+    // anything the admin has already typed.
     useEffect(() => {
-        if (!selectedStudent || !openDialog) return;
+        if (!openDialog) {
+            seededThisOpen.current = false;
+            return;
+        }
+        if (!selectedStudent) return;
         const customFields: Record<string, string> = {};
         responseFields.forEach((f) => {
             customFields[f.id] = f.rawValue ?? '';
         });
-        form.reset({
-            full_name: selectedStudent.full_name || '',
-            email: selectedStudent.email || '',
-            contact_number: selectedStudent.mobile_number || '',
-            guardian_name: selectedStudent.fathers_name || '',
-            guardian_mobile: selectedStudent.father_mobile_number || '',
-            guardian_email: selectedStudent.father_email || '',
-            custom_fields: customFields,
-        });
+        seededCustomFields.current = customFields;
+        form.reset(
+            {
+                full_name: selectedStudent.full_name || '',
+                email: selectedStudent.email || '',
+                contact_number: selectedStudent.mobile_number || '',
+                guardian_name: selectedStudent.fathers_name || '',
+                guardian_mobile: selectedStudent.father_mobile_number || '',
+                guardian_email: selectedStudent.father_email || '',
+                custom_fields: customFields,
+            },
+            { keepDirtyValues: seededThisOpen.current }
+        );
+        seededThisOpen.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedStudent, openDialog]);
+    }, [selectedStudent, openDialog, responseFields]);
 
     const mutation = useMutation({
         mutationFn: (values: EditLeadFormValues) => {
-            const customFieldValues = Object.entries(values.custom_fields ?? {}).map(
-                ([custom_field_id, value]) => ({
+            const customFieldValues = Object.entries(values.custom_fields ?? {})
+                .filter(
+                    ([custom_field_id, value]) =>
+                        (value ?? '') !== (seededCustomFields.current[custom_field_id] ?? '')
+                )
+                .map(([custom_field_id, value]) => ({
                     source_type: 'AUDIENCE_RESPONSE',
                     source_id: responseId,
                     custom_field_id,
                     value: value || '',
-                })
-            );
+                }));
             const payload = {
                 user_details: {
                     id: selectedStudent?.user_id,
                     full_name: values.full_name,
-                    email: values.email,
+                    // Omitted when blank: the server keeps the stored email for a
+                    // missing one, but would save an empty string as the email.
+                    email: values.email?.trim() || undefined,
                     mobile_number: values.contact_number || '',
                 },
                 parent_name: values.guardian_name || '',
@@ -170,28 +312,42 @@ export const EditLeadDetails = () => {
             return authenticatedAxiosInstance.put(UPDATE_LEAD_PROFILE(responseId || ''), payload);
         },
         onSuccess: (_data, values) => {
-            toast.success('Lead profile updated');
-            // Reflect the edit in the open sidebar immediately.
+            toast.success(t('toast.updateSuccess'));
+            // Reflect the edit in the open sidebar immediately, form answers included
+            // (the Lead Profile tab reads them from `_response_fields`).
             if (selectedStudent) {
-                setSelectedStudent(
-                    {
-                        ...selectedStudent,
-                        full_name: values.full_name,
-                        email: values.email,
-                        mobile_number: values.contact_number || '',
-                        fathers_name: values.guardian_name || '',
-                        father_mobile_number: values.guardian_mobile || '',
-                        father_email: values.guardian_email || '',
-                    },
-                    { openOverlay: false }
+                const editedAnswers = values.custom_fields ?? {};
+                const answeredFields = responseFields
+                    .map((f) => ({ ...f, rawValue: editedAnswers[f.id] ?? f.rawValue }))
+                    .filter((f) => (f.rawValue ?? '') !== '');
+                const answeredIds = new Set(answeredFields.map((f) => f.id));
+                // Keep the identity mirrors (email / phone / name answers) the dialog hides.
+                const untouched = allResponseFields.filter(
+                    (f) => !answeredIds.has(f.id) && isIdentityMirror(f)
                 );
+                const updated = {
+                    ...selectedStudent,
+                    full_name: values.full_name,
+                    email: values.email?.trim() || selectedStudent.email,
+                    mobile_number: values.contact_number || '',
+                    fathers_name: values.guardian_name || '',
+                    father_mobile_number: values.guardian_mobile || '',
+                    father_email: values.guardian_email || '',
+                };
+                (updated as unknown as Record<string, unknown>)._response_fields = [
+                    ...untouched,
+                    ...answeredFields,
+                ];
+                setSelectedStudent(updated, { openOverlay: false });
             }
             queryClient.invalidateQueries({ queryKey: ['recent-leads'] });
+            if (responseId)
+                queryClient.invalidateQueries({ queryKey: audienceLeadKey(responseId) });
             queryClient.invalidateQueries({ queryKey: ['leads'] });
             setOpenDialog(false);
         },
         onError: () => {
-            toast.error('Failed to update lead profile');
+            toast.error(t('toast.updateError'));
         },
     });
 
@@ -207,7 +363,7 @@ export const EditLeadDetails = () => {
                 scale="medium"
                 onClick={() => setOpenDialog(false)}
             >
-                Cancel
+                {t('cancel')}
             </MyButton>
             <MyButton
                 type="button"
@@ -216,21 +372,35 @@ export const EditLeadDetails = () => {
                 disable={mutation.isPending}
                 onClick={() => form.handleSubmit(onSubmit)()}
             >
-                {mutation.isPending ? 'Saving…' : 'Save Changes'}
+                {mutation.isPending ? t('saving') : t('saveChanges')}
             </MyButton>
         </div>
     );
 
+    // Hidden for a role an admin switched "Allow editing lead profile" OFF for; the server refuses too.
+    if (!canEditLeadProfile) return null;
+
     return (
         <MyDialog
             trigger={
-                <MyButton buttonType="secondary" scale="medium">
-                    <PencilSimple className="size-4" />
-                    Edit Details
-                </MyButton>
+                compact ? (
+                    <button
+                        type="button"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                        aria-label={t('trigger')}
+                        title={t('trigger')}
+                    >
+                        <PencilSimple className="size-5" />
+                    </button>
+                ) : (
+                    <MyButton buttonType="secondary" scale="medium">
+                        <PencilSimple className="size-4" />
+                        {t('trigger')}
+                    </MyButton>
+                )
             }
             footer={footer}
-            heading="Edit Lead Profile"
+            heading={t('dialogHeading')}
             open={openDialog}
             onOpenChange={setOpenDialog}
             dialogWidth="max-w-2xl"
@@ -239,7 +409,11 @@ export const EditLeadDetails = () => {
                 <style dangerouslySetInnerHTML={{ __html: PHONE_INPUT_OVERRIDE_CSS }} />
                 <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
                     {/* IDENTITY */}
-                    <FormCard icon={UserCircle} title="Identity" helper="Their name and basic info.">
+                    <FormCard
+                        icon={UserCircle}
+                        title={t('sections.identity.title')}
+                        helper={t('sections.identity.helper')}
+                    >
                         <FormField
                             control={form.control}
                             name="full_name"
@@ -247,10 +421,10 @@ export const EditLeadDetails = () => {
                                 <FormItem>
                                     <FormControl>
                                         <MyInput
-                                            label="Full Name"
+                                            label={t('fields.fullName.label')}
                                             required
                                             inputType="text"
-                                            inputPlaceholder="Full name"
+                                            inputPlaceholder={t('fields.fullName.placeholder')}
                                             input={field.value ?? ''}
                                             onChangeFunction={(e) => field.onChange(e.target.value)}
                                             error={form.formState.errors.full_name?.message}
@@ -262,7 +436,11 @@ export const EditLeadDetails = () => {
                     </FormCard>
 
                     {/* CONTACT */}
-                    <FormCard icon={Phone} title="Contact" helper="Primary channels for reach-out.">
+                    <FormCard
+                        icon={Phone}
+                        title={t('sections.contact.title')}
+                        helper={t('sections.contact.helper')}
+                    >
                         <FormField
                             control={form.control}
                             name="email"
@@ -270,10 +448,10 @@ export const EditLeadDetails = () => {
                                 <FormItem>
                                     <FormControl>
                                         <MyInput
-                                            label="Email"
-                                            required
+                                            label={t('fields.email.label')}
+                                            required={emailRequired}
                                             inputType="text"
-                                            inputPlaceholder="name@example.com"
+                                            inputPlaceholder={t('fields.email.placeholder')}
                                             input={field.value ?? ''}
                                             onChangeFunction={(e) => field.onChange(e.target.value)}
                                             error={form.formState.errors.email?.message}
@@ -290,8 +468,8 @@ export const EditLeadDetails = () => {
                                     <FormControl>
                                         <div className="elp-phone w-full">
                                             <PhoneInputField
-                                                label="Mobile Number"
-                                                placeholder="123 456 7890"
+                                                label={t('fields.mobile.label')}
+                                                placeholder={t('fields.mobile.placeholder')}
                                                 name="contact_number"
                                                 control={form.control}
                                                 required={false}
@@ -306,8 +484,8 @@ export const EditLeadDetails = () => {
                     {/* GUARDIAN */}
                     <FormCard
                         icon={UsersThree}
-                        title="Guardian"
-                        helper="Parent / guardian contact (optional)."
+                        title={t('sections.guardian.title')}
+                        helper={t('sections.guardian.helper')}
                     >
                         <FormField
                             control={form.control}
@@ -316,9 +494,9 @@ export const EditLeadDetails = () => {
                                 <FormItem>
                                     <FormControl>
                                         <MyInput
-                                            label="Guardian Name"
+                                            label={t('fields.guardianName.label')}
                                             inputType="text"
-                                            inputPlaceholder="Guardian name"
+                                            inputPlaceholder={t('fields.guardianName.placeholder')}
                                             input={field.value ?? ''}
                                             onChangeFunction={(e) => field.onChange(e.target.value)}
                                         />
@@ -328,8 +506,8 @@ export const EditLeadDetails = () => {
                         />
                         <div className="elp-phone w-full">
                             <PhoneInputField
-                                label="Guardian Mobile"
-                                placeholder="123 456 7890"
+                                label={t('fields.guardianMobile.label')}
+                                placeholder={t('fields.guardianMobile.placeholder')}
                                 name="guardian_mobile"
                                 control={form.control}
                                 required={false}
@@ -342,9 +520,9 @@ export const EditLeadDetails = () => {
                                 <FormItem>
                                     <FormControl>
                                         <MyInput
-                                            label="Guardian Email"
+                                            label={t('fields.guardianEmail.label')}
                                             inputType="text"
-                                            inputPlaceholder="guardian@example.com"
+                                            inputPlaceholder={t('fields.guardianEmail.placeholder')}
                                             input={field.value ?? ''}
                                             onChangeFunction={(e) => field.onChange(e.target.value)}
                                             error={form.formState.errors.guardian_email?.message}
@@ -355,33 +533,72 @@ export const EditLeadDetails = () => {
                         />
                     </FormCard>
 
-                    {/* CUSTOM FIELDS (the lead's form answers) */}
-                    {responseFields.length > 0 && (
+                    {/* CUSTOM FIELDS (every field on the lead's list form, answered or blank) */}
+                    {(responseFields.length > 0 || fieldsLoading) && (
                         <FormCard
                             icon={SlidersHorizontal}
-                            title="Additional Details"
-                            helper="Answers captured on the lead form."
+                            title={t('sections.additional.title')}
+                            helper={t('sections.additional.helper')}
                         >
-                            {responseFields.map((f) => (
-                                <FormField
-                                    key={f.id}
-                                    control={form.control}
-                                    name={`custom_fields.${f.id}` as const}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormControl>
-                                                <MyInput
-                                                    label={f.name}
-                                                    inputType="text"
-                                                    inputPlaceholder={f.name}
-                                                    input={field.value ?? ''}
-                                                    onChangeFunction={(e) => field.onChange(e.target.value)}
-                                                />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                            ))}
+                            {fieldsLoading && (
+                                <p className="text-sm text-neutral-500">
+                                    {t('sections.additional.loading')}
+                                </p>
+                            )}
+                            {responseFields.map((f) =>
+                                f.options ? (
+                                    // The clear button sets the answer back to blank, which
+                                    // the dropdown itself can't do once a value is picked.
+                                    <div key={f.id} className="flex items-end gap-2">
+                                        <SelectField
+                                            control={form.control}
+                                            name={`custom_fields.${f.id}`}
+                                            label={f.name}
+                                            options={choicesFor(f.options, f.rawValue)}
+                                            className="w-full min-w-0 flex-1 sm:w-full"
+                                            labelStyle="w-full"
+                                        />
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="medium"
+                                            layoutVariant="icon"
+                                            className="shrink-0"
+                                            aria-label={t('clearField', { field: f.name })}
+                                            title={t('clearField', { field: f.name })}
+                                            disable={!customFieldAnswers?.[f.id]}
+                                            onClick={() =>
+                                                form.setValue(`custom_fields.${f.id}`, '', {
+                                                    shouldDirty: true,
+                                                })
+                                            }
+                                        >
+                                            <X className="size-4" />
+                                        </MyButton>
+                                    </div>
+                                ) : (
+                                    <FormField
+                                        key={f.id}
+                                        control={form.control}
+                                        name={`custom_fields.${f.id}` as const}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormControl>
+                                                    <MyInput
+                                                        label={f.name}
+                                                        inputType="text"
+                                                        inputPlaceholder={f.name}
+                                                        input={field.value ?? ''}
+                                                        onChangeFunction={(e) =>
+                                                            field.onChange(e.target.value)
+                                                        }
+                                                    />
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                )
+                            )}
                         </FormCard>
                     )}
                 </form>

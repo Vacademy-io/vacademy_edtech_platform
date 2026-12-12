@@ -1,0 +1,63 @@
+{
+    "toolbar": {
+        "fieldsPlaced_one": "{{count}} campo colocado",
+        "fieldsPlaced_many": "{{count}} campos colocados",
+        "fieldsPlaced_other": "{{count}} campos colocados",
+        "dropToAdd": "— suelta para añadir",
+        "uploadCustomImage": "Subir imagen personalizada"
+    },
+    "canvas": {
+        "removeFieldTitle": "Quitar"
+    },
+    "badge": {
+        "certificateIdFieldLabel": "ID del certificado",
+        "autoStampTitle": "Se estampa automáticamente en cada certificado: arrástralo para colocarlo tú mismo",
+        "stopPrintingTitle": "No imprimir esto automáticamente",
+        "turnOffAriaLabel": "Desactivar el sello automático",
+        "certificateNumberLabel": "Número de certificado",
+        "stampedFooter": "{{names}} se estampa abajo a la derecha en cada certificado. Arrastra el recuadro discontinuo para colocarlo tú mismo, o quítalo para dejar de imprimirlo por completo."
+    },
+    "properties": {
+        "title": "Propiedades del campo",
+        "removeButton": "Quitar",
+        "closeTitle": "Cerrar propiedades",
+        "fontSize": {
+            "label": "Tamaño de fuente",
+            "pxValue": "{{value}}px",
+            "customPlaceholder": "px personalizado"
+        },
+        "fontFamily": {
+            "label": "Familia de fuente"
+        },
+        "fontWeight": {
+            "label": "Grosor de fuente",
+            "normal": "Normal",
+            "bold": "Negrita"
+        },
+        "textColor": {
+            "label": "Color del texto"
+        },
+        "textAlignment": {
+            "label": "Alineación del texto",
+            "left": "Izquierda",
+            "center": "Centro",
+            "right": "Derecha"
+        },
+        "backgroundColor": {
+            "label": "Color de fondo",
+            "clear": "Borrar",
+            "current": "Actual: {{value}}",
+            "transparentValue": "transparente"
+        },
+        "position": {
+            "label": "Posición",
+            "x": "Posición X",
+            "y": "Posición Y"
+        },
+        "fieldSize": {
+            "label": "Tamaño del campo",
+            "width": "Ancho",
+            "height": "Alto"
+        }
+    }
+}

@@ -1,0 +1,88 @@
+{
+    "tabs": {
+        "config": "Configuración",
+        "pools": "Grupos",
+        "forms": "Formularios",
+        "workbench": "Mesa de trabajo"
+    },
+    "loading": "Cargando configuración de leads…",
+    "toasts": {
+        "saved": "Configuración de leads guardada",
+        "saveFailed": "No se pudo guardar la configuración de leads",
+        "weightsSumError": "Los pesos de puntuación deben sumar 100 (actual: {{total}})"
+    },
+    "enableCard": {
+        "title": "Sistema de gestión de leads",
+        "description": "Muestra las puntuaciones de leads en las listas de leads, el tablero de leads, los seguimientos, las consultas y los contactos. Al desactivarlo se ocultan las puntuaciones y las opciones siguientes sin eliminar ningún dato. El propio menú Leads se muestra u oculta en Configuración de pantalla.",
+        "enabled": "Activado",
+        "disabled": "Desactivado"
+    },
+    "visibilityCard": {
+        "title": "Visibilidad de la insignia de puntuación",
+        "description": "Elija dónde aparece la insignia de puntuación del lead.",
+        "options": {
+            "enquiryTable": "Tabla de consultas (Admisiones → Consultas)",
+            "contactsTable": "Tabla de contactos (Gestionar contactos)",
+            "studentsTable": "Tabla de estudiantes (Gestionar estudiantes)"
+        }
+    },
+    "allLeadsCard": {
+        "title": "Vista Todos los leads",
+        "description": "Elija si los leads convertidos aparecen en la vista \"Todos los leads\" sin filtrar de Leads recientes y de las listas de leads. Aún puede verlos eligiendo \"Inscrito / Convertido\" o su estado de convertido en el filtro Estado del lead, o en el tablero de leads.",
+        "hideConverted": "Ocultar los leads convertidos de Todos los leads",
+        "showConvertedFilter": "Ofrecer \"Inscrito / Convertido\" en el filtro Estado del lead",
+        "showConvertedFilterHint": "Es la opción integrada que encuentra leads inscritos en un curso. Desactívela si su propio estado de convertido ya lo cubre: la mayoría de los institutos tiene uno, y ambos aparecen juntos casi idénticos."
+    },
+    "followUpsCard": {
+        "title": "Seguimientos",
+        "description": "Elija qué leads aparecen en la página de Seguimientos.",
+        "hideLost": "Ocultar los leads perdidos de Seguimientos",
+        "hideLostHint": "Los leads perdidos se excluyen de todas las pestañas de Seguimientos: Hoy, Próximos, Vencidos, Todos y Completados. Desactívelo para mostrarlos."
+    },
+    "weightsCard": {
+        "title": "Pesos de puntuación",
+        "description": "Cada factor aporta su porcentaje de peso a la puntuación final (0–100). Los pesos deben sumar exactamente 100.",
+        "factors": {
+            "sourceQuality": {
+                "label": "Calidad de la fuente",
+                "description": "Puntuación según cómo llegó el lead (p. ej. Visita presencial > Google Ads > Manual)"
+            },
+            "profileCompleteness": {
+                "label": "Perfil completo",
+                "description": "Porcentaje de campos clave rellenados (nombre, correo, teléfono, clase, etc.)"
+            },
+            "recency": {
+                "label": "Antigüedad",
+                "description": "Decaimiento temporal: los leads más recientes puntúan más, los antiguos decaen"
+            },
+            "engagement": {
+                "label": "Interacción",
+                "description": "Número de notas de la línea de tiempo e interacciones registradas"
+            }
+        },
+        "total": "Total",
+        "mustEqual100": "debe ser igual a 100",
+        "autoScoring": "Calcular las puntuaciones de leads automáticamente",
+        "autoScoringOffHint": "La puntuación automática está desactivada. La puntuación de un lead es solo la puntuación inicial de su campaña (0 si no hay ninguna), y los niveles provienen de selecciones manuales o de la asignación del resultado de llamadas de IA."
+    },
+    "recencyCard": {
+        "title": "Decaimiento por antigüedad",
+        "description": "Número de días antes de que la puntuación de antigüedad de un lead empiece a decaer hacia 0. Un lead enviado hoy puntúa 100 en antigüedad; uno enviado hace {{days}} días puntúa ~50.",
+        "unit": "días"
+    },
+    "saveButton": {
+        "saving": "Guardando…",
+        "save": "Guardar configuración"
+    },
+    "terminologyCard": {
+        "title": "Terminología",
+        "description": "Llame a los atributos de lead integrados como los llama su equipo. Déjelo en blanco para mantener los predeterminados.",
+        "tierLabel": "Nombre para \"Nivel\"",
+        "tierPlaceholder": "p. ej. Nivel de interés",
+        "leadStatusLabel": "Nombre para \"Estado del lead\"",
+        "leadStatusPlaceholder": "p. ej. Etiqueta de acción",
+        "campaignTypeLabel": "Nombre para \"Tipo de campaña\"",
+        "campaignTypePlaceholder": "p. ej. Fuente",
+        "hint": "Se usa en los encabezados de las tablas de leads, los filtros, la vista lateral del lead y esta configuración. Guarde con el botón de abajo."
+    }
+}

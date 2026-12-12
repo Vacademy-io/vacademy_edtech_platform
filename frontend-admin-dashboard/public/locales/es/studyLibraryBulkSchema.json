@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "titleRequired": "El título es obligatorio",
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "startTimeRequired": "La hora de inicio es obligatoria",
+        "durationGreaterThanZero": "La duración debe ser mayor que cero",
+        "linkRequired": "El enlace es obligatorio",
+        "invalidUrl": "URL no válida",
+        "fieldLabelRequired": "La etiqueta del campo es obligatoria",
+        "fieldLabelTooLong": "La etiqueta del campo es demasiado larga",
+        "timeZoneRequired": "La zona horaria es obligatoria",
+        "addAtLeastOneSession": "Añade al menos una sesión",
+        "selectTime": "Selecciona la hora",
+        "assignAtLeastOneBatch": "Asigna al menos un lote a esta clase privada.",
+        "emailOrPhoneRequired": "Mantén obligatorio el correo electrónico o el número de teléfono: un registro necesita uno de ellos para identificar al estudiante."
+    }
+}

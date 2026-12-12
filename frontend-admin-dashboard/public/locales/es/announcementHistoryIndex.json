@@ -1,0 +1,256 @@
+{
+    "heading": "Historial de anuncios",
+    "tabs": {
+        "all": "Todos",
+        "planned": "Planificados",
+        "past": "Pasados"
+    },
+    "toolbar": {
+        "searchLabel": "Buscar título",
+        "searchPlaceholder": "Buscar…",
+        "statusLabel": "Estado",
+        "statusAll": "Todos",
+        "fromLabel": "Desde",
+        "toLabel": "Hasta"
+    },
+    "status": {
+        "DRAFT": "Borrador",
+        "PENDING_APPROVAL": "Pendiente de aprobación",
+        "REJECTED": "Rechazado",
+        "SCHEDULED": "Programado",
+        "ACTIVE": "Activo",
+        "INACTIVE": "Inactivo",
+        "DELIVERED": "Entregado",
+        "CANCELLED": "Cancelado"
+    },
+    "results_one": "{{count}} resultado",
+    "results_many": "{{count}} de resultados",
+    "results_other": "{{count}} resultados",
+    "sizeLabel": "Tamaño",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "page": "Página {{page}}",
+    "table": {
+        "title": "Título",
+        "status": "Estado",
+        "modes": "Modos",
+        "mediums": "Medios",
+        "schedule": "Programación",
+        "createdBy": "Creado por",
+        "createdAt": "Creado el",
+        "actions": "Acciones",
+        "loading": "Cargando…",
+        "empty": "No hay anuncios",
+        "recipientsPrefix": "Para:",
+        "recipientsMore": "+{{count}} más",
+        "channels": "Enviado por",
+        "loadFailed": "No se pudieron cargar los anuncios.",
+        "noMatch": "Ningún anuncio de esta página coincide con la búsqueda.",
+        "announcement": "Anuncio",
+        "appearsIn": "Aparece en · por",
+        "inProductOnly": "Solo dentro del producto"
+    },
+    "actions": {
+        "view": "Ver",
+        "stats": "Estadísticas",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "deliverNow": "Entregar ahora",
+        "delete": "Eliminar",
+        "more": "Más acciones"
+    },
+    "toasts": {
+        "statsLoadFailed": "No se pudieron cargar las estadísticas",
+        "approved": "Aprobado",
+        "approveFailed": "No se pudo aprobar",
+        "rejected": "Rechazado",
+        "rejectFailed": "No se pudo rechazar",
+        "deliveryTriggered": "Entrega iniciada",
+        "triggerFailed": "No se pudo iniciar la entrega",
+        "deleted": "Eliminado",
+        "deleteFailed": "No se pudo eliminar"
+    },
+    "detailsDialog": {
+        "title": "Detalles del anuncio",
+        "content": "Contenido",
+        "modes": "Modos",
+        "mediums": "Medios",
+        "recipients": "Destinatarios",
+        "close": "Cerrar",
+        "viewStats": "Ver estadísticas de entrega",
+        "createdLine": "Por {{name}} · {{when}}",
+        "system": "Sistema",
+        "createdBy": "Creado por",
+        "createdAt": "Creado el",
+        "schedule": "Programación",
+        "noContent": "Sin contenido de mensaje.",
+        "recipientsCount_one": "Destinatarios ({{count}})",
+        "recipientsCount_many": "Destinatarios ({{count}})",
+        "recipientsCount_other": "Destinatarios ({{count}})",
+        "noRecipients": "Sin destinatarios."
+    },
+    "statsDialog": {
+        "title": "Estadísticas de entrega",
+        "loading": "Cargando estadísticas...",
+        "overviewTitle": "Resumen de entrega",
+        "tiles": {
+            "recipients": "Destinatarios",
+            "delivered": "Entregados",
+            "read": "Leídos",
+            "failed": "Fallidos",
+            "dismissed": "Descartados",
+            "dismissRate": "Tasa de descarte",
+            "deliveriesSub_one": "{{count}} entrega en todos los canales",
+            "deliveriesSub_many": "{{count}} de entregas en todos los canales",
+            "deliveriesSub_other": "{{count}} entregas en todos los canales",
+            "pending": "Pendientes"
+        },
+        "emailEventsTitle": "Eventos de correo",
+        "viaSes": "vía SES",
+        "emailTiles": {
+            "emailsSent": "Correos enviados",
+            "delivered": "Entregados",
+            "opened": "Abiertos",
+            "clicked": "Con clic",
+            "bounced": "Rebotados",
+            "rejected": "Rechazados",
+            "complained": "Con queja",
+            "awaitingEvents": "Esperando eventos",
+            "failedToSend": "No se pudieron enviar",
+            "accepted": "Aceptados por SES"
+        },
+        "pendingNote": "Los correos se despacharon, pero aún no han llegado eventos de SES. Si lo ejecuta en local, asegúrese de que el webhook SES → SNS → notification_service esté configurado.",
+        "noEmails": "No se enviaron correos para este anuncio.",
+        "recipientsSection": {
+            "title": "Destinatarios",
+            "loadFailed": "No se pudieron cargar los destinatarios",
+            "loading": "Cargando destinatarios...",
+            "empty": "No se encontraron destinatarios para este anuncio.",
+            "table": {
+                "name": "Destinatario",
+                "mode": "Modo",
+                "status": "Estado",
+                "seenAt": "Visto el",
+                "dismissedAt": "Descartado el",
+                "deliveredAt": "Entregado el",
+                "channel": "Canal",
+                "emailActivity": "Actividad de correo",
+                "reason": "Motivo"
+            },
+            "pagePagination": "Página {{page}} de {{totalPages}}",
+            "titleCount_one": "Destinatarios ({{count}})",
+            "titleCount_many": "Destinatarios ({{count}})",
+            "titleCount_other": "Destinatarios ({{count}})"
+        },
+        "nav": {
+            "recipients": "Destinatarios",
+            "overview": "Resumen de entrega",
+            "email": "Correo"
+        },
+        "rates": {
+            "delivery": "Tasa de entrega",
+            "read": "Tasa de lectura",
+            "dismiss": "Tasa de descarte"
+        },
+        "channels": {
+            "title": "Entrega por canal",
+            "delivered": "Entregados",
+            "failed": "Fallidos",
+            "pending": "Pendientes",
+            "summary": "{{delivered}} de {{total}}"
+        },
+        "funnelTitle": "Embudo de correo",
+        "emailStatus": {
+            "SENT": "Enviado",
+            "DELIVERED": "Entregado",
+            "OPENED": "Abierto",
+            "CLICKED": "Con clic",
+            "BOUNCED": "Rebotado",
+            "COMPLAINED": "Marcado como spam",
+            "REJECTED": "Rechazado",
+            "FAILED": "No enviado"
+        },
+        "filters": {
+            "allChannels": "Todos los canales",
+            "allStatuses": "Todos los estados"
+        },
+        "csv": {
+            "export": "Exportar CSV",
+            "exporting": "Exportando...",
+            "failed": "No se pudo exportar el informe",
+            "name": "Nombre",
+            "email": "Correo electrónico",
+            "channel": "Canal",
+            "status": "Estado",
+            "emailActivity": "Actividad de correo",
+            "deliveredAt": "Entregado el",
+            "openedAt": "Abierto el",
+            "clickedAt": "Clic el",
+            "seenAt": "Visto el",
+            "dismissedAt": "Descartado el",
+            "reason": "Motivo"
+        }
+    },
+    "rejectDialog": {
+        "title": "Rechazar anuncio",
+        "reasonPlaceholder": "Motivo",
+        "cancel": "Cancelar",
+        "reject": "Rechazar"
+    },
+    "schedule": {
+        "none": "-",
+        "immediate": "Inmediato",
+        "oneTime": "Una vez",
+        "recurring": "Recurrente",
+        "cron": "CRON: {{expr}}",
+        "nextRun": "Siguiente: {{when}}"
+    },
+    "subheading": "Todos los anuncios y alertas del sistema enviados desde este instituto, con quién los recibió.",
+    "createAnnouncement": "Crear anuncio",
+    "retry": "Reintentar",
+    "recipients": {
+        "unknownUser": "Usuario desconocido",
+        "unknownBatch": "Lote"
+    },
+    "recipientTypes": {
+        "USER": "Usuario",
+        "ROLE": "Rol",
+        "PACKAGE_SESSION": "Lote",
+        "PACKAGE_SESSION_COMMA_SEPARATED_ORG_ROLES": "Roles del lote",
+        "TAG": "Etiqueta",
+        "CUSTOM_FIELD_FILTER": "Filtro por campo personalizado",
+        "AUDIENCE": "Audiencia"
+    },
+    "roles": {
+        "ADMIN": "Administrador",
+        "TEACHER": "Docente",
+        "STUDENT": "Estudiante",
+        "SYSTEM": "Sistema"
+    },
+    "modes": {
+        "SYSTEM_ALERT": "Alerta del sistema",
+        "DASHBOARD_PIN": "Fijado en el panel",
+        "DM": "Mensaje directo",
+        "STREAM": "Flujo",
+        "RESOURCES": "Recursos",
+        "COMMUNITY": "Comunidad",
+        "TASKS": "Tareas",
+        "APP_OVERLAY": "Superposición en la app"
+    },
+    "mediums": {
+        "WHATSAPP": "WhatsApp",
+        "PUSH_NOTIFICATION": "Notificación push",
+        "EMAIL": "Correo electrónico"
+    },
+    "messageStatus": {
+        "PENDING": "Pendiente",
+        "SENT": "Enviado",
+        "DELIVERED": "Entregado",
+        "FAILED": "Fallido",
+        "READ": "Leído"
+    },
+    "deleteDialog": {
+        "title": "¿Eliminar anuncio?",
+        "description": "\"{{title}}\" se quitará del historial. Esta acción no se puede deshacer."
+    }
+}

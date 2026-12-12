@@ -1,0 +1,95 @@
+{
+    "installmentPresets": {
+        "annual": "Anual",
+        "halfYearly": "Semestral",
+        "quarterly": "Trimestral",
+        "monthly": "Mensual",
+        "custom": "Personalizado"
+    },
+    "feeTypePresets": {
+        "tuitionFee": {
+            "label": "Matrícula",
+            "description": "Cargos regulares de enseñanza del año académico"
+        },
+        "examFee": {
+            "label": "Tasa de examen",
+            "description": "Cargos de exámenes y evaluaciones"
+        },
+        "libraryFee": {
+            "label": "Tasa de biblioteca",
+            "description": "Cargos de acceso a la biblioteca y sus recursos"
+        },
+        "transportFee": {
+            "label": "Tasa de transporte",
+            "description": "Cargos del transporte escolar"
+        },
+        "hostelFee": {
+            "label": "Tasa de residencia",
+            "description": "Cargos de alojamiento en la residencia"
+        },
+        "labFee": {
+            "label": "Tasa de laboratorio",
+            "description": "Cargos de uso de laboratorio y materiales"
+        }
+    },
+    "feeTypeEditor": {
+        "defaultName": "Tipo de tarifa {{number}}",
+        "installmentCount_one": "{{count}} cuota",
+        "installmentCount_many": "{{count}} cuotas",
+        "installmentCount_other": "{{count}} cuotas",
+        "remove": "Quitar",
+        "feeName": {
+            "label": "Nombre de la tarifa",
+            "placeholder": "p. ej., Matrícula"
+        },
+        "description": {
+            "label": "Descripción",
+            "placeholder": "Descripción breve"
+        },
+        "totalAmount": {
+            "label": "Importe total (₹)",
+            "placeholder": "p. ej., 50000"
+        },
+        "hasInstallments": "Tiene cuotas",
+        "refundable": "Reembolsable",
+        "latePenalty": "Recargo por demora",
+        "penaltyPercentagePlaceholder": "%",
+        "paymentFrequency": "Frecuencia de pago",
+        "installmentCountPlaceholder": "Número de cuotas",
+        "installmentTable": {
+            "remaining": "₹{{amount}} pendientes de asignar",
+            "exceeds": "Excede el total en ₹{{amount}}",
+            "columns": {
+                "number": "#",
+                "amount": "Importe (₹)",
+                "startDate": "Fecha de inicio",
+                "endDate": "Fecha de fin",
+                "dueDate": "Fecha de vencimiento"
+            },
+            "total": "Total"
+        }
+    },
+    "classMultiSelect": {
+        "label": "Seleccionar clase",
+        "placeholder": "Selecciona clases...",
+        "selectedCount_one": "{{count}} clase seleccionada",
+        "selectedCount_many": "{{count}} clases seleccionadas",
+        "selectedCount_other": "{{count}} clases seleccionadas",
+        "searchPlaceholder": "Buscar clases...",
+        "noClassesAvailable": "No hay clases disponibles",
+        "noSearchResults": "Ninguna clase coincide con tu búsqueda"
+    },
+    "summary": {
+        "feeTypes": "Tipos de tarifa",
+        "totalAmount": "Importe total"
+    },
+    "status": {
+        "label": "Estado",
+        "active": "Activo",
+        "draft": "Borrador"
+    },
+    "feeTypesSection": {
+        "title": "Tipos de tarifa",
+        "addFeeType": "Añadir tipo de tarifa"
+    }
+}

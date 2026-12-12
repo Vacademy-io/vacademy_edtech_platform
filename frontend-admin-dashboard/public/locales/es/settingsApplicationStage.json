@@ -1,0 +1,78 @@
+{
+    "emptyState": {
+        "title": "Aún no hay etapas de solicitud",
+        "description": "Cree etapas para definir su flujo de admisiones",
+        "addFirstStage": "Agregar primera etapa"
+    },
+    "stageCard": {
+        "first": "Primera",
+        "last": "Última",
+        "paymentOptionIdLabel": "ID de opción de pago:"
+    },
+    "toast": {
+        "qrUploadSuccess": "Código QR subido correctamente",
+        "qrUploadError": "No se pudo subir el código QR",
+        "stageAddedSuccess": "Etapa de solicitud agregada correctamente",
+        "stageAddError": "No se pudo agregar la etapa",
+        "stageNameRequired": "Ingrese un nombre de etapa",
+        "sequenceInvalid": "Ingrese un número de secuencia válido",
+        "paymentOptionRequired": "Seleccione una opción de pago"
+    },
+    "dialog": {
+        "heading": "Agregar etapa de solicitud",
+        "cancel": "Cancelar",
+        "addStage": "Agregar etapa",
+        "adding": "Agregando…",
+        "stageName": {
+            "label": "Nombre de la etapa",
+            "placeholder": "p. ej., Formulario de solicitud, Pago"
+        },
+        "stageType": {
+            "label": "Tipo de etapa",
+            "placeholder": "Seleccione el tipo",
+            "form": "Formulario",
+            "payment": "Pago"
+        },
+        "sequence": {
+            "label": "Secuencia",
+            "placeholder": "1"
+        },
+        "workflowType": {
+            "label": "Tipo de flujo de trabajo",
+            "placeholder": "Seleccione el tipo de flujo de trabajo"
+        },
+        "lastStage": "Última etapa",
+        "paymentSection": {
+            "heading": "Configuración de pago",
+            "paymentOption": {
+                "label": "Opción de pago",
+                "loading": "Cargando opciones de pago…",
+                "empty": "No se encontraron opciones de pago. Cree una primero en la configuración de pagos.",
+                "placeholder": "Seleccione la opción de pago"
+            },
+            "displayText": {
+                "label": "Texto mostrado",
+                "placeholder": "Mensaje que se muestra a los solicitantes antes del pago",
+                "defaultValue": "Pague la tarifa de solicitud para continuar."
+            },
+            "qrCode": {
+                "label": "Código QR de pago",
+                "previewAlt": "Vista previa del QR",
+                "uploadCta": "Haga clic para subir el código QR",
+                "uploadHint": "PNG, JPG, SVG; máx. 5 MB",
+                "fileId": "ID de archivo: {{fileId}}"
+            },
+            "upi": {
+                "vpaLabel": "ID de UPI (VPA)",
+                "vpaPlaceholder": "p. ej., school@oksbi",
+                "payeeLabel": "Nombre del beneficiario",
+                "payeePlaceholder": "p. ej., Vacademy School"
+            }
+        }
+    },
+    "main": {
+        "title": "Configuración de solicitudes",
+        "description": "Configure las etapas por las que pasan los solicitantes durante el proceso de admisión",
+        "addStage": "Agregar etapa"
+    }
+}

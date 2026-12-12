@@ -1,0 +1,248 @@
+{
+    "common": {
+        "email": "Электрондық пошта",
+        "resendOtp": "OTP кодын қайта жіберу",
+        "registrationCompletedBadge": "Тіркелу аяқталды",
+        "liveNow": "Қазір тікелей эфирде",
+        "registrationFormHeading": "Тіркелу нысаны",
+        "verifying": "Тексерілуде..."
+    },
+    "closedExpired": {
+        "assessmentLabel": "Бағалау",
+        "defaultAssessmentName": "Бұл бағалау",
+        "accessDenied": {
+            "badge": "Қол жеткізуге тыйым салынды",
+            "title": "Бағалауға қол жеткізуге тыйым салынды",
+            "description": "Сіз бұл бағалауға тіркелмегенсіз."
+        },
+        "expired": {
+            "badge": "Мерзімі өткен",
+            "title": "Бағалаудың мерзімі өтті",
+            "description": "Бұл бағалау енді қолжетімді емес. Тестті тапсыру уақыты аяқталды."
+        },
+        "closed": {
+            "badge": "Жабық",
+            "title": "Тіркелу жабылды",
+            "description": "Бұл бағалауға тіркелу жабылды. Қосымша ақпарат алу үшін институтыңызға хабарласыңыз.",
+            "registeredDescription": "Тіркелу жабылды, бірақ бағалау әлі жүріп жатыр. Бұрын тіркелген болсаңыз, тапсыру үшін электрондық поштаңызбен жалғастырыңыз.",
+            "continueWithEmail": "Электрондық поштамен жалғастыру"
+        }
+    },
+    "completed": {
+        "badge": "Тіркелу аяқталды",
+        "title": "Бәрі дайын!",
+        "liveBadge": "Қазір тікелей эфирде",
+        "liveMessage": "Бағалауыңызды бастауға болады",
+        "goesLiveIn": "Бағалаудың басталуына қалды",
+        "cta": "Бағалауға өту",
+        "unlockHint": "Бұл түйме бағалау басталғанда автоматты түрде ашылады.",
+        "toast": {
+            "fetchDetailsError": "Мәліметтерді алу мүмкін болмады"
+        }
+    },
+    "form": {
+        "notYetOpenBadge": "Тіркелу әлі ашылмаған",
+        "opensIn": "Тіркелудің ашылуына қалды",
+        "openBadge": "Тіркелу ашық",
+        "closesIn": "Тіркелудің жабылуына қалды",
+        "closingSoon": "Жақында жабылады",
+        "registerNowMobile": "Қазір тіркелу",
+        "countdown": {
+            "hr": "сағ",
+            "min": "мин",
+            "sec": "сек",
+            "dayUnit_one": "күн",
+            "dayUnit_other": "күн"
+        },
+        "meta": {
+            "duration": "Ұзақтығы",
+            "durationValue": "{{minutes}} мин",
+            "mode": "Режим",
+            "evaluation": "Тексеру",
+            "attempts": "Әрекеттер"
+        },
+        "dates": {
+            "heading": "Маңызды күндер",
+            "registrationWindow": "Тіркелу кезеңі",
+            "assessmentLive": "Бағалау өтетін уақыт"
+        },
+        "dateBlock": {
+            "start": "БАСЫ",
+            "end": "СОҢЫ",
+            "noLimit": "Шектеусіз"
+        },
+        "instructions": "Нұсқаулар",
+        "aboutAssessment": "Бағалау туралы",
+        "alreadyRegistered": "Бұрын тіркелдіңіз бе?",
+        "continueWithEmail": "Электрондық поштамен жалғастыру",
+        "registrationFormSubheading": "Бұл бағалауға тіркелу үшін мәліметтеріңізді толтырыңыз.",
+        "phoneNumberLabel": "Телефон нөмірі",
+        "phoneNumberPlaceholder": "123 456 7890",
+        "register": "Тіркелу",
+        "resetForm": "Нысанды тазарту",
+        "toast": {
+            "registeredSuccess": "Сіз сәтті тіркелдіңіз!",
+            "accountUnresolved": "Аккаунтыңызды анықтау мүмкін болмады. Қайталап көріңіз.",
+            "networkError": "Серверге қосылу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз."
+        },
+        "noClosingDate": "Жабылу күні жоқ"
+    },
+    "checkEmailDialog": {
+        "title": "Электрондық поштаңызбен жалғастырыңыз",
+        "subtitle": "Бұрын тіркелдіңіз бе? Тіркелген электрондық поштаңызды енгізіңіз, біз сізге бір реттік код жібереміз.",
+        "newHere": "Жаңадан келдіңіз бе? Тіркеліңіз",
+        "cancel": "Бас тарту",
+        "emailPlaceholder": "Электрондық поштаңызды енгізіңіз",
+        "resendIn": "OTP кодын {{seconds}} секундтан кейін қайта жіберуге болады",
+        "sending": "OTP жіберілуде...",
+        "send": "OTP жіберу",
+        "verify": "Растау және жалғастыру",
+        "toast": {
+            "otpSent": "OTP сәтті жіберілді",
+            "notRegisteredTitle": "Бұл электрондық пошта тіркелмеген",
+            "notRegisteredDescription": "Бұл бағалауға тіркелу жабылды, сондықтан жаңа білім алушылар қосыла алмайды.",
+            "newHereTitle": "Сіз мұнда жаңадан келген сияқтысыз",
+            "newHereDescription": "Тіркелу үшін нысанды толтырыңыз. Электрондық поштаңызды біз енгізіп қойдық.",
+            "attemptsOverTitle": "Бұл бағалауды тапсыруға қалған әрекеттеріңіз таусылды!",
+            "attemptsOverDescription": "Әрекеттеріңіз таусылды!",
+            "invalidOtpTitle": "Жарамсыз OTP",
+            "invalidOtpDescription": "Қайталап көріңіз",
+            "fillAllOtp": "OTP өрістерінің барлығын толтырыңыз",
+            "otpSendFailedTitle": "OTP жіберу мүмкін болмады",
+            "otpSendFailedDescription": "Байланысты тексеріп, қайталап көріңіз",
+            "otpExpiredOrInvalidTitle": "OTP қабылданбады",
+            "verificationFailedTitle": "Қазір растау мүмкін болмады",
+            "verificationFailedDescription": "Байланысты тексеріп, қайталап көріңіз",
+            "statusLookupFailedTitle": "Электрондық пошта расталды, бірақ тіркелуіңізді тексере алмадық",
+            "statusLookupFailedDescription": "«Растау және жалғастыру» түймесін қайта басыңыз"
+        }
+    },
+    "otpVerify": {
+        "title": "Соңғы бір қадам!",
+        "subtitle": "{{assessmentName}} бағалауына кіру үшін электрондық поштаңызды растаңыз",
+        "otpSentToLabel": "OTP жіберілген мекенжай",
+        "verify": "Растау және бағалауға өту",
+        "verifying": "Тексерілуде…",
+        "resendPrompt": "Алмадыңыз ба?",
+        "resendIn": "{{seconds}} с кейін қайта жіберу",
+        "toast": {
+            "otpSentTo": "OTP {{email}} мекенжайына жіберілді",
+            "sendFailed": "OTP жіберу мүмкін болмады. Қайталап көріңіз.",
+            "enterFullOtp": "6 таңбалы OTP кодын толық енгізіңіз",
+            "invalidOtp": "Жарамсыз OTP. Қайталап көріңіз."
+        }
+    },
+    "liveClass": {
+        "countdown": {
+            "startsIn": "Басталуына қалды",
+            "days": "Күн",
+            "hours": "Сағат",
+            "mins": "Мин",
+            "secs": "Сек"
+        },
+        "sessionInfo": {
+            "instituteFallback": "Институт",
+            "registrationAlt": "Тіркелу",
+            "start": "Басы",
+            "end": "Соңы"
+        },
+        "registrationForm": {
+            "joinPrompt": "{{session}} сабағына қосылу үшін мәліметтеріңізді толтырыңыз",
+            "alreadyRegistered": "Тіркеліп қойдыңыз ба?",
+            "continueHere": "Осы жерден жалғастырыңыз",
+            "enterFieldPlaceholder": "{{fieldName}} енгізіңіз",
+            "joinNow": "Қазір қосылу",
+            "toast": {
+                "invalidEmail": "Жарамды электрондық пошта мекенжайын енгізіңіз",
+                "invalidMobile": "Жарамды ұялы телефон нөмірін енгізіңіз"
+            },
+            "lookup": {
+                "title": "Тіркелуіңізді табыңыз",
+                "descriptionPhone": "Тіркелген ұялы телефон нөміріңізді енгізіңіз",
+                "descriptionEmail": "Тіркелген электрондық поштаңызды енгізіңіз",
+                "placeholderPhone": "Ұялы телефон нөмірі (ел кодымен)",
+                "placeholderEmail": "you@example.com",
+                "notFound": "Бұл {{channel}} бойынша тіркелу табылмады. Оны тексеріңіз немесе тіркелу нысанын толтырыңыз.",
+                "channelMobile": "ұялы телефон нөмірі",
+                "channelEmail": "электрондық пошта",
+                "continue": "Жалғастыру",
+                "checking": "Тексерілуде...",
+                "backToForm": "Жаңадан келдіңіз бе? Тіркелу нысанын толтырыңыз"
+            }
+        },
+        "otpDialog": {
+            "emailSubject": "Электрондық поштаны растау",
+            "verifyEmailTitle": "Электрондық поштаңызды растаңыз",
+            "verifyPhoneTitle": "Ұялы телефон нөміріңізді растаңыз",
+            "descriptionEmail": "{{value}} мекенжайына 6 таңбалы код жібердік.",
+            "descriptionPhone": "{{value}} нөміріне WhatsApp арқылы 6 таңбалы код жібердік.",
+            "stepOf": " ({{total}} қадамның {{current}}-қадамы)",
+            "placeholder": "6 таңбалы кодты енгізіңіз",
+            "verify": "Растау",
+            "resend": "Кодты қайта жіберу",
+            "sending": "Жіберілуде...",
+            "toast": {
+                "otpSentTo": "OTP {{value}} мекенжайына жіберілді",
+                "otpSentWhatsapp": "OTP WhatsApp арқылы жіберілді",
+                "sendFailedEmail": "OTP кодын электрондық поштаға жіберу мүмкін болмады. Қайталап көріңіз.",
+                "sendFailedWhatsapp": "OTP кодын WhatsApp арқылы жіберу мүмкін болмады. Қайталап көріңіз.",
+                "enterOtp": "OTP кодын енгізіңіз",
+                "verifiedEmail": "Электрондық пошта расталды",
+                "verifiedPhone": "Ұялы телефон нөмірі расталды",
+                "invalidOtp": "OTP жарамсыз немесе мерзімі өткен. Қайталап көріңіз."
+            }
+        },
+        "statusCard": {
+            "joinLive": "Тікелей {{session}} сабағына қосылу",
+            "waitingRoomOpenBadge": "Күту бөлмесі ашық",
+            "enterWaitingRoom": "Күту бөлмесіне кіру",
+            "notStarted": "{{session}} әлі басталған жоқ",
+            "willStartSoon": "{{session}} жақында басталады",
+            "alreadyRegisteredTitle": "Сіз тіркеліп қойғансыз!",
+            "registeredWith": "Сіз бұл {{session}} сабағына мына деректермен тіркелгенсіз:",
+            "startTime": "Басталу уақыты",
+            "waitingRoomOpens": "Күту бөлмесі ашылады"
+        },
+        "page": {
+            "priceLabel": "Бағасы",
+            "completeRegistration": "Тіркелуді аяқтаңыз",
+            "completeRegistrationDescription": "Орныңыз брондалды. Оны растау үшін төлемді аяқтаңыз — түбіртек электрондық поштаңызға келеді, ал уақыты келгенде қосыла аласыз.",
+            "total": "Барлығы",
+            "payAndConfirm": "Төлеу және растау",
+            "toast": {
+                "buildRequestError": "Сұрауды құру қатесі",
+                "identityRequired": "Электрондық поштаңызды немесе ұялы телефон нөміріңізді енгізіңіз",
+                "emailRequiredPaid": "Бұл ақылы {{liveSession}} үшін электрондық пошта мекенжайы қажет",
+                "emailRequired": "Бұл {{liveSession}} үшін электрондық пошта мекенжайы қажет",
+                "phoneRequired": "Бұл {{liveSession}} үшін ұялы телефон нөмірі қажет",
+                "registrationSuccess": "Тіркелу сәтті өтті",
+                "spotReserved": "Орын брондалды — тіркелуді растау үшін төлемді аяқтаңыз",
+                "alreadyRegistered": "Сіз бұл {{session}} сабағына тіркеліп қойғансыз"
+            }
+        },
+        "hooks": {
+            "registrationFailed": "Тіркелу сәтсіз аяқталды",
+            "registrationFailedRetry": "Тіркелу сәтсіз аяқталды. Қайталап көріңіз.",
+            "markAttendanceFailed": "Қатысуды белгілеу мүмкін болмады"
+        }
+    },
+    "loadError": {
+        "notFound": {
+            "badge": "Жарамсыз сілтеме",
+            "title": "Бағалау табылмады",
+            "description": "Бұл тіркелу сілтемесі жарамсыз немесе бағалау жойылған. Өзіңіз алған сілтемені тексеріңіз."
+        },
+        "network": {
+            "badge": "Байланыс мәселесі",
+            "title": "Бағалауды жүктеу мүмкін болмады",
+            "description": "Серверге қосыла алмадық. Интернет байланысын тексеріп, қайталап көріңіз."
+        },
+        "unknown": {
+            "badge": "Бірдеңе дұрыс болмады",
+            "title": "Бағалауды жүктеу мүмкін болмады",
+            "description": "Бұл бетті жүктеу кезінде күтпеген қате орын алды. Қайталап көріңіз."
+        },
+        "retry": "Қайталап көру",
+        "updating": "Соңғы нұсқаға жаңартылуда…"
+    }
+}

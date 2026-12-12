@@ -1,0 +1,15 @@
+{
+    "sectionTitle": "¿Quién recibe esto?",
+    "sectionDescription": "Agregue una o más audiencias. Las coincidencias se deduplican, por lo que nadie lo recibe dos veces.",
+    "addAudience": "Agregar audiencia",
+    "quickAdd": {
+        "allLearners": "Todos: {{noun}}",
+        "allTeachers": "Todos: {{noun}}",
+        "specificBatches": "Específicos: {{noun}}",
+        "byTag": "Por etiqueta",
+        "campaign": "Una campaña",
+        "specificPeople": "Personas específicas"
+    },
+    "emptyTitle": "Aún no hay audiencia",
+    "emptyDescription": "Elija uno de los atajos de arriba o agregue una audiencia y elija exactamente a quién va dirigida."
+}

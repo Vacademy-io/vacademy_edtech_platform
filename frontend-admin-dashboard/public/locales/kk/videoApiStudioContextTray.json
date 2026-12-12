@@ -1,0 +1,47 @@
+{
+    "refs": {
+        "label_one": "Анықтамалар ({{count}})",
+        "label_other": "Анықтамалар ({{count}})",
+        "removeAria": "{{fileName}} жою"
+    },
+    "sources": {
+        "label_one": "Дереккөздер ({{count}})",
+        "label_other": "Дереккөздер ({{count}})",
+        "unknown": "Белгісіз",
+        "removeAria": "{{name}} жою"
+    },
+    "audio": {
+        "label": "Аудио",
+        "original": "Түпнұсқа",
+        "originalTitleAvailable": "Бастапқы клиптің түпнұсқа дыбысын қолдану",
+        "originalTitleUnavailable": "Түпнұсқа дыбыс тек бір бастапқы клип болғанда қолжетімді",
+        "aiNarration": "ЖИ дыбыстық түсіндірмесі",
+        "muteTtsDuringSourceClips": "Бастапқы клиптер кезінде TTS дыбысын өшіру"
+    },
+    "smartPlan": {
+        "label": "Ақылды жоспар",
+        "analyzing": "сұрау талдануда…",
+        "captureWebsite": "Веб-сайтты түсіріп алу",
+        "skipWebsite": "Веб-сайтты өткізу",
+        "webSearch": "Вебтен іздеу",
+        "skipSearch": "Іздеуді өткізу",
+        "muteTtsOnClips": "Клиптерде TTS өшіру",
+        "ttsOverClips": "Клиптер үстінен TTS",
+        "muteTtsTitle": "Демоның түпнұсқа дыбысы ойнауы үшін бастапқы клип кадрларында TTS түсіндірмесін өшіру",
+        "overlayInfographics": "Үстіне инфографика",
+        "sideInfographics": "Жанына инфографика",
+        "overlayTitle": "Инфографиканы демо бейнесінің үстіне орналастыру (жанындағы картаның орнына)",
+        "manual": "қолмен",
+        "auto": "авто",
+        "hideWhy": "Себебін жасыру ▴",
+        "why": "Неге? ▾"
+    },
+    "webCapture": {
+        "label": "Вебтен түсіріп алу",
+        "ignoredTitle": "{{url}} — еленбеді (сұрауда қалады, түсірілмейді)",
+        "activeTitle": "{{url}} — скриншоттар мен суреттер түсіріліп, анықтама ретінде қолданылады",
+        "undo": "болдырмау",
+        "reEnableAria": "{{host}} үшін түсіруді қайта қосу",
+        "skipAria": "{{host}} үшін түсіруді өткізу"
+    }
+}

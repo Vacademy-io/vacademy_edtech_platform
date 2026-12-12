@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Participantes de la evaluación"
+    },
+    "internalParticipants": {
+        "count_one": "{{count}} participante (interno)",
+        "count_many": "{{count}} participantes (internos)",
+        "count_other": "{{count}} participantes (internos)"
+    },
+    "joinLink": {
+        "title": "Enlace de acceso",
+        "privateWarning": "Este enlace solo funciona mientras la evaluación sea pública. Configúrela como pública en el paso 3 antes de compartirlo."
+    },
+    "qrCode": {
+        "title": "Código QR"
+    },
+    "notifications": {
+        "title": "Notificar a los participantes por correo electrónico:",
+        "whenCreated": "Cuando se crea la evaluación:",
+        "beforeLive": "Antes de que la evaluación esté activa:",
+        "minutesBeforeLive_one": "{{count}} min",
+        "minutesBeforeLive_many": "{{count}} min",
+        "minutesBeforeLive_other": "{{count}} min",
+        "whenLive": "Cuando la evaluación se activa:",
+        "whenReportsGenerated": "Cuando se generan los informes de la evaluación:"
+    },
+    "externalParticipants": {
+        "count_one": "{{count}} participante (externo – registro abierto)",
+        "count_many": "{{count}} participantes (externos – registro abierto)",
+        "count_other": "{{count}} participantes (externos – registro abierto)"
+    },
+    "empty": "Aún no hay participantes. Los estudiantes que se registren mediante el enlace de acceso aparecerán aquí."
+}

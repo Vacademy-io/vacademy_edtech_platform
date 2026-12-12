@@ -1,0 +1,31 @@
+{
+    "heading": "Ajustar saldo de licencia",
+    "cancel": "Cancelar",
+    "applyAdjustment": "Aplicar ajuste",
+    "adjusting": "Ajustando…",
+    "leave": "Licencia",
+    "closingBalance": "saldo final {{value}} días",
+    "adjustmentExplainer": {
+        "before": "Un ajuste es una corrección absoluta que se suma al saldo, no el saldo que desea obtener. Ingrese",
+        "middle": "para otorgar un día y medio,",
+        "after": "para restar dos días."
+    },
+    "fields": {
+        "adjustmentLabel": "Ajuste en días",
+        "adjustmentHelpDefault": "Se permiten decimales: 0.5 es medio día.",
+        "adjustmentHelpProjected": "El saldo final pasa a ser {{value}} días.",
+        "reasonLabel": "Motivo",
+        "reasonPlaceholder": "Por qué se corrige el saldo",
+        "reasonHelp": "Se conserva en el registro para que el siguiente administrador vea por qué cambió el número."
+    },
+    "toasts": {
+        "adjusted": "Saldo ajustado"
+    },
+    "errors": {
+        "correctionRequired": "Ingrese la corrección, p. ej. 1.5 o -2",
+        "numbersOnly": "Solo números: use un signo menos al inicio para restar días",
+        "notZero": "Cero no cambiaría nada",
+        "reasonLength": "Mantenga el motivo por debajo de 500 caracteres",
+        "adjustFailed": "No se pudo ajustar este saldo."
+    }
+}

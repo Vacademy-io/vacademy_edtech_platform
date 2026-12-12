@@ -1,0 +1,12 @@
+{
+    "addNodes": "Түйіндер қосу",
+    "searchPlaceholder": "Түйіндерді іздеу...",
+    "categories": {
+        "Triggers": "Триггерлер",
+        "Data": "Деректер",
+        "Actions": "Әрекеттер",
+        "Notifications": "Хабарландырулар",
+        "Integrations": "Интеграциялар",
+        "Logic": "Логика"
+    }
+}

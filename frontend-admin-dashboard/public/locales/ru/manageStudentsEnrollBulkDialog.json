@@ -1,0 +1,16 @@
+{
+    "placeholders": {
+        "select": "Выберите: {{term}}"
+    },
+    "buttons": {
+        "enroll": "Зачислить"
+    },
+    "toasts": {
+        "courseCreatedSuccess": "Курс успешно создан",
+        "createBatchFailed": "Не удалось создать группу",
+        "itemAddedSuccess": "{{term}}: успешно добавлено",
+        "addItemFailed": "Не удалось добавить: {{term}}",
+        "levelAddedSuccess": "Уровень успешно добавлен",
+        "addLevelFailedFallback": "Не удалось добавить курс"
+    }
+}

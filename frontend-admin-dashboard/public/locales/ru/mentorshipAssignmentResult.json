@@ -1,0 +1,22 @@
+{
+    "assigned_one": "Назначено: {{count}}",
+    "assigned_few": "Назначено: {{count}}",
+    "assigned_many": "Назначено: {{count}}",
+    "assigned_other": "Назначено: {{count}}",
+    "alreadyAssigned_one": "Уже назначено: {{count}}",
+    "alreadyAssigned_few": "Уже назначено: {{count}}",
+    "alreadyAssigned_many": "Уже назначено: {{count}}",
+    "alreadyAssigned_other": "Уже назначено: {{count}}",
+    "skipped_one": "Пропущено: {{count}}",
+    "skipped_few": "Пропущено: {{count}}",
+    "skipped_many": "Пропущено: {{count}}",
+    "skipped_other": "Пропущено: {{count}}",
+    "leftOutManual_one": "Не включено: {{count}} — достигнут лимит наставника",
+    "leftOutManual_few": "Не включено: {{count}} — достигнут лимит наставника",
+    "leftOutManual_many": "Не включено: {{count}} — достигнут лимит наставника",
+    "leftOutManual_other": "Не включено: {{count}} — достигнут лимит наставника",
+    "leftOutBulk_one": "Не включено: {{count}} — у всех наставников достигнут лимит",
+    "leftOutBulk_few": "Не включено: {{count}} — у всех наставников достигнут лимит",
+    "leftOutBulk_many": "Не включено: {{count}} — у всех наставников достигнут лимит",
+    "leftOutBulk_other": "Не включено: {{count}} — у всех наставников достигнут лимит"
+}

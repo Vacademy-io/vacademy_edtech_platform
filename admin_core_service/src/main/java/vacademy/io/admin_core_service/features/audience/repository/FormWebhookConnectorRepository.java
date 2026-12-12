@@ -50,6 +50,14 @@ public interface FormWebhookConnectorRepository extends JpaRepository<FormWebhoo
     java.util.Optional<FormWebhookConnector> findByVendorAndVendorId(String vendor, String vendorId);
 
     /**
+     * Active connector for one vendor + vendorId — the Google webhook lookup. Scoped by
+     * vendor so a Zoho/Meta row that happens to share the id can never answer for it, and
+     * findFirst so a stray duplicate row (vendor_id has no unique constraint) can't throw.
+     */
+    java.util.Optional<FormWebhookConnector> findFirstByVendorAndVendorIdAndIsActiveTrueOrderByUpdatedAtDesc(
+            String vendor, String vendorId);
+
+    /**
      * Find connector by platform form ID and vendor — used for ad platform webhooks.
      * Meta sends form_id in webhook payload; Google sends campaign_id as google_key context.
      */
@@ -74,6 +82,22 @@ public interface FormWebhookConnectorRepository extends JpaRepository<FormWebhoo
             @org.springframework.data.repository.query.Param("id") String id,
             @org.springframework.data.repository.query.Param("ts") java.time.LocalDateTime ts,
             @org.springframework.data.repository.query.Param("leadId") String leadId);
+
+    /**
+     * Record the outcome of the latest Google webhook delivery — the "did my test data
+     * arrive?" signal the admin's setup dialog shows. Targeted update so it can't clobber
+     * a concurrent full-row save of the connector's other columns.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+        "UPDATE FormWebhookConnector c SET c.lastCheckedAt = :ts, c.connectionStatus = :status, " +
+        "c.statusDetail = :detail WHERE c.id = :id")
+    void updateDeliveryStatus(
+            @org.springframework.data.repository.query.Param("id") String id,
+            @org.springframework.data.repository.query.Param("ts") java.time.LocalDateTime ts,
+            @org.springframework.data.repository.query.Param("status") String status,
+            @org.springframework.data.repository.query.Param("detail") String detail);
 
     /**
      * Find all active connectors for a given vendor where tokens are expiring soon.
@@ -103,4 +127,20 @@ public interface FormWebhookConnectorRepository extends JpaRepository<FormWebhoo
         "AND (c.platformFormName IS NULL OR c.platformFormName = '')")
     java.util.List<FormWebhookConnector> findMissingPlatformFormName(
             @org.springframework.data.repository.query.Param("vendor") String vendor);
+
+    // ── Meta Conversions API for CRM (V795) ───────────────────────────────────
+
+    /**
+     * Take forms out of, or put them back into, the institute Meta conversion tracking.
+     * capi_excluded is read-only on the entity, so this is its only writer, and it cannot
+     * undo a concurrent full save of the row or be undone by one.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+        "UPDATE form_webhook_connector SET capi_excluded = (id IN (:excludedIds)) " +
+        "WHERE institute_id = :instituteId AND vendor = 'META_LEAD_ADS'")
+    int updateCapiExcluded(
+            @org.springframework.data.repository.query.Param("instituteId") String instituteId,
+            @org.springframework.data.repository.query.Param("excludedIds") java.util.Collection<String> excludedIds);
 }

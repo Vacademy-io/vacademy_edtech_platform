@@ -37,6 +37,40 @@ public class LeadFilterDTO {
     private Timestamp submittedFromLocal;
     private Timestamp submittedToLocal;
 
+    // ── "Worked in the last N days" windows ──
+    // Deliberately separate from submittedFrom/To: that pair answers when the lead
+    // ARRIVED, while counsellors want to know what they have touched recently
+    // ("how many did I call in the last 24h / 7d"). Two independent windows so the
+    // two questions stay answerable on their own:
+    //   called*   -> last telephony_call_log entry for the lead (response, LEAD
+    //                subject, or institute-scoped user link -- the same three
+    //                linkages callHistoryFilter matches on).
+    //   activity* -> last timeline_event for the lead (note, call log, status
+    //                change, follow-up) -- the same feed the Activity column shows,
+    //                so filtering and sorting it agree.
+    // A lead never called / never touched is excluded as soon as the matching
+    // window has either bound set.
+    private Timestamp calledFromLocal;
+    private Timestamp calledToLocal;
+    private Timestamp activityFromLocal;
+    private Timestamp activityToLocal;
+
+    // ── "Disposition marked" window ──
+    // Leads whose status was CHANGED TO one of statusMarkedKeys (comma-separated
+    // lead_status.status_key values) between the two bounds, read from
+    // lead_status_history. Answers "which leads were marked Sales Won in October",
+    // which neither submittedFrom/To (arrival) nor activityFrom/To (latest touch) can.
+    // It matches the transition, not the current status: a lead marked Sales Won in
+    // the window still matches after it moves on - set statusMarkedStillCurrent for
+    // "and still in that status". Keys empty + a window = any status change in it.
+    private String statusMarkedKeys;
+    private Timestamp statusMarkedFromLocal;
+    private Timestamp statusMarkedToLocal;
+    // TRUE = only leads that are still in the status they were marked (pending work).
+    // Per lead, so with several keys "marked A, now B" does not match. Moving between a
+    // selected stage and its own sub-statuses does. No effect without keys or a window.
+    private Boolean statusMarkedStillCurrent;
+
     // ── Lead Score Filters ──
     private Integer minLeadScore;           // Filter leads with score >= this
     private Integer maxLeadScore;           // Filter leads with score <= this
@@ -53,6 +87,28 @@ public class LeadFilterDTO {
     // (lead_status_id NULL and no profile conversion_status) - the "No status"
     // column on the Lead Board.
     private String leadStatusId;
+    /**
+     * Status keys to EXCLUDE, comma separated. Lets a saved view say "everything except New"
+     * instead of listing the other nine statuses, so it keeps working when a status is added.
+     * A lead with no status at all is never excluded.
+     */
+    private String leadStatusExcludeId;
+
+    /**
+     * Follow-ups page. {@code followUpPending} narrows to leads carrying an OPEN, scheduled
+     * follow-up; the two bounds then slice that into the page's buckets. The caller sends the
+     * window because "today" is the USER's day — computing it from NOW() here would put an
+     * Asia/Calcutta counsellor in the wrong bucket for five and a half hours every night.
+     */
+    private Boolean followUpPending;
+    private Timestamp followUpFrom;
+    private Timestamp followUpTo;
+    /**
+     * Follow-ups page: keep only leads whose OPEN follow-up carries one of these
+     * interest levels (lead_followup.interest_level, the institute's own labels).
+     * Null / empty = no filter.
+     */
+    private java.util.List<String> followUpInterestLevels;
 
     // ── Status Filters ──
     private java.util.List<String> overallStatuses;    // ENQUIRY, APPLICATION, ADMITTED, etc.
@@ -60,6 +116,17 @@ public class LeadFilterDTO {
 
     // ── Dedup Filter ──
     private Boolean excludeDuplicates;      // True = hide duplicates (default behavior)
+    /**
+     * EXCLUDE = hide enquiries flagged as duplicates of a lead they repeat, ONLY = just those
+     * (a Duplicate Leads tab). Null = no filter. Driven by the sidebar route, per tab.
+     */
+    private String duplicateFilter;
+    /**
+     * Route enquiryDates=latest: place each lead at its latest enquiry (sort, date filter,
+     * Duplicate Leads also lists a closed lead's repeat that took its place). Opt-in per tab;
+     * null / false = submitted_at, as before.
+     */
+    private Boolean latestEnquiryDates;
 
     // ── Search ──
     private String searchQuery;             // Searches parent name, email, mobile
@@ -75,7 +142,9 @@ public class LeadFilterDTO {
      *  telephony_call_log by response_id, LEAD subject_id, OR institute-scoped user_id
      *  (CDR-imported calls often carry only the user link — same lookup the lead
      *  side-panel's call history uses).
-     *  AI = VACADEMY_AI/AAVTAAR; manual = everything else bar MOCK. */
+     *  AI = VACADEMY_AI/AAVTAAR; manual = everything else bar MOCK.
+     *  NOT_CONNECTED = dialled at least once, but no call ever reached a status in the
+     *  institute's connected set (LeadReportSettingService, default COMPLETED). */
     private String callHistoryFilter;
 
     /**
@@ -114,10 +183,22 @@ public class LeadFilterDTO {
     // values.
     private java.util.List<CustomFieldFilter> customFieldFilters;
 
+    // ── Campaign (UTM) attribution filter ──
+    // Narrows to leads whose person has a recorded utm_attribution touch
+    // matching every dimension sent (OR within a dimension, AND across), or —
+    // with untagged_only — to leads with no touch at all. Resolved up-front
+    // into a response-id set and intersected with the custom-field match set,
+    // so the native queries below are untouched. See UtmListFilterDTO.
+    private vacademy.io.admin_core_service.features.utm_attribution.dto.UtmListFilterDTO utmFilters;
+
+    // Leads that asked about these intakes / programmes. Resolved up-front like utmFilters.
+    private vacademy.io.admin_core_service.features.intake.dto.LeadIntakeFilterDTO intakeFilter;
+
     // Pagination
     private Integer page;
     private Integer size;
-    private String sortBy;                  // SUBMITTED_AT, LEAD_SCORE, LEAD_TIER, STATUS, PARENT_NAME, CUSTOM_FIELD
+    private String sortBy;                  // SUBMITTED_AT, LEAD_SCORE, LEAD_TIER, STATUS, PARENT_NAME,
+                                            // LAST_ACTIVITY, LAST_CALLED, CUSTOM_FIELD
     private String sortDirection;           // ASC, DESC
     // When sortBy = CUSTOM_FIELD: the custom_field_id to sort by. The latest
     // AUDIENCE_RESPONSE-scoped answer per lead is the sort key — numeric-aware

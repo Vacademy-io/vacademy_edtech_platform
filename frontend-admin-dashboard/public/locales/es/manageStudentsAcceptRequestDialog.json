@@ -1,0 +1,20 @@
+{
+    "dialog": {
+        "title": "Aceptar solicitud",
+        "confirmText": "¿Está seguro de que desea aceptar la solicitud de {{name}}?",
+        "paymentPendingBulk_one": "*Nota: el pago aún está pendiente para {{count}} estudiante",
+        "paymentPendingBulk_many": "*Nota: el pago aún está pendiente para {{count}} de estudiantes",
+        "paymentPendingBulk_other": "*Nota: el pago aún está pendiente para {{count}} estudiantes",
+        "paymentPendingSingle": "*Nota: el pago aún está pendiente para este estudiante",
+        "emailNotice": "Esto aceptará la solicitud de los estudiantes seleccionados por correo electrónico."
+    },
+    "buttons": {
+        "cancel": "Cancelar",
+        "accept": "Aceptar solicitud"
+    },
+    "toasts": {
+        "acceptSuccess": "Solicitud aceptada correctamente",
+        "acceptFailed": "No se pudo aceptar la solicitud",
+        "unexpectedError": "Ocurrió un error inesperado"
+    }
+}

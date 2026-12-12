@@ -1,0 +1,65 @@
+{
+    "login": {
+        "heading": "Рады видеть вас снова!",
+        "subheading": "Войдите и продолжите своё обучение!",
+        "emailPlaceholder": "you@email.com",
+        "passwordPlaceholder": "Пароль",
+        "forgotPasswordLink": "Забыли пароль?",
+        "loginButton": "Войти",
+        "forgotPasswordHeading": "Забыли пароль",
+        "forgotPasswordSubheading": "Введите свой адрес электронной почты, и мы отправим пароль на ваш почтовый ящик",
+        "forgotPasswordEmailPlaceholder": "you@email.com",
+        "forgotPasswordButton": "Отправить ссылку для сброса",
+        "forgotPasswordBottomText": "Помните свой пароль?",
+        "setPasswordHeading": "Установите новый пароль",
+        "setPasswordSubheading": "Защитите свою учётную запись новым паролем",
+        "setPasswordNewPlaceholder": "Новый пароль",
+        "setPasswordConfirmPlaceholder": "Подтвердите новый пароль",
+        "setPasswordButton": "Сбросить пароль",
+        "setPasswordBottomText": "Вернуться ко входу?"
+    },
+    "profile": {
+        "language": "Язык",
+        "languageHint": "Выберите язык меню и кнопок."
+    },
+    "actions": {
+        "save": "Сохранить",
+        "cancel": "Отмена",
+        "delete": "Удалить"
+    },
+    "table": {
+        "noResults": "Ничего не найдено"
+    },
+    "loadError": {
+        "title": "Не удалось загрузить",
+        "description": "Обычно это временная проблема. Попробуйте ещё раз.",
+        "offlineTitle": "Нет подключения",
+        "offlineDescription": "Проверьте соединение. Мы повторим попытку, как только вы снова будете в сети.",
+        "retry": "Повторить"
+    },
+    "common": {
+        "loading": "Загрузка..."
+    },
+    "aiUsageLimit": {
+        "title": "Достигнут лимит использования ИИ",
+        "featureFallback": "ИИ",
+        "reachedDay": "Вы израсходовали сегодняшний лимит функции «{{feature}}».",
+        "reachedWeek": "Вы израсходовали недельный лимит функции «{{feature}}».",
+        "reachedMonth": "Вы израсходовали месячный лимит функции «{{feature}}».",
+        "reachedPlanPeriod": "Вы израсходовали лимит функции «{{feature}}» на текущий период тарифа.",
+        "reached": "Вы достигли лимита использования функции «{{feature}}».",
+        "numbersCredits": "Использовано кредитов: {{used}} из {{limit}}.",
+        "numbersRequests": "Использовано запросов: {{used}} из {{limit}}.",
+        "numbersUsd": "Использовано {{used}} из {{limit}}.",
+        "resetsAt": "Вы сможете снова пользоваться ею после {{when}} или обратиться к преподавателю.",
+        "tryLater": "Попробуйте позже или обратитесь к преподавателю.",
+        "warning": "Вы приближаетесь к лимиту использования ИИ."
+    },
+    "fileSave": {
+        "savedToDownloads": "Сохранено в «Загрузки»: {{name}}",
+        "savedToDocuments": "Сохранено в «Документы»: {{name}}",
+        "noAppToOpen": "На этом телефоне нет приложения, которое может открыть этот файл.",
+        "updateApp": "Обновите приложение, чтобы скачивать файлы.",
+        "saveFailed": "Не удалось сохранить файл. Попробуйте ещё раз."
+    }
+}

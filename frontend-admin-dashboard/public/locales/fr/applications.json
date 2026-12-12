@@ -1,0 +1,132 @@
+{
+    "title": "Candidatures",
+    "subtitle": "Toutes les personnes qui ont postulé à une rentrée, leur avancement et les places proposées.",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les candidatures.",
+    "retry": "Réessayer",
+    "failed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "chooseIntake": "Choisir une rentrée",
+    "everyone": "Tout le monde",
+    "noName": "Sans nom",
+    "noCourses": "Aucun cours choisi pour le moment",
+    "noMarks": "Pas de note",
+    "noneYet": "Personne n’a encore postulé.",
+    "noMatch": "Aucun résultat.",
+    "search": "Rechercher par nom, téléphone, e-mail ou numéro",
+    "select": "Sélectionner {{name}}",
+    "appliedOn": "Candidature du {{date}}",
+    "offeredUntil": "Place proposée jusqu’au {{date}}",
+    "atStep": "Étape : {{step}}",
+    "tabs": {
+        "applicants": "Candidats",
+        "merit": "Classement"
+    },
+    "columns": {
+        "applicant": "Candidat",
+        "state": "Avancement",
+        "applied": "Date",
+        "rank": "Rang",
+        "score": "Score",
+        "preference": "Préférence",
+        "decision": "Décision"
+    },
+    "seats": {
+        "seats": "Places",
+        "applicants": "Candidats",
+        "offered": "Proposées",
+        "accepted": "Acceptées",
+        "waitlisted": "Liste d’attente",
+        "left": "Places restantes"
+    },
+    "state": {
+        "IN_PROGRESS": "En cours",
+        "OFFERED": "Place proposée",
+        "ACCEPTED": "Acceptée",
+        "ENROLLED": "Inscrit",
+        "WAITLISTED": "Liste d’attente",
+        "OFFER_EXPIRED": "Offre expirée",
+        "DECLINED": "Refusée par le candidat",
+        "NOT_SELECTED": "Non retenu",
+        "COMPLETED": "Terminée",
+        "CLOSED": "Clôturée"
+    },
+    "decision": {
+        "PENDING": "À décider",
+        "OFFERED": "Place proposée",
+        "WAITLISTED": "Liste d’attente",
+        "NOT_SELECTED": "Non retenu",
+        "ACCEPTED": "Acceptée",
+        "DECLINED": "Refusée par le candidat",
+        "RELEASED": "A choisi un autre cours",
+        "ENROLLED": "Inscrit"
+    },
+    "empty": {
+        "title": "Aucune rentrée n’accepte encore de candidatures",
+        "hint": "Ouvrez une rentrée, choisissez Modifier, puis les étapes que suivront les candidats. Les personnes qui s'y intéressent et commencent ces étapes apparaissent ici.",
+        "open": "Voir les rentrées"
+    },
+    "card": {
+        "title": "Candidatures",
+        "add": "Ajouter une candidature",
+        "none": "Aucune candidature pour le moment."
+    },
+    "dialog": {
+        "start": "Nouvelle candidature",
+        "startNow": "Démarrer la candidature",
+        "change": "Modifier les cours",
+        "started": "Candidature démarrée",
+        "changed": "Cours modifiés",
+        "who": "Qui postule",
+        "choosePerson": "Choisir une personne",
+        "searchPerson": "Saisissez un nom, un téléphone ou un e-mail",
+        "nobody": "Personne trouvée. Saisissez au moins 3 lettres.",
+        "whoHint": "Prospects et apprenants. Ajoutez d’abord toute nouvelle personne comme prospect.",
+        "courses": "Postule pour",
+        "coursesHint": "Par ordre de préférence. Maximum : {{count}}.",
+        "tooMany": "Trop de choix. Maximum : {{count}}."
+    },
+    "merit": {
+        "hint": "Classement selon la moyenne des notes d’examen et d’entretien.",
+        "readyOnly": "Seulement ceux qui ont terminé examens et entretiens",
+        "pickCourse": "Choisissez un élément ({{course}}) ci-dessus pour voir son classement.",
+        "noneReady": "Personne n'a encore terminé examens et entretiens. Désactivez l'interrupteur ci-dessus pour voir tout le monde.",
+        "none": "Personne n’a encore postulé ici.",
+        "chosen": "Sélection : {{count}}",
+        "selectNext": "Sélectionner les {{count}} suivants au classement"
+    },
+    "decide": {
+        "OFFERED": {
+            "action": "Proposer une place",
+            "hint": "La personne peut accepter ou refuser depuis son compte, ou vous pouvez le faire pour elle."
+        },
+        "WAITLISTED": {
+            "action": "Liste d’attente",
+            "hint": "La personne voit qu’elle est sur liste d’attente. Vous pourrez proposer une place plus tard."
+        },
+        "NOT_SELECTED": {
+            "action": "Non retenu",
+            "hint": "Rien n’est envoyé, prévenez donc la personne vous-même. Vous pourrez changer d’avis plus tard."
+        },
+        "PENDING": {
+            "action": "Effacer la décision",
+            "hint": "Annule une offre, une place en liste d’attente ou un refus."
+        },
+        "until": "Dernier jour pour accepter (facultatif)",
+        "untilHint": "Laissez vide pour utiliser le délai défini à l’étape de l’offre.",
+        "tell": "Prévenir par e-mail et dans leur compte",
+        "overSeats": "Cela dépasse les places restantes : {{count}}.",
+        "confirm": "Confirmer ({{count}})",
+        "done": "Mis à jour : {{count}}.",
+        "skipped": "Ignorés, déjà répondu ou clôturés : {{count}}."
+    },
+    "close": {
+        "action": "Clôturer les candidatures ({{count}})",
+        "hint": "Leur parcours s’arrête ici. Ils ne voient pas votre motif.",
+        "reason": "Motif",
+        "confirm": "Clôturer",
+        "done": "Clôturées : {{count}}"
+    },
+    "noDepartment": "Sans département"
+}

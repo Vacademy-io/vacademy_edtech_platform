@@ -1,0 +1,51 @@
+{
+    "heading": "Generar pregunta de programación con IA",
+    "errors": {
+        "generationFailed": "Error en la generación. Inténtalo de nuevo."
+    },
+    "working": {
+        "generating": "Generando la pregunta…",
+        "verifying": "Verificando los casos de prueba con la solución de referencia…",
+        "etaHint": "Suele tardar de 10 a 30 segundos."
+    },
+    "review": {
+        "testFallbackLabel": "Prueba",
+        "summaryLine_one": "{{languages}} · {{count}} caso de prueba · modelo {{model}}",
+        "summaryLine_many": "{{languages}} · {{count}} casos de prueba · modelo {{model}}",
+        "summaryLine_other": "{{languages}} · {{count}} casos de prueba · modelo {{model}}",
+        "verifySummary_one": "Se ejecutó la solución de referencia con la {{count}} prueba: coincidieron {{passed}}",
+        "verifySummary_many": "Se ejecutó la solución de referencia con todas las {{count}} pruebas: coincidieron {{passed}}",
+        "verifySummary_other": "Se ejecutó la solución de referencia con todas las {{count}} pruebas: coincidieron {{passed}}",
+        "autoCorrectSuffix_one": " · {{count}} se corregirá automáticamente con la salida de referencia",
+        "autoCorrectSuffix_many": " · {{count}} se corregirán automáticamente con la salida de referencia",
+        "autoCorrectSuffix_other": " · {{count}} se corregirán automáticamente con la salida de referencia",
+        "status": {
+            "verified": "(verificado)",
+            "errored": "(la solución dio error: se conservó la salida de la IA)",
+            "mismatch": "(no coincide: se usa la salida de referencia)"
+        },
+        "aiExpected": "Esperado por la IA",
+        "referenceOutput": "Salida de referencia",
+        "empty": "(vacío)",
+        "applyHint": "Aplica para cargarlo en las pestañas Problema / Casos de prueba / Configuración / Código inicial, donde podrás revisarlo y editarlo antes de guardar."
+    },
+    "input": {
+        "describeLabel": "Describe el problema",
+        "describePlaceholder": "p. ej., Dado un arreglo y un objetivo, devuelve los índices de los dos números que suman el objetivo. Basta con algo aproximado: la IA completa el formato de E/S, las pruebas y el código inicial.",
+        "languagesLabel": "Lenguajes",
+        "difficultyLabel": "Dificultad",
+        "difficulties": {
+            "easy": "Fácil",
+            "medium": "Media",
+            "hard": "Difícil"
+        },
+        "testCasesLabel": "Casos de prueba",
+        "insufficientCredits": "No hay suficientes créditos de IA para esta acción."
+    },
+    "footer": {
+        "startOver": "Empezar de nuevo",
+        "applyToQuestion": "Aplicar a la pregunta",
+        "cancel": "Cancelar",
+        "generate": "Generar"
+    }
+}

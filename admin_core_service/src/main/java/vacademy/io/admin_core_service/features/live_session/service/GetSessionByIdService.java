@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.live_session.service;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassPlaceService;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionListDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
@@ -45,6 +47,15 @@ public class GetSessionByIdService {
     @Autowired
     private final LiveSessionPaymentService liveSessionPaymentService;
 
+    @Autowired
+    private final LiveSessionInstructorService instructorService;
+
+    @Autowired
+    private final ClassPlaceService classPlaceService;
+
+    @Autowired
+    private final vacademy.io.admin_core_service.features.live_session.repository.LiveSessionNotificationConfigRepository notificationConfigRepository;
+
     @Data
     public static class SessionDetailsResponse {
         private GetSessionByIdResponseDTO schedule;
@@ -58,6 +69,12 @@ public class GetSessionByIdService {
         private String whatsappOtpTemplateName;
         // "Save registrants to audience list(s)" config, for edit-wizard prefill.
         private vacademy.io.admin_core_service.features.live_session.dto.LiveSessionAudiencePushConfigDTO audiencePushConfig;
+        /**
+         * Instructors / presenters, for edit-wizard prefill (V524). Falls back
+         * to the creator for sessions scheduled before instructors existed, so
+         * the picker is never empty on an old session.
+         */
+        private java.util.List<vacademy.io.admin_core_service.features.live_session.dto.LiveSessionInstructorDTO> instructors;
     }
 
     public SessionDetailsResponse getFullSessionDetails(String sessionId) {
@@ -75,6 +92,7 @@ public class GetSessionByIdService {
                         .vendor(liveSessionPaymentService.getConfiguredVendor(sessionId).orElse(null))
                         .build()));
         liveSessionRepository.findById(sessionId).ifPresent(session -> {
+            response.setInstructors(instructorService.getInstructorDetails(session));
             response.setRequireEmailVerification(session.getRequireEmailVerification());
             response.setRequirePhoneVerification(session.getRequirePhoneVerification());
             response.setWhatsappOtpTemplateName(session.getWhatsappOtpTemplateName());
@@ -192,6 +210,10 @@ public class GetSessionByIdService {
         // Load BBB config from LiveSession entity if available
         if (first != null && first.getSessionId() != null) {
             liveSessionRepository.findById(first.getSessionId()).ifPresent(liveSession -> {
+                dto.setShowToLearners(liveSession.getShowToLearners());
+                dto.setTutorFeedbackEnabled(liveSession.getTutorFeedbackEnabled());
+                dto.setDeliveryMode(liveSession.getDeliveryMode());
+                dto.setVenueId(liveSession.getVenueId());
                 if (liveSession.getBbbConfigJson() != null && !liveSession.getBbbConfigJson().isBlank()) {
                     try {
                         Map<String, Object> bbbCfg = new com.fasterxml.jackson.databind.ObjectMapper()
@@ -231,6 +253,30 @@ public class GetSessionByIdService {
         return dto;
     }
 
+    /**
+     * Channel ticks for the wizard's edit mode. Saved channels are a comma list
+     * ("EMAIL,WHATSAPP,PUSH_NOTIFICATION"); legacy rows hold a single value or "BOTH"
+     * (email + WhatsApp). Comparing the whole string to "EMAIL" read every multi-channel
+     * row as no channel at all, so re-saving a class silently dropped WhatsApp and push.
+     */
+    static GetSessionByIdResponseDTO.NotifyBy notifyByFromChannels(String channel) {
+        java.util.Set<String> channels = new java.util.HashSet<>();
+        if (channel != null) {
+            for (String part : channel.split(",")) {
+                if (!part.isBlank()) {
+                    channels.add(part.trim().toUpperCase());
+                }
+            }
+        }
+        boolean both = channels.contains("BOTH");
+        GetSessionByIdResponseDTO.NotifyBy notifyBy = new GetSessionByIdResponseDTO.NotifyBy();
+        notifyBy.setMail(both || channels.contains("EMAIL"));
+        notifyBy.setWhatsapp(both || channels.contains("WHATSAPP"));
+        notifyBy.setPushNotification(channels.contains("PUSH_NOTIFICATION"));
+        notifyBy.setSystemNotification(channels.contains("SYSTEM_NOTIFICATION"));
+        return notifyBy;
+    }
+
     public GetSessionByIdResponseDTO.NotificationConfigResponse getNotificationDetails(String sessionId) {
 
         List<NotificationQueryDTO> notifications = notificationRepository.findNotificationsBySessionId(sessionId);
@@ -239,10 +285,7 @@ public class GetSessionByIdService {
         List<GetSessionByIdResponseDTO.NotificationAction> addedNotificationActions = new ArrayList<>();
 
         for (NotificationQueryDTO n : notifications) {
-            GetSessionByIdResponseDTO.NotifyBy notifyBy = new GetSessionByIdResponseDTO.NotifyBy();
-            notifyBy.setMail("EMAIL".equalsIgnoreCase(n.getChannel()) || "BOTH".equalsIgnoreCase(n.getChannel()));
-            notifyBy.setWhatsapp(
-                    "WHATSAPP".equalsIgnoreCase(n.getChannel()) || "BOTH".equalsIgnoreCase(n.getChannel()));
+            GetSessionByIdResponseDTO.NotifyBy notifyBy = notifyByFromChannels(n.getChannel());
 
             GetSessionByIdResponseDTO.NotificationAction action = new GetSessionByIdResponseDTO.NotificationAction();
             action.setId(n.getNotificationId());
@@ -253,6 +296,21 @@ public class GetSessionByIdService {
 
             addedNotificationActions.add(action);
         }
+
+        // Registration confirmation is a session-level setting (live_session_notification_config),
+        // not a scheduled row, so it is read back separately for the wizard's edit mode.
+        notificationConfigRepository.findBySessionIdAndNotificationType(sessionId,
+                        vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum.ON_REGISTRATION.name())
+                .ifPresent(config -> {
+                    GetSessionByIdResponseDTO.NotifyBy notifyBy = notifyByFromChannels(config.getChannels());
+
+                    GetSessionByIdResponseDTO.NotificationAction action = new GetSessionByIdResponseDTO.NotificationAction();
+                    action.setId(config.getId());
+                    action.setType(vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum.ON_REGISTRATION.name());
+                    action.setNotify(Boolean.TRUE.equals(config.getEnabled()));
+                    action.setNotifyBy(notifyBy);
+                    addedNotificationActions.add(action);
+                });
 
         List<GetSessionByIdResponseDTO.Field> fields = new ArrayList<>();
 
@@ -275,7 +333,7 @@ public class GetSessionByIdService {
     }
 
     public GetSessionDetailsBySessionIdResponseDTO getSessionByScheduleId(String scheduleId) {
-        return scheduleRepository.findScheduleDetailsById(scheduleId)
+        return withPlace(scheduleRepository.findScheduleDetailsById(scheduleId)
                 .map(p -> GetSessionDetailsBySessionIdResponseDTO.builder()
                         .sessionId(p.getSessionId())
                         .scheduleId(p.getScheduleId())
@@ -317,12 +375,12 @@ public class GetSessionByIdService {
                         .providerHostUrl(p.getProviderHostUrl())
                         .providerMeetingId(p.getProviderMeetingId())
                         .build())
-                .orElseThrow(() -> new EntityNotFoundException("Schedule not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Schedule not found")));
     }
 
     public GetSessionDetailsBySessionIdResponseDTO getSessionByScheduleIdForGuestUser(String scheduleId) {
 
-        return scheduleRepository.findScheduleDetailsById(scheduleId)
+        return withPlace(scheduleRepository.findScheduleDetailsById(scheduleId)
                 .map(p -> GetSessionDetailsBySessionIdResponseDTO.builder()
                         .sessionId(p.getSessionId())
                         .scheduleId(p.getScheduleId())
@@ -364,7 +422,16 @@ public class GetSessionByIdService {
                         .providerHostUrl(p.getProviderHostUrl())
                         .providerMeetingId(p.getProviderMeetingId())
                         .build())
-                .orElseThrow(() -> new EntityNotFoundException("Schedule not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Schedule not found")));
+    }
+
+    private GetSessionDetailsBySessionIdResponseDTO withPlace(GetSessionDetailsBySessionIdResponseDTO details) {
+        ClassPlaceService.Place place = classPlaceService.placeOfDate(details.getScheduleId());
+        if (place.mode().hasRoom()) {
+            details.setDeliveryMode(place.mode().name());
+            details.setPlace(LiveSessionListDTO.PlaceInfo.of(place.venue()));
+        }
+        return details;
     }
 
     public String findEarliestSchedule(String sessionId) {

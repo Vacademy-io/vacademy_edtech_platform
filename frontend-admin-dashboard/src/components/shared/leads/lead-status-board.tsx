@@ -12,11 +12,22 @@ import {
 } from '@dnd-kit/core';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { NO_STATUS_KEY, setLeadStatusForLead, type LeadStatus } from '@/hooks/use-lead-statuses';
+import {
+    NO_STATUS_KEY,
+    setLeadStatusForLead,
+    statusPathLabel,
+    type LeadStatus,
+} from '@/hooks/use-lead-statuses';
+import { MyDialog } from '@/components/design-system/dialog';
+import { MyButton } from '@/components/design-system/button';
+import { LeadStatusChip } from '@/components/shared/lead-status-chip';
 import type { LeadCardVM } from './lead-view-model';
 import type { LeadActionHandlers } from './lead-actions';
 import { LeadCard } from './lead-card';
 import { LeadStatusBoardColumn, type BoardColumnSort } from './lead-status-board-column';
+import { useAdmissionCourseGuard } from './admission-course-guard';
+import { serverRefusal } from './services/admission-check';
+import { childStatusesOf, requiresChildPick } from './lead-status-tree';
 
 /**
  * LeadStatusBoard — the drag-and-drop Kanban over the institute's lead-status
@@ -54,6 +65,20 @@ interface LeadStatusBoardProps {
     /** Called after a successful status change so the caller can refresh siblings. */
     onStatusChanged?: () => void;
     className?: string;
+    /**
+     * The full active catalog, when `statuses` are STAGE columns of a grouped catalog. Used to
+     * label cards sitting on a sub-status and to offer a stage's sub-statuses when the stage
+     * itself can't be picked (require_child). Omit for a flat board.
+     */
+    allStatuses?: LeadStatus[];
+}
+
+/** A drop on a stage that needs a reason, waiting for the sub-status pick. */
+interface ChildPick {
+    vm: LeadCardVM;
+    fromKey: string;
+    toKey: string;
+    stage: LeadStatus;
 }
 
 export function LeadStatusBoard({
@@ -68,6 +93,7 @@ export function LeadStatusBoard({
     actions,
     onStatusChanged,
     className,
+    allStatuses,
 }: LeadStatusBoardProps) {
     const queryClient = useQueryClient();
 
@@ -79,13 +105,40 @@ export function LeadStatusBoard({
     const [pendingMoves, setPendingMoves] = useState<Map<string, PendingMove>>(new Map());
     // Per-column sort, keyed by status_key. Defaults to newest-first.
     const [columnSorts, setColumnSorts] = useState<Record<string, BoardColumnSort>>({});
+    const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const [childPick, setChildPick] = useState<ChildPick | null>(null);
+
+    // Small leaf chip on cards that sit on a sub-status of their (stage) column.
+    const catalog = allStatuses ?? statuses;
+    const chipStatuses = useMemo(
+        () =>
+            catalog.map((s) => ({
+                key: s.status_key,
+                label: s.label,
+                color: s.color,
+                order: s.display_order,
+                path: s.parent_id ? statusPathLabel(s, catalog) : undefined,
+            })),
+        [catalog]
+    );
+    const subStatusKeys = useMemo(
+        () => new Set(catalog.filter((s) => s.parent_id).map((s) => s.status_key)),
+        [catalog]
+    );
+    const cardBadge =
+        subStatusKeys.size > 0
+            ? (vm: LeadCardVM) =>
+                  vm.leadStatusKey && subStatusKeys.has(vm.leadStatusKey) ? (
+                      <LeadStatusChip status={vm.leadStatusKey} statuses={chipStatuses} hideDot />
+                  ) : null
+            : undefined;
 
     const handleDragStart = (event: DragStartEvent) => {
         const data = event.active.data.current as { vm?: LeadCardVM } | undefined;
         setActiveDrag(data?.vm ?? null);
     };
 
-    const handleDragEnd = (event: DragEndEvent) => {
+    const handleDragEnd = async (event: DragEndEvent) => {
         setActiveDrag(null);
         const { active, over } = event;
         const data = active.data.current as { vm: LeadCardVM; fromKey: string } | undefined;
@@ -101,22 +154,40 @@ export function LeadStatusBoard({
             toast.error('This lead has no submission id, so its status can’t be changed');
             return;
         }
+        // A stage that needs a reason: ask which sub-status instead of setting the stage.
+        if (requiresChildPick(target, catalog)) {
+            setChildPick({ vm: data.vm, fromKey: data.fromKey, toKey, stage: target });
+            return;
+        }
+        await moveCard(data.vm, data.fromKey, toKey, target);
+    };
 
-        const cardKey = data.vm.key;
-        setPendingMoves((prev) =>
-            new Map(prev).set(cardKey, { vm: data.vm, fromKey: data.fromKey, toKey })
-        );
+    /** Optimistically moves the card to column `toKey` and saves `target` as its status. */
+    const moveCard = async (vm: LeadCardVM, fromKey: string, toKey: string, target: LeadStatus) => {
+        if (!vm.responseId) return;
+        // A drop on the admission status for someone with no course or fee plan asks first
+        // (or explains why it can't), when the institute has that rule switched on.
+        if (!(await confirmAdmission([vm.responseId], target))) return;
 
-        setLeadStatusForLead(data.vm.responseId, target.id, 'MANUAL')
+        const cardKey = vm.key;
+        // The moved card shows its new status (leaf chip) until the refetch lands.
+        const movedVm = {
+            ...vm,
+            leadStatus: target.status_key,
+            leadStatusKey: target.status_key,
+        };
+        setPendingMoves((prev) => new Map(prev).set(cardKey, { vm: movedVm, fromKey, toKey }));
+
+        setLeadStatusForLead(vm.responseId, target.id, 'MANUAL')
             .then(async () => {
-                toast.success(`${data.vm.name} moved to ${target.label}`);
+                toast.success(`${vm.name} moved to ${statusPathLabel(target, catalog)}`);
                 // Refetch every column of this board (counts + membership), and
                 // let the surface refresh its siblings (table/profile caches).
                 await queryClient.invalidateQueries({ queryKey: ['lead-board', surfaceId] });
                 onStatusChanged?.();
             })
-            .catch(() => {
-                toast.error('Failed to move lead — change reverted');
+            .catch((error) => {
+                toast.error(serverRefusal(error) ?? 'Failed to move lead — change reverted');
             })
             .finally(() => {
                 // Success: the refetched columns already contain the card in its
@@ -167,6 +238,7 @@ export function LeadStatusBoard({
                             )
                         }
                         activeDragKey={activeDrag?.key ?? null}
+                        cardBadge={cardBadge}
                     />
                 ))}
             </div>
@@ -184,6 +256,45 @@ export function LeadStatusBoard({
                     </div>
                 ) : null}
             </DragOverlay>
+            {admissionDialog}
+            <MyDialog
+                heading={childPick ? `Pick a reason under ${childPick.stage.label}` : ''}
+                open={!!childPick}
+                onOpenChange={(open) => !open && setChildPick(null)}
+                dialogWidth="max-w-sm"
+                footer={
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => setChildPick(null)}
+                    >
+                        Cancel
+                    </MyButton>
+                }
+            >
+                <div className="flex flex-col gap-1 p-4">
+                    {childPick &&
+                        childStatusesOf(childPick.stage, catalog).map((child) => (
+                            <button
+                                key={child.id}
+                                type="button"
+                                onClick={() => {
+                                    const pick = childPick;
+                                    setChildPick(null);
+                                    void moveCard(pick.vm, pick.fromKey, pick.toKey, child);
+                                }}
+                                className="flex items-center gap-2 rounded-md px-3 py-2 text-start text-body text-neutral-700 hover:bg-neutral-100"
+                            >
+                                <span
+                                    className="size-2.5 shrink-0 rounded-full"
+                                    // Status colour is arbitrary user-picked hex — no token equivalent.
+                                    style={{ backgroundColor: child.color }}
+                                />
+                                {child.label}
+                            </button>
+                        ))}
+                </div>
+            </MyDialog>
         </DndContext>
     );
 }

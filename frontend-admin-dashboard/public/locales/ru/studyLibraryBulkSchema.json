@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "titleRequired": "Укажите название",
+        "startDateRequired": "Укажите дату начала",
+        "startTimeRequired": "Укажите время начала",
+        "durationGreaterThanZero": "Длительность должна быть больше нуля",
+        "linkRequired": "Укажите ссылку",
+        "invalidUrl": "Неверный URL",
+        "fieldLabelRequired": "Укажите название поля",
+        "fieldLabelTooLong": "Название поля слишком длинное",
+        "timeZoneRequired": "Укажите часовой пояс",
+        "addAtLeastOneSession": "Добавьте хотя бы одно занятие",
+        "selectTime": "Выберите время",
+        "assignAtLeastOneBatch": "Назначьте хотя бы одну группу этому закрытому занятию.",
+        "emailOrPhoneRequired": "Оставьте обязательным эл. почту или номер телефона — для регистрации нужно одно из них, чтобы определить ученика."
+    }
+}

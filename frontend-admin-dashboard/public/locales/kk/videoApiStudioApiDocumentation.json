@@ -1,0 +1,324 @@
+{
+    "common": {
+        "copy": "Көшіру",
+        "paramTable": {
+            "field": "Өріс",
+            "type": "Түрі",
+            "required": "Міндетті",
+            "default": "Әдепкі",
+            "description": "Сипаттама",
+            "yes": "Иә",
+            "no": "Жоқ"
+        },
+        "sectionTitles": {
+            "queryParameters": "Сұрау параметрлері",
+            "codeExamples": "Код мысалдары",
+            "response": "Жауап",
+            "requestBody": "Сұрау мәтіні",
+            "requestBodyParameters": "Сұрау мәтінінің параметрлері"
+        }
+    },
+    "overview": {
+        "cardTitle": "Vacademy контент жасау API",
+        "cardDescription": "Бір ғана REST endpoint арқылы ЖИ көмегімен оқу контентін жасаңыз: бейнелер, тесттер, флэш-карталар, ойындар және т.б.",
+        "features": {
+            "sse": {
+                "title": "SSE ағыны",
+                "description": "Әр кезең аяқталған сайын орындалу барысын тікелей алыңыз."
+            },
+            "backgroundJobs": {
+                "title": "Фондық тапсырмалар",
+                "description": "Байланысты жапсаңыз да, генерация жалғаса береді."
+            },
+            "restPolling": {
+                "title": "REST сұрау салу",
+                "description": "Қарапайым балама: бастап, содан кейін /urls/{id} мекенжайын мезгіл-мезгіл сұраңыз."
+            }
+        },
+        "baseUrlLabel": "Негізгі URL",
+        "authHeaderLabel": "Аутентификация тақырыбы",
+        "authHeaderNote": "Әр сұрауда бұл тақырып болуы тиіс. Кілттерді жоғарыдағы «API кілттері» қойындысында жасаңыз."
+    },
+    "contentTypes": {
+        "sectionTitle": "Қолдау көрсетілетін контент түрлері",
+        "video": {
+            "description": "Дыбыстық түсіндірме мен субтитрлері бар, уақытпен синхрондалған HTML слайдтар."
+        },
+        "slides": {
+            "description": "Суреттері, кестелері және диаграммалары бар HTML презентация."
+        },
+        "quiz": {
+            "description": "Түсіндірмелері бар көп таңдаулы сұрақтар жинағы."
+        },
+        "storybook": {
+            "description": "Бет-бетімен иллюстрацияланған хикая."
+        },
+        "flashcards": {
+            "description": "Аралықпен қайталап үйренуге арналған аударылмалы карталар жинағы."
+        },
+        "interactiveGame": {
+            "description": "Дербес жұмыс істейтін білім беру HTML ойыны."
+        },
+        "puzzleBook": {
+            "description": "Сөзжұмбақтар, сөз іздеу немесе логикалық басқатырғыштар."
+        },
+        "simulation": {
+            "description": "Физика, жаратылыстану немесе экономика бойынша интерактивті тәжірибе алаңы."
+        },
+        "mapExploration": {
+            "description": "Аймақтар туралы деректері бар басылатын SVG карта."
+        },
+        "worksheet": {
+            "description": "Басып шығаруға немесе толтыруға болатын үй тапсырмасының жұмыс парағы."
+        },
+        "codePlayground": {
+            "description": "Нұсқаулары бар, браузерде орындалатын код жазу жаттығуы."
+        },
+        "timeline": {
+            "description": "Оқиғаларды хронологиялық ретпен көрсету."
+        },
+        "conversation": {
+            "description": "Диалогқа негізделген тіл үйрену жаттығуы."
+        },
+        "navigationModeLabel": "Навигация режимі",
+        "navAutoPlays": "дыбыспен автоматты ойнатылады",
+        "navUserClicks": "пайдаланушы беттерді басып өтеді",
+        "navSelfContained": "толық интерактивті HTML қолданбасы"
+    },
+    "generationStages": {
+        "sectionTitle": "Генерация кезеңдері",
+        "tableHeaders": {
+            "stage": "Кезең",
+            "outputFile": "Шығыс файлы",
+            "s3UrlsKey": "s3_urls кілті",
+            "description": "Сипаттама"
+        },
+        "script": {
+            "description": "LLM дыбыстық түсіндірме сценарийі мен контент жоспарын жасайды."
+        },
+        "tts": {
+            "description": "Мәтінді сөйлеуге түрлендіру сценарийді дыбысқа айналдырады."
+        },
+        "words": {
+            "description": "Субтитрлер үшін сөз деңгейіндегі уақыт белгілерін сәйкестендіру."
+        },
+        "html": {
+            "description": "✅ Тоқтауға ұсынылатын кезең. Дыбыс уақыт белгілерімен синхрондалған HTML слайдтар."
+        },
+        "render": {
+            "description": "Бейнені толық рендерлеу (баяу, тек жүктеп алу/экспорттау үшін қажет)."
+        },
+        "footer": "<3>POST /generate</3> сұрауындағы <1>target_stage</1> параметрі қай кезеңде тоқтау керегін анықтайды. Әдепкі мәні — <5>HTML</5>."
+    },
+    "tabs": {
+        "generate": "Жасау",
+        "polling": "REST сұрау салу",
+        "history": "Тарих",
+        "status": "Күйі",
+        "urls": "URL мекенжайлары",
+        "frames": "Кадрды өңдеу",
+        "events": "SSE оқиғалары"
+    },
+    "generateTab": {
+        "streamBadge": "SSE ағыны",
+        "cardTitle": "Контент жасау — SSE ағыны",
+        "cardDescription": "Генерация тапсырмасын бастап, барысын <1>Server-Sent Events</1> арқылы нақты уақытта жібереді. Тапсырма серверде фондық режимде орындалады — байланысты жабу генерацияны ТОҚТАТПАЙДЫ. Нәтижені кейін алу үшін <3>GET /urls/{video_id}</3> пайдаланыңыз.",
+        "targetStageDescription": "Генерацияны осы кезеңде тоқтату. Ұсынылады: HTML (толық контент, рендерсіз). Нұсқалар: SCRIPT · TTS · WORDS · HTML · RENDER.",
+        "responseTitle": "Жауап (SSE оқиғалар ағыны)",
+        "responseNote": "Content-Type: <1>text/event-stream</1>. Әр жол <3>data: </3> префиксінен басталып, одан кейін JSON нысаны келеді."
+    },
+    "generateParams": {
+        "prompt": {
+            "description": "Жасалатын контенттің табиғи тілдегі сипаттамасы."
+        },
+        "contentType": {
+            "description": "Контент түрі. Мыналардың бірі: VIDEO, SLIDES, QUIZ, STORYBOOK, FLASHCARDS, INTERACTIVE_GAME, PUZZLE_BOOK, SIMULATION, MAP_EXPLORATION, WORKSHEET, CODE_PLAYGROUND, TIMELINE, CONVERSATION."
+        },
+        "language": {
+            "description": "Дыбыстық түсіндірме мен контент тілі. Мысалы: \"English (India)\", \"Hindi\", \"Spanish\"."
+        },
+        "voiceGender": {
+            "description": "\"female\" немесе \"male\"."
+        },
+        "ttsProvider": {
+            "description": "\"standard\" (Edge TTS, тегін) немесе \"premium\" (Google Cloud / Sarvam AI, 2 есе кредит). Premium автоматты бағыттайды: үнді тілдері → Sarvam, әлемдік тілдер → Google."
+        },
+        "voiceId": {
+            "description": "Premium TTS үшін нақты дауыс. Sarvam дауыстары: \"shubh\", \"priya\" т.б. Google дауыстары: \"en-US-Journey-F\" т.б. Қолжетімді нұсқалар тізімін GET /tts/voices арқылы алыңыз."
+        },
+        "captionsEnabled": {
+            "description": "Нәтижеге сөз деңгейіндегі субтитр деректерін ендіру керек пе."
+        },
+        "htmlQuality": {
+            "description": "\"classic\" (жылдамырақ, қарапайым макеттер) немесе \"advanced\" (бай, күрделірек)."
+        },
+        "targetAudience": {
+            "description": "Күрделілікті реттеу үшін қолданылатын жас/деңгей сипаттамасы. Мысалы: \"Class 5 (Ages 10-11)\", \"Undergraduate\"."
+        },
+        "targetDuration": {
+            "description": "Нәтиженің шамамен ұзақтығы. Нұсқалар: \"30 seconds\", \"1 minute\", \"2-3 minutes\", \"5 minutes\", \"10 minutes\"."
+        },
+        "model": {
+            "description": "Қолданылатын LLM моделінің ID-і. Ұсынылатын әдепкі мән үшін бос қалдырыңыз."
+        },
+        "videoId": {
+            "description": "Осы генерацияның тұрақты арнайы идентификаторы. Көрсетілмесе, автоматты жасалады. Жалғастыру үшін сол ID-ді қолданыңыз."
+        }
+    },
+    "pollingTab": {
+        "badge": "REST сұрау салу",
+        "cardTitle": "Контент жасау — REST сұрау салу",
+        "cardDescription": "SSE ағынына қарағанда қарапайым балама. Генерацияны бастаңыз (HTTP байланысын бірден жабуға болады — сервер жұмысын жалғастырады), содан кейін <3>html_url</3> толтырылғанша <1>GET /urls/{video_id}</1> сұрауын мезгіл-мезгіл жіберіңіз.",
+        "whenToUseTitle": "Сұрау салу мен SSE-ні қашан қолдану керек",
+        "sseBullet": "<0>SSE</0>: тікелей орындалу жолағы (кезең %, хабарламалар) қажет интерфейс панельдері үшін ең қолайлы.",
+        "pollingBullet": "<0>Сұрау салу</0>: серверлік скрипттер, cron тапсырмалары үшін немесе нақты уақыттағы жаңартулар қажет болмағанда ең қолайлы.",
+        "sameEndpointBullet": "Екеуі де бір endpoint-ті қолданады — айырмашылық тек жауап ағынын оқу-оқымауда.",
+        "flowTitle": "Сұрау салу реті",
+        "steps": {
+            "1": {
+                "label": "POST /generate",
+                "description": "Тапсырманы бастаңыз. Өзіңіз басқаратын тұрақты video_id қосыңыз."
+            },
+            "2": {
+                "label": "SSE ағынын жабыңыз (немесе елемеңіз)",
+                "description": "Генерация серверде бәрібір жалғасады."
+            },
+            "3": {
+                "label": "GET /urls/{video_id} сұрауын әр 10 с сайын жіберіңіз",
+                "description": "html_url пайда болғанша қайталаңыз."
+            },
+            "4": {
+                "label": "Қайтарылған URL мекенжайларын пайдаланыңыз",
+                "description": "html_url мен audio_url мәндерін ойнатқышыңызға беріңіз."
+            }
+        }
+    },
+    "historyTab": {
+        "cardTitle": "Генерация тарихын алу",
+        "cardDescription": "Институтыңыздың соңғы N контент генерациясын жаңасынан бастап қайтарады. Бір сұрауда ең көбі 50.",
+        "limitParamDescription": "Қайтарылатын элементтер саны. Шегі — 50."
+    },
+    "statusTab": {
+        "cardTitle": "Бейне күйін алу",
+        "cardDescription": "Генерацияның толық күй жазбасын, соның ішінде барлық қолжетімді S3 URL мекенжайларын қайтарады. Қай кезеңдер аяқталғанын тексеру үшін пайдаланыңыз.",
+        "statusValuesLabel": "Күй мәндері (<1>status</1> өрісі)",
+        "values": {
+            "pending": {
+                "description": "Кезекте, басталмаған"
+            },
+            "inProgress": {
+                "description": "Белсенді жасалуда"
+            },
+            "completed": {
+                "description": "Барлық кезеңдер аяқталды"
+            },
+            "failed": {
+                "description": "Қате орын алды"
+            }
+        }
+    },
+    "urlsTab": {
+        "cardTitle": "Ойнатқыш URL мекенжайларын алу",
+        "cardDescription": "Контентті ойнатқышқа ендіруге қажетті нақты URL мекенжайларын қайтарады. Сұрау салу үшін бұл ең тиімді endpoint — жауабы <1>/status</1> жауабынан кіші.",
+        "howToDetectTitle": "Генерацияның аяқталғанын қалай анықтауға болады",
+        "videoBullet": "<0>VIDEO</0>: <2>html_url != null AND audio_url != null</2> болғанша күтіңіз",
+        "slidesBullet": "<0>SLIDES / QUIZ / т.б.</0>: <2>html_url != null</2> болғанша күтіңіз (дыбыс қажет емес)",
+        "failedBullet": "<0>Сәтсіз</0>: <2>status === \"FAILED\"</2>",
+        "urlFileDescriptionsTitle": "URL файлдарының сипаттамасы",
+        "params": {
+            "htmlUrl": {
+                "description": "time_based_frame.json — {timestamp, html} нысандарының массиві. AIContentPlayer-ге беріледі."
+            },
+            "audioUrl": {
+                "description": "narration.mp3 — ЖИ синтездеген дыбыстық түсіндірме."
+            },
+            "wordsUrl": {
+                "description": "narration.words.json — субтитр көрсетуге арналған {word, start, end} массиві."
+            },
+            "avatarUrl": {
+                "description": "avatar_video.mp4 — сөйлейтін аватар бейнесі (generate_avatar true болса)."
+            }
+        }
+    },
+    "framesTab": {
+        "regenerate": {
+            "cardTitle": "Кадрды қайта жасау",
+            "cardDescription": "ЖИ-ден нақты слайдтың/кадрдың HTML кодын нұсқау бойынша қайта жазуды сұраңыз. Жаңа HTML <1>тек алдын ала қарау үшін</1> қайтарылады — таймлайн әзірге өзгермейді. <3>/frame/update</3> шақырып растаңыз.",
+            "params": {
+                "videoId": {
+                    "description": "Жасалған контенттің ID-і."
+                },
+                "timestamp": {
+                    "description": "Өңделетін кадрдың уақыты (секундпен). Ең жақын кадр таңдалады."
+                },
+                "userPrompt": {
+                    "description": "Кадрды қалай өзгерту туралы нұсқау. Мысалы: \"Фонды қою көк, қаріпті сары етіңіз.\""
+                }
+            }
+        },
+        "update": {
+            "cardTitle": "Кадр жаңартуын сақтау",
+            "cardDescription": "Расталған HTML өзгерісін сақталған таймлайнға (time_based_frame.json) жазады. Мұны пайдаланушы <1>/frame/regenerate</1> алдын ала қарауын мақұлдағаннан кейін шақырыңыз.",
+            "params": {
+                "videoId": {
+                    "description": "Жасалған контенттің ID-і."
+                },
+                "frameIndex": {
+                    "description": "Жаңартылатын кадрдың нөлден басталатын индексі. /frame/regenerate қайтарған мәнді қолданыңыз."
+                },
+                "newHtml": {
+                    "description": "Сақталатын толық HTML жолы. Әдетте /frame/regenerate қайтарған new_html."
+                }
+            }
+        }
+    },
+    "eventsTab": {
+        "cardTitle": "SSE оқиғаларының анықтамалығы",
+        "cardDescription": "<1>POST /generate</1> SSE ағынындағы әр оқиға — <3>data: </3> жолындағы JSON нысаны. Оқиғаның төрт түрі бар.",
+        "progress": {
+            "sectionTitle": "progress — кезең жаңартуы",
+            "note": "Әр кезеңнің басында және соңында жіберіледі. <1>files</1> өрісі әр кезең аяқталған сайын толтырылады."
+        },
+        "completed": {
+            "sectionTitle": "completed — генерация аяқталды",
+            "note": "Соңғы оқиға. Сұралған барлық кезеңдер аяқталды."
+        },
+        "info": {
+            "sectionTitle": "info — ақпараттық хабарлама",
+            "note": "Маңызды емес күй хабарламалары (мысалы, жалғастыру кезінде өткізілген кезеңдер)."
+        },
+        "error": {
+            "sectionTitle": "error — генерация сәтсіз аяқталды",
+            "note": "Конвейер істен шыққанда жіберіледі. <1>stage</1> өрісі қай кезең сәтсіз болғанын көрсетеді."
+        },
+        "heartbeatNote": "<0>Heartbeat</0> — прокси байланысын сақтау үшін сервер әр 60 с үнсіздіктен кейін SSE түсініктеме жолын (<2>: heartbeat</2>) жібереді. Бұлар <4>data:</4> оқиғалары емес, сондықтан парсер оларды елемеуі тиіс."
+    },
+    "errors": {
+        "cardTitle": "HTTP қателерінің анықтамалығы",
+        "tableHeaders": {
+            "code": "Код",
+            "meaning": "Мағынасы",
+            "cause": "Жиі кездесетін себебі"
+        },
+        "unauthorized": {
+            "meaning": "Авторизацияланбаған",
+            "cause": "X-Institute-Key тақырыбы жоқ немесе жарамсыз."
+        },
+        "forbidden": {
+            "meaning": "Тыйым салынған",
+            "cause": "API кілтінің күші жойылған немесе ол басқа институтқа тиесілі."
+        },
+        "notFound": {
+            "meaning": "Табылмады",
+            "cause": "video_id дерекқорда жоқ."
+        },
+        "validationError": {
+            "meaning": "Тексеру қатесі",
+            "cause": "Міндетті өріс жоқ немесе параметр мәні жарамсыз."
+        },
+        "internalServerError": {
+            "meaning": "Сервердің ішкі қатесі",
+            "cause": "Конвейер ақауы. Толығырақ SSE қате оқиғасынан қараңыз."
+        }
+    }
+}

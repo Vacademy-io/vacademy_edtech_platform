@@ -1,0 +1,62 @@
+{
+    "description": "Genera un informe de IA para cada estudiante activo de los lotes seleccionados.",
+    "form": {
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "endDateRequired": "La fecha de fin es obligatoria",
+        "dateRangeTooLong": "La diferencia entre la fecha de inicio y la de fin debe ser inferior a un mes.",
+        "errorsHeading": "Corrige los siguientes errores:",
+        "batchRequired": "Selecciona al menos un lote"
+    },
+    "range": {
+        "label": "Rango:",
+        "last7Days": "Últimos 7 días",
+        "hide": "Ocultar",
+        "change": "Cambiar"
+    },
+    "actions": {
+        "loadingLearners": "Cargando estudiantes…",
+        "generating": "Generando…",
+        "generateReports": "Generar informes de IA",
+        "stop": "Detener",
+        "retryFailed": "Reintentar fallidos",
+        "view": "Ver",
+        "exportCsv": "Exportar CSV"
+    },
+    "toast": {
+        "resolveBatchFailed": "Selecciona al menos un lote.",
+        "noActiveLearners": "No se encontraron estudiantes activos en este lote.",
+        "generationFinished": "Generación de informes del lote finalizada.",
+        "loadLearnersFailed": "No se pudieron cargar los estudiantes del lote.",
+        "stopping": "Deteniendo tras el estudiante actual…",
+        "reselectRequired": "Vuelve a seleccionar el lote y el rango de fechas para reintentar.",
+        "reportNotReady": "El informe aún no está listo para verse.",
+        "loadReportFailed": "No se pudo cargar el informe.",
+        "generationStartFailed": "No se pudo iniciar la generación",
+        "generationFailedOrTimedOut": "La generación falló o agotó el tiempo de espera"
+    },
+    "progress": {
+        "doneCount": "{{done}}/{{total}} listos",
+        "completedCount_one": "{{count}} completado",
+        "completedCount_many": "{{count}} completados",
+        "completedCount_other": "{{count}} completados",
+        "failedCount_one": "{{count}} fallido",
+        "failedCount_many": "{{count}} fallidos",
+        "failedCount_other": "{{count}} fallidos"
+    },
+    "status": {
+        "queued": "En cola",
+        "generating": "Generando",
+        "completed": "Completado",
+        "failed": "Fallido"
+    },
+    "csv": {
+        "fileStem": "ai-analysis-run",
+        "title": "Generación de informes de IA",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "status": "Estado",
+        "processId": "ID del informe",
+        "error": "Error",
+        "exportSuccess": "CSV exportado"
+    }
+}

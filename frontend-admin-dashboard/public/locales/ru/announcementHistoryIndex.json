@@ -1,0 +1,260 @@
+{
+    "heading": "История объявлений",
+    "tabs": {
+        "all": "Все",
+        "planned": "Запланированные",
+        "past": "Прошедшие"
+    },
+    "toolbar": {
+        "searchLabel": "Поиск по заголовку",
+        "searchPlaceholder": "Поиск…",
+        "statusLabel": "Статус",
+        "statusAll": "Все",
+        "fromLabel": "С",
+        "toLabel": "По"
+    },
+    "status": {
+        "DRAFT": "Черновик",
+        "PENDING_APPROVAL": "Ожидает одобрения",
+        "REJECTED": "Отклонено",
+        "SCHEDULED": "Запланировано",
+        "ACTIVE": "Активно",
+        "INACTIVE": "Неактивно",
+        "DELIVERED": "Доставлено",
+        "CANCELLED": "Отменено"
+    },
+    "results_one": "{{count}} результат",
+    "results_few": "{{count}} результата",
+    "results_many": "{{count}} результатов",
+    "results_other": "{{count}} результата",
+    "sizeLabel": "Размер",
+    "prev": "Назад",
+    "next": "Далее",
+    "page": "Страница {{page}}",
+    "table": {
+        "title": "Заголовок",
+        "status": "Статус",
+        "modes": "Режимы",
+        "mediums": "Каналы",
+        "schedule": "Расписание",
+        "createdBy": "Автор",
+        "createdAt": "Создано",
+        "actions": "Действия",
+        "loading": "Загрузка…",
+        "empty": "Нет объявлений",
+        "recipientsPrefix": "Кому:",
+        "recipientsMore": "ещё +{{count}}",
+        "channels": "Отправлено через",
+        "loadFailed": "Не удалось загрузить объявления.",
+        "noMatch": "На этой странице нет объявлений, подходящих под этот поиск.",
+        "announcement": "Объявление",
+        "appearsIn": "Отображается в · через",
+        "inProductOnly": "Только в продукте"
+    },
+    "actions": {
+        "view": "Просмотр",
+        "stats": "Статистика",
+        "approve": "Одобрить",
+        "reject": "Отклонить",
+        "deliverNow": "Доставить сейчас",
+        "delete": "Удалить",
+        "more": "Другие действия"
+    },
+    "toasts": {
+        "statsLoadFailed": "Не удалось загрузить статистику",
+        "approved": "Одобрено",
+        "approveFailed": "Не удалось одобрить",
+        "rejected": "Отклонено",
+        "rejectFailed": "Не удалось отклонить",
+        "deliveryTriggered": "Доставка запущена",
+        "triggerFailed": "Не удалось запустить доставку",
+        "deleted": "Удалено",
+        "deleteFailed": "Не удалось удалить"
+    },
+    "detailsDialog": {
+        "title": "Сведения об объявлении",
+        "content": "Содержимое",
+        "modes": "Режимы",
+        "mediums": "Каналы",
+        "recipients": "Получатели",
+        "close": "Закрыть",
+        "viewStats": "Статистика доставки",
+        "createdLine": "Автор: {{name}} · {{when}}",
+        "system": "Система",
+        "createdBy": "Автор",
+        "createdAt": "Создано",
+        "schedule": "Расписание",
+        "noContent": "Нет содержимого сообщения.",
+        "recipientsCount_one": "Получатели ({{count}})",
+        "recipientsCount_few": "Получатели ({{count}})",
+        "recipientsCount_many": "Получатели ({{count}})",
+        "recipientsCount_other": "Получатели ({{count}})",
+        "noRecipients": "Нет получателей."
+    },
+    "statsDialog": {
+        "title": "Статистика доставки",
+        "loading": "Загрузка статистики...",
+        "overviewTitle": "Обзор доставки",
+        "tiles": {
+            "recipients": "Получатели",
+            "delivered": "Доставлено",
+            "read": "Прочитано",
+            "failed": "Ошибки",
+            "dismissed": "Закрыто",
+            "dismissRate": "Доля закрытых",
+            "deliveriesSub_one": "{{count}} доставка по всем каналам",
+            "deliveriesSub_few": "{{count}} доставки по всем каналам",
+            "deliveriesSub_many": "{{count}} доставок по всем каналам",
+            "deliveriesSub_other": "{{count}} доставки по всем каналам",
+            "pending": "В ожидании"
+        },
+        "emailEventsTitle": "События эл. почты",
+        "viaSes": "через SES",
+        "emailTiles": {
+            "emailsSent": "Отправлено писем",
+            "delivered": "Доставлено",
+            "opened": "Открыто",
+            "clicked": "Переходы по ссылкам",
+            "bounced": "Возвраты",
+            "rejected": "Отклонено",
+            "complained": "Жалобы",
+            "awaitingEvents": "Ожидание событий",
+            "failedToSend": "Не удалось отправить",
+            "accepted": "Принято SES"
+        },
+        "pendingNote": "Письма отправлены, но события SES пока не поступили. При локальном запуске убедитесь, что настроен вебхук SES → SNS → notification_service.",
+        "noEmails": "Для этого объявления письма не отправлялись.",
+        "recipientsSection": {
+            "title": "Получатели",
+            "loadFailed": "Не удалось загрузить получателей",
+            "loading": "Загрузка получателей...",
+            "empty": "Для этого объявления получатели не найдены.",
+            "table": {
+                "name": "Получатель",
+                "mode": "Режим",
+                "status": "Статус",
+                "seenAt": "Просмотрено",
+                "dismissedAt": "Закрыто",
+                "deliveredAt": "Доставлено",
+                "channel": "Канал",
+                "emailActivity": "Активность в письме",
+                "reason": "Причина"
+            },
+            "pagePagination": "Страница {{page}} из {{totalPages}}",
+            "titleCount_one": "Получатели ({{count}})",
+            "titleCount_few": "Получатели ({{count}})",
+            "titleCount_many": "Получатели ({{count}})",
+            "titleCount_other": "Получатели ({{count}})"
+        },
+        "nav": {
+            "recipients": "Получатели",
+            "overview": "Обзор доставки",
+            "email": "Эл. почта"
+        },
+        "rates": {
+            "delivery": "Доля доставленных",
+            "read": "Доля прочитанных",
+            "dismiss": "Доля закрытых"
+        },
+        "channels": {
+            "title": "Доставка по каналам",
+            "delivered": "Доставлено",
+            "failed": "Ошибки",
+            "pending": "В ожидании",
+            "summary": "{{delivered}} из {{total}}"
+        },
+        "funnelTitle": "Воронка писем",
+        "emailStatus": {
+            "SENT": "Отправлено",
+            "DELIVERED": "Доставлено",
+            "OPENED": "Открыто",
+            "CLICKED": "Переход по ссылке",
+            "BOUNCED": "Возврат",
+            "COMPLAINED": "Отмечено как спам",
+            "REJECTED": "Отклонено",
+            "FAILED": "Не отправлено"
+        },
+        "filters": {
+            "allChannels": "Все каналы",
+            "allStatuses": "Все статусы"
+        },
+        "csv": {
+            "export": "Экспорт в CSV",
+            "exporting": "Экспорт...",
+            "failed": "Не удалось экспортировать отчёт",
+            "name": "Имя",
+            "email": "Эл. почта",
+            "channel": "Канал",
+            "status": "Статус",
+            "emailActivity": "Активность в письме",
+            "deliveredAt": "Доставлено",
+            "openedAt": "Открыто",
+            "clickedAt": "Переход по ссылке",
+            "seenAt": "Просмотрено",
+            "dismissedAt": "Закрыто",
+            "reason": "Причина"
+        }
+    },
+    "rejectDialog": {
+        "title": "Отклонить объявление",
+        "reasonPlaceholder": "Причина",
+        "cancel": "Отмена",
+        "reject": "Отклонить"
+    },
+    "schedule": {
+        "none": "-",
+        "immediate": "Сразу",
+        "oneTime": "Однократно",
+        "recurring": "Повторяется",
+        "cron": "CRON: {{expr}}",
+        "nextRun": "Следующий запуск: {{when}}"
+    },
+    "subheading": "Все объявления и системные оповещения, отправленные из этого учреждения, и информация о том, кто их получил.",
+    "createAnnouncement": "Создать объявление",
+    "retry": "Повторить",
+    "recipients": {
+        "unknownUser": "Неизвестный пользователь",
+        "unknownBatch": "Поток"
+    },
+    "recipientTypes": {
+        "USER": "Пользователь",
+        "ROLE": "Роль",
+        "PACKAGE_SESSION": "Поток",
+        "PACKAGE_SESSION_COMMA_SEPARATED_ORG_ROLES": "Роли потока",
+        "TAG": "Тег",
+        "CUSTOM_FIELD_FILTER": "Фильтр по пользовательскому полю",
+        "AUDIENCE": "Аудитория"
+    },
+    "roles": {
+        "ADMIN": "Администратор",
+        "TEACHER": "Преподаватель",
+        "STUDENT": "Учащийся",
+        "SYSTEM": "Система"
+    },
+    "modes": {
+        "SYSTEM_ALERT": "Системное оповещение",
+        "DASHBOARD_PIN": "Закрепление на дашборде",
+        "DM": "Личное сообщение",
+        "STREAM": "Лента",
+        "RESOURCES": "Ресурсы",
+        "COMMUNITY": "Сообщество",
+        "TASKS": "Задания",
+        "APP_OVERLAY": "Оверлей в приложении"
+    },
+    "mediums": {
+        "WHATSAPP": "WhatsApp",
+        "PUSH_NOTIFICATION": "Push-уведомление",
+        "EMAIL": "Эл. почта"
+    },
+    "messageStatus": {
+        "PENDING": "В ожидании",
+        "SENT": "Отправлено",
+        "DELIVERED": "Доставлено",
+        "FAILED": "Ошибка",
+        "READ": "Прочитано"
+    },
+    "deleteDialog": {
+        "title": "Удалить объявление?",
+        "description": "«{{title}}» будет удалено из истории. Это действие нельзя отменить."
+    }
+}

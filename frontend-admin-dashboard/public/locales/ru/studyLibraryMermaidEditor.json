@@ -1,0 +1,20 @@
+{
+    "zoomModal": {
+        "closeTitle": "Закрыть (Esc)"
+    },
+    "block": {
+        "clickToZoom": "Нажмите, чтобы увеличить",
+        "header": "Диаграмма Mermaid",
+        "done": "Готово",
+        "editCode": "Редактировать код",
+        "diagramCodeLabel": "Код диаграммы",
+        "diagramCodePlaceholder": "Введите код Mermaid, напр.",
+        "livePreviewHintPrefix": "Предпросмотр ниже. Поддерживаются блок-схемы",
+        "livePreviewHintSuffix": ", диаграммы последовательности, классов, Ганта, круговые и др.",
+        "insertExample": "Вставить пример",
+        "renderingDiagram": "Построение диаграммы…",
+        "renderError": "Не удалось построить диаграмму — проверьте синтаксис Mermaid.",
+        "noDiagram": "Нет диаграммы",
+        "clickToAdd": "Нажмите, чтобы добавить код диаграммы Mermaid"
+    }
+}

@@ -1,0 +1,108 @@
+{
+    "history": {
+        "empty": "Aún no hay uso de IA",
+        "emptyFiltered": "Ningún uso coincide con estos filtros",
+        "error": "No se pudo cargar el historial de uso. Inténtelo de nuevo más tarde.",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "{{page}} / {{pages}}",
+        "balanceAfter": "Saldo: {{balance}}",
+        "otherUsage": "Uso de IA",
+        "showDetails": "Mostrar detalles",
+        "hideDetails": "Ocultar detalles"
+    },
+    "filters": {
+        "allUsers": "Todos los usuarios",
+        "allRoles": "Todos los roles",
+        "allFeatures": "Todas las funciones",
+        "user": "Usuario",
+        "role": "Rol",
+        "feature": "Función",
+        "clear": "Borrar",
+        "export": "Exportar CSV",
+        "exporting": "Exportando…",
+        "exportFailed": "No se pudo exportar el uso",
+        "exportFailedHint": "Inténtelo de nuevo en un momento."
+    },
+    "amount": {
+        "included": "Incluido",
+        "free": "Gratis",
+        "ownKey": "Clave propia",
+        "notCharged": "Sin cargo (saldo bajo)",
+        "refunded": "{{credits}} reembolsados",
+        "includedInPlan": "Incluido en el plan",
+        "fromAllowance": "Del cupo del plan",
+        "splitAllowance": "{{credits}} del cupo del plan"
+    },
+    "details": {
+        "promptTokens": "Tokens de entrada",
+        "completionTokens": "Tokens de salida",
+        "cachedTokens": "Tokens en caché",
+        "images": "Imágenes",
+        "seconds": "Segundos",
+        "minutes": "Minutos",
+        "characters": "Caracteres",
+        "listCredits": "Precio de lista",
+        "charged": "Cobrado",
+        "refundedCredits": "Reembolsado",
+        "batch": "Lote",
+        "model": "Modelo",
+        "onBehalfOf": "Para",
+        "byUser": "Por",
+        "realCost": "Costo del proveedor (solo personal)",
+        "status": "Estado",
+        "fromAllowance": "Del cupo del plan"
+    },
+    "ledger": {
+        "usage": "Uso",
+        "grant": "Asignación",
+        "adminGrant": "Asignación del administrador",
+        "adminDeduction": "Ajuste del administrador",
+        "refund": "Reembolso",
+        "purchase": "Compra",
+        "transaction": "Transacción"
+    },
+    "roleClass": {
+        "ADMIN": "Administrador",
+        "TEACHER": "Docente",
+        "STAFF": "Personal",
+        "PARENT": "Padre/madre",
+        "LEARNER": "Estudiante",
+        "SYSTEM": "Sistema",
+        "API_KEY": "Clave de API",
+        "PUBLIC": "Público",
+        "UNKNOWN": "Desconocido"
+    },
+    "surface": {
+        "ADMIN_APP": "Aplicación de administración",
+        "LEARNER_APP": "Aplicación del estudiante",
+        "PUBLIC": "Página pública",
+        "PARTNER_API": "API de socios",
+        "WHATSAPP": "WhatsApp",
+        "PHONE": "Teléfono",
+        "SCHEDULED": "Programado",
+        "INTERNAL": "Interno",
+        "UNKNOWN": "Desconocido"
+    },
+    "analytics": {
+        "byFeature": "Por función",
+        "byRole": "Por rol",
+        "topUsers": "Usuarios principales",
+        "dailyTrend": "Tendencia diaria",
+        "charged": "Cobrado",
+        "list": "Precio de lista",
+        "credits": "{{credits}} créditos",
+        "events": "Usos: {{count}}",
+        "total": "{{credits}} créditos · usos: {{events}}",
+        "empty": "No hay uso de IA en este período",
+        "error": "No se pudieron cargar las analíticas. Inténtelo de nuevo más tarde.",
+        "dayTooltip": "{{date}}: {{credits}}"
+    },
+    "plan": {
+        "grace": "Período de gracia",
+        "periodEnds": "El período termina el {{date}}",
+        "allowance": "Cupo del plan",
+        "allowanceLeft": "Quedan {{remaining}} de {{total}}",
+        "includedCount": "Funciones incluidas: {{count}}"
+    }
+}

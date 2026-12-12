@@ -1,0 +1,10 @@
+{
+    "courseStructure": "Структура курса",
+    "completedRatio": "Готово {{completed}}/{{total}}",
+    "generatingCount_one": "{{count}} создаётся",
+    "generatingCount_few": "{{count}} создаются",
+    "generatingCount_many": "{{count}} создаются",
+    "generatingCount_other": "{{count}} создаются",
+    "aiVideoDelay": "ИИ-видео будет доступно через несколько минут",
+    "ratio": "{{completed}}/{{total}}"
+}

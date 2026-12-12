@@ -1,0 +1,53 @@
+{
+    "navHeading": "Copiloto del instructor",
+    "pageTitle": "Copiloto del instructor",
+    "pageDescription": "Gestione sus clases, grabe sesiones y analice el desempeño con el Copiloto del instructor.",
+    "toast": {
+        "generationStarted": "¡La generación de contenido se inició correctamente!",
+        "generationStartFailed": "No se pudo iniciar la generación de contenido.",
+        "logDeleted": "Registro eliminado correctamente",
+        "logDeleteFailed": "No se pudo eliminar el registro",
+        "regenerationStarted": "¡Se inició la regeneración del contenido!",
+        "regenerationFailed": "No se pudo regenerar el contenido",
+        "uploadingAudio": "Cargando archivo de audio...",
+        "processingTranscription": "Procesando transcripción...",
+        "transcriptionCompleted": "¡Transcripción completada!",
+        "audioProcessFailed": "No se pudo procesar el archivo de audio"
+    },
+    "status": {
+        "uploadingAudio": "Cargando archivo de audio...",
+        "creatingTranscriptionJob": "Creando tarea de transcripción...",
+        "transcribingAudio": "Transcribiendo audio...",
+        "transcriptionStatus": "Estado de la transcripción: {{status}}"
+    },
+    "confirmDeleteLog": "¿Está seguro de que desea eliminar este registro?",
+    "back": "Atrás",
+    "untitledSession": "Sesión sin título",
+    "generatedOn": "Generado el {{date}}",
+    "regenerating": "Regenerando...",
+    "waitCountdown": "Espere {{minutes}}:{{seconds}}",
+    "regenerateContent": "Regenerar contenido",
+    "backToSelection": "Volver a la selección",
+    "recordAudio": "Grabar audio",
+    "uploadAudio": "Cargar audio",
+    "recordLectureDescription": "Grabe su clase en vivo directamente.",
+    "uploadLectureDescription": "Cargue un archivo de audio de una clase pregrabada.",
+    "generatingContent": "Generando contenido...",
+    "cancel": "Cancelar",
+    "backToMenu": "Volver al menú",
+    "previousLectureLogs": "Registros de clases anteriores",
+    "logStatus": {
+        "ready": "Listo",
+        "processing": "Procesando"
+    },
+    "contentGenerationInProgress": "Generación de contenido en curso...",
+    "viewDetails": "Ver detalles",
+    "noSessionsYet": "Aún no hay sesiones",
+    "startSessionToSeeLogs": "Inicie una nueva sesión para ver sus registros aquí.",
+    "tabs": {
+        "lecture": "Clase",
+        "assessment": "Evaluación"
+    },
+    "assessmentTools": "Herramientas de evaluación",
+    "comingSoon": "Próximamente."
+}

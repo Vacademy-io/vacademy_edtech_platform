@@ -1,0 +1,19 @@
+{
+    "untitledSlide": "Атаусыз",
+    "previousChapterTitle": "Алдыңғы: {{name}}",
+    "noPreviousChapter": "Алдыңғы {{term}} жоқ",
+    "nextChapterTitle": "Келесі: {{name}}",
+    "noNextChapter": "Келесі {{term}} жоқ",
+    "selectChapter": "{{term}} таңдау",
+    "searchAllPlaceholder": "Барлық {{term}} бойынша іздеу...",
+    "loading": "Жүктелуде…",
+    "couldNotLoadSubject": "Бұл {{term}} жүктелмеді",
+    "retry": "Қайталау",
+    "noChaptersFound": "{{term}} табылмады",
+    "showSlidesTitle": "{{term}} көрсету",
+    "unsavedCount_one": "{{count}} сақталмаған",
+    "unsavedCount_other": "{{count}} сақталмаған",
+    "unsavedChangesTitle": "Сақталмаған өзгерістер",
+    "couldNotLoadRetry": "Жүктелмеді — қайталау",
+    "noSlidesYet": "Әзірге {{term}} жоқ"
+}

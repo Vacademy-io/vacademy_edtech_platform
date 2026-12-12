@@ -1,0 +1,80 @@
+{
+    "overview": {
+        "loading": "Загрузка данных опроса...",
+        "errorTitle": "Ошибка загрузки данных опроса",
+        "tryAgain": "Повторить",
+        "emptyTitle": "Нет данных опроса",
+        "emptyDescription": "Для этого теста не найдено ответов на опрос.",
+        "totalParticipants": "Всего участников",
+        "responded": "ответили",
+        "outOf": "из",
+        "completionRate": "Доля завершения",
+        "individualResponsesTitle": "Индивидуальные ответы",
+        "loadingResponses": "Загрузка ответов...",
+        "loadingQuestionsData": "Загрузка данных вопросов...",
+        "loadingBatchData": "Загрузка данных групп...",
+        "noResponsesForQuestion": "Для этого вопроса ответов не найдено.",
+        "questionIdLabel": "ID вопроса: {{id}}",
+        "tableName": "Имя",
+        "tableEmail": "Эл. почта",
+        "tableBatch": "Группа",
+        "tableResponse": "Ответ",
+        "notApplicable": "Н/Д"
+    },
+    "question": {
+        "number": "В{{number}}",
+        "viewIndividualResponses": "Посмотреть индивидуальные ответы",
+        "unsupportedType": "Неподдерживаемый тип вопроса"
+    },
+    "common": {
+        "responseCount_one": "{{count}} ответ",
+        "responseCount_few": "{{count}} ответа",
+        "responseCount_many": "{{count}} ответов",
+        "responseCount_other": "{{count}} ответа"
+    },
+    "charts": {
+        "tooltipResponsesPercent_one": "{{count}} ответ ({{percentage}}%)",
+        "tooltipResponsesPercent_few": "{{count}} ответа ({{percentage}}%)",
+        "tooltipResponsesPercent_many": "{{count}} ответов ({{percentage}}%)",
+        "tooltipResponsesPercent_other": "{{count}} ответа ({{percentage}}%)",
+        "countLabel": "Количество"
+    },
+    "legend": {
+        "percentResponses_one": "{{percentage}}% ({{count}} ответ)",
+        "percentResponses_few": "{{percentage}}% ({{count}} ответа)",
+        "percentResponses_many": "{{percentage}}% ({{count}} ответов)",
+        "percentResponses_other": "{{percentage}}% ({{count}} ответа)"
+    },
+    "trueFalse": {
+        "true": "Верно",
+        "false": "Неверно",
+        "tooltipPercent_one": "{{percentage}}% ({{count}} ответ)",
+        "tooltipPercent_few": "{{percentage}}% ({{count}} ответа)",
+        "tooltipPercent_many": "{{percentage}}% ({{count}} ответов)",
+        "tooltipPercent_other": "{{percentage}}% ({{count}} ответа)"
+    },
+    "textQuestion": {
+        "recentResponses_one": "Последние ответы (всего {{count}} ответ):",
+        "recentResponses_few": "Последние ответы (всего {{count}} ответа):",
+        "recentResponses_many": "Последние ответы (всего {{count}} ответов):",
+        "recentResponses_other": "Последние ответы (всего {{count}} ответа):",
+        "similarResponses_one": "{{count}} похожий ответ",
+        "similarResponses_few": "{{count}} похожих ответа",
+        "similarResponses_many": "{{count}} похожих ответов",
+        "similarResponses_other": "{{count}} похожего ответа"
+    },
+    "numerical": {
+        "responseDistribution": "Распределение ответов:",
+        "responsesPercent_one": "{{count}} ответ ({{percentage}}%)",
+        "responsesPercent_few": "{{count}} ответа ({{percentage}}%)",
+        "responsesPercent_many": "{{count}} ответов ({{percentage}}%)",
+        "responsesPercent_other": "{{count}} ответа ({{percentage}}%)"
+    },
+    "responses": {
+        "noOptionsSelected": "Варианты не выбраны",
+        "noNumericAnswer": "Числовой ответ не указан",
+        "noTextAnswer": "Текстовый ответ не указан",
+        "unknownType": "Неизвестный тип ответа",
+        "errorParsing": "Ошибка разбора данных ответа"
+    }
+}

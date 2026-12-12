@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
+import vacademy.io.common.auth.service.UserRoleService;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,6 +24,14 @@ public class CustomUserDetails extends User implements UserDetails {
 
     @Getter
     private String userId;
+
+    /** Epoch ms; older logins were ended. Null = none. See {@link vacademy.io.common.auth.util.LoginCutoff}. */
+    @Getter
+    private Long loginsValidAfter;
+
+    /** Fingerprint of the one older login that stays valid. */
+    @Getter
+    private String keptLogin;
 
     @JsonProperty("authorities")
     private List<String> storedAuthorities = new ArrayList<>();
@@ -56,8 +65,12 @@ public class CustomUserDetails extends User implements UserDetails {
         // Create a list to store authorities strings
         List<String> auths = new ArrayList<>();
 
-        // Iterate through each UserRole for the user
-        for (UserRole role : userRoles.stream().filter((role) -> role.getInstituteId().equals(instituteId)).toList()) {
+        // Iterate through each UserRole the user still holds in this institute. Revoked roles
+        // (disabled / deleted / cancelled) grant nothing, even while an old token is alive.
+        for (UserRole role : userRoles.stream()
+                .filter((role) -> role.getInstituteId().equals(instituteId))
+                .filter(UserRoleService::grantsAccess)
+                .toList()) {
             // Get individual authorities from the role and convert them to uppercase
             role.getRole().getAuthorities().forEach(
                     userAuthority -> auths.add(userAuthority.getName().toUpperCase()));
@@ -77,6 +90,7 @@ public class CustomUserDetails extends User implements UserDetails {
         this.password = "";
         this.userId = user.getUserId();
         this.setRootUser(user.isRootUser());
+        this.setLoginCutoff(user.getLoginsValidAfter(), user.getKeptLogin());
 
         // Create a list to store authorities strings
         List<String> auths = new ArrayList<>();
@@ -89,6 +103,11 @@ public class CustomUserDetails extends User implements UserDetails {
 
         // Assign the collected authorities to the storage field
         this.storedAuthorities = auths;
+    }
+
+    public void setLoginCutoff(Long loginsValidAfter, String keptLogin) {
+        this.loginsValidAfter = loginsValidAfter;
+        this.keptLogin = keptLogin;
     }
 
     @Override

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.notification_service.features.announcements.security.InternalClientGuard;
 import vacademy.io.notification_service.features.combot.dto.InactivePhonesRequest;
 import vacademy.io.notification_service.features.combot.dto.InactiveUsersRequest;
 import vacademy.io.notification_service.features.combot.dto.LogSequenceRequest;
@@ -26,10 +27,14 @@ import java.util.List;
 public class CombotMessagingController {
 
     private final CombotMessagingService combotMessagingService;
+    private final InternalClientGuard internalClientGuard;
 
     @PostMapping("/send-template")
     public ResponseEntity<WhatsAppTemplateResponse> sendTemplateMessage(
+            @RequestHeader(value = "clientName", required = false) String clientName,
+            @RequestHeader(value = "Signature", required = false) String signature,
             @RequestBody WhatsAppTemplateRequest request) {
+        internalClientGuard.requireInternalClient(clientName, signature);
         return combotMessagingService.sendTemplateMessage(request);
     }
 
@@ -57,7 +62,11 @@ public class CombotMessagingController {
      * Phone-based — unaffected by missing outgoing user_id. Used by the inactivity opt-out scan.
      */
     @PostMapping("/filter-inactive-phones")
-    public ResponseEntity<List<String>> filterInactivePhones(@RequestBody InactivePhonesRequest request) {
+    public ResponseEntity<List<String>> filterInactivePhones(
+            @RequestHeader(value = "clientName", required = false) String clientName,
+            @RequestHeader(value = "Signature", required = false) String signature,
+            @RequestBody InactivePhonesRequest request) {
+        internalClientGuard.requireInternalClient(clientName, signature);
         List<String> phones = combotMessagingService.findInactivePhones(request);
         return ResponseEntity.ok(phones);
     }

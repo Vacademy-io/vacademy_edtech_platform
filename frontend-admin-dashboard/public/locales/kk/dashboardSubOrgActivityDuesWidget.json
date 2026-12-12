@@ -1,0 +1,13 @@
+{
+    "heading": "Менің жоспарым және берешегім",
+    "planPayment": {
+        "label": "Жоспар төлемі",
+        "of": "{{amount}} ішінен",
+        "percentPaid": "{{percent}}% төленді"
+    },
+    "dues": {
+        "outstanding": "Төленбеген",
+        "pendingInstallments": "Күтілетін бөліп төлеулер",
+        "nextDue": "Келесі мерзім"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "toggle": {
+        "isGuardianLabel": "Это опекун?",
+        "addGuardianButton": "+ Добавить опекуна",
+        "removeGuardianButton": "Удалить опекуна"
+    },
+    "hints": {
+        "emailRequired": "Добавьте эл. почту в эту запись, чтобы привязать опекуна.",
+        "linkStudentPrompt": "Добавьте или привяжите учащегося, которого записывает этот опекун:",
+        "linkGuardianPrompt": "Добавьте или привяжите опекуна этого учащегося (необязательно):"
+    },
+    "personLabels": {
+        "student": "Учащийся",
+        "guardian": "Опекун"
+    }
+}

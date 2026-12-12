@@ -1,0 +1,81 @@
+{
+    "toast": {
+        "attendanceDownloaded": "Отчёт о посещаемости успешно скачан.",
+        "selectAtLeastOneStudent": "Выберите хотя бы одного учащегося"
+    },
+    "studentsCount_one": "{{count}} учащийся",
+    "studentsCount_few": "{{count}} учащихся",
+    "studentsCount_many": "{{count}} учащихся",
+    "studentsCount_other": "{{count}} учащихся",
+    "labels": {
+        "startDateTime": "Дата и время начала:",
+        "endTime": "Время окончания:",
+        "batches": "Группы:"
+    },
+    "actions": {
+        "viewDetails": "Подробнее: {{term}}",
+        "viewAttendanceReport": "Отчёт о посещаемости",
+        "viewRecordings": "Смотреть записи",
+        "exporting": "Экспорт...",
+        "csv": "CSV"
+    },
+    "dialog": {
+        "heading": "Отчёт о посещаемости",
+        "basicClassDetails": "Основные сведения о занятии",
+        "session": "Сессия:",
+        "paidMembers": "Платные участники",
+        "openSession": "Открытая сессия",
+        "occurrence": "Повторение:",
+        "type": "Тип:",
+        "duration": "Длительность:",
+        "description": "Описание",
+        "noDescriptionAvailable": "Описание отсутствует.",
+        "participantsInsights": "Аналитика по участникам",
+        "totalParticipants_one": "Всего участников: {{count}}",
+        "totalParticipants_few": "Всего участников: {{count}}",
+        "totalParticipants_many": "Всего участников: {{count}}",
+        "totalParticipants_other": "Всего участников: {{count}}",
+        "attendees": "Присутствовали:",
+        "notAttendees": "Отсутствовали:",
+        "attendancePercentage": "Процент посещаемости",
+        "attendance": "Посещаемость"
+    },
+    "csv": {
+        "number": "№",
+        "name": "Имя",
+        "email": "Эл. почта",
+        "batch": "Группа",
+        "course": "Курс",
+        "status": "Статус",
+        "mode": "Режим",
+        "durationMin": "Длительность (мин)",
+        "activePoints": "Баллы активности",
+        "talkTimeMin": "Время речи (мин)",
+        "talkSegments": "Фрагменты речи",
+        "raiseHands": "Поднятия руки",
+        "emojis": "Эмодзи",
+        "chats": "Сообщения в чате",
+        "pollVotes": "Голоса в опросах",
+        "activeness": "Активность, %",
+        "activenessOnScreen": "На экране, %",
+        "activenessAttention": "Внимание, %",
+        "activenessStatus": "Статус активности"
+    },
+    "status": {
+        "present": "Присутствовал",
+        "absent": "Отсутствовал",
+        "unmarked": "Не отмечен"
+    },
+    "activenessState": {
+        "1": "Измерено",
+        "2": "Отключено учащимся",
+        "3": "Телефон/планшет — не измеряется",
+        "4": "Камера заблокирована",
+        "5": "Нет камеры",
+        "6": "Камера занята другим приложением",
+        "7": "Устройство слишком медленное",
+        "8": "Не удалось загрузить",
+        "9": "Камера остановилась",
+        "10": "Камера не разрешена"
+    }
+}

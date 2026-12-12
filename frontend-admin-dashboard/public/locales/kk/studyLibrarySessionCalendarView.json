@@ -1,0 +1,35 @@
+{
+    "weekday": {
+        "sun": "Жс",
+        "mon": "Дс",
+        "tue": "Сс",
+        "wed": "Ср",
+        "thu": "Бс",
+        "fri": "Жм",
+        "sat": "Сб"
+    },
+    "today": "Бүгін",
+    "moreSessions_one": "тағы +{{count}}",
+    "moreSessions_other": "тағы +{{count}}",
+    "legend": {
+        "liveClass": "Тікелей сабақ",
+        "upcomingClass": "Алдағы сабақ",
+        "pastClass": "Өткен сабақ"
+    },
+    "sessionsFor": "{{date}} күнгі сессиялар",
+    "defaultClassInformation": "Әдепкі сабақ ақпараты",
+    "classNameLabel": "Сабақ атауы:",
+    "linkLabel": "Сілтеме:",
+    "customButtonLabel": "Арнайы батырма:",
+    "durationMinutes_one": "{{count}} минут",
+    "durationMinutes_other": "{{count}} минут",
+    "status": {
+        "live": "Тікелей",
+        "upcoming": "Алдағы",
+        "past": "Өткен",
+        "scheduled": "Жоспарланған"
+    },
+    "startAsHost": "Жүргізуші ретінде бастау",
+    "joinSession": "Сессияға қосылу",
+    "noSessionsFound": "Сессиялар табылмады."
+}

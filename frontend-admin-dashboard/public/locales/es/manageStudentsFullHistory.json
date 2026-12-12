@@ -1,0 +1,43 @@
+{
+    "hero": {
+        "eyebrow": "HISTORIAL DEL ESTUDIANTE",
+        "eventCount_one": "{{count}} evento",
+        "eventCount_many": "{{count}} eventos",
+        "eventCount_other": "{{count}} eventos"
+    },
+    "filters": {
+        "all": "Todos",
+        "admission": "Admisión",
+        "enrollment": "Inscripción",
+        "payment": "Pago",
+        "learning": "Aprendizaje",
+        "communication": "Comunicación",
+        "ariaLabel": "Filtrar eventos del historial por categoría"
+    },
+    "buckets": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "thisWeek": "Esta semana",
+        "earlier": "Anteriores"
+    },
+    "error": {
+        "title": "No se pudo cargar el historial de actividad",
+        "hint": "Algo salió mal al obtener la cronología. Inténtalo de nuevo."
+    },
+    "empty": {
+        "title": "Aún no hay historial",
+        "hint": "Aquí aparecerán los eventos de todas las etapas"
+    },
+    "filteredEmpty": {
+        "title": "Ningún evento coincide con este filtro",
+        "hint": "Prueba a seleccionar otra categoría arriba"
+    },
+    "timeline": {
+        "actorPrefix": "por {{name}}"
+    },
+    "pagination": {
+        "pageOf": "Página {{current}} de {{total}}",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    }
+}

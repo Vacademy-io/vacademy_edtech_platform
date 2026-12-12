@@ -1,0 +1,46 @@
+{
+    "dialog": {
+        "dropzoneHint": "Suelta un archivo de Excel aquí o haz clic para elegir uno",
+        "dropzoneFormats": ".xlsx, .xls o .csv: hasta {{maxMb}} MB y {{maxCells}} celdas con datos",
+        "reading": "Leyendo el libro…",
+        "summary": "Pestañas: {{tabs}} · Celdas con datos: {{cells}}",
+        "chooseAnother": "Haz clic o suelta para elegir otro archivo",
+        "titleLabel": "Título de la diapositiva",
+        "note": "Los estudiantes ven una copia de solo lectura de cada pestaña y pueden descargar el archivo original. Las fórmulas muestran sus valores guardados; los gráficos y las imágenes no se muestran.",
+        "cancel": "Cancelar",
+        "create": "Agregar hoja de cálculo",
+        "saving": "Agregando…",
+        "created": "Diapositiva de hoja de cálculo agregada",
+        "createFailed": "No se pudo agregar la diapositiva de hoja de cálculo. Inténtalo de nuevo.",
+        "uploadFailed": "No se pudo subir la hoja de cálculo. Inténtalo de nuevo."
+    },
+    "errors": {
+        "empty": "Este archivo no tiene celdas con datos.",
+        "unsupportedType": "Elige un archivo de Excel (.xlsx o .xls) o CSV.",
+        "fileTooLarge": "Este archivo pesa {{size}} MB. El límite es {{max}} MB.",
+        "tooManyTabs": "Este libro tiene {{tabs}} pestañas. El límite es {{max}}.",
+        "tooManyCells": "Este libro tiene {{cells}} celdas con datos. El límite es {{max}}. Quita las hojas o filas que no uses e inténtalo de nuevo.",
+        "tabTooLarge": "La pestaña “{{tab}}” abarca {{cells}} celdas (filas × columnas). El límite es {{max}}. Elimina el contenido suelto muy abajo o a la derecha e inténtalo de nuevo.",
+        "dataTooLarge": "Este libro es demasiado grande para mostrarse en una diapositiva. Quita las hojas o filas que no uses e inténtalo de nuevo.",
+        "unreadable": "No pudimos leer este archivo. Guárdalo de nuevo en Excel como .xlsx e inténtalo otra vez."
+    },
+    "editor": {
+        "heading": "Hoja de cálculo",
+        "statusDraft": "Borrador: los estudiantes no pueden ver esta hoja de cálculo hasta que la publiques.",
+        "statusLive": "Visible para los estudiantes.",
+        "statusUnsync": "Los cambios guardados aún no están visibles: publica para compartirlos.",
+        "statusUnsaved": "Cambios sin guardar: usa Guardar borrador o Publicar arriba.",
+        "replace": "Reemplazar archivo",
+        "replaced": "Archivo reemplazado. Usa Guardar borrador o Publicar para conservarlo.",
+        "download": "Descargar original",
+        "downloadFailed": "No se pudo obtener el archivo original. Inténtalo de nuevo.",
+        "allowDownload": "Permitir que los estudiantes descarguen el archivo original",
+        "allowDownloadHint": "Los estudiantes también necesitan la descarga de Documentos activada para su rol en Ajustes → Protección de contenido.",
+        "noFile": "No se conservó el archivo original, por lo que los estudiantes solo ven la cuadrícula.",
+        "invalid": "Esta diapositiva de hoja de cálculo no tiene datos legibles. Reemplaza el archivo para solucionarlo.",
+        "emptyGrid": "Esta hoja de cálculo está vacía.",
+        "loadingGrid": "Cargando la hoja de cálculo…",
+        "gridLoadFailed": "No se pudo cargar la hoja de cálculo. Revisa tu conexión e inténtalo de nuevo.",
+        "retry": "Intentar de nuevo"
+    }
+}

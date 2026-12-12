@@ -1,0 +1,61 @@
+{
+    "header": {
+        "title": "Agregar participantes",
+        "update": "Actualizar",
+        "next": "Siguiente"
+    },
+    "participantAccess": {
+        "heading": "Configuración de acceso de participantes",
+        "closedTest": {
+            "label": "Prueba cerrada:",
+            "description": "Restringir la evaluación a participantes específicos asignándola a lotes del instituto o seleccionando {{term}}s individuales."
+        },
+        "openTest": {
+            "label": "Prueba abierta:",
+            "description": "Permitir que cualquier persona se registre en esta evaluación mediante un enlace compartido. También se pueden preinscribir {{term}}s del instituto seleccionando lotes o individuos."
+        }
+    },
+    "registration": {
+        "heading": "Registro de la evaluación",
+        "startDateLabel": "Fecha y hora de inicio",
+        "endDateLabel": "Fecha y hora de finalización",
+        "aboutHeading": "Acerca del registro de la evaluación",
+        "instructionsPlaceholder": "Instrucciones de registro",
+        "fields": {
+            "heading": "Campos del formulario de registro",
+            "helperText": "Haga clic en el lápiz para renombrar un campo o editar sus opciones",
+            "addGenderButton": "Agregar género",
+            "addStateButton": "Agregar estado",
+            "addCityButton": "Agregar ciudad",
+            "addSchoolCollegeButton": "Agregar escuela/universidad",
+            "addCustomFieldButton": "Agregar campo personalizado"
+        },
+        "preview": {
+            "triggerButton": "Vista previa del formulario de registro",
+            "heading": "Vista previa del formulario de registro",
+            "registerNowButton": "Registrarse ahora"
+        }
+    },
+    "joinLink": {
+        "heading": "Enlace de acceso",
+        "placeholder": "Enlace de acceso"
+    },
+    "qrCode": {
+        "heading": "Código QR"
+    },
+    "notifyParticipants": {
+        "heading": "Notificar a los participantes por correo electrónico:",
+        "whenAssessmentCreated": "Cuando se cree la evaluación",
+        "beforeAssessmentGoesLive": "Antes de que la evaluación se active",
+        "notifyBeforeLabel": "Notificar con antelación",
+        "whenAssessmentLive": "Cuando la evaluación se active",
+        "whenReportGenerated": "Cuando se generen los informes de la evaluación"
+    },
+    "toasts": {
+        "updateSuccess": "¡Los datos del paso 3 se actualizaron correctamente!",
+        "saveSuccess": "¡Los datos del paso 3 se guardaron correctamente!"
+    },
+    "errors": {
+        "saveFailed": "No se pudieron guardar los participantes."
+    }
+}

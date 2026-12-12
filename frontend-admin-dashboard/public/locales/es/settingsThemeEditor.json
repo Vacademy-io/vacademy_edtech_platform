@@ -1,0 +1,155 @@
+{
+    "hexColorPlaceholder": "Color hexadecimal",
+    "toasts": {
+        "themeUpdated": "Tema actualizado",
+        "saveFailed": "No se pudo guardar el tema. Inténtalo de nuevo."
+    },
+    "brandColor": {
+        "heading": "Color de marca",
+        "description": "Tu color principal: define los botones, enlaces y elementos destacados en la aplicación del estudiante y el panel de administración.",
+        "selectThemeAriaLabel": "Seleccionar el tema {{name}}",
+        "customAriaLabel": "Usar un color de marca personalizado",
+        "custom": "Personalizado",
+        "customBrandColorAriaLabel": "Color de marca personalizado"
+    },
+    "font": {
+        "heading": "Fuente",
+        "description": "La tipografía usada en la aplicación del estudiante y el panel de administración.",
+        "specimen": "Aa Bb Cc 123"
+    },
+    "background": {
+        "heading": "Fondo de la página",
+        "description": "El lienzo detrás de tu contenido: blanco de forma predeterminada en ambas aplicaciones. Las tarjetas y los menús siguen en blanco, así que un tono claro de la marca se ve como un sutil degradado.",
+        "custom": "Personalizado",
+        "whiteDefault": "Blanco (predeterminado)",
+        "resetToWhite": "Restablecer a blanco",
+        "colorAriaLabel": "Color de fondo de la página",
+        "tooDarkWarning": "Es un color oscuro para el fondo de una página: el texto sigue siendo oscuro, por lo que podría ser difícil de leer. Elige un tono más claro.",
+        "cardPreviewTitle": "Tarjeta",
+        "cardPreviewSubtitle": "Sigue en blanco sobre la página teñida.",
+        "suggestions": {
+            "white": "Blanco",
+            "brandTint": "Tono de marca",
+            "brandTintDeeper": "Tono de marca (más intenso)",
+            "warmCream": "Crema cálido",
+            "coolGrey": "Gris frío"
+        }
+    },
+    "accentColors": {
+        "heading": "Colores secundario y terciario",
+        "description": "Colores de acento de apoyo usados en la aplicación del estudiante (insignias, resaltados secundarios). Se generan automáticamente a partir de tu color de marca a menos que definas uno aquí; el panel de administración no los usa.",
+        "secondaryLabel": "Color secundario",
+        "tertiaryLabel": "Color terciario",
+        "resetToAuto": "Restablecer a automático",
+        "customize": "Personalizar",
+        "colorAriaLabel": "Color {{label}}",
+        "autoDerived": "Automático: derivado de tu color de marca."
+    },
+    "sidebar": {
+        "heading": "Color de la barra lateral",
+        "description": "Dale a tu barra lateral su propio aspecto, independiente del color de marca, como los temas de la barra lateral de Slack.",
+        "selectPresetAriaLabel": "Seleccionar la barra lateral {{label}}",
+        "custom": "Personalizado",
+        "customDescription": "Elige cada color tú mismo.",
+        "selectCustomAriaLabel": "Seleccionar la barra lateral personalizada",
+        "colorFields": {
+            "surface": "Superficie",
+            "surfaceHover": "Superficie al pasar el cursor",
+            "active": "Elemento activo",
+            "activeText": "Texto activo",
+            "text": "Texto"
+        },
+        "colorAriaLabel": "Color {{label}}",
+        "previewLabels": {
+            "dashboard": "Panel",
+            "courses": "Cursos",
+            "learners": "Estudiantes"
+        }
+    },
+    "save": {
+        "saving": "Guardando…",
+        "save": "Guardar tema"
+    },
+    "common": {
+        "defaultSuffix": "Predeterminado"
+    },
+    "learnerUi": {
+        "heading": "Apariencia de la aplicación del estudiante",
+        "description": "Cómo se ve la aplicación del estudiante: su estilo, forma de las esquinas, espaciado y superficies. Solo lo ven tus estudiantes; el panel de administración no cambia.",
+        "corners": {
+            "label": "Estilo de esquinas",
+            "help": "Cuán redondeadas son las tarjetas, botones y campos. Los avatares y las etiquetas siguen siendo circulares.",
+            "sharp": "Rectas",
+            "rounded": "Redondeadas",
+            "pill": "Suaves"
+        },
+        "density": {
+            "label": "Densidad",
+            "help": "Relleno de las tarjetas, espacio entre elementos y altura de los controles.",
+            "compact": "Compacta",
+            "default": "Predeterminada",
+            "comfortable": "Cómoda"
+        },
+        "gradient": {
+            "label": "Estilo de superficie",
+            "help": "Cuánto se notan los degradados de marca en tarjetas y banners.",
+            "flat": "Plano",
+            "subtle": "Sutil",
+            "full": "Completo"
+        },
+        "skin": {
+            "label": "Estilo del tema",
+            "help": "Elige cómo se ve la aplicación del estudiante. Cada tarjeta muestra el inicio del estudiante con ese estilo, en el color de tu marca.",
+            "default": "Predeterminado",
+            "vibrant": "Vibrante",
+            "play": "Play",
+            "cleanerPlay": "Play más limpio",
+            "corporate": "Corporativo",
+            "fun": "Divertido",
+            "model": {
+                "greeting": "Buenos días",
+                "greetingName": "Buenos días, {{name}}",
+                "name": "Asha",
+                "continue": "Continuar",
+                "next": "Siguiente",
+                "passed": "¡Aprobaste!"
+            },
+            "previewTitle": "Vista previa: {{skin}}",
+            "screensLabel": "Pantalla para previsualizar",
+            "screens": {
+                "home": "Inicio",
+                "lesson": "Lección",
+                "result": "Resultado del cuestionario"
+            },
+            "blurb": {
+                "default": "Limpio y simple: tarjetas blancas y un botón en el color de tu marca. Va bien en cualquier instituto.",
+                "vibrant": "El aspecto predeterminado con más color: tarjetas suavemente teñidas con el color de tu marca. Amigable sin ser estridente.",
+                "play": "Atrevido y con aire de juego: una mascota, un gran botón verde de Continuar y formas robustas. Ideal para estudiantes jóvenes.",
+                "cleanerPlay": "Como Play, pero más tranquilo: la mascota, el color de tu marca con acentos cálidos y botones redondeados tipo píldora. Va bien con estudiantes escolares de cualquier edad.",
+                "corporate": "Sereno y profesional: tarjetas blancas elevadas sobre una página gris claro. Va bien con adultos que trabajan y capacitación de personal.",
+                "fun": "Brillante y divertido: cada curso tiene su propio color, con botones grandes y amigables. Pensado para estudiantes escolares.",
+                "neonCity": "Nocturno y con aire de juego: una ciudad al atardecer en la pantalla de inicio, títulos inclinados y en negrita, botones rosa neón y estrellas en los resultados de cuestionarios. Cada curso tiene su propio color brillante. Usa sus propios colores en lugar del color de tu marca.",
+                "stage": "Para academias de danza y arte: marfil cálido con magenta y caléndula, arte de puntos rangoli detrás del saludo y elegantes títulos con serifa. Usa sus propios colores en lugar del color de tu marca.",
+                "calm": "Para institutos de yoga: arena y salvia, un amanecer sobre colinas detrás del saludo, botones redondeados suaves y una serifa ligera. Usa sus propios colores en lugar del color de tu marca.",
+                "pulse": "Para fitness y gimnasios: carbón con verde eléctrico, títulos condensados en negrita y una brillante tarjeta de entrenamiento Siguiente. Un tema oscuro en toda la aplicación; las pruebas se mantienen en su pantalla habitual. Usa sus propios colores en lugar del color de tu marca."
+            },
+            "cue": {
+                "default": "Limpio y blanco",
+                "vibrant": "Tarjetas con tono de marca",
+                "play": "Mascota, botón lima",
+                "cleanerPlay": "Mascota, botones píldora",
+                "corporate": "Página gris, tarjetas elevadas",
+                "fun": "Un color por curso",
+                "neonCity": "Ciudad al atardecer de noche",
+                "stage": "Danza y arte, marfil cálido",
+                "calm": "Yoga, arena y salvia",
+                "pulse": "Fitness, carbón y verde voltio"
+            },
+            "funFallback": "Las versiones antiguas de la aplicación muestran Play más limpio hasta que los estudiantes se actualicen.",
+            "neonCity": "Neon City",
+            "stage": "Stage",
+            "calm": "Calm",
+            "pulse": "Pulse"
+        }
+    }
+}

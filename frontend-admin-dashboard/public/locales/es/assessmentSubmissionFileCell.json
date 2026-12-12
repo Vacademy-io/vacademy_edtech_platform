@@ -1,0 +1,10 @@
+{
+    "checking": "Comprobando...",
+    "submitted": "Entregado",
+    "notSubmitted": "No entregado",
+    "viewSubmission": "Ver entrega",
+    "upload": "Subir",
+    "submissionHeading": "Entrega",
+    "fileNamePrefix": "Entrega",
+    "loadFailedError": "No se pudo cargar la entrega. Inténtelo de nuevo."
+}

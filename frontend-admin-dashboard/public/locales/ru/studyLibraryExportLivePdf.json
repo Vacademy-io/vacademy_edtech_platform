@@ -1,0 +1,63 @@
+{
+    "cornerLabel": "ОТЧЁТ ОБ ОНЛАЙН-ЗАНЯТИЯХ",
+    "subtitle": "Отчёт о посещаемости и вовлечённости",
+    "fields": {
+        "course": "Курс",
+        "batch": "Поток",
+        "period": "Период",
+        "learner": "Учащийся",
+        "attendance": "Посещаемость",
+        "engagement": "Вовлечённость"
+    },
+    "batch": {
+        "title": "Отчёт об онлайн-занятиях потока",
+        "classWiseAttendance": "Посещаемость по занятиям",
+        "cards": {
+            "avgAttendance": "Средняя посещаемость",
+            "learnersCount_one": "{{count}} учащийся",
+            "learnersCount_few": "{{count}} учащихся",
+            "learnersCount_many": "{{count}} учащихся",
+            "learnersCount_other": "{{count}} учащегося",
+            "classesHeld": "Проведено занятий",
+            "avgDuration": "Средняя длительность",
+            "perPresentLearner": "на присутствовавшего учащегося",
+            "avgEngagement": "Средняя вовлечённость",
+            "participationPoints": "баллы за участие"
+        }
+    },
+    "leaderboard": {
+        "title": "Рейтинг"
+    },
+    "learner": {
+        "title": "Отчёт об онлайн-занятиях учащегося",
+        "classHistory": "История занятий",
+        "cards": {
+            "batchPct": "Поток: {{pct}}%",
+            "classesAttended": "Посещено занятий",
+            "batchDuration": "Поток: {{duration}}",
+            "batchAvgPts": "Среднее по потоку: {{points}} балл."
+        }
+    },
+    "tableHeaders": {
+        "date": "Дата",
+        "class": "Занятие",
+        "present": "Присутствовали",
+        "absent": "Отсутствовали",
+        "attendance": "Посещаемость",
+        "avgDuration": "Ср. длительность",
+        "engagement": "Вовлечённость",
+        "rank": "Место",
+        "name": "Имя",
+        "classes": "Занятия",
+        "status": "Статус",
+        "duration": "Длительность",
+        "talkTime": "Время речи",
+        "chats": "Сообщения",
+        "polls": "Опросы",
+        "raiseHand": "Поднятие руки"
+    },
+    "status": {
+        "present": "Присутствовал",
+        "absent": "Отсутствовал"
+    }
+}

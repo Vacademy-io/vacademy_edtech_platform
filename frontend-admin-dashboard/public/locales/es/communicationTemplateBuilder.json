@@ -1,0 +1,128 @@
+{
+    "languages": {
+        "en": "Inglés",
+        "en_US": "Inglés (EE. UU.)",
+        "hi": "Hindi",
+        "es": "Español",
+        "pt_BR": "Portugués (BR)",
+        "ar": "Árabe",
+        "fr": "Francés",
+        "de": "Alemán",
+        "id": "Indonesio",
+        "it": "Italiano",
+        "ja": "Japonés",
+        "ko": "Coreano",
+        "zh_CN": "Chino (simplificado)"
+    },
+    "toast": {
+        "maxButtons": "Máximo 3 botones",
+        "multipleProblems_one": "Hay {{count}} aspecto por corregir antes de poder guardar: consulte la lista de arriba.",
+        "multipleProblems_many": "Hay {{count}} de aspectos por corregir antes de poder guardar: consulte la lista de arriba.",
+        "multipleProblems_other": "Hay {{count}} aspectos por corregir antes de poder guardar: consulte la lista de arriba.",
+        "draftSaved": "Borrador guardado",
+        "saveDraftFailed": "No se pudo guardar el borrador.",
+        "saveTemplateFailed": "No se pudo guardar la plantilla.",
+        "approvedByMeta": "Plantilla aprobada por Meta y lista para usar.",
+        "submittedToMeta": "Plantilla enviada a Meta para su aprobación.",
+        "metaRejected": "Meta rechazó la plantilla. Su borrador se ha guardado.",
+        "draftSavedRetry": "Su borrador está guardado: corrija el problema indicado arriba y vuelva a enviar.",
+        "sampleUploaded": "Muestra de {{kind}} cargada: se completó la URL pública.",
+        "sampleUploadFailed": "No se pudo cargar la muestra de {{kind}}.",
+        "sampleWrongType": "Ese archivo no es un {{kind}} compatible. Use {{formats}}.",
+        "sampleTooLarge": "Ese archivo es demasiado grande. Use {{formats}}."
+    },
+    "problemsBanner": {
+        "single": "Esta plantilla necesita una corrección",
+        "multiple_one": "Hay {{count}} aspecto por corregir",
+        "multiple_many": "Hay {{count}} de aspectos por corregir",
+        "multiple_other": "Hay {{count}} aspectos por corregir"
+    },
+    "header": {
+        "edit": "Editar plantilla",
+        "create": "Crear plantilla",
+        "saveDraft": "Guardar borrador",
+        "submitting": "Enviando...",
+        "submitForApproval": "Enviar para aprobación",
+        "back": "Volver a las plantillas",
+        "subtitleCreate": "Cree una plantilla y envíela a Meta. La aprobación suele tardar minutos y, como máximo, 24 horas.",
+        "subtitleEdit": "{{name}} · corrija lo señalado y envíe de nuevo."
+    },
+    "fields": {
+        "templateName": "Nombre de la plantilla",
+        "templateNameHint": "Solo minúsculas y guiones bajos",
+        "category": "Categoría",
+        "categoryMarketing": "Marketing",
+        "categoryUtility": "Utilidad",
+        "categoryAuthentication": "Autenticación",
+        "language": "Idioma",
+        "header": "Encabezado",
+        "headerNone": "Ninguno",
+        "headerText": "Texto",
+        "headerImage": "Imagen",
+        "headerVideo": "Video",
+        "headerDocument": "Documento",
+        "headerTextPlaceholder": "Texto del encabezado (máx. 60 caracteres)",
+        "headerSampleValuePlaceholder": "Valor de muestra para la variable del encabezado (p. ej., octubre)",
+        "headerSampleUrlPlaceholder": "URL de muestra de {{kind}} (para la aprobación de Meta)",
+        "bodyText": "Texto del cuerpo",
+        "addVariable": "Agregar variable",
+        "charCount": "{{count}}/1024 caracteres",
+        "variableConfiguration": "Configuración de variables:",
+        "variableNamePlaceholder": "Nombre de la variable (p. ej., nombre, curso)",
+        "sampleValuePlaceholder": "Valor de muestra (p. ej., Juan)",
+        "apiNamedParamsHint": "Los nombres de variables permiten usar parámetros con nombre en la API: {\"name\": \"John\"} en lugar de {\"1\": \"John\"}",
+        "footer": "Pie de página (opcional)",
+        "footerPlaceholder": "¡Gracias por su preferencia!",
+        "buttons": "Botones (máx. 3)",
+        "buttonTextPlaceholder": "Texto del botón",
+        "buttonUrlSamplePlaceholder": "URL completa de muestra (p. ej., https://example.com/track/A123)",
+        "buttonPhonePlaceholder": "+919876543210",
+        "addQuickReply": "+ Respuesta rápida",
+        "addUrlButton": "+ Botón de URL",
+        "addPhone": "+ Teléfono",
+        "headerSampleUpload": "Cargar",
+        "headerSampleUploading": "Cargando…",
+        "headerSampleUrlHint": "Cargue un archivo o pegue una URL pública: Meta lo descarga para revisarlo. {{formats}}.",
+        "headerSampleFormats": {
+            "image": "JPG o PNG, hasta 5 MB",
+            "video": "MP4, hasta 16 MB",
+            "document": "PDF, hasta 100 MB"
+        }
+    },
+    "headerKind": {
+        "image": "imagen",
+        "video": "video",
+        "document": "documento"
+    },
+    "preview": {
+        "title": "Vista previa de WhatsApp",
+        "headerTextFallback": "Texto del encabezado",
+        "imageFallback": "📷 Imagen",
+        "videoFallback": "🎬 Video",
+        "documentFallback": "📄 Documento",
+        "bodyFallback": "El cuerpo de su mensaje aparecerá aquí...",
+        "buttonFallback": "Botón {{n}}",
+        "category": "Categoría:",
+        "language": "Idioma:",
+        "placeholders": "Marcadores de posición:",
+        "buttonsCount": "Botones:"
+    },
+    "sections": {
+        "basics": {
+            "title": "Datos básicos",
+            "description": "El nombre, la categoría y el idioma determinan cómo Meta revisa y tarifica la plantilla."
+        },
+        "header": {
+            "description": "Opcional. Una línea en negrita, o una imagen, un video o un documento que se muestra encima del mensaje."
+        },
+        "body": {
+            "description": "Lo que lee el destinatario. Las variables se numeran {{first}}, {{second}} y así sucesivamente, en orden."
+        },
+        "footer": {
+            "description": "Línea pequeña y gris opcional debajo del mensaje. Sin variables."
+        },
+        "buttons": {
+            "description": "Opcional, hasta 3. {{used}}/3 en uso."
+        }
+    }
+}

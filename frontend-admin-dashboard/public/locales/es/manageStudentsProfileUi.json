@@ -1,0 +1,22 @@
+{
+    "fieldRow": {
+        "copyAriaLabel": "Copiar {{label}}"
+    },
+    "error": {
+        "defaultTitle": "No se pudo cargar esta sección",
+        "defaultHint": "Algo salió mal. Inténtalo de nuevo.",
+        "retry": "Reintentar"
+    },
+    "quickContact": {
+        "email": "Correo",
+        "call": "Llamar",
+        "whatsapp": "WhatsApp"
+    },
+    "whatsappChat": {
+        "notSetUp": "WhatsApp aún no está configurado para este instituto.",
+        "openDirect": "Escribir directamente por WhatsApp",
+        "numberHidden": "Este número está oculto para tu rol, por eso no se puede abrir fuera de la aplicación. Pídeselo a un administrador.",
+        "checkFailed": "No se pudo abrir el chat aquí. Inténtalo de nuevo o recarga la página.",
+        "loadFailed": "No se pudieron cargar los mensajes."
+    }
+}

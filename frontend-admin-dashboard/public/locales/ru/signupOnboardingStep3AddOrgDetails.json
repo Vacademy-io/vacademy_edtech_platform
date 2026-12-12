@@ -1,0 +1,23 @@
+{
+    "heading": "Создайте свой профиль в организации",
+    "fullNameLabel": "Полное имя",
+    "fullNamePlaceholder": "Полное имя (имя и фамилия)",
+    "usernameLabel": "Имя пользователя",
+    "usernamePlaceholder": "Введите имя пользователя",
+    "emailLabel": "Email",
+    "emailPlaceholder": "Введите email",
+    "passwordLabel": "Пароль",
+    "confirmPasswordLabel": "Подтвердите пароль",
+    "finish": "Завершить",
+    "schema": {
+        "nameRequired": "Укажите имя",
+        "usernameRequired": "Укажите имя пользователя",
+        "usernameNoUppercase": "Имя пользователя не должно содержать заглавных букв",
+        "emailRequired": "Укажите email",
+        "emailInvalid": "Неверный формат email",
+        "passwordMinLength": "Пароль должен содержать не менее 6 символов",
+        "confirmPasswordRequired": "Подтвердите пароль",
+        "roleTypeRequired": "Требуется хотя бы один тип роли",
+        "passwordsMismatch": "Пароли не совпадают"
+    }
+}

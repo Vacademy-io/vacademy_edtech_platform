@@ -1,0 +1,58 @@
+{
+    "description": "Взносы TDS, внесённые по удержаниям из зарплаты. Форма 24Q сверяет каждый квартал с этими данными, поэтому отсутствующий здесь взнос отобразится там как расхождение.",
+    "recordChallan": "Записать челлан",
+    "toast": {
+        "recorded": "Челлан записан",
+        "removed": "Челлан удалён"
+    },
+    "errors": {
+        "record": "Не удалось записать челлан.",
+        "remove": "Не удалось удалить челлан.",
+        "load": "Не удалось загрузить реестр челланов."
+    },
+    "empty": {
+        "title": "Челланов нет",
+        "description": "За {{financialYear}} {{quarter}} пока ничего не внесено."
+    },
+    "table": {
+        "depositDate": "Дата взноса",
+        "bsrCode": "Код BSR",
+        "serial": "Серийный номер",
+        "amount": "Сумма",
+        "interest": "Проценты",
+        "fee": "Сбор"
+    },
+    "removeChallanAria": "Удалить челлан",
+    "totalDeposited": "Всего внесено · {{financialYear}} {{quarter}}",
+    "dialog": {
+        "heading": "Записать челлан TDS",
+        "cancel": "Отмена",
+        "save": "Сохранить челлан",
+        "saving": "Сохранение…"
+    },
+    "fields": {
+        "financialYear": "Финансовый год",
+        "financialYearPlaceholder": "2025-26",
+        "quarter": "Квартал",
+        "depositDate": "Дата взноса",
+        "amountDeposited": "Внесённая сумма",
+        "bsrCode": "Код BSR",
+        "bsrCodePlaceholder": "Код отделения банка",
+        "challanSerial": "Серийный номер челлана",
+        "interest": "Проценты",
+        "fee": "Сбор",
+        "notes": "Заметки"
+    },
+    "deleteDialog": {
+        "title": "Удалить этот челлан?",
+        "description": "{{amount}}, внесённые {{date}}, больше не будут учитываться при сверке формы 24Q.",
+        "unknownDate": "неизвестную дату",
+        "keepIt": "Оставить",
+        "remove": "Удалить"
+    },
+    "validation": {
+        "financialYearFormat": "Используйте формат 2025-26",
+        "depositDateRequired": "Укажите дату взноса",
+        "amountPositive": "Сумма должна быть больше нуля"
+    }
+}

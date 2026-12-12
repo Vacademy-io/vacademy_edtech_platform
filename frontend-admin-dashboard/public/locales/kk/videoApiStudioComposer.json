@@ -1,0 +1,62 @@
+{
+    "dropzone": {
+        "hint": "Суреттерді немесе PDF файлдарын осында сүйреп әкеліңіз"
+    },
+    "preview": {
+        "empty": "Алдын ала қарайтын ештеңе жоқ"
+    },
+    "textarea": {
+        "placeholder": "Не жасағыңыз келетінін сипаттаңыз…"
+    },
+    "attach": {
+        "title": "Анықтамалық суреттерді немесе PDF файлдарын тіркеу",
+        "ariaLabel": "Анықтамалық файлдарды тіркеу"
+    },
+    "pdfExtract": {
+        "title": "PDF мәтінін алып, сұрау ретінде қолдану (ағымдағы мәтінді ауыстырады)",
+        "ariaLabel": "PDF-ті сұрау ретінде алу"
+    },
+    "previewToggle": {
+        "title": "Markdown/LaTeX алдын ала қарауын қосу/өшіру",
+        "ariaLabel": "Алдын ала қарауды қосу/өшіру"
+    },
+    "dialogueChip": {
+        "title": "Хикаядағы диалог көріністері ҚОСУЛЫ (Параметрлерде орнатылған)",
+        "modeDrama": "Драма",
+        "modeStorybook": "Ертегі кітабы",
+        "modelOmni": "Omni",
+        "modelSeedance": "Seedance"
+    },
+    "durationChip": {
+        "title": "Мақсатты ұзақтық (Параметрлерде орнатылған)"
+    },
+    "send": {
+        "titleReady": "Жасау (Enter)",
+        "titleAvatarMissing": "Жасау алдында ⚙ Параметрлер → Жүргізуші бөлімінен жүргізушіні таңдаңыз",
+        "ariaReady": "Жасау",
+        "ariaAvatarMissing": "Жасау алдында жүргізушіні таңдаңыз"
+    },
+    "footer": {
+        "courseCta": "ЖИ арқылы толық курс жасағыңыз келе ме?",
+        "credits_one": "{{value}} кредит",
+        "credits_other": "{{value}} кредит"
+    },
+    "toasts": {
+        "sampleAudioUnavailable": "Үлгі аудио әзірге қолжетімсіз",
+        "hostMissingTitle": "Алдымен жүргізушіні таңдаңыз",
+        "hostMissingDescription": "⚙ Параметрлер → Жүргізуші қойындысын ашып, сақталған аватарды таңдаңыз немесе «Аватарлар» қойындысында жаңасын сақтаңыз.",
+        "pdfExtractSuccess": "PDF мазмұны сәтті алынды",
+        "pdfExtractFailed": "PDF-тен мазмұнды алу мүмкін болмады",
+        "filesSkipped_one": "{{count}} файл өткізілді (тек суреттер мен PDF қабылданады)",
+        "filesSkipped_other": "{{count}} файл өткізілді (тек суреттер мен PDF қабылданады)",
+        "maxFilesAllowed_one": "Ең көбі {{count}} файлға рұқсат етіледі",
+        "maxFilesAllowed_other": "Ең көбі {{count}} файлға рұқсат етіледі",
+        "fileSizeExceeded": "{{fileName}} {{maxSizeMb}}MB шегінен асады",
+        "filesAttached_one": "{{count}} файл тіркелді",
+        "filesAttached_other": "{{count}} файл тіркелді",
+        "filesAttachedPartial": "{{success}} тіркелді, {{failed}} сәтсіз",
+        "filesUploadFailed_one": "{{count}} файлды жүктеу мүмкін болмады",
+        "filesUploadFailed_other": "{{count}} файлды жүктеу мүмкін болмады",
+        "attachmentsUploadFailed": "Тіркемелерді жүктеу мүмкін болмады"
+    }
+}

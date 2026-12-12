@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Course Settings",
+        "subtitle": "Configure how courses are created and managed in your institute"
+    },
+    "loading": "Loading course settings...",
+    "success": {
+        "saved": "Course settings saved successfully!"
+    },
+    "errors": {
+        "generic": "Failed to {{operation}}. Please try again.",
+        "loadFailed": "Failed to load course settings. Please refresh the page to try again.",
+        "operations": {
+            "saveCourseSettings": "save course settings"
+        }
+    },
+    "branchLectures": {
+        "title": "Branch lectures",
+        "description": "Decide whether branch staff can change only the lectures of their own batches.",
+        "limit": {
+            "label": "Limit branch staff to their own lectures",
+            "help": "Staff on a custom role with assigned batches can add and change lectures only in their own batches. Admins and teachers are not limited."
+        },
+        "shared": {
+            "label": "Can edit shared content",
+            "help": "Members with these roles can change lectures, subjects and modules shared by all batches. Lectures that belong only to other batches stay read-only.",
+            "noRoles": "This institute has no custom roles yet. Create one in Teams first.",
+            "rolesFailed": "Couldn't load the roles. Reload the page to try again."
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Branch lecture settings saved",
+        "saveFailed": "Couldn't save the branch lecture settings. Try again.",
+        "loadFailed": "Couldn't load the branch lecture settings.",
+        "retry": "Try again"
+    }
+}

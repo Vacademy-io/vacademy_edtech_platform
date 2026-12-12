@@ -1,0 +1,56 @@
+{
+    "heading": "Gestión integral de pruebas",
+    "description": "Supervise y gestione todas las evaluaciones sin esfuerzo, con una vista completa de los exámenes en curso, próximos y pasados. Acceda fácilmente a los detalles, el calendario y el estado de cada prueba, para mantener un control ordenado de todo el proceso de evaluación de principio a fin.",
+    "assessmentSettingsLabel": "Configuración de evaluaciones",
+    "createAssessmentButton": "Crear evaluación",
+    "createAssessmentDialogTitle": "Crear evaluación",
+    "examTypes": {
+        "examination": {
+            "title": "Examen",
+            "description": "Una evaluación de horario fijo que se activa en un calendario específico y simula condiciones reales de examen."
+        },
+        "mock": {
+            "title": "Evaluación simulada",
+            "description": "Una evaluación de práctica siempre disponible, con una duración fija para replicar escenarios de examen."
+        },
+        "practice": {
+            "title": "Evaluación de práctica",
+            "description": "Una evaluación a demanda sin límite de tiempo, que los estudiantes pueden realizar en cualquier momento."
+        },
+        "survey": {
+            "title": "Encuesta",
+            "description": "Un conjunto de preguntas para recabar comentarios u opiniones, sin respuestas correctas ni incorrectas."
+        },
+        "manualUploadExam": {
+            "title": "Examen escrito (revisión de cuadernillos)",
+            "description": "Cargue el cuestionario (y la clave de respuestas o el esquema de calificación). Los estudiantes resuelven en papel y cargan sus copias; la IA o un docente las revisa."
+        }
+    },
+    "typePicker": {
+        "onlineGroup": "Los estudiantes responden en línea",
+        "paperGroup": "Los estudiantes escriben en papel",
+        "columns": {
+            "opens": "Apertura",
+            "timer": "Temporizador",
+            "marks": "Puntuación"
+        },
+        "values": {
+            "setDateTime": "Definir fecha y hora",
+            "anytime": "En cualquier momento",
+            "anytimeOrDates": "En cualquier momento o con fechas definidas",
+            "fixed": "Fijo",
+            "optional": "Opcional",
+            "scored": "Con puntuación",
+            "notScored": "Sin puntuación"
+        },
+        "bestFor": {
+            "examination": "Pruebas de clase, exámenes parciales y finales que todos realizan al mismo tiempo",
+            "mock": "Ensayo de examen completo que los estudiantes pueden repetir en cualquier momento",
+            "practice": "Tareas y repaso a su propio ritmo, repetible en cualquier momento",
+            "survey": "Formularios de comentarios, sondeos y opiniones",
+            "manualUploadExam": "Exámenes tipo junta revisados a partir de las copias de respuestas de los estudiantes"
+        },
+        "paperFlow": "Cargue el examen, los estudiantes cargan sus copias y luego la IA o un docente las revisa",
+        "notSure": "¿No está seguro? Use Examen para una prueba que toda la clase realiza al mismo tiempo, y Práctica para las tareas."
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "description": "Una ejecución por mes y tipo. Una ejecución no calcula nada hasta que se procesa y no paga a nadie hasta que se aprueba y se marca como pagada.",
+    "yearPlaceholder": "Año",
+    "actions": {
+        "newPayrollRun": "Nueva ejecución de nómina",
+        "open": "Abrir"
+    },
+    "table": {
+        "columns": {
+            "period": "Período",
+            "type": "Tipo",
+            "status": "Estado",
+            "employees": "Empleados",
+            "totalNetPay": "Pago neto total",
+            "processed": "Procesada",
+            "approved": "Aprobada"
+        },
+        "defaultRunType": "Regular",
+        "processedByLabel": "por nómina",
+        "approvedByLabel": "por finanzas"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las ejecuciones de nómina de este año."
+    },
+    "empty": {
+        "title": "Sin ejecuciones de nómina en {{year}}",
+        "adminDescription": "Cree una ejecución para el mes que desea pagar. Primero deben asignarse las estructuras salariales, o los empleados aparecerán en los errores de la ejecución.",
+        "staffDescription": "Aún no se ha ejecutado nada este año. Un administrador de RR. HH. crea las ejecuciones de nómina."
+    }
+}

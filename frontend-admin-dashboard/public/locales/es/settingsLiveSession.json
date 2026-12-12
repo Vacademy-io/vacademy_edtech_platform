@@ -1,0 +1,339 @@
+{
+    "tabs": {
+        "label": "Secciones de la configuración de sesiones en vivo",
+        "general": "General",
+        "platforms": "Plataformas",
+        "defaults": "Valores predeterminados de clase",
+        "attendance": "Asistencia y comentarios",
+        "notifications": "Notificaciones",
+        "recordings": "Grabaciones y LMS"
+    },
+    "platformLabels": {
+        "youtube": "YouTube",
+        "googleMeet": "Google Meet",
+        "zoom": "Zoom",
+        "zoho": "Zoho",
+        "bbb": "Vacademy Meet",
+        "other": "Otro (enlace personalizado)"
+    },
+    "reminderOptions": {
+        "5m": "5 minutos antes",
+        "10m": "10 minutos antes",
+        "30m": "30 minutos antes",
+        "1h": "1 hora antes"
+    },
+    "header": {
+        "title": "Configuración de sesiones en vivo",
+        "description": "Controle qué modos de programación, plataformas y funciones están disponibles para los administradores al crear clases en vivo.",
+        "reset": "Restablecer",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios"
+    },
+    "toast": {
+        "atLeastOnePlatform": "Debe permitirse al menos una plataforma de transmisión.",
+        "saveSuccess": "Configuración de sesiones en vivo guardada",
+        "saveFailed": "No se pudo guardar la configuración de sesiones en vivo.",
+        "googleAutoRecordSaveFailed": "Se guardó la configuración, pero no se guardó el cambio de grabación automática de la cuenta de Google. Intente guardar de nuevo."
+    },
+    "timezone": {
+        "title": "Zona horaria predeterminada",
+        "description": "Rellena previamente el campo de zona horaria en cada formulario nuevo de clase en vivo. Los administradores aún pueden cambiarla por clase al programar.",
+        "selectPlaceholder": "Seleccione la zona horaria predeterminada",
+        "browserOption": "Usar la zona horaria del navegador del administrador",
+        "currently": "Actualmente:",
+        "currentlyBrowser": "zona horaria del navegador del administrador"
+    },
+    "platforms": {
+        "title": "Plataformas de transmisión permitidas",
+        "description": "Las plataformas ocultas no aparecerán en el menú Plataforma de transmisión en vivo cuando los administradores programen una clase.",
+        "allowedCount": "{{count}}/{{total}} permitidas",
+        "defaultPlatform": "Plataforma predeterminada",
+        "defaultPlatformDescription": "Preseleccionada en el menú \"Plataforma de transmisión en vivo\" cuando los administradores programan una clase (individual y masiva). Los administradores aún pueden cambiarla por clase.",
+        "selectDefaultPlaceholder": "Seleccione la plataforma predeterminada"
+    },
+    "recurring": {
+        "title": "Clases recurrentes",
+        "description": "Horario semanal recurrente y enlace de clase predeterminado por día.",
+        "weeklyScheduleTitle": "Horario semanal recurrente",
+        "weeklyScheduleDescription": "Muestra la opción 'Clase recurrente' en el modo Clase individual.",
+        "defaultLinkTitle": "Enlace de clase predeterminado del día",
+        "defaultLinkDescription": "Muestra la tarjeta 'Enlace de clase predeterminado' dentro de cada día seleccionado en el horario recurrente, donde los administradores pueden definir un enlace y un nombre de clase de respaldo compartidos por todas las sesiones de ese día.",
+        "disabledBecauseWeeklyOff": "Desactivado porque el horario semanal recurrente está desactivado."
+    },
+    "attendanceOnly": {
+        "title": "Modo solo asistencia",
+        "description": "Para institutos que enseñan de forma presencial y crean clases en vivo solo para registrar la asistencia.",
+        "toggleTitle": "Ocultar las clases en vivo a los estudiantes",
+        "toggleDescription": "Cuando está activado, los estudiantes no ven ninguna clase en vivo (próxima, en curso o pasada) y no reciben notificaciones sobre ellas. Solo ven su asistencia. Los instructores siguen recibiendo sus notificaciones.",
+        "onWarning": "Se aplica a todas las clases en vivo del instituto, incluidas las ya creadas. Los estudiantes no podrán ver ni unirse a ninguna clase."
+    },
+    "disclaimer": {
+        "title": "Video de aviso legal",
+        "description": "Se muestra antes de que un estudiante se una a una clase a la que aún no ha asistido, y no vuelve a mostrarse una vez que se le marca como presente en ella. Un solo video para todas las clases en vivo, incluidas las creadas automáticamente por un flujo de trabajo.",
+        "showBeforeJoinTitle": "Mostrar un aviso legal antes de unirse a una clase",
+        "showBeforeJoinDescription": "Cuando está activado, el estudiante ve el video de abajo antes de unirse a una clase a la que aún no ha asistido. Marcarlo como presente lo retira para esa clase.",
+        "videoLinkLabel": "Enlace del video",
+        "videoLinkHint": "YouTube o cualquier URL de video directa.",
+        "videoLinkPlaceholder": "https://www.youtube.com/watch?v=...",
+        "noLinkWarning": "No hay enlace definido: no se muestra nada a los estudiantes hasta que agregue uno."
+    },
+    "attendanceDefault": {
+        "title": "Asistencia predeterminada en clases recurrentes",
+        "description": "Rellena previamente el interruptor \"Asistencia diaria\" de cada sesión nueva agregada a un horario recurrente. Los administradores aún pueden cambiarlo por sesión.",
+        "countByDefaultTitle": "Contar la asistencia diaria por defecto",
+        "countByDefaultDescription": "Cuando está activado, las sesiones nuevas dentro de una clase recurrente comienzan con el conteo de asistencia diaria habilitado."
+    },
+    "description": {
+        "title": "Descripción de la clase",
+        "description": "Si los administradores pueden adjuntar una descripción de texto enriquecido a una clase en vivo.",
+        "showFieldTitle": "Mostrar el campo de descripción",
+        "showFieldDescription": "Oculta el editor de descripción en la programación de clase individual, la tarjeta de descripción predeterminada masiva y la columna de descripción por fila. Las descripciones existentes de clases guardadas no se eliminan."
+    },
+    "feedback": {
+        "title": "Comentarios y participación",
+        "description": "Recopilación de comentarios de los estudiantes después de la sesión.",
+        "afterClassTitle": "Comentarios del estudiante tras la clase",
+        "afterClassDescription": "Muestra la tarjeta 'Configuración de comentarios del estudiante' al programar y presenta el formulario de comentarios a los estudiantes al terminar la sesión.",
+        "enableByDefaultTitle": "Habilitar comentarios por defecto",
+        "enableByDefaultDescription": "Preactiva el interruptor 'Comentarios del estudiante' de cada sesión, de modo que las nuevas clases en vivo recopilen comentarios posteriores a la sesión salvo que el administrador lo desactive. Se aplica a la programación individual y masiva.",
+        "compulsoryByDefaultTitle": "Hacer obligatorios los comentarios por defecto",
+        "compulsoryByDefaultDescription": "Preactiva el interruptor 'Hacer obligatorios los comentarios' de cada sesión. Cuando está habilitado, los estudiantes no pueden omitir el formulario de comentarios."
+    },
+    "waitingRoom": {
+        "title": "Sala de espera",
+        "description": "Rellena previamente el comportamiento y los tiempos de la sala de espera en las nuevas clases en vivo (programación individual y masiva). Los administradores aún pueden cambiarlos por clase.",
+        "enableByDefaultTitle": "Habilitar la sala de espera por defecto",
+        "enableByDefaultDescription": "Las nuevas clases en vivo comienzan con 'Habilitar sala de espera o preingreso' activado.",
+        "typeLabel": "Tipo de sala de espera",
+        "typePlaceholder": "Seleccione el tipo de sala de espera",
+        "openBeforeLabel": "Abrir la sala de espera antes",
+        "durationPlaceholder": "Seleccione la duración",
+        "footnote": "El tipo y los tiempos se aplican siempre que la sala de espera esté habilitada en una clase, incluso si no está habilitada por defecto arriba."
+    },
+    "bbb": {
+        "title": "Grabación y controles de Vacademy Meet",
+        "description": "Valores predeterminados aplicados cuando una clase en vivo se aloja en Vacademy Meet. Las demás plataformas los ignoran. Los administradores aún pueden cambiarlos por clase (programación individual y masiva).",
+        "recordByDefaultTitle": "Grabar la sesión por defecto",
+        "recordByDefaultDescription": "Las nuevas clases de Vacademy Meet comienzan con la grabación activada.",
+        "autoStartRecordingTitle": "Iniciar grabación automáticamente",
+        "autoStartRecordingDescription": "Comienza a grabar automáticamente cuando empieza la reunión.",
+        "disabledBecauseRecordingOff": "Desactivado porque la grabación está desactivada por defecto.",
+        "muteOnStartTitle": "Silenciar a los participantes al unirse",
+        "muteOnStartDescription": "Todos, excepto el anfitrión, se unen silenciados.",
+        "webcamsOnlyModeratorTitle": "Solo el anfitrión puede compartir cámara",
+        "webcamsOnlyModeratorDescription": "Restringe el uso compartido de la cámara al moderador/anfitrión.",
+        "listenOnlyTitle": "Los participantes se unen en modo solo escucha",
+        "listenOnlyDescription": "Los participantes pueden oír la clase pero no pueden activar su micrófono. Recomendado para clases magistrales grandes y seminarios web, donde los micrófonos abiertos son la principal fuente de carga evitable del servidor.",
+        "disableCamTitle": "Los participantes no pueden activar su cámara",
+        "disableCamDescription": "Solo puede estar activa la cámara del anfitrión. Recomendado junto con el modo solo escucha para clases de tipo conferencia.",
+        "layoutTitle": "Diseño inicial",
+        "layoutDescription": "El diseño con el que se abren las clases. Cada clase puede elegir el suyo y el profesor puede cambiarlo dentro de la clase.",
+        "layoutOptions": {
+            "DEFAULT": "Estándar de Meet (cuadrícula)",
+            "PRESENTATION_FOCUS": "Enfoque en la presentación (pizarra grande)",
+            "SMART_LAYOUT": "Diseño inteligente",
+            "VIDEO_FOCUS": "Cuadrícula (cámaras grandes)",
+            "CUSTOM_LAYOUT": "Diseño personalizado"
+        },
+        "guestPolicyTitle": "Política de admisión de invitados",
+        "guestPolicyDescription": "Cómo se admite a los invitados cuando intentan unirse a la clase.",
+        "guestPolicyAlwaysAccept": "Aceptar siempre",
+        "guestPolicyAskModerator": "Pedir aprobación al anfitrión",
+        "guestPolicyAlwaysDeny": "Rechazar siempre a los invitados",
+        "disablePrivateChatTitle": "Los participantes no pueden enviarse mensajes privados",
+        "disablePrivateChatDescription": "Bloquea el chat privado entre participantes. El anfitrión aún puede escribir a cualquiera.",
+        "disablePublicChatTitle": "Los participantes no pueden enviar mensajes en el chat de la clase",
+        "disablePublicChatDescription": "Los participantes pueden leer el chat de la clase pero no escribir en él. El anfitrión aún puede enviar mensajes.",
+        "disableSharedNotesTitle": "Los participantes no pueden editar las notas compartidas",
+        "disableSharedNotesDescription": "Los participantes pueden ver las notas compartidas pero no modificarlas.",
+        "hideUserListTitle": "Los participantes no pueden ver quién más está en la clase",
+        "hideUserListDescription": "Oculta la lista de participantes a todos excepto al anfitrión.",
+        "endWhenNoModeratorTitle": "Finalizar la clase automáticamente cuando el anfitrión se vaya",
+        "endWhenNoModeratorDescription": "La clase termina unos 10 minutos después de que se vaya el último anfitrión, para que nunca funcione sin supervisión."
+    },
+    "zoom": {
+        "title": "Controles de reuniones de Zoom",
+        "description": "Valores predeterminados rellenados previamente en el panel de configuración de Zoom cuando una clase individual se aloja en Zoom con una cuenta conectada. Los administradores aún pueden cambiarlos por clase. (La programación masiva no crea reuniones de Zoom.)",
+        "entrySecurityGroup": "Acceso y seguridad",
+        "waitingRoomTitle": "Habilitar sala de espera",
+        "waitingRoomDescription": "Los participantes esperan hasta que el anfitrión los admita.",
+        "joinBeforeHostTitle": "Permitir unirse antes que el anfitrión",
+        "joinBeforeHostDescription": "Los participantes pueden entrar antes de que el anfitrión inicie la reunión.",
+        "authenticationTitle": "Exigir inicio de sesión en Zoom para unirse",
+        "authenticationDescription": "Solo pueden unirse usuarios de Zoom autenticados.",
+        "approvalTitle": "Aprobación de registro",
+        "approvalDescription": "Cómo se aprueban los registros para la reunión.",
+        "approvalNoneRequired": "No se requiere registro",
+        "approvalAutomatic": "Aprobar automáticamente",
+        "approvalManual": "Aprobar manualmente",
+        "audioVideoGroup": "Audio / Video",
+        "muteUponEntryTitle": "Silenciar a los participantes al entrar",
+        "muteUponEntryDescription": "Los participantes se unen silenciados.",
+        "hostVideoTitle": "Iniciar con el video del anfitrión activado",
+        "hostVideoDescription": "La cámara del anfitrión se enciende automáticamente.",
+        "participantVideoTitle": "Iniciar con el video de los participantes activado",
+        "participantVideoDescription": "Las cámaras de los participantes se encienden automáticamente.",
+        "audioLabel": "Audio",
+        "audioDescription": "Qué métodos de audio pueden usar los participantes.",
+        "audioBoth": "Computadora + telefonía",
+        "audioVoip": "Solo audio de la computadora",
+        "audioTelephony": "Solo telefonía",
+        "inMeetingGroup": "Durante la reunión",
+        "breakoutRoomTitle": "Habilitar salas de grupos",
+        "breakoutRoomDescription": "Permite dividir a los participantes en salas de grupos.",
+        "focusModeTitle": "Iniciar en modo de enfoque",
+        "focusModeDescription": "Los participantes solo ven al anfitrión y el contenido compartido.",
+        "multipleDevicesTitle": "Permitir unirse desde varios dispositivos",
+        "multipleDevicesDescription": "Un participante puede tener la sesión iniciada en más de un dispositivo.",
+        "watermarkTitle": "Agregar marca de agua de identidad",
+        "watermarkDescription": "Superpone la identidad de cada participante sobre el contenido compartido.",
+        "autoRecordingTitle": "Grabación automática",
+        "autoRecordingDescription": "Si la reunión se graba automáticamente y dónde.",
+        "autoRecordingCloud": "Grabar en la nube de Zoom",
+        "autoRecordingLocal": "Grabación local (equipo del anfitrión)",
+        "autoRecordingNone": "No grabar"
+    },
+    "googleMeet": {
+        "title": "Controles de Google Meet",
+        "description": "Valores predeterminados rellenados previamente en el panel de Google Meet cuando una clase individual se aloja en Google Meet con una cuenta conectada. Los administradores aún pueden cambiarlos por clase. (La programación masiva no crea enlaces de Meet.)",
+        "recordingGroup": "Grabación y notas",
+        "noAccount": "Conecte una cuenta de Google Workspace en Integración con Google Meet arriba para activar la grabación automática.",
+        "autoRecordTitle": "Grabar automáticamente las clases en {{email}}",
+        "autoRecordDescription": "La grabación se inicia sola cuando el organizador o un profesor del Google Workspace del instituto se une. Se guarda en esta cuenta de Google.",
+        "transcriptionTitle": "Generar transcripción automáticamente",
+        "transcriptionDescription": "Google escribe una transcripción de la clase en el Drive del organizador.",
+        "smartNotesTitle": "Notas de Gemini (\"Tomar notas por mí\")",
+        "smartNotesDescription": "Gemini escribe un resumen de la clase en el Drive del organizador.",
+        "attendanceReportTitle": "Informe de asistencia de Google",
+        "attendanceReportDescription": "Google envía al organizador una hoja de asistencia después de la clase.",
+        "planHint": "La grabación y las transcripciones requieren un plan de Workspace con grabación (Business Standard o superior, Education Plus); las notas de Gemini requieren una licencia de Gemini. Si el plan no incluye una función, la clase se crea igualmente sin ella.",
+        "hostControlsGroup": "Controles del anfitrión",
+        "hostManagementTitle": "Activar los controles del anfitrión",
+        "hostManagementDescription": "Permite que se apliquen las restricciones de abajo. Solo la cuenta del organizador es anfitrión; un profesor con otra cuenta de Google es participante.",
+        "chatHostsOnlyTitle": "Solo los anfitriones pueden chatear",
+        "chatHostsOnlyDescription": "Los estudiantes pueden leer el chat pero no enviar mensajes.",
+        "reactionsHostsOnlyTitle": "Solo los anfitriones pueden enviar reacciones",
+        "reactionsHostsOnlyDescription": "Los estudiantes no pueden enviar reacciones con emoji.",
+        "presentHostsOnlyTitle": "Solo los anfitriones pueden compartir pantalla",
+        "presentHostsOnlyDescription": "Manténgalo desactivado si los profesores presentan desde sus propias cuentas de Google.",
+        "joinAsViewerTitle": "Los estudiantes se unen como espectadores",
+        "joinAsViewerDescription": "Los estudiantes se unen sin micrófono ni cámara.",
+        "disabledBecauseHostControlsOff": "Desactivado porque los controles del anfitrión están desactivados."
+    },
+    "notifications": {
+        "title": "Notificaciones",
+        "description": "Canales y desencadenantes preseleccionados cuando los administradores programan una clase en vivo (individual y masiva). Los administradores aún pueden cambiarlos por clase.",
+        "channelsGroup": "Canales",
+        "emailTitle": "Notificar por correo electrónico",
+        "emailDescription": "Enviar por defecto las notificaciones de clases en vivo por correo electrónico.",
+        "whatsappTitle": "Notificar por WhatsApp",
+        "whatsappDescription": "Enviar por defecto las notificaciones de clases en vivo por WhatsApp.",
+        "pushTitle": "Notificar por notificación push",
+        "pushDescription": "Enviar por defecto notificaciones push de clases en vivo.",
+        "systemTitle": "Notificar por notificación del sistema",
+        "systemDescription": "Enviar por defecto notificaciones del sistema dentro de la app.",
+        "triggersGroup": "Desencadenantes",
+        "onCreateTitle": "Cuando se crea la clase en vivo",
+        "onCreateDescription": "Enviar una notificación apenas se programa la clase.",
+        "onLiveTitle": "Cuando la clase comienza en vivo",
+        "onLiveDescription": "Enviar una notificación en el momento en que comienza la clase.",
+        "onAttendanceTitle": "Cuando se registra la asistencia",
+        "onAttendanceDescription": "Notificar a los estudiantes cuando se les marca presentes/ausentes.",
+        "reminderTitle": "Recordatorio antes de la clase",
+        "reminderDescription": "Preagrega un recordatorio de \"notificar antes\" en las clases nuevas. Los administradores pueden agregar más o quitarlo por clase.",
+        "noReminder": "Sin recordatorio"
+    },
+    "customActionButton": {
+        "title": "Botón de acción personalizado",
+        "description": "Un botón configurable opcional que se muestra a los estudiantes en la pantalla de la sesión en vivo.",
+        "cardTitle": "Tarjeta del botón de acción personalizado",
+        "cardDescription": "Muestra la tarjeta 'Botón de acción personalizado' al programar para que los administradores configuren el texto, la URL y los colores del botón."
+    },
+    "transcription": {
+        "title": "Transcripción de grabaciones",
+        "description": "Genera una transcripción con búsqueda y una traducción al inglés de cada grabación de Vacademy Meet usando Whisper. Consume recursos de cómputo por minuto de audio, por lo que está desactivado por defecto; actívelo cuando esté listo para usar transcripciones en la generación de evaluaciones o apuntes de estudio.",
+        "buttonTitle": "Mostrar el botón 'Procesar grabación'",
+        "buttonDescription": "Agrega una acción Procesar grabación junto a cada grabación en la vista de sesión en vivo para que administradores/profesores puedan iniciar la transcripción. Las transcripciones existentes siguen siendo visibles sin importar esta configuración; solo se oculta el punto de entrada para iniciar nuevas cuando está desactivado."
+    },
+    "attendance": {
+        "title": "Asistencia mínima",
+        "description": "Por defecto, un estudiante se marca como presente en el momento en que hace clic en Unirse, aunque nunca llegue a la clase o se vaya al minuto. Active esto para exigir que haya estado realmente en la clase durante una parte de su duración programada. Funciona con Vacademy Meet y Zoom; Google Meet no informa quién estuvo en la sala, por lo que esas clases no se ven afectadas. La marca manual de un profesor siempre prevalece, y los profesores nunca se marcan como ausentes.",
+        "requireTitle": "Exigir una asistencia mínima",
+        "requireDescription": "Se aplica a las clases programadas a partir de ahora. Desactivarlo más tarde devuelve las clases nuevas al comportamiento actual y nunca vuelve a decidir sobre una clase que ya ocurrió.",
+        "minShareLabel": "Proporción mínima de la clase",
+        "minShareDescription": "Se mide respecto de la duración programada de la clase. Un estudiante por debajo de este valor se marca como ausente, incluido quien hizo clic en Unirse pero nunca entró. Tenga en cuenta que una clase que termina antes sigue midiendo a todos frente al horario programado completo.",
+        "percentOfClass": "{{percent}}% de la clase"
+    },
+    "lms": {
+        "title": "Conexión con el LMS",
+        "description": "Permite a los profesores enviar contenido de clases en vivo a los capítulos del curso directamente desde la página de la sesión. Desactivado por defecto: active las funciones que desee. Desactivar una solo oculta su punto de entrada; las grabaciones y materiales ya agregados a los capítulos permanecen.",
+        "addRecordingsTitle": "Agregar grabaciones al curso",
+        "addRecordingsDescription": "Muestra una acción 'Agregar al curso' junto a cada grabación en la vista de sesión en vivo, para que los profesores puedan vincular la grabación a capítulos de los lotes de la sesión.",
+        "classMaterialsTitle": "Materiales de clase",
+        "classMaterialsDescription": "Muestra la tarjeta Materiales de clase en la vista de sesión en vivo, donde los profesores suben un PDF o video (o pegan un enlace de YouTube) y lo agregan a capítulos.",
+        "autoUploadTitle": "Subir grabaciones al curso automáticamente",
+        "autoUploadDescription": "Agrega automáticamente la grabación terminada de una clase como diapositiva en un capítulo cuando esté lista, sin necesidad de hacer clic manualmente en 'Agregar al curso'. Las sesiones pueden elegir su propio destino al programar; de lo contrario se usa el predeterminado de abajo.",
+        "notifyOnAutoUploadTitle": "Notificar a los estudiantes en la subida automática",
+        "notifyOnAutoUploadDescription": "Envía un correo a los estudiantes matriculados ('Nuevo material de estudio disponible') cuando una grabación se agrega automáticamente mediante el destino predeterminado de abajo. Las sesiones con su propio destino usan la opción de notificación elegida al programar."
+    },
+    "footer": {
+        "notePrefix": "Los cambios se aplican solo a las",
+        "noteBold": "nuevas",
+        "noteSuffix": "clases en vivo programadas después de guardar. Las clases existentes no se ven afectadas."
+    },
+    "visibility": {
+        "title": "Quién puede ver qué sesiones",
+        "description": "Por defecto, todos en el instituto ven todas las sesiones en vivo. Restrinja aquí un rol para limitarlo a sus propias sesiones o a las sesiones de roles específicos. El propietario de una sesión es su lista de instructores o, en su defecto, quien la programó.",
+        "roleColumn": "Rol",
+        "ruleColumn": "Puede ver",
+        "modeAll": "Todas las sesiones",
+        "modeOwn": "Solo sus propias sesiones",
+        "modeSpecificRoles": "Las propias + sesiones de los roles seleccionados",
+        "selectRoles": "Seleccionar roles",
+        "selectedRoles_one": "{{count}} rol seleccionado",
+        "selectedRoles_many": "{{count}} roles seleccionados",
+        "selectedRoles_other": "{{count}} roles seleccionados",
+        "noRolesSelected": "Aún no hay roles seleccionados: esto se comporta como 'solo sus propias sesiones'.",
+        "loadFailed": "No se pudieron cargar los roles del instituto.",
+        "empty": "No se encontraron roles para este instituto.",
+        "multiRoleNote": "Una persona con varios roles obtiene la más permisiva de sus reglas, así que un rol dejado en 'Todas las sesiones' mantiene la visibilidad total."
+    },
+    "whatsappTemplates": {
+        "title": "Mensajes de WhatsApp",
+        "description": "Elija la plantilla de WhatsApp aprobada con la que se envía cada mensaje de clase en vivo. WhatsApp solo se envía para las clases que tienen marcado el canal de WhatsApp.",
+        "loading": "Cargando plantillas de WhatsApp…",
+        "loadFailed": "No se pudieron cargar las plantillas de WhatsApp del instituto.",
+        "noApproved": "Aún no hay plantillas de WhatsApp aprobadas. Cree una en el generador de plantillas de WhatsApp, espere la aprobación de Meta y selecciónela aquí.",
+        "notSent": "No enviar por WhatsApp",
+        "notApproved": "\"{{name}}\" ya no está aprobada, por lo que este mensaje no se enviará por WhatsApp. Elija otra plantilla.",
+        "footnote": "Cada persona recibe su propio enlace de acceso. Los mensajes solo se envían a personas con número de móvil.",
+        "messages": {
+            "ON_REGISTRATION": {
+                "title": "Confirmación de registro",
+                "description": "A quien se registra en una clase pública (en una clase de pago, después de pagar)."
+            },
+            "ON_CREATE": {
+                "title": "Clase programada",
+                "description": "A los estudiantes de la clase cuando se crea la clase."
+            },
+            "BEFORE_LIVE": {
+                "title": "Recordatorio antes de la clase",
+                "description": "A estudiantes y registrados en cada hora de recordatorio definida en la clase."
+            },
+            "ON_LIVE": {
+                "title": "Clase iniciada",
+                "description": "A estudiantes y registrados cuando la clase comienza en vivo."
+            }
+        },
+        "values": {
+            "NAME": "Nombre",
+            "SESSION_TITLE": "Título de la clase",
+            "DATE": "Fecha",
+            "TIME": "Hora",
+            "DATE_TIME": "Fecha y hora",
+            "ALL_TIMEZONE_TIMES": "Hora en cada zona horaria",
+            "LINK": "Enlace de acceso",
+            "INSTITUTE_NAME": "Nombre del instituto"
+        }
+    }
+}

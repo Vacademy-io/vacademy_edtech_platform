@@ -1,0 +1,16 @@
+{
+    "heading": "Transacciones recientes",
+    "viewAll": "Ver todo",
+    "description": "Última actividad de pagos en su institución",
+    "emptyState": "Aún no hay transacciones.",
+    "status": {
+        "success": "Exitosa",
+        "pending": "Pendiente",
+        "failed": "Fallida",
+        "cancelled": "Cancelada"
+    },
+    "fallback": {
+        "unknownUser": "Desconocido",
+        "manualVendor": "Manual"
+    }
+}

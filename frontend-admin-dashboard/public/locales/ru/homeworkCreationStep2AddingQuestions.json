@@ -1,0 +1,30 @@
+{
+    "heading": "Добавление вопросов",
+    "defaultSectionName": "Раздел {{number}}",
+    "actions": {
+        "update": "Обновить",
+        "next": "Далее",
+        "addSection": "Добавить раздел"
+    },
+    "toast": {
+        "updateSuccess": "Данные шага 2 успешно обновлены!",
+        "saveSuccess": "Данные шага 2 успешно сохранены!"
+    },
+    "errors": {
+        "saveQuestionsFailed": "Не удалось сохранить вопросы."
+    },
+    "durationDistribution": {
+        "entireAssessmentLabel": "Длительность всего теста",
+        "sectionWiseLabel": "Длительность по разделам",
+        "questionWiseLabel": "Длительность по вопросам",
+        "entireAssessmentHeading": "Длительность всего теста",
+        "entireAssessmentDescription": "Задайте единый лимит времени на весь тест.",
+        "sectionWiseHeading": "Длительность по разделам",
+        "sectionWiseDescription": "Назначьте время для каждого раздела на вкладке «Разделы». Общая длительность теста будет равна сумме времени всех разделов.",
+        "questionWiseHeading": "Длительность по вопросам",
+        "questionWiseDescription": "Задайте отдельные лимиты времени для каждого вопроса на вкладке «Разделы», где рядом с каждым вопросом есть поле для ввода времени.",
+        "entireTestDurationLabel": "Длительность всего теста",
+        "hrs": "ч",
+        "minutes": "минут"
+    }
+}

@@ -1,0 +1,77 @@
+{
+    "feeType": {
+        "installmentCount_one": "{{count}} взнос",
+        "installmentCount_few": "{{count}} взноса",
+        "installmentCount_many": "{{count}} взносов",
+        "installmentCount_other": "{{count}} взноса",
+        "refundable": "Возвратный",
+        "penalty": "Штраф {{percent}}%",
+        "loadingInstallments": "Загрузка взносов...",
+        "columns": {
+            "number": "№",
+            "amount": "Сумма",
+            "startDate": "Дата начала",
+            "endDate": "Дата окончания",
+            "dueDate": "Срок оплаты",
+            "status": "Статус"
+        },
+        "total": "Итого",
+        "noSchedule": "Графика взносов нет — единовременный платёж {{amount}}",
+        "optional": "По желанию"
+    },
+    "package": {
+        "totalLabel": "Итого: <b>{{amount}}</b>",
+        "feeTypeCount_one": "{{count}} вид платежа",
+        "feeTypeCount_few": "{{count}} вида платежей",
+        "feeTypeCount_many": "{{count}} видов платежей",
+        "feeTypeCount_other": "{{count}} вида платежей"
+    },
+    "header": {
+        "title": "План оплаты",
+        "subtitle": "Управляйте планами оплаты с видами платежей и графиками взносов."
+    },
+    "filters": {
+        "allClasses": "Все классы"
+    },
+    "actions": {
+        "createPlan": "Создать план"
+    },
+    "loading": "Загрузка планов оплаты...",
+    "error": {
+        "prefix": "Не удалось загрузить план оплаты.",
+        "genericMessage": "Попробуйте ещё раз."
+    },
+    "empty": {
+        "title": "План оплаты не найден.",
+        "hint": "Нажмите <b>{{createPlan}}</b>, чтобы добавить первый."
+    },
+    "summary": {
+        "packageCount_one": "Показан {{count}} пакет",
+        "packageCount_few": "Показано {{count}} пакета",
+        "packageCount_many": "Показано {{count}} пакетов",
+        "packageCount_other": "Показано {{count}} пакета"
+    },
+    "redesign": {
+        "feeTypesHeading": "Виды платежей и графики взносов",
+        "stats": {
+            "plans": "Планы оплаты",
+            "plansDetail": "Активных: {{count}}",
+            "avg": "Средняя стоимость плана",
+            "avgDetail": "По {{count}} планам с оплатой",
+            "feeTypes": "Используемые виды платежей",
+            "feeTypesDetail": "Различные виды платежей в этих планах",
+            "classes": "Связано: {{batches}}",
+            "classesDetail": "Связаны хотя бы с одним планом",
+            "unlinked_one": "У {{count}} плана нет связанных: {{batch}}",
+            "unlinked_few": "У {{count}} планов нет связанных: {{batch}}",
+            "unlinked_many": "У {{count}} планов нет связанных: {{batch}}",
+            "unlinked_other": "У {{count}} плана нет связанных: {{batch}}"
+        },
+        "views": {
+            "all": "Все планы"
+        },
+        "searchPlaceholder": "Поиск по плану или виду платежа",
+        "sessionAria": "Сессия",
+        "noMatch": "Нет планов оплаты, соответствующих поиску."
+    }
+}

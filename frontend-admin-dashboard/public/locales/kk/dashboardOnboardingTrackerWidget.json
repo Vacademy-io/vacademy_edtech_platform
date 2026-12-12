@@ -1,0 +1,23 @@
+{
+    "header": {
+        "progress_one": "Іске асыру күйіңіз · {{count}}% аяқталды",
+        "progress_other": "Іске асыру күйіңіз · {{count}}% аяқталды"
+    },
+    "empty": {
+        "message": "Әзірге кезеңдер жоқ."
+    },
+    "status": {
+        "done": "Дайын",
+        "inProgress": "Орындалуда",
+        "blocked": "Бұғатталған",
+        "notStarted": "Басталмаған"
+    },
+    "milestone": {
+        "eta": "Болжамды мерзімі {{date}}",
+        "confirmButton": "Растау"
+    },
+    "comment": {
+        "placeholder": "Команда үшін пікір қосыңыз…",
+        "sendButton": "Жіберу"
+    }
+}

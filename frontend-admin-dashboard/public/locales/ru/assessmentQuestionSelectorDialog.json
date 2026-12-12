@@ -1,0 +1,38 @@
+{
+    "dialog": {
+        "heading_one": "Выбор вопросов (всего {{count}})",
+        "heading_few": "Выбор вопросов (всего {{count}})",
+        "heading_many": "Выбор вопросов (всего {{count}})",
+        "heading_other": "Выбор вопросов (всего {{count}})"
+    },
+    "footer": {
+        "selectedCount_one": "Выбран {{count}}",
+        "selectedCount_few": "Выбрано {{count}}",
+        "selectedCount_many": "Выбрано {{count}}",
+        "selectedCount_other": "Выбрано {{count}}"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "addQuestions_one": "Добавить {{count}} вопрос",
+        "addQuestions_few": "Добавить {{count}} вопроса",
+        "addQuestions_many": "Добавить {{count}} вопросов",
+        "addQuestions_other": "Добавить {{count}} вопроса"
+    },
+    "search": {
+        "placeholder": "Поиск вопросов..."
+    },
+    "tags": {
+        "filterLabel": "Фильтр по тегу:"
+    },
+    "list": {
+        "selectAll_one": "Выбрать все ({{count}})",
+        "selectAll_few": "Выбрать все ({{count}})",
+        "selectAll_many": "Выбрать все ({{count}})",
+        "selectAll_other": "Выбрать все ({{count}})",
+        "matchingCount_one": "{{count}} подходит",
+        "matchingCount_few": "{{count}} подходят",
+        "matchingCount_many": "{{count}} подходят",
+        "matchingCount_other": "{{count}} подходят",
+        "emptyState": "Нет вопросов, подходящих под ваш поиск."
+    }
+}

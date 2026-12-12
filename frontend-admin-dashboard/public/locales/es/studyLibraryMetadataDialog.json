@@ -1,0 +1,14 @@
+{
+    "courseDetails": "Detalles del curso",
+    "editYourCourseMetadata": "Edita los metadatos de tu curso",
+    "courseThumbnail": "Miniatura del curso",
+    "courseThumbnailAlt": "Miniatura del curso",
+    "courseName": "Nombre del curso",
+    "enterCourseName": "Introduce el nombre del curso",
+    "courseDescription": "Descripción del curso",
+    "enterCourseDescription": "Introduce la descripción del curso",
+    "tags": "Etiquetas",
+    "addTags": "Añadir etiquetas...",
+    "cancel": "Cancelar",
+    "saveChanges": "Guardar cambios"
+}

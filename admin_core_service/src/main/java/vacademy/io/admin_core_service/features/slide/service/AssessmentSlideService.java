@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -39,9 +40,13 @@ public class AssessmentSlideService {
     @Autowired
     private ChapterToSlidesRepository chapterToSlidesRepository;
 
+    @Autowired
+    private ContentScopeGuard contentScopeGuard;
+
     @Transactional
     public String addOrUpdateAssessmentSlide(SlideDTO slideDTO, String chapterId, String packageSessionId,
             String moduleId, String subjectId, CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addAssessmentSlide(slideDTO, chapterId);
         }
@@ -166,11 +171,13 @@ public class AssessmentSlideService {
      * @return how many slides were deleted
      */
     @Transactional
-    public int deleteSlidesForAssessment(String assessmentId) {
+    public int deleteSlidesForAssessment(String assessmentId, CustomUserDetails user) {
         List<Slide> slides = findActiveSlidesForAssessment(assessmentId);
         if (slides.isEmpty()) {
             return 0;
         }
+        // Branch lectures: every chapter holding one of these slides must be the caller's own.
+        contentScopeGuard.requireSlidesWrite(user, slides.stream().map(Slide::getId).toList());
 
         List<ChapterToSlides> mappings = chapterToSlidesRepository
                 .findActiveMappingsBySlideIds(slides.stream().map(Slide::getId).toList());

@@ -1,0 +1,17 @@
+{
+    "table": {
+        "headers": {
+            "number": "#",
+            "view": "Ver",
+            "options": "Opciones",
+            "marks": "Notas"
+        },
+        "questionNumber": "P{{number}}.",
+        "viewButton": "Ver",
+        "optionFallback": "Opción {{label}}",
+        "marksPlaceholder": "-"
+    },
+    "actions": {
+        "submit": "Enviar"
+    }
+}

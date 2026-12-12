@@ -1,0 +1,141 @@
+{
+    "loading": "Chargement des paramètres GTM…",
+    "card": {
+        "title": "Analytique et pixels",
+        "description": {
+            "part1": "Connectez votre propre conteneur Google Tag Manager, propriété Google Analytics 4 et/ou Meta Pixel. Ils se chargent sur vos pages publiques et reçoivent les événements standard (view_item, begin_checkout, purchase, generate_lead). Un événement ",
+            "part2": " est aussi envoyé au dataLayer après une inscription réussie."
+        }
+    },
+    "toggle": {
+        "enabled": "Activé",
+        "disabled": "Désactivé"
+    },
+    "containerId": {
+        "label": "ID du conteneur",
+        "placeholder": "GTM-XXXXXXX",
+        "hint": "Trouvez votre ID de conteneur dans GTM → Admin → Paramètres du conteneur."
+    },
+    "ga4Id": {
+        "label": "ID de mesure Google Analytics 4",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 → Admin → Flux de données → Web. Laissez vide si GA4 est déjà configuré dans votre conteneur GTM, sinon chaque événement est compté deux fois."
+    },
+    "pixelId": {
+        "label": "ID du Meta Pixel",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager → Sources de données → votre pixel. Laissez vide si le pixel est déjà configuré dans votre conteneur GTM."
+    },
+    "pagesHint": "Se charge sur : liens d’invitation, formulaires d’audience, pages produit et pages de paiement de facture. Renseignez un ID ou les trois.",
+    "errors": {
+        "invalidContainerId": "ID de conteneur GTM invalide. Format attendu : GTM-XXXXXXX",
+        "noIds": "Ajoutez au moins un ID (GTM, GA4 ou Meta Pixel), ou désactivez le suivi.",
+        "invalidGa4Id": "ID de mesure GA4 invalide. Format attendu : G-XXXXXXX",
+        "invalidPixelId": "ID du Meta Pixel invalide. Il ne doit contenir que des chiffres."
+    },
+    "toasts": {
+        "saveSuccess": "Paramètres GTM enregistrés",
+        "saveError": "Échec de l'enregistrement des paramètres GTM"
+    },
+    "footer": {
+        "save": "Enregistrer les paramètres GTM",
+        "saving": "Enregistrement…"
+    },
+    "utm": {
+        "card": {
+            "title": "Générateur de liens UTM",
+            "description": "Générez des liens balisés pour les formulaires d’audience, sessions en direct, évaluations, invitations d’inscription, pages produit et sites catalogue. Désactivé par défaut — une fois activé, une action « Générer un lien UTM » apparaît dans chacun de ces menus de partage."
+        },
+        "surfacesHint": "S’applique aux : formulaires d’audience, sessions en direct, évaluations, invitations d’inscription, pages produit et sites catalogue.",
+        "defaultSource": {
+            "label": "Source par défaut",
+            "placeholder": "whatsapp"
+        },
+        "defaultMedium": {
+            "label": "Support par défaut",
+            "placeholder": "social"
+        },
+        "sources": {
+            "label": "Sources autorisées",
+            "placeholder": "whatsapp, instagram, google",
+            "hint": "Séparées par des virgules. Proposées en premier dans le générateur pour garder un nommage cohérent."
+        },
+        "mediums": {
+            "label": "Supports autorisés",
+            "placeholder": "social, cpc, email",
+            "hint": "Séparés par des virgules. Proposés en premier dans le générateur pour garder un nommage cohérent."
+        },
+        "requireCampaign": {
+            "label": "Exiger un nom de campagne",
+            "hint": "Bloque la génération tant que utm_campaign est vide. Une source et un support sans campagne sont la cause habituelle d’un rapport illisible."
+        },
+        "anyPage": {
+            "label": "Créer un lien pour une autre page",
+            "hint": "Les pages de connexion, d'inscription ou d'atterrissage n'ont pas de menu de partage. Choisissez-en une ou saisissez un chemin, puis générez le lien balisé.",
+            "placeholder": "/login",
+            "action": "Générer le lien UTM",
+            "presets": {
+                "login": "Page de connexion",
+                "signup": "Page d'inscription",
+                "home": "Accueil"
+            }
+        },
+        "footer": {
+            "save": "Enregistrer les paramètres de liens"
+        }
+    },
+    "guide": {
+        "trigger": "Comment le trouver",
+        "stepsHeading": "Où le trouver",
+        "domainsHeading": "Domaines à ajouter",
+        "yourDomain": "Vos pages publiques (liens d'invitation, formulaires, pages produit, paiement des factures) s'ouvrent sur ce domaine :",
+        "gtm": {
+            "title": "Trouver l'ID de conteneur Google Tag Manager",
+            "open": "Ouvrir Google Tag Manager",
+            "steps": [
+                "Ouvrez tagmanager.google.com et connectez-vous avec le compte Google propriétaire du conteneur.",
+                "Choisissez votre compte et son conteneur Web. Pas encore de conteneur ? Cliquez sur Créer un compte, saisissez le nom de votre organisation, choisissez Web comme plateforme et nommez le conteneur d'après votre site.",
+                "L'ID de conteneur s'affiche en haut de l'espace de travail, à côté du nom du conteneur. Il commence par GTM- (par exemple GTM-AB12CD3). Copiez-le.",
+                "Collez-le ici et enregistrez. Puis cliquez sur Envoyer et Publier dans Tag Manager pour mettre vos balises en ligne."
+            ],
+            "domains": [
+                "Tag Manager ne demande aucune vérification de domaine : un conteneur fonctionne sur tout domaine où il est chargé.",
+                "Si certains déclencheurs ou balises sont limités par Page Hostname, ajoutez-y le domaine ci-dessus, sinon ils ne se déclencheront pas sur ces pages."
+            ],
+            "note": "Si votre conteneur contient déjà une balise Google Analytics (balise Google) ou Meta Pixel, laissez ces deux champs vides. Les remplir aussi compte chaque événement deux fois."
+        },
+        "ga4": {
+            "title": "Trouver l'ID de mesure Google Analytics 4",
+            "open": "Ouvrir Google Analytics",
+            "steps": [
+                "Ouvrez analytics.google.com et cliquez sur Administration (l'engrenage en bas à gauche).",
+                "Sous Propriété, ouvrez Collecte et modification des données, puis Flux de données. Pas encore de propriété ? Cliquez sur Créer, puis Propriété, et ajoutez un flux Web avec l'adresse de votre site.",
+                "Cliquez sur votre flux Web. L'ID de mesure est en haut à droite et commence par G- (par exemple G-AB12CD34EF). Copiez-le.",
+                "Dans ce même flux, cliquez sur l'engrenage de Mesures améliorées, ouvrez Pages vues, puis Afficher les paramètres avancés, et désactivez Modifications de page basées sur les événements de l'historique du navigateur. Ces pages envoient déjà une page vue chacune ; sinon chaque visite est comptée deux fois.",
+                "Facultatif : Administration, puis Définitions personnalisées, puis Créer une dimension personnalisée (portée : Événement) pour page_type et entity_id, afin de répartir le trafic par lien d'invitation, formulaire et page produit.",
+                "Collez l'ID ici et enregistrez. Les visites apparaissent dans Rapports, puis Temps réel en une minute. Les rapports standards prennent 24 à 48 heures."
+            ],
+            "domains": [
+                "Google Analytics n'a pas de vérification de domaine. Ouvrez plutôt votre flux Web, puis Configurer les paramètres de la balise :",
+                "Configurer vos domaines : ajoutez le domaine ci-dessus et votre propre site, pour qu'un visiteur passant de votre site à une page d'inscription reste dans une seule session.",
+                "Lister les sites référents indésirables : ajoutez votre passerelle de paiement (par exemple razorpay.com, checkout.stripe.com ou paypal.com), pour que les achats ne lui soient pas attribués."
+            ],
+            "note": "Si Google Analytics est déjà configuré dans votre conteneur Tag Manager pour ce même ID, laissez ce champ vide, sinon chaque événement est compté deux fois."
+        },
+        "pixel": {
+            "title": "Trouver l'ID du Meta Pixel",
+            "open": "Ouvrir le Gestionnaire d'événements Meta",
+            "steps": [
+                "Ouvrez business.facebook.com/events_manager avec le compte business propriétaire du pixel.",
+                "Cliquez sur Sources de données et sélectionnez votre pixel. Pas encore de pixel ? Cliquez sur Connecter des données, choisissez Web, puis Meta Pixel, et nommez-le.",
+                "L'ID du pixel est le long numéro sous son nom (aussi dans ses Paramètres). Copiez-le.",
+                "Collez-le ici et enregistrez. Pour vérifier, ouvrez Tester les événements dans le Gestionnaire d'événements puis l'un de vos liens d'invitation : PageView et ViewContent doivent apparaître."
+            ],
+            "domains": [
+                "Autorisations de trafic : dans le Gestionnaire d'événements, ouvrez votre pixel, puis Paramètres, puis Autorisations de trafic. Si vous utilisez une liste d'autorisation, ajoutez le domaine ci-dessus, sinon Meta bloque les événements de ces pages.",
+                "La vérification de domaine (Paramètres de l'entreprise, puis Sécurité de la marque, puis Domaines) n'est possible que pour un domaine qui vous appartient. Vérifiez votre domaine personnalisé si vos pages en utilisent un. Les événements arrivent sans elle."
+            ],
+            "note": "Si le Meta Pixel est déjà configuré dans votre conteneur Tag Manager, laissez ce champ vide, sinon chaque événement est compté deux fois."
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "componentType": {
+        "earning": "Ingreso",
+        "deduction": "Deducción",
+        "employerContribution": "Aporte del empleador"
+    }
+}

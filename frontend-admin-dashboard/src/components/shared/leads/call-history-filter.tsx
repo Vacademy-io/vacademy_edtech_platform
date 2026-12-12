@@ -93,6 +93,7 @@ export function CallHistoryFilter({
                     <SelectItem value={CALL_HISTORY_ANY}>Call history</SelectItem>
                     <SelectItem value="NOT_CALLED">Not called</SelectItem>
                     <SelectItem value="CALLED">Called (any)</SelectItem>
+                    <SelectItem value="NOT_CONNECTED">Called, never connected</SelectItem>
                     <SelectItem value="CALLED_ONCE">Called once</SelectItem>
                     <SelectItem value="CALLED_TWICE_PLUS">Called 2+ times</SelectItem>
                     <SelectItem value={CALLED_N_TIMES}>Called exactly…</SelectItem>

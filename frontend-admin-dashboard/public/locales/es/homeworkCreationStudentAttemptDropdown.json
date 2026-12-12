@@ -1,0 +1,31 @@
+{
+    "dialogs": {
+        "attentionLabel": "Atención",
+        "yes": "Sí",
+        "provideReattempt": {
+            "title": "Conceder nuevo intento",
+            "confirmMessagePrefix": "¿Seguro que quieres conceder una oportunidad de nuevo intento a"
+        },
+        "releaseResult": {
+            "title": "Publicar resultado",
+            "confirmMessagePrefix": "¿Seguro que quieres publicar el resultado de"
+        },
+        "revaluateEntireAssessment": {
+            "title": "Reevaluar toda la evaluación",
+            "confirmMessagePrefix": "¿Seguro que quieres reevaluar a",
+            "confirmMessageSuffix": "en toda la evaluación?"
+        }
+    },
+    "dropdown": {
+        "provideReattempt": "Conceder nuevo intento",
+        "revaluate": "Reevaluar",
+        "questionWise": "Por pregunta",
+        "entireAssessment": "Toda la evaluación",
+        "releaseResult": "Publicar resultado",
+        "openSubmission": "Abrir entrega"
+    },
+    "toasts": {
+        "releaseResultSuccess": "Tu intento de esta evaluación ha sido reevaluado. ¡Revisa tu correo!",
+        "revaluateSuccess": "Tu intento de esta evaluación ha sido reevaluado. ¡Revisa tu correo!"
+    }
+}

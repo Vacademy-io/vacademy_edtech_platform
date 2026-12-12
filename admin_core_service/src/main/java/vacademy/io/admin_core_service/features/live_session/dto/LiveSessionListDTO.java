@@ -47,6 +47,22 @@ public class LiveSessionListDTO {
     // DEFAULT | PRE_JOINING — drives the learner waiting-room-window join button.
     private String waitingRoomType;
     private List<PackageSessionInfo> packageSessionDetails;
+    /**
+     * Instructors / presenters of the class (V524), for the learner card.
+     *
+     * <p>Populated only on the learner-facing lists, and omitted entirely when
+     * null thanks to the class-level {@code NON_NULL} include — so the admin
+     * lists' payloads are byte-for-byte what they were before this field
+     * existed.
+     */
+    private List<LiveSessionInstructorDTO> instructors;
+
+    // The next three are absent for a plain online class with its regular teacher.
+    /** IN_PERSON or BOTH. */
+    private String deliveryMode;
+    private PlaceInfo place;
+    /** True when {@link #instructors} names a substitute for this date. */
+    private Boolean substituteTeacher;
 
     public LiveSessionListDTO(String sessionId, Integer waitingRoomTime, String thumbnailFileId,
             String backgroundScoreFileId, String sessionStreamingServiceType, String scheduleId,
@@ -75,6 +91,17 @@ public class LiveSessionListDTO {
         this.defaultClassLink = defaultClassLink;
         this.defaultClassName = defaultClassName;
         this.linkType = linkType;
+    }
+
+    /** The room a class is held in, as learners and parents see it. */
+    @JsonNaming(PropertyNamingStrategy.SnakeCaseStrategy.class)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record PlaceInfo(String name, String building, String floor, Double latitude, Double longitude) {
+
+        public static PlaceInfo of(vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Venue v) {
+            return v == null ? null
+                    : new PlaceInfo(v.name(), v.building(), v.floor(), v.latitude(), v.longitude());
+        }
     }
 
     @Data

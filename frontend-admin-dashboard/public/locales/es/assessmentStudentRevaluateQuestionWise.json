@@ -1,0 +1,15 @@
+{
+    "header": {
+        "title": "Recalificación por pregunta"
+    },
+    "table": {
+        "columnQNo": "N.º preg.",
+        "columnQuestion": "Pregunta"
+    },
+    "actions": {
+        "revaluate": "Recalificar"
+    },
+    "toasts": {
+        "revaluateSuccess": "Su intento de esta evaluación fue recalificado. ¡Revise su correo electrónico!"
+    }
+}

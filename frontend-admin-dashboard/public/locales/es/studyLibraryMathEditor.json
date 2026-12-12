@@ -1,0 +1,18 @@
+{
+    "mathLatex": "Matemáticas / LaTeX",
+    "display": "En bloque",
+    "inline": "En línea",
+    "preview": "Vista previa",
+    "edit": "Editar",
+    "latexPlaceholder": "Introduce una expresión LaTeX, p. ej. \\frac{a}{b} o \\int_0^1 f(x)\\,dx",
+    "clickToAddEquation": "Haz clic para añadir una ecuación",
+    "invalidLatex": "LaTeX no válido: {{latex}}",
+    "shortcutFraction": "Fracción",
+    "shortcutSquareRoot": "Raíz cuadrada",
+    "shortcutPower": "Potencia",
+    "shortcutSubscript": "Subíndice",
+    "shortcutIntegral": "Integral",
+    "shortcutSum": "Suma",
+    "shortcutGreek": "Griego",
+    "shortcutMatrix": "Matriz"
+}

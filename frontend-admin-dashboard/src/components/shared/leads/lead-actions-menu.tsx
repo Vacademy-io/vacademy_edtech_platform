@@ -19,19 +19,17 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import type { LeadCardVM } from './lead-view-model';
-import type { LeadActionHandlers, LeadTier, LeadStatus } from './lead-actions';
+import type { LeadActionHandlers, LeadStatus } from './lead-actions';
+import { useLeadTiers } from '@/hooks/use-lead-tiers';
+import { useLeadTerminology } from '@/hooks/use-lead-terminology';
+import { useMemo } from 'react';
+import { buildStatusTree, useLeadStatuses } from '@/hooks/use-lead-statuses';
 
 /**
  * LeadActionsMenu — the overflow (⋮) menu shared by the list rows and board
  * cards. Items degrade gracefully: tier/note/assign actions only appear when the
  * lead system is on (`showOps`) and the lead has a linked user id.
  */
-
-const TIERS: { value: LeadTier; label: string }[] = [
-    { value: 'HOT', label: 'Hot' },
-    { value: 'WARM', label: 'Warm' },
-    { value: 'COLD', label: 'Cold' },
-];
 
 const STATUSES: { value: LeadStatus; label: string }[] = [
     { value: 'LEAD', label: 'Lead' },
@@ -57,6 +55,12 @@ export function LeadActionsMenu({
     className,
 }: LeadActionsMenuProps) {
     const { userId, name } = vm;
+    // Tier options come from the institute catalog (custom tiers included).
+    const { tiers } = useLeadTiers();
+    const terminology = useLeadTerminology();
+    // Sub-statuses of Converted / Lost (e.g. loss reasons) appear as a nested pick.
+    const { statuses } = useLeadStatuses({ skip: !(showOps && actions.onSetStatus) });
+    const tree = useMemo(() => buildStatusTree(statuses), [statuses]);
     const canOps = showOps && !!userId;
     const extra = actions.renderExtraActions?.(vm);
 
@@ -81,19 +85,22 @@ export function LeadActionsMenu({
                     Open details
                 </DropdownMenuItem>
 
-                {canOps && actions.onCallLead && actions.canCall && (() => {
-                    const gate = actions.canCall(vm);
-                    return (
-                        <DropdownMenuItem
-                            disabled={!gate.allowed}
-                            title={gate.allowed ? undefined : gate.reason}
-                            onClick={() => actions.onCallLead!(vm)}
-                        >
-                            <Phone className="mr-2 size-4" />
-                            Call lead
-                        </DropdownMenuItem>
-                    );
-                })()}
+                {canOps &&
+                    actions.onCallLead &&
+                    actions.canCall &&
+                    (() => {
+                        const gate = actions.canCall(vm);
+                        return (
+                            <DropdownMenuItem
+                                disabled={!gate.allowed}
+                                title={gate.allowed ? undefined : gate.reason}
+                                onClick={() => actions.onCallLead!(vm)}
+                            >
+                                <Phone className="mr-2 size-4" />
+                                Call lead
+                            </DropdownMenuItem>
+                        );
+                    })()}
                 {canOps && actions.onAddNote && (
                     <DropdownMenuItem
                         onClick={() => actions.onAddNote!(userId!, name, vm.responseId)}
@@ -115,20 +122,68 @@ export function LeadActionsMenu({
                             Set status
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
-                            {STATUSES.map((s) => (
-                                <DropdownMenuItem
-                                    key={s.value}
-                                    disabled={(currentStatus ?? '').toUpperCase() === s.value}
-                                    onClick={() => actions.onSetStatus!(userId!, name, s.value)}
-                                >
-                                    {s.label}
-                                    {(currentStatus ?? '').toUpperCase() === s.value && (
-                                        <span className="ml-auto text-xs text-neutral-400">
-                                            Current
-                                        </span>
-                                    )}
-                                </DropdownMenuItem>
-                            ))}
+                            {STATUSES.map((s) => {
+                                const isCurrent = (currentStatus ?? '').toUpperCase() === s.value;
+                                const node = tree.find((n) => n.status.status_key === s.value);
+                                const children = node?.children ?? [];
+                                // No sub-statuses: the plain item, exactly as before.
+                                if (children.length === 0) {
+                                    return (
+                                        <DropdownMenuItem
+                                            key={s.value}
+                                            disabled={isCurrent}
+                                            onClick={() =>
+                                                actions.onSetStatus!(userId!, name, s.value)
+                                            }
+                                        >
+                                            {s.label}
+                                            {isCurrent && (
+                                                <span className="ml-auto text-xs text-neutral-400">
+                                                    Current
+                                                </span>
+                                            )}
+                                        </DropdownMenuItem>
+                                    );
+                                }
+                                // With sub-statuses (e.g. loss reasons): pick the reason here. The
+                                // bare stage is offered only when the stage does not require one.
+                                return (
+                                    <DropdownMenuSub key={s.value}>
+                                        <DropdownMenuSubTrigger>{s.label}</DropdownMenuSubTrigger>
+                                        <DropdownMenuSubContent>
+                                            {!node?.status.require_child && (
+                                                <DropdownMenuItem
+                                                    disabled={isCurrent}
+                                                    onClick={() =>
+                                                        actions.onSetStatus!(userId!, name, s.value)
+                                                    }
+                                                >
+                                                    {s.label} (no reason)
+                                                </DropdownMenuItem>
+                                            )}
+                                            {children.map((c) => (
+                                                <DropdownMenuItem
+                                                    key={c.status_key}
+                                                    onClick={() =>
+                                                        actions.onSetStatus!(
+                                                            userId!,
+                                                            name,
+                                                            c.status_key
+                                                        )
+                                                    }
+                                                >
+                                                    <span
+                                                        className="me-2 size-2 shrink-0 rounded-full"
+                                                        // User-picked status colour: no token equivalent.
+                                                        style={{ backgroundColor: c.color }}
+                                                    />
+                                                    {c.label}
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuSubContent>
+                                    </DropdownMenuSub>
+                                );
+                            })}
                         </DropdownMenuSubContent>
                     </DropdownMenuSub>
                 )}
@@ -136,17 +191,21 @@ export function LeadActionsMenu({
                     <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                             <Flame className="mr-2 size-4" />
-                            Set tier
+                            Set {terminology.tier.toLowerCase()}
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
-                            {TIERS.map((t) => (
+                            {tiers.map((t) => (
                                 <DropdownMenuItem
-                                    key={t.value}
-                                    disabled={(currentTier ?? '').toUpperCase() === t.value}
-                                    onClick={() => actions.onSetTier!(userId!, name, t.value)}
+                                    key={t.tier_key}
+                                    disabled={(currentTier ?? '').toUpperCase() === t.tier_key}
+                                    onClick={() => actions.onSetTier!(userId!, name, t.tier_key)}
                                 >
+                                    <span
+                                        className="mr-2 size-2 shrink-0 rounded-full"
+                                        style={{ backgroundColor: t.color }}
+                                    />
                                     {t.label}
-                                    {(currentTier ?? '').toUpperCase() === t.value && (
+                                    {(currentTier ?? '').toUpperCase() === t.tier_key && (
                                         <span className="ml-auto text-xs text-neutral-400">
                                             Current
                                         </span>

@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.telephony.core.CallCentreScope;
 import vacademy.io.admin_core_service.features.telephony.core.CallDetailService;
 import vacademy.io.admin_core_service.features.telephony.core.CallNumberVisibilityService;
 import vacademy.io.admin_core_service.features.telephony.core.CallDispositionOptionsService;
@@ -20,8 +21,17 @@ import vacademy.io.admin_core_service.features.telephony.core.dto.CallDispositio
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallMetricsDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallRowDTO;
 import vacademy.io.admin_core_service.features.telephony.core.dto.CallSearchFilterDTO;
+import vacademy.io.admin_core_service.features.telephony.core.dto.BulkCallActionRequestDTO;
+import vacademy.io.admin_core_service.features.telephony.core.dto.DispositionCountDTO;
+import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
+import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
+import vacademy.io.admin_core_service.features.audience.service.AdmissionCourseRuleService;
+import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
+import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService;
+import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceEnqueueService;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.io.OutputStreamWriter;
@@ -50,6 +60,7 @@ public class CallDashboardController {
     private static final int EXPORT_CAP = 25_000;
 
     private final CallSearchService callSearchService;
+    private final CallCentreScope callCentreScope;
     private final CallNumberVisibilityService callNumberVisibilityService;
     private final CallDispositionService callDispositionService;
     private final CallDispositionOptionsService callDispositionOptionsService;
@@ -59,6 +70,14 @@ public class CallDashboardController {
     private final InstituteAccessValidator instituteAccessValidator;
     private final vacademy.io.admin_core_service.features.engagement.repository
             .EngagementActionRepository actionRepository;
+    private final TelephonyCallLogRepository callLogRepository;
+    private final LeadStatusService leadStatusService;
+    private final AdmissionCourseRuleService admissionCourseRuleService;
+    private final UserLeadProfileService userLeadProfileService;
+    private final CallIntelligenceEnqueueService callIntelligenceEnqueueService;
+
+    /** Bulk actions are loops over the single-row services; this caps one request. */
+    private static final int BULK_CAP = 500;
 
     @PostMapping("/search")
     public ResponseEntity<Page<CallRowDTO>> search(
@@ -67,7 +86,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, filter.getInstituteId());
         return ResponseEntity.ok(callSearchService.search(filter, user.getUserId(), unmask));
     }
@@ -95,7 +114,8 @@ public class CallDashboardController {
              @PathVariable String callLogId,
              @RequestParam String instituteId,
              @RequestAttribute("user") CustomUserDetails user) {
-         instituteAccessValidator.validateUserAccess(user, instituteId);
+         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
+         callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
          return ResponseEntity.ok(
                  actionRepository.findByCallRefPrefix(instituteId, callLogId + ":%")
                          .stream().map(CallActionDTO::from).toList());
@@ -119,7 +139,10 @@ public class CallDashboardController {
              @RequestParam(defaultValue = "OPEN,DISPATCHING,FAILED,EXPIRED") String statuses,
              @RequestParam(defaultValue = "50") int limit,
              @RequestAttribute("user") CustomUserDetails user) {
-         instituteAccessValidator.validateUserAccess(user, instituteId);
+         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
+         if (callCentreScope.of(instituteId, user.getUserId()).isPresent()) {
+             throw new ForbiddenException("This list covers the whole institute");
+         }
          List<String> wanted = java.util.Arrays.stream(statuses.split(","))
                  .map(String::trim).filter(x -> !x.isEmpty()).toList();
          List<CallActionDTO> items = actionRepository
@@ -140,7 +163,8 @@ public class CallDashboardController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, instituteId);
         // Technical diagnostics ride the ADMIN role, NOT VIEW_CALL_NUMBERS. That
         // authority means "may see phone numbers"; whether someone may debug a call
@@ -166,7 +190,7 @@ public class CallDashboardController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         List<CallDispositionCatalogDTO> out = callDispositionService.listForInstitute(instituteId).stream()
                 .map(CallDispositionCatalogDTO::from).toList();
         return ResponseEntity.ok(out);
@@ -186,7 +210,7 @@ public class CallDashboardController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         return ResponseEntity.ok(callDispositionOptionsService.filterOptions(instituteId));
     }
 
@@ -200,7 +224,8 @@ public class CallDashboardController {
         if (req == null || req.getDispositionKey() == null || req.getDispositionKey().isBlank()) {
             throw new VacademyException("dispositionKey is required");
         }
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        callCentreScope.requireCall(instituteId, user.getUserId(), callLogId);
         AppliedDisposition applied = callDispositionService.applyDisposition(
                 callLogId, instituteId, req.getDispositionKey().trim(), req.getNotes(),
                 req.getCallbackAtEpochMillis(), user.getUserId());
@@ -221,6 +246,140 @@ public class CallDashboardController {
         return t == null ? null : t.getTime();
     }
 
+    /**
+     * Disposition strip: every effective outcome in the filter window with a count.
+     * Same body as /search; the disposition filter and the chips are ignored so the
+     * strip lists the window's outcomes, not the current selection.
+     */
+    @PostMapping("/dispositions/counts")
+    public ResponseEntity<List<DispositionCountDTO>> dispositionCounts(
+            @RequestBody CallSearchFilterDTO filter,
+            @RequestAttribute("user") CustomUserDetails user) {
+        if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
+            throw new VacademyException("instituteId is required");
+        }
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
+        return ResponseEntity.ok(callSearchService.dispositionCounts(filter, user.getUserId()));
+    }
+
+    // ── Bulk actions (Call Log row checkboxes, 2026-09-11) ────────────────────
+    //
+    // Each is a loop over the existing single-row path, so every rule that path
+    // enforces (catalog validation, lead-status sync, journey events, audit) holds
+    // per row. Partial success is reported, never hidden: the response carries the
+    // ids that failed and why, and one bad row never rolls back the others.
+
+    @PostMapping("/bulk/disposition")
+    public ResponseEntity<Map<String, Object>> bulkDisposition(
+            @RequestBody BulkCallActionRequestDTO req,
+            @RequestAttribute("user") CustomUserDetails user) {
+        List<TelephonyCallLog> calls = bulkTargets(req, user);
+        if (req.getDispositionKey() == null || req.getDispositionKey().isBlank()) {
+            throw new VacademyException("dispositionKey is required");
+        }
+        return ResponseEntity.ok(runBulk(calls, c -> callDispositionService.applyDisposition(
+                c.getId(), req.getInstituteId(), req.getDispositionKey().trim(), req.getNotes(),
+                null, user.getUserId())));
+    }
+
+    @PostMapping("/bulk/lead-status")
+    public ResponseEntity<Map<String, Object>> bulkLeadStatus(
+            @RequestBody BulkCallActionRequestDTO req,
+            @RequestAttribute("user") CustomUserDetails user) {
+        List<TelephonyCallLog> calls = bulkTargets(req, user);
+        if (req.getStatusId() == null || req.getStatusId().isBlank()) {
+            throw new VacademyException("statusId is required");
+        }
+        // One lead may own several selected calls; change its status once.
+        java.util.Set<String> done = new java.util.HashSet<>();
+        return ResponseEntity.ok(runBulk(calls, c -> {
+            if (c.getResponseId() == null || c.getResponseId().isBlank()) {
+                throw new VacademyException("call has no lead");
+            }
+            if (done.add(c.getResponseId())) {
+                // A move to CONVERTED follows the institute's admission rule, as in the leads list.
+                admissionCourseRuleService.requireAllowedForStaff(c.getResponseId(), req.getStatusId().trim());
+                leadStatusService.changeLeadStatus(c.getResponseId(), req.getStatusId().trim(),
+                        user.getUserId(), "MANUAL");
+            }
+        }));
+    }
+
+    @PostMapping("/bulk/assign-counsellor")
+    public ResponseEntity<Map<String, Object>> bulkAssignCounsellor(
+            @RequestBody BulkCallActionRequestDTO req,
+            @RequestAttribute("user") CustomUserDetails user) {
+        List<TelephonyCallLog> calls = bulkTargets(req, user);
+        java.util.Set<String> done = new java.util.HashSet<>();
+        boolean unassign = req.getCounselorId() == null || req.getCounselorId().isBlank();
+        return ResponseEntity.ok(runBulk(calls, c -> {
+            if (c.getUserId() == null || c.getUserId().isBlank() || "UNKNOWN".equals(c.getUserId())) {
+                throw new VacademyException("call has no lead");
+            }
+            if (done.add(c.getUserId())) {
+                userLeadProfileService.assignCounselor(c.getUserId(), req.getInstituteId(),
+                        unassign ? null : req.getCounselorId().trim(),
+                        unassign ? null : req.getCounselorName());
+            }
+        }));
+    }
+
+    /** Queue (re-)analysis for every selected call that has a recording. */
+    @PostMapping("/bulk/analyze")
+    public ResponseEntity<Map<String, Object>> bulkAnalyze(
+            @RequestBody BulkCallActionRequestDTO req,
+            @RequestAttribute("user") CustomUserDetails user) {
+        List<TelephonyCallLog> calls = bulkTargets(req, user);
+        return ResponseEntity.ok(runBulk(calls, c -> {
+            String r = callIntelligenceEnqueueService.triggerManual(c.getId());
+            if (!"QUEUED".equals(r)) throw new VacademyException(r);
+        }));
+    }
+
+    /** Resolve + authorise the selected rows: institute access, same-institute rows the caller may see, capped. */
+    private List<TelephonyCallLog> bulkTargets(BulkCallActionRequestDTO req, CustomUserDetails user) {
+        if (req == null || req.getInstituteId() == null || req.getInstituteId().isBlank()) {
+            throw new VacademyException("instituteId is required");
+        }
+        if (req.getCallLogIds() == null || req.getCallLogIds().isEmpty()) {
+            throw new VacademyException("callLogIds is required");
+        }
+        if (req.getCallLogIds().size() > BULK_CAP) {
+            throw new VacademyException("at most " + BULK_CAP + " calls per request");
+        }
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, req.getInstituteId());
+        java.util.Set<String> hidden = callCentreScope.hidden(
+                req.getInstituteId(), user.getUserId(), req.getCallLogIds());
+        List<TelephonyCallLog> rows = callLogRepository.findAllById(req.getCallLogIds()).stream()
+                .filter(c -> req.getInstituteId().equals(c.getInstituteId()) && !hidden.contains(c.getId()))
+                .toList();
+        if (rows.isEmpty()) throw new VacademyException("no matching calls");
+        return rows;
+    }
+
+    private interface RowAction {
+        void apply(TelephonyCallLog call) throws Exception;
+    }
+
+    private static Map<String, Object> runBulk(List<TelephonyCallLog> calls, RowAction action) {
+        List<String> updated = new java.util.ArrayList<>();
+        List<Map<String, String>> failed = new java.util.ArrayList<>();
+        for (TelephonyCallLog c : calls) {
+            try {
+                action.apply(c);
+                updated.add(c.getId());
+            } catch (Exception e) {
+                failed.add(Map.of("call_log_id", c.getId(),
+                        "error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            }
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("updated", updated.size());
+        body.put("updated_ids", updated);
+        body.put("failed", failed);
+        return body;
+    }
+
     /** KPI strip: headline counts (same filters as the list, minus chips) + chip badges. */
     @PostMapping("/metrics")
     public ResponseEntity<CallMetricsDTO> metrics(
@@ -229,7 +388,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         return ResponseEntity.ok(callSearchService.metrics(filter, user.getUserId()));
     }
 
@@ -243,7 +402,7 @@ public class CallDashboardController {
         if (filter == null || filter.getInstituteId() == null || filter.getInstituteId().isBlank()) {
             throw new VacademyException("instituteId is required");
         }
-        instituteAccessValidator.validateUserAccess(user, filter.getInstituteId());
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, filter.getInstituteId());
         boolean unmask = callNumberVisibilityService.canViewFullNumbers(user, filter.getInstituteId());
         List<CallRowDTO> rows = callSearchService.exportRows(filter, user.getUserId(), unmask, EXPORT_CAP);
         Map<String, CallExportAiEnricher.AiRow> ai =

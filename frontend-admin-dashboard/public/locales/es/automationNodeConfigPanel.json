@@ -1,0 +1,285 @@
+{
+    "panel": {
+        "selectNode": "Seleccione un nodo para configurar",
+        "nodeNamePlaceholder": "Nombre del nodo"
+    },
+    "common": {
+        "variableMappings": "Asignaciones de variables",
+        "filename": "Nombre de archivo",
+        "filenamePlaceholder": "brochure.pdf"
+    },
+    "trigger": {
+        "sectionLabel": "Configuración del disparador",
+        "typeLabel": "Tipo de disparador",
+        "type": {
+            "keywordMatch": "Coincidencia de palabra clave",
+            "firstContact": "Primer contacto (usuario nuevo)",
+            "buttonReply": "Respuesta de botón",
+            "external": "Iniciado por Zoho u otro sistema"
+        },
+        "keywordsLabel": "Palabras clave (separadas por comas)",
+        "keywordsPlaceholder": "hola, buenas, iniciar",
+        "matchTypeLabel": "Tipo de coincidencia",
+        "matchType": {
+            "exact": "Coincidencia exacta",
+            "contains": "Contiene",
+            "regex": "Patrón regex"
+        },
+        "priorityLabel": "Prioridad (mayor = se revisa primero)",
+        "externalHint": "Los mensajes entrantes nunca inician este flujo. El siguiente paso debe ser una plantilla aprobada."
+    },
+    "sendMessage": {
+        "sectionLabel": "Mensaje de sesión",
+        "noTemplateNotice": "No se necesita plantilla: se envía directamente dentro de la ventana de sesión de 24 h.",
+        "typeLabel": "Tipo de mensaje",
+        "type": {
+            "text": "Mensaje de texto",
+            "image": "Imagen",
+            "video": "Video",
+            "document": "Documento (PDF, etc.)",
+            "audio": "Audio"
+        },
+        "textLabel": "Texto del mensaje",
+        "textPlaceholder": "¡Hola {{example}}! 👋\n\nBienvenido a nuestro servicio. ¿En qué puedo ayudarle hoy?",
+        "formattingHint": "Admite el formato de WhatsApp: *negrita*, _cursiva_, ~tachado~, ```código```",
+        "variableHint": {
+            "prefix": "Use",
+            "suffix": "para valores dinámicos:"
+        },
+        "mediaUrlLabel": "URL del contenido multimedia",
+        "mediaUrlPlaceholder": "https://example.com/image.jpg",
+        "mediaUrlHint": {
+            "prefix": "Debe ser una URL HTTPS de acceso público. Use",
+            "suffix": "para URL dinámicas."
+        },
+        "captionLabel": "Leyenda (opcional)",
+        "captionPlaceholder": "¡Mire esta imagen!",
+        "variableMappingsHint": {
+            "prefix": "Asigne",
+            "suffix": "usados arriba a campos del sistema o personalizados con valores predeterminados de respaldo."
+        }
+    },
+    "sendTemplate": {
+        "sectionLabel": "Plantilla",
+        "searchLabel": "Buscar y seleccionar plantilla",
+        "searchPlaceholder": "Buscar plantillas...",
+        "loading": "Cargando plantillas...",
+        "noResults": "No se encontraron plantillas. Escriba el nombre manualmente abajo.",
+        "nameLabel": "Nombre de la plantilla",
+        "namePlaceholder": "welcome_message",
+        "languageLabel": "Idioma",
+        "languagePlaceholder": "es",
+        "previewLabel": "Vista previa",
+        "previewHeader": "Encabezado: [{{type}}]",
+        "headerSectionLabel": "Encabezado ({{type}})",
+        "headerUrlLabelDocument": "URL del documento",
+        "headerUrlLabelGeneric": "URL de {{type}}",
+        "headerUrlPlaceholder": "https://...",
+        "bodyParamsLabel": "Parámetros del cuerpo",
+        "bodyParamsHint": {
+            "prefix": "Use la sintaxis",
+            "suffix": "o escriba valores estáticos"
+        },
+        "bodyParamPlaceholder": "{{example}} o texto estático",
+        "addParameter": "Agregar parámetro",
+        "buttonParamsLabel": "Parámetros del botón",
+        "buttonFallbackLabel": "Botón {{index}}",
+        "urlSuffixLabel": "Sufijo de URL",
+        "payloadLabel": "Payload",
+        "variableMappingsHint": {
+            "prefix": "Asigne",
+            "suffix": "usados en los parámetros del cuerpo, la URL del encabezado o el sufijo de URL del botón a campos de usuario o personalizados con valores predeterminados de respaldo."
+        }
+    },
+    "sendInteractive": {
+        "sectionLabel": "Mensaje interactivo",
+        "sessionNotice": "Requiere la ventana de sesión de 24 h. Configure abajo una plantilla de respaldo.",
+        "typeLabel": "Tipo",
+        "type": {
+            "button": "Botones de respuesta (máx. 3)",
+            "list": "Menú de lista"
+        },
+        "bodyLabel": "Texto del cuerpo",
+        "bodyPlaceholder": "Seleccione una opción...",
+        "footerLabel": "Pie de página (opcional)",
+        "footerPlaceholder": "Con tecnología de...",
+        "buttonsLabel": "Botones",
+        "buttonTitlePlaceholder": "Título del botón",
+        "addButton": "Agregar botón",
+        "listButtonLabel": "Texto del botón de menú",
+        "listButtonPlaceholder": "Ver opciones",
+        "sectionsLabel": "Secciones",
+        "sectionTitlePlaceholder": "Título de la sección",
+        "rowTitlePlaceholder": "Título de la fila",
+        "rowIdPlaceholder": "ID de la fila (para condiciones)",
+        "rowDescriptionPlaceholder": "Descripción (opcional)",
+        "addRow": "Agregar fila",
+        "addSection": "Agregar sección",
+        "fallbackTemplateLabel": "Plantilla de respaldo (si la ventana de 24 h expiró)"
+    },
+    "condition": {
+        "sectionLabel": "Ramas de condición",
+        "hint": "Cada rama crea una conexión de salida. Conéctelas con los siguientes nodos en el lienzo.",
+        "typeLabel": "Tipo de condición",
+        "type": {
+            "userResponse": "Respuesta de texto del usuario",
+            "buttonReply": "Respuesta de botón interactivo",
+            "listReply": "Respuesta de selección de lista"
+        },
+        "importButton_one": "Importar {{count}} opción del nodo interactivo conectado",
+        "importButton_many": "Importar {{count}} opciones del nodo interactivo conectado",
+        "importButton_other": "Importar {{count}} opciones del nodo interactivo conectado",
+        "defaultBranchLabel": "Predeterminada",
+        "branchLabelPlaceholder": "Etiqueta de la rama",
+        "defaultCheckboxLabel": "Predeterminada (respaldo)",
+        "matchType": {
+            "exact": "Exacta",
+            "contains": "Contiene",
+            "regex": "Regex",
+            "buttonId": "ID del botón",
+            "listId": "ID de fila de la lista",
+            "payload": "Payload"
+        },
+        "matchValuePlaceholder": "Valor de coincidencia...",
+        "addBranch": "Agregar rama"
+    },
+    "delay": {
+        "sectionLabel": "Configuración de espera",
+        "durationLabel": "Duración",
+        "unit": {
+            "seconds": "Segundos",
+            "minutes": "Minutos",
+            "hours": "Horas",
+            "days": "Días"
+        }
+    },
+    "workflow": {
+        "sectionLabel": "Acción de flujo de trabajo",
+        "idLabel": "ID del flujo de trabajo",
+        "contextHint": "El flujo de trabajo recibirá phone, instituteId, userId y messageText como contexto."
+    },
+    "webhook": {
+        "sectionLabel": "Webhook HTTP",
+        "urlLabel": "URL",
+        "methodLabel": "Método",
+        "resultVariableLabel": "Nombre de la variable de resultado",
+        "resultHint": {
+            "prefix": "La respuesta se guarda como",
+            "suffix": "para usarla en nodos posteriores."
+        }
+    },
+    "aiCredits": {
+        "outOfCreditsTitle": "Sin créditos de IA.",
+        "outOfCreditsBody": "Este paso no llamará al modelo: las conversaciones que lleguen hasta aquí se transfieren a una persona en la bandeja de WhatsApp hasta que el instituto recargue.",
+        "spendNotice": "Cada respuesta consume créditos de IA",
+        "balance": "· saldo {{balance}}"
+    },
+    "aiResponse": {
+        "sectionLabel": "Conversación con IA",
+        "modelLabel": "Modelo",
+        "model": {
+            "platformDefault": "Predeterminado de la plataforma (GLM 5.3 Flash)",
+            "gemini20Flash": "Gemini 2.0 Flash (rápido)",
+            "gemini35FlashLite": "Gemini 3.5 Flash Lite",
+            "gemini25Pro": "Gemini 2.5 Pro",
+            "claude35Sonnet": "Claude 3.5 Sonnet",
+            "gpt4oMini": "GPT-4o Mini",
+            "deepseekV32": "DeepSeek V3.2"
+        },
+        "systemPromptLabel": "Prompt del sistema",
+        "systemPromptPlaceholder": "Usted es un asistente útil de {{example}}. Responda preguntas sobre cursos e inscripciones...",
+        "maxTokensLabel": "Máx. de tokens",
+        "maxTurnsLabel": "Máx. de turnos",
+        "temperatureLabel": "Temperatura",
+        "exitKeywordsLabel": "Palabras clave de salida (separadas por comas)",
+        "fallbackMessageLabel": "Mensaje de respaldo (por error o máx. de turnos)",
+        "fallbackMessagePlaceholder": "Permítame comunicarle con un agente humano.",
+        "unsureSectionLabel": "Cuando la IA no sabe",
+        "escalateCheckboxLabel": "Transferir a un administrador en lugar de adivinar",
+        "handoverMessageLabel": "Mensaje de transferencia",
+        "handoverMessagePlaceholder": "No tengo esa información en este momento. Consultaré con nuestro equipo y le responderé en breve.",
+        "escalationNotice": {
+            "prefix": "Cuando la respuesta no está en el contexto de la IA, envía este mensaje en lugar de inventar una. La conversación se marca entonces como",
+            "unanswered": "Sin responder",
+            "middle": "en la bandeja de WhatsApp y las personas indicadas en",
+            "flowSettings": "Configuración del flujo",
+            "suffix": "reciben un aviso de que un estudiante está esperando, por correo y/o WhatsApp. Al responder desde la bandeja se borra la marca."
+        },
+        "interactiveSectionLabel": "Respuestas interactivas",
+        "interactiveCheckboxLabel": "Permitir que la IA envíe botones de respuesta y menús de lista",
+        "interactiveNotice": "Ahora la IA puede incluir botones de respuesta (máx. 3) o menús de lista al presentar opciones. Recurre a texto simple si el formato no es válido o la sesión de 24 h expiró."
+    },
+    "crmLeadCheck": {
+        "sectionLabel": "Verificar lead del CRM",
+        "hint": "Busca este número de WhatsApp en todo su CRM. Un número nuevo se agrega de inmediato a la lista “Leads de WhatsApp”. Un lead conocido nunca se duplica: el contacto se registra en su lead existente.",
+        "outputsLabel": "Salidas",
+        "branchNew": "Lead nuevo",
+        "branchExisting": "Lead existente",
+        "connected": "Conectada",
+        "notConnected": "Sin conectar",
+        "connectBothNotice": "Una salida sin conectar termina el flujo para ese tipo de lead. Arrastre desde el punto correspondiente en la parte inferior del nodo para conectarla.",
+        "existingSectionLabel": "Si el lead ya existe",
+        "existingMessageLabel": "Mensaje a enviar",
+        "existingMessagePlaceholder": "p. ej., ¡Bienvenido de nuevo! Nuestro equipo se pondrá en contacto con usted en breve.",
+        "blankSendsNothing": "Déjelo en blanco para no enviar nada.",
+        "notifyTeamLabel": "Alertar al equipo",
+        "notifyTeamHint": "Marca el chat como en espera de respuesta en la bandeja de WhatsApp y notifica a las personas indicadas en la Configuración de este flujo."
+    },
+    "askField": {
+        "sectionLabel": "Preguntar y guardar campo",
+        "hint": "Hace una pregunta, espera la respuesta, verifica que corresponda al campo y la guarda en el lead.",
+        "fieldLabel": "Campo",
+        "fieldPlaceholder": "Elija un campo…",
+        "leadDetailsGroup": "Detalles del lead",
+        "customFieldsGroup": "Campos personalizados",
+        "systemFields": {
+            "fullName": "Nombre completo",
+            "email": "Correo electrónico"
+        },
+        "loadingFields": "Cargando campos personalizados…",
+        "loadFieldsFailed": "No se pudieron cargar los campos personalizados.",
+        "retry": "Reintentar",
+        "noCustomFields": "Aún no hay campos personalizados: agréguelos en Configuración → Campos personalizados.",
+        "missingFieldOption": "{{field}} (ya no existe)",
+        "missingFieldNotice": "Este campo ya no existe en sus campos personalizados. Elija otro.",
+        "typeWithChoices": "Tipo: {{type}} · {{total}} opciones",
+        "typeOnly": "Tipo: {{type}}",
+        "noChoicesNotice": "Este campo aún no tiene opciones configuradas. Agréguelas en Configuración → Campos personalizados.",
+        "choicesChangedNotice": "Las opciones de este campo han cambiado desde que se eligió.",
+        "refreshChoices": "Usar las opciones más recientes",
+        "defaultQuestion": "Por favor, comparta su {{field}}.",
+        "questionLabel": "Pregunta",
+        "questionPlaceholder": "¿Qué debe preguntar el bot?",
+        "retryMessageLabel": "Mensaje de reintento",
+        "retryMessagePlaceholder": "Lo sentimos, eso no parece correcto. Inténtelo de nuevo.",
+        "retryMessageHint": "Se envía cuando la respuesta no corresponde al campo, p. ej., un correo no válido o una opción inexistente.",
+        "maxRetriesLabel": "Máx. de reintentos",
+        "allowSkipLabel": "Permitir omitir esta pregunta",
+        "listButtonLabel": "Texto del botón de lista",
+        "noSaveStepNotice": "Agregue un paso “Guardar lead en el CRM” después de sus preguntas para definir el estado del lead y ejecutar sus flujos de trabajo de leads.",
+        "preview": {
+            "sectionLabel": "Vista previa",
+            "noQuestion": "Su pregunta aparecerá aquí",
+            "modeText": "Escriben su respuesta.",
+            "modeButtons": "Se envía como botones de respuesta.",
+            "modeList": "Se envía como una lista que abren con el botón.",
+            "modeNumbered": "Más de 10 opciones: se envía como lista numerada; responden con el número.",
+            "modeMultiSelect": "Selección múltiple: se envía como lista numerada; pueden responder con varios números.",
+            "longChoiceNotice": "Algunas opciones superan el límite de WhatsApp aquí ({{max}} caracteres) y podrían cortarse."
+        }
+    },
+    "saveToCrm": {
+        "sectionLabel": "Guardar lead en el CRM",
+        "hint": "Guarda en el lead todas las respuestas recopiladas en este flujo (creando el lead si aún no existe) y ejecuta sus flujos de trabajo de envío de leads.",
+        "statusLabel": "Definir estado del lead",
+        "dontChange": "No cambiar",
+        "loadingStatuses": "Cargando estados…",
+        "missingStatusOption": "{{status}} (ya no existe)",
+        "missingStatusNotice": "Este estado ya no existe. Elija otro o “No cambiar”.",
+        "successMessageLabel": "Mensaje después de guardar",
+        "successMessagePlaceholder": "p. ej., ¡Gracias! Nuestro equipo se comunicará con usted pronto.",
+        "blankSendsNothing": "Déjelo en blanco para no enviar nada.",
+        "fireWorkflowsLabel": "Ejecutar flujos de trabajo de leads",
+        "fireWorkflowsHint": "Ejecuta los flujos de trabajo de \"lead enviado\" de este instituto (p. ej., mensajes de confirmación, alertas al administrador) para un lead nuevo una vez guardadas las respuestas. Desactívelo si esos flujos enviarían a la persona un segundo mensaje de bienvenida. Nunca se ejecuta para un lead que ya existía."
+    }
+}

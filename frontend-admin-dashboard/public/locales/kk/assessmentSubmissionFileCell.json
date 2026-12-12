@@ -1,0 +1,10 @@
+{
+    "checking": "Тексерілуде...",
+    "submitted": "Тапсырылған",
+    "notSubmitted": "Тапсырылмаған",
+    "viewSubmission": "Жұмысты көру",
+    "upload": "Жүктеп салу",
+    "submissionHeading": "Жұмыс",
+    "fileNamePrefix": "Жұмыс",
+    "loadFailedError": "Жұмысты жүктеу сәтсіз аяқталды. Қайталап көріңіз."
+}

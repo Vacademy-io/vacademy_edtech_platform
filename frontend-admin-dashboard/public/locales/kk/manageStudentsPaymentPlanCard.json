@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Төлем жоспары",
+        "showInInvite": "Шақыруда төлем жоспарларын көрсету",
+        "changePlans": "Төлем жоспарларын өзгерту"
+    },
+    "badge": {
+        "default": "Әдепкі"
+    },
+    "donation": {
+        "suggestedAmounts": "Ұсынылатын сомалар: {{amount}}",
+        "minimumAmount": "Ең төменгі сома: {{amount}}",
+        "currency": "Валюта: {{currency}}"
+    },
+    "freePlan": {
+        "days_one": "{{count}} күн тегін",
+        "days_other": "{{count}} күн тегін"
+    }
+}

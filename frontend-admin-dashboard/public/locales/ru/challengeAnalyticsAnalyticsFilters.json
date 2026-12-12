@@ -1,0 +1,17 @@
+{
+    "leadSourceLabel": "Источник лидов:",
+    "selectSourcePlaceholder": "Выберите источник",
+    "zohoForms": "Zoho Forms",
+    "facebookLeads": "Лиды Facebook",
+    "startDate": "Дата начала",
+    "endDate": "Дата окончания",
+    "to": "до",
+    "quick": "Быстро:",
+    "last7Days": "Последние 7 дней",
+    "last14Days": "Последние 14 дней",
+    "last30Days": "Последние 30 дней",
+    "last90Days": "Последние 90 дней",
+    "thisMonth": "Этот месяц",
+    "lastMonth": "Прошлый месяц",
+    "refresh": "Обновить"
+}

@@ -1,0 +1,72 @@
+{
+    "header": {
+        "title": "Preguntas a partir de un tema",
+        "subtitle": "Indique el tema y lo que los estudiantes deben aprender. Redactaremos un conjunto de preguntas que podrá editar antes de enviar."
+    },
+    "sections": {
+        "topic": "¿Cuál es el tema?",
+        "audience": "¿Para quién es y cuántas preguntas?"
+    },
+    "fields": {
+        "topicName": {
+            "label": "Nombre del tema",
+            "placeholder": "p. ej., Fotosíntesis",
+            "error": "Asigne un nombre al tema."
+        },
+        "learningGoal": {
+            "label": "¿Qué deben aprender los estudiantes?",
+            "placeholder": "p. ej., evaluar la comprensión del proceso de la fotosíntesis, los factores que la afectan y su importancia en los ecosistemas",
+            "error": "Describa qué deben cubrir las preguntas."
+        },
+        "classLevel": {
+            "label": "Curso",
+            "placeholder": "p. ej., 8.º grado",
+            "error": "Ingrese un curso"
+        },
+        "numQuestions": {
+            "label": "Número de preguntas",
+            "placeholder": "10",
+            "error": "¿Cuántas preguntas desea?"
+        },
+        "questionType": {
+            "label": "Tipo de pregunta"
+        },
+        "language": {
+            "label": "Idioma"
+        }
+    },
+    "questionTypes": {
+        "mcq": "Opción múltiple",
+        "trueFalse": "Verdadero/Falso",
+        "numeric": "Numérica",
+        "shortAnswer": "Respuesta corta",
+        "mixed": "Mixto"
+    },
+    "languages": {
+        "english": "Inglés",
+        "hindi": "Hindi"
+    },
+    "errors": {
+        "generateFailed": "No pudimos redactar preguntas a partir de esto. ¿Desea intentarlo de nuevo?",
+        "taskFailed": "No pudimos terminar este borrador. ¿Desea intentarlo de nuevo?"
+    },
+    "progress": {
+        "title": "Redactando sus preguntas",
+        "subtitle": "Elaborando preguntas sobre su tema. Suele tardar ~30 segundos."
+    },
+    "result": {
+        "heading": "Esto es lo que redactamos para usted",
+        "aiGeneratedBadge": "Generado por IA",
+        "description": "Revise y ajuste las preguntas antes de guardar o exportar. El docente siempre tiene la última palabra.",
+        "draftAnother": "Redactar otro"
+    },
+    "actions": {
+        "draftQuestions": "Redactar mis preguntas"
+    },
+    "taskListHeading": "Vsmart Topics",
+    "recentDrafts": {
+        "title": "Sus borradores recientes",
+        "fallbackLabel": "Borrador por tema",
+        "emptyHint": "Sus borradores por tema aparecerán aquí. Complete el tema arriba y redacte el primero."
+    }
+}

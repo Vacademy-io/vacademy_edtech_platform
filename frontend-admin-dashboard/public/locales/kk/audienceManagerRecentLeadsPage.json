@@ -1,0 +1,203 @@
+{
+    "nav": {
+        "title": "Соңғы лидтер"
+    },
+    "heading": {
+        "loading": "Лидтер жүктелуде…",
+        "leadsCount_one": "{{count}} лид",
+        "leadsCount_other": "{{count}} лид"
+    },
+    "slaOptions": {
+        "all": "Барлық әрекет күйлері",
+        "anyOverdueLabel": "Кез келген өткізілген мерзім",
+        "anyOverdueHelper": "Алғашқы байланыс немесе қайта байланыс — қайсысының мерзімі өтсе",
+        "firstContactMissed": "Алғашқы байланыс өткізіп алынды",
+        "firstContactComingUp": "Алғашқы байланыс жақындап қалды",
+        "followUpComingUp": "Қайта байланыс жақындап қалды",
+        "followUpMissed": "Қайта байланыс өткізіп алынды"
+    },
+    "dateRangeOptions": {
+        "last24Hours": "Соңғы 24 сағат",
+        "last7Days": "Соңғы 7 күн",
+        "last15Days": "Соңғы 15 күн",
+        "last30Days": "Соңғы 30 күн",
+        "allTime": "Барлық уақыт",
+        "customRange": "Өз аралығыңыз"
+    },
+    "filters": {
+        "tier": {
+            "label": "Барлық деңгейлер",
+            "hot": "Ыстық",
+            "warm": "Жылы",
+            "cold": "Суық"
+        },
+        "leadStatus": {
+            "label": "Барлық лидтер",
+            "active": "Белсенді (тіркелмеген)",
+            "converted": "Тіркелген / Конверсияланған",
+            "excludeSelected": "Таңдалғандарды алып тастау"
+        },
+        "sla": {
+            "label": "Барлық SLA күйлері"
+        },
+        "audience": {
+            "label": "Барлық {{term}}",
+            "untitled": "Атаусыз аудитория"
+        },
+        "campaignType": {
+            "label": "Барлық {{term}}"
+        },
+        "customDate": {
+            "setDates": "Күндерді орнату",
+            "done": "Дайын",
+            "from": "Бастап",
+            "to": "Дейін"
+        },
+        "calledWithin": {
+            "placeholder": "Қоңырау шалынған кезең",
+            "any": "Қоңырау: кез келген уақытта"
+        },
+        "workedWithin": {
+            "placeholder": "Жұмыс істелген кезең",
+            "any": "Жұмыс: кез келген уақытта"
+        },
+        "duplicates": {
+            "all": "Көшірмелер: барлығы",
+            "only": "Тек көшірмелер",
+            "exclude": "Көшірмелерді жасыру"
+        },
+        "statusMarked": {
+            "label": "Белгіленген күйі",
+            "placeholder": "Белгіленген кезең",
+            "any": "Белгіленген: кез келген уақытта",
+            "stillCurrent": "Әлі де осы күйде (күтуде)"
+        }
+    },
+    "toolbar": {
+        "leadSettings": "Лид баптаулары",
+        "showDeletedTitle": "Жойылған лидтерді көрсету",
+        "backToActiveTitle": "Белсенді лидтерге оралу",
+        "deletedLeadsButton": "Жойылған лидтер",
+        "viewingDeletedButton": "Жойылғандар көрсетілуде",
+        "exporting": "Экспортталуда…",
+        "export": "Экспорттау",
+        "addLead": "Жаңа лид қосу",
+        "filters": "Сүзгілер",
+        "summaryShow": "Қорытындыны көрсету",
+        "summaryHide": "Қорытындыны жасыру"
+    },
+    "chips": {
+        "tierUnclassified": "Жіктелмеген",
+        "search": "Іздеу: {{query}}",
+        "audience": "Аудитория: {{names}}",
+        "campaignType": "{{term}}: {{types}}",
+        "tier": "Деңгей: {{tiers}}",
+        "status": "Күйі: {{statuses}}",
+        "sla": "SLA: {{states}}",
+        "counsellor": "Кеңесші: {{names}}",
+        "source": "Дереккөз: {{source}}",
+        "customField": "{{field}}: {{value}}",
+        "dateRangeCustomWithDates": "Күні: {{from}} → {{to}}",
+        "dateRangeCustomFallback": "Күні: өз аралығыңыз",
+        "dateRangeFallback": "Күндер аралығы",
+        "fallbackSelected": "Таңдалған",
+        "fallbackField": "Өріс",
+        "statusActive": "Белсенді",
+        "statusConverted": "Конверсияланған",
+        "unassigned": "Тағайындалмаған",
+        "removeAriaLabel": "{{label}} алып тастау",
+        "clearAll": "Барлығын тазалау",
+        "calledWithin": "Қоңырау: {{window}}",
+        "workedWithin": "Жұмыс: {{window}}",
+        "pinnedTitle": "Осы қойындымен бекітілген — мұнда алып тастау мүмкін емес",
+        "statusExcluded": "Күйі мынадай емес: {{statuses}}",
+        "duplicatesOnly": "Тек көшірмелер",
+        "duplicatesExcluded": "Көшірмелер жасырылған",
+        "statusMarked": "Белгіленген {{statuses}}: {{window}}",
+        "statusMarkedStill": "Белгіленген {{statuses}}, әлі өзгермеген: {{window}}",
+        "statusMarkedAnyStatus": "кез келген күй",
+        "statusMarkedAnyTime": "кез келген уақыт"
+    },
+    "search": {
+        "placeholder": "Лидтерді іздеу",
+        "showing": "Көрсетілуде",
+        "resultsPending": "/ … нәтиже",
+        "resultsCount_one": "/ {{count}} нәтиже",
+        "resultsCount_other": "/ {{count}} нәтиже"
+    },
+    "bulk": {
+        "selectedCount_one": "{{count}} таңдалды",
+        "selectedCount_other": "{{count}} таңдалды",
+        "selecting": "Таңдалуда…",
+        "selectAll_one": "Барлық {{count}} таңдау",
+        "selectAll_other": "Барлық {{count}} таңдау",
+        "clear": "Тазалау",
+        "actionsButton": "Жаппай әрекеттер",
+        "assignLeads": "Лидтерді тағайындау",
+        "unassignLeads": "Тағайындауды алып тастау",
+        "restoreLeads": "Лидтерді қалпына келтіру",
+        "deleteLeads": "Лидтерді жою",
+        "moveLeads": "Басқа тізімге жылжыту",
+        "changeStatus": "Күйін өзгерту"
+    },
+    "emptyState": {
+        "errorTitle": "Лидтерді жүктеу мүмкін болмады",
+        "errorDescription": "Лидтерді алу кезінде қате орын алды. Қайталап көріңіз."
+    },
+    "callReasons": {
+        "noSubmissionId": "Лидтің өтінім идентификаторы жоқ",
+        "noPhone": "Лидтің телефоны көрсетілмеген",
+        "callInProgress": "Басқа қоңырау басталып жатыр…"
+    },
+    "export": {
+        "columns": {
+            "leadId": "Лид ID",
+            "submittedAt": "Жіберілген уақыты",
+            "name": "Аты",
+            "email": "Email",
+            "mobile": "Ұялы телефон",
+            "audience": "Аудитория",
+            "campaignType": "{{term}}",
+            "leadStatus": "Лид күйі",
+            "counsellor": "Кеңесші",
+            "activityNotes": "Әрекеттер мен жазбалар",
+            "notesCount": "Жазбалар саны",
+            "leadJourney": "Лид жолы (нәтижелер мен жазбалар)",
+            "utmCampaign": "UTM науқаны"
+        },
+        "notes": {
+            "defaultTitle": "Жазба",
+            "updatedBy": "жаңартқан - {{name}}",
+            "date": "күні - {{date}}"
+        },
+        "noLeadsToExport": "Экспорттайтын лидтер жоқ",
+        "exportedLeads_one": "{{count}} лид экспортталды",
+        "exportedLeads_other": "{{count}} лид экспортталды",
+        "exportFailed": "Соңғы лидтерді экспорттау мүмкін болмады"
+    },
+    "toasts": {
+        "leadRestored_one": "{{count}} лид қалпына келтірілді",
+        "leadRestored_other": "{{count}} лид қалпына келтірілді",
+        "restoreFailed": "Қалпына келтіру мүмкін болмады. Қайталап көріңіз.",
+        "selectAllFailed": "Барлық лидті таңдау мүмкін болмады",
+        "bulkStatusUpdated_one": "{{count}} лид {{status}} күйіне ауыстырылды",
+        "bulkStatusUpdated_other": "{{count}} лид {{status}} күйіне ауыстырылды",
+        "bulkStatusUnchanged_one": "{{count}} лид бұрыннан сол күйде болған",
+        "bulkStatusUnchanged_other": "{{count}} лид бұрыннан сол күйде болған",
+        "bulkStatusPartial": "{{failed}} жаңартылмады",
+        "bulkStatusFailed": "Күйді өзгерту мүмкін болмады. Қайталап көріңіз."
+    },
+    "filtersPanel": {
+        "title": "Сүзгілер",
+        "active": "{{count}} белсенді",
+        "close": "Сүзгілерді жабу",
+        "sections": {
+            "pipeline": "Воронка",
+            "owner": "Жауапты және дереккөз",
+            "activity": "Белсенділік",
+            "campaign": "Науқан сілтемелері",
+            "custom": "Қосымша өрістер",
+            "statusMarked": "Белгіленген нәтиже"
+        }
+    }
+}

@@ -41,6 +41,23 @@ public class LiveSessionStep1RequestDTO {
     private boolean allowPlayPause; // new added
     private String timeZone;
 
+    // Attendance-only institutes: true shows this class to learners. Null
+    // leaves the stored value untouched (older clients, edits that omit it).
+    private Boolean showToLearners;
+
+    // True asks each instructor for learner feedback once an occurrence ends.
+    // Null leaves the stored value untouched (older clients, edits that omit it).
+    private Boolean tutorFeedbackEnabled;
+
+    // IN_PERSON, ONLINE or BOTH, and the room. Null leaves the stored value untouched.
+    private String deliveryMode;
+    private String venueId;
+    // Why an admin saves a class although the institute blocks its clash.
+    private String clashOverrideReason;
+
+    // True leaves out dates on which the institute has a holiday. Null or false creates every date.
+    private Boolean skipHolidays;
+
     private String bookingTypeId;
     private String source;
     private String sourceId;
@@ -100,6 +117,17 @@ public class LiveSessionStep1RequestDTO {
         private Boolean hideUserList;
         // Auto-end the meeting shortly after the last moderator leaves
         private Boolean endWhenNoModerator;
+        // Opt-in on-device camera attention score (vacademy-activeness BBB plugin).
+        // Viewers only; persisted as activeness_score. Must stay declared here —
+        // this DTO is typed, so an undeclared key never reaches bbb_config_json.
+        private Boolean activenessScore;
+        // Start everyone (host and learners) with the whiteboard/presentation area
+        // minimized. It still opens when the host draws, changes slide or shares a
+        // screen. Persisted as hide_whiteboard_on_join; read at join time.
+        private Boolean hideWhiteboardOnJoin;
+        // Layout the meeting starts in (see BbbMeetingLayout); "DEFAULT" or missing
+        // follows the institute setting. Persisted as default_layout; read at create time.
+        private String defaultLayout;
     }
 
     @Data

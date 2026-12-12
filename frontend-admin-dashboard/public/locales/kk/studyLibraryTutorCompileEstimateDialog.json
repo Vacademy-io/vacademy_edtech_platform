@@ -1,0 +1,66 @@
+{
+    "kindLabel": {
+        "document": "Құжат",
+        "pdf": "PDF",
+        "quiz": "Викторина",
+        "aiVideo": "AI бейне",
+        "youtube": "YouTube бейнесі",
+        "videoUpload": "Жүктеп салынған бейне",
+        "videoLink": "Бейне сілтемесі",
+        "scorm": "SCORM",
+        "notSupported": "Қолдау көрсетілмейді"
+    },
+    "actionLabel": {
+        "willPrepare": "Дайындалады",
+        "alreadyPrepared": "Дайындалып қойған",
+        "needsDetails": "Мәліметтер қажет",
+        "free": "Тегін",
+        "skipped": "Өткізіп жіберілді",
+        "notSupported": "Қолдау көрсетілмейді",
+        "notPublished": "Жарияланбаған"
+    },
+    "prepareThisSlide": "Осы слайдты дайындау",
+    "prepareForTeaching": "Оқытуға дайындау",
+    "intro": "Құжаттар, PDF файлдары, YouTube бейнелері және AI бейнелер өз мәтінінен дайындалады, компиляциядан басқа ақы алынбайды. Жүктеп салынған бейнелер алдымен транскрипцияланады (сөйлеуді мәтінге айналдыру, минутына ақы алынады), ал сканерленген PDF файлдары OCR арқылы оқылады (бетіне ақы алынады). Сіз растағанша ештеңе есептен шығарылмайды.",
+    "couldNotEstimate": "Құнын бағалау мүмкін болмады",
+    "transcribeSwitchLabel": "Жүктеп салынған бейнелерді транскрипциялау (минутына {{perMinute}} кредит, кемінде {{minimum}}). Өшірулі болса: оның орнына жазбаша сипаттама қажет.",
+    "ocrSwitchLabel": "Сканерленген PDF файлдарын OCR арқылы оқу (бетіне {{perPage}} кредит). Өшірулі болса: оның орнына жазбаша сипаттама қажет.",
+    "table": {
+        "slide": "Слайд",
+        "kind": "Түрі",
+        "whatHappens": "Не болады",
+        "credits": "Кредиттер"
+    },
+    "row": {
+        "minutesSuffix_one": " · {{count}} мин",
+        "minutesSuffix_other": " · {{count}} мин",
+        "ocrSuffix": " · OCR: {{credits}} кредит",
+        "voiceSuffix": " · дауыс: {{credits}}",
+        "upToImages_one": "+ {{count}} суретке дейін",
+        "upToImages_other": "+ {{count}} суретке дейін"
+    },
+    "nothingToPrepare": "Дайындайтын ештеңе жоқ.",
+    "summary": {
+        "slidesToPrepare_one": "{{count}} слайд дайындалады",
+        "slidesToPrepare_other": "{{count}} слайд дайындалады",
+        "alreadyPreparedSuffix_one": ", {{count}} дайындалып қойған",
+        "alreadyPreparedSuffix_other": ", {{count}} дайындалып қойған",
+        "needDetailsSuffix_one": ", {{count}} слайдқа мәліметтер қажет",
+        "needDetailsSuffix_other": ", {{count}} слайдқа мәліметтер қажет",
+        "approxCredits": "≈ {{credits}} кредит",
+        "toCompile": "компиляцияға {{credits}}",
+        "transcriptionSuffix_one": " + {{count}} мин транскрипцияға {{credits}}",
+        "transcriptionSuffix_other": " + {{count}} мин транскрипцияға {{credits}}",
+        "ocrSuffix_one": " + {{count}} беттің OCR өңдеуіне {{credits}}",
+        "ocrSuffix_other": " + {{count}} беттің OCR өңдеуіне {{credits}}",
+        "voiceSuffix_one": " + оқытушы дауысын бір рет дайындауға {{credits}} ({{count}} тіл; кейін сабақтар оны минуттық дауыс ақысынсыз ойнатады)",
+        "voiceSuffix_other": " + оқытушы дауысын бір рет дайындауға {{credits}} ({{count}} тіл; кейін сабақтар оны минуттық дауыс ақысынсыз ойнатады)",
+        "imagesSuffix": " + AI суреттеріне {{credits}} дейін (жасалған әр суретке ақы алынады)",
+        "compileCost": ". Бір слайдты компиляциялау {{credits}} кредит тұрады.",
+        "balance": "Баланс: {{credits}} кредит",
+        "insufficientSuffix": " — бұл компиляцияға жеткіліксіз."
+    },
+    "cancel": "Бас тарту",
+    "prepare": "Дайындау",
+    "prepareWithCredits": "Дайындау (≈ {{credits}} кредит)"
+}

@@ -1,0 +1,30 @@
+{
+    "picker": {
+        "label": "Batch",
+        "placeholder": "Select batch"
+    },
+    "chapterNotice": {
+        "title": "Shared with {{count}} other batches",
+        "body": "Files you add or change in this {{chapter}} appear in all of them.",
+        "makeOwn": "Make a separate copy for this batch",
+        "confirmTitle": "Make a separate copy for this batch?",
+        "confirmBody": "This batch gets its own copy of the {{chapter}} and its files. Changes here will no longer appear in the other {{count}} batches, and changes there will no longer appear here. Learners' progress in this batch is kept.",
+        "confirm": "Make copy",
+        "cancel": "Cancel",
+        "done": "This batch now has its own copy",
+        "failed": "Could not make a copy. Try again."
+    },
+    "batchNotice": {
+        "title": "This batch shares its content with {{count}} other batches",
+        "body": "{{modules}} or files you add, rename or delete here also change in those batches.",
+        "makeOwn": "Make a separate copy for this batch",
+        "confirmTitle": "Make a separate copy of this batch's content?",
+        "confirmBody": "This batch gets its own copy of every {{subject}}, {{module}} and {{chapter}} it shares (files are reused, not uploaded again). After that, changes in this batch stay in this batch. Learners' progress in this batch is kept.",
+        "confirm": "Make copy",
+        "cancel": "Cancel",
+        "done": "This batch now has its own content",
+        "failed": "Could not make a copy. Try again."
+    },
+    "structureWarning": "This batch shares this {{module}} with {{count}} other batches: renaming or deleting it changes it there too. To change only this batch, close this and use \"Make a separate copy for this batch\" above the content first.",
+    "otherCourseShared": "Another course: this chapter and its files will be shared with it (one copy, edits show in both)."
+}

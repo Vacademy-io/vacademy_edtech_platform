@@ -1,0 +1,21 @@
+{
+    "emptyState": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз",
+    "comprehension": {
+        "title": "Түсіну мәтіні",
+        "hint": "Осы жиындағы барлық сұрақтар сілтеме жасайтын үзінді.",
+        "placeholder": "Түсіну мәтіні"
+    },
+    "question": {
+        "title": "Сұрақ",
+        "titleNumbered": "Сұрақ {{number}}",
+        "placeholder": "Сұрақты жазыңыз"
+    },
+    "answer": {
+        "typeFallback": "Жауап"
+    },
+    "explanation": {
+        "typeFallback": "Түсініктеме",
+        "hint": "Нәтижесімен бірге оқушыларға көрсетіледі.",
+        "placeholder": "Түсініктеме"
+    }
+}

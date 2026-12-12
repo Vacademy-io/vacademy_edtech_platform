@@ -1,0 +1,25 @@
+{
+    "heading": "Origen de la campaña",
+    "labels": {
+        "firstTouch": "Primer contacto",
+        "latestTouch": "Más reciente ({{count}} contactos)"
+    },
+    "fields": {
+        "source": "Fuente",
+        "medium": "Medio",
+        "campaign": "Campaña",
+        "content": "Contenido",
+        "term": "Palabra clave",
+        "capturedOn": "Capturado el",
+        "referrer": "Referente",
+        "date": "Fecha"
+    },
+    "surface": {
+        "AUDIENCE": "Formulario de audiencia",
+        "LIVE_SESSION": "Sesión en vivo",
+        "ASSESSMENT": "Evaluación",
+        "ENROLL_INVITE": "Invitación de inscripción",
+        "PRODUCT_PAGE": "Página de producto",
+        "CATALOGUE": "Sitio de catálogo"
+    }
+}

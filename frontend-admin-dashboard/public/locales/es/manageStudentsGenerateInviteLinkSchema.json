@@ -1,0 +1,48 @@
+{
+    "relatedCourses": {
+        "course1": {
+            "name": "Matemáticas avanzadas",
+            "description": "Profundiza en cálculo y álgebra.",
+            "tags": {
+                "math": "Matemáticas",
+                "advanced": "Avanzado",
+                "stem": "STEM"
+            }
+        },
+        "course2": {
+            "name": "Física para ingenieros",
+            "description": "Mecánica, termodinámica y más.",
+            "tags": {
+                "physics": "Física",
+                "engineering": "Ingeniería"
+            }
+        },
+        "course3": {
+            "name": "Escritura creativa",
+            "description": "Descubre tu potencial narrativo.",
+            "tags": {
+                "writing": "Escritura",
+                "creativity": "Creatividad",
+                "arts": "Artes"
+            }
+        }
+    },
+    "billingContactFields": {
+        "nameLabel": "Nombre completo del contacto de facturación",
+        "emailLabel": "Correo del contacto de facturación",
+        "roleLabel": "Cargo"
+    },
+    "validation": {
+        "planNameRequired": "El nombre del plan es obligatorio",
+        "descriptionRequired": "La descripción es obligatoria",
+        "titleRequired": "El título es obligatorio",
+        "codeRequired": "El código es obligatorio",
+        "valueRequired": "El valor es obligatorio",
+        "expiryDateRequired": "La fecha de vencimiento es obligatoria",
+        "programNameRequired": "El nombre del programa es obligatorio",
+        "refereeBenefitRequired": "El beneficio del referido es obligatorio",
+        "tierRequired": "El nivel es obligatorio",
+        "rewardRequired": "La recompensa es obligatoria",
+        "atLeastOneTierRequired": "Se requiere al menos un nivel"
+    }
+}

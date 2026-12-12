@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.workflow.engine;
 
+import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import vacademy.io.admin_core_service.features.workflow.dto.CombotNodeDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.ForEachConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
+import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 
 import java.util.*;
 
@@ -24,7 +26,8 @@ public class CombotNodeHandler implements NodeHandler {
 
     private final ObjectMapper objectMapper;
     private final SpelEvaluator spelEvaluator;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final HmacUtils hmacUtils;
+    private final RestTemplate restTemplate = ExternalCallLog.attach(new RestTemplate());
 
     @Value("${notification.server.baseurl:http://localhost:8076}")
     private String notificationServiceUrl;
@@ -241,6 +244,9 @@ public class CombotNodeHandler implements NodeHandler {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        // The route answers only to our own services.
+        headers.set("clientName", "admin_core_service");
+        headers.set("Signature", hmacUtils.retrieveSecretKeyFromDatabase("admin_core_service"));
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
 
         try {

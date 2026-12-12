@@ -1,0 +1,465 @@
+{
+    "catalog": {
+        "tab": {
+            "all": "Барлық {{courses}}",
+            "inProgress": "Орындалуда",
+            "completed": "Аяқталған",
+            "scrollStart": "Қойындыларды артқа жылжыту",
+            "scrollEnd": "Қойындыларды алға жылжыту"
+        },
+        "search": {
+            "placeholder": "{{courses}} іздеу..."
+        },
+        "sort": {
+            "label": "Сұрыптау:",
+            "ariaLabel": "{{courses}} сұрыптау",
+            "placeholder": "Сұрыптау реті",
+            "newest": "Алдымен жаңалары",
+            "oldest": "Алдымен ескілері",
+            "highestRated": "Жоғары рейтингті",
+            "shortest": "Алдымен қысқалары"
+        },
+        "empty": {
+            "title": "{{courses}} табылмады",
+            "description": "Іздеуіңізге сәйкес ештеңе таба алмадық. Басқа кілт сөздерді қолданып көріңіз, сүзгілерді өзгертіңіз немесе барлық қолжетімді {{courses}} көру үшін оларды тазалаңыз."
+        },
+        "emptyProgress": {
+            "title": "Орындалып жатқан {{courses}} жоқ",
+            "description": "Бастаған нәрселеріңіз осында көрінеді, сондықтан тоқтаған жерден жалғастыра аласыз."
+        },
+        "emptyCompleted": {
+            "title": "Аяқталған {{courses}} әлі жоқ",
+            "description": "Бірін аяқтағанда, ол осында көрінеді."
+        },
+        "emptyAll": {
+            "title": "Қолжетімді {{courses}} әлі жоқ",
+            "description": "Жаңа {{courses}} қосылған бойда осында көрінеді."
+        },
+        "loadError": {
+            "title": "{{courses}} жүктелмеді"
+        },
+        "results": {
+            "summary": "{{total}} {{courses}} • {{page}}/{{totalPages}} бет • {{total}} ішінен {{showing}} көрсетілуде"
+        },
+        "card": {
+            "untitledPackage": "Атаусыз пакет"
+        },
+        "customTab": {
+            "open": "Ашу",
+            "coursesCount": "{{count}} курс",
+            "productPagesEmpty": "Бұл жерде әзірге көрсететін ештеңе жоқ"
+        }
+    },
+    "filters": {
+        "title": "Сүзгілер",
+        "clearAll": "Барлығын тазалау",
+        "close": "Жабу",
+        "show": "Көрсету",
+        "apply": "Сүзгілерді қолдану",
+        "applyShort": "Қолдану",
+        "applyWithCount": "Қолдану ({{selected}})",
+        "appliedCount_one": "{{count}} сүзгі қолданылды",
+        "appliedCount_other": "{{count}} сүзгі қолданылды",
+        "noOptions": "Қолжетімді опциялар жоқ",
+        "unavailable": "Қолжетімсіз",
+        "unnamedLevel": "Атаусыз {{level}}",
+        "unnamedSession": "Атаусыз {{session}}",
+        "unnamedInstructor": "Атаусыз {{instructor}}"
+    },
+    "catalogFilterWizard": {
+        "title": "{{term}} таңдаңыз",
+        "description": "Төменнен бір немесе бірнеше опцияны таңдаңыз — сәйкес курстарды көрсетеміз.",
+        "stepOf": "{{current}}-қадам, барлығы {{total}}",
+        "next": "Келесі",
+        "back": "Артқа",
+        "showCourses": "Курстарды көрсету",
+        "skip": "Өткізіп жіберу, барлық курстарды көрсету"
+    },
+    "pagination": {
+        "ariaLabel": "Беттеу",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "dialog": {
+        "close": "Жабу"
+    },
+    "enrollment": {
+        "success": {
+            "title": "Тіркелу сәтті аяқталды!",
+            "welcome": "{{courseTitle}} курсына қош келдіңіз!",
+            "description": "Сіз {{course}} курсына сәтті тіркелдіңіз. Енді барлық {{slides}} қолжетімді және оқуды бастай аласыз.",
+            "exploreCourse": "{{course}} зерттеу"
+        },
+        "pending": {
+            "title": "Тіркелу сұрауы жіберілді",
+            "heading": "Сұрау сәтті жіберілді",
+            "nextTitle": "Әрі қарай не болады?",
+            "step1": "{{admin}} тіркелу сұрауыңызды қарайды",
+            "step2": "Мақұлданғаннан кейін хабарлама аласыз",
+            "step3": "{{course}} {{slides}} қолжетімділігі беріледі"
+        }
+    },
+    "approval": {
+        "success": {
+            "srTitle": "Мақұлдау сәтті болды",
+            "srDescription": "Тіркелуіңіз мақұлданды және енді {{course}} қолжетімді",
+            "heading": "Мақұлдау сәтті болды!",
+            "readyTitle": "Оқуға дайынсыз!",
+            "readyMessage": "Енді {{course}} мазмұнына кіріп, оқуды бастай аласыз.",
+            "startLearning": "Оқуды бастау"
+        }
+    },
+    "payment": {
+        "success": {
+            "srTitle": "Төлем сәтті өтті",
+            "srDescription": "Төлеміңіз сәтті өңделді",
+            "heading": "Төлем сәтті өтті!",
+            "approvalTitle": "{{admin}} мақұлдауы қажет",
+            "approvalStep1": "Әкімші тіркелу сұрауыңызды қарайды",
+            "approvalStep2": "Мақұлданғаннан кейін электрондық пошта арқылы хабарлама аласыз",
+            "approvalStep3": "{{course}} қолжетімділігі автоматты түрде беріледі",
+            "accessMessage": "Енді {{course}} мазмұнына кіріп, оқуды бастай аласыз.",
+            "exploreCourse": "{{course}} зерттеу"
+        },
+        "failed": {
+            "srTitle": "Төлем сәтсіз аяқталды",
+            "srDescription": "Төлеміңізді өңдеу мүмкін болмады",
+            "heading": "Төлем сәтсіз аяқталды",
+            "description": "Төлеміңізді өңдеу мүмкін болмады. Қайталап көріңіз.",
+            "nextTitle": "Әрі қарай не істеу керек?",
+            "step1": "Төлем әдісін тексеріп, қайталап көріңіз",
+            "step2": "Мәселе жойылмаса, қолдау қызметіне хабарласыңыз",
+            "step3": "Тіркелу процесін қайта бастай аласыз",
+            "tryAgain": "Қайталау"
+        }
+    },
+    "hero": {
+        "resume": {
+            "eyebrow": "Қайта оралыңыз",
+            "continue": "Жалғастыру"
+        },
+        "catalogEyebrow": "{{course}} каталогы",
+        "title": "Зерттеңіз және табыңыз",
+        "description": "Тоқтаған жерден жалғастырыңыз немесе үйренетін жаңа нәрсе табыңыз.",
+        "createCourse": "{{course}} жасау"
+    },
+    "card": {
+        "unknownInstructor": "Белгісіз {{instructor}}",
+        "cta": {
+            "review": "Қайталау",
+            "continue": "Жалғастыру",
+            "startLearning": "Оқуды бастау",
+            "view": "{{course}} көру"
+        },
+        "tagsMore_one": "+{{count}} көбірек",
+        "tagsMore_other": "+{{count}} көбірек",
+        "status": {
+            "notStarted": "Басталмаған",
+            "percentComplete": "{{percent}}% аяқталды",
+            "keepGoing": "Жалғастыра беріңіз!"
+        },
+        "nextSlide": "Келесі: {{title}}",
+        "overview": "Шолу",
+        "overviewAriaLabel": "{{course}} шолуын көру"
+    },
+    "liveClass": {
+        "badge": {
+            "live": "ТІКЕЛЕЙ",
+            "liveNow": "ҚАЗІР ТІКЕЛЕЙ",
+            "session": "СЕАНС",
+            "startingSoon": "ЖАҚЫНДА БАСТАЛАДЫ",
+            "waitingRoom": "КҮТУ БӨЛМЕСІ"
+        },
+        "button": {
+            "join": "Қосылу",
+            "joinEarly": "Ертерек қосылу",
+            "joinLiveClass": "Тікелей сабаққа қосылу",
+            "joinSession": "Сеансқа қосылу",
+            "joinWaitingRoom": "Күту бөлмесіне қосылу",
+            "next": "Келесі",
+            "nextSessions": "Келесі {{sessions}}",
+            "notStarted": "Басталмаған",
+            "previous": "Алдыңғы",
+            "previousSessions": "Алдыңғы {{sessions}}",
+            "settingUp": "Бапталуда…",
+            "today": "Бүгін"
+        },
+        "calendar": {
+            "clickDayHint": "Барлық {{liveSessions}} көру үшін күнді басыңыз",
+            "dayNamesShort": [
+                "Жс",
+                "Дс",
+                "Сс",
+                "Ср",
+                "Бс",
+                "Жм",
+                "Сб"
+            ],
+            "monthNames": [
+                "Қаңтар",
+                "Ақпан",
+                "Наурыз",
+                "Сәуір",
+                "Мамыр",
+                "Маусым",
+                "Шілде",
+                "Тамыз",
+                "Қыркүйек",
+                "Қазан",
+                "Қараша",
+                "Желтоқсан"
+            ],
+            "moreCount": "+{{count}} көбірек"
+        },
+        "countdown": {
+            "hours": "Сағат",
+            "minutes": "Минут",
+            "seconds": "Секунд"
+        },
+        "dayModal": {
+            "classesOn": "{{date}} күнгі сабақтар",
+            "noneScheduled": "Бұл күнге {{liveSessions}} жоспарланбаған",
+            "pastSessions": "Өткен {{sessions}}",
+            "upcomingSessions": "Алдағы {{sessions}}"
+        },
+        "defaultClassCard": {
+            "defaultTitle": "Әдепкі {{session}}",
+            "description": "Қазір {{liveSession}} жоқ. Бұл {{session}} қарай аласыз.",
+            "noLiveSession": "{{liveSession}} жоқ",
+            "viewSession": "{{session}} көру"
+        },
+        "disclaimer": {
+            "continue": "Сабаққа өту",
+            "description": "Осы қысқа бейнені қараңыз.",
+            "iframeTitle": "Ескерту",
+            "title": "Қосылар алдында"
+        },
+        "embed": {
+            "back": "← Артқа",
+            "classReady": "{{liveClass}} дайын",
+            "clickToJoinNewWindow": "{{liveClass}} жаңа терезеде қосылу үшін төменде басыңыз.",
+            "clickToViewLive": "Тікелей эфирді көру үшін осы жерді басыңыз",
+            "errorLoadingSessionDetails": "{{session}} мәліметтерін жүктеу қатесі: {{message}}",
+            "goToLogin": "Кіруге өту",
+            "invalidYoutubeUrl": "YouTube URL пішімі жарамсыз",
+            "loginRequired": "Кіру қажет",
+            "loginRequiredDescription": "Бұл {{session}} қатысу үшін жүйеге кіріңіз. Бұл жабық {{session}} және аутентификацияны талап етеді.",
+            "noMeetingLink": "Бұл {{session}} үшін кездесу сілтемесі жоқ.",
+            "openingInNewTab": "Кездесу сілтемесі жаңа қойындыда ашылуда...",
+            "rec": "Жазба",
+            "recording": "Жазба",
+            "tapToJoin": "{{liveClass}} қосылу үшін төменде түртіңіз.",
+            "toast": {
+                "classNotStarted": "Сіздің {{instructor}} бұл {{liveClass}} әлі бастаған жоқ. Біраз күтіп, қайталап көріңіз.",
+                "joinFailed": "{{liveClass}} қосылу мүмкін болмады. Қайталап көріңіз.",
+                "liveSessionStarted": "{{liveSession}} басталды!"
+            },
+            "unsupportedSessionType": "Қолдау таппайтын {{session}} түрі: {{linkType}}"
+        },
+        "feedback": {
+            "backToLiveClasses": "{{liveSessions}} бөліміне оралу",
+            "fieldRequired": "Бұл өріс міндетті",
+            "hopeFoundGeneric": "{{session}} пайдалы болды деп үміттенеміз.",
+            "hopeFoundTitled": "\"{{title}}\" пайдалы болды деп үміттенеміз.",
+            "instituteLogoAlt": "Институт логотипі",
+            "loadingForm": "Пікір пішіні жүктелуде…",
+            "rating": {
+                "excellent": "Тамаша",
+                "fair": "Қанағаттанарлық",
+                "good": "Жақсы",
+                "poor": "Нашар",
+                "starAriaLabel_one": "{{count}} жұлдыз",
+                "starAriaLabel_other": "{{count}} жұлдыз",
+                "veryGood": "Өте жақсы"
+            },
+            "requiredBody": "Сіздің {{instructor}} бұл {{session}} үшін пікірді міндетті деп белгіледі — жалғастыру үшін барлық міндетті сұрақтарға жауап беріңіз.",
+            "requiredLabel": "Пікір қажет.",
+            "responsePlaceholder": "Жауабыңызды осы жерге жазыңыз…",
+            "responsesRecorded": "Жауаптарыңыз жазылды. Артқа бағытталуда…",
+            "sessionFeedbackTitle": "{{session}} туралы пікір",
+            "skip": "Өткізіп жіберу",
+            "submitFeedback": "Пікірді жіберу",
+            "submitting": "Жіберілуде…",
+            "thankYouTitle": "Пікіріңіз үшін рахмет!",
+            "thanksForAttending": "Қатысқаныңыз үшін рахмет!"
+        },
+        "field": {
+            "duration": "Ұзақтығы:",
+            "starts": "Басталуы:"
+        },
+        "filter": {
+            "days_one": "{{count}} күн",
+            "days_other": "{{count}} күн"
+        },
+        "loginForm": {
+            "continue": "Жалғастыру",
+            "enterOtp": "OTP енгізіңіз",
+            "findingUser": "Пайдаланушы ізделуде...",
+            "findingUserDetails": "Пайдаланушы деректері ізделуде...",
+            "heading": "Сеанстарды көру үшін кіру",
+            "loadingUserDetails": "Пайдаланушы деректері жүктелуде...",
+            "otpSentTo": "6 таңбалы кодты мына мекенжайға жібердік:",
+            "quickLoginDescription": "Электрондық поштаны растаусыз тікелей жүйеге кіресіз.",
+            "quickLoginTitle": "Жылдам кіру режимі",
+            "subtitle": "{{liveSession}} қатысу үшін пайдаланушы атыңызды енгізіңіз",
+            "toast": {
+                "emailServiceUnavailable": "Электрондық пошта қызметі уақытша қолжетімсіз.",
+                "invalidUserData": "Жарамсыз пайдаланушы деректері алынды",
+                "loggingIn": "Кіру орындалуда...",
+                "linkExpired": "Бұл кіру сілтемесінің мерзімі аяқталды",
+                "linkExpiredDescription": "Жаңа сілтеме сұраңыз немесе пайдаланушы аты мен құпиясөзбен кіріңіз.",
+                "loginFailedLater": "Кіру сәтсіз аяқталды. Кейінірек қайталап көріңіз.",
+                "loginFailedRetry": "Кіру сәтсіз аяқталды. Қайталап көріңіз.",
+                "loginSuccessTitle": "Кіру сәтті өтті! Бағытталуда...",
+                "otpIncomplete": "6 таңбалы OTP толық енгізіңіз",
+                "otpInvalid": "OTP жарамсыз. Қайталап көріңіз.",
+                "otpSendFailed": "OTP жіберу мүмкін болмады",
+                "otpSent": "OTP жібердік! Электрондық поштаңызды тексеріңіз.",
+                "otpVerified": "OTP сәтті расталды!",
+                "studentDetailsFailed": "Оқушы деректерін алу мүмкін болмады",
+                "tryAgain": "Қайталап көріңіз",
+                "userLookupFailed": "Пайдаланушыны табу мүмкін болмады",
+                "userNotFound": "Пайдаланушы табылмады",
+                "welcome": "{{liveSession}} қош келдіңіз"
+            },
+            "usernameLabel": "Пайдаланушы аты",
+            "usernamePlaceholder": "Пайдаланушы атыңызды енгізіңіз",
+            "verifyAndContinue": "Растау және жалғастыру",
+            "verifying": "Расталуда..."
+        },
+        "meta": {
+            "pageDescription": "{{liveClasses}} және алдағы сеанстар",
+            "pageTitle": "{{liveClasses}}"
+        },
+        "pagination": {
+            "pageOf": "{{page}}-бет, барлығы {{totalPages}}",
+            "viewingPage": "{{page}}-бет қаралуда"
+        },
+        "pastSession": {
+            "activity": {
+                "attended": "{{minutes}} мин қатысты",
+                "chats": "{{count}} чат",
+                "handRaises": "{{count}} қол көтеру",
+                "pollVotes": "{{count}} сауалнама дауысы",
+                "reactions": "{{count}} реакция"
+            },
+            "attendance": {
+                "absent": "Қатыспады",
+                "notMarked": "Белгіленбеген",
+                "present": "Қатысты"
+            },
+            "materialFallback": "Материал",
+            "materialsLabel": "Сабақ материалдары",
+            "recording": {
+                "expired": "Жазбаның мерзімі аяқталды",
+                "part": "{{number}}-бөлім",
+                "watch": "Жазбаны көру",
+                "attendeesOnly": "Бұл сабақтың жазбасы оған қатысқан оқушылармен бөлісіледі."
+            },
+            "toast": {
+                "materialOpenFailed": "Бұл материалды ашу мүмкін болмады."
+            }
+        },
+        "recordingDialog": {
+            "copy": "Көшіру",
+            "expiresAround": "Бұл сілтеменің мерзімі шамамен {{date}} күні аяқталуы мүмкін.",
+            "loading": "Жазба жүктелуде…",
+            "openRecording": "Жазбаны ашу",
+            "passcodeLabel": "Рұқсат коды:",
+            "toast": {
+                "loadFailed": "Жазбаны жүктеу мүмкін болмады.",
+                "passcodeCopied": "Рұқсат коды көшірілді"
+            },
+            "unableToEmbed": "Бұл бейнені ендіру мүмкін болмады.",
+            "zoomCloudHosted": "Бұл жазба Zoom Cloud жүйесінде орналасқан. Көру үшін оны жаңа қойындыда ашыңыз."
+        },
+        "section": {
+            "adjustFilters": "Барлық {{sessions}} көру үшін сүзгілерді өзгертіп көріңіз немесе тазалаңыз",
+            "checkBackLaterCalendar": "Кейінірек қайта қараңыз немесе күнтізбе көрінісін ашыңыз",
+            "checkBackLater": "Кейінірек қайта қараңыз немесе алдағы {{sessions}} көріңіз",
+            "classesWillShowUp": "Сабақтар өткеннен кейін осында көрінеді.",
+            "foundCount_one": "{{count}} {{liveSessions}} табылды",
+            "foundCount_other": "{{count}} {{liveSessions}} табылды",
+            "liveSessionsHeading": "{{liveSessions}} - {{timezone}}",
+            "newSessionsWillAppear": "Жаңа {{sessions}} жоспарланғанда осында көрінеді",
+            "noPastSessionsYet": "Өткен сеанстар әлі жоқ",
+            "noUpcomingMatchFilters": "Сүзгілеріңізге сәйкес алдағы {{sessions}} жоқ",
+            "noUpcomingScheduled": "Алдағы {{sessions}} жоспарланбаған",
+            "noneAtTheMoment": "Қазір {{liveSessions}} жоқ",
+            "noneFound": "{{liveSessions}} табылмады",
+            "pastSessionsSubtitle": "Сіздің {{batch}} үшін өткен сабақтар.",
+            "sessionCount_one": "{{count}} сеанс",
+            "sessionCount_other": "{{count}} сеанс"
+        },
+        "sessionSelection": {
+            "description": "Қазір {{count}} белсенді {{sessions}} бар. Қайсысына қосылғыңыз келетінін таңдаңыз:",
+            "tipBody": "Бір уақытта тек бір {{session}} қосыла аласыз. Қатысқыңыз келетін {{session}} таңдаңыз.",
+            "tipLabel": "Кеңес:",
+            "title": "Бірнеше белсенді сеанс"
+        },
+        "state": {
+            "errorLoadingPrefix": "Сеанстарды жүктеу қатесі:",
+            "loadingSessions": "Сеанстар жүктелуде..."
+        },
+        "tabs": {
+            "calendar": "Күнтізбе көрінісі",
+            "list": "Тізім көрінісі"
+        },
+        "toast": {
+            "classEnded": "Бұл {{liveClass}} аяқталды",
+            "classNotStartedYet": "Сабақ әлі басталған жоқ. Күту бөлмесінің ашылуын күтіңіз.",
+            "markAttendanceFailed": "Қатысуды белгілеу мүмкін болмады",
+            "paymentRequired": "Бұл {{session}} төлемді қажет етеді. Қосылу үшін төлемді аяқтаңыз.",
+            "statusUndetermined": "{{session}} күйін анықтау мүмкін болмады. Қайталап көріңіз."
+        },
+        "usernameLogin": {
+            "footerHelp": "Көмек керек пе? {{liveSession}} кіру бойынша қолдау қызметіне хабарласыңыз."
+        },
+        "zoomSdk": {
+            "couldNotInit": "Zoom кездесуін іске қосу мүмкін болмады ({{code}}).",
+            "couldNotJoin": "Zoom кездесуіне қосылу мүмкін болмады ({{code}}).",
+            "couldNotLoad": "Бұл {{liveClass}} жүктей алмадық. Бетті жаңартыңыз немесе нұсқаушыңызға хабарласыңыз.",
+            "couldNotLoadCheckConnection": "Zoom кездесуін жүктеу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз.",
+            "failedToLoad": "Zoom кездесуін жүктеу мүмкін болмады.",
+            "initError": "іске қосу қатесі",
+            "joinError": "қосылу қатесі",
+            "joiningMeeting": "Кездесуге қосылуда…",
+            "notReadyToJoin": "Бұл {{liveClass}} қосылуға әлі дайын емес — ол әлі бапталып жатқан болуы мүмкін. Біраз күтіп, бетті жаңартыңыз, жалғаса берсе, нұсқаушыңызға хабарласыңыз.",
+            "openInZoomApp": "Zoom қолданбасында ашу",
+            "preparingMeeting": "Кездесу дайындалуда…",
+            "refreshOrRejoin": "Бетті жаңартыңыз немесе қайта қосылып көріңіз.",
+            "stillSettingUp": "Бұл {{liveClass}} әлі бапталуда. Біраз күтіп, бетті жаңартыңыз."
+        },
+        "zoomSettingUpTooltip": "Zoom кездесуі әлі бапталуда. Жақында қайта қараңыз.",
+        "classroom": {
+            "title": "Тікелей сабақ",
+            "leave": "Шығу",
+            "leaveConfirm": "Сабақтан шығасыз ба?",
+            "loading": "Сабағыңызға қосылуда…",
+            "error": "Сабағыңызды аша алмадық.",
+            "retry": "Қайталау"
+        }
+    },
+    "supportersSection": {
+        "headingPrefix": "Біздің",
+        "headingHighlight": "Қолдаушылар"
+    },
+    "courseCatalogBanner": {
+        "alt": "{{course}} каталогының баннері"
+    },
+    "instructorCta": {
+        "headingBefore": "Өз курсыңызды жасағыңыз келе ме",
+        "headingAfter": "?",
+        "subtitle": "Біліміңізбен әлемге бөлісіңіз!",
+        "description": "Жүйеге кіріп, басқалар зерттеп, үйрене алатын өз {{courses}} жасауды бастаңыз.",
+        "login": "Кіру"
+    },
+    "legacyNav": {
+        "brandName": "Оқу орталығы",
+        "logoAlt": "Оқу орталығы логотипі",
+        "userProfileAlt": "Пайдаланушы профилі"
+    },
+    "studyCourseCatalog": {
+        "heading": "{{course}} каталогын оқу"
+    }
+}

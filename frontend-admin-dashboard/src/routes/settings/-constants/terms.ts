@@ -26,6 +26,24 @@ export const OTHER_TERMS = [
     'Invite',
     'Inventory',
     'SubOrg',
+    'SubOrgMember',
+    'SubOrgAdmin',
+] as const;
+
+/**
+ * The left-menu (rail) group names. An institute renames them here — a yoga
+ * studio says "Memberships"/"Classes" where a school keeps "Admissions"/"Academics".
+ * Key = `RailGroup` + the group id in title case (ids never change, only labels).
+ */
+export const RAIL_GROUP_TERMS = [
+    'RailGroupCrm',
+    'RailGroupAdmissions',
+    'RailGroupMarketing',
+    'RailGroupLms',
+    'RailGroupFinance',
+    'RailGroupErp',
+    'RailGroupCommerce',
+    'RailGroupAdmin',
 ] as const;
 
 /**
@@ -85,6 +103,29 @@ export const defaultNamingSettings: NamingSettingsType[] = [
     { key: 'Invite', systemValue: 'Invite', customValue: 'Invite', systemPluralValue: 'Invites', customPluralValue: 'Invites' },
     { key: 'Inventory', systemValue: 'Inventory', customValue: 'Inventory', systemPluralValue: 'Inventory', customPluralValue: 'Inventory' },
     { key: 'SubOrg', systemValue: 'Sub-Org', customValue: 'Sub-Org', systemPluralValue: 'Sub-Orgs', customPluralValue: 'Sub-Orgs' },
+    {
+        key: 'SubOrgMember',
+        systemValue: 'Sub-Org Member',
+        customValue: 'Sub-Org Member',
+        systemPluralValue: 'Sub-Org Members',
+        customPluralValue: 'Sub-Org Members',
+    },
+    {
+        key: 'SubOrgAdmin',
+        systemValue: 'Sub-Org Admin',
+        customValue: 'Sub-Org Admin',
+        systemPluralValue: 'Sub-Org Admins',
+        customPluralValue: 'Sub-Org Admins',
+    },
+    // Left-menu groups (one word each; the plural is unused)
+    { key: 'RailGroupCrm', systemValue: 'Sales', customValue: 'Sales', systemPluralValue: 'Sales', customPluralValue: 'Sales' },
+    { key: 'RailGroupAdmissions', systemValue: 'Enrolments', customValue: 'Enrolments', systemPluralValue: 'Enrolments', customPluralValue: 'Enrolments' },
+    { key: 'RailGroupMarketing', systemValue: 'Marketing', customValue: 'Marketing', systemPluralValue: 'Marketing', customPluralValue: 'Marketing' },
+    { key: 'RailGroupLms', systemValue: 'Learning', customValue: 'Learning', systemPluralValue: 'Learning', customPluralValue: 'Learning' },
+    { key: 'RailGroupFinance', systemValue: 'Finance', customValue: 'Finance', systemPluralValue: 'Finance', customPluralValue: 'Finance' },
+    { key: 'RailGroupErp', systemValue: 'People', customValue: 'People', systemPluralValue: 'People', customPluralValue: 'People' },
+    { key: 'RailGroupCommerce', systemValue: 'Store', customValue: 'Store', systemPluralValue: 'Store', customPluralValue: 'Store' },
+    { key: 'RailGroupAdmin', systemValue: 'Admin', customValue: 'Admin', systemPluralValue: 'Admin', customPluralValue: 'Admin' },
 ];
 
 export const systemValueDescription = {
@@ -116,6 +157,18 @@ export const systemValueDescription = {
     Invite: 'An Invite is a link or form sent to users to enroll them into courses or the platform. For eg: Invite, Enrollment Link',
     Inventory: 'Inventory refers to physical or digital items managed by the institute. For eg: Books, Uniforms, Equipment',
     SubOrg: 'A Sub-Org is a child organization managed under your institute — e.g. a branch, franchise, chapter, or partner. Rename it to match how you refer to these units. For eg: Branch, Franchise, Chapter, Partner',
+    SubOrgMember:
+        'The role label shown on a learner who belongs to a Sub-Org, in the learner list and the learner profile. For eg: Member, Staff, Practice Staff',
+    SubOrgAdmin:
+        'The role label shown on the admin of a Sub-Org, in the learner list and the learner profile. For eg: Branch Admin, Partner Admin, Practice Admin',
+    RailGroupCrm: 'Left-menu group for leads, contacts, calls and follow-ups. For eg: Sales, Business, Leads',
+    RailGroupAdmissions: 'Left-menu group for enquiries turning into enrolments: forms, follow-ups, first fees. For eg: Enrolments, Admissions, Memberships',
+    RailGroupMarketing: 'Left-menu group for campaigns, messages and website forms. For eg: Marketing, Outreach',
+    RailGroupLms: 'Left-menu group for courses, classes, live sessions and tests. For eg: Learning, Academics, Classes, Programs',
+    RailGroupFinance: 'Left-menu group for fees, payments and accounts. For eg: Finance, Accounts, Payments',
+    RailGroupErp: 'Left-menu group for staff, attendance and payroll. For eg: People, HR, Team',
+    RailGroupCommerce: 'Left-menu group for the online store and products. For eg: Store, Shop',
+    RailGroupAdmin: 'Left-menu group for institute setup, automations and activity logs. For eg: Admin, Setup',
 };
 
 export const enum SettingsTabs {
@@ -123,6 +176,8 @@ export const enum SettingsTabs {
     Naming = 'naming',
     Payment = 'payment',
     Invoice = 'invoice',
+    BillingIdentities = 'billingIdentities',
+    FeeControls = 'feeControls',
     Referral = 'referral',
     Course = 'course',
     Assessment = 'assessment',
@@ -135,15 +190,28 @@ export const enum SettingsTabs {
     Templates = 'templates',
     AiSettings = 'aiSettings',
     ScheduledReports = 'scheduledReports',
+    BatchReports = 'batchReports',
     SchoolSettings = 'schoolSettings',
     WhiteLabel = 'whiteLabel',
+    AppStatus = 'appStatus',
+    StorageUsage = 'storageUsage',
+    EmailUsage = 'emailUsage',
+    LiveClassUsage = 'liveClassUsage',
     WhatsApp = 'whatsapp',
     LeadSettings = 'leadSettings',
     GuardianSettings = 'guardianSettings',
+    EnrolmentBreaks = 'enrolmentBreaks',
+    OneOffDues = 'oneOffDues',
+    JourneyStatus = 'journeyStatus',
+    SyllabusProgress = 'syllabusProgress',
+    TeacherScope = 'teacherScope',
+    PaymentReminders = 'paymentReminders',
     LearnerCredentials = 'learnerCredentials',
     GtmSettings = 'gtmSettings',
+    UtmSettings = 'utmSettings',
     Tnc = 'tnc',
     Integrations = 'integrations',
+    Security = 'security',
     DoubtManagement = 'doubtManagement',
     LiveSession = 'liveSession',
     Youtube = 'youtube',
@@ -154,13 +222,16 @@ export const enum SettingsTabs {
     Lms = 'lms',
     AiCalling = 'aiCalling',
     CrmIntelligence = 'crmIntelligence',
-    AssistantTools = 'assistantTools',
+    /** The in-product assistant and AI apps (MCP) in one screen. */
+    AiAccess = 'aiAccess',
     BadgesRewards = 'badgesRewards',
+    Engagement = 'engagement',
     Language = 'language',
     OnboardingSettings = 'onboardingSettings',
     Appearance = 'appearance',
     LearnerActivity = 'learnerActivity',
     Mentorship = 'mentorship',
+    ClassroomPanels = 'classroomPanels',
 }
 
 export const DAYS_IN_MONTH = 30;

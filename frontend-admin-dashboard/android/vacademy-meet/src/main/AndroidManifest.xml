@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Merged ONLY into flavors with "liveScreenShare": true in app/mobile-flavors.json.
+
+    - CAMERA / RECORD_AUDIO / MODIFY_AUDIO_SETTINGS: the BBB page's getUserMedia (teacher mic and
+      webcam inside the in-app class). Hardware stays optional so no device is filtered out.
+    - FOREGROUND_SERVICE_MEDIA_PROJECTION: the screen capture while the teacher is in another app.
+    - FOREGROUND_SERVICE_MICROPHONE: keeps the teacher's voice going while the class screen is in the
+      background (Android silences the mic of background apps without one), the same thing Chrome's
+      "using your microphone" notification does for a browser tab.
+    - Play Console needs a foreground-service declaration (mediaProjection + microphone) for these.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- configChanges: rotating the tablet (or shrinking into picture-in-picture) must not
+             reload the class. supportsPictureInPicture: the class keeps running in a floating
+             window while the teacher is in another app (e.g. the one they are sharing). -->
+        <activity
+            android:name=".MeetActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:theme="@style/VacademyMeet.Theme"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density">
+            <!-- Smallest PiP window the teacher can pinch it down to. Large screens otherwise get a
+                 much bigger system minimum (~335x189dp on a Galaxy Tab S9). 192x108dp = 16:9 at
+                 the phone-default PiP minimum. -->
+            <layout
+                android:minWidth="192dp"
+                android:minHeight="108dp" />
+        </activity>
+
+        <service
+            android:name=".MeetService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|microphone" />
+    </application>
+</manifest>

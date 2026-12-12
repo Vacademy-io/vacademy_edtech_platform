@@ -27,6 +27,42 @@ public class LiveSessionStep2RequestDTO {
 
     private String joinLink;
 
+    /**
+     * The session's instructors / presenters (V524), as user ids.
+     *
+     * <p>Tri-state on purpose:
+     * <ul>
+     *   <li><b>null</b> — the client didn't touch instructors. Every client
+     *       written before this feature sends null, and keeps its existing
+     *       behaviour: the creator seeded at step 1 stays.</li>
+     *   <li><b>empty list</b> — explicitly remove all instructors. The session
+     *       then falls back to its creator, so it never becomes orphaned.</li>
+     *   <li><b>non-empty</b> — the exact list to reconcile to.</li>
+     * </ul>
+     *
+     * <p>Lives on step 2 alongside the other "who is this class for" fields,
+     * which also gives the bulk endpoint instructor support for free via
+     * {@code step2PerRow}.
+     */
+    private List<String> instructorUserIds;
+
+    /**
+     * Instructors as humans typed them — user id, email or username (V524).
+     *
+     * <p>Exists for the bulk CSV import, where an admin authoring a spreadsheet
+     * cannot reasonably be asked for UUIDs. Resolved against the institute's
+     * staff directory and merged into {@link #instructorUserIds}; identifiers
+     * that match nobody are reported as a per-row warning rather than failing
+     * the row, so one typo in one cell does not cost the admin the import.
+     *
+     * <p>Ignored when null. Resolution is additive: sending both this and
+     * {@code instructorUserIds} yields the union.
+     */
+    private List<String> instructorIdentifiers;
+
+    /** Why an admin saves a class although the institute blocks its clash. */
+    private String clashOverrideReason;
+
     // === Reschedule Context ===
     /**
      * Wall-clock schedule this session held BEFORE the current edit, supplied by the
@@ -47,6 +83,14 @@ public class LiveSessionStep2RequestDTO {
     private List<NotificationActionDTO> addedNotificationActions;
     private List<NotificationActionDTO> updatedNotificationActions;
     private List<String> deletedNotificationActionIds;
+    /**
+     * Public classes: the "When someone registers" setting ({@code notify} on/off + channels).
+     * Its own field rather than an ON_REGISTRATION entry in addedNotificationActions so an admin
+     * app deployed ahead of this service is ignored (unknown property) instead of failing the
+     * whole save on an unknown enum value. Null = not sent (private class / older client) =
+     * leave the stored setting as it is.
+     */
+    private NotificationActionDTO registrationConfirmation;
 
     // === Custom Field Operations ===
     // Legacy add/update/delete tri-arrays. Kept for backward compatibility with
@@ -57,6 +101,19 @@ public class LiveSessionStep2RequestDTO {
     private List<CustomFieldDTO> updatedFields;
     @Deprecated
     private List<String> deletedFieldIds;
+
+    /**
+     * Custom field ids the admin removed from THIS session's registration form.
+     *
+     * Only this session's SESSION mapping is soft-deleted (status DELETED): the
+     * master custom_fields row, its other forms and the registrants' stored
+     * answers are untouched. Unlike {@link #deletedFieldIds}, which hard-deletes
+     * the master row and every mapping of it across the institute.
+     *
+     * Applies to the legacy add/update path only; {@link #instituteCustomFields}
+     * already removes whatever it does not list.
+     */
+    private List<String> removedFieldIds;
 
     /**
      * Unified custom-field picker payload (custom fields revamp).

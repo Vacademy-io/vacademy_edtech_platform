@@ -1,0 +1,78 @@
+{
+    "validation": {
+        "joinDateRequired": "Seleccione la fecha de ingreso",
+        "noticePeriodWholeNumber": "Use un número entero de días",
+        "userIdRequired": "Se requiere un ID de usuario para vincular este perfil con una persona"
+    },
+    "noDepartment": "Sin departamento",
+    "noDesignation": "Sin cargo",
+    "noReportingManager": "Sin responsable directo",
+    "notSet": "Sin definir",
+    "toast": {
+        "updated": "Perfil de empleado actualizado",
+        "added": "Empleado agregado"
+    },
+    "errors": {
+        "updateFailed": "No se pudo actualizar el perfil de este empleado",
+        "createFailed": "No se pudo agregar este empleado"
+    },
+    "editEmployee": "Editar empleado",
+    "addEmployee": "Agregar empleado",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "adding": "Agregando…",
+    "saveChanges": "Guardar cambios",
+    "sections": {
+        "whoThisIsFor": "A quién corresponde este perfil",
+        "roleInOrganisation": "Rol en la organización",
+        "emergencyContact": "Contacto de emergencia",
+        "statutoryIdentifiers": "Identificadores legales"
+    },
+    "fields": {
+        "userId": {
+            "label": "ID de usuario",
+            "placeholder": "ID de usuario de la plataforma",
+            "description": "Una vía más sencilla: abra Cobertura del personal y cree el perfil de RR. HH. directamente a partir de alguien de su equipo; así se completa el ID de usuario automáticamente."
+        },
+        "employeeCode": {
+            "label": "Código de empleado",
+            "placeholder": "p. ej. EMP-014"
+        },
+        "joinDate": {
+            "label": "Fecha de ingreso"
+        },
+        "department": "Departamento",
+        "designation": "Cargo",
+        "reportingManager": "Responsable directo",
+        "employmentType": "Tipo de empleo",
+        "noticePeriod": {
+            "label": "Período de preaviso (días)",
+            "placeholder": "p. ej. 30"
+        },
+        "nationality": {
+            "label": "Nacionalidad",
+            "placeholder": "p. ej. India"
+        },
+        "contactName": {
+            "label": "Nombre",
+            "placeholder": "Nombre del contacto"
+        },
+        "contactPhone": {
+            "label": "Teléfono",
+            "placeholder": "Número de contacto"
+        },
+        "contactRelation": {
+            "label": "Parentesco",
+            "placeholder": "p. ej. Cónyuge"
+        },
+        "pan": {
+            "label": "PAN",
+            "placeholder": "p. ej. ABCDE1234F"
+        },
+        "uan": {
+            "label": "UAN",
+            "placeholder": "UAN del fondo de previsión"
+        }
+    },
+    "maskedHint": "El número almacenado está oculto. Deje este campo en blanco para conservarlo."
+}

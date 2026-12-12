@@ -1,0 +1,15 @@
+{
+    "heading": "Criterios de evaluación",
+    "invalidFormat": {
+        "title": "Formato de criterios no válido",
+        "description": "La estructura de datos de los criterios no es válida. Regenere los criterios o créelos manualmente."
+    },
+    "totalMarksLabel": "Puntaje total:",
+    "totalMarksValue_one": "{{count}} punto",
+    "totalMarksValue_many": "{{count}} puntos",
+    "totalMarksValue_other": "{{count}} puntos",
+    "breakdownHeading": "Desglose de criterios:",
+    "itemMarks_one": "{{count}} punto",
+    "itemMarks_many": "{{count}} puntos",
+    "itemMarks_other": "{{count}} puntos"
+}

@@ -1,0 +1,90 @@
+{
+    "heading": {
+        "title": "Лидтер тақтасы",
+        "subtitle": "Мәртебесін өзгерту үшін лидті басқа бағанға сүйреңіз."
+    },
+    "slaOptions": {
+        "anyOverdue": "Кез келген мерзім өткізілген",
+        "firstContactMissed": "Алғашқы байланыс өткізілген",
+        "firstContactComingUp": "Алғашқы байланыс таяуда",
+        "followUpComingUp": "Қайта байланыс таяуда",
+        "followUpMissed": "Қайта байланыс өткізілген"
+    },
+    "dateRangeOptions": {
+        "last24Hours": "Соңғы 24 сағат",
+        "last7Days": "Соңғы 7 күн",
+        "last15Days": "Соңғы 15 күн",
+        "last30Days": "Соңғы 30 күн",
+        "allTime": "Барлық уақыт",
+        "customRange": "Таңдаулы аралық"
+    },
+    "filters": {
+        "tier": {
+            "label": "Барлық деңгейлер",
+            "hot": "Ыстық",
+            "warm": "Жылы",
+            "cold": "Суық"
+        },
+        "sla": {
+            "label": "Барлық SLA күйлері"
+        },
+        "audience": {
+            "label": "Барлық {{term}}",
+            "untitled": "Атаусыз аудитория"
+        },
+        "callHistory": {
+            "any": "Қоңыраулар тарихы",
+            "notCalled": "Қоңырау шалынбаған",
+            "calledAny": "Қоңырау шалынған (кез келген)",
+            "calledOnce": "Бір рет шалынған",
+            "calledTwicePlus": "2+ рет шалынған",
+            "aiCalled": "AI шалған",
+            "manualCalled": "Қолмен шалынған",
+            "notConnected": "Қоңырау шалынған, ешқашан қосылмаған"
+        },
+        "customDate": {
+            "setDates": "Күндерді орнату",
+            "rangeDisplay": "{{from}} → {{to}}",
+            "done": "Дайын",
+            "from": "Бастап",
+            "to": "Дейін"
+        }
+    },
+    "toolbar": {
+        "leadSettings": "Лид параметрлері"
+    },
+    "chips": {
+        "search": "Іздеу: {{query}}",
+        "audience": "Аудитория: {{names}}",
+        "tier": "Деңгей: {{tiers}}",
+        "sla": "SLA: {{states}}",
+        "counsellor": "Кеңесші: {{names}}",
+        "source": "Көз: {{source}}",
+        "customField": "{{field}}: {{value}}",
+        "dateRangeCustomWithDates": "Күні: {{from}} → {{to}}",
+        "dateRangeCustomFallback": "Күні: таңдаулы аралық",
+        "dateRangeFallback": "Күн аралығы",
+        "fallbackSelected": "Таңдалған",
+        "fallbackField": "Өріс",
+        "unassigned": "Тағайындалмаған",
+        "removeAriaLabel": "{{label}} жою",
+        "clearAll": "Барлығын тазалау"
+    },
+    "search": {
+        "placeholder": "Барлық бағандардағы лидтерді іздеу",
+        "ariaLabel": "Лидтерді іздеу"
+    },
+    "board": {
+        "loading": "Тақта жүктелуде…",
+        "noStatusColumnLabel": "Мәртебесіз",
+        "noStatusesTitle": "Лид мәртебелері бапталмаған",
+        "noStatusesDescription": "Тақтаны пайдалану үшін Лид параметрлерінде воронка мәртебелерін орнатыңыз.",
+        "allHiddenTitle": "Барлық бағандар жасырылған",
+        "allHiddenDescription": "Әр мәртебе бағаны жасырылған — кейбірін көрсету үшін «Бағандарды басқару» батырмасын пайдаланыңыз."
+    },
+    "callReasons": {
+        "noSubmissionId": "Лидте жіберу идентификаторы жоқ",
+        "noPhone": "Лидтің телефон нөмірі жоқ",
+        "callInProgress": "Басқа қоңырау басталып жатыр…"
+    }
+}

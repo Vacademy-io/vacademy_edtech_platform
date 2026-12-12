@@ -1,0 +1,366 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "saveCard": "Save Card"
+  },
+  "changePassword": {
+    "checkingPermissions": "Checking permissions..."
+  },
+  "progressStats": {
+    "title": "Progress Stats",
+    "loading": "Loading...",
+    "empty": "No stats available.",
+    "strengths": "Strengths",
+    "weaknesses": "Weaknesses",
+    "showLess": "Show Less",
+    "viewMore": "View More ({{count}})"
+  },
+  "badgesRank": {
+    "title": "Badges & Rank",
+    "viewAll": "View all",
+    "badgesEarned_one": "{{count}} badge earned",
+    "badgesEarned_other": "{{count}} badges earned",
+    "bestRank": "best rank",
+    "instituteRank": "institute rank"
+  },
+  "accountDetails": {
+    "validation": {
+      "usernameMin": "Username must be at least 3 characters",
+      "usernameMax": "Username must be less than 50 characters",
+      "usernameNoSpaces": "Username cannot contain spaces",
+      "passwordMin": "New password must be at least 6 characters",
+      "confirmPasswordRequired": "Please confirm your password",
+      "passwordsDontMatch": "Passwords don't match"
+    },
+    "toast": {
+      "loadUserError": "Failed to load user details",
+      "userIdMissing": "User ID not found. Please try again.",
+      "updateSuccess": "Account details updated successfully!",
+      "usernameExists": "Username already exists. Please choose a different username.",
+      "updateError": "Failed to update account details. Please try again."
+    },
+    "header": "Account Details",
+    "usernameSection": "Username",
+    "usernameLabel": "Username*",
+    "usernamePlaceholder": "Enter your username",
+    "currentUsername": "Current: {{username}}",
+    "passwordSection": "Change Password",
+    "newPasswordLabel": "New Password*",
+    "newPasswordPlaceholder": "Enter your new password",
+    "confirmPasswordLabel": "Confirm New Password*",
+    "confirmPasswordPlaceholder": "Confirm your new password",
+    "passwordMinCharacters": "At least 6 characters",
+    "passwordsMatch": "Passwords match",
+    "updating": "Updating...",
+    "updateDetails": "Update Details"
+  },
+  "sessionExpiry": {
+    "accessDays": "Access Days ({{count}})"
+  },
+  "profileEdit": {
+    "header": "Edit Profile",
+    "profileImageAlt": "Profile",
+    "allowedFileTypes": "Allowed *.jpeg, *.jpg, *.png, *.gif",
+    "uploadNew": "Upload New",
+    "removePhoto": "Remove Photo",
+    "sections": {
+      "generalDetails": "General Details",
+      "contactInformation": "Contact Information",
+      "locationDetails": "Location Details",
+      "guardianDetails": "Guardian Details"
+    },
+    "fields": {
+      "fullName": "Full Name*",
+      "fullNamePlaceholder": "Enter your full name",
+      "gender": "Gender*",
+      "genderPlaceholder": "Select gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "genderOther": "Other",
+      "instituteName": "College/School Name",
+      "instituteNamePlaceholder": "Enter institute name",
+      "mobileNumber": "Mobile Number*",
+      "mobileNumberPlaceholder": "Enter mobile number",
+      "email": "Email*",
+      "emailPlaceholder": "Enter email address",
+      "country": "Country",
+      "countryPlaceholder": "Enter country",
+      "addressLine": "Address Line 1",
+      "addressLinePlaceholder": "Enter address",
+      "city": "City/Village",
+      "state": "State",
+      "pincode": "Pincode",
+      "fatherName": "Father's Name",
+      "motherName": "Mother's Name",
+      "guardianEmail": "Guardian's Email",
+      "guardianMobile": "Guardian's Mobile"
+    },
+    "saveChanges": "Save Changes"
+  },
+  "enrollmentExpiry": {
+    "loading": "Loading your enrollments...",
+    "error": "Could not load enrollment expiry details.",
+    "empty": "You are not enrolled in any {{courses}} yet.",
+    "enrolledFallbackTitle": "Enrolled {{course}}",
+    "expired": "Expired",
+    "expiresToday": "Expires today",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "noExpiry": "No expiry"
+  },
+  "billingDetailsForm": {
+    "validation": {
+      "nameRequired": "Name is required",
+      "invalidEmail": "Enter a valid email"
+    },
+    "labels": {
+      "billingName": "Billing Name",
+      "billingEmail": "Billing Email",
+      "address": "Address",
+      "city": "City",
+      "state": "State",
+      "postalCode": "Postal Code",
+      "country": "Country"
+    },
+    "placeholders": {
+      "billingName": "Name on account",
+      "billingEmail": "billing@email.com",
+      "address": "Street address",
+      "country": "e.g. AU"
+    },
+    "toast": {
+      "success": "Billing details updated",
+      "error": "Failed to update billing details. Please try again."
+    },
+    "saveBillingDetails": "Save Billing Details"
+  },
+  "paymentBillingSection": {
+    "title": "Payment & Billing",
+    "subscriptionsTitle": "Subscriptions & Autopay",
+    "membershipTitle": "Membership & Access",
+    "loadingPayment": "Loading payment details...",
+    "unavailable": "Payment details are unavailable right now. Please try again later.",
+    "reason": {
+      "noCustomer": "No saved payment method on file yet. It will appear here after your first card payment.",
+      "gatewayNotConfigured": "Online payments are not configured for your institute.",
+      "managedAtCheckout": "Your payment method is managed at checkout and cannot be changed here."
+    },
+    "noCardOnFile": "No card on file",
+    "defaultCardBrand": "Card",
+    "expires": "Expires {{month}}/{{year}}",
+    "usedForRenewals": "Used for subscription renewals",
+    "updateCard": "Update Card",
+    "addCard": "Add Card",
+    "billingDetailsLabel": "Billing Details"
+  },
+  "subscriptionMandate": {
+    "loading": "Loading subscriptions...",
+    "error": "Subscriptions are unavailable right now. Please try again later.",
+    "empty": "You have no active auto-renewing subscriptions.",
+    "defaultPlanName": "Subscription",
+    "trial": "Trial",
+    "autopayOff": "Autopay off",
+    "autoRenewsOn": "Auto-renews on {{date}}",
+    "accessUntil": "Access until {{date}}",
+    "recurringSubscription": "Recurring subscription",
+    "cancelAutopay": "Cancel autopay",
+    "toast": {
+      "cancelSuccessTitle": "Autopay cancelled",
+      "cancelSuccessDescription": "You keep access until the end of your current period.",
+      "cancelErrorTitle": "Couldn't cancel autopay",
+      "cancelErrorDescription": "Please try again in a moment.",
+      "planChangeOrderFailed": "We couldn't create the payment order.",
+      "planChangeFailedTitle": "Couldn't change the plan",
+      "planChangeFailedDescription": "Please try again in a moment.",
+      "planChangePaidTitle": "Payment received",
+      "planChangePaidDescription": "Your new plan will be active shortly."
+    },
+    "dialog": {
+      "title": "Cancel autopay?",
+      "descriptionPrefix": "Auto-renewal for",
+      "descriptionSuffix": "will stop. You'll keep access until {{endDate}}, and won't be charged again.",
+      "defaultPlanName": "this subscription",
+      "defaultEndDate": "the end of your current period",
+      "keepAutopay": "Keep autopay",
+      "cancelling": "Cancelling..."
+    },
+    "changePlan": "Change plan",
+    "planChangeScheduled": "Moving to {{plan}} on {{date}}.",
+    "planChangeCancelScheduled": "Cancel this change",
+    "planChangeAwaitingPayment": "Your move to {{plan}} is waiting for payment of {{amount}}.",
+    "planChangeAwaitingPaymentNoAmount": "Your move to {{plan}} is waiting for payment.",
+    "planChangeCompletePayment": "Complete payment",
+    "planChangeDiscard": "Discard this change"
+  },
+  "cardUpdate": {
+    "success": "Your card has been updated",
+    "genericError": "Failed to update card. Please try again.",
+    "stripe": {
+      "formNotReady": "Payment form is not ready. Please refresh the page.",
+      "cardFormNotFound": "Card form not found. Please refresh the page.",
+      "verificationFailed": "Card verification failed",
+      "verificationRetry": "Card could not be verified. Please try again.",
+      "note": "Your new card replaces the one used for subscription renewals. You will not be charged now."
+    },
+    "eway": {
+      "incomplete": "Please complete the card details first"
+    }
+  },
+  "onboarding": {
+    "title": "Admission steps",
+    "subtitle": "What is done, what is next, and anything waiting for you.",
+    "loadingStatus": "Loading your steps...",
+    "loadError": "We couldn't load your steps. Please try again.",
+    "retry": "Retry",
+    "empty": "Nothing to complete right now.",
+    "onboardingFor": "For {{name}}",
+    "flowComplete": "All steps are done. Nothing else to do here.",
+    "handledByAdmin": "“{{stepName}}” is being handled by your school {{admin}}",
+    "handledByAdminHint": "You don't need to do anything here — you'll be notified once it's done.",
+    "noActionNeeded": "No action needed from you right now for this step.",
+    "progress": "Progress",
+    "stopped": "These steps have ended. Please contact your institute if you have a question.",
+    "earlier": "Finished earlier",
+    "finished": "Finished",
+    "ended": "Ended",
+    "applicationNumber": "Application no. {{number}}",
+    "appliedFor": "Applied for: {{courses}}"
+  },
+  "onboardingProgress": {
+    "status": {
+      "pending": "Pending",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "skipped": "Skipped"
+    },
+    "view": "View",
+    "later": "Later"
+  },
+  "onboardingStepForm": {
+    "subtitle": "Please fill in the details below to continue.",
+    "loadingForm": "Loading form...",
+    "loadError": "Couldn't load this step's form. Please try again later.",
+    "noFieldsConfigured": "No fields are configured for this step.",
+    "markAsComplete": "Mark as complete",
+    "submitting": "Submitting...",
+    "submit": "Submit",
+    "toast": {
+      "submittedTitle": "Step submitted",
+      "submittedDescription": "{{stepName}} has been recorded.",
+      "errorTitle": "Couldn't submit",
+      "errorFallback": "Something went wrong while submitting this step. Please try again."
+    },
+    "defaultFieldLabel": "Field",
+    "defaultFieldPlaceholder": "value",
+    "notFilledIn": "Not filled in",
+    "enterPlaceholder": "Enter {{field}}",
+    "validation": {
+      "fieldRequired": "{{field}} is required",
+      "fieldRequiredDefaultField": "This field"
+    }
+  },
+  "submittedFormDialog": {
+    "loading": "Loading submitted details...",
+    "error": "Couldn't load what was submitted for this step. Please try again later.",
+    "empty": "This step had no fields to fill in — it was just marked as complete.",
+    "emptyValue": "—"
+  },
+  "onboardingDetails": {
+    "title": "Details you provided",
+    "loading": "Loading your details..."
+  },
+  "fieldValue": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "profileCustomFields": {
+    "title": "Additional Details",
+    "saveError": "Your other details were saved, but Additional Details could not be saved. Please try again.",
+    "invalidFields": "Please check the highlighted fields in Additional Details.",
+    "lockedHint": "Set by your institute. Contact them to change it."
+  },
+  "onboardingPayment": {
+    "contactInstitute": "Please contact your institute about this step.",
+    "loadError": "We could not load this payment. Please try again.",
+    "dueOn": "due {{date}}",
+    "done": "Payment complete",
+    "pay": "Pay now",
+    "preparing": "Getting your payment ready…"
+  },
+  "onboardingDocuments": {
+    "subtitle": "Upload a clear photo or PDF of each paper.",
+    "loadError": "We could not load your documents. Please try again.",
+    "failed": "That did not work. Please try again.",
+    "done": "Done",
+    "waitingReview": "All in. Your institute is checking them.",
+    "required": "Required",
+    "optional": "Optional",
+    "upload": "Upload",
+    "replace": "Replace",
+    "status": {
+      "RECEIVED": "Received",
+      "IN_REVIEW": "Being checked",
+      "APPROVED": "Approved",
+      "SENT_BACK": "Please send this again"
+    },
+    "problems": {
+      "tooMany": "Choose up to 6 files for one paper.",
+      "tooBig": "Each file can be at most 10 MB.",
+      "wrongType": "Use a JPG, PNG or WebP photo, or a PDF."
+    }
+  },
+  "onboardingExam": {
+    "loadError": "We couldn't load this exam. Please try again.",
+    "preparing": "Getting your exam ready. This takes a moment.",
+    "ready": "Your exam is ready to take.",
+    "opensOn": "The exam opens on {{opens}}.",
+    "closesOn": "Take the exam before {{closes}}.",
+    "closed": "This exam has closed. Please contact your institute.",
+    "studentTakesIt": "The student takes this exam from their own login.",
+    "inPerson": "This exam is taken in person. Your institute records the result.",
+    "waitingForResult": "You have taken this exam. Your institute will share the result with you.",
+    "done": "Exam complete",
+    "start": "Go to the exam"
+  },
+  "onboardingInterview": {
+    "loadError": "We couldn't load this interview. Please try again.",
+    "pickTime": "Pick a time that suits you",
+    "minutes": "{{minutes}} min",
+    "book": "Book this time",
+    "bookError": "We couldn't book that time. Please pick another.",
+    "changeTime": "Change the time",
+    "keepTime": "Keep my time",
+    "staffSetTime": "Your institute will set a time and let you know.",
+    "awaitingApproval": "Waiting for your institute to confirm this time.",
+    "join": "Join the meeting",
+    "waiting": "The interview time has passed. Your institute will get back to you.",
+    "done": "Interview complete"
+  },
+  "onboardingOffer": {
+    "loadError": "We couldn't load this. Please try again.",
+    "failed": "That did not work. Please try again.",
+    "waiting": "Your application is complete. Your institute will let you know when it has decided.",
+    "offered": "You have been offered a place.",
+    "offeredUntil": "You have been offered a place. Please answer by {{date}}.",
+    "expired": "This offer has expired. Ask your institute if it can be extended.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "accepted": "Place accepted",
+    "declined": "Offer declined",
+    "acceptTitle": "Accept your place in {{course}}?",
+    "acceptText": "Your place is confirmed and the next step opens.",
+    "acceptOneText": "Your place is confirmed and the next step opens. Your other choices are given up.",
+    "declineTitle": "Decline the place in {{course}}?",
+    "declineText": "The place may go to someone else.",
+    "back": "Go back",
+    "decision": {
+      "PENDING": "Not decided yet",
+      "WAITLISTED": "You are on the waiting list",
+      "ACCEPTED": "Place accepted",
+      "DECLINED": "You declined this place",
+      "RELEASED": "Given up",
+      "ENROLLED": "Enrolled"
+    }
+  }
+}

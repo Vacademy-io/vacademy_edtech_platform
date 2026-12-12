@@ -1,0 +1,71 @@
+{
+    "loading": "Загрузка…",
+    "view": "Открыть",
+    "unnamedLearner": "{{learner}} без имени",
+    "viewProgressBreakdownAriaLabel": "Посмотреть детали прогресса: {{name}}",
+    "status": {
+        "completed": "Завершено",
+        "onTrack": "По плану",
+        "inProgress": "В процессе",
+        "behind": "Отстаёт",
+        "notStarted": "Не начато"
+    },
+    "columns": {
+        "courseProgress": "Прогресс: {{course}}",
+        "status": "Статус",
+        "chaptersDone": "Пройдено глав"
+    },
+    "emptyBatch": {
+        "selectBatch": "Выберите {{batch}}, чтобы увидеть прогресс ({{learner}}).",
+        "multiHint": "Выберите несколько элементов «{{batch}}», чтобы увидеть всех учащихся ({{batch}}) в одном списке."
+    },
+    "stats": {
+        "enrolled_one": "Зачислено: {{learner}}",
+        "enrolled_few": "Зачислено: {{learner}}",
+        "enrolled_many": "Зачислено: {{learner}}",
+        "enrolled_other": "Зачислено: {{learner}}",
+        "avgProgressThisPage": "Средний прогресс (на этой странице)",
+        "completedThisPage": "Завершили (на этой странице)",
+        "notStartedThisPage": "Не начали (на этой странице)"
+    },
+    "search": {
+        "placeholder": "Поиск по имени ({{learner}})",
+        "label": "Поиск",
+        "clear": "Очистить",
+        "enrolledCount_one": "Зачислено ({{learner}}): {{count}}",
+        "enrolledCount_few": "Зачислено ({{learner}}): {{count}}",
+        "enrolledCount_many": "Зачислено ({{learner}}): {{count}}",
+        "enrolledCount_other": "Зачислено ({{learner}}): {{count}}"
+    },
+    "error": {
+        "loadFailed": "Не удалось загрузить зачисленных в эту группу ({{learner}}).",
+        "retry": "Повторить"
+    },
+    "empty": {
+        "noMatch": "Нет совпадений ({{learner}}) по запросу «{{search}}».",
+        "noneEnrolled": "В выбранную группу ({{batch}}) пока никто не зачислен ({{learner}}).",
+        "tryDifferentName": "Попробуйте другое имя.",
+        "progressAppearsHere": "Прогресс появится здесь после зачисления ({{learner}})."
+    },
+    "drawer": {
+        "percentComplete": "{{course}}: пройдено {{percent}}%"
+    },
+    "csv": {
+        "fileStem": "{{learner}}-progress",
+        "exportCsv": "Экспорт CSV",
+        "preparing": "Подготовка…",
+        "exporting": "Экспорт {{done}}/{{total}}…",
+        "exportSuccess": "CSV экспортирован · строк: {{count}}",
+        "exportTruncated": "CSV экспортирован · только первые {{count}}",
+        "exportFailed": "Не удалось экспортировать CSV",
+        "summaryTitle": "Прогресс: {{learner}}",
+        "email": "Эл. почта",
+        "username": "Имя пользователя",
+        "enrollmentNumber": "Номер зачисления",
+        "courseProgress": "Прогресс: {{course}} (%)",
+        "chaptersDone": "Пройдено глав",
+        "chaptersTotal": "Всего глав",
+        "subjectTitle": "Прогресс по предметам: {{learner}}",
+        "moduleProgress": "Прогресс: {{module}} (%)"
+    }
+}

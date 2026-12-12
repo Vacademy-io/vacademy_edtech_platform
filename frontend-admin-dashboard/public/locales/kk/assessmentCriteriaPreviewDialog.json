@@ -1,0 +1,13 @@
+{
+    "heading": "Бағалау критерийлері",
+    "invalidFormat": {
+        "title": "Критерийлер пішімі жарамсыз",
+        "description": "Критерийлер деректерінің құрылымы жарамсыз. Критерийлерді қайта жасаңыз немесе қолмен құрыңыз."
+    },
+    "totalMarksLabel": "Жалпы балл:",
+    "totalMarksValue_one": "{{count}} балл",
+    "totalMarksValue_other": "{{count}} балл",
+    "breakdownHeading": "Критерийлер бөлінісі:",
+    "itemMarks_one": "{{count}} балл",
+    "itemMarks_other": "{{count}} балл"
+}

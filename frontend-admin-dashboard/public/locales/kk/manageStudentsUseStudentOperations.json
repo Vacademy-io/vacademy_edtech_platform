@@ -1,0 +1,12 @@
+{
+    "success": "Сәтті",
+    "error": "Қате",
+    "updateBatchSuccess": "Топ сәтті жаңартылды",
+    "updateBatchError": "Топты жаңарту сәтсіз аяқталды. Қайталап көріңіз.",
+    "extendSessionSuccess": "Сессия сәтті ұзартылды",
+    "extendSessionError": "Сессияны ұзарту сәтсіз аяқталды. Қайталап көріңіз.",
+    "terminateStudentSuccess": "Студент тіркеуі сәтті тоқтатылды",
+    "terminateStudentError": "Тіркеуді тоқтату сәтсіз аяқталды. Қайталап көріңіз.",
+    "deleteStudentSuccess": "Студент сәтті жойылды",
+    "deleteStudentError": "Студентті жою сәтсіз аяқталды. Қайталап көріңіз."
+}

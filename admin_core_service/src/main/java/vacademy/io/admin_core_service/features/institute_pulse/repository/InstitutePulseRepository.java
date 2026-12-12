@@ -314,7 +314,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                   -- last_entry_time is the LAST-ENTRY cutoff, not the end of the class, and no
                   -- end/duration column exists anywhere. Classes routinely run past it, so a
                   -- configurable grace period keeps them on air instead of vanishing mid-lesson.
-                  AND (s.meeting_date + s.last_entry_time)
+                  AND (s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                           + make_interval(mins => :overrunGraceMinutes)
                           >= CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)
             )
@@ -379,7 +379,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                    s.title       AS title,
                    s.subject     AS subject,
                    CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.start_time) AT TIME ZONE s.tz)) * 1000 AS bigint)      AS startEpoch,
-                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
+                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
                    s.provider AS provider,
                    CAST(EXTRACT(EPOCH FROM s.last_sync) * 1000 AS bigint) AS lastSyncEpoch,
                    (
@@ -411,13 +411,13 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                        WHERE lsl2.schedule_id = s.schedule_id
                          AND lsl2.log_type = 'ATTENDANCE_RECORDED'
                    ) AS started,
-                   ((s.meeting_date + s.last_entry_time)
+                   ((s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                         < CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)) AS runningOver
             FROM sched s
             WHERE (s.meeting_date + s.start_time)
                       <= CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)
               -- Grace period past the last-entry cutoff; see the totals query for why.
-              AND (s.meeting_date + s.last_entry_time)
+              AND (s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                       + make_interval(mins => :overrunGraceMinutes)
                       >= CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)
             ORDER BY (s.meeting_date + s.start_time) ASC
@@ -464,7 +464,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                    s.title       AS title,
                    s.subject     AS subject,
                    CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.start_time) AT TIME ZONE s.tz)) * 1000 AS bigint)      AS startEpoch,
-                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
+                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
                    s.provider AS provider,
                    CAST(NULL AS bigint) AS lastSyncEpoch,
                    (
@@ -646,11 +646,18 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
      * hours, and the poller then makes ZERO HTTP calls — so the feature costs nothing whenever
      * nothing is running, which is most of the day. One indexed query per poll replaces what would
      * otherwise be an unconditional fan-out to every configured server.
+     *
+     * <p>pg_timezone_names reads the whole timezone database (~9 ms) on every scan, and the
+     * per-row lookups scanned it twice per candidate schedule: 53 ms a poll, ~8k polls a day.
+     * The tz CTE scans it once per query; LEFT JOIN + COALESCE keeps the same fallback to
+     * Asia/Kolkata for a missing or unknown timezone.
      */
     @Query(value = """
+            WITH tz AS MATERIALIZED (SELECT name FROM pg_timezone_names)
             SELECT DISTINCT ss.bbb_server_id AS bbbServerId
             FROM session_schedules ss
                 JOIN live_session ls ON ls.id = ss.session_id
+                LEFT JOIN tz ON tz.name = btrim(COALESCE(ls.timezone, ''), '''" ')
             WHERE ls.status = 'LIVE'
               AND ls.link_type = 'bbb'
               AND ss.bbb_server_id IS NOT NULL
@@ -659,16 +666,10 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
               AND ss.meeting_date BETWEEN CURRENT_DATE - 1 AND CURRENT_DATE + 1
               AND (ss.meeting_date + ss.start_time)
                       - make_interval(mins => :startGraceMinutes)
-                      <= CAST((CURRENT_TIMESTAMP AT TIME ZONE
-                           COALESCE((SELECT n.name FROM pg_timezone_names n
-                                     WHERE n.name = btrim(COALESCE(ls.timezone, ''), '''" ')),
-                                    'Asia/Kolkata')) AS timestamp)
-              AND (ss.meeting_date + ss.last_entry_time)
+                      <= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(tz.name, 'Asia/Kolkata')) AS timestamp)
+              AND (ss.meeting_date + ss.last_entry_time + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                       + make_interval(mins => :endGraceMinutes)
-                      >= CAST((CURRENT_TIMESTAMP AT TIME ZONE
-                           COALESCE((SELECT n.name FROM pg_timezone_names n
-                                     WHERE n.name = btrim(COALESCE(ls.timezone, ''), '''" ')),
-                                    'Asia/Kolkata')) AS timestamp)
+                      >= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(tz.name, 'Asia/Kolkata')) AS timestamp)
             """, nativeQuery = true)
     List<String> findActiveBbbServerIds(@Param("startGraceMinutes") int startGraceMinutes,
                                         @Param("endGraceMinutes") int endGraceMinutes);

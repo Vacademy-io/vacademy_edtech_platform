@@ -1,0 +1,364 @@
+{
+    "navigation": {
+        "updateSurvey": "Actualizar encuesta",
+        "updateAssessment": "Actualizar evaluación",
+        "createSurvey": "Crear encuesta",
+        "createAssessment": "Crear evaluación"
+    },
+    "toasts": {
+        "updateSuccess": "¡Los datos del paso 1 se actualizaron correctamente!",
+        "saveSuccess": "¡Los datos del paso 1 se guardaron correctamente!"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar la información básica."
+    },
+    "header": {
+        "title": "Información básica",
+        "description": "Configura los datos básicos de tu evaluación, como nombre, programación, método de evaluación y preferencias de publicación de resultados.",
+        "updateButton": "Actualizar",
+        "nextButton": "Siguiente"
+    },
+    "basicInfoSection": {
+        "titleSurvey": "Información de la encuesta",
+        "titleAssessment": "Información básica",
+        "description": "Nombre, asignatura e instrucciones que ven los participantes.",
+        "titlePlaceholder": "Añadir título",
+        "nameLabelSurvey": "Nombre de la encuesta",
+        "nameLabelAssessment": "Nombre de la evaluación",
+        "instructionsLabelSurvey": "Instrucciones de la encuesta",
+        "instructionsLabelAssessment": "Instrucciones de la evaluación",
+        "instructionsPlaceholderSurvey": "Escribe las instrucciones de la encuesta",
+        "instructionsPlaceholderAssessment": "Escribe las instrucciones de la evaluación"
+    },
+    "liveDateRangeSection": {
+        "title": "Rango de fechas activo",
+        "description": "Cuándo pueden empezar los participantes y cuándo deben terminar la evaluación.",
+        "startDateLabel": "Fecha y hora de inicio",
+        "endDateLabel": "Fecha y hora de fin"
+    },
+    "attemptSettingsSection": {
+        "title": "Ajustes de intentos",
+        "description": "Controla cómo realizan los participantes esta evaluación.",
+        "advanced": {
+            "title": "Ajustes avanzados",
+            "summary": "Evaluación con IA, modo de hoja OMR, supervisión, interfaz del examen, vista previa y cambio de secciones. Los valores predeterminados sirven para la mayoría de las evaluaciones."
+        },
+        "reattemptCountPlaceholder": "Número de reintentos",
+        "reattemptCountLabel": "Número de reintentos",
+        "resultEvaluationType": {
+            "label": "Tipo de resultado y evaluación",
+            "options": {
+                "autoAfterSubmission": {
+                    "label": "Auto: publicar tras el envío",
+                    "help": "El sistema califica automáticamente. El estudiante ve los resultados inmediatamente después de enviar."
+                },
+                "autoAfterAssessmentEnd": {
+                    "label": "Auto: publicar al terminar el examen",
+                    "help": "El sistema califica automáticamente. Los resultados serán visibles solo cuando pase la hora de fin de la evaluación."
+                },
+                "noAutoRelease": {
+                    "label": "Auto: publicar manualmente",
+                    "help": "El sistema califica automáticamente. Los resultados permanecen ocultos hasta que hagas clic en \"Publicar resultado\" en la pestaña de envíos."
+                },
+                "manual": {
+                    "label": "Evaluación y publicación manuales",
+                    "help": "El profesor califica cada envío a mano. Los resultados permanecen ocultos hasta que los evalúes y publiques manualmente."
+                }
+            },
+            "managedByApi": "Gestionado por API: los resultados los publica el sistema asociado (o con Publicar resultado), por eso esto se mantiene en Manual."
+        },
+        "submissionType": {
+            "label": "Tipo de envío",
+            "helper": "Cómo envían sus respuestas los estudiantes (p. ej., subida de archivo, PDF)."
+        },
+        "assessmentPreview": {
+            "labelSurvey": "Permitir vista previa de la encuesta",
+            "labelAssessment": "Permitir vista previa de la evaluación",
+            "description": "Permite que los participantes vean una vista previa de la evaluación antes de empezar.",
+            "timeLimitLabel": "Límite de tiempo de la vista previa"
+        },
+        "switchSections": {
+            "label": "Permitir que los {{role}}s cambien entre secciones",
+            "description": "Los participantes pueden ir y volver entre secciones."
+        },
+        "aiEvaluation": {
+            "label": "Evaluar envíos con IA",
+            "description": "Califica cada envío automáticamente al enviarse. Usa créditos del instituto: 1 por cada página de una copia manuscrita, o 1 por cada respuesta escrita. Un profesor sigue revisando y publicando el resultado."
+        },
+        "omrMode": {
+            "label": "Modo de hoja OMR (lápiz y papel)",
+            "description": "Los estudiantes responden en una hoja OMR impresa. Solo preguntas de opción múltiple con una única respuesta correcta (2–5 opciones, hasta 200 preguntas). El número de lista de cada estudiante es su número de matrícula. Los resultados quedan retenidos hasta que los publiques."
+        }
+    },
+    "unusedFields": {
+        "testCreation": {
+            "titlePlaceholder": "Añadir título",
+            "nameLabelSurvey": "Nombre de la encuesta",
+            "nameLabelAssessment": "Nombre de la evaluación"
+        },
+        "liveDateRange": {
+            "startDateLabel": "Fecha y hora de inicio",
+            "endDateLabel": "Fecha y hora de fin"
+        },
+        "assessmentInstructions": {
+            "labelSurvey": "Instrucciones de la encuesta",
+            "labelAssessment": "Instrucciones de la evaluación",
+            "placeholderSurvey": "Añadir instrucciones de la encuesta",
+            "placeholderAssessment": "Añadir instrucciones de la evaluación"
+        },
+        "assessmentPreview": {
+            "enableLabel": "Activar vista previa de la evaluación",
+            "timeLimitLabel": "Límite de tiempo de la vista previa"
+        },
+        "reattemptCount": {
+            "placeholder": "Introduce el número de reintentos",
+            "label": "Número de reintentos"
+        },
+        "submissionType": {
+            "label": "Tipo de envío",
+            "options": {
+                "autoSubmit": "Envío automático",
+                "manualSubmit": "Envío manual"
+            }
+        },
+        "durationDistribution": {
+            "label": "Distribución de la duración",
+            "helper": "Elige si los límites de tiempo se aplican a toda la prueba, por sección o por pregunta.",
+            "options": {
+                "entireAssessment": "Toda la evaluación",
+                "sectionWise": "Por sección",
+                "questionWise": "Por pregunta"
+            }
+        },
+        "evaluationType": {
+            "label": "Tipo de evaluación",
+            "options": {
+                "auto": "Evaluación automática",
+                "manual": "Evaluación manual"
+            }
+        },
+        "switchSections": {
+            "label": "Permitir cambiar entre secciones"
+        },
+        "reattemptRequest": {
+            "label": "Permitir que los estudiantes soliciten reintentos"
+        },
+        "timeIncreaseRequest": {
+            "label": "Permitir que los estudiantes soliciten más tiempo"
+        }
+    },
+    "validation": {
+        "cannotSave": "Aún no se puede guardar",
+        "cannotSaveGeneric": "Aún no se puede guardar: faltan algunos datos obligatorios o no son válidos."
+    },
+    "proctoring": {
+        "title": "Supervisión",
+        "description": "Vigila posibles trampas durante el intento. Elige cuánta supervisión necesita esta evaluación; el estudiante es informado antes de empezar.",
+        "comingSoon": "Próximamente",
+        "tiers": {
+            "NONE": {
+                "label": "Desactivada",
+                "description": "Sin cámara. Solo controles de pantalla completa y cambio de pestaña.",
+                "price": "Gratis"
+            },
+            "BASIC": {
+                "label": "Básica",
+                "description": "Verificación con cámara web, detección de rostro en el dispositivo y una pequeña captura cada pocos segundos. No se transmite nada.",
+                "price": "Incluida"
+            },
+            "PRO": {
+                "label": "Pro",
+                "description": "Básica más clips de vídeo cortos de cada momento señalado y detección de teléfono.",
+                "price": ""
+            },
+            "ULTRA": {
+                "label": "Ultra",
+                "description": "Pro más una sala de supervisión en vivo y revisión con IA de cada intento.",
+                "price": ""
+            }
+        },
+        "knobs": {
+            "cameraRequired": {
+                "label": "Cámara obligatoria para empezar",
+                "description": "El intento no puede comenzar hasta que el estudiante permita la cámara."
+            },
+            "faceCheck": {
+                "label": "Detección de rostro",
+                "description": "Señala cuando no hay ningún rostro, o hay más de uno, en el encuadre. Se ejecuta en el dispositivo del estudiante."
+            },
+            "showSelfView": {
+                "label": "Mostrar al estudiante su cámara",
+                "description": "Una pequeña vista previa permanece en pantalla para que sepan que se les está grabando."
+            },
+            "snapshotInterval": {
+                "label": "Captura cada",
+                "description": "Fotogramas rutinarios para revisión. Las alertas siempre capturan uno.",
+                "off": "Solo alertas",
+                "every": "{{seconds}} s"
+            },
+            "maxViolations": {
+                "label": "Enviar automáticamente después de",
+                "description": "Alertas antes de que el intento se envíe automáticamente. Nunca = solo registrar para revisión.",
+                "never": "Nunca",
+                "after": "{{count}} alertas"
+            }
+        }
+    },
+    "reportOptions": {
+        "title": "Informe del estudiante",
+        "description": "Qué muestra el informe del estudiante para cada pregunta.",
+        "instituteDefault": {
+            "label": "Usar los ajustes de informe del instituto",
+            "description": "Desactívalo para elegir solo para esta evaluación."
+        },
+        "questionWise": {
+            "label": "Sección por pregunta",
+            "description": "Cada pregunta con su resultado. Desactivado oculta toda la sección."
+        },
+        "yourAnswer": {
+            "label": "Respuesta del estudiante",
+            "description": "Lo que respondió el estudiante."
+        },
+        "correctAnswer": {
+            "label": "Respuesta correcta",
+            "description": "La respuesta correcta de las preguntas que el estudiante falló."
+        },
+        "explanation": {
+            "label": "Explicación",
+            "description": "La solución escrita para cada pregunta."
+        },
+        "aiReport": {
+            "label": "Informe de IA para cada estudiante",
+            "description": "Se crea un informe de IA personalizado para cada estudiante tras enviar, y consume créditos. Desactívalo para omitirlo; aún puedes generar uno desde el envío de un estudiante."
+        },
+        "solutionsAfterEnd": {
+            "label": "Mostrar soluciones al terminar el examen",
+            "description": "Hasta la hora de cierre, los estudiantes ven su puntuación, pero no las preguntas, respuestas ni explicaciones. Después aparecen solas, según los ajustes de arriba.",
+            "scoreAlsoHeld": "Si los resultados se publican al terminar el examen, la puntuación también se retiene hasta entonces. Elige publicar tras el envío para mostrarla de inmediato."
+        },
+        "appliesTo": "Se aplica al informe descargado (el mismo archivo para estudiantes y administradores), al informe de IA, al correo de resultados y a la revisión de respuestas en la app del estudiante.",
+        "studentFields": {
+            "label": "Datos del estudiante en el informe",
+            "description": "Elige los datos de inscripción que se imprimen bajo el nombre del estudiante, como número de lista o universidad. Se aplica solo a esta evaluación.",
+            "empty": "Aún no hay campos de inscripción adicionales. Añade campos como número de lista o universidad al formulario de inscripción de esta prueba o a los campos personalizados del instituto.",
+            "notOnForm": "No está en el formulario de esta prueba",
+            "hint": "Se imprime en el informe descargado y en el informe de IA. Un dato solo aparece si el formulario de inscripción de esta prueba lo pide y el estudiante lo completó. El nombre y el correo siempre se muestran."
+        },
+        "pages": {
+            "title": "Páginas adicionales en el informe",
+            "description": "Añade páginas fijas antes y después del informe del estudiante, como una carta de beca o un folleto. Se aplica solo a esta evaluación.",
+            "modeDefault": "Usar las páginas del instituto",
+            "modeDefaultWith": "Usa “{{name}}” ({{count}} páginas).",
+            "modeDefaultNone": "No hay páginas del instituto definidas, por lo que no se añade nada.",
+            "modeNone": "Sin páginas adicionales",
+            "modeCustom": "Páginas personalizadas para esta prueba",
+            "sharedNote": "Estas páginas también las usan otras {{count}} prueba(s). Al guardar, esta prueba obtiene su propia copia; las demás mantienen las suyas.",
+            "defaultNote": "Parten de las páginas del instituto. Al guardar, esta prueba obtiene su propia copia; las páginas del instituto quedan como están.",
+            "copyFrom": "Copiar páginas de",
+            "copyFromPlaceholder": "Elige un conjunto de páginas guardado",
+            "copied": "Se copiaron las páginas de “{{name}}”.",
+            "before": "Antes del informe",
+            "after": "Después del informe",
+            "reportBlock": "El informe del estudiante",
+            "reportBlockHint": "El informe de IA cuando esté listo; si no, el informe estándar.",
+            "noPages": "No hay páginas aquí.",
+            "uploadPdf": "Subir PDF",
+            "uploadImage": "Subir imagen",
+            "writePage": "Escribir una página",
+            "editPage": "Editar página",
+            "untitledPage": "Página sin título",
+            "pageTypes": {
+                "TEMPLATE": "Página escrita",
+                "PDF": "PDF",
+                "IMAGE": "Imagen"
+            },
+            "moveUp": "Subir",
+            "moveDown": "Bajar",
+            "edit": "Editar",
+            "remove": "Quitar",
+            "uploadFailed": "Error al subir. Inténtalo de nuevo.",
+            "fileTooLarge": "Este archivo es demasiado grande (PDF hasta 20 MB, imagen hasta 10 MB).",
+            "tooManyPages": "Como máximo {{count}} páginas adicionales.",
+            "settings": "Ajustes de la carta",
+            "scholarshipLabel": "Calcular un % de beca",
+            "scholarshipMin": "Sin beca por debajo de (%)",
+            "scholarshipHint": "Por debajo de {{min}}% la beca es 0%. Desde {{min}}% en adelante, es igual al porcentaje del estudiante, redondeado hacia abajo.",
+            "scholarshipCustom": "Hay una regla de beca personalizada para estas páginas y se mantiene tal cual.",
+            "resultDate": "Fecha del resultado",
+            "resultDatePlaceholder": "p. ej. 17 de octubre de 2026 (vacío = el día en que se genera el informe)",
+            "qrUrl": "Enlace del código QR",
+            "images": "Imágenes para páginas escritas",
+            "imagesHint": "Logotipos o una firma para colocar en las páginas escritas (PNG o JPG, hasta 600 KB). Añádelos desde los botones de valores en el editor de páginas.",
+            "addImage": "Añadir imagen",
+            "imageTooLarge": "Usa una imagen PNG o JPG de hasta 600 KB.",
+            "tooManyImages": "Como máximo {{count}} imágenes.",
+            "preview": "Vista previa con un estudiante",
+            "previewing": "Generando vista previa…",
+            "previewHint": "La vista previa funciona cuando un estudiante ha realizado esta prueba.",
+            "previewReady": "Muestra el informe del último estudiante con las páginas tal como están en pantalla (aún no guardadas).",
+            "previewFailed": "No se pudo generar la vista previa.",
+            "loadFailed": "No se pudieron cargar las páginas del informe.",
+            "retry": "Reintentar",
+            "cancel": "Cancelar",
+            "savePage": "Listo",
+            "pageName": "Nombre de la página",
+            "pageNamePlaceholder": "p. ej. Carta de beca",
+            "simpleEditor": "Editor",
+            "htmlEditor": "HTML",
+            "ownDesignNote": "Esta página tiene su propio diseño, por lo que se abre como HTML para conservarlo tal cual.",
+            "valuesHint": "Haz clic en un valor para añadirlo. El informe de cada estudiante se rellena con los suyos.",
+            "startFromSample": "Empezar desde una carta de ejemplo",
+            "editorPlaceholder": "Escribe la página…",
+            "values": {
+                "studentName": "Nombre del estudiante",
+                "firstName": "Nombre",
+                "assessmentName": "Nombre de la prueba",
+                "instituteName": "Nombre del instituto",
+                "score": "Puntuación",
+                "maxScore": "Puntos totales",
+                "percentage": "Porcentaje",
+                "rank": "Posición",
+                "participants": "Estudiantes en la prueba",
+                "attempted": "Intentadas",
+                "correct": "Correctas",
+                "wrong": "Incorrectas",
+                "resultDate": "Fecha del resultado",
+                "sectionsTable": "Tabla por secciones",
+                "instituteLogo": "Logotipo del instituto",
+                "studentDetails": "Línea de datos del estudiante",
+                "scholarship": "% de beca",
+                "qrCode": "Código QR"
+            }
+        }
+    },
+    "examInterface": {
+        "title": "Interfaz del examen",
+        "description": "Cómo se ve y se comporta la pantalla de la prueba para los estudiantes. Elige un estilo de examen para que la práctica se sienta como la prueba real por computadora.",
+        "pickerLabel": "Estilo de pantalla de la prueba",
+        "options": {
+            "standard": "Estándar",
+            "jeeMainNta": "Estilo JEE Main (diseño de simulacro web)",
+            "jeeMainTcs": "Estilo JEE Main (diseño de consola)",
+            "jeeAdvanced": "Estilo JEE Advanced",
+            "gate": "Estilo GATE",
+            "rrbJe": "Estilo Railway JE (RRB)",
+            "custom": "Otro estilo ({{id}})"
+        },
+        "strict": {
+            "label": "Guardado estricto como en el examen real",
+            "description": "Activado: una respuesta cuenta solo cuando el estudiante pulsa Guardar y siguiente, como en el examen real. Desactivado (apto para práctica): cada clic se guarda al instante y Enviar siempre está disponible."
+        },
+        "disclaimer": "Esto copia únicamente el diseño y el comportamiento de la pantalla del examen. No está afiliado ni respaldado por el organismo que realiza el examen. Los nombres de los exámenes son marcas de sus propietarios.",
+        "omrDisabled": "No disponible en modo de hoja OMR: los estudiantes responden en papel, por lo que se guarda la pantalla estándar.",
+        "manualDisabled": "No disponible cuando un profesor revisa las respuestas: los estudiantes suben su hoja de respuestas en la pantalla estándar, por lo que se guarda la pantalla estándar.",
+        "previewHint": "Vista previa: guarda y luego abre esta prueba desde una cuenta de estudiante para ver la pantalla del examen.",
+        "calculator": {
+            "label": "Calculadora en pantalla",
+            "description": "Activado, como en el examen real: los estudiantes tienen la calculadora científica en la prueba, aunque el ajuste de calculadora del instituto esté desactivado."
+        },
+        "passageBeside": {
+            "label": "Mostrar el pasaje junto a la pregunta",
+            "description": "En las preguntas con pasaje, el pasaje va a la izquierda y la pregunta a la derecha, cada uno con su propio desplazamiento. Los estudiantes pueden arrastrar el divisor. En teléfonos, el pasaje queda sobre la pregunta."
+        }
+    }
+}

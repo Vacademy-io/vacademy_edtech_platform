@@ -1,4 +1,5 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { resolveTransferBlocks } from '@/lib/privacy/transfer-blocks';
 import { getInstituteId } from '@/constants/helper';
 import { BASE_URL } from '@/constants/urls';
 import {
@@ -9,11 +10,24 @@ import {
     type DisplaySettingsData,
 } from '@/types/display-settings';
 import { StorageKey } from '@/constants/storage/storage';
-import { DEFAULT_ADMIN_DISPLAY_SETTINGS } from '@/constants/display-settings/admin-defaults';
-import { DEFAULT_TEACHER_DISPLAY_SETTINGS } from '@/constants/display-settings/teacher-defaults';
+import { getDefaultAdminDisplaySettings } from '@/constants/display-settings/admin-defaults';
+import { getDefaultTeacherDisplaySettings } from '@/constants/display-settings/teacher-defaults';
 import { SidebarItemsData } from '@/components/common/layout-container/sidebar/utils';
 
+import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import { splitMovedAutomationTabs } from '@/lib/display-settings/moved-tabs';
+import {
+    defaultRailGroupSettings,
+    isPreRegroup,
+    regroupSavedSettings,
+    resolveGroup,
+    tabGroups,
+} from '@/lib/capabilities/rail-groups';
 const CACHE_EXPIRY_HOURS = 24;
+// Bump to discard every cached blob on the next load. 2: the sidebar started
+// honouring adminOnly entries for non-admin roles, and caches written before then
+// still carry the old seeded `visible: true` on them.
+const CACHE_VERSION = 2;
 const LEGACY_ADMIN_KEY = StorageKey.ADMIN_DISPLAY_SETTINGS;
 const LEGACY_TEACHER_KEY = StorageKey.TEACHER_DISPLAY_SETTINGS;
 
@@ -28,6 +42,7 @@ interface CachedDisplaySettings {
     data: DisplaySettingsData;
     timestamp: number;
     instituteId: string;
+    version?: number;
 }
 
 const CUSTOM_ROLE_KEY_PREFIX = `${CUSTOM_ROLE_DISPLAY_SETTINGS_KEY}_`;
@@ -251,9 +266,9 @@ function getLocalStorageKey(role: RoleKey, instituteId?: string | null): string 
 }
 
 function getDefaults(role: RoleKey): DisplaySettingsData {
-    if (role === ADMIN_DISPLAY_SETTINGS_KEY) return DEFAULT_ADMIN_DISPLAY_SETTINGS;
+    if (role === ADMIN_DISPLAY_SETTINGS_KEY) return getDefaultAdminDisplaySettings();
     // Both teacher and custom role can use teacher defaults as baseline
-    return DEFAULT_TEACHER_DISPLAY_SETTINGS;
+    return getDefaultTeacherDisplaySettings();
 }
 
 function mergeArrayById<T extends { id: string }>(
@@ -289,11 +304,18 @@ function mergeArrayById<T extends { id: string }>(
     return merged;
 }
 
-function mergeDisplayWithDefaults(
+/**
+ * Exported for tests only. Every caller in this module uses it directly; the export exists so the
+ * "a saved blob that pre-dates a flag still gets the role's default" behaviour can be pinned —
+ * that is where a new setting silently comes out wrong for institutes who already saved settings.
+ */
+export function mergeDisplayWithDefaults(
     incoming: Partial<DisplaySettingsData> | null | undefined,
     role: RoleKey
 ): DisplaySettingsData {
     const defaults = getDefaults(role);
+    // Pages that left Automations for their own tabs keep the role's saved state.
+    incoming = splitMovedAutomationTabs(incoming, defaults);
     const merged: DisplaySettingsData = {
         sidebar: [],
         dashboard: { widgets: [] },
@@ -307,6 +329,19 @@ function mergeDisplayWithDefaults(
     };
 
     // Sidebar merge
+    //
+    // Allow-list mode (ui.sidebarAllowList, set for Telleo sign-ups): a tab or sub-tab the
+    // saved blob does not list is HIDDEN instead of filled in visible from the defaults, so
+    // a tab added to the product later stays out of these accounts' sidebars.
+    const allowList = incoming?.ui?.sidebarAllowList === true;
+    const listedTabs = new Map(
+        ((incoming?.sidebar ?? []) as Array<Partial<DisplaySettingsData['sidebar'][number]>>)
+            .filter((tab) => tab?.id)
+            .map((tab) => [
+                tab.id as string,
+                new Set((tab.subTabs ?? []).map((s) => s?.id).filter(Boolean) as string[]),
+            ])
+    );
     const mergedSidebar = mergeArrayById(
         incoming?.sidebar as Array<Partial<DisplaySettingsData['sidebar'][number]>> | undefined,
         defaults.sidebar
@@ -331,12 +366,14 @@ function mergeDisplayWithDefaults(
                 | undefined,
             defTab.subTabs || []
         );
+        const listedSubs = listedTabs.get(tab.id);
+        const tabListed = !allowList || listedSubs !== undefined;
         return {
             id: tab.id,
             label: tab.label ?? defTab.label,
             route: tab.route ?? defTab.route,
             order: tab.order ?? defTab.order ?? 0,
-            visible: tab.visible ?? defTab.visible ?? true,
+            visible: tabListed && (tab.visible ?? defTab.visible ?? true),
             locked: tab.locked ?? defTab.locked ?? false,
             isCustom: tab.isCustom ?? (defTab as Partial<typeof defTab>).isCustom ?? false,
             category: tab.category ?? (defTab as Partial<typeof defTab>).category,
@@ -346,12 +383,13 @@ function mergeDisplayWithDefaults(
                     ({ id: s.id!, order: 0, route: '#', visible: true } as NonNullable<
                         DisplaySettingsData['sidebar'][number]['subTabs']
                     >[number]);
+                const subListed = !allowList || (listedSubs?.has(s.id!) ?? false);
                 return {
                     id: s.id!,
                     label: s.label ?? defSub.label,
                     route: s.route ?? defSub.route ?? '#',
                     order: s.order ?? defSub.order ?? 0,
-                    visible: s.visible ?? defSub.visible ?? true,
+                    visible: subListed && (s.visible ?? defSub.visible ?? true),
                     locked: s.locked ?? defSub.locked ?? false,
                 };
             }),
@@ -553,6 +591,8 @@ function mergeDisplayWithDefaults(
             incoming?.ui?.showAssistDock ??
             defaults.ui?.showAssistDock ??
             role === ADMIN_DISPLAY_SETTINGS_KEY,
+        // Opt-in only (Telleo sign-ups): never taken from the defaults.
+        sidebarAllowList: incoming?.ui?.sidebarAllowList === true,
     };
 
     // Content Types
@@ -566,6 +606,7 @@ function mergeDisplayWithDefaults(
         assignment: true,
         jupyterNotebook: true,
         scratch: true,
+        discussion: true,
         ppt: true,
         audio: true,
         scorm: true,
@@ -586,6 +627,7 @@ function mergeDisplayWithDefaults(
         assignment: incoming?.contentTypes?.assignment ?? defCT.assignment,
         jupyterNotebook: incoming?.contentTypes?.jupyterNotebook ?? defCT.jupyterNotebook,
         scratch: incoming?.contentTypes?.scratch ?? defCT.scratch,
+        discussion: incoming?.contentTypes?.discussion ?? defCT.discussion ?? true,
         ppt: incoming?.contentTypes?.ppt ?? defCT.ppt ?? true,
         audio: incoming?.contentTypes?.audio ?? defCT.audio ?? true,
         scorm: incoming?.contentTypes?.scorm ?? defCT.scorm ?? true,
@@ -601,8 +643,10 @@ function mergeDisplayWithDefaults(
         viewContentNumbering: true,
         allowViewSlidesInReadOnly: true,
         directEditPublishedCourse: false,
+        requireCourseApproval: true,
         canEditCourseStructure: false,
         canDeleteCourseStructure: false,
+        canEditSlides: true,
         showAdvancedCourseIds: false,
         showBulkUpload: false,
         showAddSubject: true,
@@ -628,6 +672,10 @@ function mergeDisplayWithDefaults(
             incoming?.coursePage?.directEditPublishedCourse ??
             defCoursePage.directEditPublishedCourse ??
             false,
+        requireCourseApproval:
+            incoming?.coursePage?.requireCourseApproval ??
+            defCoursePage.requireCourseApproval ??
+            true,
         canEditCourseStructure:
             incoming?.coursePage?.canEditCourseStructure ??
             defCoursePage.canEditCourseStructure ??
@@ -636,6 +684,9 @@ function mergeDisplayWithDefaults(
             incoming?.coursePage?.canDeleteCourseStructure ??
             defCoursePage.canDeleteCourseStructure ??
             false,
+        // Pass-through, or a saved value is dropped on every read.
+        canEditSlides:
+            incoming?.coursePage?.canEditSlides ?? defCoursePage.canEditSlides ?? true,
         showAdvancedCourseIds:
             incoming?.coursePage?.showAdvancedCourseIds ??
             defCoursePage.showAdvancedCourseIds ??
@@ -718,6 +769,10 @@ function mergeDisplayWithDefaults(
             incoming?.assessmentPage?.showDeleteAssessment ??
             defAssessmentPage.showDeleteAssessment ??
             true,
+        showManageFolders:
+            incoming?.assessmentPage?.showManageFolders ??
+            defAssessmentPage.showManageFolders ??
+            true,
     };
 
     const defCourseCreation = defaults.courseCreation || {
@@ -764,8 +819,12 @@ function mergeDisplayWithDefaults(
         applicationTab: false,
         leadTab: false,
         fullHistoryTab: false,
+        workflowsTab: false,
         parentTab: false,
         onboardingTab: false,
+        liveSessionTab: false,
+        academicActivityTab: false,
+        allowResendMessage: true,
     };
     merged.studentSideView = {
         overviewTab: incoming?.studentSideView?.overviewTab ?? defStudentSideView.overviewTab,
@@ -791,9 +850,23 @@ function mergeDisplayWithDefaults(
         leadTab: incoming?.studentSideView?.leadTab ?? defStudentSideView.leadTab,
         fullHistoryTab:
             incoming?.studentSideView?.fullHistoryTab ?? defStudentSideView.fullHistoryTab ?? false,
+        workflowsTab:
+            incoming?.studentSideView?.workflowsTab ?? defStudentSideView.workflowsTab ?? false,
         parentTab: incoming?.studentSideView?.parentTab ?? defStudentSideView.parentTab ?? false,
         onboardingTab:
             incoming?.studentSideView?.onboardingTab ?? defStudentSideView.onboardingTab ?? false,
+        liveSessionTab:
+            incoming?.studentSideView?.liveSessionTab ?? defStudentSideView.liveSessionTab ?? false,
+        academicActivityTab:
+            incoming?.studentSideView?.academicActivityTab ??
+            defStudentSideView.academicActivityTab ??
+            false,
+        // Resend on the Notifications tab. The role's own default decides what a
+        // blob that pre-dates this flag gets (on for admin, off for the rest) —
+        // a literal here would hand every role the same answer.
+        allowResendMessage:
+            incoming?.studentSideView?.allowResendMessage ??
+            defStudentSideView.allowResendMessage,
         // Preserve user-supplied ordering and default-tab choice; fall back to
         // the role's defaults so older saved settings (which lacked these
         // fields) still render in a sensible order.
@@ -821,6 +894,32 @@ function mergeDisplayWithDefaults(
         showApprovalToggle:
             incoming?.learnerManagement?.showApprovalToggle ??
             defLearnerManagement.showApprovalToggle,
+        // Was missing from this list, so a saved value was dropped on every read: the Display
+        // Settings toggle could never grant Edit Credentials to a teacher or custom role, and an
+        // admin could not take it away. Role default when never set (ON admin, OFF otherwise).
+        allowEditCredentials:
+            incoming?.learnerManagement?.allowEditCredentials ??
+            defLearnerManagement.allowEditCredentials,
+        // Same pass-through as above, or a saved value is dropped on read. ON unless an admin
+        // switched it OFF for the role.
+        allowEditStudentDetails:
+            incoming?.learnerManagement?.allowEditStudentDetails ??
+            defLearnerManagement.allowEditStudentDetails,
+        // Same pass-through, or a saved OFF is dropped on read. ON unless switched OFF.
+        allowEditLeadProfile:
+            incoming?.learnerManagement?.allowEditLeadProfile ??
+            defLearnerManagement.allowEditLeadProfile,
+        // Explicit pass-through, or the flag is dropped on read and can never be switched on.
+        // Anything but an explicit `true` is OFF.
+        allowDeletePayments: incoming?.learnerManagement?.allowDeletePayments === true,
+        // Explicit pass-through, or the flag is dropped on read and can never be switched on.
+        viewAllClassLearners: incoming?.learnerManagement?.viewAllClassLearners === true,
+        // Explicit pass-through. A saved boolean wins; absent (blobs saved before this flag)
+        // falls back to the role's default — ON for the admin card, OFF for teacher/custom.
+        canApplyDiscounts:
+            typeof incoming?.learnerManagement?.canApplyDiscounts === 'boolean'
+                ? incoming?.learnerManagement?.canApplyDiscounts
+                : defLearnerManagement.canApplyDiscounts === true,
     };
 
     // Learner Management header action buttons (hide Enroll/Invite per role +
@@ -863,6 +962,9 @@ function mergeDisplayWithDefaults(
                 incoming?.learnerListColumns?.showCountBadges ??
                 defaults.learnerListColumns?.showCountBadges ??
                 true,
+            activeOnlyByDefault:
+                incoming?.learnerListColumns?.activeOnlyByDefault ??
+                defaults.learnerListColumns?.activeOnlyByDefault,
         };
     }
 
@@ -880,6 +982,20 @@ function mergeDisplayWithDefaults(
     merged.listCustomFieldControls =
         incoming?.listCustomFieldControls ?? defaults.listCustomFieldControls;
 
+    // Campaign (UTM) filter controls per surface (institute-wide). Same
+    // pass-through rule: an absent surface means "follow the UTM setting", and
+    // dropping a saved `enabled: false` here would silently un-hide a list the
+    // admin explicitly hid.
+    merged.listUtmFilterControls =
+        incoming?.listUtmFilterControls ?? defaults.listUtmFilterControls;
+
+    // Built-in filter switches per surface (Counsellor / Source / Label, City / Region;
+    // institute-wide). Same pass-through rule. Without it every read dropped the saved
+    // switches, so a filter turned off in "Manage filters" came back on the next load,
+    // and saving the Display Settings page erased them.
+    merged.listBuiltInFilterControls =
+        incoming?.listBuiltInFilterControls ?? defaults.listBuiltInFilterControls;
+
     // Live class scheduling (role-level overlay on top of institute-level
     // Live Session Settings). Both flags default ON so existing roles aren't
     // suddenly locked out of either flow.
@@ -893,6 +1009,47 @@ function mergeDisplayWithDefaults(
             defaults.liveClassScheduling?.singleScheduleEnabled ??
             true,
     };
+
+    // Live class list actions. Role-dependent default (admin ON, teacher and
+    // custom roles OFF) comes from `defaults`; the final `?? false` only covers
+    // a defaults object without the section, and fails closed.
+    merged.liveClassActions = {
+        allowDeletePastSessions:
+            incoming?.liveClassActions?.allowDeletePastSessions ??
+            defaults.liveClassActions?.allowDeletePastSessions ??
+            false,
+        allowEditSessions:
+            incoming?.liveClassActions?.allowEditSessions ??
+            defaults.liveClassActions?.allowEditSessions ??
+            true,
+        allowDeleteSessions:
+            incoming?.liveClassActions?.allowDeleteSessions ??
+            defaults.liveClassActions?.allowDeleteSessions ??
+            true,
+    };
+
+    // Lead page actions. Add New Lead is off for every role unless the saved blob
+    // turns it on; form-answer editing takes the role default (admin ON).
+    merged.leadActions = {
+        showAddLead:
+            incoming?.leadActions?.showAddLead ?? defaults.leadActions?.showAddLead ?? false,
+        allowEditFormResponses:
+            incoming?.leadActions?.allowEditFormResponses ??
+            defaults.leadActions?.allowEditFormResponses ??
+            false,
+    };
+
+    merged.dataPrivacy = {
+        maskLeadNames: incoming?.dataPrivacy?.maskLeadNames === true,
+        maskPhoneNumbers: incoming?.dataPrivacy?.maskPhoneNumbers === true,
+        maskEmails: incoming?.dataPrivacy?.maskEmails === true,
+        ...resolveTransferBlocks(incoming?.dataPrivacy),
+    };
+    // A form that edits masked answers would save the dots over the real ones.
+    const { maskLeadNames, maskPhoneNumbers, maskEmails } = merged.dataPrivacy;
+    if (maskLeadNames || maskPhoneNumbers || maskEmails) {
+        merged.leadActions.allowEditFormResponses = false;
+    }
 
     // Team-tab role visibility + Org Chart tab visibility. Preserve any
     // explicitly-set keys; consumers treat missing visibleRoles keys as
@@ -969,20 +1126,41 @@ function mergeDisplayWithDefaults(
         },
     };
 
-    // Sidebar Categories
-    const defSidebarCategories: NonNullable<DisplaySettingsData['sidebarCategories']> = [
-        { id: 'CRM', visible: true, default: true, order: 0 },
-        { id: 'LMS', visible: true, default: false, order: 1 },
-        { id: 'AI', visible: true, default: false, order: 2 },
-    ];
+    // Sidebar groups (the rail). Defaults: rail-groups.ts.
+    //
+    // Settings saved before the 2026-12-07 team regroup (no ADMISSIONS/MARKETING/
+    // FINANCE/ADMIN entry) are converted on read so the role sees exactly the tabs
+    // it saw before: new groups open only where they hold tabs the role saw, and a
+    // tab that would newly appear is hidden on the tab. Nothing is written back
+    // until an admin saves the role, which then stores the converted settings.
+    const defSidebarCategories = defaultRailGroupSettings() as NonNullable<
+        DisplaySettingsData['sidebarCategories']
+    >;
+    let incomingCategories = incoming?.sidebarCategories;
+    if (isPreRegroup(incoming)) {
+        const { groups, hiddenTabIds, lockedTabIds } = regroupSavedSettings(
+            incomingCategories,
+            merged.sidebar,
+            SidebarItemsData
+        );
+        incomingCategories = groups as NonNullable<DisplaySettingsData['sidebarCategories']>;
+        const hide = new Set(hiddenTabIds);
+        const lock = new Set(lockedTabIds);
+        if (hide.size > 0 || lock.size > 0) {
+            merged.sidebar = merged.sidebar.map((t) =>
+                hide.has(t.id)
+                    ? { ...t, visible: false }
+                    : lock.has(t.id)
+                      ? { ...t, locked: true }
+                      : t
+            );
+        }
+    }
 
-    const mergedSidebarCategories = mergeArrayById(
-        incoming?.sidebarCategories,
-        defSidebarCategories
-    );
+    const mergedSidebarCategories = mergeArrayById(incomingCategories, defSidebarCategories);
 
     merged.sidebarCategories = mergedSidebarCategories.map((c) => ({
-        id: c.id as 'CRM' | 'LMS' | 'AI',
+        id: c.id as SidebarCategory,
         visible: c.visible ?? true,
         locked: c.locked ?? false,
         default: c.default ?? c.id === 'CRM',
@@ -1027,7 +1205,7 @@ function readCache(role: RoleKey): DisplaySettingsData | null {
         const parsed: CachedDisplaySettings = JSON.parse(raw);
         const age = Date.now() - parsed.timestamp;
         const expiry = CACHE_EXPIRY_HOURS * 60 * 60 * 1000;
-        if (age > expiry) {
+        if (age > expiry || parsed.version !== CACHE_VERSION) {
             localStorage.removeItem(key);
             return null;
         }
@@ -1054,6 +1232,7 @@ function writeCache(role: RoleKey, data: DisplaySettingsData): void {
             data,
             timestamp: Date.now(),
             instituteId,
+            version: CACHE_VERSION,
         };
         localStorage.setItem(key, JSON.stringify(payload));
         window.dispatchEvent(new Event(DISPLAY_SETTINGS_UPDATED_EVENT));
@@ -1292,8 +1471,6 @@ export async function getAllRoleDisplaySettings(): Promise<Record<string, Partia
     }
 }
 
-type CategoryId = 'CRM' | 'LMS' | 'AI';
-
 /**
  * Resolve the effective post-login redirect URL for a role.
  *
@@ -1310,18 +1487,24 @@ export function resolveEffectivePostLoginRoute(
     const cats = ds.sidebarCategories;
     if (!cats || cats.length === 0) return candidate;
 
-    const tabCategory = (tabId: string, fallback?: CategoryId): CategoryId => {
+    // A tab two teams share sits in several groups; it is reachable while any is visible.
+    const tabGroupsOf = (tabId: string, fallback?: string): string[] => {
         const base = SidebarItemsData.find((i) => i.id === tabId);
-        return (base?.category as CategoryId) || fallback || 'CRM';
+        return base ? tabGroups(base) : [resolveGroup(fallback)];
     };
+    const anyGroupVisible = (groups: string[]) =>
+        groups.some((g) => {
+            const cfg = cats.find((c) => c.id === g);
+            return cfg ? cfg.visible !== false : true;
+        });
 
-    // Determine the category that the candidate URL belongs to.
-    let candidateCategory: CategoryId | null = null;
+    // Determine the groups the candidate URL belongs to.
+    let candidateGroups: string[] | null = null;
     for (const t of ds.sidebar) {
         const base = SidebarItemsData.find((i) => i.id === t.id);
         const tabRoute = t.route || base?.to;
         if (tabRoute && candidate.startsWith(tabRoute)) {
-            candidateCategory = tabCategory(t.id, t.category as CategoryId | undefined);
+            candidateGroups = tabGroupsOf(t.id, t.category);
             break;
         }
         const subRoutes: string[] = [
@@ -1329,16 +1512,13 @@ export function resolveEffectivePostLoginRoute(
             ...(base?.subItems || []).map((s) => s.subItemLink || ''),
         ].filter(Boolean) as string[];
         if (subRoutes.some((r) => candidate.startsWith(r))) {
-            candidateCategory = tabCategory(t.id, t.category as CategoryId | undefined);
+            candidateGroups = tabGroupsOf(t.id, t.category);
             break;
         }
     }
 
-    if (!candidateCategory) return candidate;
-
-    const candidateCatCfg = cats.find((c) => c.id === candidateCategory);
-    const candidateVisible = candidateCatCfg ? candidateCatCfg.visible !== false : true;
-    if (candidateVisible) return candidate;
+    if (!candidateGroups) return candidate;
+    if (anyGroupVisible(candidateGroups)) return candidate;
 
     // The candidate's primary (built-in) tab lives in a hidden category — but the
     // loop above stops at the FIRST path match, so a route can look "hidden" even
@@ -1359,9 +1539,7 @@ export function resolveEffectivePostLoginRoute(
     const reachableViaVisibleTab = ds.sidebar.some((t) => {
         if (t.visible === false) return false;
         const base = SidebarItemsData.find((i) => i.id === t.id);
-        const cat = tabCategory(t.id, t.category as CategoryId | undefined);
-        const catCfg = cats.find((c) => c.id === cat);
-        if (catCfg && catCfg.visible === false) return false;
+        if (!anyGroupVisible(tabGroupsOf(t.id, t.category))) return false;
         if (routeSurfacesCandidate(t.route || base?.to)) return true;
         const subRoutes: string[] = [
             ...(t.subTabs || []).map((s) => s.route),
@@ -1372,7 +1550,13 @@ export function resolveEffectivePostLoginRoute(
     if (reachableViaVisibleTab) return candidate;
 
     // Candidate lands in a hidden category — pick the default visible one.
-    const sortedCats = cats.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    // COMMERCE is never the fallback: it ships visible for every institute but shows nothing
+    // without the commerce module, so a role with the four other categories hidden would
+    // land on the locked Commerce page instead of the route it asked for. Shop staff are
+    // routed by commerceStaffLandingRoute, not from here.
+    const sortedCats = cats
+        .filter((c) => c.id !== 'COMMERCE')
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const defaultCat =
         sortedCats.find((c) => c.default && c.visible !== false) ||
         sortedCats.find((c) => c.visible !== false);
@@ -1381,8 +1565,7 @@ export function resolveEffectivePostLoginRoute(
     const tabsInCat = ds.sidebar
         .filter((t) => {
             if (t.visible === false) return false;
-            const cat = tabCategory(t.id, t.category as CategoryId | undefined);
-            return cat === defaultCat.id;
+            return tabGroupsOf(t.id, t.category).includes(defaultCat.id);
         })
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 

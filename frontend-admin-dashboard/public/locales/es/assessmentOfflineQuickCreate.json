@@ -1,0 +1,83 @@
+{
+    "heading": "Examen escrito (revisión de cuaderno)",
+    "intro": "Los estudiantes descargan el cuestionario, lo resuelven en papel y cargan su cuaderno antes de la hora de finalización. Complete esto y la prueba se crea, se asigna y se publica.",
+    "fields": {
+        "name": "Título de la evaluación",
+        "namePlaceholder": "p. ej., Matemáticas de 9.º grado, examen semestral",
+        "start": "Disponible desde",
+        "end": "Disponible hasta",
+        "liveHint": "Los estudiantes pueden abrir la prueba y cargar su cuaderno solo dentro de este periodo. Deje “Disponible desde” en blanco para abrirla de inmediato y “Disponible hasta” en blanco para mantenerla abierta sin fecha de finalización.",
+        "duration": "Tiempo de carga (minutos)",
+        "durationHint": "Tiempo que tiene un estudiante para cargar el cuaderno después de hacer clic en Iniciar evaluación, no el tiempo para escribirlo. Deje en blanco para {{minutes}} minutos.",
+        "totalMarks": "Puntaje total",
+        "totalMarksHint": "Con la revisión con IA, los puntajes se leen del examen; este valor se usa para verificarlos.",
+        "batchHint": "Los estudiantes de estos lotes recibirán la prueba.",
+        "instructions": "Instrucciones (opcional)",
+        "instructionsPlaceholder": "Cualquier cosa que los estudiantes deban saber. El cuestionario se agrega automáticamente más abajo."
+    },
+    "slot": {
+        "paper": "Cuestionario (PDF)",
+        "paperHint": "Los estudiantes descargan este examen.",
+        "answerKey": "Clave de respuestas (PDF, opcional)",
+        "answerKeyHint": "Solo para la revisión: los estudiantes nunca la ven. Omítala si el examen ya incluye las respuestas.",
+        "keyHasScheme": "Este PDF también incluye el esquema de calificación",
+        "markingScheme": "Esquema de calificación (PDF, opcional)",
+        "markingSchemeHint": "Puntaje paso a paso por pregunta. Solo para la revisión: los estudiantes nunca lo ven.",
+        "choose": "Suelte un PDF aquí o haga clic para elegir",
+        "uploading": "Cargando…",
+        "remove": "Quitar archivo"
+    },
+    "check": {
+        "heading": "¿Quién revisa los cuadernos?",
+        "ai": {
+            "title": "Revisión con IA",
+            "description": "El examen se convierte en preguntas con puntajes (usando la clave de respuestas y el esquema de calificación, si se proporcionan). Usted las revisa una vez y luego cada cuaderno se revisa pregunta por pregunta."
+        },
+        "teacher": {
+            "title": "Revisión del docente",
+            "description": "Los cuadernos se revisan a mano. No se usan créditos.",
+            "later": "Puede activar la revisión con IA más adelante desde la pestaña Envíos de la prueba."
+        }
+    },
+    "ai": {
+        "estimateFailed": "No se pudieron leer los archivos cargados.",
+        "privateNote": "La clave de respuestas y el esquema de calificación se usan solo para revisar los cuadernos; no se muestran a los estudiantes.",
+        "uploadPaperFirst": "Cargue el cuestionario para ver cuánto cuesta leerlo.",
+        "estimating": "Revisando los archivos…",
+        "cannotRead": "{{reason}} Cargue un PDF legible o elija “Revisión del docente”.",
+        "estimateLine_one": "≈{{credits}} créditos para leer los archivos ({{count}} página)",
+        "estimateLine_many": "≈{{credits}} créditos para leer los archivos ({{count}} de páginas)",
+        "estimateLine_other": "≈{{credits}} créditos para leer los archivos ({{count}} páginas)",
+        "balance": "saldo {{balance}}",
+        "insufficient": "No hay créditos suficientes para leer estos archivos. Recargue o elija “Revisión del docente”.",
+        "howItWorks": "Se cobra una sola vez, cuando regresan las preguntas. Las revisa en la pestaña Envíos; luego cada cuaderno cargado se cobra por página."
+    },
+    "actions": {
+        "creating": "Creando…",
+        "createAndRead": "Crear y leer examen (≈{{credits}} créditos)",
+        "createAndReadNoEstimate": "Crear y leer examen",
+        "create": "Crear evaluación",
+        "cancel": "Cancelar",
+        "fullSetup": "Usar la configuración completa"
+    },
+    "toasts": {
+        "createFailed": "No se pudo crear la evaluación. Inténtelo de nuevo.",
+        "created": "Evaluación creada y publicada.",
+        "createdReading": "Evaluación creada y publicada. Leyendo el examen en segundo plano (≈{{credits}} créditos): recibirá una alerta cuando las preguntas estén listas para revisar.",
+        "createdReadNotStarted": "Evaluación creada y publicada, pero no se pudo leer el examen. Inténtelo de nuevo desde la pestaña Envíos o revise los cuadernos a mano."
+    },
+    "errors": {
+        "nameRequired": "Ingrese un título",
+        "startRequired": "Elija cuándo se abre la prueba",
+        "endRequired": "Elija cuándo se cierra la prueba",
+        "endAfterStart": "El fin debe ser posterior al inicio",
+        "endInFuture": "El fin debe estar en el futuro",
+        "durationMin": "Ingrese al menos 1 minuto",
+        "marksMin": "Ingrese al menos 1 punto",
+        "batchRequired": "Elija al menos un lote",
+        "paperRequired": "Cargue el cuestionario",
+        "notPdf": "Aquí solo se pueden usar archivos PDF.",
+        "tooBig": "El archivo supera los {{mb}} MB.",
+        "uploadFailed": "Error en la carga. Inténtelo de nuevo."
+    }
+}

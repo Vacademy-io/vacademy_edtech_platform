@@ -1,0 +1,12 @@
+{
+    "switchToVisualPicker": "Переключиться на визуальный выбор",
+    "switchToRawSpelInput": "Переключиться на ручной ввод SpEL",
+    "advancedPlaceholder": "#ctx['variable']",
+    "visualPlaceholder": "Нажмите, чтобы выбрать переменную...",
+    "searchPlaceholder": "Поиск переменных...",
+    "spelBadge": "SpEL",
+    "noVariablesAvailable": "Нет доступных переменных",
+    "noVariablesHint": "Соедините этот узел с предыдущими узлами (например, «Триггер» или «Запрос»), чтобы увидеть здесь их выходные данные.",
+    "switchToAdvancedHint": "Или переключитесь в расширенный режим, чтобы ввести выражение SpEL вручную",
+    "fromGroup": "Из: {{group}}"
+}

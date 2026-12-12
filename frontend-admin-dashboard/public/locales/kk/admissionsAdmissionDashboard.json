@@ -1,0 +1,32 @@
+{
+    "navHeading": "Қабылдау тақтасы",
+    "filterBar": {
+        "title": "Қабылдау воронкасы",
+        "allClasses": "Барлық сыныптар"
+    },
+    "kpi": {
+        "totalEnquiries": "Барлық өтініштер (сұраулар)",
+        "totalApplications": "Барлық өтініш-анкеталар",
+        "totalAdmissions": "Барлық қабылдаулар"
+    },
+    "conversion": {
+        "enquiryToApplication": "Сұрау → Өтініш-анкета",
+        "applicationToAdmission": "Өтініш-анкета → Қабылдау",
+        "overall": "Жалпы конверсия"
+    },
+    "breakdown": {
+        "title": "Қабылдау құрылымы",
+        "fromEnquiry": {
+            "label": "Сұраудан",
+            "description": "Толық воронка: Сұрау → Өтініш-анкета → Қабылдау"
+        },
+        "fromApplicationOnly": {
+            "label": "Тек өтініш-анкетадан",
+            "description": "Өтініш-анкета кезеңінен басталды"
+        },
+        "direct": {
+            "label": "Тікелей (келген)",
+            "description": "Сұрау немесе өтініш-анкета жоқ"
+        }
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Доступные поля",
+        "count_one": "Доступно {{count}} поле",
+        "count_few": "Доступно {{count}} поля",
+        "count_many": "Доступно {{count}} полей",
+        "count_other": "Доступно {{count}} поля"
+    },
+    "instructions": {
+        "label": "Инструкции:",
+        "text": "Перетащите поля с этой панели на PDF-шаблон, чтобы разместить данные там, где они должны отображаться в сертификате."
+    },
+    "sections": {
+        "systemFields": "Системные поля",
+        "csvFields": "Поля данных CSV",
+        "fieldCount": "({{count}})"
+    },
+    "noCsvFields": {
+        "title": "Поля CSV недоступны",
+        "description": "Загрузите файл CSV на шаге 1, чтобы увидеть дополнительные поля для сопоставления"
+    },
+    "legend": {
+        "title": "Типы полей",
+        "systemFields": "Системные поля — встроенные данные студента",
+        "csvFields": "Поля CSV — пользовательские данные из загруженного файла"
+    },
+    "fields": {
+        "userId": { "label": "ID пользователя", "sample": "USR001" },
+        "enrollmentNumber": { "label": "Номер зачисления", "sample": "ENR2024001" },
+        "studentName": { "label": "Имя студента", "sample": "Иван Петров" },
+        "fullName": { "label": "Полное имя", "sample": "Иван Михайлович Петров" },
+        "email": { "label": "Адрес электронной почты", "sample": "john.doe@example.com" },
+        "mobileNumber": { "label": "Номер мобильного", "sample": "+1 (555) 123-4567" },
+        "instituteName": { "label": "Название института", "sample": "Технологический университет" },
+        "completionDate": { "label": "Дата завершения" }
+    }
+}

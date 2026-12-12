@@ -1,0 +1,34 @@
+{
+    "title": "Әрекеттер",
+    "empty": "Әзірге әрекет жоқ",
+    "failedToLoad": "Әрекеттерді жүктеу мүмкін болмады",
+    "someone": "Біреу",
+    "rule": "Автоматты тағайындау ережесі",
+    "system": "Жүйе",
+    "ruleBadge": "Ереже",
+    "defaultRouting": "Әдепкі бағыттау: {{source}}",
+    "sources": {
+        "SUBJECT_TEACHER": "Пән мұғалімі",
+        "BATCH_TEACHER": "Топ мұғалімдері",
+        "BOTH": "Пән + топ мұғалімдері",
+        "ROLE": "Рөл",
+        "SPECIFIC_USERS": "Нақты қызметкерлер",
+        "NONE": "Ешкім",
+        "SUB_ORG": "Ішкі ұйым қызметкерлері",
+        "ADMIN_FALLBACK": "Резервтік әкімші"
+    },
+    "lines": {
+        "created": "{{actor}} бұл сауалды қойды",
+        "assigned": "{{actor}} тағайындады: {{target}}",
+        "autoAssigned": "{{target}} ереже бойынша автоматты тағайындалды: {{rule}}",
+        "unassigned": "{{actor}} алып тастады: {{target}}",
+        "removedDefault": "{{actor}} әдепкі жауаптыны алып тастады: {{target}}",
+        "statusChanged": "{{actor}} күйді өзгертті: {{from}} → {{to}}",
+        "remark": "{{actor}} «{{status}}» күйіне ескертпе қалдырды"
+    },
+    "remarkPlaceholder": "Қызметкерлерге арналған ескертпе қосыңыз (білім алушылар оны көрмейді)",
+    "addRemark": "Ескертпе қосу",
+    "saving": "Сақталуда…",
+    "remarkAdded": "Ескертпе қосылды",
+    "remarkFailed": "Ескертпені қосу мүмкін болмады"
+}

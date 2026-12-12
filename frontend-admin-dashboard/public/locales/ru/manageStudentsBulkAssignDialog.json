@@ -1,0 +1,32 @@
+{
+    "dialogTitle": "Зачислить: {{term}}",
+    "stepper": {
+        "learners": "Выбор: {{term}}",
+        "courses": "Выбор: {{term}}",
+        "config": "Настройки зачисления",
+        "suborg": "Подорганизация",
+        "preview": "Просмотр и подтверждение"
+    },
+    "footer": {
+        "back": "← Назад",
+        "cancel": "Отмена",
+        "linkingGuardians": "Привязка опекунов…",
+        "loading": "Загрузка…",
+        "previewButton": "Просмотр →",
+        "next": "Далее →",
+        "enrolling": "Зачисление…",
+        "confirmEnrollment": "✓ Подтвердить зачисление"
+    },
+    "toasts": {
+        "previewFailed": "Не удалось сформировать предпросмотр. Повторите попытку.",
+        "enrollmentComplete": "Зачисление завершено! ✅ зачислено: {{successful}}, ⏭ пропущено: {{skipped}}, ❌ с ошибкой: {{failed}}.",
+        "enrollmentFailed": "Не удалось выполнить зачисление. Повторите попытку.",
+        "guardianLinkFailed": "Не удалось привязать опекуна для {{name}}: {{message}}",
+        "notEnrolled": "Не зачислены — {{details}}"
+    },
+    "errors": {
+        "guardianLinkFallback": "Не удалось привязать опекуна.",
+        "invalidGuardianLinkSelection": "Недопустимый выбор привязки опекуна.",
+        "couldNotResolveCreatedUser": "Не удалось определить ID созданного пользователя для {{name}}."
+    }
+}

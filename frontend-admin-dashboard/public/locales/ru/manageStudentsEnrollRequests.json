@@ -1,0 +1,15 @@
+{
+    "heading": {
+        "title": "Список заявок на зачисление"
+    },
+    "search": {
+        "placeholder": "Поиск по имени, номеру..."
+    },
+    "filters": {
+        "gender": "Пол",
+        "preferredBatch": "Предпочтительная группа",
+        "paymentStatus": "Статус оплаты",
+        "approvalStatus": "Статус одобрения",
+        "paymentOption": "Вариант оплаты"
+    }
+}

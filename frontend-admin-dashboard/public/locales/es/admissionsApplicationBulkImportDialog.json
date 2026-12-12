@@ -1,0 +1,64 @@
+{
+    "dialog": {
+        "title": "Importación masiva de solicitudes",
+        "description": "Suba un CSV, seleccione la clase/lote, previsualice y confirme la importación"
+    },
+    "steps": {
+        "label": "Paso {{number}}"
+    },
+    "upload": {
+        "templateHint": "Descargue la plantilla CSV y suba las respuestas completadas de los solicitantes",
+        "dropzoneCta": "Haga clic para subir un archivo `.csv`",
+        "validRowsLabel": "Filas válidas",
+        "skippedRowsLabel": "Filas omitidas"
+    },
+    "classSelect": {
+        "helperText": "Seleccione la clase/lote necesario para enviar las solicitudes.",
+        "placeholder": "Seleccione una clase/lote"
+    },
+    "sample": {
+        "studentName": "John Student",
+        "fatherName": "John Father",
+        "motherName": "Jane Mother"
+    },
+    "columns": {
+        "studentName": "Nombre del estudiante",
+        "gender": "Género",
+        "dateOfBirth": "Fecha de nacimiento",
+        "fatherName": "Nombre del padre",
+        "fatherEmail": "Correo del padre",
+        "fatherMobile": "Móvil del padre",
+        "motherName": "Nombre de la madre",
+        "motherEmail": "Correo de la madre",
+        "motherMobile": "Móvil de la madre",
+        "status": "Estado",
+        "source": "Origen"
+    },
+    "preview": {
+        "summary_one": "Previsualizando {{count}} fila válida",
+        "summary_many": "Previsualizando {{count}} filas válidas",
+        "summary_other": "Previsualizando {{count}} filas válidas"
+    },
+    "errors": {
+        "onlyCsvSupported": "Solo se admiten archivos .csv",
+        "missingRequiredColumns": "Faltan columnas obligatorias: {{columns}}",
+        "failedToParseCsv": "No se pudo analizar el CSV"
+    },
+    "toasts": {
+        "importResult_one": "Se importó {{count}} solicitud ({{failedCount}} con error)",
+        "importResult_many": "Se importaron {{count}} solicitudes ({{failedCount}} con error)",
+        "importResult_other": "Se importaron {{count}} solicitudes ({{failedCount}} con error)",
+        "importFailedFallback": "No se pudieron importar las solicitudes",
+        "instituteDetailsUnavailable": "Los datos del instituto no están disponibles",
+        "selectClassBatch": "Seleccione una clase/lote",
+        "invalidClassBatchSelection": "Selección de clase/lote no válida"
+    },
+    "buttons": {
+        "downloadTemplate": "Descargar plantilla",
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "next": "Siguiente",
+        "confirmImport": "Confirmar importación",
+        "importing": "Importando..."
+    }
+}

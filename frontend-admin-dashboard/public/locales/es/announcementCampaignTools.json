@@ -1,0 +1,71 @@
+{
+    "actions": {
+        "previewRecipients": "Vista previa de destinatarios",
+        "recipients": "Destinatarios",
+        "sendTest": "Enviar prueba",
+        "edit": "Editar",
+        "duplicate": "Duplicar"
+    },
+    "recipientPreview": {
+        "heading": "Destinatarios",
+        "count_one": "{{count}} persona recibirá esto",
+        "count_many": "{{count}} de personas recibirán esto",
+        "count_other": "{{count}} personas recibirán esto",
+        "resolvedNow": "Calculado a partir de la audiencia tal como está en este momento.",
+        "table": {
+            "name": "Nombre",
+            "email": "Correo electrónico",
+            "phone": "Teléfono"
+        },
+        "unknownUser": "Usuario desconocido",
+        "noEmail": "Sin dirección de correo electrónico",
+        "noAudienceTitle": "Aún no hay audiencia",
+        "noAudienceBody": "Agregue al menos una regla de audiencia para ver quién recibirá esto.",
+        "noMatchesTitle": "Nadie coincide con esta audiencia",
+        "noMatchesBody": "Revise los grupos, filtros y exclusiones seleccionados: tal como está, esto no llegaría a nadie.",
+        "loadFailed": "No se pudo cargar la lista de destinatarios."
+    },
+    "testSend": {
+        "heading": "Enviar un correo de prueba",
+        "description": "Envía el correo tal como está ahora, marcado como [Prueba], solo a las direcciones indicadas abajo. No se contacta a su audiencia y no se guarda nada.",
+        "emailsLabel": "Enviar a",
+        "emailsPlaceholder": "usted@ejemplo.com, colega@ejemplo.com",
+        "emailsHint": "Hasta {{max}} direcciones, separadas por comas o saltos de línea.",
+        "invalidEmails": "Dirección de correo electrónico no válida: {{emails}}",
+        "tooMany": "Una prueba puede enviarse a un máximo de {{max}} direcciones.",
+        "send": "Enviar prueba",
+        "sending": "Enviando…",
+        "close": "Cerrar",
+        "failed": "No se pudo enviar el correo de prueba.",
+        "sentMatched": "Enviado: los marcadores se completaron con los datos de este usuario.",
+        "sentUnmatched": "Enviado: ningún usuario tiene esta dirección, por lo que los marcadores de nombre quedaron en blanco.",
+        "untitled": "Anuncio sin título",
+        "needContent": "Agregue contenido al correo antes de enviar una prueba.",
+        "needEmailChannel": "Active el canal de correo electrónico para enviar un correo de prueba."
+    },
+    "duplicate": {
+        "heading": "Duplicar campaña",
+        "description": "Inicie una nueva campaña a partir de \"{{title}}\". Puede cambiar cualquier cosa antes de enviarla.",
+        "keepLegend": "Copiar del original",
+        "parts": {
+            "recipients": {
+                "label": "Destinatarios",
+                "hint": "Las mismas reglas de audiencia, filtros y exclusiones."
+            },
+            "content": {
+                "label": "Contenido y plantilla",
+                "hint": "Asunto, texto de vista previa y cuerpo del correo. Deje sin marcar para elegir una plantilla nueva."
+            },
+            "settings": {
+                "label": "Remitente y configuración",
+                "hint": "Remitente, prioridad, tipo de programación y zona horaria. La hora de envío nunca se copia."
+            }
+        },
+        "note": "No se crea nada hasta que envíe o programe la copia.",
+        "cancel": "Cancelar",
+        "continue": "Duplicar y editar",
+        "pageTitle": "Duplicar campaña de correo",
+        "banner": "Esta es una copia de \"{{title}}\". Revísela y elija una hora de envío: la campaña original no se modifica.",
+        "copyTitle": "Copia de {{title}}"
+    }
+}

@@ -1,0 +1,35 @@
+{
+    "timeAgo": {
+        "secondsAgo_one": "{{count}} с назад",
+        "secondsAgo_few": "{{count}} с назад",
+        "secondsAgo_many": "{{count}} с назад",
+        "secondsAgo_other": "{{count}} с назад",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "daysAgo_one": "{{count}} дн. назад",
+        "daysAgo_few": "{{count}} дн. назад",
+        "daysAgo_many": "{{count}} дн. назад",
+        "daysAgo_other": "{{count}} дн. назад"
+    },
+    "toasts": {
+        "updateFailed": "Не удалось обновить оценку",
+        "unexpectedError": "Произошла непредвиденная ошибка"
+    },
+    "actions": {
+        "approve": "Одобрить",
+        "decline": "Отклонить",
+        "delete": "Удалить"
+    },
+    "deleteDialog": {
+        "title": "Вы уверены, что хотите удалить этот комментарий?",
+        "description": "Это действие нельзя отменить. Комментарий будет безвозвратно удалён из курса.",
+        "cancel": "Отмена",
+        "confirm": "Подтвердить"
+    }
+}

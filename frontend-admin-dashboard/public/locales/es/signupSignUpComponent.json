@@ -1,0 +1,28 @@
+{
+    "instituteLogoAlt": "Logotipo del instituto",
+    "heading": "Evalúa mejor, aprende mejor",
+    "subheading": "Redefinimos la educación con herramientas inteligentes para evaluaciones más precisas y mejores resultados de aprendizaje.",
+    "continueWithGoogle": "Continuar con Google",
+    "continueWithGithub": "Continuar con GitHub",
+    "orContinueWith": "o continúa con",
+    "createFreeAccount": "Crear cuenta gratuita",
+    "alreadyHaveAccount": "¿Ya tienes una cuenta?",
+    "login": "Iniciar sesión",
+    "items": {
+        "assess": {
+            "description": "Plataforma inteligente de evaluación y calificación"
+        },
+        "lms": {
+            "description": "Sistema completo de gestión del aprendizaje"
+        },
+        "volt": {
+            "description": "Experiencia de aula en vivo interactiva"
+        },
+        "vsmart": {
+            "description": "Asistente de aprendizaje con IA"
+        }
+    },
+    "validation": {
+        "selectAtLeastOne": "Debes seleccionar al menos un elemento."
+    }
+}

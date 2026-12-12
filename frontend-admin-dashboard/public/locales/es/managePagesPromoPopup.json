@@ -1,0 +1,170 @@
+{
+    "previewNote": "Seleccione este bloque en la vista del sitio web para ver la ventana emergente exactamente como la verán los visitantes. Los visitantes nunca ven la franja punteada.",
+    "sections": {
+        "template": "Plantilla",
+        "content": "Contenido",
+        "offer": "Oferta",
+        "button": "Botón",
+        "behaviour": "Cuándo mostrar",
+        "colours": "Colores",
+        "customHtml": "HTML personalizado"
+    },
+    "templates": {
+        "spotlight": {
+            "label": "Destacado",
+            "description": "Oferta grande sobre un degradado, centrada"
+        },
+        "split": {
+            "label": "Dividido",
+            "description": "Imagen a un lado y detalles al otro"
+        },
+        "poster": {
+            "label": "Póster",
+            "description": "Imagen completa con texto encima"
+        },
+        "ticket": {
+            "label": "Cupón",
+            "description": "Cupón desprendible construido alrededor del código"
+        },
+        "corner": {
+            "label": "Tarjeta en esquina",
+            "description": "Aparece en la esquina y la página sigue siendo utilizable"
+        },
+        "bar": {
+            "label": "Barra fija",
+            "description": "Franja delgada en la parte inferior de la pantalla"
+        },
+        "custom": {
+            "label": "HTML personalizado",
+            "description": "Su propio diseño: HTML y CSS en un solo cuadro"
+        }
+    },
+    "fields": {
+        "badge": "Insignia",
+        "highlight": "Texto grande de la oferta",
+        "heading": "Título",
+        "body": "Descripción",
+        "image": "Imagen (opcional)",
+        "dismissText": "Enlace \"No, gracias\"",
+        "footnote": "Letra pequeña",
+        "couponCode": "Código de cupón",
+        "showCountdown": "Mostrar cuenta regresiva",
+        "buttonText": "Texto del botón",
+        "onClick": "Al hacer clic",
+        "formToOpen": "Formulario a abrir",
+        "formTitle": "Título del formulario",
+        "whatsappPhone": "Número de WhatsApp",
+        "whatsappMessage": "Mensaje predefinido",
+        "link": "Enlace",
+        "trigger": "Abrir la ventana emergente",
+        "delaySeconds": "Retraso tras cargar la página",
+        "scrollPercent": "Después de desplazarse",
+        "frequency": "Con qué frecuencia",
+        "devices": "Mostrar en",
+        "closeOnBackdrop": "Cerrar al hacer clic fuera",
+        "accentColor": "Color de acento",
+        "backgroundColor": "Fondo de la tarjeta",
+        "textColor": "Color del texto",
+        "customHtml": "HTML + CSS (un solo cuadro)",
+        "customWidth": "Ancho de la ventana emergente",
+        "endDate": "La oferta termina el",
+        "startDate": "Comenzar a mostrar desde"
+    },
+    "placeholders": {
+        "badge": "Tiempo limitado",
+        "highlight": "50% DE DESCUENTO",
+        "heading": "Oferta relámpago en todos los cursos",
+        "body": "Una o dos líneas sobre la oferta",
+        "imageAlt": "Describa la imagen (para lectores de pantalla)",
+        "dismissText": "No, gracias",
+        "footnote": "*Se aplican términos y condiciones",
+        "couponCode": "SAVE50",
+        "buttonText": "Aprovechar la oferta",
+        "formTitle": "Título de la ventana emergente",
+        "whatsappPhone": "919876543210",
+        "whatsappMessage": "Hola, quiero saber más sobre la oferta"
+    },
+    "hints": {
+        "highlight": "Se muestra en grande: un descuento, un precio o una palabra corta.",
+        "barNoImage": "La barra fija no muestra imagen.",
+        "couponCode": "Los visitantes obtienen un botón Copiar de un solo toque. Deje vacío para ocultarlo.",
+        "countdownNeedsEnd": "Defina \"La oferta termina el\" para mostrar la cuenta regresiva.",
+        "noButton": "Sin texto de botón = sin botón.",
+        "pickForm": "Elija un formulario; de lo contrario, el botón no hará nada.",
+        "whatsappPhone": "Código de país + número, solo dígitos.",
+        "exit": "Se abre cuando el mouse se dirige a las pestañas del navegador. En teléfonos (sin mouse) se abre después de 20 segundos.",
+        "frequency": "Se cuenta por visitante, en su navegador. Hacer clic en el botón cuenta como completado: no se les vuelve a mostrar.",
+        "startAfterEnd": "El inicio es posterior al final: la ventana emergente nunca se mostrará.",
+        "ended": "Esta oferta ha terminado: los visitantes ya no ven la ventana emergente.",
+        "colours": "Deje vacío para usar el color de marca del sitio.",
+        "customHtml": "Pegue HTML con su <style> en el mismo cuadro: la ventana emergente los separa. Se eliminan scripts, formularios e iframes. Colores del sitio: hsl(var(--primary-500)). El botón de cierre ✕ siempre se agrega.",
+        "customLimit": "{{count}} / {{limit}} caracteres",
+        "customTooLong": "Demasiado largo: lo que exceda el límite se corta en el sitio.",
+        "endDate": "La cuenta regresiva llega hasta esta hora y la ventana emergente deja de mostrarse después.",
+        "startDate": "Deje vacío para comenzar de inmediato.",
+        "endDateCustom": "Lo usa data-vacademy=\"countdown\" en su HTML, y la ventana emergente deja de mostrarse después."
+    },
+    "actions": {
+        "link": "Abrir enlace",
+        "openForm": "Abrir ventana de formulario",
+        "whatsapp": "Chat de WhatsApp"
+    },
+    "triggers": {
+        "delay": "Tras un retraso",
+        "scroll": "Al desplazarse",
+        "exit": "Al intentar salir"
+    },
+    "delay": {
+        "instant": "Al instante",
+        "seconds_one": "{{count}} s",
+        "seconds_many": "{{count}} s",
+        "seconds_other": "{{count}} s"
+    },
+    "frequency": {
+        "always": "En cada carga de página",
+        "session": "Una vez por visita",
+        "daily": "Una vez al día",
+        "weekly": "Una vez por semana",
+        "once": "Solo una vez, nunca más"
+    },
+    "devices": {
+        "all": "Todos los dispositivos",
+        "desktop": "Solo computadora",
+        "mobile": "Solo móvil"
+    },
+    "resetColours": "Usar colores de marca",
+    "width": {
+        "sm": "Estrecho",
+        "md": "Medio",
+        "lg": "Ancho"
+    },
+    "starters": {
+        "title": "Comenzar desde un diseño",
+        "offer": "Tarjeta de oferta",
+        "banner": "Banner con imagen",
+        "simple": "Simple",
+        "hint": "Creado a partir de su texto y colores actuales; luego edite libremente.",
+        "replaceConfirm": "Esto reemplaza el HTML del cuadro. ¿Continuar?",
+        "replace": "Reemplazar",
+        "cancel": "Cancelar"
+    },
+    "starterText": {
+        "useCode": "Usar código",
+        "copy": "Copiar",
+        "endsIn": "Termina en"
+    },
+    "hooks": {
+        "title": "Hooks: hacer que los botones funcionen",
+        "intro": "Agregue estos atributos a cualquier botón o enlace de su HTML.",
+        "close": "Cerrar la ventana emergente",
+        "copy": "Copiar un código de cupón",
+        "countdown": "Cuenta regresiva en vivo hasta \"La oferta termina el\"",
+        "route": "Abrir una página de este sitio",
+        "form": "Abrir un formulario (campaña)",
+        "link": "Abrir un enlace externo",
+        "whatsapp": "Chat de WhatsApp",
+        "formPicker": "Formulario para el fragmento",
+        "copied": "Copiado",
+        "copyAction": "Copiar"
+    }
+}

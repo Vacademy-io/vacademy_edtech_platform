@@ -249,7 +249,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                           <= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
                           AND (
                               ss.last_entry_time IS NULL
-                              OR CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                              OR (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                               >= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
                           )
                       )
@@ -261,12 +261,12 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE session_schedules SET status = 'DELETED' WHERE id IN (:ids)", nativeQuery = true)
+    @Query(value = "UPDATE session_schedules SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE id IN (:ids)", nativeQuery = true)
     int softDeleteScheduleByIdIn(@Param("ids") List<String> ids);
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE session_schedules SET status = 'DELETED' WHERE session_id =:id", nativeQuery = true)
+    @Query(value = "UPDATE session_schedules SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE session_id =:id AND COALESCE(status, '') <> 'DELETED'", nativeQuery = true)
     int softDeleteScheduleBySessionId(@Param("id") String id);
 
     @Query(value = "SELECT session_id FROM session_schedules WHERE id = :scheduleId AND status <> :status", nativeQuery = true)
@@ -424,7 +424,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE session_schedules SET status = :status WHERE id = :scheduleId", nativeQuery = true)
+    @Query(value = "UPDATE session_schedules SET status = :status, deleted_at = CASE WHEN CAST(:status AS varchar) IN ('DELETED', 'CANCELLED') THEN COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) ELSE deleted_at END WHERE id = :scheduleId", nativeQuery = true)
     int updateScheduleStatus(@Param("scheduleId") String scheduleId, @Param("status") String status);
 
     @Modifying
@@ -469,10 +469,11 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                   AND ss.status != 'DELETED'
                   AND (ss.last_attendance_sync_at IS NULL OR ss.last_attendance_sync_at < :before)
                   AND ss.meeting_date >= :earliestDate
-                  AND (
-                      ss.meeting_date < CURRENT_DATE
-                      OR (ss.meeting_date = CURRENT_DATE AND ss.last_entry_time < CURRENT_TIME)
-                  )
+                  AND ss.meeting_date <= CURRENT_DATE
+                  AND LOCALTIMESTAMP > COALESCE(
+                      CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                          + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                      CAST(ss.meeting_date + 1 AS TIMESTAMP))
             """, nativeQuery = true)
     List<SessionSchedule> findEndedSchedulesNeedingAttendanceSync(
             @Param("provider") String provider,
@@ -528,7 +529,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                   )
                   AND (
                       (ss.last_entry_time IS NOT NULL
-                       AND CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                       AND (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                            < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(ls.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP))
                       OR
                       (ss.last_entry_time IS NULL
@@ -597,10 +598,10 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                   AND ss.last_entry_time IS NOT NULL
                   AND COALESCE(ss.status, '') <> 'DELETED'
                   AND COALESCE(s.status, '') <> 'DELETED'
-                  AND CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                  AND (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                           > (CAST(CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS TIMESTAMP)
                                 - (INTERVAL '1 minute' * :lookbackMinutes))
-                  AND CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                  AND (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                           <= CAST(CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS TIMESTAMP)
             """, nativeQuery = true)
     List<SessionSchedule> findEndedInLastMinutes(@Param("lookbackMinutes") int lookbackMinutes);
@@ -637,4 +638,57 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
             """, nativeQuery = true)
     List<SessionSchedule> findStartedInLastMinutes(@Param("lookbackMinutes") int lookbackMinutes);
 
+    /** What a self-marked attendance request is checked against; see AttendanceMarkAuthorizer. */
+    interface MarkContext {
+        String getSessionId();
+
+        String getInstituteId();
+
+        String getAccessLevel();
+
+        String getTimezone();
+
+        String getDeliveryMode();
+
+        String getMeetingDate();
+
+        String getStartTime();
+
+        String getEndTime();
+
+        Boolean getBelongs();
+    }
+
+    /**
+     * The class behind a schedule and whether userId belongs to it: its creator, a teacher, an added
+     * person, or someone in one of its batches. One statement, because a whole batch marks at once.
+     * Any batch membership that was not deleted counts, so a learner whose access has just lapsed but
+     * who still sees the class keeps being marked as before.
+     */
+    @Query(value = """
+            SELECT ls.id                             AS sessionId,
+                   ls.institute_id                   AS instituteId,
+                   ls.access_level                   AS accessLevel,
+                   ls.timezone                       AS timezone,
+                   COALESCE(ss.delivery_mode, ls.delivery_mode) AS deliveryMode,
+                   CAST(ss.meeting_date AS varchar)    AS meetingDate,
+                   CAST(ss.start_time AS varchar)      AS startTime,
+                   CAST(ss.last_entry_time AS varchar) AS endTime,
+                   (COALESCE(ls.created_by_user_id = :userId, FALSE)
+                    OR EXISTS (
+                        SELECT 1 FROM live_session_instructors i
+                        WHERE i.session_id = ls.id AND i.user_id = :userId AND i.status = 'ACTIVE')
+                    OR EXISTS (
+                        SELECT 1 FROM live_session_participants p
+                        WHERE p.session_id = ls.id AND p.source_type = 'USER' AND p.source_id = :userId)
+                    OR EXISTS (
+                        SELECT 1 FROM live_session_participants p
+                        JOIN student_session_institute_group_mapping m ON m.package_session_id = p.source_id
+                        WHERE p.session_id = ls.id AND p.source_type = 'BATCH'
+                          AND m.user_id = :userId AND m.status IS DISTINCT FROM 'DELETED')) AS belongs
+            FROM session_schedules ss
+            JOIN live_session ls ON ls.id = ss.session_id
+            WHERE ss.id = :scheduleId
+            """, nativeQuery = true)
+    Optional<MarkContext> findMarkContext(@Param("scheduleId") String scheduleId, @Param("userId") String userId);
 }

@@ -1,0 +1,49 @@
+{
+    "refs": {
+        "label_one": "Referencias ({{count}})",
+        "label_many": "Referencias ({{count}})",
+        "label_other": "Referencias ({{count}})",
+        "removeAria": "Quitar {{fileName}}"
+    },
+    "sources": {
+        "label_one": "Fuentes ({{count}})",
+        "label_many": "Fuentes ({{count}})",
+        "label_other": "Fuentes ({{count}})",
+        "unknown": "Desconocido",
+        "removeAria": "Quitar {{name}}"
+    },
+    "audio": {
+        "label": "Audio",
+        "original": "Original",
+        "originalTitleAvailable": "Usar el audio original de tu clip de origen",
+        "originalTitleUnavailable": "El audio original solo está disponible con un único clip de origen",
+        "aiNarration": "Narración con IA",
+        "muteTtsDuringSourceClips": "Silenciar la voz sintética durante los clips de origen"
+    },
+    "smartPlan": {
+        "label": "Plan inteligente",
+        "analyzing": "analizando la indicación…",
+        "captureWebsite": "Capturar sitio web",
+        "skipWebsite": "Omitir sitio web",
+        "webSearch": "Búsqueda web",
+        "skipSearch": "Omitir búsqueda",
+        "muteTtsOnClips": "Silenciar voz en los clips",
+        "ttsOverClips": "Voz sobre los clips",
+        "muteTtsTitle": "Silenciar la narración de voz sintética en los planos con clips de origen para que suene el audio original de la demo",
+        "overlayInfographics": "Infografías superpuestas",
+        "sideInfographics": "Infografías laterales",
+        "overlayTitle": "Superponer infografías sobre las imágenes de la demo (en lugar de una tarjeta al lado)",
+        "manual": "manual",
+        "auto": "auto",
+        "hideWhy": "Ocultar motivo ▴",
+        "why": "¿Por qué? ▾"
+    },
+    "webCapture": {
+        "label": "Captura web",
+        "ignoredTitle": "{{url}} — ignorada (sigue en la indicación, pero no se captura)",
+        "activeTitle": "{{url}} — se capturarán capturas de pantalla e imágenes y se usarán como referencias",
+        "undo": "deshacer",
+        "reEnableAria": "Reactivar la captura de {{host}}",
+        "skipAria": "Omitir la captura de {{host}}"
+    }
+}

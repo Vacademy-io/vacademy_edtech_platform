@@ -1,0 +1,41 @@
+{
+    "validation": {
+        "buttonTextRequired": "El texto del botón es obligatorio",
+        "buttonTextMaxLength": "El texto del botón debe tener 50 caracteres o menos",
+        "invalidUrl": "URL no válida",
+        "invalidHexColor": "Formato de color hexadecimal no válido",
+        "hoursRange": "Las horas deben estar entre 0 y 24",
+        "minutesRange": "Los minutos deben estar entre 0 y 59",
+        "classNameMaxLength": "El nombre de la clase debe tener 100 caracteres o menos",
+        "titleMinLength": "El título debe tener al menos 1 carácter",
+        "startTimeRequired": "La hora de inicio es obligatoria",
+        "invalidDate": "Fecha no válida",
+        "endDateRequired": "La fecha de fin es obligatoria",
+        "timeZoneRequired": "La zona horaria es obligatoria",
+        "mustBeNumber": "Debe ser un número",
+        "durationRequired": "La duración es obligatoria",
+        "liveClassLinkRequired": "El enlace de la clase en vivo es obligatorio",
+        "durationGreaterThanZero": "La duración debe ser mayor que cero.",
+        "endDateRequiredRecurring": "La fecha de fin es obligatoria para las reuniones recurrentes.",
+        "endDateAfterStartDate": "La fecha de fin debe ser posterior a la fecha de inicio.",
+        "enterValidUrl": "Introduce una URL válida",
+        "selectTime": "Seleccionar hora",
+        "fieldLabelRequired": "La etiqueta del campo es obligatoria",
+        "fieldLabelTooLong": "La etiqueta del campo es demasiado larga",
+        "paidClassPriceRequired": "Introduce un precio mayor que 0 para una clase en vivo de pago.",
+        "paidClassCurrencyRequired": "Selecciona una moneda para la clase en vivo de pago.",
+        "emailOrPhoneRequired": "Mantén obligatorio el correo electrónico o el número de teléfono: un registro necesita uno de ellos para identificar al estudiante.",
+        "fieldStaysRequired": "\"{{label}}\" debe seguir siendo obligatorio {{why}}.",
+        "fieldRequiredGeneric": "Este formulario necesita un campo obligatorio de {{role}} {{why}}.",
+        "roleName": {
+            "phone": "número de teléfono",
+            "email": "correo electrónico"
+        },
+        "whyReason": {
+            "whatsappOtp": "mientras la verificación por OTP de WhatsApp esté activada, o desactiva esa verificación",
+            "emailOtp": "mientras la verificación por OTP de correo esté activada, o desactiva esa verificación",
+            "paidClass": "en una clase de pago: la factura se emite y se envía a ese dato"
+        },
+        "selectAudienceList": "Selecciona al menos una lista de audiencia o desactiva el interruptor."
+    }
+}

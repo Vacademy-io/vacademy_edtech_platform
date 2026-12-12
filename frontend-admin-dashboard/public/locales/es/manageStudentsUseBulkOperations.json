@@ -1,0 +1,26 @@
+{
+    "updateBatch": {
+        "successTitle": "Correcto",
+        "successDescription": "Los lotes de los estudiantes seleccionados se actualizaron correctamente",
+        "errorTitle": "Error",
+        "errorDescription": "No se pudieron actualizar los lotes. Inténtalo de nuevo."
+    },
+    "extendSession": {
+        "successTitle": "Correcto",
+        "successDescription": "Las sesiones de los estudiantes seleccionados se ampliaron correctamente",
+        "errorTitle": "Error",
+        "errorDescription": "No se pudieron ampliar las sesiones. Inténtalo de nuevo."
+    },
+    "terminate": {
+        "successTitle": "Correcto",
+        "successDescription": "Los registros de los estudiantes seleccionados se terminaron correctamente",
+        "errorTitle": "Error",
+        "errorDescription": "No se pudieron terminar los registros. Inténtalo de nuevo."
+    },
+    "delete": {
+        "successTitle": "Correcto",
+        "successDescription": "Los estudiantes seleccionados se eliminaron correctamente",
+        "errorTitle": "Error",
+        "errorDescription": "No se pudo eliminar a los estudiantes. Inténtalo de nuevo."
+    }
+}

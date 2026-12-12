@@ -1,0 +1,71 @@
+{
+    "menu": {
+        "editProfile": "Изменить участника команды",
+        "changeRoleType": "Изменить тип роли",
+        "disableUser": "Отключить пользователя",
+        "enableUser": "Включить пользователя",
+        "deleteUser": "Удалить пользователя"
+    },
+    "changeRoleType": {
+        "title": "Изменить роли",
+        "roleTypeLabel": "Тип роли",
+        "submit": "Отправить",
+        "validation": {
+            "roleRequired": "Нужно указать хотя бы один тип роли"
+        },
+        "toast": {
+            "success": "Роли пользователя успешно изменены!"
+        }
+    },
+    "disableUser": {
+        "title": "Отключить пользователя",
+        "attention": "Внимание",
+        "confirmPrefix": "Вы уверены, что хотите отключить",
+        "confirmSuffix": "?",
+        "confirmButton": "Да",
+        "toast": {
+            "success": "Пользователь успешно отключён!"
+        }
+    },
+    "enableUser": {
+        "title": "Включить пользователя",
+        "attention": "Внимание",
+        "confirmPrefix": "Вы уверены, что хотите включить",
+        "confirmSuffix": "?",
+        "confirmButton": "Да",
+        "toast": {
+            "success": "Пользователь успешно включён!"
+        }
+    },
+    "deleteUser": {
+        "title": "Удалить пользователя",
+        "attention": "Внимание",
+        "confirmPrefix": "Вы уверены, что хотите удалить",
+        "confirmSuffix": "?",
+        "confirmButton": "Да",
+        "toast": {
+            "success": "Пользователь успешно удалён!"
+        }
+    },
+    "editProfile": {
+        "title": "Профиль: {{name}}",
+        "hint": "Фото, должность и биография отображаются везде, где {{name}} указан(а) в курсе.",
+        "nameLabel": "Имя",
+        "emailLabel": "Email",
+        "mobileNumberLabel": "Номер телефона",
+        "photoLabel": "Фото профиля",
+        "designationLabel": "Должность",
+        "designationPlaceholder": "напр., преподаватель физики",
+        "bioLabel": "Биография",
+        "bioPlaceholder": "Краткая биография",
+        "cancel": "Отмена",
+        "save": "Сохранить изменения",
+        "saving": "Сохранение…",
+        "toast": {
+            "notImage": "Выберите файл изображения.",
+            "uploadFailed": "Не удалось загрузить изображение.",
+            "success": "Профиль обновлён.",
+            "error": "Не удалось обновить профиль."
+        }
+    }
+}

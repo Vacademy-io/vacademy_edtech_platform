@@ -1,0 +1,33 @@
+{
+    "frameTitle": "Vista previa del sitio web",
+    "loading": "Cargando el sitio web…",
+    "failed": {
+        "title": "La vista previa del sitio web no se cargó aquí.",
+        "hint": "Use <b>Estructura</b> arriba para seguir editando, con vistas previas de bloques, o abra <b>Ver en vivo</b>.",
+        "showPreviews": "Mostrar vistas previas de bloques"
+    },
+    "toolbar": {
+        "select": "Seleccionar",
+        "selectHint": "Haga clic en un bloque de la página para editarlo",
+        "browse": "Navegar",
+        "browseHint": "Use la página como lo haría un visitante: abra menús, filtros y pestañas. Un enlace a otra página abre esa página aquí.",
+        "desktopWidthHint": "Ancho de escritorio",
+        "widthPx": "{{width}} px",
+        "fit": "Ajustar",
+        "fitHint": "Reducir la página para que quepa en el lienzo",
+        "actualSize": "100%",
+        "actualSizeHint": "Mostrar la página en su tamaño real y desplazar de lado",
+        "scaledTo": "Mostrada al {{percent}}%",
+        "draft": "Sus cambios",
+        "draftHint": "El sitio con sus cambios sin guardar",
+        "live": "Sitio en vivo",
+        "liveHint": "El sitio tal como lo ven ahora los visitantes, sin sus cambios"
+    },
+    "notAPage": "Ese enlace abre {{target}}, que no es una página de este sitio. Use Ver en vivo para seguirlo.",
+    "leftPreview": {
+        "title": "Ese enlace salió de la vista previa, por lo que sus ediciones ya no se muestran aquí.",
+        "back": "Volver a la página"
+    },
+    "livePageMissing": "Esta página aún no está en el sitio en vivo, por lo que se muestra la primera página del sitio en vivo.",
+    "liveClick": "Este es el sitio en vivo. Cambie a “Sus cambios” para elegir un bloque que editar."
+}

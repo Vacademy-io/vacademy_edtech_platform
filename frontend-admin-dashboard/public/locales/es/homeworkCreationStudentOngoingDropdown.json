@@ -1,0 +1,22 @@
+{
+    "dropdown": {
+        "increaseSubmissionTime": "Aumentar tiempo de entrega",
+        "closeSubmission": "Cerrar entrega"
+    },
+    "dialogs": {
+        "attentionLabel": "Atención",
+        "closeButton": "Cerrar",
+        "closeSubmission": {
+            "title": "Cerrar entrega",
+            "confirmMessagePrefix": "¿Está seguro de que desea cerrar la entrega de la evaluación de"
+        },
+        "increaseAssessmentTime": {
+            "title": "Aumentar tiempo de la evaluación",
+            "entireAssessment": "Evaluación completa",
+            "increaseBy": "Aumentar en",
+            "selectSectionPlaceholder": "Seleccionar sección",
+            "sectionNumber": "Sección {{number}}",
+            "questionNumber": "Pregunta {{number}}"
+        }
+    }
+}

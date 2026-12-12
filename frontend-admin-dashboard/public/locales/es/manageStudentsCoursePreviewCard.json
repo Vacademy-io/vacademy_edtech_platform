@@ -1,0 +1,62 @@
+{
+    "card": {
+        "title": "Vista previa del curso",
+        "bundleBadge_one": "Paquete ({{count}} lote)",
+        "bundleBadge_many": "Paquete ({{count}} lotes)",
+        "bundleBadge_other": "Paquete ({{count}} lotes)"
+    },
+    "courseName": {
+        "placeholder": "Introduce el nombre del curso"
+    },
+    "description": {
+        "label": "Descripción",
+        "placeholder": "Introduce la descripción del curso (máx. 30 palabras)",
+        "maxWordsHint": "*Máximo 30 palabras"
+    },
+    "tags": {
+        "sectionLabel": "Etiquetas de {{term}}",
+        "helperText": "Agrega etiquetas para categorizar y encontrar tu curso fácilmente",
+        "inputPlaceholder": "Introduce una etiqueta",
+        "addButton": "Agregar"
+    },
+    "learningOutcome": {
+        "label": "¿Qué ganarán los estudiantes?"
+    },
+    "aboutCourse": {
+        "label": "Acerca del curso"
+    },
+    "targetAudience": {
+        "label": "¿Quién debería unirse?"
+    },
+    "placeholders": {
+        "courseOverview": "Proporciona una descripción detallada del curso. Incluye los objetivos de aprendizaje, los temas tratados, el formato (video, cuestionarios, proyectos) y a quién va dirigido este curso."
+    },
+    "media": {
+        "coursePreview": {
+            "label": "Imagen de vista previa del curso",
+            "helperText": "Es la miniatura que aparece en la tarjeta del curso. Tamaño recomendado: proporción 2:1",
+            "alt": "Vista previa del curso"
+        },
+        "courseBanner": {
+            "label": "Imagen de banner del curso",
+            "helperText": "Una imagen de fondo ancha que se muestra en la parte superior de la página de detalle del curso. Tamaño recomendado: proporción 2.64:1",
+            "alt": "Banner del curso"
+        },
+        "courseMedia": {
+            "label": "Multimedia del curso (imagen o video)",
+            "helperText": "Un bloque multimedia destacado dentro de la página del curso; puede representar visualmente el contenido u ofrecer un adelanto. Para videos, formato recomendado: MP4",
+            "alt": "Multimedia del curso",
+            "videoUnsupported": "Tu navegador no admite la etiqueta de video.",
+            "uploadOption": "Subir imagen/video",
+            "youtubeOption": "Enlace de YouTube"
+        }
+    },
+    "youtube": {
+        "pasteLinkLabel": "Pegar enlace de YouTube",
+        "playerTitle": "Reproductor de video de YouTube",
+        "saveButton": "Guardar enlace de YouTube"
+    },
+    "errors": {
+        "invalidYoutubeLink": "Enlace de YouTube no válido"
+    }
+}

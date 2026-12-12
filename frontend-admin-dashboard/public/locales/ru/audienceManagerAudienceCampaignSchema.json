@@ -1,0 +1,11 @@
+{
+    "validation": {
+        "campaignNameRequired": "Укажите название кампании",
+        "campaignNameMinLength": "Название должно содержать не менее 3 символов",
+        "campaignTypeRequired": "Укажите: {{term}}",
+        "startDateRequired": "Укажите дату начала",
+        "endDateRequired": "Укажите дату окончания",
+        "initialScoreMin": "Начальная оценка лида должна быть не менее 0",
+        "initialScoreMax": "Начальная оценка лида должна быть не более 50"
+    }
+}

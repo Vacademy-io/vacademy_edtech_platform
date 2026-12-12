@@ -1,0 +1,212 @@
+{
+    "header": {
+        "eyebrow": "Banco de preguntas",
+        "title": "Exámenes",
+        "description": "Genere, suba o redacte exámenes una sola vez y reutilícelos en cualquier evaluación. Los más recientes siempre aparecen arriba.",
+        "addQuestionPaper": "Añadir examen"
+    },
+    "stats": {
+        "papers": "Exámenes",
+        "papersHint": "En todos los niveles y asignaturas",
+        "addedThisWeek": "Añadidos esta semana",
+        "addedThisWeekMore": "{{count}}+",
+        "vsLastWeek": "frente a la semana pasada",
+        "sameAsLastWeek": "Igual que la semana pasada",
+        "nothingNew": "Aún no hay novedades",
+        "favourites": "Favoritos",
+        "favouritesHint": "Fijados para reutilizar rápido",
+        "favouritesEmpty": "Marque con una estrella los exámenes que reutiliza a menudo"
+    },
+    "tabs": {
+        "all": "Todos",
+        "favourites": "Favoritos"
+    },
+    "chooser": {
+        "heading": "Añadir un examen",
+        "subtitle": "¿Cómo desea empezar?",
+        "footnote": "Elija la opción que elija, el examen aparecerá al principio de esta lista cuando se guarde.",
+        "ai": {
+            "title": "Generar con IA",
+            "badge": "Más rápido",
+            "description": "Elija un libro de NCERT o su propia base de conocimiento. Seleccione capítulos, tipos de preguntas y puntuación: la IA redacta el examen y usted lo revisa antes de guardar.",
+            "tag1": "Biblioteca curricular",
+            "tag2": "Base de conocimiento",
+            "tag3": "Usa créditos de IA"
+        },
+        "upload": {
+            "title": "Subir un archivo Word / HTML / PDF",
+            "description": "Importe un examen que ya tenga. Leemos las preguntas marcadas con (1.), las opciones (a.) y las líneas Ans:, y le mostramos todo lo que no pudimos leer. Un PDF lo lee VSmart AI.",
+            "tag1": ".docx",
+            "tag2": ".html",
+            "tag3": "Se conservan las imágenes",
+            "tag4": ".pdf (leído por IA)"
+        },
+        "vsmart": {
+            "title": "Suba cualquier examen: la IA lo extrae",
+            "badge": "VSmart AI",
+            "description": "¿Ya tiene un examen? Súbalo tal cual: nuestra IA lee cada pregunta, opción y clave de respuestas y añade el examen a su banco de preguntas. No se necesita ningún formato especial.",
+            "tag1": "PDF, Word o PPT",
+            "tag2": "También exámenes escaneados",
+            "tag3": "Usa créditos de IA",
+            "dialogHeading": "Extraer un examen con VSmart AI",
+            "dialogHint": "Suba su examen. Cuando se extraigan las preguntas, abra la vista previa, revíselas y haga clic en Añadir al banco de preguntas.",
+            "close": "Cerrar",
+            "pdfHandedOver": "El lector de Word / HTML no puede leer un PDF, así que lo está leyendo VSmart AI. Verá cuántas preguntas encontró y los créditos de IA antes de extraer."
+        },
+        "manual": {
+            "title": "Crear manualmente",
+            "description": "Empiece en blanco y escriba usted mismo las preguntas: opción múltiple, verdadero/falso, numéricas, respuesta larga, comprensión y programación.",
+            "tag1": "10 tipos de pregunta",
+            "tag2": "El mismo editor de siempre"
+        }
+    },
+    "form": {
+        "titleLabel": "Título del examen",
+        "titlePlaceholder": "p. ej., Razonamiento — Prueba semanal 4",
+        "titleRequired": "Asigne un título al examen para continuar.",
+        "allOptions": "Todas las opciones",
+        "cancel": "Cancelar"
+    },
+    "manual": {
+        "heading": "Crear un examen",
+        "hint": "El nivel y la asignatura activan los filtros de esta página. Puede cambiar los tres más adelante.",
+        "continue": "Continuar: añadir preguntas",
+        "noQuestions": "Añada al menos una pregunta antes de guardar."
+    },
+    "upload": {
+        "heading": "Subir un examen",
+        "steps": {
+            "details": "Detalles y archivo",
+            "review": "Revisar preguntas",
+            "saved": "Guardado en la lista"
+        },
+        "dropTitle": "Suelte aquí su archivo .docx, .html o .pdf",
+        "dropBrowse": "o búsquelo en su dispositivo",
+        "dropPdfHint": "Un PDF se abre en VSmart AI, que lee cualquier diseño. Verá los créditos de IA antes de usar ninguno.",
+        "uploading": "Subiendo… {{percent}}%",
+        "processing": "Leyendo preguntas… los archivos grandes pueden tardar hasta un minuto.",
+        "fileRead": "{{size}} MB · leído",
+        "removeFile": "Quitar archivo",
+        "zero": {
+            "title": "No se encontraron preguntas en este archivo",
+            "body": "El archivo se subió bien, pero ninguna de sus líneas coincidió con el formato de pregunta. Los motivos más comunes:",
+            "reason1": "Preguntas numeradas como 1. en lugar de (1.)",
+            "reason2": "Las cuatro opciones en una sola línea: cada (a.) necesita su propia línea",
+            "reason3": "Respuesta escrita como Ans. o Answer - en lugar de Ans:",
+            "seeFormat": "Ver el formato",
+            "chooseAnother": "Elegir otro archivo"
+        },
+        "found": {
+            "cleanTitle_one": "{{count}} pregunta encontrada: se ve bien",
+            "cleanTitle_many": "{{count}} preguntas encontradas: todas se ven bien",
+            "cleanTitle_other": "{{count}} preguntas encontradas: todas se ven bien",
+            "cleanBody": "Todas las preguntas tienen sus opciones y una respuesta correcta.",
+            "issuesTitle_one": "{{count}} preguntas encontradas: {{flagged}} requiere atención",
+            "issuesTitle_many": "{{count}} preguntas encontradas: {{flagged}} requieren atención",
+            "issuesTitle_other": "{{count}} preguntas encontradas: {{flagged}} requieren atención",
+            "issuesBody": "{{errors}} con errores, {{warnings}} con advertencias. En el siguiente paso podrá elegir omitirlas o corregirlas."
+        },
+        "rules": {
+            "title": "Cómo debe verse su documento",
+            "summary": "(1.) · (a.) · Ans: · Exp: · Tags:",
+            "question": "Pregunta",
+            "questionRule": "(1.) y luego el texto de la pregunta",
+            "options": "Opciones",
+            "optionsRule": "(a.) (b.) (c.) (d.): una por línea",
+            "answer": "Respuesta",
+            "answerRule": "Ans: B: requiere los dos puntos",
+            "explanation": "Explicación",
+            "explanationRule": "Exp: — opcional",
+            "tags": "Etiquetas",
+            "tagsRule": "Tags: Álgebra, Trigonometría — opcional, separadas por comas",
+            "passage": "Texto de lectura",
+            "passageRule": "(C1.) texto, y luego (5 C1.) para sus preguntas",
+            "cantReadTitle": "Lo que no podemos leer",
+            "cantRead1": "Objetos de ecuación de Word (MathType): escriba las matemáticas como texto: x², √, α, ≤",
+            "cantRead2": "Una letra entre paréntesis dentro de una opción, como \"Both (a) and (c)\"",
+            "example": "Ejemplo"
+        },
+        "trouble": {
+            "title": "¿Tiene problemas con un archivo .docx?",
+            "summary": "conviértalo a HTML",
+            "step1": "Abra wordtohtml.net y suba su .docx",
+            "step2": "Active Embed images para que los diagramas se incluyan",
+            "step3": "Descargue el archivo .html y súbalo aquí"
+        },
+        "hints": {
+            "chooseFile": "Elija un archivo para continuar",
+            "reading": "Leyendo su archivo…",
+            "nothing": "No hay preguntas para revisar",
+            "addTitle": "Añada un título y luego revise",
+            "ready_one": "{{count}} pregunta lista para revisar",
+            "ready_many": "{{count}} preguntas listas para revisar",
+            "ready_other": "{{count}} preguntas listas para revisar"
+        },
+        "reviewQuestions": "Revisar preguntas",
+        "review": {
+            "found": "Preguntas encontradas",
+            "ready": "Listas",
+            "withErrors": "Con errores",
+            "withWarnings": "Con advertencias",
+            "all": "Todas {{count}}",
+            "needsAttention": "Requieren atención {{count}}",
+            "skipSummary": "{{skip}} para omitir · se guardarán {{kept}}",
+            "skipAll": "Omitir todas las marcadas",
+            "skipNone": "No omitir ninguna",
+            "copy": "Copiar diagnóstico",
+            "copied": "Información de diagnóstico copiada al portapapeles",
+            "copyFailed": "No se pudo copiar al portapapeles",
+            "error": "Error",
+            "warning": "Advertencia",
+            "willSkip": "Se omitirá",
+            "skip": "Omitir",
+            "back": "Atrás",
+            "keepAll": "Conservar todas y corregir en el editor",
+            "save_one": "Guardar examen · {{count}} pregunta",
+            "save_many": "Guardar examen · {{count}} preguntas",
+            "save_other": "Guardar examen · {{count}} preguntas"
+        }
+    },
+    "list": {
+        "sort": {
+            "NEWEST": "Más recientes primero",
+            "OLDEST": "Más antiguos primero",
+            "NAME": "Nombre A–Z",
+            "default": "(predeterminado)"
+        },
+        "groups": {
+            "today": "Hoy",
+            "yesterday": "Ayer",
+            "thisWeek": "Antes, esta semana"
+        },
+        "createdToday": "Hoy, {{time}}",
+        "createdYesterday": "Ayer, {{time}}",
+        "noLevel": "Sin nivel",
+        "noSubject": "Sin asignatura",
+        "justAdded": "Recién añadido",
+        "addToFavourites": "Añadir a favoritos",
+        "removeFromFavourites": "Quitar de favoritos",
+        "addedToFavourites": "Añadido a favoritos",
+        "removedFromFavourites": "Quitado de favoritos",
+        "moreActions": "Más acciones",
+        "showing": "Mostrando {{from}}–{{to}} de {{total}} exámenes",
+        "clearFilters": "Borrar filtros",
+        "noMatchTitle": "Ningún examen coincide con su búsqueda o filtros",
+        "noMatchHint": "Pruebe con otro nombre o borre los filtros.",
+        "noFavouritesTitle": "Aún no hay favoritos",
+        "noFavouritesHint": "Toque la estrella de cualquier examen para fijarlo aquí. Los favoritos también siguen en Todos.",
+        "emptyTitle": "Aún no hay exámenes",
+        "emptyHint": "Elija cómo desea empezar. Cada examen que añada aparece aquí, del más reciente al más antiguo.",
+        "deleteTitle": "¿Eliminar \"{{title}}\"?",
+        "deleteBody": "Se quitará de su banco de preguntas y no estará disponible para nuevas evaluaciones.",
+        "keepIt": "Conservarlo",
+        "deletePaper": "Eliminar examen",
+        "deleted": "\"{{title}}\" eliminado",
+        "undo": "Deshacer",
+        "restored": "Examen restaurado"
+    },
+    "toasts": {
+        "added": "\"{{title}}\" añadido a su banco de preguntas",
+        "addedWithSkipped": "\"{{title}}\" añadido · {{skipped}} omitidas"
+    }
+}

@@ -1,0 +1,88 @@
+{
+    "navHeading": {
+        "fallback": "Pasos de admisión"
+    },
+    "actions": {
+        "backToFlows": "Volver a todos los procesos",
+        "retry": "Reintentar",
+        "activating": "Poniendo en marcha…",
+        "activateFlow": "Poner en marcha",
+        "addStep": "Agregar paso",
+        "edit": "Editar",
+        "cancel": "Cancelar",
+        "removing": "Quitando…",
+        "remove": "Quitar"
+    },
+    "states": {
+        "loadingFlow": "Cargando flujo…",
+        "loadFlowError": "No se pudo cargar este proceso.",
+        "addStepBeforeActivating": "Añada al menos un paso antes de ponerlo en marcha.",
+        "loadingSteps": "Cargando pasos…",
+        "noStepsTitle": "Aún no hay pasos",
+        "noStepsDescription": "Añada el primer paso, como un formulario de solicitud."
+    },
+    "tags": {
+        "optional": "Opcional",
+        "grantsStudentRole": "Da acceso de estudiante",
+        "sendsCredentials": "Envía el acceso"
+    },
+    "statusLabels": {
+        "draft": "Borrador",
+        "active": "Activo",
+        "archived": "Archivado"
+    },
+    "stepTypeLabels": {
+        "FORM": "Formulario",
+        "PAYMENT": "Pago",
+        "DOCUMENTS": "Documentos",
+        "EXAM": "Examen",
+        "INTERVIEW": "Entrevista",
+        "TASK": "Tarea del personal",
+        "SELECTION": "Oferta",
+        "ENROL": "Matrícula"
+    },
+    "deleteDialog": {
+        "title": "¿Quitar este paso?",
+        "description": "\"{{stepName}}\" se archivará. Los estudiantes que ya están en este paso conservan su progreso, pero el paso no aparecerá para quienes inicien el flujo después."
+    },
+    "toasts": {
+        "reorderError": "No se pudo guardar el nuevo orden. Revirtiendo.",
+        "stepRemoved": "Paso quitado",
+        "removeError": "No se pudo quitar el paso.",
+        "flowActivated": "Ya está en marcha",
+        "activateError": "No se pudo poner en marcha."
+    },
+    "sections": {
+        "steps": "Pasos",
+        "stepsDragHint": "Arrastre el control para reordenar",
+        "howItRuns": "De principio a fin",
+        "people": "Personas en él"
+    },
+    "meta": {
+        "fields_one": "{{count}} campo",
+        "fields_many": "{{count}} campos",
+        "fields_other": "{{count}} campos",
+        "roleEdit": "{{role}} puede completar",
+        "roleView": "{{role}} ve",
+        "staffOnly": "Solo el equipo"
+    },
+    "flow": {
+        "startTitle": "Lo inicia su equipo",
+        "startText": "Alguien lo elige en el perfil de un prospecto o {{learner}}",
+        "optional": "Opcional: se puede omitir",
+        "required": "Obligatorio",
+        "doneTitle": "Todo terminado",
+        "doneText": "La persona ha completado todos los pasos",
+        "applyTitle": "Empieza cuando alguien solicita",
+        "usedBy": "Se usa para solicitudes a: {{intakes}}"
+    },
+    "people": {
+        "unavailable": "Los recuentos no están disponibles en este momento.",
+        "status": {
+            "IN_PROGRESS": "En curso",
+            "COMPLETED": "Completado",
+            "ABANDONED": "Sin terminar",
+            "CANCELLED": "Detenido"
+        }
+    }
+}

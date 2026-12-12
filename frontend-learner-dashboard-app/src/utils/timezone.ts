@@ -1,5 +1,6 @@
 import { SessionDetails } from "@/routes/study-library/live-class/-types/types";
 import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
+import { formatDate } from "@/lib/formatters";
 
 export const getUserTimezone = (): string => {
   try {
@@ -61,7 +62,7 @@ export const isSessionLiveTimezoneAware = (
     }
 
     const waitingRoomStart = new Date(
-      sessionStart.getTime() - session.waiting_room_time * 60000
+      sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
     );
     return now >= waitingRoomStart && now <= sessionEnd;
   }
@@ -84,7 +85,7 @@ export const isSessionLiveTimezoneAware = (
   }
 
   const waitingRoomStart = new Date(
-    sessionStart.getTime() - session.waiting_room_time * 60000
+    sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
   );
 
   return now >= waitingRoomStart && now <= sessionEnd;
@@ -100,7 +101,7 @@ export const isSessionUpcomingTimezoneAware = (
       `${session.meeting_date}T${session.start_time}`
     );
     const waitingRoomStart = new Date(
-      sessionStart.getTime() - session.waiting_room_time * 60000
+      sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
     );
     return now < waitingRoomStart;
   }
@@ -113,7 +114,7 @@ export const isSessionUpcomingTimezoneAware = (
   );
 
   const waitingRoomStart = new Date(
-    sessionStart.getTime() - session.waiting_room_time * 60000
+    sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
   );
 
   return now < waitingRoomStart;
@@ -140,19 +141,17 @@ export const getTimezoneDisplayInfo = (sessionTimezone: string) => {
   const userTimezone = getUserTimezone();
 
   const sessionTzName =
-    now
-      .toLocaleDateString("en-US", {
-        timeZone: sessionTimezone,
-        timeZoneName: "short",
-      })
+    formatDate(now, {
+      timeZone: sessionTimezone,
+      timeZoneName: "short",
+    })
       .split(", ")[1] || sessionTimezone;
 
   const userTzName =
-    now
-      .toLocaleDateString("en-US", {
-        timeZone: userTimezone,
-        timeZoneName: "short",
-      })
+    formatDate(now, {
+      timeZone: userTimezone,
+      timeZoneName: "short",
+    })
       .split(", ")[1] || userTimezone;
 
   return {

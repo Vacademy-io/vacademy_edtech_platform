@@ -1,0 +1,28 @@
+{
+    "header": {
+        "questionOf": "{{total}} сұрақтың {{current}}-і",
+        "typeAndMaxMarks": "{{type}} | Ең көп балл: {{maxMarks}}"
+    },
+    "question": {
+        "noContent": "Сұрақ мәтіні жоқ"
+    },
+    "options": {
+        "selectOne": "Бір нұсқаны таңдаңыз:",
+        "selectAll": "Сәйкес келетіндердің бәрін таңдаңыз:",
+        "optionFallback": "{{number}}-нұсқа"
+    },
+    "directMarks": {
+        "marksLabel": "Балл",
+        "statusLabel": "Күйі",
+        "statusSelect": "Таңдау",
+        "statusCorrect": "Дұрыс",
+        "statusIncorrect": "Бұрыс",
+        "statusPartialCorrect": "Ішінара дұрыс"
+    },
+    "navigation": {
+        "clearResponse": "Жауапты тазалау",
+        "previous": "Алдыңғы",
+        "submit": "Жіберу",
+        "next": "Келесі"
+    }
+}

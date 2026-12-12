@@ -7,6 +7,7 @@
  * data fetching, no business logic.
  */
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -16,7 +17,6 @@ import {
     Check,
     Envelope,
     Phone,
-    WhatsappLogo,
     Circle,
     CaretUp,
     CaretDown,
@@ -24,6 +24,8 @@ import {
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { isMaskedContact } from '@/lib/privacy/data-privacy';
+import { WhatsAppQuickChat } from './whatsapp-quick-chat';
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -78,12 +80,18 @@ export const ProfileFieldRow = ({
     value,
     copied,
     onCopy,
+    action,
 }: {
     label: string;
     value: React.ReactNode;
     copied?: boolean;
     onCopy?: () => void;
+    /** Optional control rendered after the copy button — e.g. the click-to-call
+     *  button on the mobile row. Shown only when the row has a real value, so a
+     *  blank field never offers an action that cannot work. */
+    action?: React.ReactNode;
 }) => {
+    const { t } = useTranslation('manageStudentsProfileUi');
     // A value counts as "empty" — rendered as an em-dash with NO copy icon — when
     // it's nullish or a blank/placeholder string (whitespace, N/A, null, a dash).
     // Non-string nodes (badges, links) are always treated as present.
@@ -111,7 +119,7 @@ export const ProfileFieldRow = ({
                     <button
                         type="button"
                         onClick={onCopy}
-                        aria-label={`Copy ${label}`}
+                        aria-label={t('fieldRow.copyAriaLabel', { label })}
                         className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                     >
                         {copied ? (
@@ -121,6 +129,7 @@ export const ProfileFieldRow = ({
                         )}
                     </button>
                 )}
+                {action && !isEmpty && <span className="shrink-0">{action}</span>}
             </dd>
         </div>
     );
@@ -163,28 +172,33 @@ export const ProfileEmpty = ({
 // ── Error state ───────────────────────────────────────────────────────────────
 
 export const ProfileError = ({
-    title = "Couldn't load this section",
-    hint = 'Something went wrong. Please try again.',
+    title,
+    hint,
     onRetry,
 }: {
     title?: string;
     hint?: string;
     onRetry?: () => void;
-}) => (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 px-4 py-8 text-center">
-        <Warning className="size-8 text-danger-500" weight="fill" />
-        <div>
-            <p className="text-sm font-semibold text-neutral-800">{title}</p>
-            <p className="mt-0.5 text-xs text-neutral-500">{hint}</p>
+}) => {
+    const { t } = useTranslation('manageStudentsProfileUi');
+    const resolvedTitle = title ?? t('error.defaultTitle');
+    const resolvedHint = hint ?? t('error.defaultHint');
+    return (
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 px-4 py-8 text-center">
+            <Warning className="size-8 text-danger-500" weight="fill" />
+            <div>
+                <p className="text-sm font-semibold text-neutral-800">{resolvedTitle}</p>
+                <p className="mt-0.5 text-xs text-neutral-500">{resolvedHint}</p>
+            </div>
+            {onRetry && (
+                <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
+                    <ArrowClockwise className="size-4" />
+                    {t('error.retry')}
+                </MyButton>
+            )}
         </div>
-        {onRetry && (
-            <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
-                <ArrowClockwise className="size-4" />
-                Retry
-            </MyButton>
-        )}
-    </div>
-);
+    );
+};
 
 // ── Circular progress ring ────────────────────────────────────────────────────
 
@@ -463,39 +477,46 @@ export const ProfileActionBar = ({
     className?: string;
 }) => <div className={cn('flex flex-wrap items-center gap-2', className)}>{children}</div>;
 
-// ── Quick contact (mailto / tel / wa.me chips) ────────────────────────────────
+// ── Quick contact (mailto / tel / WhatsApp chips) ─────────────────────────────
 //
-// Pure <a href> chips — zero backend. Renders only the channels for which a
-// value exists. Skips chips silently when the value is empty / 'N/A'.
+// Email and call are plain <a href> chips; WhatsApp opens the chat in the app
+// (see WhatsAppQuickChat). Renders only the channels for which a value exists.
+// Skips chips silently when the value is empty / 'N/A'.
 
 const isUsableValue = (v: string | null | undefined): v is string =>
     !!v && v.trim() !== '' && v.trim() !== 'N/A';
+
+const QUICK_CHIP =
+    'flex size-9 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400';
 
 export const ProfileQuickContact = ({
     email,
     phone,
     whatsapp,
+    name,
     className,
 }: {
     email?: string | null;
     phone?: string | null;
-    /** If omitted, falls back to phone. Both are normalized to digits-only. */
+    /** If omitted, falls back to phone. */
     whatsapp?: string | null;
+    /** Heading of the in-app chat. */
+    name?: string | null;
     className?: string;
 }) => {
+    const { t } = useTranslation('manageStudentsProfileUi');
     const items: Array<{
-        key: 'email' | 'call' | 'whatsapp';
+        key: 'email' | 'call';
         href: string;
         label: string;
         title: string;
         Icon: PhosphorIcon;
-        external?: boolean;
     }> = [];
     if (isUsableValue(email)) {
         items.push({
             key: 'email',
             href: `mailto:${email.trim()}`,
-            label: 'Email',
+            label: t('quickContact.email'),
             title: email.trim(),
             Icon: Envelope,
         });
@@ -504,41 +525,32 @@ export const ProfileQuickContact = ({
         items.push({
             key: 'call',
             href: `tel:${phone.trim()}`,
-            label: 'Call',
+            label: t('quickContact.call'),
             title: phone.trim(),
             Icon: Phone,
         });
     }
     const waSource = isUsableValue(whatsapp) ? whatsapp : isUsableValue(phone) ? phone : null;
-    if (waSource) {
-        const digits = waSource.replace(/\D/g, '');
-        if (digits.length >= 6) {
-            items.push({
-                key: 'whatsapp',
-                href: `https://wa.me/${digits}`,
-                label: 'WhatsApp',
-                title: waSource.trim(),
-                Icon: WhatsappLogo,
-                external: true,
-            });
-        }
-    }
-    if (!items.length) return null;
+    // A number hidden from this role keeps only its last two digits, and still gets the button.
+    const waNumber =
+        waSource && (isMaskedContact(waSource) || waSource.replace(/\D/g, '').length >= 6)
+            ? waSource
+            : null;
+    if (!items.length && !waNumber) return null;
     return (
         <div className={cn('flex items-center gap-1.5', className)}>
             {items.map((it) => (
                 <a
                     key={it.key}
                     href={it.href}
-                    target={it.external ? '_blank' : undefined}
-                    rel={it.external ? 'noreferrer' : undefined}
                     title={`${it.label}: ${it.title}`}
                     aria-label={`${it.label} ${it.title}`}
-                    className="flex size-9 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                    className={QUICK_CHIP}
                 >
                     <it.Icon className="size-4" weight="duotone" />
                 </a>
             ))}
+            {waNumber && <WhatsAppQuickChat phone={waNumber} name={name} className={QUICK_CHIP} />}
         </div>
     );
 };

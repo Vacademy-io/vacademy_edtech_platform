@@ -1,0 +1,109 @@
+{
+    "teach": {
+        "button": "Enseigner",
+        "buttonWithBatch": "Enseigner à {{batch}}"
+    },
+    "picker": {
+        "heading": "À quel groupe enseignez-vous ?",
+        "help": "Les notes et la progression sont enregistrées séparément pour chaque groupe.",
+        "empty": "Ce cours ne fait partie d'aucun groupe auquel vous pouvez enseigner.",
+        "start": "Commencer le cours",
+        "cancel": "Annuler"
+    },
+    "player": {
+        "starting": "Préparation de votre cours…",
+        "startFailed": "Impossible de démarrer le cours. Vérifiez votre connexion et réessayez.",
+        "noAccess": "Vous n'avez pas accès à ce groupe pour enseigner.",
+        "retry": "Réessayer",
+        "close": "Fermer",
+        "batch": "Groupe : {{batch}}",
+        "resuming": "Reprise à la diapositive {{number}}",
+        "slideCounter": "{{current}} / {{total}}",
+        "endClass": "Terminer le cours",
+        "resumingPage": "Reprise à la page {{number}}"
+    },
+    "tools": {
+        "pointer": "Pointeur (touchez ou balayez pour changer de diapositive)",
+        "pen": "Stylo",
+        "highlighter": "Surligneur",
+        "eraser": "Gomme",
+        "undo": "Annuler",
+        "clear": "Effacer cette diapositive",
+        "pointerPage": "Pointeur (touchez ou balayez pour changer de page)",
+        "clearPage": "Effacer cette page",
+        "openOnBoard": "Ouvrir sur un tableau de classe"
+    },
+    "colors": {
+        "black": "Noir",
+        "red": "Rouge",
+        "blue": "Bleu",
+        "green": "Vert",
+        "yellow": "Jaune",
+        "white": "Blanc"
+    },
+    "status": {
+        "saved": "Enregistré",
+        "saving": "Enregistrement…",
+        "offline": "Pas encore enregistré. Nouvelle tentative…"
+    },
+    "end": {
+        "heading": "Cours terminé",
+        "covered": "Diapositives vues pendant ce cours : {{from}} à {{to}} sur {{total}}",
+        "coveredOne": "Diapositive vue pendant ce cours : {{number}} sur {{total}}",
+        "share": "Partager les notes de cours avec les élèves de ce groupe",
+        "shareHelp": "Les élèves verront ce que vous avez écrit sur les diapositives et où le cours s'est arrêté.",
+        "shareFailed": "Impossible de modifier le partage. Réessayez.",
+        "allSaved": "Toutes les notes sont enregistrées.",
+        "saving": "Enregistrement de vos notes…",
+        "unsaved": "Certaines notes ne sont pas encore enregistrées.",
+        "keepTeaching": "Continuer le cours",
+        "done": "Terminé",
+        "closeAnyway": "Fermer sans enregistrer",
+        "coveredPages": "Pages vues pendant ce cours : {{from}} à {{to}} sur {{total}}",
+        "coveredPage": "Page vue pendant ce cours : {{number}} sur {{total}}",
+        "shareHelpPage": "Les élèves verront ce que vous avez écrit sur les pages et où le cours s'est arrêté."
+    },
+    "log": {
+        "button": "Journal de classe",
+        "heading": "Journal de classe",
+        "loading": "Chargement du journal de classe…",
+        "empty": "Aucun cours n'a encore été donné à ce groupe.",
+        "error": "Impossible de charger le journal de classe.",
+        "untitled": "Cours sans titre",
+        "covered": "{{covered}} diapositives vues sur {{total}}",
+        "coveredNoTotal": "{{covered}} diapositives vues",
+        "lastTaught": "Dernier cours le {{date}}",
+        "shared": "Partagé avec les élèves",
+        "notShared": "Non partagé",
+        "sittingSlides": "Diapositives {{from}} à {{to}}",
+        "sittingSlide": "Diapositive {{number}}",
+        "unknownTeacher": "Enseignant",
+        "coveredPages": "{{covered}} pages vues sur {{total}}",
+        "coveredPagesNoTotal": "{{covered}} pages vues",
+        "sittingPages": "Pages {{from}} à {{to}}",
+        "sittingPage": "Page {{number}}"
+    },
+    "pdf": {
+        "loadFailed": "Impossible de charger le PDF.",
+        "noPages": "Ce PDF ne contient aucune page.",
+        "pageFailed": "Impossible d'afficher cette page.",
+        "pageAlt": "Page {{number}}",
+        "loadingPage": "Chargement de la page…"
+    },
+    "continue": {
+        "heading": "Continuer le cours",
+        "resume": "Reprendre",
+        "start": "Commencer",
+        "open": "Ouvrir",
+        "taughtRecently": "Enseigné récemment",
+        "finished": "Terminé",
+        "slideOf": "Diapositive {{current}} sur {{total}}",
+        "pageOf": "Page {{current}} sur {{total}}",
+        "slide": "Diapositive {{current}}",
+        "page": "Page {{current}}",
+        "nextFor": "Suite pour {{batch}} : {{title}}",
+        "after": "Après {{title}}",
+        "showMore": "Afficher {{count}} de plus",
+        "showLess": "Afficher moins"
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "board": "Совет",
+    "class": "Класс",
+    "subject": "Предмет",
+    "choose": "Выберите…",
+    "classLabel": "{{number}} класс",
+    "whichBook": "Какая книга?",
+    "chapters_one": "{{count}} глава",
+    "chapters_few": "{{count}} главы",
+    "chapters_many": "{{count}} глав",
+    "chapters_other": "{{count}} главы",
+    "pages_one": "{{formatted}} страница",
+    "pages_few": "{{formatted}} страницы",
+    "pages_many": "{{formatted}} страниц",
+    "pages_other": "{{formatted}} страницы",
+    "pickHeading": "Из учебной программы",
+    "orOwn": "…или одна из ваших баз знаний:",
+    "browser": {
+        "heading": "Учебники",
+        "description": "Учебники NCERT по главам, бесплатно. Выберите класс, откройте книгу и создайте тест или курс из выбранных глав.",
+        "empty": "Для этого класса пока ничего не загружено.",
+        "createPaper": "Создать вопросник",
+        "createCourse": "Создать курс"
+    },
+    "boardOrExam": "Совет / Экзамен",
+    "loading": "Загрузка…",
+    "stateBoards": "Региональные советы",
+    "competitiveExams": "Конкурсные экзамены"
+}

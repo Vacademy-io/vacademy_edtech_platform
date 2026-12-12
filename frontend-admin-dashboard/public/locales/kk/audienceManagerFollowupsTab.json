@@ -1,0 +1,40 @@
+{
+    "buckets": {
+        "dueToday": "Бүгін орындалуы тиіс",
+        "overdue1to3": "Мерзімі өткен 1–3 күн",
+        "overdue3to7": "Мерзімі өткен 3–7 күн",
+        "overdue7plus": "Мерзімі өткен 7+ күн",
+        "upcoming": "Алдағы"
+    },
+    "section": {
+        "agingByCounsellor": "Кеңесшілер бойынша кешігу",
+        "closureReasons": "Жабу себептері (соңғы 30 күн)"
+    },
+    "table": {
+        "headers": {
+            "counsellor": "Кеңесші",
+            "dueToday": "Бүгін орындалуы тиіс",
+            "days1to3": "1–3 к.",
+            "days3to7": "3–7 к.",
+            "days7plus": "7+ к.",
+            "upcoming": "Алдағы",
+            "oldestOverdue": "Ең ескі мерзімі өткен"
+        },
+        "oldestOverdueValue": "{{count}} к."
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Кеңесші",
+            "dueToday": "Бүгін орындалуы тиіс",
+            "overdue1to3": "Мерзімі өткен 1-3 күн",
+            "overdue3to7": "Мерзімі өткен 3-7 күн",
+            "overdue7plus": "Мерзімі өткен 7+ күн",
+            "upcoming": "Алдағы",
+            "oldestOverdueDays": "Ең ескі мерзімі өткен (күн)"
+        }
+    },
+    "empty": {
+        "noOpenFollowups": "Қазір ашық қайта байланыстар жоқ.",
+        "noClosures": "Соңғы 30 күнде жабылған қайта байланыстар жоқ."
+    }
+}

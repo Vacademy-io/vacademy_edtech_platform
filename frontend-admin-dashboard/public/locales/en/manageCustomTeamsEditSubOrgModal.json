@@ -1,0 +1,85 @@
+{
+    "header": {
+        "title": "Edit {{term}}: {{name}}",
+        "description": "Update auth roles, allowed team roles, admin permissions, the admin payment option, seat cap, and validity. CPO swaps and removing linked courses aren't supported here."
+    },
+    "toasts": {
+        "addressUpdated": "updated address",
+        "nameUpdated": "updated name",
+        "noChanges": "No changes to save",
+        "saved": "Saved: {{bits}}",
+        "linkedCourses_one": "linked {{count}} course",
+        "linkedCourses_other": "linked {{count}} courses",
+        "unlinkedCourses_one": "unlinked {{count}} course",
+        "unlinkedCourses_other": "unlinked {{count}} courses",
+        "updatedFields": "updated {{fields}}",
+        "updateFailed": "Failed to update {{term}}"
+    },
+    "name": {
+        "label": "Name",
+        "placeholder": "Enter a name"
+    },
+    "location": {
+        "heading": "Address",
+        "city": "City",
+        "state": "State",
+        "pincode": "Pincode",
+        "unavailable": "The saved address could not be loaded, so it can't be edited right now."
+    },
+    "validation": {
+        "nameRequired": "Name can't be empty",
+        "seatCapPositive": "Seat cap must be a positive number",
+        "validityPositive": "Validity must be a positive number"
+    },
+    "linkedCourses": {
+        "heading_one": "Linked course ({{count}})",
+        "heading_other": "Linked courses ({{count}})",
+        "noneLinkedYet": "No courses linked yet.",
+        "removeHint": "Use the bin to unlink a course on Save. A course that still has enrolled learners can't be removed.",
+        "remove": "Remove course",
+        "undoRemove": "Undo remove",
+        "keepOne": "At least one course must stay linked",
+        "willBeUnlinkedOnSave_one": "{{count}} course will be unlinked on Save.",
+        "willBeUnlinkedOnSave_other": "{{count}} courses will be unlinked on Save.",
+        "addCourses": "Add courses",
+        "selectAll": "Select all",
+        "clearSelection": "Clear selection",
+        "searchPlaceholder": "Search courses by name",
+        "noMatch": "No courses match “{{query}}”.",
+        "willBeLinkedOnSave_one": "{{count}} course will be linked on Save.",
+        "willBeLinkedOnSave_other": "{{count}} courses will be linked on Save.",
+        "noneAvailable": "No other courses available to link."
+    },
+    "roles": {
+        "authRolesHeading": "Role of the {{term}} admin",
+        "authRolesDescription": "The role the {{term}} admin gets in the system, i.e. what kind of user they are. Need something specific? Create a custom role in Settings → Role Display and it will appear here.",
+        "noRolesFound": "No roles found",
+        "allowedTeamRolesHeading": "Roles the {{term}} admin can give to their team",
+        "emptyMeansNoRestriction": "When the {{term}} admin adds people to their own team and gives them access, they can only choose from the roles ticked here. Leave all unticked to let them choose any role. Custom roles created in Settings → Role Display show up here too."
+    },
+    "permissions": {
+        "heading": "Admin permissions",
+        "description": "How much the {{term}} admin can do: FULL = every feature, CREATE_COURSE = can create courses. Empty = FULL. Applies only to admins who join after this save."
+    },
+    "paymentOption": {
+        "heading": "Admin payment option",
+        "cpoNotSupported": "This {{term}} is backed by a CPO fee structure. Switching the admin payment option isn't supported here.",
+        "description": "Which institute payment option the {{term}} admin pays via. Changing it affects future admin enrollments only — an admin who already paid keeps their plan.",
+        "loading": "Loading payment options...",
+        "noActiveOption": "No active option found",
+        "selectPlaceholder": "Select a payment option"
+    },
+    "seatCap": {
+        "label": "Seat cap",
+        "placeholder": "e.g. 25"
+    },
+    "validity": {
+        "label": "Validity (days)",
+        "placeholder": "e.g. 365"
+    },
+    "footer": {
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…"
+    }
+}

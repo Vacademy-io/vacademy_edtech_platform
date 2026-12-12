@@ -1,0 +1,19 @@
+{
+    "badge": {
+        "id": "ID: {{id}}",
+        "appliesTo": "→ Se aplica a: {{target}}"
+    },
+    "rules": {
+        "title": "Reglas ({{count}})"
+    },
+    "metadata": {
+        "created": "Creada: {{date}}",
+        "updatedSuffix": " • Actualizada: {{date}}"
+    },
+    "actions": {
+        "enable": "Habilitar condición",
+        "disable": "Deshabilitar condición",
+        "edit": "Editar condición",
+        "delete": "Eliminar condición"
+    }
+}

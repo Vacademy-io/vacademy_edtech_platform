@@ -1,0 +1,18 @@
+{
+    "header": {
+        "title": "Выберите группу и {{subjectPlural}}"
+    },
+    "search": {
+        "placeholder": "Поиск групп..."
+    },
+    "subjects": {
+        "selectLabel": "Выберите предметы",
+        "selectPlaceholder": "Выберите предметы",
+        "description": "Для этой группы можно выбрать несколько предметов",
+        "requiredError": "Нужно выбрать хотя бы один предмет"
+    },
+    "emptyState": {
+        "noMatchingBatches": "Подходящих групп нет",
+        "noBatchesAvailable": "Нет доступных групп"
+    }
+}

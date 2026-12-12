@@ -1,0 +1,198 @@
+{
+    "kpi": {
+        "totalCalls": "Total de llamadas",
+        "connected": "Conectadas",
+        "talkTime": "Tiempo de conversación",
+        "talkTimeUnit": "h : mm",
+        "uniqueLeads": "Leads únicos",
+        "aiVsHuman": "IA vs humano",
+        "aiVsHumanUnit": "IA / humano"
+    },
+    "chips": {
+        "allCalls": "Todas las llamadas",
+        "missedInbound": "Entrantes perdidas",
+        "callbacksDue": "Devoluciones pendientes"
+    },
+    "filters": {
+        "leadName": "Nombre del lead",
+        "leadNamePlaceholder": "Buscar nombre",
+        "number": "Número",
+        "numberPlaceholder": "Dígitos del teléfono",
+        "direction": "Dirección",
+        "directionOutbound": "Saliente",
+        "directionInbound": "Entrante",
+        "type": "Tipo",
+        "typeHuman": "Humano",
+        "typeAi": "IA",
+        "provider": "Proveedor",
+        "status": "Estado",
+        "disposition": "Resultado",
+        "all": "Todos",
+        "searchPlaceholder": "Buscar {{label}}…"
+    },
+    "providers": {
+        "exotel": "Exotel",
+        "aavtaarAi": "IA (Aavtaar)",
+        "airtel": "Airtel",
+        "mcube": "MCUBE",
+        "whatsapp": "WhatsApp",
+        "vacademyAi": "IA (agente de Vacademy)",
+        "plivo": "Vacademy Voice",
+        "manual": "Carga manual",
+        "mock": "IA (prueba)"
+    },
+    "table": {
+        "heading": "Llamadas",
+        "empty": "Ninguna llamada coincide con estos filtros.",
+        "columns": {
+            "time": "Hora",
+            "lead": "Lead",
+            "direction": "Dir.",
+            "type": "Tipo",
+            "status": "Estado",
+            "health": "Salud",
+            "healthTooltip": "Veredicto técnico del agente de voz con IA",
+            "duration": "Duración",
+            "counsellor": "Asesor",
+            "disposition": "Resultado",
+            "recording": "Grabación",
+            "ai": "IA",
+            "leadStatus": "Estado del lead",
+            "scores": "Puntuaciones de IA",
+            "scoresTooltip": "Calificación del agente · Calificación del resultado · sentimiento del lead, de Call Intelligence",
+            "update": "Actualización",
+            "actions": "Acciones en la llamada",
+            "actionsTooltip": "Envíos de WhatsApp, devoluciones de llamada y transferencias realizadas por el agente"
+        },
+        "openLeadProfile": "Abrir perfil del lead",
+        "viewLead": "Ver lead",
+        "ivrOptionChosen": "Opción de IVR elegida"
+    },
+    "directionBadge": {
+        "in": "Ent.",
+        "out": "Sal."
+    },
+    "typeBadge": {
+        "ai": "IA",
+        "human": "Humano"
+    },
+    "statusDetail": {
+        "whyEnded": "¿Por qué terminó así esta llamada?",
+        "loading": "Cargando detalles…",
+        "reasonPrefix": "Motivo: {{reason}}",
+        "noDetail": "No hay más detalles disponibles.",
+        "reason": "Motivo",
+        "provider": "Proveedor",
+        "attempted": "Intentada",
+        "answered": "Contestada",
+        "duration": "Duración",
+        "cost": "Costo",
+        "viewRawResponse": "Ver respuesta original del proveedor"
+    },
+    "disposition": {
+        "edit": "Editar",
+        "set": "Asignar"
+    },
+    "followUp": {
+        "titleCall": "Vale la pena una llamada manual",
+        "titleCallLater": "Devolver la llamada a la hora que solicitaron",
+        "titleSkip": "No se necesita llamada manual"
+    },
+    "recording": {
+        "loading": "Cargando…",
+        "play": "Reproducir"
+    },
+    "export": {
+        "csv": "CSV",
+        "excel": "Excel",
+        "successToast": "Exportado en {{format}}",
+        "errorToast": "Error al exportar. Inténtelo de nuevo."
+    },
+    "dispositionDialog": {
+        "heading": "Asignar resultado de la llamada",
+        "save": "Guardar",
+        "outcome": "Resultado",
+        "noOutcomes": "No hay resultados configurados.",
+        "mapsToStatus": "→ estado",
+        "callbackAt": "Devolver llamada a las",
+        "notes": "Notas (opcional)",
+        "notesPlaceholder": "Agregar una nota",
+        "savedStatusUpdated": "Guardado: estado del lead actualizado",
+        "saved": "Resultado guardado",
+        "saveError": "No se pudo guardar el resultado."
+    },
+    "intelligenceDialog": {
+        "heading": "Transcripción e inteligencia de IA",
+        "analyzeHeading": "¿Analizar esta llamada?",
+        "analyzeConfirm": "Analizar"
+    },
+    "empty": {
+        "pickInstitute": "Seleccione un instituto para ver el registro de llamadas."
+    },
+    "deployPending": {
+        "title": "El panel de llamadas aún no está disponible en este servidor",
+        "description": "Los endpoints del panel de telefonía no se han desplegado en este entorno. Vuelva a consultar después de la próxima versión del backend."
+    },
+    "error": {
+        "loadFailed": "No se pudo cargar el registro de llamadas."
+    },
+    "common": {
+        "retry": "Reintentar",
+        "leadFallback": "Lead"
+    },
+    "dispositionStrip": {
+        "label": "Resultados",
+        "notSet": "Sin asignar",
+        "clear": "Borrar"
+    },
+    "scores": {
+        "caller": "Agente",
+        "outcome": "Resultado",
+        "callerTooltip": "Qué tan bien avanzó el agente hacia su propio objetivo (0–10)",
+        "outcomeTooltip": "Qué tan sólido fue el resultado desde el lado del lead (0–10)",
+        "sentiment": {
+            "positive": "Positivo",
+            "neutral": "Neutral",
+            "negative": "Negativo"
+        }
+    },
+    "update": {
+        "openFull": "Abrir el análisis completo",
+        "viewAnalysis": "Ver análisis",
+        "inProgress": "Analizando…",
+        "failed": "Falló el análisis",
+        "skipped": "No analizada"
+    },
+    "actions": {
+        "sent": "WhatsApp enviado ({{count}})",
+        "sentOf": "WhatsApp {{sent}}/{{total}} enviados",
+        "callback": "Devolución de llamada",
+        "transferred": "Transferida"
+    },
+    "bulk": {
+        "selected": "{{count}} seleccionadas",
+        "clear": "Borrar",
+        "selectPage": "Seleccionar todo en esta página",
+        "selectRow": "Seleccionar llamada",
+        "leadStatus": "Estado del lead",
+        "disposition": "Resultado",
+        "assignCounsellor": "Asignar asesor",
+        "addToCampaign": "Agregar a campaña",
+        "reanalyze": "Volver a analizar",
+        "done": "{{updated}} {{verb}}",
+        "partial": "{{updated}} {{verb}}, {{failed}} con error",
+        "error": "Error en la actualización masiva. Inténtelo de nuevo.",
+        "verbStatus": "estados de lead actualizados",
+        "verbDisposition": "resultados asignados",
+        "verbAnalyze": "llamadas en cola para análisis"
+    },
+    "bulkStatusDialog": {
+        "heading": "Asignar estado de lead a {{count}} leads",
+        "status": "Estado",
+        "apply": "Aplicar",
+        "none": "No hay estados de lead configurados."
+    },
+    "bulkDispositionDialog": {
+        "heading": "Asignar resultado a {{count}} llamadas"
+    }
+}

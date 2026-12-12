@@ -1,0 +1,13 @@
+{
+    "uploadStudentAnswerSheetHeading": "Subir la hoja de respuestas del estudiante",
+    "cancel": "Cancelar",
+    "uploadingEllipsis": "Subiendo...",
+    "uploadAndView": "Subir y ver",
+    "uploadOnBehalfHint": "Si el estudiante no pudo subir su respuesta, suba la hoja de respuestas que le compartió (por ejemplo, por correo o WhatsApp) para evaluarla en su nombre.",
+    "change": "Cambiar",
+    "clickToUploadOrDrag": "Haga clic para subir o arrastre y suelte",
+    "pdfOnly": "Solo PDF",
+    "uploadFailedTryAgain": "Error al subir el archivo, inténtelo de nuevo",
+    "answerSheetUploaded": "Hoja de respuestas subida para el estudiante",
+    "couldNotUploadAnswerSheet": "No se pudo subir la hoja de respuestas"
+}

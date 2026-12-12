@@ -1,0 +1,24 @@
+{
+    "emptyState": "Сұрақ мәліметтерін көру үшін сұрақ қосыңыз",
+    "settings": {
+        "title": "Сұрақ параметрлері",
+        "questionType": "Сұрақ түрі",
+        "marks": "Балл",
+        "negativeMarking": "Теріс балл",
+        "timeLimit": "Уақыт шегі",
+        "hours": "сағ",
+        "minutes": "мин"
+    },
+    "question": {
+        "label": "{{number}}-сұрақ"
+    },
+    "answer": {
+        "label": "Жауап:",
+        "optionLabel": "({{letter}}.)",
+        "removeOption": "Нұсқаны жою",
+        "addOption": "Нұсқа қосу"
+    },
+    "explanation": {
+        "label": "Түсіндірме:"
+    }
+}

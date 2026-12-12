@@ -1,0 +1,81 @@
+{
+    "modes": {
+        "SYSTEM_ALERT": {
+            "label": "Alerta del sistema",
+            "description": "Aparece en el centro de notificaciones con una prioridad y una caducidad opcional."
+        },
+        "DASHBOARD_PIN": {
+            "label": "Fijado en el panel",
+            "description": "Fijado en el panel durante un periodo definido."
+        },
+        "APP_OVERLAY": {
+            "label": "Superposición en la app",
+            "description": "Mensaje de pantalla completa que se muestra la próxima vez que se abra la app."
+        },
+        "DM": {
+            "label": "Mensaje directo",
+            "description": "Llega a la bandeja de entrada como mensaje. Se pueden permitir respuestas."
+        },
+        "STREAM": {
+            "label": "Flujo",
+            "description": "Se publica en el flujo de debate de un lote o una clase."
+        },
+        "RESOURCES": {
+            "label": "Recursos",
+            "description": "Archiva el anuncio en una carpeta de recursos."
+        },
+        "COMMUNITY": {
+            "label": "Comunidad",
+            "description": "Se publica en un muro de la comunidad."
+        },
+        "TASKS": {
+            "label": "Tareas",
+            "description": "Crea una tarea con hora de publicación y fecha límite."
+        }
+    },
+    "mediums": {
+        "PUSH_NOTIFICATION": {
+            "label": "Notificación push",
+            "description": "Push móvil y web. Gratuita, instantánea, ideal para avisos breves."
+        },
+        "EMAIL": {
+            "label": "Correo electrónico",
+            "description": "Correo HTML enriquecido desde una de sus direcciones de remitente verificadas."
+        },
+        "WHATSAPP": {
+            "label": "WhatsApp",
+            "description": "Se envía mediante una plantilla aprobada de WhatsApp Business."
+        }
+    },
+    "presets": {
+        "GENERAL": {
+            "label": "Anuncio general",
+            "description": "Novedades e información general"
+        },
+        "PINNED": {
+            "label": "Novedad fijada",
+            "description": "Novedades importantes fijadas en la parte superior"
+        }
+    },
+    "whatsappValues": {
+        "RECIPIENT_NAME": "Nombre del destinatario",
+        "RECIPIENT_FULL_NAME": "Nombre completo",
+        "RECIPIENT_USERNAME": "Nombre de usuario",
+        "RECIPIENT_EMAIL": "Correo electrónico",
+        "RECIPIENT_PHONE": "Número de móvil",
+        "RECIPIENT_ID": "ID de usuario",
+        "REFERRAL_SHORT_LINK": "Enlace de referido (corto)",
+        "REFERRAL_CODE": "Código de referido",
+        "ANNOUNCEMENT_TITLE": "Título del anuncio",
+        "ANNOUNCEMENT_CONTENT": "Contenido del anuncio",
+        "SENDER_NAME": "Nombre del remitente",
+        "CURRENT_DATE": "Fecha de hoy",
+        "CURRENT_TIME": "Hora actual",
+        "CUSTOM": "Texto personalizado…"
+    },
+    "cronPresets": {
+        "DAILY_9": "Todos los días, 9:00",
+        "MON_9": "Todos los lunes, 9:00",
+        "HOURLY": "Cada hora"
+    }
+}

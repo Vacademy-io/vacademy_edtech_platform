@@ -1,0 +1,9 @@
+{
+    "categoryLabels": {
+        "crm": "CRM",
+        "lms": "LMS",
+        "aiTools": "Инструменты ИИ",
+        "erp": "ERP",
+        "commerce": "Коммерция"
+    }
+}

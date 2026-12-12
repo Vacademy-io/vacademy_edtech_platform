@@ -1,0 +1,89 @@
+{
+    "navHeading": {
+        "fallback": "Этапы приёма"
+    },
+    "actions": {
+        "backToFlows": "Ко всем процессам",
+        "retry": "Повторить",
+        "activating": "Запускаем…",
+        "activateFlow": "Запустить",
+        "addStep": "Добавить шаг",
+        "edit": "Изменить",
+        "cancel": "Отмена",
+        "removing": "Удаление…",
+        "remove": "Удалить"
+    },
+    "states": {
+        "loadingFlow": "Загрузка потока…",
+        "loadFlowError": "Не удалось загрузить процесс.",
+        "addStepBeforeActivating": "Добавьте хотя бы один этап перед запуском.",
+        "loadingSteps": "Загрузка шагов…",
+        "noStepsTitle": "Шагов пока нет",
+        "noStepsDescription": "Добавьте первый этап, например анкету заявления."
+    },
+    "tags": {
+        "optional": "Необязательный",
+        "grantsStudentRole": "Выдаёт доступ ученика",
+        "sendsCredentials": "Отправляет логин"
+    },
+    "statusLabels": {
+        "draft": "Черновик",
+        "active": "Активен",
+        "archived": "В архиве"
+    },
+    "stepTypeLabels": {
+        "FORM": "Форма",
+        "PAYMENT": "Оплата",
+        "DOCUMENTS": "Документы",
+        "EXAM": "Экзамен",
+        "INTERVIEW": "Собеседование",
+        "TASK": "Задача для сотрудников",
+        "SELECTION": "Предложение места",
+        "ENROL": "Зачисление"
+    },
+    "deleteDialog": {
+        "title": "Удалить этот шаг?",
+        "description": "Шаг «{{stepName}}» будет архивирован. Учащиеся, уже находящиеся на этом шаге, сохранят свой прогресс, но шаг не появится у тех, кто начнёт поток после этого."
+    },
+    "toasts": {
+        "reorderError": "Не удалось сохранить новый порядок. Возврат к прежнему.",
+        "stepRemoved": "Шаг удалён",
+        "removeError": "Не удалось удалить шаг.",
+        "flowActivated": "Процесс запущен",
+        "activateError": "Не удалось запустить."
+    },
+    "sections": {
+        "steps": "Шаги",
+        "stepsDragHint": "Перетащите маркер, чтобы изменить порядок",
+        "howItRuns": "От начала до конца",
+        "people": "Люди в процессе"
+    },
+    "meta": {
+        "fields_one": "{{count}} поле",
+        "fields_few": "{{count}} поля",
+        "fields_many": "{{count}} полей",
+        "fields_other": "{{count}} поля",
+        "roleEdit": "{{role}}: заполняет",
+        "roleView": "{{role}}: просмотр",
+        "staffOnly": "Только сотрудники"
+    },
+    "flow": {
+        "startTitle": "Запускают сотрудники",
+        "startText": "Его выбирают в профиле лида или {{learner}}",
+        "optional": "Необязательно — можно пропустить",
+        "required": "Обязательно",
+        "doneTitle": "Всё пройдено",
+        "doneText": "Человек прошёл все этапы",
+        "applyTitle": "Начинается при подаче заявления",
+        "usedBy": "Используется для заявлений в: {{intakes}}"
+    },
+    "people": {
+        "unavailable": "Количество сейчас недоступно.",
+        "status": {
+            "IN_PROGRESS": "В процессе",
+            "COMPLETED": "Завершён",
+            "ABANDONED": "Не завершили",
+            "CANCELLED": "Остановлено"
+        }
+    }
+}

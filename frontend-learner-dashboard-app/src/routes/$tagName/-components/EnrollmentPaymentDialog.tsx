@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { BASE_URL } from "@/constants/urls";
+import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
+import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import {
   RazorpayCheckoutForm,
   RazorpayCheckoutFormRef,
@@ -16,7 +20,10 @@ import { Lock } from "@phosphor-icons/react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
 import { isBlankPhone, validatePhoneField } from "@/lib/phone-validation";
-import { getCachedPreferredCountries } from "@/services/domain-routing";
+import {
+  phoneFieldHasInput,
+  usePreferredPhoneCountries,
+} from "@/hooks/use-preferred-phone-countries";
 import {
   GET_PAYMENT_GATEWAY_DETAILS_URL,
   ENROLLMENT_INVITE_URL,
@@ -32,8 +39,21 @@ import { getCurrencySymbol } from "@/utils/currency";
 import axios from "axios";
 import { toast } from "sonner";
 import { useCouponsEnabled } from "@/components/common/coupon/use-coupons-enabled";
+import { taxBreakup } from "@/components/common/checkout-tax/checkout-tax";
+import { useCheckoutTax } from "@/components/common/checkout-tax/use-checkout-tax";
 import { useCheckoutCoupon } from "@/components/common/coupon/use-checkout-coupon";
 import { CouponInput } from "@/components/common/coupon/CouponInput";
+import { invitePaymentEntryFor } from "../-services/course-levels-service";
+import { fetchCpoSchedule } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
+import { formatDueDate, installmentPlanOf, type InstallmentPlan } from "../-utils/course-modes";
+import {
+  isExistingAccountWithoutSession,
+  sendExistingAccountToSignIn,
+} from "@/lib/auth/existing-account-sign-in";
+
+// Where a signed-in enrollment lands (CourseDetailsPage onSuccess); an account that has to
+// sign in itself is sent back here after signing in.
+const AFTER_ENROLLMENT_ROUTE = "/study-library/courses";
 
 interface EnrollmentPaymentDialogProps {
   open: boolean;
@@ -47,11 +67,18 @@ interface EnrollmentPaymentDialogProps {
     enrollInviteId: string;
   };
   onSuccess: (tokens: { accessToken: string; refreshToken: string }) => void;
+  /**
+   * Charge only the first instalment of a fee plan. Off (the default) charges
+   * the plan's price as before: only a site that sells course modes turns it on.
+   */
+  chargeFirstInstallment?: boolean;
 }
 
 interface PaymentOption {
   id: string;
   name: string;
+  /** "CPO" is a fee plan paid in instalments. */
+  type?: string;
   payment_plans: Array<{
     id: string;
     name: string;
@@ -79,7 +106,9 @@ interface EnrollmentData {
 
 export const EnrollmentPaymentDialog: React.FC<
   EnrollmentPaymentDialogProps
-> = ({ open, onOpenChange, instituteId, courseData, onSuccess }) => {
+> = ({ open, onOpenChange, instituteId, courseData, onSuccess, chargeFirstInstallment = false }) => {
+  const { t } = useTranslation("coursePlayerA");
+  const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const [step, setStep] = useState<"email" | "payment" | "success">("email");
   const [vendor, setVendor] = useState("STRIPE");
   const [email, setEmail] = useState("");
@@ -104,6 +133,9 @@ export const EnrollmentPaymentDialog: React.FC<
 
   // Institute-level coupon kill switch (admin Settings → Coupons).
   const couponsEnabled = useCouponsEnabled();
+  // Institute-level "add tax at checkout" (admin Settings → Invoice): the listed price stays
+  // as it is and the tax is added here, at the amount to pay. The server adds the same tax.
+  const checkoutTax = useCheckoutTax();
   // Coupon state — re-validated by BE at enroll time + atomically decremented
   // (V308/V309). `appliedDiscount` is the live discount value from validate.
   const couponCtx = useCheckoutCoupon({
@@ -123,12 +155,25 @@ export const EnrollmentPaymentDialog: React.FC<
           : 0,
     }),
   });
-  // Effective amount the gateway should actually charge, after coupon discount.
-  const effectiveAmount = Math.max(
-    0,
-    (selectedPaymentPlan?.actual_price ?? 0) -
-      (couponCtx.state.appliedCode ? couponCtx.state.discount : 0)
-  );
+  // With chargeFirstInstallment, a fee plan with two or more instalments charges
+  // only the first (its payment_plan price is the whole fee). "none" = not so.
+  const [installments, setInstallments] = useState<{
+    status: "none" | "loading" | "ready" | "error";
+    plan: InstallmentPlan | null;
+  }>({ status: "none", plan: null });
+
+  // Price after coupon discount, before any checkout tax.
+  const netAmount =
+    installments.plan?.parts[0]?.amount ??
+    Math.max(
+      0,
+      (selectedPaymentPlan?.actual_price ?? 0) -
+        (couponCtx.state.appliedCode ? couponCtx.state.discount : 0)
+    );
+  // An instalment plan charges its first part as it is, so the tax is not shown there.
+  const checkoutBreakup = installments.plan ? null : taxBreakup(netAmount, checkoutTax);
+  // Effective amount the gateway should actually charge, after coupon discount and tax.
+  const effectiveAmount = checkoutBreakup ? checkoutBreakup.total : netAmount;
 
   // Plan switch invalidates the discount value the FE captured for the old
   // plan: the BE will re-validate against the new plan at enroll time and
@@ -153,13 +198,16 @@ export const EnrollmentPaymentDialog: React.FC<
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isEmailVerified, setIsEmailVerified] = useState(false);
 
-  // Institute-configured preferred countries (sourced from domain routing).
-  // First entry is the default selected country; the full list orders the dropdown.
-  const preferredCountries = React.useMemo(() => {
-    const cached = getCachedPreferredCountries();
-    return cached.length > 0 ? cached : ["in", "us", "gb", "au", "ae"];
-  }, []);
-  const defaultPhoneCountry = preferredCountries[0] ?? "in";
+  // What this phone field starts on: the institute's configured preferred
+  // countries, or — when it configured none, or the portal is on GEO_FIRST —
+  // the country the visitor is opening this page from.
+  //
+  // A hook rather than a one-shot read: these pages are public and routinely
+  // render before domain routing replies, which used to leave the field on the
+  // platform fallback (+91) for every visitor. It takes the institute's answer
+  // whenever it lands, and never once a number has been typed into the box.
+  const { defaultCountry: defaultPhoneCountry, preferredCountries } =
+    usePreferredPhoneCountries({ freeze: phoneFieldHasInput(phone) });
 
   // Validation functions
   const validateEmail = (email: string): boolean => {
@@ -196,16 +244,16 @@ export const EnrollmentPaymentDialog: React.FC<
 
       // Validate email
       if (!email.trim()) {
-        setEmailError("Email is required");
+        setEmailError(t("enrollmentPaymentDialog.emailRequired"));
         hasErrors = true;
       } else if (!validateEmail(email)) {
-        setEmailError("Please enter a valid email address");
+        setEmailError(t("common.invalidEmail"));
         hasErrors = true;
       }
 
       // Validate full name
       if (!fullName.trim()) {
-        setValidationError("Full name is required");
+        setValidationError(t("enrollmentPaymentDialog.fullNameRequired"));
         hasErrors = true;
       }
 
@@ -246,7 +294,7 @@ export const EnrollmentPaymentDialog: React.FC<
     // Surface the failure to the learner — previously this was written to
     // state that was never rendered, so a failed (free or paid) enrollment
     // looked like "nothing happened".
-    toast.error(error || "Enrollment failed. Please try again.");
+    toast.error(error || t("enrollmentPaymentDialog.enrollmentFailed"));
   };
 
   const handleClose = () => {
@@ -256,7 +304,7 @@ export const EnrollmentPaymentDialog: React.FC<
   // OTP functions
   const handleSendOTP = async () => {
     if (!email.trim()) {
-      toast.error("Please enter your email address");
+      toast.error(t("enrollmentPaymentDialog.enterEmailAddress"));
       return;
     }
 
@@ -279,9 +327,9 @@ export const EnrollmentPaymentDialog: React.FC<
       );
 
       setOtpSent(true);
-      toast.success("OTP sent to your email");
+      toast.success(t("common.otpSent"));
     } catch (error) {
-      toast.error("Failed to send OTP. Please try again");
+      toast.error(t("common.otpSendFailed"));
     } finally {
       setIsLoadingOtp(false);
     }
@@ -289,7 +337,7 @@ export const EnrollmentPaymentDialog: React.FC<
 
   const handleVerifyOTP = async () => {
     if (!otp.trim()) {
-      toast.error("Please enter the OTP");
+      toast.error(t("enrollmentPaymentDialog.enterOtp"));
       return;
     }
 
@@ -314,9 +362,9 @@ export const EnrollmentPaymentDialog: React.FC<
       setIsEmailVerified(true);
       setOtpSent(false);
       setOtp("");
-      toast.success("Email verified successfully");
+      toast.success(t("common.emailVerified"));
     } catch (error) {
-      toast.error("Failed to verify OTP. Please try again");
+      toast.error(t("common.otpVerifyFailed"));
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -338,12 +386,17 @@ export const EnrollmentPaymentDialog: React.FC<
       if (!courseData.enrollInviteId) {
         setIsInitializing(false);
         setLoading(false);
-        toast.error("Invalid course data: Missing enrollment invite ID");
+        toast.error(t("enrollmentPaymentDialog.invalidCourseData", { course }));
         return;
       }
 
       setIsInitializing(true);
       setLoading(true);
+      // The dialog can be reopened for another batch: never pay with the last one's plan.
+      let cancelled = false;
+      setEnrollmentData(null);
+      setSelectedPaymentPlan(null);
+      setInstallments({ status: "none", plan: null });
 
       // Fetch enrollment invite details
       const enrollmentUrl = `${ENROLLMENT_INVITE_URL}/${instituteId}/${courseData.enrollInviteId}`;
@@ -362,6 +415,7 @@ export const EnrollmentPaymentDialog: React.FC<
           return response.json();
         })
         .then((data: EnrollmentData) => {
+          if (cancelled) return;
           setEnrollmentData(data);
 
           // Extract vendor and fetch payment gateway details
@@ -374,15 +428,14 @@ export const EnrollmentPaymentDialog: React.FC<
             fetchStripeKey(vendor);
           }
 
-          // Set the first available payment plan
-          if (
-            data.package_session_to_payment_options &&
-            data.package_session_to_payment_options.length > 0
-          ) {
-            const paymentOption =
-              data.package_session_to_payment_options[0].payment_option;
+          // Plans of the invite entry for THIS package session: one invite can
+          // sell several versions (Hindi + English), and entry [0] may be the
+          // other one. Falls back to [0] when the version is not listed.
+          const paymentEntry = invitePaymentEntryFor(data, courseData.packageSessionId);
+          if (paymentEntry) {
+            const paymentOption = paymentEntry.payment_option;
             const enrollInviteId =
-              data.package_session_to_payment_options[0].enroll_invite_id ||
+              paymentEntry.enroll_invite_id ||
               data.enroll_invite_id ||
               data.id;
 
@@ -405,6 +458,17 @@ export const EnrollmentPaymentDialog: React.FC<
               const selectedPlan = sortedPlans[0];
               setSelectedPaymentPlan(selectedPlan);
               setCurrency(selectedPlan.currency || "USD");
+
+              if (chargeFirstInstallment && String(paymentOption.type).toUpperCase() === "CPO") {
+                setInstallments({ status: "loading", plan: null });
+                fetchCpoSchedule(paymentOption.id)
+                  .then((schedule) => {
+                    if (!cancelled) setInstallments({ status: "ready", plan: installmentPlanOf(schedule) });
+                  })
+                  .catch(() => {
+                    if (!cancelled) setInstallments({ status: "error", plan: null });
+                  });
+              }
             } else {
             }
           } else {
@@ -417,6 +481,7 @@ export const EnrollmentPaymentDialog: React.FC<
           setLoading(false);
         })
         .catch((error) => {
+          if (cancelled) return;
           console.error("Enrollment data fetch error:", error);
           setAvailablePaymentPlans([]);
           setSelectedPaymentPlan(null);
@@ -439,8 +504,12 @@ export const EnrollmentPaymentDialog: React.FC<
         setIsVerifyingOtp(false);
         setIsEmailVerified(false);
       }, 100);
+
+      return () => {
+        cancelled = true;
+      };
     }
-  }, [open, courseData.enrollInviteId, instituteId]);
+  }, [open, courseData.enrollInviteId, courseData.packageSessionId, instituteId]);
 
   const fetchStripeKey = async (vendor: string = "STRIPE") => {
     try {
@@ -508,11 +577,11 @@ export const EnrollmentPaymentDialog: React.FC<
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <DialogPrimitive.Content className="fixed start-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl focus:outline-none">
+        <DialogPrimitive.Content className="fixed start-1/2 top-1/2 z-50 max-h-screen-90 w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-catalogue-md bg-white p-6 shadow-xl focus:outline-none">
           <button
             className="absolute end-2 top-2 text-gray-400 hover:text-gray-700 focus:outline-none"
             onClick={handleClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <Cross2Icon className="h-4 w-4" />
           </button>
@@ -523,7 +592,7 @@ export const EnrollmentPaymentDialog: React.FC<
                 <SpinnerGap className="w-12 h-12 text-blue-500 animate-spin" />
               </div>
               <h2 className="text-xl font-semibold text-gray-700">
-                Loading...
+                {t("common.loading")}
               </h2>
             </div>
           ) : step === "success" ? (
@@ -543,12 +612,12 @@ export const EnrollmentPaymentDialog: React.FC<
                   />
                 </svg>
               </div>
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                  Enrollment Successful!
+              <div className="space-y-2">
+                <h2 className="text-xl font-semibold text-gray-900">
+                  {t("enrollmentPaymentDialog.enrollmentSuccessful")}
                 </h2>
                 <p className="text-gray-600">
-                  You have been successfully enrolled in the course.
+                  {t("enrollmentPaymentDialog.enrolledInCourse", { course })}
                 </p>
               </div>
               <MyButton
@@ -558,14 +627,14 @@ export const EnrollmentPaymentDialog: React.FC<
                 className="w-full h-11 text-base"
                 onClick={handleClose}
               >
-                Continue to Course
+                {t("enrollmentPaymentDialog.continueToCourse", { course })}
               </MyButton>
             </div>
           ) : (
             <>
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                  Enroll in Course
+              <div className="mb-6 space-y-2">
+                <h2 className="text-xl font-semibold text-gray-900">
+                  {t("enrollmentPaymentDialog.enrollInCourse", { course })}
                 </h2>
                 <p className="text-sm text-gray-600">
                   {enrollmentData?.name || courseData.title}
@@ -576,17 +645,17 @@ export const EnrollmentPaymentDialog: React.FC<
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Full Name *
+                      {t("enrollmentPaymentDialog.fullNameLabel")}
                     </label>
                     <input
                       type="text"
                       value={fullName}
                       onChange={(e) => handleFullNameChange(e.target.value)}
-                      className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${validationError
+                      className={`w-full px-3 py-2 border rounded-catalogue-sm focus:outline-none focus:ring-2 ${validationError
                         ? "border-red-500 focus:ring-red-500"
                         : "border-gray-300 focus:ring-blue-500"
                         }`}
-                      placeholder="Enter your full name"
+                      placeholder={t("enrollmentPaymentDialog.fullNamePlaceholder")}
                     />
                     {validationError && (
                       <p className="text-red-500 text-sm mt-1">
@@ -597,17 +666,17 @@ export const EnrollmentPaymentDialog: React.FC<
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Email Address *
+                      {t("enrollmentPaymentDialog.emailAddressLabel")}
                     </label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => handleEmailChange(e.target.value)}
-                      className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${emailError
+                      className={`w-full px-3 py-2 border rounded-catalogue-sm focus:outline-none focus:ring-2 ${emailError
                         ? "border-red-500 focus:ring-red-500"
                         : "border-gray-300 focus:ring-blue-500"
                         }`}
-                      placeholder="Enter your email address"
+                      placeholder={t("enrollmentPaymentDialog.emailAddressPlaceholder")}
                     />
                     {emailError && (
                       <p className="text-red-500 text-sm mt-1">{emailError}</p>
@@ -616,7 +685,7 @@ export const EnrollmentPaymentDialog: React.FC<
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Phone Number
+                      {t("enrollmentPaymentDialog.phoneNumberLabel")}
                     </label>
                     <PhoneInput
                       country={defaultPhoneCountry}
@@ -624,10 +693,10 @@ export const EnrollmentPaymentDialog: React.FC<
                       value={phone}
                       onChange={(value) => handlePhoneChange(value)}
                       onBlur={() => setPhoneError(validatePhoneField(phone) ?? "")}
-                      inputClass="!w-full h-10 !rounded-md !border-input"
-                      buttonClass="!rounded-s-md !border-input"
+                      inputClass="!w-full h-10 !rounded-catalogue-sm !border-input"
+                      buttonClass="!rounded-s-catalogue-sm !border-input"
                       containerClass="!w-full"
-                      placeholder="Enter your phone number"
+                      placeholder={t("enrollmentPaymentDialog.phoneNumberPlaceholder")}
                       countryCodeEditable={false}
                       enableAreaCodes={false}
                       disableCountryGuess={false}
@@ -649,12 +718,12 @@ export const EnrollmentPaymentDialog: React.FC<
 
                   {/* OTP Verification Section */}
                   <div className="border-t pt-4 mt-4">
-                    <div className="text-center mb-4">
-                      <h4 className="text-md font-semibold text-gray-900 mb-2">
-                        Email Verification
+                    <div className="text-center mb-4 space-y-2">
+                      <h4 className="text-md font-semibold text-gray-900">
+                        {t("enrollmentPaymentDialog.emailVerificationHeading")}
                       </h4>
                       <p className="text-sm text-gray-600">
-                        Verify your email address to continue
+                        {t("enrollmentPaymentDialog.verifyEmailToContinue")}
                       </p>
                     </div>
 
@@ -678,10 +747,10 @@ export const EnrollmentPaymentDialog: React.FC<
                                 size={16}
                                 className="animate-spin me-2"
                               />
-                              Sending...
+                              {t("enrollmentPaymentDialog.sending")}
                             </>
                           ) : (
-                            "Send OTP"
+                            t("leadCollectionModal.sendOtp")
                           )}
                         </MyButton>
                       </div>
@@ -689,9 +758,9 @@ export const EnrollmentPaymentDialog: React.FC<
 
                     {otpSent && !isEmailVerified && (
                       <div className="space-y-3">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Enter 6-digit OTP
+                        <div className="space-y-1">
+                          <label className="block text-sm font-medium text-gray-700">
+                            {t("enrollmentPaymentDialog.enterSixDigitOtp")}
                           </label>
                           <input
                             type="text"
@@ -701,8 +770,8 @@ export const EnrollmentPaymentDialog: React.FC<
                                 e.target.value.replace(/\D/g, "").slice(0, 6)
                               )
                             }
-                            placeholder="Enter OTP"
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg tracking-widest"
+                            placeholder={t("enrollmentPaymentDialog.enterOtpPlaceholder")}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-catalogue-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg tracking-widest"
                             maxLength={6}
                           />
                         </div>
@@ -721,10 +790,10 @@ export const EnrollmentPaymentDialog: React.FC<
                                   size={16}
                                   className="animate-spin me-2"
                                 />
-                                Resending...
+                                {t("enrollmentPaymentDialog.resending")}
                               </>
                             ) : (
-                              "Resend OTP"
+                              t("leadCollectionModal.resendOtp")
                             )}
                           </MyButton>
                           <MyButton
@@ -743,10 +812,10 @@ export const EnrollmentPaymentDialog: React.FC<
                                   size={16}
                                   className="animate-spin me-2"
                                 />
-                                Verifying...
+                                {t("leadCollectionModal.verifying")}
                               </>
                             ) : (
-                              "Verify OTP"
+                              t("leadCollectionModal.verifyOtp")
                             )}
                           </MyButton>
                         </div>
@@ -755,7 +824,7 @@ export const EnrollmentPaymentDialog: React.FC<
 
                     {isEmailVerified && (
                       <div className="text-center">
-                        <div className="inline-flex items-center px-3 py-2 bg-green-50 border border-green-200 rounded-md">
+                        <div className="inline-flex items-center px-3 py-2 bg-green-50 border border-green-200 rounded-catalogue-sm">
                           <svg
                             className="w-4 h-4 text-green-600 me-2"
                             fill="none"
@@ -770,7 +839,7 @@ export const EnrollmentPaymentDialog: React.FC<
                             />
                           </svg>
                           <span className="text-sm font-medium text-green-800">
-                            Email verified successfully
+                            {t("common.emailVerified")}
                           </span>
                         </div>
                       </div>
@@ -783,29 +852,29 @@ export const EnrollmentPaymentDialog: React.FC<
                 <div className="space-y-4">
                   {selectedPaymentPlan ? (
                     <>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <div className="bg-gray-50 border border-gray-200 rounded-catalogue-md p-4">
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-semibold text-gray-700">
-                            Course Summary
+                            {t("enrollmentPaymentDialog.courseSummary", { course })}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-sm mb-1">
-                          <span className="text-gray-600">Course:</span>
+                          <span className="text-gray-600">{t("enrollmentPaymentDialog.courseLabel", { course })}</span>
                           <span className="font-semibold text-gray-900">
                             {enrollmentData?.name || courseData.title}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-sm mb-1">
-                          <span className="text-gray-600">Email:</span>
+                          <span className="text-gray-600">{t("enrollmentPaymentDialog.emailLabel")}</span>
                           <span className="font-semibold text-gray-900">
                             {email}
                           </span>
                         </div>
                         <button
-                          className="text-xs font-medium ms-auto block rounded border border-gray-300 bg-white text-gray-600 px-3 py-1 focus:outline-none transition-colors duration-200 hover:bg-blue-50/50 hover:border-blue-300"
+                          className="text-xs font-medium ms-auto block rounded-catalogue-xs border border-gray-300 bg-white text-gray-600 px-3 py-1 focus:outline-none transition-colors duration-200 hover:bg-blue-50/50 hover:border-blue-300"
                           onClick={handleBack}
                         >
-                          Edit
+                          {t("common.edit")}
                         </button>
                       </div>
 
@@ -813,13 +882,13 @@ export const EnrollmentPaymentDialog: React.FC<
                       {availablePaymentPlans.length > 1 && (
                         <div className="space-y-3">
                           <label className="block text-sm font-medium text-gray-700">
-                            Select Payment Plan
+                            {t("enrollmentPaymentDialog.selectPaymentPlan")}
                           </label>
                           <div className="space-y-2">
                             {availablePaymentPlans.map((plan) => (
                               <div
                                 key={plan.id}
-                                className={`border rounded-lg p-3 cursor-pointer transition-colors ${selectedPaymentPlan.id === plan.id
+                                className={`border rounded-catalogue-md p-3 cursor-pointer transition-colors ${selectedPaymentPlan.id === plan.id
                                   ? "border-blue-500 bg-blue-50"
                                   : "border-gray-200 hover:border-gray-300"
                                   }`}
@@ -842,7 +911,7 @@ export const EnrollmentPaymentDialog: React.FC<
                                         {plan.name}
                                       </span>
                                     </div>
-                                    {plan.description && (
+                                    {!installments.plan && plan.description && (
                                       <p className="text-sm text-gray-600 mt-1">
                                         {plan.description}
                                       </p>
@@ -850,8 +919,7 @@ export const EnrollmentPaymentDialog: React.FC<
                                   </div>
                                   <div className="text-end">
                                     <div className="flex items-center gap-2">
-                                      {plan.elevated_price &&
-                                        plan.elevated_price >
+                                      {plan.elevated_price >
                                         plan.actual_price && (
                                           <span className="text-sm text-gray-500 line-through">
                                             {getCurrencySymbol(plan.currency)}
@@ -863,9 +931,11 @@ export const EnrollmentPaymentDialog: React.FC<
                                         {plan.actual_price}
                                       </span>
                                     </div>
-                                    <div className="text-xs text-gray-500 mt-1">
-                                      {plan.validity_in_days} days access
-                                    </div>
+                                    {!installments.plan && (
+                                      <div className="text-xs text-gray-500 mt-1">
+                                        {t("enrollmentPaymentDialog.daysAccess", { count: plan.validity_in_days })}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -876,13 +946,13 @@ export const EnrollmentPaymentDialog: React.FC<
 
                       {/* Single Plan Display */}
                       {availablePaymentPlans.length === 1 && (
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <div className="bg-blue-50 border border-blue-200 rounded-catalogue-md p-3">
                           <div className="flex items-center justify-between">
                             <div>
                               <div className="font-medium text-gray-900">
                                 {selectedPaymentPlan.name}
                               </div>
-                              {selectedPaymentPlan.description && (
+                              {!installments.plan && selectedPaymentPlan.description && (
                                 <p className="text-sm text-gray-600 mt-1">
                                   {selectedPaymentPlan.description}
                                 </p>
@@ -890,8 +960,7 @@ export const EnrollmentPaymentDialog: React.FC<
                             </div>
                             <div className="text-end">
                               <div className="flex items-center gap-2">
-                                {selectedPaymentPlan.elevated_price &&
-                                  selectedPaymentPlan.elevated_price >
+                                {selectedPaymentPlan.elevated_price >
                                   selectedPaymentPlan.actual_price && (
                                     <span className="text-sm text-gray-500 line-through">
                                       {getCurrencySymbol(
@@ -907,10 +976,11 @@ export const EnrollmentPaymentDialog: React.FC<
                                   {selectedPaymentPlan.actual_price}
                                 </span>
                               </div>
-                              <div className="text-xs text-gray-500 mt-1">
-                                {selectedPaymentPlan.validity_in_days} days
-                                access
-                              </div>
+                              {!installments.plan && (
+                                <div className="text-xs text-gray-500 mt-1">
+                                  {t("enrollmentPaymentDialog.daysAccess", { count: selectedPaymentPlan.validity_in_days })}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -920,7 +990,30 @@ export const EnrollmentPaymentDialog: React.FC<
                           the UI is visible at all. The applied discount is
                           subtracted from `effectiveAmount` below so the gateway
                           actually charges the discounted price. */}
-                      {couponsEnabled && (
+                      {installments.plan && (
+                        <ul className="space-y-1 rounded-catalogue-md border border-gray-200 p-3 text-sm">
+                          {installments.plan.parts.map((part, index) => (
+                            <li key={index} className="flex justify-between gap-3">
+                              <span className={index === 0 ? "font-semibold text-gray-900" : "text-gray-600"}>
+                                {index === 0
+                                  ? t("enrollmentPaymentDialog.installmentNow", "Paying now")
+                                  : part.dueDate
+                                    ? t("enrollmentPaymentDialog.installmentDueOn", {
+                                        date: formatDueDate(part.dueDate, i18n.language),
+                                        defaultValue: "Due on {{date}}",
+                                      })
+                                    : t("enrollmentPaymentDialog.installmentLater", "Due later")}
+                              </span>
+                              <span className={index === 0 ? "font-semibold text-gray-900" : "text-gray-600"}>
+                                {getCurrencySymbol(currency)}
+                                {part.amount}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {couponsEnabled && !installments.plan && installments.status !== "loading" && (
                         <div className="mb-4">
                           <CouponInput
                             state={couponCtx.state}
@@ -933,22 +1026,65 @@ export const EnrollmentPaymentDialog: React.FC<
                             couponCtx.state.discount > 0 && (
                               <div className="mt-3 flex justify-between text-sm">
                                 <span className="text-gray-600">
-                                  Subtotal {getCurrencySymbol(currency)}
-                                  {selectedPaymentPlan.actual_price.toFixed(2)} ·
-                                  Coupon ({couponCtx.state.appliedCode}) −
-                                  {getCurrencySymbol(currency)}
-                                  {couponCtx.state.discount.toFixed(2)}
+                                  {t("enrollmentPaymentDialog.subtotalCoupon", {
+                                    subtotal: `${getCurrencySymbol(currency)}${selectedPaymentPlan.actual_price.toFixed(2)}`,
+                                    couponCode: couponCtx.state.appliedCode,
+                                    discount: `${getCurrencySymbol(currency)}${couponCtx.state.discount.toFixed(2)}`,
+                                  })}
                                 </span>
                                 <span className="font-semibold text-gray-900">
-                                  You pay {getCurrencySymbol(currency)}
-                                  {effectiveAmount.toFixed(2)}
+                                  {t("enrollmentPaymentDialog.youPay", {
+                                    amount: `${getCurrencySymbol(currency)}${effectiveAmount.toFixed(2)}`,
+                                  })}
                                 </span>
                               </div>
                             )}
                         </div>
                       )}
 
-                      {vendor === "CASHFREE" ? (
+                      {checkoutBreakup && (
+                        <ul className="mb-4 space-y-1 rounded-catalogue-md border border-gray-200 p-3 text-sm">
+                          <li className="flex justify-between gap-3 text-gray-600">
+                            <span>{t("enrollmentPaymentDialog.courseFee", "Course fee")}</span>
+                            <span>
+                              {getCurrencySymbol(currency)}
+                              {checkoutBreakup.net.toFixed(2)}
+                            </span>
+                          </li>
+                          {checkoutBreakup.lines.map((line) => (
+                            <li key={line.label} className="flex justify-between gap-3 text-gray-600">
+                              <span>
+                                {line.label} ({line.rate}%)
+                              </span>
+                              <span>
+                                {getCurrencySymbol(currency)}
+                                {line.amount.toFixed(2)}
+                              </span>
+                            </li>
+                          ))}
+                          <li className="flex justify-between gap-3 border-t border-gray-200 pt-1 font-semibold text-gray-900">
+                            <span>{t("enrollmentPaymentDialog.totalToPay", "Total to pay")}</span>
+                            <span>
+                              {getCurrencySymbol(currency)}
+                              {checkoutBreakup.total.toFixed(2)}
+                            </span>
+                          </li>
+                        </ul>
+                      )}
+
+                      {installments.status === "loading" ? (
+                        <div className="flex justify-center py-8">
+                          <SpinnerGap className="w-10 h-10 text-blue-500 animate-spin" />
+                        </div>
+                      ) : installments.status === "error" ? (
+                        // Without the schedule the only amount known is the whole fee: charge nothing.
+                        <p className="py-6 text-center text-sm text-red-600">
+                          {t(
+                            "enrollmentPaymentDialog.installmentLoadFailed",
+                            "Could not load the installment schedule. Please close this and try again.",
+                          )}
+                        </p>
+                      ) : vendor === "CASHFREE" ? (
                         <CashfreePaymentForm
                           amount={effectiveAmount}
                           currency={currency}
@@ -1002,10 +1138,10 @@ export const EnrollmentPaymentDialog: React.FC<
                       ) : (
                         <div className="text-center py-8">
                           <p className="text-sm text-red-600">
-                            Payment gateway not available
+                            {t("enrollmentPaymentDialog.paymentGatewayUnavailable")}
                           </p>
                           <p className="text-xs text-gray-500 mt-2">
-                            Loading Stripe...
+                            {t("enrollmentPaymentDialog.loadingStripe")}
                           </p>
                         </div>
                       )}
@@ -1013,10 +1149,10 @@ export const EnrollmentPaymentDialog: React.FC<
                   ) : (
                     <div className="text-center py-8">
                       <p className="text-sm text-red-600">
-                        No payment plan available
+                        {t("enrollmentPaymentDialog.noPaymentPlanAvailable")}
                       </p>
                       <p className="text-xs text-gray-500 mt-2">
-                        Loading payment options...
+                        {t("enrollmentPaymentDialog.loadingPaymentOptions")}
                       </p>
                     </div>
                   )}
@@ -1036,18 +1172,18 @@ export const EnrollmentPaymentDialog: React.FC<
                     {loading ? (
                       <>
                         <SpinnerGap size={18} className="animate-spin me-2" />
-                        Loading...
+                        {t("common.loading")}
                       </>
                     ) : (selectedPaymentPlan?.actual_price === 0 || (availablePaymentPlans.length > 0 && availablePaymentPlans.every(p => p.actual_price === 0))) ? (
-                      "Continue"
+                      t("enrollmentPaymentDialog.continue")
                     ) : (
-                      "Continue to Payment"
+                      t("enrollmentPaymentDialog.continueToPayment")
                     )}
                   </MyButton>
 
                   {!isEmailVerified && (
                     <p className="text-xs text-gray-500 text-center mt-2">
-                      Please verify your email address to continue
+                      {t("enrollmentPaymentDialog.pleaseVerifyEmailToContinue")}
                     </p>
                   )}
                 </div>
@@ -1098,6 +1234,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
   onBack,
   appliedCouponCode,
 }) => {
+  const { t } = useTranslation("coursePlayerA");
   const [cashfreeSessionData, setCashfreeSessionData] = useState<{
     paymentSessionId: string;
     orderId: string;
@@ -1123,9 +1260,10 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
 
     const init = async () => {
       try {
+        // The invite entry for the version being bought (not blindly [0]).
+        const paymentEntry = invitePaymentEntryFor(enrollmentData, courseData.packageSessionId);
         const finalEnrollInviteId =
-          enrollmentData?.package_session_to_payment_options?.[0]
-            ?.enroll_invite_id ||
+          paymentEntry?.enroll_invite_id ||
           enrollmentData?.enroll_invite_id ||
           enrollmentData?.id ||
           courseData.enrollInviteId;
@@ -1151,13 +1289,10 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
           vendor_id: "CASHFREE",
           learner_package_session_enroll: {
             package_session_ids: [
-              enrollmentData?.package_session_to_payment_options?.[0]
-                ?.package_session_id || courseData.packageSessionId,
+              paymentEntry?.package_session_id || courseData.packageSessionId,
             ],
             plan_id: selectedPaymentPlan.id,
-            payment_option_id:
-              enrollmentData?.package_session_to_payment_options?.[0]
-                ?.payment_option?.id || "",
+            payment_option_id: paymentEntry?.payment_option?.id || "",
             enroll_invite_id: finalEnrollInviteId,
             refer_request: null,
             coupon_code: appliedCouponCode || null,
@@ -1165,7 +1300,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
               vendor: "CASHFREE",
               amount,
               currency: currency || "INR",
-              description: `Enrollment in ${enrollmentData?.name || courseData.title}`,
+              description: t("enrollmentPaymentDialog.enrollmentDescription", { course: enrollmentData?.name || courseData.title }),
               charge_automatically: true,
               institute_id: instituteId,
               stripe_request: {},
@@ -1199,7 +1334,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
           responseData?.order_id;
 
         if (!paymentSessionId) {
-          throw new Error("Failed to initialize Cashfree payment.");
+          throw new Error(t("enrollmentPaymentDialog.cashfreeInitFailed"));
         }
 
         const ordId = orderId ?? "";
@@ -1231,7 +1366,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
         const errorMsg =
           err?.response?.data?.ex ||
           err?.response?.data?.message ||
-          (err instanceof Error ? err.message : "Failed to initialize payment");
+          (err instanceof Error ? err.message : t("enrollmentPaymentDialog.paymentInitFailed"));
         onError(errorMsg);
       } finally {
         setCashfreeInitLoading(false);
@@ -1257,7 +1392,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <SpinnerGap className="w-10 h-10 text-blue-500 animate-spin" />
-        <p className="text-sm text-gray-600">Preparing payment...</p>
+        <p className="text-sm text-gray-600">{t("enrollmentPaymentDialog.preparingPayment")}</p>
       </div>
     );
   }
@@ -1274,7 +1409,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
         environment={cashfreeSessionData.environment}
         instituteId={instituteId}
         onPayClick={() => { }}
-        onPayError={() => onError("Payment initialization failed.")}
+        onPayError={() => onError(t("enrollmentPaymentDialog.paymentInitFailed"))}
         isProcessing={false}
       />
       <button
@@ -1282,7 +1417,7 @@ const CashfreePaymentForm: React.FC<CashfreePaymentFormProps> = ({
         className="text-sm font-medium text-gray-600 hover:text-gray-800"
         onClick={onBack}
       >
-        Back
+        {t("common.back")}
       </button>
     </div>
   );
@@ -1338,6 +1473,8 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
   vendor: vendorProp,
   appliedCouponCode,
 }) => {
+  const { t } = useTranslation("coursePlayerA");
+  const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   // const stripe = useStripe(); // Removed
   // const elements = useElements(); // Removed
   const [isProcessing, setIsProcessing] = useState(false);
@@ -1354,6 +1491,11 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
   // Use vendor prop, fallback to enrollmentData vendor, then STRIPE
   const vendor = vendorProp || enrollmentData?.vendor || "STRIPE";
+
+  // The invite entry for the version being bought: one invite can sell
+  // several package sessions (Hindi + English), so entry [0] may be the wrong
+  // one. Every enrol payload below — free, Razorpay, Stripe — uses this entry.
+  const paymentEntry = invitePaymentEntryFor(enrollmentData, courseData.packageSessionId);
 
   console.log("PaymentForm vendor:", vendor, "vendorProp:", vendorProp);
 
@@ -1420,8 +1562,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
       console.log("=== Fallback: Calling Register API for enrollment completion ===");
 
       const finalEnrollInviteId =
-        enrollmentData?.package_session_to_payment_options?.[0]
-          ?.enroll_invite_id ||
+        paymentEntry?.enroll_invite_id ||
         enrollmentData?.enroll_invite_id ||
         enrollmentData?.id ||
         courseData.enrollInviteId;
@@ -1449,9 +1590,9 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         subject_id: "",
         vendor_id: "RAZORPAY",
         learner_package_session_enroll: {
-          package_session_ids: [enrollmentData?.package_session_to_payment_options?.[0]?.package_session_id || courseData.packageSessionId],
+          package_session_ids: [paymentEntry?.package_session_id || courseData.packageSessionId],
           plan_id: selectedPaymentPlan.id,
-          payment_option_id: enrollmentData?.package_session_to_payment_options?.[0]?.payment_option?.id || "",
+          payment_option_id: paymentEntry?.payment_option?.id || "",
           enroll_invite_id: finalEnrollInviteId,
           refer_request: null,
           coupon_code: appliedCouponCode || null,
@@ -1459,7 +1600,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             vendor: "RAZORPAY",
             amount: amount,
             currency: currency,
-            description: `Enrollment in ${enrollmentData?.name || courseData.title}`,
+            description: t("enrollmentPaymentDialog.enrollmentDescription", { course: enrollmentData?.name || courseData.title }),
             charge_automatically: true,
             institute_id: instituteId,
             stripe_request: {},
@@ -1496,7 +1637,13 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
       console.log("Register API response:", paymentResponse);
 
       if (!response.ok) {
-        throw new Error(paymentResponse.message || paymentResponse.ex || "Failed to complete enrollment");
+        throw new Error(paymentResponse.message || paymentResponse.ex || t("enrollmentPaymentDialog.completeEnrollmentFailed"));
+      }
+
+      // Enrolled, but the account already existed and signs in itself.
+      if (isExistingAccountWithoutSession(paymentResponse)) {
+        await sendExistingAccountToSignIn({ email, phone, redirect: AFTER_ENROLLMENT_ROUTE });
+        return;
       }
 
       // Try to get credentials from register response and login
@@ -1547,11 +1694,11 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           refreshToken: paymentResponse.user_details.refresh_token,
         });
       } else {
-        onError("Enrollment completed but auto-login failed. Please login manually with your credentials.");
+        onError(t("enrollmentPaymentDialog.autoLoginFailed"));
       }
     } catch (error) {
       console.error("Razorpay completion error:", error);
-      onError(error instanceof Error ? error.message : "Failed to complete enrollment");
+      onError(error instanceof Error ? error.message : t("enrollmentPaymentDialog.completeEnrollmentFailed"));
     } finally {
       setIsProcessing(false);
     }
@@ -1573,15 +1720,14 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
       try {
         const finalEnrollInviteId =
-          enrollmentData?.package_session_to_payment_options?.[0]
-            ?.enroll_invite_id ||
+          paymentEntry?.enroll_invite_id ||
           enrollmentData?.enroll_invite_id ||
           enrollmentData?.id ||
           courseData.enrollInviteId;
 
         // Validate that we have a valid enroll_invite_id
         if (!finalEnrollInviteId) {
-          onError("No enrollment invite ID found. Please try again.");
+          onError(t("enrollmentPaymentDialog.noEnrollInviteId"));
           setIsProcessing(false);
           return;
         }
@@ -1607,17 +1753,16 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           subject_id: "",
           vendor_id: "FREE",
           learner_package_session_enroll: {
-            package_session_ids: [courseData.packageSessionId],
+            // The same package session the paid paths enrol in.
+            package_session_ids: [paymentEntry?.package_session_id || courseData.packageSessionId],
             plan_id: "free-plan",
-            payment_option_id:
-              enrollmentData?.package_session_to_payment_options?.[0]
-                ?.payment_option?.id || null,
+            payment_option_id: paymentEntry?.payment_option?.id || null,
             enroll_invite_id: finalEnrollInviteId,
             coupon_code: appliedCouponCode || null,
             payment_initiation_request: {
               amount: 0,
               currency: "USD",
-              description: `Free enrollment in ${enrollmentData?.name || courseData.title}`,
+              description: t("enrollmentPaymentDialog.freeEnrollmentDescription", { course: enrollmentData?.name || courseData.title }),
               charge_automatically: false,
               order_id: `free_enrollment_${Date.now()}_${Math.random()
                 .toString(36)
@@ -1635,6 +1780,12 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           },
         });
 
+        // Enrolled, but the account already existed and signs in itself.
+        if (isExistingAccountWithoutSession(result)) {
+          await sendExistingAccountToSignIn({ email, phone, redirect: AFTER_ENROLLMENT_ROUTE });
+          return;
+        }
+
         if (result.accessToken && result.refreshToken) {
           onSuccess({
             accessToken: result.accessToken,
@@ -1651,13 +1802,13 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             refreshToken: "free_refresh_token_" + Date.now(),
           });
         } else {
-          onError(result.message || "Free course enrollment failed");
+          onError(result.message || t("enrollmentPaymentDialog.freeEnrollmentFailed", { course }));
         }
       } catch (error) {
         onError(
           error instanceof Error
             ? error.message
-            : "Free course enrollment failed. Please try again."
+            : t("enrollmentPaymentDialog.freeEnrollmentFailedRetry", { course })
         );
       } finally {
         setIsProcessing(false);
@@ -1670,8 +1821,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
       setIsProcessing(true);
       try {
         const finalEnrollInviteId =
-          enrollmentData?.package_session_to_payment_options?.[0]
-            ?.enroll_invite_id ||
+          paymentEntry?.enroll_invite_id ||
           enrollmentData?.enroll_invite_id ||
           enrollmentData?.id ||
           courseData.enrollInviteId;
@@ -1699,9 +1849,9 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           subject_id: "",
           vendor_id: "RAZORPAY",
           learner_package_session_enroll: {
-            package_session_ids: [enrollmentData?.package_session_to_payment_options?.[0]?.package_session_id || courseData.packageSessionId],
+            package_session_ids: [paymentEntry?.package_session_id || courseData.packageSessionId],
             plan_id: selectedPaymentPlan.id,
-            payment_option_id: enrollmentData?.package_session_to_payment_options?.[0]?.payment_option?.id || "",
+            payment_option_id: paymentEntry?.payment_option?.id || "",
             enroll_invite_id: finalEnrollInviteId,
             refer_request: null,
             coupon_code: appliedCouponCode || null,
@@ -1709,7 +1859,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
               vendor: "RAZORPAY",
               amount: amount,
               currency: currency,
-              description: `Enrollment in ${enrollmentData?.name || courseData.title}`,
+              description: t("enrollmentPaymentDialog.enrollmentDescription", { course: enrollmentData?.name || courseData.title }),
               charge_automatically: true,
               institute_id: instituteId,
               stripe_request: {},
@@ -1768,7 +1918,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
         if (!orderDetails || !orderDetails.razorpayKeyId || !orderDetails.razorpayOrderId) {
           console.error("Missing Razorpay keys. Full result:", paymentResponse);
-          throw new Error("Failed to create Razorpay order. Backend did not return order details.");
+          throw new Error(t("enrollmentPaymentDialog.razorpayOrderFailed"));
         }
 
         // Step 3: Open Razorpay payment modal
@@ -1780,15 +1930,17 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             currency: orderDetails.currency || currency,
             contact: orderDetails.contact || phone,
             email: orderDetails.email || email,
+            // Closing Checkout releases the stock held for this order.
+            paymentLogId: paymentResponse?.payment_response?.order_id,
           });
         } else {
-          throw new Error("Razorpay component not ready");
+          throw new Error(t("enrollmentPaymentDialog.razorpayNotReady"));
         }
 
         setIsProcessing(false);
       } catch (error: any) {
         console.error("Razorpay init error:", error);
-        const errorMessage = error?.response?.data?.ex || error?.response?.data?.message || (error instanceof Error ? error.message : "Failed to initialize payment");
+        const errorMessage = error?.response?.data?.ex || error?.response?.data?.message || (error instanceof Error ? error.message : t("enrollmentPaymentDialog.paymentInitFailed"));
         onError(errorMessage);
         setIsProcessing(false);
       }
@@ -1797,13 +1949,13 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
     // For paid courses, proceed with Stripe payment
     if (!stripe || !elements) {
-      onError("Stripe is not loaded. Please refresh the page.");
+      onError(t("enrollmentPaymentDialog.stripeNotLoaded"));
       return;
     }
 
     const cardElement = elements.getElement(CardElement);
     if (!cardElement) {
-      onError("Card element not found.");
+      onError(t("enrollmentPaymentDialog.cardElementNotFound"));
       return;
     }
 
@@ -1824,7 +1976,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
       if (paymentMethodError) {
         setCardError(
-          paymentMethodError.message || "Payment method creation failed."
+          paymentMethodError.message || t("enrollmentPaymentDialog.paymentMethodCreationFailed")
         );
         setIsProcessing(false);
         return;
@@ -1832,8 +1984,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
       // Prioritize enroll_invite_id from courseData (passed from course catalog)
       const finalEnrollInviteId =
-        enrollmentData?.package_session_to_payment_options?.[0]
-          ?.enroll_invite_id ||
+        paymentEntry?.enroll_invite_id ||
         enrollmentData?.enroll_invite_id ||
         enrollmentData?.id ||
         courseData.enrollInviteId;
@@ -1859,11 +2010,9 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         subject_id: "",
         vendor_id: "STRIPE",
         learner_package_session_enroll: {
-          package_session_ids: [enrollmentData?.package_session_to_payment_options?.[0]?.package_session_id || courseData.packageSessionId],
+          package_session_ids: [paymentEntry?.package_session_id || courseData.packageSessionId],
           plan_id: selectedPaymentPlan.id,
-          payment_option_id:
-            enrollmentData?.package_session_to_payment_options?.[0]
-              ?.payment_option?.id || "",
+          payment_option_id: paymentEntry?.payment_option?.id || "",
           enroll_invite_id: finalEnrollInviteId,
           refer_request: null,
           coupon_code: appliedCouponCode || null,
@@ -1871,7 +2020,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             vendor: "STRIPE",
             amount: amount,
             currency: currency,
-            description: `Enrollment in ${enrollmentData?.name || courseData.title}`,
+            description: t("enrollmentPaymentDialog.enrollmentDescription", { course: enrollmentData?.name || courseData.title }),
             charge_automatically: true,
             institute_id: instituteId,
             stripe_request: {
@@ -1886,6 +2035,12 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           custom_field_values: [],
         },
       });
+
+      // Enrolled, but the account already existed and signs in itself.
+      if (isExistingAccountWithoutSession(result)) {
+        await sendExistingAccountToSignIn({ email, phone, redirect: AFTER_ENROLLMENT_ROUTE });
+        return;
+      }
 
       // Check for successful payment
       if (result.accessToken && result.refreshToken) {
@@ -1905,7 +2060,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           refreshToken: "mock_refresh_token_" + Date.now(),
         });
       } else {
-        onError(result.message || "Payment processing failed");
+        onError(result.message || t("enrollmentPaymentDialog.paymentProcessingFailed"));
       }
     } catch (error) {
       // For testing: if payment fails, show success anyway with mock tokens
@@ -1918,7 +2073,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
         onError(
           error instanceof Error
             ? error.message
-            : "Payment failed. Please try again."
+            : t("enrollmentPaymentDialog.paymentFailedRetry")
         );
       }
     } finally {
@@ -1930,7 +2085,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
     <div className="space-y-4">
       {/* Card Element Container - Only show for paid courses */}
       {amount > 0 && vendor === "STRIPE" && (
-        <div className="min-h-12 border border-gray-300 rounded-md p-3 bg-white">
+        <div className="min-h-12 border border-gray-300 rounded-catalogue-sm p-3 bg-white">
           <CardElement
             options={{
               style: {
@@ -1981,7 +2136,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
       {/* Free course message */}
       {amount === 0 && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-md">
+        <div className="p-4 bg-green-50 border border-green-200 rounded-catalogue-sm">
           <div className="flex items-center">
             <div className="flex-shrink-0">
               <svg
@@ -1998,7 +2153,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
             </div>
             <div className="ms-3">
               <p className="text-sm font-medium text-green-800">
-                This is a free course! No payment required.
+                {t("enrollmentPaymentDialog.freeCourseMessage", { course })}
               </p>
             </div>
           </div>
@@ -2023,7 +2178,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
           {isProcessing ? (
             <>
               <SpinnerGap size={18} className="animate-spin" />
-              {amount === 0 ? "Enrolling..." : "Processing..."}
+              {amount === 0 ? t("enrollmentPaymentDialog.enrolling") : t("enrollmentPaymentDialog.processing")}
             </>
           ) : (
             <>
@@ -2042,12 +2197,12 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Enroll for Free
+                  {t("enrollmentPaymentDialog.enrollForFree")}
                 </>
               ) : (
                 <>
                   <Lock size={18} />
-                  {vendor === "RAZORPAY" ? "Proceed to Pay" : "Enroll Now"}
+                  {vendor === "RAZORPAY" ? t("enrollmentPaymentDialog.proceedToPay") : t("enrollmentPaymentDialog.enrollNow")}
                 </>
               )}
             </>
@@ -2059,7 +2214,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
       {amount > 0 && (
         <div className="text-xs text-gray-500 text-center flex items-center justify-center gap-1">
           <Lock size={14} className="inline-block me-1" />
-          Secure payment powered by
+          {t("enrollmentPaymentDialog.securePaymentPoweredBy")}
           <span className="font-semibold flex items-center gap-1 ms-1">
             {vendor === "RAZORPAY" ? (
               <span>Razorpay</span>
@@ -2098,7 +2253,7 @@ const processEnrollmentPayment = async (paymentData: any) => {
     console.log("Register API Response (Stripe/Free):", JSON.stringify(result, null, 2));
 
     if (!response.ok) {
-      throw new Error(result.message || result.ex || "Payment failed");
+      throw new Error(result.message || result.ex || i18n.t("coursePlayerA:enrollmentPaymentDialog.paymentFailedFallback"));
     }
 
     return result;

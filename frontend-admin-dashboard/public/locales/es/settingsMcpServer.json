@@ -1,0 +1,105 @@
+{
+    "loading": "Cargando configuración…",
+    "header": {
+        "title": "Servidor MCP",
+        "description": "Permita que su equipo use sus propias apps de IA (Claude, ChatGPT, Cursor) con los datos de Vacademy de su instituto. Cada persona inicia sesión con su propia cuenta de Vacademy, por lo que solo verá lo que ya puede ver en Vacademy."
+    },
+    "enable": {
+        "title": "Habilitar el servidor MCP",
+        "description": "Nada es accesible hasta que lo active.",
+        "label": "Servidor MCP habilitado",
+        "hint": "Desactivado por defecto. Una vez activado, los datos de conexión aparecen abajo y su equipo puede conectar sus apps de IA."
+    },
+    "connect": {
+        "title": "Conecte su app de IA",
+        "description": "Comparta esto con las personas que autorice abajo. Se les pedirá iniciar sesión en Vacademy y aprobar la conexión.",
+        "serverUrlLabel": "URL del servidor",
+        "clientIdHint": "Se crea automáticamente para su instituto y no se puede eliminar. Solo lo necesitan las apps que piden un ID de cliente.",
+        "clientIdLabel": "Su ID de cliente",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "howToTitle": "Cómo conectar",
+        "howToClaude": "Claude: Configuración → Conectores → Agregar conector personalizado, y pegue la URL del servidor.",
+        "howToCursor": "Claude Code / Cursor: ejecute claude mcp add --transport http vacademy <server URL>.",
+        "howToManual": "Si una app pide un ID de cliente, pegue su ID de cliente de arriba."
+    },
+    "clients": {
+        "title": "IDs de cliente para otras apps",
+        "nameLabel": "Nombre de la app",
+        "namePlaceholder": "p. ej., Asistente del equipo de marketing",
+        "redirectLabel": "URL de redirección",
+        "redirectPlaceholder": "https://example.com/callback",
+        "redirectHint": "Separadas por comas. Deben ser https, o http en localhost. La documentación de la propia app indica cuál usar.",
+        "create": "Crear ID de cliente",
+        "creating": "Creando…",
+        "remove": "Eliminar",
+        "removed": "ID de cliente eliminado",
+        "created": "ID de cliente creado",
+        "createFailed": "No se pudo crear el ID de cliente",
+        "removeFailed": "No se pudo eliminar el ID de cliente",
+        "addCustom": "Agregar un ID de cliente para otra app",
+        "cancel": "Cancelar"
+    },
+    "tools": {
+        "title": "Qué pueden hacer las apps de IA",
+        "description": "Elija, área por área, si las apps de IA solo pueden ver o también hacer cambios. Abra una fila para ver exactamente qué permite.",
+        "empty": "Aún no hay herramientas disponibles en este servidor.",
+        "alwaysOn": "Siempre activado",
+        "optIn": "Se activa por separado",
+        "eachOnItsOwn": "Active cada una de ellas por separado.",
+        "level": {
+            "off": "Desactivado",
+            "view": "Ver",
+            "edit": "Editar"
+        },
+        "levelAria": "Acceso a {{area}}",
+        "risk": {
+            "drafts": "Solo borradores",
+            "additive": "Solo agrega",
+            "not_live": "Solo cursos no publicados",
+            "live_additive": "Agrega a datos en vivo",
+            "live": "Cambia datos en vivo",
+            "outbound": "Llama o envía mensajes a leads"
+        },
+        "preset": {
+            "viewOnly": "Solo ver",
+            "everything": "Activar todo"
+        },
+        "summaryLine": "{{on}} de {{total}} áreas activadas · {{editing}} pueden hacer cambios"
+    },
+    "roles": {
+        "title": "Quién puede conectar",
+        "description": "Solo estos roles pueden conectar una app de IA. Todos los demás son rechazados, incluso con un enlace.",
+        "learnerNote": "Los estudiantes y los padres nunca pueden conectar, sea cual sea la selección aquí.",
+        "addPlaceholder": "Agregar un rol…",
+        "remove": "Eliminar",
+        "empty": "Ningún rol puede conectar todavía. Agregue uno abajo; los administradores están permitidos por defecto."
+    },
+    "perRole": {
+        "title": "Acceso por rol (avanzado)",
+        "description": "Otorgue capacidades adicionales a roles específicos, además del conjunto anterior. Deje un rol sin personalizar para usar la configuración de arriba.",
+        "customize": "Personalizar"
+    },
+    "connections": {
+        "title": "Conexiones activas",
+        "description": "Apps de IA actualmente conectadas a su instituto. Revocar una surte efecto de inmediato.",
+        "empty": "No hay conexiones activas.",
+        "revoke": "Revocar",
+        "revoked": "Conexión revocada",
+        "revokeFailed": "No se pudo revocar la conexión",
+        "lastUsed": "Último uso",
+        "never": "Nunca usada",
+        "connectedBy": "Conectada por"
+    },
+    "footer": {
+        "save": "Guardar configuración",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "settingsSaved": "Configuración de MCP guardada",
+        "saveFailed": "No se pudo guardar la configuración"
+    },
+    "errors": {
+        "infoUnavailable": "No se pudieron cargar los detalles del servidor MCP. Puede que el servidor aún no esté habilitado en este despliegue, o que ai-service no esté disponible. Las opciones de herramientas permanecen ocultas hasta que cargue; su configuración guardada no se ve afectada."
+    }
+}

@@ -33,11 +33,15 @@ export enum InputType {
     RADIO = 'radio',
     FILE = 'file',
 }
-export const sessionStatusLabels: Record<SessionStatus, string> = {
-    [SessionStatus.UPCOMING]: 'Upcoming',
-    [SessionStatus.PAST]: 'Past',
-    [SessionStatus.DRAFTS]: 'Drafts',
-    [SessionStatus.LIVE]: 'Live',
+// Maps each status to the i18n key suffix used under the consuming component's
+// `sessions.tabLabels` namespace (studyLibrarySessionsListPage) — kept here as
+// plain data (no hardcoded display strings) so the enum stays the single source
+// of truth for status ordering while translation lives in the locale JSON.
+export const sessionStatusTabLabelKeys: Record<SessionStatus, string> = {
+    [SessionStatus.UPCOMING]: 'upcoming',
+    [SessionStatus.PAST]: 'past',
+    [SessionStatus.DRAFTS]: 'draft',
+    [SessionStatus.LIVE]: 'live',
 };
 export enum SessionType {
     LIVE = 'live',
@@ -55,3 +59,27 @@ export enum StreamingPlatform {
     BBB = 'bbb',
     OTHER = 'other',
 }
+
+/**
+ * Layout a Vacademy Meet class starts in (Meet's own "Manage layout" choices).
+ * `DEFAULT` means no choice: on a class it follows the institute setting, on the
+ * institute setting it keeps Meet's standard layout.
+ */
+export const BBB_LAYOUTS = [
+    'DEFAULT',
+    'PRESENTATION_FOCUS',
+    'SMART_LAYOUT',
+    'VIDEO_FOCUS',
+    'CUSTOM_LAYOUT',
+] as const;
+export type BbbLayout = (typeof BBB_LAYOUTS)[number];
+
+/**
+ * Choices on the class form. `DEFAULT` comes first and stands for the institute's
+ * layout (shown by its name), so that layout is not listed a second time unless the
+ * class already has it saved as its own.
+ */
+export const bbbLayoutChoices = (instituteLayout: BbbLayout, current?: BbbLayout): BbbLayout[] =>
+    BBB_LAYOUTS.filter(
+        (layout) => layout === 'DEFAULT' || layout !== instituteLayout || layout === current
+    );

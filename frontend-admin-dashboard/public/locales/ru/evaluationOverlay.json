@@ -1,0 +1,7 @@
+{
+    "generatingPdf": "Создание PDF",
+    "mayTakeAMoment": "Это может занять некоторое время...",
+    "donePages": "Готово ({{current}} из {{total}})",
+    "savingFile": "Сохранение файла, это может занять время",
+    "percentComplete": "Выполнено: {{percent}}%"
+}

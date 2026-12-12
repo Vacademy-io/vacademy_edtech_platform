@@ -1,0 +1,149 @@
+{
+    "dialogTitle": "Отправить сообщение",
+    "dialogDescription": "Отправьте сообщение лидам из «{{campaignName}}»",
+    "stepTitles": {
+        "selectChannel": "Выбор канала",
+        "composeContent": "Содержимое",
+        "mapVariables": "Сопоставление переменных",
+        "reviewSend": "Проверка и отправка"
+    },
+    "systemFields": {
+        "fullName": "Полное имя",
+        "email": "Эл. почта",
+        "mobileNumber": "Номер телефона",
+        "city": "Город",
+        "region": "Регион",
+        "campaignName": "Название кампании",
+        "submittedAt": "Отправлено",
+        "sourceType": "Тип источника"
+    },
+    "channels": {
+        "whatsapp": {
+            "label": "WhatsApp",
+            "description": "Отправка шаблонных сообщений через WhatsApp Business API"
+        },
+        "email": {
+            "label": "Эл. почта",
+            "description": "Отправка писем с настраиваемой темой и HTML-текстом"
+        },
+        "push": {
+            "label": "Push-уведомление",
+            "description": "Отправка push-уведомлений пользователям мобильной и веб-версий"
+        },
+        "systemAlert": {
+            "label": "Системное оповещение",
+            "description": "Оповещения в приложении, видимые в центре уведомлений"
+        }
+    },
+    "toasts": {
+        "loadWhatsappTemplatesFailed": "Не удалось загрузить шаблоны WhatsApp",
+        "loadEmailTemplatesFailed": "Не удалось загрузить шаблоны писем",
+        "loadTemplateContentFailed": "Не удалось загрузить содержимое шаблона",
+        "noneSent": "Не удалось отправить ни одного сообщения. Подробности ниже.",
+        "partialSuccess": "Принято {{accepted}} из {{total}} — с ошибкой: {{failed}}. Подробности ниже.",
+        "sendSuccess_one": "Сообщение принято для {{count}} получателя",
+        "sendSuccess_few": "Сообщение принято для {{count}} получателей",
+        "sendSuccess_many": "Сообщение принято для {{count}} получателей",
+        "sendSuccess_other": "Сообщение принято для {{count}} получателя",
+        "sendFailed": "Не удалось отправить сообщение"
+    },
+    "whatsappStep": {
+        "templateLabel": "Шаблон",
+        "loadingTemplates": "Загрузка шаблонов...",
+        "selectPlaceholder": "Выберите одобренный шаблон",
+        "emptyText": "Нет одобренных шаблонов по вашему запросу.",
+        "languageCodeLabel": "Код языка",
+        "templatePreviewLabel": "Предпросмотр шаблона"
+    },
+    "emailStep": {
+        "templateLabel": "Шаблон",
+        "loadingTemplates": "Загрузка шаблонов...",
+        "selectPlaceholder": "Выберите шаблон",
+        "emptyText": "Нет шаблонов по вашему запросу.",
+        "customOption": "Свой — написать с нуля",
+        "loadingTemplateContent": "Загрузка содержимого шаблона...",
+        "emailTypeLabel": "Тип письма",
+        "utilityEmail": "Служебное письмо",
+        "promotionalEmail": "Рекламное письмо",
+        "subjectLabel": "Тема",
+        "subjectPlaceholder": "Введите тему письма...",
+        "bodyLabel": "Текст",
+        "previewTab": "Предпросмотр",
+        "editTab": "Редактировать HTML",
+        "previewEmptyState": "Выберите шаблон или перейдите в «Редактировать HTML», чтобы написать текст.",
+        "bodyPlaceholder": "Введите HTML письма... используйте {{token}} для подстановок",
+        "placeholderHintPrefix": "Подстановки вида",
+        "placeholderHintSuffix": "заменяются для каждого получателя при отправке. Сопоставьте их на следующем шаге.",
+        "emailTypeHint": "Отправляется с этого адреса. Отправители и их дневные лимиты настраиваются в «Настройки → Уведомления»."
+    },
+    "pushStep": {
+        "titleLabel": "Заголовок",
+        "titlePlaceholder": "Заголовок уведомления...",
+        "bodyLabel": "Текст",
+        "bodyPlaceholder": "Текст уведомления..."
+    },
+    "headerMedia": {
+        "label": "URL заголовка ({{kind}})",
+        "hint": "У этого шаблона есть медиазаголовок ({{kind}}), который WhatsApp требует при каждой отправке — без него сообщение не дойдёт ни до одного получателя. Предзаполнено медиафайлом, одобренным вместе с шаблоном.",
+        "imagePreviewAlt": "Предпросмотр заголовка",
+        "kindLabels": {
+            "image": "изображение",
+            "video": "видео",
+            "document": "документ"
+        }
+    },
+    "variableMapping": {
+        "noVariables": "Нет переменных для сопоставления. Можно продолжать.",
+        "mapHint": "Сопоставьте каждую переменную шаблона с полем лида.",
+        "columnVariable": "Переменная",
+        "columnMappedField": "Сопоставленное поле",
+        "selectFieldPlaceholder": "Выберите поле...",
+        "staticValueOption": "Фиксированное значение…",
+        "formFieldOption": "{{name}} (поле формы)",
+        "staticValuePlaceholder": "например, «Учащийся»"
+    },
+    "review": {
+        "messageSent": "Сообщение отправлено",
+        "sendCompleted": "Отправка завершена",
+        "statusLabel": "Статус",
+        "recipientsLabel": "Получатели",
+        "acceptedLabel": "Принято",
+        "skippedLabel": "Пропущено (нет контакта)",
+        "failedLabel": "Ошибки",
+        "processingNotice": "Обрабатывается в фоне (пакет: {{batchId}})",
+        "close": "Закрыть",
+        "channelHeading": "Канал",
+        "whatsappContentLabel": "Шаблон",
+        "otherContentLabel": "Тема / заголовок",
+        "contentFallback": "-",
+        "recipientsAllKnown_one": "Весь {{count}} участник этой аудитории",
+        "recipientsAllKnown_few": "Все {{count}} участника этой аудитории",
+        "recipientsAllKnown_many": "Все {{count}} участников этой аудитории",
+        "recipientsAllKnown_other": "Все {{count}} участника этой аудитории",
+        "recipientsAllUnknown": "Все участники этой аудитории",
+        "variableMappingsLabel": "Сопоставление переменных",
+        "staticValueLabel": "Фиксированное: \"{{value}}\"",
+        "sending": "Отправка...",
+        "sendButtonKnown_one": "Отправить {{count}} участнику",
+        "sendButtonKnown_few": "Отправить {{count}} участникам",
+        "sendButtonKnown_many": "Отправить {{count}} участникам",
+        "sendButtonKnown_other": "Отправить {{count}} участника",
+        "sendButtonUnknown": "Отправить всем участникам",
+        "statusValues": {
+            "success": "Успешно",
+            "failed": "Ошибка"
+        },
+        "recipientsSelected_one": "{{count}} выбранный лид",
+        "recipientsSelected_few": "{{count}} выбранных лида",
+        "recipientsSelected_many": "{{count}} выбранных лидов",
+        "recipientsSelected_other": "{{count}} выбранного лида"
+    },
+    "footer": {
+        "back": "Назад",
+        "next": "Далее"
+    },
+    "dialogDescriptionSelected_one": "Отправьте сообщение {{count}} выбранному лиду",
+    "dialogDescriptionSelected_few": "Отправьте сообщение {{count}} выбранным лидам",
+    "dialogDescriptionSelected_many": "Отправьте сообщение {{count}} выбранным лидам",
+    "dialogDescriptionSelected_other": "Отправьте сообщение {{count}} выбранного лида"
+}

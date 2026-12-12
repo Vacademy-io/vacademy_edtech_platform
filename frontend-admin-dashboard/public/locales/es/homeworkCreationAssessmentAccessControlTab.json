@@ -1,0 +1,15 @@
+{
+    "sections": {
+        "creationAccessTitle": "Acceso a la creación de tareas",
+        "liveNotificationsTitle": "Notificaciones de tareas en vivo",
+        "submissionReportsTitle": "Acceso a entregas e informes de tareas",
+        "evaluationTitle": "Acceso a la evaluación"
+    },
+    "roles": {
+        "admin": "Administrador",
+        "contentCreator": "Creador de contenido",
+        "assessmentCreator": "Creador de evaluaciones",
+        "evaluator": "Evaluador",
+        "teacher": "Docente"
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "emptyState": "Aún no hay cuentas de Zoom registradas. Añade una para habilitar las reuniones de Zoom en este instituto.",
+    "badges": {
+        "default": "Predeterminada",
+        "webhookNotSet": "Webhook sin configurar"
+    },
+    "row": {
+        "accountLabel": "Cuenta",
+        "s2sLabel": "S2S",
+        "sdkLabel": "SDK",
+        "sdkPlatform": "Plataforma",
+        "lastVerified": "última verificación"
+    },
+    "menu": {
+        "ariaLabel": "Acciones de la cuenta",
+        "testConnection": "Probar conexión",
+        "setAsDefault": "Establecer como predeterminada",
+        "edit": "Editar",
+        "delete": "Eliminar"
+    },
+    "toasts": {
+        "defaultSet": "\"{{label}}\" es ahora la cuenta de Zoom predeterminada",
+        "defaultSetFailed": "No se pudo establecer como predeterminada",
+        "connected": "Conectado como {{email}}",
+        "connectedWithPlan": "Conectado como {{email}} ({{planType}})",
+        "unknownEmail": "desconocido",
+        "connectionFailed": "Error de conexión",
+        "connectionTestFailed": "Error en la prueba de conexión",
+        "removed": "Se eliminó \"{{label}}\"",
+        "deleteFailed": "No se pudo eliminar la cuenta"
+    },
+    "dialog": {
+        "title": "¿Eliminar esta cuenta de Zoom?",
+        "description": "Se eliminará \"{{label}}\". Las sesiones en vivo existentes creadas con esta cuenta no se verán afectadas, pero no podrás crear nuevas reuniones con ella hasta que vuelvas a añadir las credenciales.",
+        "cancel": "Cancelar",
+        "confirmDelete": "Eliminar"
+    }
+}

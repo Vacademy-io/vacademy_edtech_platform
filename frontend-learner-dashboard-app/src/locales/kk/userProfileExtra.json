@@ -1,0 +1,336 @@
+{
+    "common": {
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда...",
+        "saveCard": "Картаны сақтау"
+    },
+    "changePassword": {
+        "checkingPermissions": "Рұқсаттар тексерілуде..."
+    },
+    "progressStats": {
+        "title": "Үлгерім статистикасы",
+        "loading": "Жүктелуде...",
+        "empty": "Статистика жоқ.",
+        "strengths": "Мықты жақтар",
+        "weaknesses": "Әлсіз жақтар",
+        "showLess": "Азырақ көрсету",
+        "viewMore": "Көбірек көру ({{count}})"
+    },
+    "badgesRank": {
+        "title": "Белгілер мен рейтинг",
+        "viewAll": "Барлығын көру",
+        "badgesEarned_one": "{{count}} белгі алынды",
+        "badgesEarned_other": "{{count}} белгі алынды",
+        "bestRank": "ең үздік орын",
+        "instituteRank": "оқу орнындағы орын"
+    },
+    "accountDetails": {
+        "validation": {
+            "usernameMin": "Пайдаланушы аты кемінде 3 таңбадан тұруы керек",
+            "usernameMax": "Пайдаланушы аты 50 таңбадан аз болуы керек",
+            "usernameNoSpaces": "Пайдаланушы атында бос орын болмауы керек",
+            "passwordMin": "Жаңа құпиясөз кемінде 6 таңбадан тұруы керек",
+            "confirmPasswordRequired": "Құпиясөзіңізді растаңыз",
+            "passwordsDontMatch": "Құпиясөздер сәйкес келмейді"
+        },
+        "toast": {
+            "loadUserError": "Пайдаланушы деректерін жүктеу мүмкін болмады",
+            "userIdMissing": "Пайдаланушы ID табылмады. Қайталап көріңіз.",
+            "updateSuccess": "Тіркелгі деректері сәтті жаңартылды!",
+            "usernameExists": "Мұндай пайдаланушы аты бар. Басқа ат таңдаңыз.",
+            "updateError": "Тіркелгі деректерін жаңарту мүмкін болмады. Қайталап көріңіз."
+        },
+        "header": "Тіркелгі деректері",
+        "usernameSection": "Пайдаланушы аты",
+        "usernameLabel": "Пайдаланушы аты*",
+        "usernamePlaceholder": "Пайдаланушы атыңызды енгізіңіз",
+        "currentUsername": "Қазіргі: {{username}}",
+        "passwordSection": "Құпиясөзді өзгерту",
+        "newPasswordLabel": "Жаңа құпиясөз*",
+        "newPasswordPlaceholder": "Жаңа құпиясөзіңізді енгізіңіз",
+        "confirmPasswordLabel": "Жаңа құпиясөзді растаңыз*",
+        "confirmPasswordPlaceholder": "Жаңа құпиясөзіңізді растаңыз",
+        "passwordMinCharacters": "Кемінде 6 таңба",
+        "passwordsMatch": "Құпиясөздер сәйкес келеді",
+        "updating": "Жаңартылуда...",
+        "updateDetails": "Деректерді жаңарту"
+    },
+    "sessionExpiry": {
+        "accessDays": "Қолжетімділік күндері ({{count}})"
+    },
+    "profileEdit": {
+        "header": "Профильді өңдеу",
+        "profileImageAlt": "Профиль",
+        "allowedFileTypes": "Рұқсат етілген *.jpeg, *.jpg, *.png, *.gif",
+        "uploadNew": "Жаңасын жүктеу",
+        "removePhoto": "Фотоны жою",
+        "sections": {
+            "generalDetails": "Жалпы мәліметтер",
+            "contactInformation": "Байланыс ақпараты",
+            "locationDetails": "Мекенжай мәліметтері",
+            "guardianDetails": "Қамқоршы мәліметтері"
+        },
+        "fields": {
+            "fullName": "Толық аты-жөні*",
+            "fullNamePlaceholder": "Толық аты-жөніңізді енгізіңіз",
+            "gender": "Жынысы*",
+            "genderPlaceholder": "Жынысты таңдаңыз",
+            "genderMale": "Ер",
+            "genderFemale": "Әйел",
+            "genderOther": "Басқа",
+            "instituteName": "Колледж/мектеп атауы",
+            "instituteNamePlaceholder": "Оқу орнының атауын енгізіңіз",
+            "mobileNumber": "Ұялы телефон нөмірі*",
+            "mobileNumberPlaceholder": "Ұялы телефон нөмірін енгізіңіз",
+            "email": "Электрондық пошта*",
+            "emailPlaceholder": "Электрондық пошта мекенжайын енгізіңіз",
+            "country": "Ел",
+            "countryPlaceholder": "Елді енгізіңіз",
+            "addressLine": "Мекенжай, 1-жол",
+            "addressLinePlaceholder": "Мекенжайды енгізіңіз",
+            "city": "Қала/ауыл",
+            "state": "Облыс",
+            "pincode": "Пошта индексі",
+            "fatherName": "Әкесінің аты-жөні",
+            "motherName": "Анасының аты-жөні",
+            "guardianEmail": "Қамқоршының электрондық поштасы",
+            "guardianMobile": "Қамқоршының ұялы телефоны"
+        },
+        "saveChanges": "Өзгерістерді сақтау"
+    },
+    "enrollmentExpiry": {
+        "loading": "Тіркелулеріңіз жүктелуде...",
+        "error": "Тіркелу мерзімі туралы мәліметтерді жүктеу мүмкін болмады.",
+        "empty": "Сіз әлі ешбір {{courses}} бойынша тіркелмегенсіз.",
+        "enrolledFallbackTitle": "Тіркелген {{course}}",
+        "expired": "Мерзімі өтті",
+        "expiresToday": "Мерзімі бүгін аяқталады",
+        "daysLeft_one": "{{count}} күн қалды",
+        "daysLeft_other": "{{count}} күн қалды",
+        "noExpiry": "Мерзімсіз"
+    },
+    "billingDetailsForm": {
+        "validation": {
+            "nameRequired": "Аты міндетті",
+            "invalidEmail": "Жарамды электрондық пошта енгізіңіз"
+        },
+        "labels": {
+            "billingName": "Төлеушінің аты",
+            "billingEmail": "Төлем электрондық поштасы",
+            "address": "Мекенжай",
+            "city": "Қала",
+            "state": "Облыс",
+            "postalCode": "Пошта индексі",
+            "country": "Ел"
+        },
+        "placeholders": {
+            "billingName": "Шоттағы аты",
+            "billingEmail": "billing@email.com",
+            "address": "Көше мекенжайы",
+            "country": "мыс. AU"
+        },
+        "toast": {
+            "success": "Төлем деректері жаңартылды",
+            "error": "Төлем деректерін жаңарту мүмкін болмады. Қайталап көріңіз."
+        },
+        "saveBillingDetails": "Төлем деректерін сақтау"
+    },
+    "paymentBillingSection": {
+        "title": "Төлем және есеп айырысу",
+        "subscriptionsTitle": "Жазылымдар және автотөлем",
+        "membershipTitle": "Мүшелік және қолжетімділік",
+        "loadingPayment": "Төлем деректері жүктелуде...",
+        "unavailable": "Төлем деректері қазір қолжетімді емес. Кейінірек қайталап көріңіз.",
+        "reason": {
+            "noCustomer": "Әзірге сақталған төлем әдісі жоқ. Ол алғашқы картамен төлемнен кейін пайда болады.",
+            "gatewayNotConfigured": "Оқу орныңызда онлайн төлемдер бапталмаған.",
+            "managedAtCheckout": "Төлем әдісіңіз төлем жасау кезінде басқарылады, оны мұнда өзгерту мүмкін емес."
+        },
+        "noCardOnFile": "Сақталған карта жоқ",
+        "defaultCardBrand": "Карта",
+        "expires": "Жарамдылық мерзімі: {{month}}/{{year}}",
+        "usedForRenewals": "Жазылымды ұзарту үшін қолданылады",
+        "updateCard": "Картаны жаңарту",
+        "addCard": "Карта қосу",
+        "billingDetailsLabel": "Төлем деректері"
+    },
+    "subscriptionMandate": {
+        "loading": "Жазылымдар жүктелуде...",
+        "error": "Жазылымдар қазір қолжетімді емес. Кейінірек қайталап көріңіз.",
+        "empty": "Сізде автоматты түрде ұзартылатын белсенді жазылымдар жоқ.",
+        "defaultPlanName": "Жазылым",
+        "trial": "Сынақ мерзімі",
+        "autopayOff": "Автотөлем өшірулі",
+        "autoRenewsOn": "{{date}} күні автоматты түрде ұзартылады",
+        "accessUntil": "Қолжетімділік {{date}} дейін",
+        "recurringSubscription": "Қайталанатын жазылым",
+        "cancelAutopay": "Автотөлемнен бас тарту",
+        "toast": {
+            "cancelSuccessTitle": "Автотөлем тоқтатылды",
+            "cancelSuccessDescription": "Ағымдағы кезеңнің соңына дейін қолжетімділік сақталады.",
+            "cancelErrorTitle": "Автотөлемді тоқтату мүмкін болмады",
+            "cancelErrorDescription": "Сәлден кейін қайталап көріңіз.",
+            "planChangeOrderFailed": "Төлем тапсырысын жасау мүмкін болмады.",
+            "planChangeFailedTitle": "Тарифті өзгерту мүмкін болмады",
+            "planChangeFailedDescription": "Сәлден кейін қайталап көріңіз.",
+            "planChangePaidTitle": "Төлем қабылданды",
+            "planChangePaidDescription": "Жаңа тарифіңіз жақын арада іске қосылады."
+        },
+        "dialog": {
+            "title": "Автотөлемді тоқтату керек пе?",
+            "descriptionPrefix": "Автоматты ұзарту тоқтатылады:",
+            "descriptionSuffix": ". Қолжетімділік {{endDate}} дейін сақталады және сізден қайта ақы алынбайды.",
+            "defaultPlanName": "осы жазылым",
+            "defaultEndDate": "ағымдағы кезеңнің соңына",
+            "keepAutopay": "Автотөлемді қалдыру",
+            "cancelling": "Тоқтатылуда..."
+        },
+        "changePlan": "Тарифті өзгерту",
+        "planChangeScheduled": "{{date}} күні {{plan}} тарифіне ауысу.",
+        "planChangeCancelScheduled": "Бұл өзгерістен бас тарту",
+        "planChangeAwaitingPayment": "{{plan}} тарифіне ауысу {{amount}} төлемін күтуде.",
+        "planChangeAwaitingPaymentNoAmount": "{{plan}} тарифіне ауысу төлемді күтуде.",
+        "planChangeCompletePayment": "Төлемді аяқтау",
+        "planChangeDiscard": "Бұл өзгерісті алып тастау"
+    },
+    "cardUpdate": {
+        "success": "Картаңыз жаңартылды",
+        "genericError": "Картаны жаңарту мүмкін болмады. Қайталап көріңіз.",
+        "stripe": {
+            "formNotReady": "Төлем формасы дайын емес. Бетті жаңартыңыз.",
+            "cardFormNotFound": "Карта формасы табылмады. Бетті жаңартыңыз.",
+            "verificationFailed": "Картаны тексеру сәтсіз аяқталды",
+            "verificationRetry": "Картаны тексеру мүмкін болмады. Қайталап көріңіз.",
+            "note": "Жаңа картаңыз жазылымды ұзартуға қолданылатын картаны алмастырады. Қазір сізден ақы алынбайды."
+        },
+        "eway": {
+            "incomplete": "Алдымен карта деректерін толық енгізіңіз"
+        }
+    },
+    "onboarding": {
+        "title": "Қабылдау кезеңдері",
+        "subtitle": "Не орындалды, келесі не және сізден не күтіледі.",
+        "loadingStatus": "Кезеңдеріңіз жүктелуде...",
+        "loadError": "Кезеңдеріңізді жүктеу мүмкін болмады. Қайталап көріңіз.",
+        "retry": "Қайталау",
+        "empty": "Қазір орындайтын ештеңе жоқ.",
+        "onboardingFor": "{{name}} үшін",
+        "flowComplete": "Барлық кезең аяқталды. Мұнда басқа ештеңе істеудің қажеті жоқ.",
+        "handledByAdmin": "«{{stepName}}» қадамымен мектебіңіздің {{admin}} айналысып жатыр",
+        "handledByAdminHint": "Сізге мұнда ештеңе істеудің қажеті жоқ — аяқталғанда хабарлаймыз.",
+        "noActionNeeded": "Бұл қадам бойынша қазір сізден әрекет қажет емес.",
+        "progress": "Орындалу барысы",
+        "stopped": "Бұл кезеңдер аяқталды. Сұрағыңыз болса, оқу орнына хабарласыңыз.",
+        "earlier": "Бұрын аяқталғандар",
+        "finished": "Аяқталды",
+        "ended": "Жабылды",
+        "applicationNumber": "№ {{number}} өтініш",
+        "appliedFor": "Өтініш берілген: {{courses}}"
+    },
+    "onboardingProgress": {
+        "status": {
+            "pending": "Күтуде",
+            "inProgress": "Орындалуда",
+            "completed": "Аяқталды",
+            "skipped": "Өткізіп жіберілді"
+        },
+        "view": "Көру",
+        "later": "Кейінірек"
+    },
+    "onboardingStepForm": {
+        "subtitle": "Жалғастыру үшін төмендегі мәліметтерді толтырыңыз.",
+        "loadingForm": "Форма жүктелуде...",
+        "loadError": "Бұл қадамның формасын жүктеу мүмкін болмады. Кейінірек қайталап көріңіз.",
+        "noFieldsConfigured": "Бұл қадам үшін өрістер бапталмаған.",
+        "markAsComplete": "Аяқталды деп белгілеу",
+        "submitting": "Жіберілуде...",
+        "submit": "Жіберу",
+        "toast": {
+            "submittedTitle": "Қадам жіберілді",
+            "submittedDescription": "{{stepName}} тіркелді.",
+            "errorTitle": "Жіберу мүмкін болмады",
+            "errorFallback": "Бұл қадамды жіберу кезінде қате орын алды. Қайталап көріңіз."
+        },
+        "defaultFieldLabel": "Өріс",
+        "defaultFieldPlaceholder": "мән",
+        "notFilledIn": "Толтырылмаған",
+        "enterPlaceholder": "{{field}} енгізіңіз",
+        "validation": {
+            "fieldRequired": "{{field}} міндетті",
+            "fieldRequiredDefaultField": "Бұл өріс"
+        }
+    },
+    "submittedFormDialog": {
+        "loading": "Жіберілген мәліметтер жүктелуде...",
+        "error": "Бұл қадам бойынша жіберілген деректерді жүктеу мүмкін болмады. Кейінірек қайталап көріңіз.",
+        "empty": "Бұл қадамда толтыратын өрістер болмады — ол жай ғана аяқталды деп белгіленді.",
+        "emptyValue": "—"
+    },
+    "onboardingDetails": {
+        "title": "Сіз берген мәліметтер",
+        "loading": "Мәліметтеріңіз жүктелуде..."
+    },
+    "fieldValue": {
+        "yes": "Иә",
+        "no": "Жоқ"
+    },
+    "profileCustomFields": {
+        "title": "Қосымша мәліметтер",
+        "saveError": "Басқа мәліметтеріңіз сақталды, бірақ қосымша мәліметтерді сақтау мүмкін болмады. Қайталап көріңіз.",
+        "invalidFields": "Қосымша мәліметтердегі белгіленген өрістерді тексеріңіз.",
+        "lockedHint": "Оқу орныңыз белгілеген. Өзгерту үшін оларға хабарласыңыз."
+    },
+    "onboardingExam": {
+        "loadError": "Емтихан жүктелмеді. Қайталап көріңіз.",
+        "preparing": "Емтиханыңыз дайындалуда. Сәл күтіңіз.",
+        "ready": "Емтихан дайын, бастай аласыз.",
+        "opensOn": "Емтихан {{opens}} ашылады.",
+        "closesOn": "Емтиханды {{closes}} дейін тапсырыңыз.",
+        "closed": "Емтихан жабылды. Оқу орнына хабарласыңыз.",
+        "studentTakesIt": "Оқушы емтиханды өз аккаунтынан тапсырады.",
+        "inPerson": "Емтихан орнында өтеді. Нәтижесін оқу орны енгізеді.",
+        "waitingForResult": "Емтихан тапсырылды. Нәтижесін оқу орны айтады.",
+        "done": "Емтихан аяқталды",
+        "start": "Емтиханға өту"
+    },
+    "onboardingInterview": {
+        "loadError": "Сұхбат жүктелмеді. Қайталап көріңіз.",
+        "pickTime": "Ыңғайлы уақытты таңдаңыз",
+        "minutes": "{{minutes}} мин",
+        "book": "Уақытты брондау",
+        "bookError": "Брондау мүмкін болмады. Басқа уақыт таңдаңыз.",
+        "changeTime": "Уақытты өзгерту",
+        "keepTime": "Осы уақыт қалсын",
+        "staffSetTime": "Оқу орны уақытты белгілеп, сізге хабарлайды.",
+        "awaitingApproval": "Оқу орнының растауы күтілуде.",
+        "join": "Кездесуге қосылу",
+        "waiting": "Сұхбат уақыты өтті. Оқу орны сізбен хабарласады.",
+        "done": "Сұхбат аяқталды"
+    },
+    "onboardingOffer": {
+        "loadError": "Жүктелмеді. Қайталап көріңіз.",
+        "failed": "Орындалмады. Қайталап көріңіз.",
+        "waiting": "Өтінішіңіз толық. Оқу орны шешімін сізге хабарлайды.",
+        "offered": "Сізге орын ұсынылды.",
+        "offeredUntil": "Сізге орын ұсынылды. Жауап беретін соңғы күн: {{date}}.",
+        "expired": "Ұсыныс мерзімі өтті. Ұзартуға бола ма, оқу орнынан сұраңыз.",
+        "accept": "Қабылдау",
+        "decline": "Бас тарту",
+        "accepted": "Орын қабылданды",
+        "declined": "Орыннан бас тарттыңыз",
+        "acceptTitle": "Орынды қабылдайсыз ба: {{course}}?",
+        "acceptText": "Орын сізге бекітіледі және келесі қадам ашылады.",
+        "acceptOneText": "Орын сізге бекітіледі және келесі қадам ашылады. Басқа таңдауларыңыз алынып тасталады.",
+        "declineTitle": "Орыннан бас тартасыз ба: {{course}}?",
+        "declineText": "Орын басқа адамға ұсынылуы мүмкін.",
+        "back": "Артқа",
+        "decision": {
+            "PENDING": "Әлі шешілмеген",
+            "WAITLISTED": "Сіз күту тізіміндесіз",
+            "ACCEPTED": "Орын қабылданды",
+            "DECLINED": "Сіз бұл орыннан бас тарттыңыз",
+            "RELEASED": "Алынып тасталды",
+            "ENROLLED": "Қабылданды"
+        }
+    }
+}

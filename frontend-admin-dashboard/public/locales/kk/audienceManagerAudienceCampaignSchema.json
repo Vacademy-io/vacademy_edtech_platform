@@ -1,0 +1,11 @@
+{
+    "validation": {
+        "campaignNameRequired": "Кампания атауы міндетті",
+        "campaignNameMinLength": "Атау кемінде 3 таңбадан тұруы керек",
+        "campaignTypeRequired": "{{term}} міндетті",
+        "startDateRequired": "Басталу күні міндетті",
+        "endDateRequired": "Аяқталу күні міндетті",
+        "initialScoreMin": "Лидтің бастапқы ұпайы кемінде 0 болуы керек",
+        "initialScoreMax": "Лидтің бастапқы ұпайы көбі 50 болуы керек"
+    }
+}

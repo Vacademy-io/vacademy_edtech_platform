@@ -1,0 +1,65 @@
+{
+    "dialog": {
+        "headingEdit": "Editar criterios de evaluación",
+        "headingAdd": "Agregar criterios de evaluación"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "save": "Guardar criterios"
+    },
+    "questionInfo": {
+        "typeLabel": "Tipo de pregunta:",
+        "maxMarksLabel": "Puntaje máximo:"
+    },
+    "tabs": {
+        "manual": "Manual",
+        "ai": "Generar con IA",
+        "template": "Usar plantilla"
+    },
+    "manual": {
+        "criteriaHeading": "Criterio {{index}}",
+        "nameLabel": "Nombre del criterio",
+        "namePlaceholder": "p. ej., Calidad del contenido",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "p. ej., Profundidad y precisión del contenido",
+        "maxMarksLabel": "Puntaje máximo",
+        "maxMarksPlaceholder": "0",
+        "addCriteria": "Agregar criterio",
+        "saveAsTemplateLabel_one": "Guardar como plantilla para reutilizar ({{questionType}} - {{count}} punto)",
+        "saveAsTemplateLabel_many": "Guardar como plantilla para reutilizar ({{questionType}} - {{count}} de puntos)",
+        "saveAsTemplateLabel_other": "Guardar como plantilla para reutilizar ({{questionType}} - {{count}} puntos)",
+        "totalMarks_one": "Total: {{achieved}} / {{count}} punto",
+        "totalMarks_many": "Total: {{achieved}} / {{count}} de puntos",
+        "totalMarks_other": "Total: {{achieved}} / {{count}} puntos",
+        "totalMarksValidSuffix": " ✓",
+        "totalMarksInvalidSuffix": " (debe coincidir con el puntaje de la pregunta)"
+    },
+    "ai": {
+        "generatedBanner": "✓ ¡Criterios generados correctamente!",
+        "marksBadge_one": "{{count}} punto",
+        "marksBadge_many": "{{count}} de puntos",
+        "marksBadge_other": "{{count}} puntos",
+        "regenerate": "Regenerar",
+        "emptyPrompt": "Deje que la IA genere criterios de evaluación para esta pregunta",
+        "generateButton": "Generar con IA"
+    },
+    "template": {
+        "selectPrompt": "Seleccione una plantilla para usar:",
+        "emptyState": "No se encontraron plantillas para este tipo de pregunta",
+        "criteriaCount_one": "{{count}} criterio",
+        "criteriaCount_many": "{{count}} de criterios",
+        "criteriaCount_other": "{{count}} criterios",
+        "marksCount_one": "{{count}} punto",
+        "marksCount_many": "{{count}} de puntos",
+        "marksCount_other": "{{count}} puntos"
+    },
+    "toasts": {
+        "criteriaGenerated": "¡Criterios generados correctamente!",
+        "generateFailed": "No se pudieron generar los criterios. Intente de nuevo.",
+        "templateSaved": "¡Criterios guardados como plantilla!",
+        "templateSaveFailed": "No se pudo guardar la plantilla",
+        "invalidMarksDistribution": "Distribución de puntos no válida",
+        "criteriaSaved": "¡Criterios guardados correctamente!",
+        "incompleteCriteria": "Complete los criterios antes de guardar"
+    }
+}

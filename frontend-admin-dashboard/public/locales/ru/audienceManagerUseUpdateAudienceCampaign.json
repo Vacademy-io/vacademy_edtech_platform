@@ -1,0 +1,8 @@
+{
+    "success": {
+        "updateCampaign": "Успешно обновлено"
+    },
+    "errors": {
+        "updateCampaign": "Не удалось обновить кампанию"
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "dropzoneHint": "Перетащите документ сюда или нажмите, чтобы выбрать",
+    "dropzoneFormats": "DOC или DOCX, до 25 МБ",
+    "invalidFileType": "Загружайте только файлы документов (DOC, DOCX)",
+    "fileTooLarge": "Размер файла — {{sizeMb}} МБ. Максимальный размер — 25 МБ.",
+    "fileSelected": "Документ успешно выбран",
+    "selectFileFirst": "Сначала выберите файл",
+    "titleRequired": "Введите название документа",
+    "stageStarting": "Запуск…",
+    "stageConverting": "Преобразование документа…",
+    "stageProcessingImages": "Обработка изображений…",
+    "stageGeneratingPreview": "Создание предпросмотра…",
+    "stageSaving": "Сохранение слайда…",
+    "stageFinalizing": "Завершение…",
+    "stageDone": "Готово",
+    "uploadSuccess": "Документ успешно загружен!",
+    "conversionFailed": "Не удалось преобразовать файл. Повторите попытку.",
+    "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+    "processingHint": "Это может занять несколько секунд…",
+    "uploading": "Загрузка…",
+    "uploadDocument": "Загрузить документ"
+}

@@ -1,0 +1,49 @@
+{
+    "counts": {
+        "pages_one": "{{formatted}} página",
+        "pages_many": "{{formatted}} de páginas",
+        "pages_other": "{{formatted}} páginas",
+        "passages_one": "{{formatted}} pasaje",
+        "passages_many": "{{formatted}} de pasajes",
+        "passages_other": "{{formatted}} pasajes",
+        "figures_one": "{{formatted}} diagrama y tabla",
+        "figures_many": "{{formatted}} de diagramas y tablas",
+        "figures_other": "{{formatted}} diagramas y tablas",
+        "credits_one": "{{formatted}} crédito",
+        "credits_many": "{{formatted}} de créditos",
+        "credits_other": "{{formatted}} créditos",
+        "ocrPages_one": "{{formatted}} página escaneada leída",
+        "ocrPages_many": "{{formatted}} de páginas escaneadas leídas",
+        "ocrPages_other": "{{formatted}} páginas escaneadas leídas"
+    },
+    "aria": {
+        "stopUsing": "Dejar de usar {{title}}",
+        "startUsing": "Empezar a usar {{title}}",
+        "actionsFor": "Acciones para {{title}}"
+    },
+    "toast": {
+        "nowUsed": "Ahora se usa para las respuestas",
+        "noLongerUsed": "Ya no se usa para las respuestas",
+        "updateFailed": "No se pudo actualizar",
+        "reindexing": "Leyéndolo de nuevo: no se le cobra dos veces.",
+        "reindexFailed": "No se pudo iniciar la nueva lectura",
+        "removeSuccess": "Quitado",
+        "removeFailed": "No se pudo quitar esta fuente"
+    },
+    "readAgain": "Leer de nuevo",
+    "remove": "Quitar",
+    "stage": {
+        "working": "En proceso",
+        "gettingStarted": "Iniciando"
+    },
+    "partialWarning": "{{lowConfidence}} de {{total}} páginas no se pudieron leer de forma confiable. El resto es utilizable; si es importante, vuelva a cargar un escaneo más nítido de esas páginas.",
+    "notActive": "No se usa para las respuestas por ahora.",
+    "emptyState": "Aún no se ha agregado nada. Agregue un libro de texto, un conjunto de apuntes o un examen anterior para comenzar.",
+    "deleteDialog": {
+        "title": "¿Quitar esta fuente?",
+        "description": "«{{title}}» y todo lo leído de ella se eliminarán. Volver a agregarla más adelante costará créditos de nuevo. Para dejar de usarla sin perder el trabajo, desactívela en su lugar.",
+        "cancel": "Cancelar",
+        "removing": "Quitando…",
+        "confirm": "Quitar"
+    }
+}

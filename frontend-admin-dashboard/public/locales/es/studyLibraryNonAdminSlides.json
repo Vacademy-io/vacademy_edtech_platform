@@ -1,0 +1,25 @@
+{
+    "toasts": {
+        "createdAndAutoPublished": "Diapositiva creada y publicada automáticamente para revisión",
+        "assignmentPublished": "Diapositiva de tarea publicada correctamente",
+        "questionPublished": "Diapositiva de pregunta publicada correctamente",
+        "quizPublished": "Diapositiva de cuestionario publicada correctamente",
+        "videoPublished": "Diapositiva de video publicada correctamente",
+        "videoDataMissing": "Faltan los datos de la diapositiva de video",
+        "audioPublished": "Diapositiva de audio publicada correctamente",
+        "audioDataMissing": "Faltan los datos de la diapositiva de audio",
+        "presentationPublished": "Presentación publicada correctamente",
+        "slidePublished": "Diapositiva publicada correctamente",
+        "saveFailed": "Error al guardar la diapositiva",
+        "alreadyUpToDate": "¡{{slideType}} ya está actualizado!"
+    },
+    "slideTypes": {
+        "codeEditor": "Editor de código",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratchProject": "Proyecto de Scratch",
+        "interactiveSlide": "Diapositiva interactiva"
+    },
+    "confirm": {
+        "unsavedChanges": "Tienes cambios sin guardar en \"{{slideTitle}}\". ¿Quieres guardarlos?"
+    }
+}

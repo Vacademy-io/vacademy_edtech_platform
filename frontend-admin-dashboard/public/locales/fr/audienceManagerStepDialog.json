@@ -1,0 +1,55 @@
+{
+    "heading": {
+        "add": "Ajouter une étape",
+        "edit": "Modifier l'étape"
+    },
+    "fields": {
+        "stepName": {
+            "label": "Nom de l'étape",
+            "placeholder": "ex. Formulaire de candidature"
+        },
+        "coursePool": {
+            "label": "Cours(s) dans lesquels cette étape peut inscrire",
+            "loadingPlaceholder": "Chargement des cours…",
+            "emptyPlaceholder": "Laissez vide pour que l'administrateur choisisse n'importe quel cours…",
+            "helperText": "Laissez vide et l'administrateur qui finalise l'inscription choisira n'importe quel cours au moment de l'intégration — le flux n'a jamais besoin d'être reconstruit lors de l'ajout d'un nouveau cours. Sélectionnez des cours spécifiques pour restreindre le choix à ceux-ci uniquement."
+        }
+    },
+    "switches": {
+        "optional": "Peut être ignorée",
+        "grantsStudentRole": "Leur donner un accès élève une fois cette étape terminée",
+        "sendsLoginCredentials": "Envoyer identifiant et mot de passe par e-mail une fois cette étape terminée",
+        "createStudent": "En faire un élève à partir de ce formulaire",
+        "skipIfAlreadyEnrolled": "Terminer cette étape automatiquement s'ils sont déjà inscrits"
+    },
+    "sections": {
+        "stepAccess": "Qui peut voir et remplir cette étape",
+        "formFields": "Champs du formulaire",
+        "loadingFields": "Chargement des champs existants…",
+        "step": "Step",
+        "formFieldsHint": "Attach existing custom fields or create new ones.",
+        "more": "Plus d'options",
+        "moreHint": "Accès, et qui peut voir cette étape"
+    },
+    "actions": {
+        "cancel": "Annuler",
+        "saving": "Enregistrement…",
+        "saveStep": "Enregistrer l'étape",
+        "addStep": "Ajouter l'étape"
+    },
+    "toasts": {
+        "stepUpdated": "Étape mise à jour",
+        "stepAdded": "Étape ajoutée",
+        "saveError": "Impossible d'enregistrer l'étape. Veuillez réessayer.",
+        "pendingFieldSelection": "Vous avez choisi un champ mais n'avez pas encore cliqué sur \"Attacher\" — attachez-le (ou effacez la sélection) avant d'enregistrer, sinon il sera perdu."
+    },
+    "schema": {
+        "stepNameRequired": "Le nom de l'étape est requis",
+        "stepNameMaxLength": "Limitez-le à moins de 150 caractères"
+    },
+    "switchHints": {
+        "optional": "Votre équipe peut l'ignorer pour une personne, en indiquant un motif.",
+        "createStudent": "Votre équipe choisit le {{course}} en validant le formulaire.",
+        "grantsStudentRole": "Pour les placer aussi dans un groupe, utilisez plutôt une étape Inscription."
+    }
+}

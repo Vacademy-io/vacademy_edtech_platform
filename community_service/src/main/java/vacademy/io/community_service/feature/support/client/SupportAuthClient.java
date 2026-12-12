@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
+import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 import vacademy.io.community_service.feature.support.dto.SupportRecipientDto;
 
 import java.util.Collections;
@@ -49,6 +50,25 @@ public class SupportAuthClient {
     @Value("${auth.server.baseurl:${AUTH_SERVER_BASE_URL:}}")
     private String authServerBaseUrl;
 
+    @Value("${spring.application.name:community_service}")
+    private String clientName;
+
+    @Autowired
+    private HmacUtils hmacUtils;
+
+    /** Names this service to auth-service. Without a stored secret the call goes out unsigned, as before. */
+    private void sign(HttpHeaders headers) {
+        try {
+            String secret = hmacUtils.retrieveSecretKeyFromDatabase(clientName);
+            if (secret != null) {
+                headers.set("clientName", clientName);
+                headers.set("Signature", secret);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not read this service's client secret: {}", e.getMessage());
+        }
+    }
+
     public List<SupportRecipientDto> findByInstituteAndRole(String instituteId, String roleName) {
         if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(authServerBaseUrl)) {
             return Collections.emptyList();
@@ -59,8 +79,10 @@ public class SupportAuthClient {
                     .queryParam("roleName", roleName)
                     .toUriString();
 
+            HttpHeaders headers = new HttpHeaders();
+            sign(headers);
             ResponseEntity<List<AuthUser>> response = restTemplate.exchange(
-                    url, HttpMethod.GET, null, new ParameterizedTypeReference<List<AuthUser>>() {
+                    url, HttpMethod.GET, new HttpEntity<>(headers), new ParameterizedTypeReference<List<AuthUser>>() {
                     });
 
             List<AuthUser> users = response.getBody();
@@ -90,6 +112,7 @@ public class SupportAuthClient {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            sign(headers);
             HttpEntity<Map<String, Object>> entity =
                     new HttpEntity<>(Map.of("userIds", List.of(userId)), headers);
 

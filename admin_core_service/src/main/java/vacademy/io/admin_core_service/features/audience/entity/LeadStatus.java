@@ -52,9 +52,61 @@ public class LeadStatus {
     private Boolean isActive = true;
 
     /** System default (New/Converted/Lost): editable (rename/recolour) but not deletable. */
+    /**
+     * Whether this status is offered in the Lead Status FILTER dropdowns. Deliberately
+     * separate from {@code isActive}: a hidden status is still assignable, still shown on
+     * the leads that carry it, and still reportable — it is only kept out of the filter.
+     */
+    @Column(name = "show_in_filter", nullable = false)
+    @Builder.Default
+    private Boolean showInFilter = true;
+
     @Column(name = "is_system", nullable = false)
     @Builder.Default
     private Boolean isSystem = false;
+
+    /**
+     * The stage this row sits under (e.g. Lost for "Fees too high"); null for a stage or a
+     * standalone status. Two levels only: a row with a parent never has children.
+     */
+    @Column(name = "parent_id")
+    private String parentId;
+
+    /**
+     * The row's own status_key when top-level, else its parent's status_key. Outcome checks
+     * (closed / converted / lost) compare on this so a sub-status behaves like its stage;
+     * breakdowns keep grouping on status_key. Changes only when the row is moved.
+     */
+    @Column(name = "group_key", nullable = false, length = 100)
+    private String groupKey;
+
+    /** Manual status changes must pick a sub-status of this stage, not the stage itself. */
+    @Column(name = "require_child", nullable = false)
+    @Builder.Default
+    private Boolean requireChild = false;
+
+    /** Every insert path (seeding, imports, disposition/AI seeding) gets a group_key without setting one. */
+    @PrePersist
+    void defaultGroupKey() {
+        if (groupKey == null || groupKey.isBlank()) {
+            groupKey = statusKey;
+        }
+    }
+
+    /** User who created the row; null for rows seeded by the system. */
+    @Column(name = "created_by")
+    private String createdBy;
+
+    /** User who last changed the row. */
+    @Column(name = "updated_by")
+    private String updatedBy;
+
+    /** User who soft-deleted the row; cleared if it is reactivated. */
+    @Column(name = "deleted_by")
+    private String deletedBy;
+
+    @Column(name = "deleted_at")
+    private Timestamp deletedAt;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private Timestamp createdAt;

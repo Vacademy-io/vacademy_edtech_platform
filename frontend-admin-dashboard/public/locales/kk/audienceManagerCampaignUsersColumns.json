@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "serialNumber": "№",
+        "details": "Мәліметтер",
+        "status": "Күйі",
+        "reachOutIn": "Байланысу мерзімі",
+        "followUpAt": "Қайта байланысу уақыты",
+        "counsellor": "Кеңесші",
+        "activityNotes": "Белсенділік және жазбалар",
+        "submittedOn": "Жіберілген күні"
+    },
+    "actions": {
+        "reassign": "Қайта тағайындау",
+        "assign": "Тағайындау",
+        "deleteLead": "Лидті жою"
+    }
+}

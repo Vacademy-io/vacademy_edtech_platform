@@ -98,6 +98,8 @@ export interface CertificateSavePayload {
     verificationShowCourse?: boolean;
     verificationShowIssueDate?: boolean;
     verificationShowCompletion?: boolean;
+    /** Full name instead of the masked one on the verification page. Name only. */
+    verificationShowFullName?: boolean;
     /**
      * What a scanned code opens. Omit or send 'PAGE' for the hosted verification
      * page — the behaviour every institute had before documents existed.
@@ -195,6 +197,7 @@ export const handleConfigureCertificateSettings = async (
                           verificationShowCourse: payload.verificationShowCourse,
                           verificationShowIssueDate: payload.verificationShowIssueDate,
                           verificationShowCompletion: payload.verificationShowCompletion,
+                          verificationShowFullName: payload.verificationShowFullName,
                           customFields: payload.customFields,
                       },
                   },

@@ -1,0 +1,124 @@
+{
+    "common": {
+        "home": "Главная",
+        "logOut": "Выйти",
+        "poweredBy": "Работает на",
+        "notifications": "Уведомления"
+    },
+    "playBottomNav": {
+        "labels": {
+            "learningCenter": "Учёба",
+            "homework": "Задания",
+            "assessmentCenter": "Тесты",
+            "referral": "Пригласить",
+            "attendance": "Посещ.",
+            "planning": "План",
+            "subOrgLearners": "Орг."
+        },
+        "more": "Ещё",
+        "mainNavigation": "Основная навигация"
+    },
+    "sidebar": {
+        "tabs": {
+            "fees": "Оплата",
+            "dashboard": "Панель",
+            "learningCenter": "Учебный центр",
+            "homework": "Домашние задания",
+            "assessmentCentre": "Центр оценивания",
+            "referral": "Приглашения",
+            "attendance": "Посещаемость",
+            "inAppMessages": "Сообщения в приложении",
+            "myMentors": "Мои наставники"
+        },
+        "mentorLabelWithName": "Наставник · {{name}}",
+        "allMentors": "Все наставники",
+        "chatWithMentorName": "Чат · {{name}}",
+        "mentorFallbackName": "Наставник",
+        "hamburgerMenu": {
+            "viewProfileDetails": "Посмотреть профиль",
+            "myFiles": "Мои файлы",
+            "notebook": "Мой блокнот",
+            "downloads": "Загрузки",
+            "myReports": "Мои отчёты",
+            "onboarding": "Этапы поступления",
+            "changePassword": "Изменить пароль",
+            "logOut": "Выйти",
+            "deleteAccount": "Удалить аккаунт"
+        },
+        "logoAlt": "Логотип",
+        "closeSidebar": "Закрыть боковое меню",
+        "appsAndPortals": "Приложения и порталы",
+        "webPortal": "Веб-портал",
+        "androidApp": "Приложение для Android",
+        "iosApp": "Приложение для iOS",
+        "windowsApp": "Приложение для Windows",
+        "macApp": "Приложение для Mac",
+        "openProfile": "Открыть профиль"
+    },
+    "logoutSidebar": {
+        "instituteLogoAlt": "Логотип учреждения",
+        "profilePhotoAlt": "Фото профиля"
+    },
+    "navbar": {
+        "goBack": "Назад",
+        "instituteFallbackAlt": "Учреждение",
+        "switchToRole": "Переключиться на роль: {{role}}",
+        "raiseQuery": "Задать вопрос"
+    },
+    "userMenu": {
+        "profileLabel": "Профиль",
+        "openAccountMenu": "Открыть меню аккаунта",
+        "switchToParentPortal": "Перейти в портал для родителей",
+        "language": "Язык"
+    },
+    "notificationsBell": {
+        "ariaLabelWithCount_one": "Уведомления, {{count}} новое",
+        "ariaLabelWithCount_few": "Уведомления, {{count}} новых",
+        "ariaLabelWithCount_many": "Уведомления, {{count}} новых",
+        "ariaLabelWithCount_other": "Уведомления, {{count}} новых",
+        "allCaughtUpTitle": "Всё просмотрено",
+        "allCaughtUpDescription": "Новые уведомления появятся здесь.",
+        "fallbackNotificationTitle": "Уведомление",
+        "viewAll": "Все уведомления"
+    },
+    "fullScreenLoader": {
+        "loadingFallback": "Загрузка"
+    },
+    "filePreview": {
+        "attachmentAlt": "Вложение"
+    },
+    "getAppBanner": {
+        "appLabelWithName": "приложение {{name}}",
+        "appLabelGeneric": "наше приложение",
+        "getRegionLabel": "Скачать: {{appLabel}}",
+        "dismiss": "Закрыть",
+        "googlePlay": "Доступно в Google Play",
+        "appStore": "Загрузите в App Store",
+        "getButton": "Скачать"
+    },
+    "priceWithMrp": {
+        "free": "Бесплатно",
+        "percentOff": "скидка {{percent}}%",
+        "mrpLabel": "Макс. розн. цена",
+        "freeRibbon": "БЕСПЛАТНО",
+        "percentOffRibbon": "СКИДКА {{percent}}%"
+    },
+    "sessionFilter": {
+        "clearFilter": "Сбросить фильтр",
+        "filter": "Фильтр",
+        "showSessionsInNext": "Показать: {{sessions}} в ближайшие",
+        "presets": {
+            "oneDay": "1 день",
+            "threeDays": "3 дня",
+            "sevenDays": "7 дней",
+            "fifteenDays": "15 дней"
+        },
+        "customRange": "Свой период",
+        "fromLabel": "С",
+        "toLabel": "По",
+        "applyRange": "Применить период",
+        "custom": "Свой",
+        "fromDate": "С {{date}}",
+        "untilDate": "До {{date}}"
+    }
+}
