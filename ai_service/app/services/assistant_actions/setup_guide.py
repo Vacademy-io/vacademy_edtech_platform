@@ -510,3 +510,25 @@ PROMPT = (
 
 def prompt_for(usable_specs: List[Any]) -> str:
     return PROMPT if any(spec.name == "setup_status" for spec in usable_specs) else ""
+
+
+_SETUP_WORDS = re.compile(r"\b(set ?up|setup|onboard\w*|what am i missing|i (run|have|own|manage) an? "
+                          r"(school|college|university|coaching|institute|academy))\b", re.I)
+
+NUDGE = (
+    "SET-UP GUIDE TURN. You do not remember tool calls from earlier turns, only your own words. So: call "
+    "setup_status FIRST in this turn (skip = the items the user left for later), then do exactly what its do_now "
+    "says, calling setup_apply or open_page BEFORE you write. Writing that a card is ready, that something was "
+    "added, or that a page was opened does nothing: only the tools do it. Never say done unless the conversation "
+    "shows the card's own result line."
+)
+
+
+def nudge(latest_text: Any, earlier_tool_names: Any, usable_names: Any) -> Optional[str]:
+    """The reminder added to a turn of a set-up conversation (the model sees no earlier tool calls)."""
+    if "setup_status" not in set(usable_names or ()):
+        return None
+    earlier = set(earlier_tool_names or ())
+    if earlier & {"setup_status", "setup_apply"} or _SETUP_WORDS.search(str(latest_text or "")):
+        return NUDGE
+    return None
