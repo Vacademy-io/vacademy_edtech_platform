@@ -274,7 +274,7 @@ public class AiResponseNodeExecutor implements ChatbotNodeExecutor {
                         // Stay in AI conversation mode even after escalating: the learner may well
                         // ask something the bot CAN answer next, and the human reply arrives
                         // independently through the Inbox.
-                        .waitForInput(true)
+                        .waitForInput(staysInConversation(config))
                         .outputVariables(outputVars)
                         .build();
             }
@@ -298,6 +298,16 @@ public class AiResponseNodeExecutor implements ChatbotNodeExecutor {
                     .outputVariables(Map.of("ai_last_response", fallbackMessage))
                     .build();
         }
+    }
+
+    /**
+     * Whether the node keeps the conversation after it has answered. It does, as it always has,
+     * unless the node is set to {@code "singleTurn": true}: then one answer is given and the flow
+     * moves on, so a step after it (a branch on what the person writes next, say) gets the next
+     * message instead of the AI.
+     */
+    static boolean staysInConversation(Map<String, Object> config) {
+        return config == null || !Boolean.TRUE.equals(config.get("singleTurn"));
     }
 
     /**
