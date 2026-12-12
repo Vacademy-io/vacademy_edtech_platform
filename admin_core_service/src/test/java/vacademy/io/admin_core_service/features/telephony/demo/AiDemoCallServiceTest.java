@@ -93,6 +93,61 @@ class AiDemoCallServiceTest {
     }
 
     @Test
+    void theCallersOwnFormWinsOverAnOlderWaitingForm() {
+        AudienceResponse older = mock(AudienceResponse.class);
+        when(older.getId()).thenReturn("older-lead");
+        when(audienceResponseRepository.claimOldestTryAiCallLead(eq(INST), any())).thenReturn(Optional.of(older));
+        when(audienceResponseRepository.claimTryAiCallLeadByMobile(eq(INST), any(), eq("9876543210")))
+                .thenReturn(Optional.of(lead));
+        assertEquals("lead-1", service.bindInbound(inbound("919876543210", null)).orElseThrow().leadId());
+        verify(audienceResponseRepository, never()).claimOldestTryAiCallLead(any(), any());
+        verify(callLogRepo).attachLeadIfUnattributed("corr-1", "lead-1", "user-1");
+    }
+
+    @Test
+    void aCallerWithNoFormOfTheirOwnFallsBackToTheOldestUnnumberedForm() {
+        leadWaiting();
+        when(audienceResponseRepository.claimTryAiCallLeadByMobile(any(), any(), any())).thenReturn(Optional.empty());
+        assertEquals("lead-1", service.bindInbound(inbound("919876543210", null)).orElseThrow().leadId());
+        verify(audienceResponseRepository).claimTryAiCallLeadByMobile(eq(INST), any(), eq("9876543210"));
+    }
+
+    @Test
+    void aHiddenCallerIdOnlyTriesUnnumberedForms() {
+        leadWaiting();
+        assertEquals("lead-1", service.bindInbound(inbound(null, null)).orElseThrow().leadId());
+        verify(audienceResponseRepository, never()).claimTryAiCallLeadByMobile(any(), any(), any());
+        verify(audienceResponseRepository, never()).fillParentMobileIfBlank(any(), any());
+    }
+
+    @Test
+    void thePageRecordsTheCallerNumberOnAWaitingDemoLead() {
+        when(audienceResponseRepository.fillParentMobileIfBlank("lead-1", "+919876543210")).thenReturn(1);
+        assertTrue(service.setCallerNumber("lead-1", "+91 98765 43210"));
+        verify(audienceResponseRepository).fillParentMobileIfBlank("lead-1", "+919876543210");
+    }
+
+    @Test
+    void theCallerNumberIsRefusedOutsideAWaitingDemoLead() {
+        assertFalse(service.setCallerNumber("lead-1", "123"), "not a phone");
+        assertFalse(service.setCallerNumber("nope", "9876543210"), "unknown lead");
+
+        when(lead.getSubmittedAt()).thenReturn(Timestamp.from(Instant.now().minus(AiDemoCallService.WINDOW).minusSeconds(5)));
+        assertFalse(service.setCallerNumber("lead-1", "9876543210"), "window over");
+        when(lead.getSubmittedAt()).thenReturn(Timestamp.from(Instant.now().minusSeconds(60)));
+
+        when(callLogRepo.findFirstByResponseIdAndDirectionOrderByCreatedAtDesc("lead-1", "INBOUND"))
+                .thenReturn(Optional.of(mock(TelephonyCallLog.class)));
+        assertFalse(service.setCallerNumber("lead-1", "9876543210"), "already called");
+        when(callLogRepo.findFirstByResponseIdAndDirectionOrderByCreatedAtDesc("lead-1", "INBOUND"))
+                .thenReturn(Optional.empty());
+
+        when(audience.getSettingJson()).thenReturn("{}");
+        assertFalse(service.setCallerNumber("lead-1", "9876543210"), "not a demo list");
+        verify(audienceResponseRepository, never()).fillParentMobileIfBlank(any(), any());
+    }
+
+    @Test
     void aRefetchFindsTheLeadThroughTheAttributionWithoutClaimingAgain() {
         assertEquals("lead-1", service.bindInbound(inbound("919876543210", "lead-1")).orElseThrow().leadId());
         verify(audienceResponseRepository, never()).claimOldestTryAiCallLead(any(), any());
