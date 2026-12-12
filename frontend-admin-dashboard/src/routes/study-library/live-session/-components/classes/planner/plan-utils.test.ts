@@ -3,6 +3,7 @@ import type { PlanInput, PlanResult } from '@/services/class-planner';
 import {
     classesOf,
     cleanInput,
+    knownSubjects,
     copyNeeds,
     emptyInput,
     inputGaps,
@@ -118,5 +119,27 @@ describe('publishing a plan', () => {
             { day: 'MONDAY', start: '09:00', end: '10:00' },
             { day: 'WEDNESDAY', start: '10:00', end: '11:00' },
         ]);
+    });
+});
+
+describe('subjects a teacher is known to teach', () => {
+    it('keeps only the batches’ subjects, spelt as the batches spell them', () => {
+        const input = {
+            ...emptyInput(),
+            batches: [
+                {
+                    batchId: 'b',
+                    name: 'B',
+                    needs: [
+                        { subject: 'Physics', perWeek: 4, teacherIds: [] },
+                        { subject: 'Maths', perWeek: 4, teacherIds: [] },
+                    ],
+                },
+            ],
+        };
+        expect(knownSubjects(input, ['physics ', 'TEST - admission interview'])).toEqual([
+            'Physics',
+        ]);
+        expect(knownSubjects(input, undefined)).toEqual([]);
     });
 });

@@ -12,6 +12,7 @@ import {
     ALL_DAYS,
     copyNeeds,
     isPeriodOk,
+    knownSubjects,
     nextPeriod,
     periodsOverlap,
     sameSubject,
@@ -304,7 +305,12 @@ export function TeachersStep({
     input,
     onChange,
     teacherOptions,
-}: InputsProps & { teacherOptions: Option[] }) {
+    known,
+}: InputsProps & {
+    teacherOptions: Option[];
+    /** Subjects each teacher already teaches, by user id. */
+    known: Record<string, string[]>;
+}) {
     const { t } = useTranslation('classPlanner');
     const [open, setOpen] = useState<string | null>(null);
     const subjects = subjectsOf(input).map((s) => ({ value: s, label: s }));
@@ -321,9 +327,20 @@ export function TeachersStep({
                     input.teachers.find((x) => x.userId === id) ?? {
                         userId: id,
                         name: teacherOptions.find((o) => o.value === id)?.label ?? id,
-                        subjects: [],
+                        subjects: knownSubjects(input, known[id]),
                         unavailable: [],
                     }
+            ),
+        });
+    // Teachers added before their subjects were known, or before the batches' subjects were filled in.
+    const fillable = input.teachers.filter(
+        (x) => !x.subjects.length && knownSubjects(input, known[x.userId]).length
+    );
+    const fill = () =>
+        onChange({
+            ...input,
+            teachers: input.teachers.map((x) =>
+                x.subjects.length ? x : { ...x, subjects: knownSubjects(input, known[x.userId]) }
             ),
         });
     const toggleSlot = (teacher: PlanTeacher, slot: SlotRef) => {
@@ -345,6 +362,16 @@ export function TeachersStep({
                 placeholder={t('teachers.pick')}
                 className="w-full sm:w-96"
             />
+            {Object.keys(known).length > 0 && (
+                <p className="text-caption text-neutral-500">{t('teachers.knownHint')}</p>
+            )}
+            {fillable.length > 0 && (
+                <div>
+                    <MyButton type="button" buttonType="secondary" onClick={fill}>
+                        {t('teachers.fill', { count: fillable.length })}
+                    </MyButton>
+                </div>
+            )}
             {input.teachers.map((teacher) => {
                 const teaches = subjects.filter((s) =>
                     teacher.subjects.some((x) => sameSubject(x, s.value))

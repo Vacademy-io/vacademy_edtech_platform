@@ -119,6 +119,24 @@ export interface SavedPlan extends SavedPlanSummary {
 
 export const plansKey = (instituteId: string) => ['class-plans', instituteId];
 
+/** What a teacher already teaches, from their classes and course assignments; most used first. */
+export interface TeacherSubjects {
+    userId: string;
+    subjects: string[];
+}
+
+export const teacherSubjectsKey = (instituteId: string) => [
+    'class-plan-teacher-subjects',
+    instituteId,
+];
+
+export const getTeacherSubjects = async (instituteId: string): Promise<TeacherSubjects[]> =>
+    (
+        await authenticatedAxiosInstance.get<TeacherSubjects[]>(`${API}/teacher-subjects`, {
+            params: { instituteId },
+        })
+    ).data;
+
 export const checkPlan = async (instituteId: string, input: PlanInput): Promise<CheckResult> =>
     (
         await authenticatedAxiosInstance.post<CheckResult>(`${API}/check`, input, {

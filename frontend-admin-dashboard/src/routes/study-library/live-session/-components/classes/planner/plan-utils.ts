@@ -51,6 +51,13 @@ export const subjectsOf = (input: PlanInput): string[] => {
 export const sameSubject = (a: string, b: string) =>
     a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/**
+ * The batches' subjects a teacher is known to teach, spelt as the batches spell them. Subjects the batches do not
+ * need are left out, so an old "Admission interview" class does not end up in the plan.
+ */
+export const knownSubjects = (input: PlanInput, known: string[] | undefined): string[] =>
+    subjectsOf(input).filter((s) => (known ?? []).some((k) => sameSubject(k, s)));
+
 /** What stops the planner running, as message keys; empty when it can run. */
 export const inputGaps = (input: PlanInput): string[] => {
     const gaps: string[] = [];
