@@ -774,7 +774,14 @@ export default function ScheduleStep2() {
             : `https://${rawPortalUrl}`
         : BASE_URL_LEARNER_DASHBOARD;
     useEffect(() => {
-        if (isEditState) {
+        // Editing a class that was private and switching it to public: it has no saved
+        // registration fields, so fall through to the same default seeding a new public
+        // class gets instead of opening an empty registration form.
+        const switchedToPublicInEdit =
+            isEditState &&
+            accessType === AccessType.PUBLIC &&
+            sessionDetails?.schedule?.access_type !== 'public';
+        if (isEditState && !switchedToPublicInEdit) {
             if (accessType === AccessType.PUBLIC) {
                 const SEEDED_LABELS = ['full name', 'email', 'phone number', 'mobile number'];
                 const fields =
@@ -1531,65 +1538,46 @@ export default function ScheduleStep2() {
                         description="Who can join this class — restricted to selected learners or open via a shared link."
                     >
                         <div className="flex flex-col gap-4 font-medium">
-                            {isEditState && (
-                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                    <div className="font-bold">{accessType} : </div>
-                                    {accessType === AccessType.PRIVATE ? (
-                                        <div>
-                                            Restrict the class to specific participants by assigning
-                                            it to institute batches or selecting individual
-                                            learners.
-                                        </div>
-                                    ) : (
-                                        <div>
-                                            Allow anyone to join this class via a shared link.
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                            {!isEditState && (
-                                <FormField
-                                    control={control}
-                                    name="accessType"
-                                    render={({ field }) => (
-                                        <MyRadioButton
-                                            name="meetingType"
-                                            value={field.value ?? ''}
-                                            onChange={field.onChange}
-                                            disabled={isEditState}
-                                            options={[
-                                                {
-                                                    label: (
-                                                        <div className="flex flex-row gap-1">
-                                                            <div className="font-bold">
-                                                                Private Class:
-                                                            </div>
-                                                            Restrict the class to specific
-                                                            participants by assigning it to
-                                                            institute batches or selecting
-                                                            individual learners.
+                            <FormField
+                                control={control}
+                                name="accessType"
+                                render={({ field }) => (
+                                    <MyRadioButton
+                                        name="meetingType"
+                                        value={field.value ?? ''}
+                                        onChange={field.onChange}
+                                        options={[
+                                            {
+                                                label: (
+                                                    <div className="flex flex-row gap-1">
+                                                        <div className="font-bold">
+                                                            Private Class:
                                                         </div>
-                                                    ),
-                                                    value: AccessType.PRIVATE,
-                                                },
-                                                {
-                                                    label: (
-                                                        <div className="flex flex-row gap-1">
-                                                            <div className="font-bold">
-                                                                Public Class:
-                                                            </div>
-                                                            Allow anyone to join this class via a
-                                                            shared link.
+                                                        Restrict the class to specific
+                                                        participants by assigning it to
+                                                        institute batches or selecting
+                                                        individual learners.
+                                                    </div>
+                                                ),
+                                                value: AccessType.PRIVATE,
+                                            },
+                                            {
+                                                label: (
+                                                    <div className="flex flex-row gap-1">
+                                                        <div className="font-bold">
+                                                            Public Class:
                                                         </div>
-                                                    ),
-                                                    value: AccessType.PUBLIC,
-                                                },
-                                            ]}
-                                            className="flex flex-col gap-4"
-                                        />
-                                    )}
-                                />
-                            )}
+                                                        Allow anyone to join this class via a
+                                                        shared link.
+                                                    </div>
+                                                ),
+                                                value: AccessType.PUBLIC,
+                                            },
+                                        ]}
+                                        className="flex flex-col gap-4"
+                                    />
+                                )}
+                            />
                         </div>
                     </SectionCard>
 
