@@ -110,5 +110,12 @@
     },
     "rollOver": {
         "text": "{{name}} cerró el {{date}} y no hay otra después. Cópiela al próximo año para seguir recibiendo consultas y solicitudes."
+    },
+    "import": {
+        "title": "¿Para qué convocatoria son estos leads?",
+        "hint": "Opcional. Se aplica a todas las filas del archivo.",
+        "columnsFound": "Tomado fila por fila del archivo: {{columns}}. Una fila con el valor vacío o no ofrecido se importa sin convocatoria.",
+        "columnsHint": "Para indicarlo fila por fila, añade una columna llamada Course, y una columna llamada Session si el archivo cubre más de una.",
+        "toAsk": "{{n}} filas no tienen convocatoria ni curso. Se importan igualmente y se marcan como «Por preguntar»."
     }
 }

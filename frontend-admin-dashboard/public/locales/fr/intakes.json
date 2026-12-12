@@ -110,5 +110,12 @@
     },
     "rollOver": {
         "text": "{{name}} a fermé le {{date}} et rien ne lui succède. Copiez-la sur l'an prochain pour continuer à recevoir demandes et candidatures."
+    },
+    "import": {
+        "title": "Pour quelle session sont ces prospects ?",
+        "hint": "Facultatif. S'applique à chaque ligne du fichier.",
+        "columnsFound": "Pris ligne par ligne dans le fichier : {{columns}}. Une ligne dont la valeur est vide ou non proposée est importée sans session.",
+        "columnsHint": "Pour le définir ligne par ligne, ajoutez une colonne nommée Course, et une colonne nommée Session si le fichier couvre plusieurs sessions.",
+        "toAsk": "{{n}} lignes n'ont ni session ni cours. Elles sont quand même importées et marquées « À demander »."
     }
 }
