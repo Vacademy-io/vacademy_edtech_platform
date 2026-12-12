@@ -14,7 +14,6 @@ import {
     getScopedInvites,
     getInvoicesByUser,
     type SubOrgFinanceDetail,
-    type SubOrgLearnerRow,
     type InvoiceSummary,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import {
@@ -58,9 +57,6 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, Copy, CopySimple, Eye, PencilSimple, Plus, XCircle, ArrowCircleUp, ArrowCircleDown, ClockCounterClockwise } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { GET_STUDENTS_BY_USER_IDS } from '@/constants/urls';
-import type { StudentTable } from '@/types/student-table-types';
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { useTranslation } from 'react-i18next';
@@ -82,6 +78,8 @@ import { AddUserToSubOrgSection } from '@/routes/manage-custom-teams/sub-orgs/-c
 import { MarkPaidDialog } from '@/routes/manage-custom-teams/sub-orgs/-components/mark-paid-dialog';
 import { CustomTeamsList } from '@/routes/manage-custom-teams/-components/custom-teams-list';
 import { AddLearnersToSubOrgDialog } from './add-learners-to-sub-org-dialog';
+import { SubOrgCourseCards } from './sub-org-course-cards';
+import { SubOrgLearnersTable } from './sub-org-learners-table';
 
 interface Props {
     subOrgId: string;
@@ -253,6 +251,17 @@ function SubOrgAnalyticsPanelBody({
         return psId;
     };
 
+    // Learners per course for the Courses tab cards.
+    const learnerCountByCourse = new Map<string, number>();
+    learners.forEach((l) => {
+        const ids = l.package_session_ids?.length
+            ? l.package_session_ids
+            : l.package_session_id
+              ? [l.package_session_id]
+              : [];
+        ids.forEach((id) => learnerCountByCourse.set(id, (learnerCountByCourse.get(id) ?? 0) + 1));
+    });
+
     // Effective account summary — ledger data when available, client-side fallback otherwise.
     // Computed here (component level) so it's accessible both above the tabs and inside them.
     const effectiveAdminSummary: UserAccountSummaryDTO | null = (() => {
@@ -302,33 +311,6 @@ function SubOrgAnalyticsPanelBody({
     });
     const ledgerEntries: UserAccountLedgerEntryDTO[] = ledgerData?.content ?? [];
     const ledgerTotalPages = ledgerData?.totalPages ?? 1;
-
-    // Opens the same full-screen learner profile the Students list opens. Loads the learner's real
-    // list row first so the profile has what the list gives it; if that fails, the profile still
-    // opens from the user id alone and fills itself in.
-    const openLearnerProfile = async (l: SubOrgLearnerRow) => {
-        const psId = l.package_session_ids?.[0] ?? l.package_session_id;
-        const seed = {
-            id: l.user_id,
-            user_id: l.user_id,
-            full_name: l.full_name ?? '',
-            package_session_id: psId ?? '',
-            institute_id: instituteId ?? '',
-            sub_org_id: subOrgId,
-            status: 'ACTIVE',
-        } as unknown as StudentTable;
-        try {
-            const { data } = await authenticatedAxiosInstance.post<StudentTable[]>(
-                GET_STUDENTS_BY_USER_IDS,
-                { filter: { institute_ids: instituteId ? [instituteId] : [] }, user_ids: [l.user_id] }
-            );
-            const rows = data ?? [];
-            const row = rows.find((r) => r.package_session_id === psId) ?? rows[0];
-            openOverlay(row ? { ...row, id: row.id ?? l.user_id } : seed);
-        } catch {
-            openOverlay(seed);
-        }
-    };
 
     const [showLedger, setShowLedger] = useState(false);
     const [activeTab, setActiveTab] = useState<
@@ -992,118 +974,29 @@ function SubOrgAnalyticsPanelBody({
                                 {t('coursesTab.noScopedInvites')}
                             </p>
                         ) : (
-                            <ul className="grid gap-2 sm:grid-cols-2">
-                                {psList.map((ps) => (
-                                    <li
-                                        key={ps.id}
-                                        className="flex items-center gap-2 rounded border px-3 py-2 text-xs"
-                                    >
-                                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                        <span className="truncate">{ps.label}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                            <SubOrgCourseCards
+                                courses={psList}
+                                learnerCountByCourse={learnerCountByCourse}
+                            />
                         )}
                     </section>
                 </TabsContent>
 
                 {/* Learners */}
                 <TabsContent value="learners" className="mt-3">
-                    <section className="rounded-lg border bg-white p-4">
-                        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                <GraduationCap className="h-4 w-4" />
-                                {t('learnersTab.heading', { count: learners.length })}
-                            </h3>
-                            {canAddLearners && instituteId && (
-                                <MyButton
-                                    type="button"
-                                    buttonType="primary"
-                                    scale="small"
-                                    onClick={() => setAddLearnersOpen(true)}
-                                >
-                                    <Plus className="size-4" />
-                                    {t('learnersTab.addLearners')}
-                                </MyButton>
-                            )}
-                        </header>
-                        {learners.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                                {t('learnersTab.noLearners')}
-                            </p>
-                        ) : (
-                            <div className="max-h-list-scroll space-y-1 overflow-y-auto rounded-md border">
-                                {learners.map((l) => {
-                                    const hasDues =
-                                        (l.pending_installments_count ?? 0) > 0
-                                        || (l.outstanding_amount ?? 0) > 0;
-                                    return (
-                                        <button
-                                            type="button"
-                                            key={l.user_id}
-                                            onClick={() => {
-                                                void openLearnerProfile(l);
-                                            }}
-                                            className="flex w-full items-center justify-between border-b border-muted px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-muted/40"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-xs font-medium">
-                                                    {l.full_name || l.user_id}
-                                                </p>
-                                                {l.enrolled_date && (
-                                                    <p className="text-caption text-muted-foreground">
-                                                        {t('learnersTab.enrolled', {
-                                                            date: fmtDate(l.enrolled_date),
-                                                        })}
-                                                    </p>
-                                                )}
-                                                {(() => {
-                                                    const psIds =
-                                                        l.package_session_ids &&
-                                                        l.package_session_ids.length > 0
-                                                            ? l.package_session_ids
-                                                            : l.package_session_id
-                                                              ? [l.package_session_id]
-                                                              : [];
-                                                    if (psIds.length === 0) return null;
-                                                    return (
-                                                        <div className="mt-1 flex flex-wrap gap-1">
-                                                            {psIds.map((psId) => (
-                                                                <span
-                                                                    key={psId}
-                                                                    title={courseLabelFor(psId)}
-                                                                    className="inline-flex max-w-56 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground"
-                                                                >
-                                                                    <BookOpen className="h-2.5 w-2.5 shrink-0" />
-                                                                    <span className="truncate">
-                                                                        {courseLabelFor(psId)}
-                                                                    </span>
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    );
-                                                })()}
-                                            </div>
-                                            {hasDues ? (
-                                                <div className="text-right text-xs">
-                                                    <span className="font-medium text-amber-700">
-                                                        {fmtMoney(l.outstanding_amount)}
-                                                    </span>
-                                                    <span className="ms-1 text-muted-foreground">
-                                                        {t('learnersTab.dueCount', {
-                                                            count: l.pending_installments_count,
-                                                        })}
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">—</span>
-                                            )}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </section>
+                    {instituteId && (
+                        <SubOrgLearnersTable
+                            subOrgId={subOrgId}
+                            instituteId={instituteId}
+                            financeLearners={learners}
+                            courseLabelFor={courseLabelFor}
+                            formatMoney={fmtMoney}
+                            formatDate={fmtDate}
+                            onOpenLearner={(row) => openOverlay({ ...row, sub_org_id: subOrgId })}
+                            canAddLearners={canAddLearners}
+                            onAddLearners={() => setAddLearnersOpen(true)}
+                        />
+                    )}
                 </TabsContent>
 
                 {/* Invoices */}

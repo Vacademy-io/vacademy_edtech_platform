@@ -23,6 +23,10 @@ interface ExportColumnsDialogProps {
     onOpenChange: (open: boolean) => void;
     appliedFilters: StudentFilterRequest;
     totalElements: number;
+    /** Column ids to pre-check on top of each column's own default (e.g. the Sub-Org column). */
+    preselectColumnIds?: string[];
+    /** Download file name prefix; the date and .csv are appended. */
+    fileNamePrefix?: string;
 }
 
 export const ExportColumnsDialog = ({
@@ -30,6 +34,8 @@ export const ExportColumnsDialog = ({
     onOpenChange,
     appliedFilters,
     totalElements,
+    preselectColumnIds,
+    fileNamePrefix = 'students_export',
 }: ExportColumnsDialogProps) => {
     const { getDetailsFromPackageSessionId } = useInstituteDetailsStore();
     const { t } = useTranslation(['manageStudentsExportUtil']);
@@ -49,7 +55,7 @@ export const ExportColumnsDialog = ({
 
     const [selected, setSelected] = useState<Record<string, boolean>>(() =>
         columns.reduce<Record<string, boolean>>((acc, col) => {
-            acc[col.id] = col.defaultSelected;
+            acc[col.id] = col.defaultSelected || !!preselectColumnIds?.includes(col.id);
             return acc;
         }, {})
     );
@@ -95,7 +101,7 @@ export const ExportColumnsDialog = ({
                 getBatch: (packageSessionId) =>
                     getDetailsFromPackageSessionId({ packageSessionId }),
             });
-            downloadCsv(`students_export_${new Date().toISOString().split('T')[0]}.csv`, csv);
+            downloadCsv(`${fileNamePrefix}_${new Date().toISOString().split('T')[0]}.csv`, csv);
             toast.success(`Exported ${students.length} record(s)`);
             onOpenChange(false);
         } catch {
