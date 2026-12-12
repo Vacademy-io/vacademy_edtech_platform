@@ -5,7 +5,8 @@
         "dashboard": "Dashboard",
         "todo": "To do",
         "applications": "Applications",
-        "intakes": "Intakes"
+        "intakes": "Intakes",
+        "departments": "Departments"
     },
     "off": {
         "title": "Admissions is switched off",

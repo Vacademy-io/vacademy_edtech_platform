@@ -8,6 +8,7 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { ApplicationDialog } from '@/components/shared/applications/application-dialog';
 import {
     courseName,
+    byDepartment,
     seatsLeft,
     useApplicationIntakes,
     type ApplicationIntake,
@@ -188,44 +189,60 @@ function CourseSeats({
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                    {intake.programmes.map((p) => {
-                        const active = p.id === courseId;
-                        const left = seatsLeft(p);
-                        return (
-                            <tr key={p.id} className={cn(active && 'bg-primary-50')}>
-                                <td className="px-4 py-2">
-                                    <button
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => onPick(active ? undefined : p.id)}
-                                        className="text-left font-medium text-primary-500 hover:underline"
-                                    >
-                                        {courseName(p)}
-                                    </button>
+                    {byDepartment(intake.programmes).flatMap((group) => [
+                        group.department !== null && (
+                            <tr key={`department-${group.department}`} className="bg-neutral-50">
+                                <td
+                                    colSpan={columns.length + 1}
+                                    className="px-4 py-1.5 text-caption font-medium text-neutral-600"
+                                >
+                                    {group.department || t('noDepartment')}
                                 </td>
-                                {[p.seats, p.applicants, p.offered, p.accepted, p.waitlisted].map(
-                                    (n, i) => (
+                            </tr>
+                        ),
+                        ...group.programmes.map((p) => {
+                            const active = p.id === courseId;
+                            const left = seatsLeft(p);
+                            return (
+                                <tr key={p.id} className={cn(active && 'bg-primary-50')}>
+                                    <td className="px-4 py-2">
+                                        <button
+                                            type="button"
+                                            aria-pressed={active}
+                                            onClick={() => onPick(active ? undefined : p.id)}
+                                            className="text-left font-medium text-primary-500 hover:underline"
+                                        >
+                                            {courseName(p)}
+                                        </button>
+                                    </td>
+                                    {[
+                                        p.seats,
+                                        p.applicants,
+                                        p.offered,
+                                        p.accepted,
+                                        p.waitlisted,
+                                    ].map((n, i) => (
                                         <td
                                             key={columns[i]}
                                             className="px-4 py-2 text-right tabular-nums text-neutral-700"
                                         >
                                             {n ?? '—'}
                                         </td>
-                                    )
-                                )}
-                                <td
-                                    className={cn(
-                                        'px-4 py-2 text-right font-medium tabular-nums',
-                                        left !== null && left < 0
-                                            ? 'text-danger-600'
-                                            : 'text-neutral-900'
-                                    )}
-                                >
-                                    {left ?? '—'}
-                                </td>
-                            </tr>
-                        );
-                    })}
+                                    ))}
+                                    <td
+                                        className={cn(
+                                            'px-4 py-2 text-right font-medium tabular-nums',
+                                            left !== null && left < 0
+                                                ? 'text-danger-600'
+                                                : 'text-neutral-900'
+                                        )}
+                                    >
+                                        {left ?? '—'}
+                                    </td>
+                                </tr>
+                            );
+                        }),
+                    ])}
                 </tbody>
             </table>
         </div>

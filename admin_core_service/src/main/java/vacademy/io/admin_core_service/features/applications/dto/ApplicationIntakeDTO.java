@@ -12,6 +12,6 @@ public record ApplicationIntakeDTO(String id, String name, String status, String
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record Programme(String id, String programmeName, String levelName, Integer seats, long applicants,
-                            long offered, long accepted, long waitlisted) {
+                            long offered, long accepted, long waitlisted, String departmentName) {
     }
 }

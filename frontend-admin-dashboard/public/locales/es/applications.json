@@ -127,5 +127,6 @@
         "reason": "Motivo",
         "confirm": "Cerrar",
         "done": "Cerradas: {{count}}"
-    }
+    },
+    "noDepartment": "Sin departamento"
 }

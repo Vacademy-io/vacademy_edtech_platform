@@ -127,5 +127,6 @@
         "reason": "السبب",
         "confirm": "إغلاق",
         "done": "أُغلق: {{count}}"
-    }
+    },
+    "noDepartment": "بلا قسم"
 }

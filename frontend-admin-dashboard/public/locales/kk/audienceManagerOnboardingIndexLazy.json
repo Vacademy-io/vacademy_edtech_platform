@@ -5,7 +5,8 @@
         "dashboard": "Тақта",
         "todo": "Істер",
         "applications": "Өтініштер",
-        "intakes": "Қабылдаулар"
+        "intakes": "Қабылдаулар",
+        "departments": "Бөлімдер"
     },
     "off": {
         "title": "Қабылдау өшірулі",

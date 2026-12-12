@@ -50,12 +50,15 @@ public class EnrolService {
     /** Lazy: it reaches the workflow engine, which has a node that starts onboarding, which comes back here. */
     private final StudentRegistrationManager registrations;
     private final EnrolFeePlans feePlans;
+    private final vacademy.io.admin_core_service.features.department.service.AcademicDepartments departments;
 
     public EnrolService(ApplicationDecisions decisions, IntakeRepository intakes, OnboardingInstanceRepository runs,
                         OnboardingStudentCreationService students, InstituteRepository institutes, AuthService authService,
                         @Lazy UserLeadProfileService leadProfiles, NamedParameterJdbcTemplate jdbc,
-                        @Lazy StudentRegistrationManager registrations, EnrolFeePlans feePlans) {
+                        @Lazy StudentRegistrationManager registrations, EnrolFeePlans feePlans,
+                        vacademy.io.admin_core_service.features.department.service.AcademicDepartments departments) {
         this.feePlans = feePlans;
+        this.departments = departments;
         this.decisions = decisions;
         this.intakes = intakes;
         this.runs = runs;
@@ -123,6 +126,10 @@ public class EnrolService {
                     .orElseThrow(() -> new InvalidRequestException("That batch is not part of the intake they applied to."));
             centreId = intakes.findById(application.getIntakeId()).map(Intake::getSubOrgId).orElse(null);
             decisions.enrolled(application, programmeId, batchId);
+        }
+        // A department that collects its own fees does so as a centre; an intake's own centre comes first.
+        if (!StringUtils.hasText(centreId)) {
+            centreId = departments.centreOfBatch(run.getInstituteId(), batchId).orElse(null);
         }
         boolean joined = students.createStudentIfAbsent(stepInstance, batchId, centreId);
         String userId = run.getEffectiveSubjectUserId();
