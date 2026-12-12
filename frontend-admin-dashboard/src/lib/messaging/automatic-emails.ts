@@ -35,12 +35,17 @@ export const AUTOMATIC_EMAILS: AutomaticEmail[] = [
         description: 'Confirmations sent to parents, with their login details.',
     },
     {
+        keys: ['APPLICATION_PAYMENT_PENDING', 'payment-link'],
+        label: 'Application fee payment link',
+        description: 'The link a parent is sent to pay the application fee.',
+    },
+    {
         keys: ['MEETING_BOOKING'],
         label: 'Meeting bookings',
         description: 'Confirmations for booked meetings.',
     },
     {
-        keys: ['LEARNER_ENROLL'],
+        keys: ['LEARNER_ENROLL', 'INSTITUTE'],
         label: 'Course enrolment',
         description: 'The welcome email when a learner is enrolled.',
     },
@@ -52,15 +57,23 @@ export const AUTOMATIC_EMAILS: AutomaticEmail[] = [
             'LEARNER_PASSWORD_RESET',
             'GUARDIAN_ACCOUNT_CREATED',
             'TEAM_INVITE',
+            'SUB_ORG_PARTNER_WELCOME',
         ],
         label: 'Login details, passwords and staff invites',
-        description: 'Welcome, forgot password, shared login details and team invitations.',
+        description:
+            'Welcome, forgot password, shared login details, team invitations and partner welcome.',
         mustArrive: true,
     },
     {
-        keys: ['PAYMENT_CONFIRMATION', 'INVOICE', 'SCHOOL_FEE_RECEIPT', 'APPLICATION_FEE_RECEIPT'],
+        keys: [
+            'PAYMENT_CONFIRMATION',
+            'INVOICE',
+            'SCHOOL_FEE_RECEIPT',
+            'APPLICATION_FEE_RECEIPT',
+            'DONATION',
+        ],
         label: 'Payments, invoices and fee receipts',
-        description: 'Payment confirmations, invoices and receipts.',
+        description: 'Payment and donation confirmations, invoices and receipts.',
         mustArrive: true,
     },
     {
@@ -74,14 +87,30 @@ export const AUTOMATIC_EMAILS: AutomaticEmail[] = [
         description: 'Assessment notices, results and updated results.',
     },
     {
-        keys: ['LMS_REPORT', 'STUDENT_REPORT'],
+        keys: ['LMS_REPORT', 'STUDENT_REPORT', 'BATCH_REPORT'],
         label: 'Student reports',
-        description: 'Daily, weekly and monthly progress reports, and AI reports.',
+        description:
+            'Progress reports, AI reports, and batch reports when you send them from the main address.',
     },
     {
         keys: ['SCHEDULED_REPORT'],
         label: 'Scheduled management reports',
         description: 'Reports sent to your team from Settings → Scheduled reports.',
+    },
+    {
+        keys: ['LEARNER_INVITATION'],
+        label: 'Learner invitations',
+        description: 'Invitations to join a course, and replies to them.',
+    },
+    {
+        keys: ['SLIDE'],
+        label: 'New study material',
+        description: 'Tells learners new material was added.',
+    },
+    {
+        keys: ['COMMERCE_ORDER'],
+        label: 'Shop orders',
+        description: 'Order, shipping and refund emails from your shop.',
     },
     {
         keys: ['CERTIFICATE_ISSUED'],
@@ -112,6 +141,21 @@ export const AUTOMATIC_EMAILS: AutomaticEmail[] = [
         keys: ['HR_PAYSLIP', 'HR_NOTICE'],
         label: 'HR and payslips',
         description: 'Payslips, leave, claims and other staff notices.',
+    },
+    {
+        keys: [
+            'AI_EVALUATION',
+            'AI_COPY_CHECK',
+            'AI_PAPER_DIGITISE',
+            'CLASSROOM_ALERT',
+            'ENGAGEMENT_TEAM_ALERT',
+            'engagement-planning',
+            'INVITE_FORM_ALERT',
+            'TERMS_SIGNED',
+        ],
+        label: 'Alerts to your team',
+        description:
+            'AI marking finished, papers read, classroom alerts, engagement alerts and planning requests, invite form submissions, terms signed.',
     },
     {
         keys: ['REVIEW_ALERT'],
