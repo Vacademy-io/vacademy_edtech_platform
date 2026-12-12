@@ -461,3 +461,6 @@ def _register_screen_tools() -> None:
 
 
 _register_screen_tools()
+
+# ── setting the institute up (setup_guide.py) ──
+from . import setup_guide  # noqa: E402,F401

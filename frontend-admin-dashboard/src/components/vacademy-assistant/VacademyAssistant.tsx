@@ -8,6 +8,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+    ListChecks,
     ArrowLeft,
     ArrowsInSimple,
     ArrowsOutSimple,
@@ -100,6 +101,11 @@ interface CapabilityCopy {
 /** Capability-group → i18n keys (dashboardIndex) for the blurb and example prompts
  * (role-accurate: only the groups the /capabilities endpoint returns for THIS user are shown). */
 export const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
+    // The set-up guide (pilot): where it is on, its two questions lead the list.
+    setup_guide: {
+        blurb: 'assistant.capabilityCopy.setup_guide',
+        suggestions: ['assistant.starters.setup.prompt', 'assistant.starters.missing.prompt'],
+    },
     search_help_knowledge: {
         blurb: 'assistant.capabilityCopy.search_help_knowledge',
         suggestions: [
@@ -202,6 +208,7 @@ export const CRM_CAPABILITY_COPY_KEYS: Record<string, CapabilityCopy> = {
 
 /** The icon on each capability card. */
 export const CAPABILITY_ICONS: Record<string, Icon> = {
+    setup_guide: ListChecks,
     search_help_knowledge: Question,
     learner_data: MagnifyingGlass,
     payments: Money,
@@ -242,7 +249,9 @@ export function capabilityItemsFor(
         const copy = CAPABILITY_COPY[key] ?? CRM_CAPABILITY_COPY_KEYS[key];
         if (!copy) continue;
         items.push({ key, blurb: t(copy.blurb), Icon: CAPABILITY_ICONS[key] ?? Sparkle });
-        sugg.push(...copy.suggestions.map((k) => t(k)));
+        const prompts = copy.suggestions.map((k) => t(k));
+        if (key === 'setup_guide') sugg.unshift(...prompts);
+        else sugg.push(...prompts);
     }
     return { items, suggestions: sugg.slice(0, 5) };
 }

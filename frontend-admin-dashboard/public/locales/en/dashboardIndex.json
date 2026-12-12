@@ -128,6 +128,14 @@
             "crmFeesDue": {
                 "label": "Fees due this week",
                 "prompt": "Who owes fees this week?"
+            },
+            "setup": {
+                "label": "Set up admissions",
+                "prompt": "Set up admissions for my institute"
+            },
+            "missing": {
+                "label": "What am I missing?",
+                "prompt": "What am I missing?"
             }
         },
         "instituteName": "{{instituteName}} Institute Chatbot",
@@ -206,7 +214,8 @@
                 "extendAccess": "Extend a learner’s access expiry",
                 "pendingEvaluation": "Which submissions are still pending evaluation?",
                 "sendAnnouncement": "Show the last 5 announcements we sent"
-            }
+            },
+            "setup_guide": "Set-up guide: checks what is set up and helps finish it"
         },
         "panel": {
             "label": "{{chatbotName}} chat",
