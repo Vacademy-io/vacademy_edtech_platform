@@ -110,5 +110,12 @@
     },
     "rollOver": {
         "text": "{{name}} closed on {{date}} and nothing follows it. Copy it to next year to keep taking enquiries and applications."
+    },
+    "import": {
+        "title": "Which session are these leads for?",
+        "hint": "Optional. It applies to every row in the file.",
+        "columnsFound": "Taken row by row from the file: {{columns}}. A row whose value is empty or not offered is imported without a session.",
+        "columnsHint": "To set it row by row, add a column named Course, and a column named Session if the file covers more than one.",
+        "toAsk": "{{n}} rows have no session or course. They are still imported and marked \"To ask\"."
     }
 }

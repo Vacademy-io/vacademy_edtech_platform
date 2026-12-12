@@ -52,6 +52,17 @@ import {
 } from '../../-utils/lead-bulk-import-utils';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
 import { cn } from '@/lib/utils';
+import { IntakeChoiceFields } from '@/components/shared/intakes/intake-choice-fields';
+import {
+    fetchLeadListIntake,
+    intakeState,
+    leadListIntakeKey,
+    localToday,
+    useIntakes,
+    type InterestChoice,
+} from '@/components/shared/intakes/intakes';
+import { detectInterestColumns, resolveRowInterest } from '@/components/shared/intakes/import-interest';
+import { useAdmissionSetup } from '@/components/shared/admission-setup/admission-setup';
 
 const BATCH_SIZE = 1000;
 
@@ -184,6 +195,41 @@ export function LeadBulkImportDialog({
         refetchOnMount: 'always',
     });
 
+    // Which session and course the leads are for: one choice for the file, or per row from a
+    // Course / Session column. Always optional; a row that names nothing is imported as it is.
+    const { t: tIntakes } = useTranslation('intakes');
+    const { active: activeIntakes } = useIntakes(open ? instituteId : undefined);
+    const { data: listIntake } = useQuery({
+        queryKey: leadListIntakeKey(campaignId),
+        queryFn: () => fetchLeadListIntake(campaignId),
+        enabled: open && activeIntakes.length > 0,
+    });
+    const asksEveryLead = useAdmissionSetup().data?.ask_every_lead === true;
+    const [pickedInterest, setPickedInterest] = useState<InterestChoice | null>(null);
+    const listHasIntake = activeIntakes.some((i) => i.id === listIntake?.intake_id);
+    const fileInterest: InterestChoice = useMemo(() => {
+        if (pickedInterest) return pickedInterest;
+        const openNow = activeIntakes.filter(
+            (i) => !i.sub_org_id && intakeState(i, localToday()) === 'open'
+        );
+        return {
+            intakeId: listHasIntake
+                ? listIntake?.intake_id ?? ''
+                : asksEveryLead && openNow.length === 1
+                  ? openNow[0]!.id
+                  : '',
+            programmeIds: listIntake && !listIntake.ask_visitor ? listIntake.programme_ids : [],
+        };
+    }, [pickedInterest, activeIntakes, listHasIntake, listIntake, asksEveryLead]);
+    const interestColumns = useMemo(
+        () =>
+            detectInterestColumns(csvHeaders, [
+                ...headerToFieldId.keys(),
+                ...[ownerHeader, statusHeader, stageHeader].filter((h): h is string => !!h),
+            ]),
+        [csvHeaders, headerToFieldId, ownerHeader, statusHeader, stageHeader]
+    );
+
     const counsellorResolver = useMemo(() => buildCounsellorResolver(counsellors), [counsellors]);
     const statusResolver = useMemo(() => buildStatusResolver(leadStatuses), [leadStatuses]);
     const defaultStatusLabel = useMemo(
@@ -236,6 +282,17 @@ export function LeadBulkImportDialog({
     );
     const errorRows = useMemo(() => resolvedRows.filter((r) => r.errors.length > 0), [resolvedRows]);
     const duplicateRows = useMemo(() => resolvedRows.filter((r) => r.isDuplicate), [resolvedRows]);
+    const rowsToAsk = useMemo(
+        () =>
+            activeIntakes.length === 0 || listHasIntake
+                ? 0
+                : validRows.filter(
+                      (r) =>
+                          !resolveRowInterest(r.raw, interestColumns, fileInterest, activeIntakes)
+                              .intakeId
+                  ).length,
+        [validRows, interestColumns, fileInterest, activeIntakes, listHasIntake]
+    );
 
     // Every row that won't import (validation error and/or duplicate).
     const invalidRows = useMemo(
@@ -288,6 +345,7 @@ export function LeadBulkImportDialog({
         setResult(null);
         setShowErrors(false);
         setMissingMandatoryCols([]);
+        setPickedInterest(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
     }, []);
 
@@ -462,6 +520,18 @@ export function LeadBulkImportDialog({
                 }
                 if (pr.status.leadStatusKey) {
                     row.lead_status_key = pr.status.leadStatusKey;
+                }
+                if (activeIntakes.length > 0) {
+                    const interest = resolveRowInterest(
+                        pr.raw,
+                        interestColumns,
+                        fileInterest,
+                        activeIntakes
+                    );
+                    if (interest.intakeId) {
+                        row.intake_id = interest.intakeId;
+                        row.programme_ids = interest.programmeIds;
+                    }
                 }
                 return row;
             });
@@ -775,6 +845,50 @@ export function LeadBulkImportDialog({
                                 <p className="mt-3 text-caption text-danger-600">
                                     {t('preview.invalidRows.note')}
                                 </p>
+                            </div>
+                        )}
+
+                        {activeIntakes.length > 0 && (
+                            <div className="flex flex-col gap-3 rounded-md border border-border px-3 py-3">
+                                <div>
+                                    <p className="text-body font-medium text-foreground">
+                                        {tIntakes('import.title')}
+                                    </p>
+                                    <p className="text-caption text-muted-foreground">
+                                        {tIntakes('import.hint')}
+                                    </p>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <IntakeChoiceFields
+                                        intakes={activeIntakes}
+                                        value={fileInterest}
+                                        onChange={setPickedInterest}
+                                        disabled={isSubmitting}
+                                        noneLabel={tIntakes(
+                                            asksEveryLead ? 'choice.notSure' : 'choice.noIntake'
+                                        )}
+                                        inDialog
+                                    />
+                                </div>
+                                <p className="text-caption text-muted-foreground">
+                                    {interestColumns.courseHeader || interestColumns.intakeHeader
+                                        ? tIntakes('import.columnsFound', {
+                                              columns: [
+                                                  interestColumns.intakeHeader,
+                                                  interestColumns.courseHeader,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(', '),
+                                          })
+                                        : tIntakes('import.columnsHint')}
+                                </p>
+                                {rowsToAsk > 0 && (
+                                    <p className="text-caption text-warning-600">
+                                        {tIntakes('import.toAsk', {
+                                            n: rowsToAsk.toLocaleString(i18n.language),
+                                        })}
+                                    </p>
+                                )}
                             </div>
                         )}
 
