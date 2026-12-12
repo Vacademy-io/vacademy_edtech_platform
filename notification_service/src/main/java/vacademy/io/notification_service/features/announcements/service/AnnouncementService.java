@@ -54,6 +54,7 @@ public class AnnouncementService {
     private final InstituteAnnouncementSettingsService instituteSettingsService;
     private final RecipientResolutionService recipientResolutionService;
     private final AuthServiceClient authServiceClient;
+    private final RecipientPreviewCache recipientPreviewCache;
 
     @Transactional
     public AnnouncementResponse createAnnouncement(CreateAnnouncementRequest request) {
@@ -182,16 +183,37 @@ public class AnnouncementService {
         List<AnnouncementRecipient> rows = new ArrayList<>(
                 buildRecipientEntities(null, request.getRecipients(), false));
         rows.addAll(buildRecipientEntities(null, request.getExclusions(), true));
-        List<String> userIds = recipientResolutionService.resolveUserIds(
-                request.getInstituteId(), "recipient preview", rows);
-        return toPreviewPage(userIds, request.getPage(), request.getSize());
+        // The same audience is asked for page after page (and for its count by the form);
+        // resolve it once and page through the remembered list.
+        List<String> userIds = recipientPreviewCache.get(draftAudienceKey(request), () ->
+                recipientResolutionService.resolveUserIds(request.getInstituteId(), "recipient preview", rows));
+        return toPreviewPage(userIds, request.getPage(), Math.min(Math.max(request.getSize(), 1), 100));
     }
 
     /** Who a saved announcement would reach if it were delivered now. */
     public RecipientPreviewResponse previewRecipients(String announcementId, int page, int size) {
-        List<String> userIds = recipientResolutionService.resolveRecipientsToUsers(announcementId);
+        // Keyed by the last edit too, so a change to the audience is never served from memory.
+        String key = announcementRepository.findById(announcementId)
+                .map(a -> "saved|" + announcementId + "|" + a.getUpdatedAt())
+                .orElse("saved|" + announcementId);
+        List<String> userIds = recipientPreviewCache.get(key,
+                () -> recipientResolutionService.resolveRecipientsToUsers(announcementId));
         return toPreviewPage(userIds, page, Math.min(Math.max(size, 1), 100));
     }
+
+    /** The audience of an unsaved draft: institute, recipients and exclusions exactly as sent. */
+    private String draftAudienceKey(RecipientPreviewRequest request) {
+        try {
+            return "draft|" + request.getInstituteId() + "|" + PREVIEW_KEY_MAPPER.writeValueAsString(
+                    java.util.Arrays.asList(request.getRecipients(), request.getExclusions()));
+        } catch (Exception e) {
+            // Unkeyable: a unique key resolves afresh, as before.
+            return "draft|" + java.util.UUID.randomUUID();
+        }
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper PREVIEW_KEY_MAPPER =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     private RecipientPreviewResponse toPreviewPage(List<String> userIds, int page, int size) {
         int safePage = Math.max(page, 0);
@@ -472,6 +494,21 @@ public class AnnouncementService {
         return announcement;
     }
 
+    /** Filters stored on a recipient row; an unreadable value is logged and read as none. */
+    private List<CreateAnnouncementRequest.RecipientRequest.CustomFieldFilter> readStoredFilters(AnnouncementRecipient row) {
+        String json = row.getCustomFieldFilters();
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readValue(json,
+                    new com.fasterxml.jackson.core.type.TypeReference<List<CreateAnnouncementRequest.RecipientRequest.CustomFieldFilter>>() {});
+        } catch (Exception e) {
+            log.warn("Unreadable custom field filters on recipient {}: {}", row.getId(), e.getMessage());
+            return null;
+        }
+    }
+
     private void saveRecipients(String announcementId, List<CreateAnnouncementRequest.RecipientRequest> recipients, boolean isExclusion) {
         if (recipients != null && !recipients.isEmpty()) {
             List<AnnouncementRecipient> recipientEntities = buildRecipientEntities(announcementId, recipients, isExclusion);
@@ -541,6 +578,20 @@ public class AnnouncementService {
                         // For other types and exclusions, prefix the recipientId with "EXCLUDE:"
                         String recipientId = isExclusion ? "EXCLUDE:" + r.getRecipientId() : r.getRecipientId();
                         recipient.setRecipientId(recipientId);
+                    }
+
+                    // Filters narrowing this row (e.g. a product narrowed by Job Title). Kept in
+                    // their own column for every type, so they reach recipient resolution, the
+                    // preview and edit / duplicate. CUSTOM_FIELD_FILTER rows also keep them in
+                    // recipientName, which older readers parse.
+                    if (r.getCustomFieldFilters() != null && !r.getCustomFieldFilters().isEmpty()) {
+                        try {
+                            recipient.setCustomFieldFilters(objectMapper.writeValueAsString(r.getCustomFieldFilters()));
+                        } catch (Exception e) {
+                            // Never save the row without its filters: it would reach everyone.
+                            throw new ValidationException("Could not store the custom field filters of recipient "
+                                    + r.getRecipientId() + ": " + e.getMessage());
+                        }
                     }
                     return recipient;
                 })
@@ -723,6 +774,7 @@ public class AnnouncementService {
                     recipientResponse.setRecipientType(recipient.getRecipientType().name());
                     recipientResponse.setRecipientId(recipient.getRecipientId());
                     recipientResponse.setRecipientName(recipient.getRecipientName());
+                    recipientResponse.setCustomFieldFilters(readStoredFilters(recipient));
                     return recipientResponse;
                 })
                 .toList();
@@ -738,6 +790,7 @@ public class AnnouncementService {
                     // Return actual recipient ID without prefix for API response
                     exclusionResponse.setRecipientId(exclusion.getActualRecipientId());
                     exclusionResponse.setRecipientName(exclusion.getRecipientName());
+                    exclusionResponse.setCustomFieldFilters(readStoredFilters(exclusion));
                     return exclusionResponse;
                 })
                 .toList();
