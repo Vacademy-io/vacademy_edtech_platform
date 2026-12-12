@@ -14,6 +14,7 @@ import {
     X,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { useToast } from '@/hooks/use-toast';
 import { fetchInstituteDefaultFields } from '@/services/custom-field-mappings';
 import { CUSTOM_FIELD_TYPES, type CustomFieldType } from '@/services/custom-field-settings';
@@ -551,6 +552,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                 </p>
                                 {editVerify && (
                                     <>
+                                        <WhatsAppSenderLine />
                                         {/* The gate blocks submission, so a template that
                                             cannot send leaves the visitor with a form they
                                             can never complete. Say so before it is saved —

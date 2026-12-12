@@ -338,6 +338,7 @@ public class PaymentNotificatonService {
         notificationDTO.setBody(emailBody);
         notificationDTO.setNotificationType(CommunicationType.EMAIL.name());
         notificationDTO.setSubject("Donation Confirmation from " + institute.getInstituteName());
+        notificationDTO.setSource("DONATION");
 
         NotificationToUserDTO notificationToUserDTO = new NotificationToUserDTO();
         notificationToUserDTO.setUserId(null); // No user ID for unknown users

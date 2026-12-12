@@ -153,7 +153,7 @@ public class AssignmentAiEvaluationNotifier {
         try {
             notificationService.sendHtmlEmailViaUnified(teacher.getEmail(), message.title(),
                     emailHtml(message, teacherName, instituteName, color, evaluation),
-                    instituteId, null, instituteName, EMAIL_TYPE);
+                    instituteId, null, instituteName, EMAIL_TYPE, "AI_EVALUATION");
         } catch (Exception e) {
             log.warn("[assignment-ai-eval] email to {} failed: {}", teacherId, e.getMessage());
         }

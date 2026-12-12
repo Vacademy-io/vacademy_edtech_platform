@@ -2375,7 +2375,8 @@ public class ApplicantService {
                                                 parentUser,
                                                 configOpt.get().getTemplateId(),
                                                 null,
-                                                templateVars);
+                                                templateVars,
+                                                "APPLICATION_FORM_SUBMISSION");
 
                                 logger.info("Sent templated application confirmation email to: {}",
                                                 parentUser.getEmail());

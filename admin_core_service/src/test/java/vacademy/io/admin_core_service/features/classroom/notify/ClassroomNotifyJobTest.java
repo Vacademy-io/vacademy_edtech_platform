@@ -256,13 +256,13 @@ class ClassroomNotifyJobTest {
         assertEquals(2, first.alertsClaimed()); // UNUSED is not a notify kind
         verify(mail, times(1)).sendHtmlEmailViaUnified(eq("admin@example.test"),
                 eq("2 new classroom panel alerts for School a"), anyString(), eq("a"), eq(null), eq(null),
-                eq("UTILITY_EMAIL"));
+                eq("UTILITY_EMAIL"), eq("CLASSROOM_ALERT"));
         assertTrue(noticeLog.sent.values().stream().allMatch(Boolean.TRUE::equals));
 
         ClassroomNotifyService.TickResult second = svc.runTick(MON_0405Z.plusSeconds(86_400));
         assertEquals(0, second.alertsClaimed());
         verify(mail, times(1)).sendHtmlEmailViaUnified(anyString(), anyString(), anyString(), anyString(),
-                any(), any(), anyString());
+                any(), any(), anyString(), anyString());
     }
 
     @Test
@@ -294,9 +294,9 @@ class ClassroomNotifyJobTest {
         service(false).runTick(MON_0405Z);
 
         verify(mail).sendHtmlEmailViaUnified(eq("one@example.test"), anyString(), anyString(), eq("a"),
-                any(), any(), anyString());
+                any(), any(), anyString(), anyString());
         verify(mail, never()).sendHtmlEmailViaUnified(eq("two@example.test"), anyString(), anyString(),
-                anyString(), any(), any(), anyString());
+                anyString(), any(), any(), anyString(), anyString());
         verify(auth, never()).requireUsersByInstituteAndRoles(eq("a"), eq(List.of("TEACHER")));
     }
 
@@ -330,7 +330,7 @@ class ClassroomNotifyJobTest {
         assertEquals(1, r.failed());
         assertEquals(1, r.processed());
         verify(mail).sendHtmlEmailViaUnified(eq("good@example.test"), anyString(), anyString(), eq("good"),
-                any(), any(), anyString());
+                any(), any(), anyString(), anyString());
     }
 
     @Test
@@ -360,7 +360,7 @@ class ClassroomNotifyJobTest {
         when(auth.requireUsersByInstituteAndRoles("a", List.of("ADMIN")))
                 .thenReturn(List.of(user("u1", "admin@example.test", null)));
         doThrow(new VacademyException("mail down")).when(mail).sendHtmlEmailViaUnified(
-                anyString(), anyString(), anyString(), anyString(), any(), any(), anyString());
+                anyString(), anyString(), anyString(), anyString(), any(), any(), anyString(), anyString());
 
         ClassroomNotifyService svc = service(false);
         assertEquals(1, svc.runTick(MON_0405Z).alertsClaimed());
@@ -415,7 +415,7 @@ class ClassroomNotifyJobTest {
                 eq(Map.of("alert_count", "1",
                         "link", "https://console.example.test/settings?selectedTab=classroomPanels&view=alerts")));
         verify(mail, never()).sendHtmlEmailViaUnified(anyString(), anyString(), anyString(), anyString(),
-                any(), any(), anyString());
+                any(), any(), anyString(), anyString());
     }
 
     // ── weekly WhatsApp ────────────────────────────────────────────────────────
@@ -494,7 +494,7 @@ class ClassroomNotifyJobTest {
         assertEquals(0, svc.runTick(MON_1005_IST.plusSeconds(1800)).alertsClaimed());
         verify(panels, times(1)).fetchFleet("a");
         verify(mail, times(1)).sendHtmlEmailViaUnified(anyString(), anyString(), anyString(), anyString(),
-                any(), any(), anyString());
+                any(), any(), anyString(), anyString());
         // Past the catch-up hours nothing is due.
         assertFalse(ClassroomNotifyService.isDue(
                 setting(true, false, false, 9, IST, List.of("ADMIN"), List.of()), Instant.parse("2026-11-09T06:35:00Z")));

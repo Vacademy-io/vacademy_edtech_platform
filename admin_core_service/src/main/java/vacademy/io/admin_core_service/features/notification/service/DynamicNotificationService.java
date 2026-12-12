@@ -222,8 +222,10 @@ public class DynamicNotificationService {
         try {
             switch (config.getTemplateType()) {
                 case EMAIL:
+                    // Labelled like the unified branch, so this event's sender and CC choices apply.
                     sendUniqueLinkService.sendUniqueLinkByEmailByEnrollInvite(
-                            instituteId, user, config.getTemplateId(), enrollInvite, templateVars);
+                            instituteId, user, config.getTemplateId(), enrollInvite, templateVars,
+                            "event:" + config.getEventName());
                     log.info("Sent email notification using template: {} with dynamic variables",
                             config.getTemplateId());
                     break;

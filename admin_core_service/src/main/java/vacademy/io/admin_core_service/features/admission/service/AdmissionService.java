@@ -834,7 +834,8 @@ public class AdmissionService {
                         vars.setUserName(parent.getEmail());
                     }
 
-                    sendUniqueLinkService.sendEmailWithTemplate(instituteId, parent, templateOpt.get(), vars);
+                    sendUniqueLinkService.sendEmailWithTemplate(instituteId, parent, templateOpt.get(), vars,
+                            "ADMISSION_FORM_SUBMISSION");
                     sentViaTemplate = true;
                 }
             }

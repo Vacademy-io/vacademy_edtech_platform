@@ -1937,7 +1937,8 @@ public class AudienceService {
                                 userForNotification,
                                 configOpt.get().getTemplateId(),
                                 null,
-                                templateVars);
+                                templateVars,
+                                "AUDIENCE_FORM_SUBMISSION");
                         logger.info("Sent templated email to respondent: {}", userForNotification.getEmail());
                     } else {
                         // Send default plain email
@@ -7784,7 +7785,8 @@ public class AudienceService {
                     parentUser,
                     configOpt.get().getTemplateId(),
                     null,
-                    variables);
+                    variables,
+                    "ENQUIRY_FORM_SUBMISSION");
         } else {
             // Default Email Fallback
             logger.info("No custom template found, using default enquiry confirmation email");
