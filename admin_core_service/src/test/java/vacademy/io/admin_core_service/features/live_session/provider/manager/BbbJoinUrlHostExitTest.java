@@ -109,4 +109,33 @@ class BbbJoinUrlHostExitTest {
         i.setAdminPortalBaseUrl("https://a.test");
         assertEquals("https://a.test/study-library/live-session", BbbMeetingManager.hostExitUrl(i));
     }
+
+    private String presenterJoin(String learner, String admin, String teacher) {
+        Institute institute = new Institute();
+        institute.setLearnerPortalBaseUrl(learner);
+        institute.setAdminPortalBaseUrl(admin);
+        institute.setTeacherPortalBaseUrl(teacher);
+        when(institutes.findById(anyString())).thenReturn(Optional.of(institute));
+        return manager.buildJoinUrlForUser("meet-1", "Riya", "user-1", "MODERATOR", "inst-1", "srv-1",
+                null, null, false, "sched-1");
+    }
+
+    @Test
+    @DisplayName("no admin or teacher URL on a Vacademy-hosted learner portal: presenter goes to the shared admin app and its form opens")
+    void sharedAdminFallbackForVacademyHostedInstitute() {
+        String url = presenterJoin("ogi.vacademy.io", null, null);
+        assertTrue(url.contains("logoutURL=https%3A%2F%2Fdash.vacademy.io%2Fstudy-library%2Flive-session"
+                + "%3FclassFeedback%3Dsched-1"), url);
+        assertTrue(presenterJoin("https://ogi.vacademy.io/", " ", " ").contains("dash.vacademy.io"));
+    }
+
+    @Test
+    @DisplayName("the shared admin app never replaces the institute's own portal, and never reaches a white-label institute")
+    void sharedAdminFallbackIsLastResortAndBrandSafe() {
+        assertTrue(presenterJoin("ogi.vacademy.io", "admin.example.com", null).contains("admin.example.com"));
+        assertFalse(presenterJoin("ogi.vacademy.io", "admin.example.com", null).contains("dash.vacademy.io"));
+        assertFalse(presenterJoin("learn.school.com", null, null).contains("logoutURL"));
+        assertFalse(presenterJoin("evilvacademy.io", null, null).contains("logoutURL"));
+        assertFalse(presenterJoin(null, null, null).contains("logoutURL"));
+    }
 }

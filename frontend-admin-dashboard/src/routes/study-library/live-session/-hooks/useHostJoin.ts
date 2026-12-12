@@ -21,6 +21,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { isNative } from '@/native/platform';
 import { openInAppMeeting } from '@/native/vacademyMeet';
+import { watchHostedClassTab } from '@/components/live-class-feedback/hostedClassWatch';
 import { StreamingPlatform } from '../-constants/enums';
 
 /** What the resolver needs to know about a session. Deliberately structural so
@@ -71,6 +72,19 @@ const isHttpUrl = (url?: string | null): url is string => /^https?:\/\//i.test((
 const openExternal = (url?: string | null): boolean => {
     if (!isHttpUrl(url)) return false;
     window.open(url.trim(), '_blank', 'noopener,noreferrer');
+    return true;
+};
+
+/** Like openExternal, but keeps the tab so closing it (the class is over) can open the tutor feedback form.
+ *  The child's opener is cut, so it cannot reach this page, as with noopener. The native app's WebView
+ *  has no tabs to watch, so it keeps the plain open. */
+const openHostTab = (url: string | null | undefined, scheduleId: string): boolean => {
+    if (isNative()) return openExternal(url);
+    if (!isHttpUrl(url)) return false;
+    const tab = window.open(url.trim(), '_blank');
+    if (!tab) return false;
+    tab.opener = null;
+    watchHostedClassTab(scheduleId, tab);
     return true;
 };
 
@@ -184,8 +198,9 @@ export function useHostJoin() {
             }
             if (pendingTab && !pendingTab.closed) {
                 pendingTab.location.href = joinUrl.trim();
+                watchHostedClassTab(scheduleId, pendingTab);
             } else {
-                openExternal(joinUrl);
+                openHostTab(joinUrl, scheduleId);
             }
             if (cohostEmail) {
                 toast.info(`Open Meet signed in to ${cohostEmail} to get host controls.`);
@@ -212,7 +227,7 @@ export function useHostJoin() {
                     `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/session-links`,
                     { params: { scheduleId } }
                 );
-                if (openExternal(response.data?.hostUrl)) return;
+                if (openHostTab(response.data?.hostUrl, scheduleId)) return;
                 if (openExternal(response.data?.joinUrl) || openExternal(fallbackLink)) {
                     toast.info('Opened the class link — no host link is available for this session.');
                     return;
