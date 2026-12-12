@@ -56,7 +56,9 @@
         "pick": "Choisir des {{courses}}",
         "remove": "Retirer {{name}}",
         "undecidedHint": "Laissez vide si la personne n'a pas décidé. Choisissez-en plusieurs par ordre de préférence.",
-        "noIntake": "Aucune rentrée"
+        "noIntake": "Aucune rentrée",
+        "notSure": "Pas encore décidé",
+        "toAskHint": "Vous pouvez enregistrer sans. Le prospect sera marqué « À demander » pour être complété plus tard."
     },
     "interest": {
         "title": "Intéressé par",
@@ -66,7 +68,9 @@
         "change": "Modifier",
         "saved": "Enregistré",
         "saveError": "Impossible d'enregistrer. Réessayez.",
-        "toAsk": "À demander"
+        "toAsk": "À demander",
+        "moveWarningOne": "Ce prospect n'a pas encore de rentrée ni de cours.",
+        "moveWarningMany": "Prospects sans rentrée ni cours : {{count}}."
     },
     "filter": {
         "any": "Toutes les rentrées",

@@ -51,6 +51,17 @@ public class AdmissionSetup {
                 (rs, n) -> rs.getString("id")).stream().findFirst();
     }
 
+    /** How many of these leads of the institute carry no session or course. Ids of other institutes count as none. */
+    public long withoutInterest(String instituteId, java.util.Collection<String> responseIds) {
+        if (responseIds == null || responseIds.isEmpty()) return 0;
+        Long found = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM audience_response r JOIN audience a ON a.id = r.audience_id
+                WHERE a.institute_id = :instituteId AND r.id IN (:ids)
+                  AND NOT EXISTS (SELECT 1 FROM lead_interest li WHERE li.response_id = r.id)
+                """, new MapSqlParameterSource("instituteId", instituteId).addValue("ids", responseIds), Long.class);
+        return found == null ? 0 : found;
+    }
+
     /** Leads of the last 90 days that carry no session or course: the ones somebody should ask. */
     public long leadsWithoutInterest(String instituteId) {
         Long found = jdbc.queryForObject("""

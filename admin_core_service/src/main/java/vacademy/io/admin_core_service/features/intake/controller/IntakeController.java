@@ -54,6 +54,19 @@ public class IntakeController {
         return ResponseEntity.ok(Map.of("count", admissionSetup.leadsWithoutInterest(instituteId)));
     }
 
+    /**
+     * Of the leads about to be moved to another stage, how many have no session or course yet. Read only
+     * where the institute asks every lead, so the mover can be told without being stopped.
+     */
+    @PostMapping("/leads-to-ask/check")
+    public ResponseEntity<Map<String, Long>> leadsToAskAmong(@RequestAttribute("user") CustomUserDetails user,
+                                                             @RequestParam("instituteId") String instituteId,
+                                                             @RequestBody List<String> responseIds) {
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        List<String> ids = responseIds == null ? List.of() : responseIds.stream().limit(10000).toList();
+        return ResponseEntity.ok(Map.of("count", admissionSetup.withoutInterest(instituteId, ids)));
+    }
+
     @GetMapping
     public ResponseEntity<List<IntakeDTO>> list(@RequestAttribute("user") CustomUserDetails user,
                                                 @RequestParam("instituteId") String instituteId) {
