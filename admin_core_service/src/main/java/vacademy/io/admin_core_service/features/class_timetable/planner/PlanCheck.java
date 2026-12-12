@@ -81,16 +81,44 @@ public final class PlanCheck {
                 problems.add(new Problem(ProblemKind.ROOMS_SHORT, null, null, null, totalNeeded,
                         rooms.size() * week));
             }
-            boolean anyUnknown = rooms.stream().anyMatch(r -> r.capacity() == null || r.capacity() <= 0);
-            int biggest = rooms.stream().mapToInt(r -> r.capacity() == null ? 0 : r.capacity()).max().orElse(0);
             for (BatchInput b : in.batches()) {
+                String branch = PlanBuilder.blankToNull(b.branch());
+                List<RoomInput> usable = rooms.stream().filter(r -> serves(r, branch)).toList();
+                if (usable.isEmpty()) {
+                    problems.add(new Problem(ProblemKind.NO_ROOM_AT_BRANCH, null, b.batchId(), null, null, 0,
+                            branch));
+                    continue;
+                }
+                boolean anyUnknown = usable.stream().anyMatch(r -> r.capacity() == null || r.capacity() <= 0);
+                int biggest = usable.stream().mapToInt(r -> r.capacity() == null ? 0 : r.capacity()).max().orElse(0);
                 if (!anyUnknown && b.size() != null && b.size() > biggest) {
                     problems.add(new Problem(ProblemKind.NO_ROOM_BIG_ENOUGH, null, b.batchId(), null, b.size(),
                             biggest));
                 }
             }
+            // Periods a branch's batches need against the rooms they may use, when some rooms belong elsewhere.
+            Map<String, Integer> neededAtBranch = new LinkedHashMap<>();
+            in.batches().forEach(b -> {
+                String branch = PlanBuilder.blankToNull(b.branch());
+                if (branch != null) {
+                    neededAtBranch.merge(branch, b.needs().stream().mapToInt(SubjectNeed::perWeek).sum(),
+                            Integer::sum);
+                }
+            });
+            neededAtBranch.forEach((branch, needed) -> {
+                long usable = rooms.stream().filter(r -> serves(r, branch)).count();
+                if (usable > 0 && usable < rooms.size() && needed > usable * week) {
+                    problems.add(new Problem(ProblemKind.ROOMS_SHORT_AT_BRANCH, null, null, null, needed,
+                            (int) usable * week, branch));
+                }
+            });
         }
         return new CheckResult(problems.isEmpty(), problems, subjectLoads, batchLoads);
+    }
+
+    static boolean serves(RoomInput room, String batchBranch) {
+        String branch = PlanBuilder.blankToNull(room.branch());
+        return branch == null || batchBranch == null || branch.equals(batchBranch);
     }
 
     /** Periods a teacher can give in the week: free periods, capped by the weekly and daily limits. */

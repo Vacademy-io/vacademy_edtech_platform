@@ -71,6 +71,11 @@ class PlannerSolverTest {
             assertThat(p.roomId()).as("room set %s", p).isNotNull();
             assertThat(seen.add("r" + p.roomId() + at)).as("room clash %s", p).isTrue();
             assertThat(batches.get(p.batchId()).size()).isLessThanOrEqualTo(rooms.get(p.roomId()).capacity());
+            String roomBranch = rooms.get(p.roomId()).branch();
+            if (roomBranch != null && batches.get(p.batchId()).branch() != null) {
+                assertThat(roomBranch).as("room at the batch's branch %s", p)
+                        .isEqualTo(batches.get(p.batchId()).branch());
+            }
             TeacherInput t = teachers.get(p.teacherId());
             assertThat(t.subjects()).as("teacher knows subject %s", p).contains(p.subject());
             assertThat(t.unavailable()).as("teacher free %s", p).doesNotContain(new SlotRef(p.day(), p.period()));
@@ -179,7 +184,7 @@ class PlannerSolverTest {
         List<RoomInput> rooms = new ArrayList<>();
         for (String branch : List.of("Kota", "Jaipur", "Bhopal")) {
             for (int i = 0; i < 4; i++) {
-                rooms.add(new RoomInput(branch + "-room" + i, branch + " room " + i, 60));
+                rooms.add(new RoomInput(branch + "-room" + i, branch + " room " + i, 60, branch));
             }
         }
         PlanInput in = new PlanInput(DAYS, PERIODS, batches, teachers, rooms, List.of(), 25);
@@ -188,6 +193,74 @@ class PlannerSolverTest {
                 r.placements().size(), r.leftOut(), r.quality(), r.millis());
         assertThat(r.complete()).isTrue();
         assertThat(r.placements()).hasSize(12 * 26);
+        assertNoRuleBroken(in, r);
+    }
+
+    static PlanInput twoBranches(List<RoomInput> rooms, List<Placement> locks) {
+        List<BatchInput> batches = List.of(
+                new BatchInput("kota-xi", "Kota XI", 50, "kota", List.of(need("Physics", 6), need("Maths", 6))),
+                new BatchInput("jaipur-xi", "Jaipur XI", 50, "jaipur", List.of(need("Physics", 6), need("Maths", 6))));
+        List<TeacherInput> teachers = List.of(teacher("phy", "Physics", 20), teacher("maths", "Maths", 20));
+        return new PlanInput(DAYS, PERIODS, batches, teachers, rooms, locks, 4);
+    }
+
+    @Test
+    void aBatchIsOnlyGivenRoomsAtItsBranchOrSharedOnes() {
+        List<RoomInput> rooms = List.of(new RoomInput("k1", "Kota 1", 60, "kota"),
+                new RoomInput("j1", "Jaipur 1", 60, "jaipur"), new RoomInput("any", "Shared", 60, null));
+        PlanInput in = twoBranches(rooms, List.of());
+        PlanResult r = solver.solve(in);
+        assertThat(r.complete()).isTrue();
+        assertNoRuleBroken(in, r);
+        assertThat(r.placements()).noneMatch(p -> p.batchId().equals("kota-xi") && p.roomId().equals("j1"));
+        assertThat(r.placements()).noneMatch(p -> p.batchId().equals("jaipur-xi") && p.roomId().equals("k1"));
+    }
+
+    @Test
+    void aBranchWithNoRoomIsSaidUpFront() {
+        CheckResult check = solver.check(twoBranches(List.of(new RoomInput("k1", "Kota 1", 60, "kota"),
+                new RoomInput("k2", "Kota 2", 60, "kota")), List.of()));
+        assertThat(check.problems()).anyMatch(p -> p.kind() == ProblemKind.NO_ROOM_AT_BRANCH
+                && p.batchId().equals("jaipur-xi") && "jaipur".equals(p.branchId()));
+        assertThat(check.problems()).noneMatch(p -> "kota-xi".equals(p.batchId()));
+    }
+
+    @Test
+    void tooFewRoomsAtOneBranchIsSaidUpFront() {
+        // Jaipur needs 12 periods; its one room is free only 2 periods a day for 6 days... so give it 1 room and
+        // ask for more than a week holds.
+        List<BatchInput> batches = List.of(
+                new BatchInput("j-a", "Jaipur A", 50, "jaipur", List.of(need("Physics", 22), need("Maths", 22))),
+                new BatchInput("j-b", "Jaipur B", 50, "jaipur", List.of(need("Physics", 2))));
+        PlanInput in = new PlanInput(DAYS, PERIODS, batches,
+                List.of(teacher("phy", "Physics", 42), teacher("maths", "Maths", 42)),
+                List.of(new RoomInput("j1", "Jaipur 1", 60, "jaipur"), new RoomInput("k1", "Kota 1", 60, "kota")),
+                List.of(), 4);
+        assertThat(solver.check(in).problems()).anyMatch(p -> p.kind() == ProblemKind.ROOMS_SHORT_AT_BRANCH
+                && "jaipur".equals(p.branchId()) && p.needed() == 46 && p.available() == 42);
+    }
+
+    @Test
+    void aLockInAnotherBranchsRoomIsReportedNotKept() {
+        List<RoomInput> rooms = List.of(new RoomInput("k1", "Kota 1", 60, "kota"),
+                new RoomInput("j1", "Jaipur 1", 60, "jaipur"));
+        Placement wrongRoom = new Placement("kota-xi", "Physics", "phy", "j1", 0, 0, true);
+        PlanInput in = twoBranches(rooms, List.of(wrongRoom));
+        PlanResult r = solver.solve(in);
+        assertThat(r.check().problems()).anyMatch(p -> p.kind() == ProblemKind.LOCK_UNUSABLE);
+        // A dropped lock keeps the plan from counting as complete, so staff see it; every period is still placed.
+        assertThat(r.complete()).isFalse();
+        assertThat(r.leftOut()).isEmpty();
+        assertThat(r.placements()).hasSize(24);
+        assertNoRuleBroken(in, r);
+    }
+
+    @Test
+    void roomsWithoutBranchesBehaveAsBefore() {
+        PlanInput in = twoBranches(List.of(new RoomInput("a", "A", 60), new RoomInput("b", "B", 60)), List.of());
+        assertThat(solver.check(in).problems()).isEmpty();
+        PlanResult r = solver.solve(in);
+        assertThat(r.complete()).isTrue();
         assertNoRuleBroken(in, r);
     }
 }

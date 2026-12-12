@@ -41,6 +41,11 @@ public class ClassVenueService {
         if (venueId != null) {
             requireOwn(venueId, instituteId);
         }
+        // A room's branch: one of the institute's branches, or the institute itself for head office.
+        String branch = cut(v.subOrgId(), 255);
+        if (branch != null && !branch.equals(instituteId) && !repository.isActiveBranchOf(branch, instituteId)) {
+            throw bad("That branch is not part of this institute");
+        }
         Venue saved = new Venue(venueId != null ? venueId : UUID.randomUUID().toString(), cut(v.subOrgId(), 255),
                 cut(v.name(), 255), cut(v.building(), 255), cut(v.floor(), 64), v.capacity(), v.latitude(),
                 v.longitude(), v.radiusM(), cut(v.classroomRoomId(), 255));

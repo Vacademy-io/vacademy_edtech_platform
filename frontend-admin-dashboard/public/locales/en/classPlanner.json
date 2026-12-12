@@ -49,7 +49,11 @@
         "removeSubject": "Remove {{subject}}",
         "removeBatch": "Remove {{name}}",
         "copy": "Copy these subjects to the other batches",
-        "total": "{{count}} periods a week of {{slots}}"
+        "total": "{{count}} periods a week of {{slots}}",
+        "branch": "Branch",
+        "noBranch": "Not set",
+        "fillBranches_one": "Fill in the branch of 1 batch from where its students joined",
+        "fillBranches_other": "Fill in the branch of {{count}} batches from where their students joined"
     },
     "teachers": {
         "title": "3. Teachers",
@@ -75,7 +79,8 @@
         "pick": "Add rooms",
         "capacity": "{{count}} seats",
         "noCapacity": "Seats not set",
-        "none": "No rooms are set up yet. Add them under Settings, then come back."
+        "none": "No rooms are set up yet. Add them under Settings, then come back.",
+        "anyBranch": "Any branch"
     },
     "gaps": {
         "noDays": "Choose the working days.",
@@ -102,7 +107,9 @@
             "TEACHER_OVERBOOKED": "{{teacher}} alone is asked for {{needed}} periods but can give {{available}}.",
             "ROOMS_SHORT": "The rooms have {{available}} periods a week for {{needed}} periods of classes.",
             "NO_ROOM_BIG_ENOUGH": "{{batch}} has {{needed}} students; the biggest room has {{available}} seats.",
-            "LOCK_UNUSABLE": "A locked {{subject}} period for {{batch}} no longer matches the batches or teachers, so it was dropped."
+            "LOCK_UNUSABLE": "A locked {{subject}} period for {{batch}} no longer matches the batches or teachers, so it was dropped.",
+            "NO_ROOM_AT_BRANCH": "{{batch}} is at {{branch}}, but none of the chosen rooms are there.",
+            "ROOMS_SHORT_AT_BRANCH": "Batches at {{branch}} need {{needed}} periods; the rooms there have {{available}} a week."
         }
     },
     "make": {

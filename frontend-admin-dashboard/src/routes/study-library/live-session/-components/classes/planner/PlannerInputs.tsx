@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { MultiSelect } from '@/components/design-system/multi-select';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { cn } from '@/lib/utils';
 import type { PlanBatch, PlanInput, PlanTeacher, SlotRef } from '@/services/class-planner';
 import type { ClassVenue } from '@/services/class-timetable';
 import { Problem, Step } from '../upload/PublishClasses';
+import type { useBranches } from '../useBranches';
 import {
     ALL_DAYS,
     copyNeeds,
@@ -134,7 +136,15 @@ export function BatchesStep({
     onChange,
     batchOptions,
     teacherOptions,
-}: InputsProps & { batchOptions: Option[]; teacherOptions: Option[] }) {
+    branches,
+    guessedBranch,
+}: InputsProps & {
+    batchOptions: Option[];
+    teacherOptions: Option[];
+    branches: ReturnType<typeof useBranches>;
+    /** Where most of each batch's students joined, by batch id. */
+    guessedBranch: Record<string, string>;
+}) {
     const { t } = useTranslation('classPlanner');
     const week = input.days.length * input.periods.length;
     const setBatch = (batchId: string, next: Partial<PlanBatch>) =>
@@ -150,8 +160,20 @@ export function BatchesStep({
                     input.batches.find((b) => b.batchId === id) ?? {
                         batchId: id,
                         name: batchOptions.find((o) => o.value === id)?.label ?? id,
+                        branch: guessedBranch[id] ?? null,
                         needs: [{ subject: '', perWeek: 0, teacherIds: [] }],
                     }
+            ),
+        });
+    // Batches added before their branch could be guessed, e.g. in a plan saved earlier.
+    const unplaced = branches.hasBranches
+        ? input.batches.filter((b) => !b.branch && guessedBranch[b.batchId])
+        : [];
+    const fillBranches = () =>
+        onChange({
+            ...input,
+            batches: input.batches.map((b) =>
+                b.branch ? b : { ...b, branch: guessedBranch[b.batchId] ?? null }
             ),
         });
     return (
@@ -163,6 +185,13 @@ export function BatchesStep({
                 placeholder={t('batches.pick')}
                 className="w-full sm:w-96"
             />
+            {unplaced.length > 0 && (
+                <div>
+                    <MyButton type="button" buttonType="secondary" onClick={fillBranches}>
+                        {t('batches.fillBranches', { count: unplaced.length })}
+                    </MyButton>
+                </div>
+            )}
             {input.batches.map((b) => {
                 const total = b.needs.reduce((sum, n) => sum + (n.perWeek || 0), 0);
                 return (
@@ -200,15 +229,35 @@ export function BatchesStep({
                                 </MyButton>
                             </div>
                         </div>
-                        <MyInput
-                            inputType="number"
-                            label={t('batches.size')}
-                            input={b.size ? String(b.size) : ''}
-                            onChangeFunction={(e) =>
-                                setBatch(b.batchId, { size: toNumber(e.target.value) })
-                            }
-                            className="w-32 sm:w-32"
-                        />
+                        <div className="flex flex-wrap items-end gap-3">
+                            <MyInput
+                                inputType="number"
+                                label={t('batches.size')}
+                                input={b.size ? String(b.size) : ''}
+                                onChangeFunction={(e) =>
+                                    setBatch(b.batchId, { size: toNumber(e.target.value) })
+                                }
+                                className="w-32 sm:w-32"
+                            />
+                            {branches.hasBranches && (
+                                <label className="flex w-full flex-col gap-1 sm:w-64">
+                                    <span className="text-subtitle font-regular">
+                                        {t('batches.branch')}
+                                    </span>
+                                    <SearchableSelect
+                                        options={[
+                                            { value: '', label: t('batches.noBranch') },
+                                            ...branches.options,
+                                        ]}
+                                        value={b.branch ?? ''}
+                                        onChange={(value) =>
+                                            setBatch(b.batchId, { branch: value || null })
+                                        }
+                                        placeholder={t('batches.noBranch')}
+                                    />
+                                </label>
+                            )}
+                        </div>
                         {b.needs.map((n, i) => {
                             const setNeed = (next: Partial<typeof n>) =>
                                 setBatch(b.batchId, {
@@ -534,13 +583,24 @@ function SlotPicker({
     );
 }
 
-export function RoomsStep({ input, onChange, venues }: InputsProps & { venues: ClassVenue[] }) {
+export function RoomsStep({
+    input,
+    onChange,
+    venues,
+    branches,
+}: InputsProps & { venues: ClassVenue[]; branches: ReturnType<typeof useBranches> }) {
     const { t } = useTranslation('classPlanner');
     const options = venues
         .filter((v) => v.id)
         .map((v) => ({
             value: v.id as string,
-            label: `${v.name} · ${v.capacity ? t('rooms.capacity', { count: v.capacity }) : t('rooms.noCapacity')}`,
+            label: [
+                v.name,
+                branches.hasBranches ? branches.nameOf(v.subOrgId) || t('rooms.anyBranch') : null,
+                v.capacity ? t('rooms.capacity', { count: v.capacity }) : t('rooms.noCapacity'),
+            ]
+                .filter(Boolean)
+                .join(' · '),
         }));
     return (
         <Step title={t('rooms.title')} hint={t('rooms.hint')}>
@@ -557,6 +617,7 @@ export function RoomsStep({ input, onChange, venues }: InputsProps & { venues: C
                                     roomId: id,
                                     name: v?.name ?? id,
                                     capacity: v?.capacity ?? null,
+                                    branch: v?.subOrgId ?? null,
                                 };
                             }),
                         })

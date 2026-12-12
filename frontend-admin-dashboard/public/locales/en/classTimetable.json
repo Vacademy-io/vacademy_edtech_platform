@@ -68,7 +68,10 @@
             "latitude": "Latitude",
             "longitude": "Longitude",
             "radiusM": "Allowed distance (metres)"
-        }
+        },
+        "branch": "Branch",
+        "anyBranch": "Any branch",
+        "branchHint": "Only batches at this branch are planned into the room. Leave it as any branch if batches from several branches share it."
     },
     "place": {
         "title": "Where is it held?",
@@ -169,5 +172,8 @@
     },
     "planner": {
         "open": "Plan a timetable"
+    },
+    "branch": {
+        "headOffice": "Head office"
     }
 }
