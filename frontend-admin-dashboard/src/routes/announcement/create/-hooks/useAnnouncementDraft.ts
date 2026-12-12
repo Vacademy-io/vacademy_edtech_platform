@@ -43,6 +43,7 @@ import type {
     ScheduleType,
     WhatsAppConfig,
 } from '../-types';
+import { filterFieldType } from '../-utils/field-type';
 
 /** Async resource with an explicit error so every list can render a retry instead of an empty box. */
 export interface Resource<T> {
@@ -279,14 +280,29 @@ export function useAnnouncementDraft() {
                     all.push({ id: f.id, name: f.name, type: 'text' })
                 );
                 settings.instituteFields.forEach((f: CustomField) =>
-                    all.push({ id: f.id, name: f.name, type: f.type, options: f.options })
+                    all.push({
+                        id: f.id,
+                        name: f.name,
+                        type: filterFieldType(f.type, f.options),
+                        options: f.options,
+                    })
                 );
                 settings.customFields.forEach((f: CustomField) =>
-                    all.push({ id: f.id, name: f.name, type: f.type, options: f.options })
+                    all.push({
+                        id: f.id,
+                        name: f.name,
+                        type: filterFieldType(f.type, f.options),
+                        options: f.options,
+                    })
                 );
                 settings.fieldGroups.forEach((group) =>
                     group.fields.forEach((f: GroupField) =>
-                        all.push({ id: f.id, name: f.name, type: f.type, options: f.options })
+                        all.push({
+                            id: f.id,
+                            name: f.name,
+                            type: filterFieldType(f.type, f.options),
+                            options: f.options,
+                        })
                     )
                 );
                 setCustomFields(all);
