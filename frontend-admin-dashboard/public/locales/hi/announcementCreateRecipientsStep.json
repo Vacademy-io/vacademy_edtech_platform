@@ -7,7 +7,8 @@
         "allTeachers": "सभी {{noun}}",
         "specificBatches": "विशिष्ट {{noun}}",
         "byTag": "टैग द्वारा",
-        "campaign": "एक कैंपेन"
+        "campaign": "एक कैंपेन",
+        "specificPeople": "चुनिंदा लोग"
     },
     "emptyTitle": "अभी तक कोई ऑडियंस नहीं",
     "emptyDescription": "ऊपर दिए गए किसी शॉर्टकट को चुनें, या एक ऑडियंस जोड़कर तय करें कि यह किसे लक्षित करेगी।"

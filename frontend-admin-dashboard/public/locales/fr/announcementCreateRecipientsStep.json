@@ -7,7 +7,8 @@
         "allTeachers": "Tous les {{noun}}",
         "specificBatches": "{{noun}} spécifiques",
         "byTag": "Par étiquette",
-        "campaign": "Une campagne"
+        "campaign": "Une campagne",
+        "specificPeople": "Personnes spécifiques"
     },
     "emptyTitle": "Aucune audience pour l'instant",
     "emptyDescription": "Choisissez l'un des raccourcis ci-dessus, ou ajoutez une audience et précisez qui elle cible."
