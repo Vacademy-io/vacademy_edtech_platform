@@ -76,7 +76,9 @@
     },
     "coursesTab": {
         "heading": "{{term}} ({{count}})",
-        "noScopedInvites": "No active scoped invites — no learner access."
+        "noScopedInvites": "No active scoped invites — no learner access.",
+        "learnerCount_one": "{{count}} learner",
+        "learnerCount_other": "{{count}} learners"
     },
     "learnersTab": {
         "heading": "Learners ({{count}})",
@@ -85,7 +87,20 @@
         "learnerSubtitle": "Learner",
         "addLearners": "Add learners",
         "dueCount_one": "({{count}} due)",
-        "dueCount_other": "({{count}} due)"
+        "dueCount_other": "({{count}} due)",
+        "export": "Export",
+        "searchPlaceholder": "Search learners by name",
+        "noMatches": "No learners match your search.",
+        "loadFailed": "Could not load learners.",
+        "retry": "Retry",
+        "columns": {
+            "name": "Learner",
+            "phone": "Phone",
+            "course": "Course",
+            "enrolled": "Enrolled",
+            "status": "Status",
+            "dues": "Dues"
+        }
     },
     "invoicesTab": {
         "heading": "Invoices ({{count}})",
