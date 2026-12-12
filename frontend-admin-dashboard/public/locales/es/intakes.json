@@ -65,10 +65,12 @@
         "add": "Añadir",
         "change": "Cambiar",
         "saved": "Guardado",
-        "saveError": "No se pudo guardar. Inténtalo de nuevo."
+        "saveError": "No se pudo guardar. Inténtalo de nuevo.",
+        "toAsk": "Por preguntar"
     },
     "filter": {
-        "any": "Cualquier convocatoria"
+        "any": "Cualquier convocatoria",
+        "none": "Sin convocatoria ni curso"
     },
     "list": {
         "title": "Convocatoria de esta lista de leads",

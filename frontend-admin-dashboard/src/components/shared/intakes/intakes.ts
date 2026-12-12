@@ -183,10 +183,21 @@ export function nextYearDate(date: string | null): string | null {
 
 const UNDECIDED_SUFFIX = ':undecided';
 
+/** Leads that carry no session or course at all. Chosen on its own. */
+export const NO_INTAKE = '__none__';
+
 export function intakeFilterOptions(
     intakes: Intake[],
-    undecidedLabel: string
+    undecidedLabel: string,
+    noneLabel?: string
 ): MultiSelectOption[] {
+    return [
+        ...(noneLabel ? [{ value: NO_INTAKE, label: noneLabel }] : []),
+        ...intakeOptions(intakes, undecidedLabel),
+    ];
+}
+
+function intakeOptions(intakes: Intake[], undecidedLabel: string): MultiSelectOption[] {
     return intakes.flatMap((i) => [
         { value: i.id, label: i.name },
         ...i.programmes.map((p) => ({ value: p.id, label: programmeName(p), parent: i.id })),
@@ -200,11 +211,20 @@ export interface LeadIntakeFilter {
     intake_ids: string[];
     programme_ids: string[];
     undecided_intake_ids: string[];
+    without_intake?: boolean;
 }
 
 /** Undefined when nothing is picked. Values of intakes not loaded yet count as programmes. */
 export function toIntakeFilter(values: string[], intakes: Intake[]): LeadIntakeFilter | undefined {
     if (values.length === 0) return undefined;
+    if (values.includes(NO_INTAKE)) {
+        return {
+            intake_ids: [],
+            programme_ids: [],
+            undecided_intake_ids: [],
+            without_intake: true,
+        };
+    }
     const intakeIds = new Set(intakes.map((i) => i.id));
     const decided = values.filter((v) => !v.endsWith(UNDECIDED_SUFFIX));
     return {

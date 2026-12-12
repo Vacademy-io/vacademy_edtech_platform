@@ -58,6 +58,28 @@ public class LeadStatusStarterService {
                     new String[]{"Interested", "#8b5cf6"},
                     new String[]{"Counselling done", "#f59e0b"},
                     new String[]{"Application started", "#14b8a6"})),
+            new Pack("SCHOOL_ADMISSION", "School admission",
+                    "The usual steps of a school enquiry: campus visit, form given, interaction with the parents, admission offered.",
+                    null, List.of(
+                    new String[]{"Campus visit", "#0ea5e9"},
+                    new String[]{"Form given", "#8b5cf6"},
+                    new String[]{"Interaction done", "#f59e0b"},
+                    new String[]{"Admission offered", "#14b8a6"})),
+            new Pack("UNIVERSITY_ADMISSION", "College or university admission",
+                    "The usual steps of a college enquiry: counselling, application started and submitted, test or interview, offer made.",
+                    null, List.of(
+                    new String[]{"Counselling done", "#f59e0b"},
+                    new String[]{"Application started", "#14b8a6"},
+                    new String[]{"Application submitted", "#0ea5e9"},
+                    new String[]{"Test or interview", "#8b5cf6"},
+                    new String[]{"Offer made", "#22c55e"})),
+            new Pack("COACHING_ADMISSION", "Coaching admission",
+                    "The usual steps of a coaching enquiry: demo class booked and attended, scholarship test taken, fee discussed.",
+                    null, List.of(
+                    new String[]{"Demo class booked", "#0ea5e9"},
+                    new String[]{"Demo class attended", "#8b5cf6"},
+                    new String[]{"Scholarship test taken", "#f59e0b"},
+                    new String[]{"Fee discussed", "#14b8a6"})),
             new Pack("CALL_BACK_REASONS", "Call back",
                     "A Call back stage with the usual reasons: busy, asked to call later, after exams, decision pending.",
                     "CALL_BACK", List.of(

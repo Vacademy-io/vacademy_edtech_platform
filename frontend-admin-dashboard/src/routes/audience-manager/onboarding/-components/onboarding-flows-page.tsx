@@ -31,6 +31,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 import { CreateFlowDialog } from './create-flow-dialog';
 import { ProcessTemplateDialog } from './process-template-dialog';
+import type { TemplateId } from '../-services/process-templates';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     archiveOnboardingFlow,
@@ -58,7 +59,12 @@ function StatusBadge({ status, t }: { status: string; t: TFunction }) {
     );
 }
 
-export function OnboardingFlowsPage() {
+export function OnboardingFlowsPage({
+    startTemplate,
+}: {
+    /** Opens New process on this template straight away (from the admission set-up card). */
+    startTemplate?: TemplateId;
+} = {}) {
     const { t, i18n } = useTranslation('audienceManagerOnboardingFlowsPage');
     const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
@@ -71,7 +77,7 @@ export function OnboardingFlowsPage() {
     const instituteId = instituteDetails?.id ?? '';
     const { enabled: onboardingEnabled, isLoading: settingsLoading } = useOnboardingSettings();
     const [createOpen, setCreateOpen] = useState(false);
-    const [templatesOpen, setTemplatesOpen] = useState(false);
+    const [templatesOpen, setTemplatesOpen] = useState(!!startTemplate);
     const [deleteTarget, setDeleteTarget] = useState<OnboardingFlowDTO | null>(null);
     const queryClient = useQueryClient();
     const ruleOptions = useFlowRuleOptions(onboardingEnabled ? instituteId : '');
@@ -426,6 +432,7 @@ export function OnboardingFlowsPage() {
                 instituteId={instituteId}
                 open={templatesOpen}
                 onOpenChange={setTemplatesOpen}
+                initialTemplate={startTemplate}
                 onStartEmpty={() => setCreateOpen(true)}
                 onCreated={(flow) =>
                     navigate({ to: '/audience-manager/onboarding/$flowId', params: { flowId: flow.id } })

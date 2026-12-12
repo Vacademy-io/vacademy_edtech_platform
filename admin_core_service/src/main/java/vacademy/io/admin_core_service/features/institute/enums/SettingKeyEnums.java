@@ -30,6 +30,9 @@ public enum SettingKeyEnums {
     // Institute entity remains the legacy single-hue fallback.
     THEME_SETTING,
     ONBOARDING_SETTING,
+    // Admissions set-up: the kind of institute (school, university, coaching) and whether every
+    // new lead is asked for a session and course. See intake/service/AdmissionSetup.
+    ADMISSION_SETUP,
     // Daily-engagement knobs: dailyItemCap (how many tasks a learner sees per day
     // across ALL their batches), minScrollPercent / minReadSeconds (what counts as
     // having read something), allowUnverifiedScoreBonus (whether a self-reported
