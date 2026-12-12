@@ -103,3 +103,10 @@ def test_a_set_up_conversation_is_reminded_every_turn_and_other_chats_are_not():
     assert sg.nudge("next", [], names) is None
     assert sg.nudge("How many fees are pending?", ["crm_leads"], names) is None
     assert sg.nudge("help me set up admissions", [], {"crm_leads"}) is None
+
+
+def test_classes_are_listed_in_counting_order():
+    rows = [batch("Class 10"), batch("Class 6"), batch("Class 9", "Section B"), batch("Class 9", "Section A")]
+    res = run(sg.check_create_intake({}, Ctx(rows=rows)))
+    assert [p["package_id"] for p in res.prepared["programmes"]] == ["c-Class 6", "c-Class 9", "c-Class 9", "c-Class 10"]
+    assert [p["level_id"] for p in res.prepared["programmes"]][1:3] == ["l-Section A", "l-Section B"]
