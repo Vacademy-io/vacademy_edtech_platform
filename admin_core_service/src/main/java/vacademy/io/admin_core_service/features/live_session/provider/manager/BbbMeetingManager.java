@@ -155,6 +155,18 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     static final String HOST_EXIT_PATH = "/study-library/live-session";
     static final String HOST_FEEDBACK_PARAM = "classFeedback";
 
+    /**
+     * Admin app a presenter returns to when their institute has no admin or teacher portal URL of its own
+     * but runs on a Vacademy-hosted learner portal (the usual shared-admin set-up). Without it such a
+     * presenter kept the meeting's learner feedback exit.
+     */
+    @Value("${bbb.host-exit.default-admin-url:https://dash.vacademy.io}")
+    private String defaultHostExitBase = "https://dash.vacademy.io";
+
+    /** Base domain of the Vacademy-hosted portals; only an institute whose learner portal sits on it gets the default above. */
+    @Value("${vacademy.base.domain:vacademy.io}")
+    private String vacademyBaseDomain = "vacademy.io";
+
     @Override
     public String getProviderName() {
         return MeetingProvider.BBB_MEETING.name();
@@ -748,7 +760,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // A presenter ends the class from the admin side, so their own join sends them back to the
         // admin portal instead (BBB lets a join-level logoutURL override the meeting's).
         if ("MODERATOR".equalsIgnoreCase(role)) {
-            String hostExitUrl = hostExitUrl(joinInstitute, hostFeedbackScheduleId);
+            String hostExitUrl = hostExitUrl(joinInstitute, hostFeedbackScheduleId,
+                    sharedAdminFallback(joinInstitute));
             if (hostExitUrl != null) {
                 params.put("logoutURL", hostExitUrl);
             }
@@ -795,12 +808,23 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
      * portal is configured, in which case the meeting's own logoutURL still applies.
      */
     static String hostExitUrl(Institute institute, String feedbackScheduleId) {
+        return hostExitUrl(institute, feedbackScheduleId, null);
+    }
+
+    /**
+     * As above; {@code fallbackBase} is used only when the institute has neither an admin nor a teacher
+     * portal URL (null = no override then).
+     */
+    static String hostExitUrl(Institute institute, String feedbackScheduleId, String fallbackBase) {
         if (institute == null) {
             return null;
         }
         String base = institute.getAdminPortalBaseUrl();
         if (base == null || base.isBlank()) {
             base = institute.getTeacherPortalBaseUrl();
+        }
+        if (base == null || base.isBlank()) {
+            base = fallbackBase;
         }
         if (base == null || base.isBlank()) {
             return null;
@@ -818,6 +842,36 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     + java.net.URLEncoder.encode(feedbackScheduleId, java.nio.charset.StandardCharsets.UTF_8);
         }
         return url;
+    }
+
+    /**
+     * The shared admin app for an institute that has no portal URL of its own, or null. Only for an
+     * institute on a Vacademy-hosted learner portal: a white-label institute (its own domain) must never
+     * be sent to a Vacademy address.
+     */
+    private String sharedAdminFallback(Institute institute) {
+        if (institute == null || defaultHostExitBase == null || defaultHostExitBase.isBlank()) {
+            return null;
+        }
+        String learner = institute.getLearnerPortalBaseUrl();
+        if (learner == null || learner.isBlank()) {
+            return null;
+        }
+        String host = learner.trim().replaceFirst("^(?i)https?://", "");
+        int cut = host.indexOf('/');
+        if (cut >= 0) {
+            host = host.substring(0, cut);
+        }
+        int colon = host.indexOf(':');
+        if (colon >= 0) {
+            host = host.substring(0, colon);
+        }
+        host = host.toLowerCase(java.util.Locale.ROOT);
+        String base = vacademyBaseDomain == null ? "" : vacademyBaseDomain.trim().toLowerCase(java.util.Locale.ROOT);
+        if (base.isEmpty() || !(host.equals(base) || host.endsWith("." + base))) {
+            return null;
+        }
+        return defaultHostExitBase;
     }
 
     static String hostExitUrl(Institute institute) {
