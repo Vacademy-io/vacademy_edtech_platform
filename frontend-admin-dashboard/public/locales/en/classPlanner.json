@@ -122,12 +122,13 @@
         "BATCH": "Batch",
         "TEACHER": "Teacher",
         "ROOM": "Room",
-        "lockHint": "Click a period to lock it. Planning again keeps locked periods where they are.",
+        "lockHint": "Drag a period to another slot, or tap it and then tap where it should go. A period already there swaps places. Use the lock to keep a period where it is when planning again.",
         "lock": "Lock {{what}}",
         "unlock": "Unlock {{what}}",
         "locked": "Locked",
         "empty": "Free",
-        "changed": "The inputs changed since this timetable was made. Make it again before publishing."
+        "changed": "The inputs changed since this timetable was made. Make it again before publishing.",
+        "movedByHand": "You moved periods by hand. The notes above are from the last planning run."
     },
     "publish": {
         "dates": "7. Dates",
@@ -136,5 +137,22 @@
         "partial": "{{count}} left-out periods will not be created.",
         "recorded": "Recorded on the plan."
     },
-    "error": "Something went wrong: {{message}}"
+    "error": "Something went wrong: {{message}}",
+    "move": {
+        "pick": "Move {{what}}",
+        "swapWith": "Swap with {{what}}",
+        "here": "Move here: {{when}}",
+        "dropHere": "Move here",
+        "picked": "Moving {{subject}} from {{when}}. Choose where it should go, or press Escape.",
+        "moved": "Moved {{subject}} to {{when}} and locked it.",
+        "swapped": "Swapped {{subject}} and {{other}}, and locked both.",
+        "refused": "{{subject}} cannot go to {{when}}. {{reasons}}",
+        "problem": {
+            "TEACHER_BUSY": "{{name}} is teaching {{subject}} to {{batch}} then.",
+            "BATCH_BUSY": "{{name}} has {{subject}} then.",
+            "ROOM_BUSY": "{{name}} is in use by {{batch}} then.",
+            "TEACHER_NOT_FREE": "{{name}} is not free then.",
+            "TEACHER_DAY_LIMIT": "{{name}} would have more than {{limit}} periods that day."
+        }
+    }
 }
