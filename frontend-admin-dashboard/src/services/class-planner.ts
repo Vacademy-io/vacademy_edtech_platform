@@ -39,10 +39,12 @@ export interface PlanTeacher {
     unavailable: SlotRef[];
 }
 
+/** `branch`: the room's branch id (the institute's id for head office); empty means any batch may use it. */
 export interface PlanRoom {
     roomId: string;
     name: string;
     capacity?: number | null;
+    branch?: string | null;
 }
 
 export interface Placement {
@@ -74,7 +76,9 @@ export type ProblemKind =
     | 'TEACHER_OVERBOOKED'
     | 'ROOMS_SHORT'
     | 'NO_ROOM_BIG_ENOUGH'
-    | 'LOCK_UNUSABLE';
+    | 'LOCK_UNUSABLE'
+    | 'NO_ROOM_AT_BRANCH'
+    | 'ROOMS_SHORT_AT_BRANCH';
 
 export interface Problem {
     kind: ProblemKind;
@@ -83,6 +87,7 @@ export interface Problem {
     teacherId?: string | null;
     needed?: number | null;
     available?: number | null;
+    branchId?: string | null;
 }
 
 export interface CheckResult {
@@ -124,6 +129,21 @@ export interface TeacherSubjects {
     userId: string;
     subjects: string[];
 }
+
+/** The branch most of a batch's current students joined at (the institute's id for head office). */
+export interface BatchBranch {
+    batchId: string;
+    branchId: string;
+}
+
+export const batchBranchesKey = (instituteId: string) => ['class-plan-batch-branches', instituteId];
+
+export const getBatchBranches = async (instituteId: string): Promise<BatchBranch[]> =>
+    (
+        await authenticatedAxiosInstance.get<BatchBranch[]>(`${API}/batch-branches`, {
+            params: { instituteId },
+        })
+    ).data;
 
 export const teacherSubjectsKey = (instituteId: string) => [
     'class-plan-teacher-subjects',

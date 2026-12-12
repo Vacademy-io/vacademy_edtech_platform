@@ -19,6 +19,7 @@ public class PlanRules implements ConstraintProvider {
     public static final String BATCH_CLASH = "Batch in two places";
     public static final String ROOM_CLASH = "Room used twice";
     public static final String ROOM_TOO_SMALL = "Room too small";
+    public static final String ROOM_OTHER_BRANCH = "Room at another branch";
     public static final String TEACHER_UNAVAILABLE = "Teacher not free";
     public static final String TEACHER_WEEK_LIMIT = "Teacher over weekly limit";
     public static final String TEACHER_DAY_LIMIT = "Teacher over daily limit";
@@ -37,7 +38,8 @@ public class PlanRules implements ConstraintProvider {
     @Override
     public Constraint[] defineConstraints(ConstraintFactory f) {
         return new Constraint[]{
-                teacherClash(f), batchClash(f), roomClash(f), roomTooSmall(f), teacherUnavailable(f),
+                teacherClash(f), batchClash(f), roomClash(f), roomTooSmall(f), roomOtherBranch(f),
+                teacherUnavailable(f),
                 teacherWeekLimit(f), teacherDayLimit(f),
                 leftOut(f), noRoom(f),
                 subjectTwiceADay(f), batchGaps(f), teacherGaps(f), twoBranches(f), manyTeachers(f)
@@ -69,6 +71,12 @@ public class PlanRules implements ConstraintProvider {
                         Joiners.equal(Lesson::getSlot), Joiners.equal(Lesson::getRoom),
                         Joiners.lessThan(Lesson::getId))
                 .penalize(HardMediumSoftScore.ONE_HARD).asConstraint(ROOM_CLASH);
+    }
+
+    Constraint roomOtherBranch(ConstraintFactory f) {
+        return placed(f)
+                .filter(l -> l.getRoom() != null && !l.getRoom().serves(l.getBatch().branch()))
+                .penalize(HardMediumSoftScore.ONE_HARD).asConstraint(ROOM_OTHER_BRANCH);
     }
 
     Constraint roomTooSmall(ConstraintFactory f) {

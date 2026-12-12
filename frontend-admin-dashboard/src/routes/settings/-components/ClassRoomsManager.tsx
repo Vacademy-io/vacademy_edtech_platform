@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { useBranches } from '@/routes/study-library/live-session/-components/classes/useBranches';
 import {
     apiMessage,
     deleteVenue,
@@ -56,6 +58,7 @@ export function ClassRoomsManager() {
     const instituteId = getCurrentInstituteId() ?? '';
     const [draft, setDraft] = useState<Draft | null>(null);
     const [deleting, setDeleting] = useState<ClassVenue | null>(null);
+    const branches = useBranches();
 
     const rooms = useQuery({
         queryKey: venuesKey(instituteId),
@@ -128,13 +131,13 @@ export function ClassRoomsManager() {
                                 </div>
                                 <div className="truncate text-caption text-neutral-500">
                                     {[
+                                        branches.hasBranches && branches.nameOf(room.subOrgId),
                                         room.building,
                                         // "2" needs the word, "Ground" does not.
                                         room.floor && /^-?\d+$/.test(room.floor)
                                             ? t('rooms.floorLabel', { floor: room.floor })
                                             : room.floor,
-                                        room.capacity &&
-                                            t('rooms.seats', { count: room.capacity }),
+                                        room.capacity && t('rooms.seats', { count: room.capacity }),
                                     ]
                                         .filter(Boolean)
                                         .join(' · ')}
@@ -197,6 +200,32 @@ export function ClassRoomsManager() {
                             ))}
                         </div>
                         <p className="text-caption text-neutral-500">{t('rooms.locationHint')}</p>
+                        {branches.hasBranches && (
+                            <label className="flex flex-col gap-1">
+                                <span className="text-subtitle font-regular">
+                                    {t('rooms.branch')}
+                                </span>
+                                <SearchableSelect
+                                    options={[
+                                        { value: '', label: t('rooms.anyBranch') },
+                                        ...branches.options,
+                                    ]}
+                                    value={draft.venue.subOrgId ?? ''}
+                                    onChange={(value) =>
+                                        setDraft({
+                                            ...draft,
+                                            venue: { ...draft.venue, subOrgId: value || null },
+                                        })
+                                    }
+                                    placeholder={t('rooms.anyBranch')}
+                                    modal
+                                    className="w-full sm:w-80"
+                                />
+                                <span className="text-caption text-neutral-500">
+                                    {t('rooms.branchHint')}
+                                </span>
+                            </label>
+                        )}
                     </div>
                 )}
             </MyDialog>

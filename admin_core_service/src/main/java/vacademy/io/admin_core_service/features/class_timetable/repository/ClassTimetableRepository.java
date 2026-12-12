@@ -208,6 +208,15 @@ public class ClassTimetableRepository {
                 """, Map.of("id", venueId, "instituteId", instituteId), Boolean.class));
     }
 
+    /** Whether {@code branchId} is one of the institute's active branches. */
+    public boolean isActiveBranchOf(String branchId, String instituteId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM institute_suborg
+                               WHERE suborg_id = :id AND institute_id = :instituteId
+                                 AND COALESCE(status, 'ACTIVE') = 'ACTIVE')
+                """, Map.of("id", branchId, "instituteId", instituteId), Boolean.class));
+    }
+
     public void saveVenue(String instituteId, Venue v, String by) {
         jdbc.update("""
                 INSERT INTO class_venue (id, institute_id, sub_org_id, name, building, floor, capacity,

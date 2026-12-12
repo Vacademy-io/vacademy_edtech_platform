@@ -32,12 +32,15 @@ import {
     type Problem as PlanProblem,
     getTeacherSubjects,
     teacherSubjectsKey,
+    batchBranchesKey,
+    getBatchBranches,
 } from '@/services/class-planner';
 import { apiMessage, getVenues, venuesKey } from '@/services/class-timetable';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { batchOptions } from '../../calendar/calendar-utils';
 import { Problem, PublishClasses, Step } from '../upload/PublishClasses';
 import { PlanGrid, type GridBy } from './PlanGrid';
+import { useBranches } from '../useBranches';
 import { BatchesStep, RoomsStep, TeachersStep, WeekStep } from './PlannerInputs';
 import { classesOf, cleanInput, emptyInput, inputGaps } from './plan-utils';
 
@@ -82,6 +85,17 @@ export function ClassPlanner() {
         () => Object.fromEntries((known.data ?? []).map((k) => [k.userId, k.subjects])),
         [known.data]
     );
+    const branches = useBranches();
+    const guesses = useQuery({
+        queryKey: batchBranchesKey(instituteId),
+        queryFn: () => getBatchBranches(instituteId),
+        enabled: !!instituteId && branches.hasBranches,
+        staleTime: 5 * 60 * 1000,
+    });
+    const guessedBranch = useMemo(
+        () => Object.fromEntries((guesses.data ?? []).map((g) => [g.batchId, g.branchId])),
+        [guesses.data]
+    );
     const plans = useQuery({
         queryKey: plansKey(instituteId),
         queryFn: () => listPlans(instituteId),
@@ -109,7 +123,16 @@ export function ClassPlanner() {
     };
     const gaps = inputGaps(input);
     const locks = (result?.placements ?? []).filter((p) => p.locked);
-    const request = () => ({ ...cleanInput(input, locks), seconds: SECONDS });
+    // Rooms' branches come from the room list as it is now, so a room moved to a branch after the plan was saved
+    // is planned by its branch.
+    const request = () => {
+        const clean = cleanInput(input, locks);
+        const rooms = clean.rooms.map((r) => {
+            const venue = venues.data?.find((v) => v.id === r.roomId);
+            return venue ? { ...r, branch: venue.subOrgId ?? null } : r;
+        });
+        return { ...clean, rooms, seconds: SECONDS };
+    };
     const signature = JSON.stringify(cleanInput(input, []));
     const stale = !!result && madeFrom !== signature;
 
@@ -210,6 +233,7 @@ export function ClassPlanner() {
             teacher: p.teacherId ? nameOf(p.teacherId) : '',
             needed: p.needed ?? 0,
             available: p.available ?? 0,
+            branch: branches.nameOf(p.branchId),
         });
 
     const viewOptions = (
@@ -283,6 +307,8 @@ export function ClassPlanner() {
                 onChange={setInput}
                 batchOptions={batches}
                 teacherOptions={teacherOptions}
+                branches={branches}
+                guessedBranch={guessedBranch}
             />
             <TeachersStep
                 input={input}
@@ -290,7 +316,12 @@ export function ClassPlanner() {
                 teacherOptions={teacherOptions}
                 known={knownByTeacher}
             />
-            <RoomsStep input={input} onChange={setInput} venues={venues.data ?? []} />
+            <RoomsStep
+                input={input}
+                onChange={setInput}
+                venues={venues.data ?? []}
+                branches={branches}
+            />
 
             <Step title={t('check.title')}>
                 {gaps.length > 0 && <Problem text={gaps.map((g) => t(`gaps.${g}`)).join(' ')} />}

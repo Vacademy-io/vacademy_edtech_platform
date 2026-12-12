@@ -60,4 +60,45 @@ class PlannerJsonContractTest {
         assertThat(out.get("check").get("subjects").get(0).fieldNames()).toIterable()
                 .containsExactlyInAnyOrder("subject", "needed", "available", "teachers");
     }
+
+    /** Branches as the page sends them: on a batch, and on a room (null = any batch may use it). */
+    @Test
+    void readsBranchesAndNamesTheBranchInAProblem() throws Exception {
+        String page = """
+                {"days":["MONDAY"],"periods":[{"start":"09:00","end":"10:00"}],
+                 "batches":[
+                     {"batchId":"k","name":"Kota","size":null,"branch":"inst","needs":[
+                         {"subject":"Physics","perWeek":1,"teacherIds":[]}]},
+                     {"batchId":"j","name":"Jaipur","size":null,"branch":"jaipur","needs":[
+                         {"subject":"Maths","perWeek":1,"teacherIds":[]}]}],
+                 "teachers":[
+                     {"userId":"t1","name":"A","subjects":["Physics"],"maxPerWeek":null,"maxPerDay":null,"unavailable":[]},
+                     {"userId":"t2","name":"B","subjects":["Maths"],"maxPerWeek":null,"maxPerDay":null,"unavailable":[]}],
+                 "rooms":[{"roomId":"r1","name":"Kota 101","capacity":70,"branch":"inst"},
+                          {"roomId":"r2","name":"Old room","capacity":null,"branch":null}],
+                 "locks":[],"seconds":2}
+                """;
+        PlanInput input = json.readValue(page, PlanInput.class);
+        assertThat(input.rooms().get(0).branch()).isEqualTo("inst");
+        assertThat(input.rooms().get(1).branch()).isNull();
+        assertThat(input.batches().get(1).branch()).isEqualTo("jaipur");
+
+        PlanResult result = new PlannerSolver().solve(input);
+        assertThat(result.complete()).isTrue();
+        assertThat(result.placements()).anySatisfy(p -> {
+            assertThat(p.batchId()).isEqualTo("j");
+            assertThat(p.roomId()).isEqualTo("r2");
+        });
+
+        // Without the shared room, Jaipur has no room: the problem names its branch.
+        String noShared = page.replaceAll(",\\s*\\{\"roomId\":\"r2\"[^}]*}", "");
+        assertThat(noShared).doesNotContain("Old room");
+        JsonNode check = json.readTree(json.writeValueAsString(
+                new PlannerSolver().check(json.readValue(noShared, PlanInput.class))));
+        assertThat(check.get("problems")).anySatisfy(p -> {
+            assertThat(p.get("kind").asText()).isEqualTo("NO_ROOM_AT_BRANCH");
+            assertThat(p.get("batchId").asText()).isEqualTo("j");
+            assertThat(p.get("branchId").asText()).isEqualTo("jaipur");
+        });
+    }
 }

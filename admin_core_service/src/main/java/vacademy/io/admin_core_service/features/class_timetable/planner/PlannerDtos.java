@@ -28,7 +28,14 @@ public final class PlannerDtos {
                                Integer maxPerDay, List<SlotRef> unavailable) {
     }
 
-    public record RoomInput(String roomId, String name, Integer capacity) {
+    /**
+     * {@code branch} is the room's branch id (the institute's own id for head office); null means any batch may use it.
+     * A batch's {@code branch} uses the same ids; null means not known, and then no branch rule applies to it.
+     */
+    public record RoomInput(String roomId, String name, Integer capacity, String branch) {
+        public RoomInput(String roomId, String name, Integer capacity) {
+            this(roomId, name, capacity, null);
+        }
     }
 
     public record Placement(String batchId, String subject, String teacherId, String roomId, int day, int period,
@@ -43,12 +50,16 @@ public final class PlannerDtos {
 
     public enum ProblemKind {
         NO_TEACHER, SUBJECT_SHORT, TEACHERS_SHORT, BATCH_OVERFULL, TEACHER_OVERBOOKED, ROOMS_SHORT,
-        NO_ROOM_BIG_ENOUGH, LOCK_UNUSABLE
+        NO_ROOM_BIG_ENOUGH, LOCK_UNUSABLE, NO_ROOM_AT_BRANCH, ROOMS_SHORT_AT_BRANCH
     }
 
     /** One reason the week may not fit. Fields not relevant to the kind are null. */
     public record Problem(ProblemKind kind, String subject, String batchId, String teacherId, Integer needed,
-                         Integer available) {
+                         Integer available, String branchId) {
+        public Problem(ProblemKind kind, String subject, String batchId, String teacherId, Integer needed,
+                       Integer available) {
+            this(kind, subject, batchId, teacherId, needed, available, null);
+        }
     }
 
     public record SubjectLoad(String subject, int needed, int available, int teachers) {
@@ -72,6 +83,9 @@ public final class PlannerDtos {
                              Map<String, Integer> broken, Map<String, Integer> quality, CheckResult check,
                              long millis) {
     }
+
+    /** The branch most of a batch's current students joined at: a branch id, or the institute's id for head office. */
+    public record BatchBranch(String batchId, String branchId) { }
 
     /** What a teacher is known to teach, from their classes and course assignments; most used first. */
     public record TeacherSubjects(String userId, List<String> subjects) { }

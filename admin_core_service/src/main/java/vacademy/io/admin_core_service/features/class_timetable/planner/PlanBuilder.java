@@ -44,14 +44,15 @@ final class PlanBuilder {
         }
         Map<String, PlanRoom> rooms = new LinkedHashMap<>();
         if (in.rooms() != null) {
-            in.rooms().forEach(r -> rooms.put(r.roomId(), new PlanRoom(r.roomId(), r.name(), orZero(r.capacity()))));
+            in.rooms().forEach(r -> rooms.put(r.roomId(),
+                    new PlanRoom(r.roomId(), r.name(), orZero(r.capacity()), blankToNull(r.branch()))));
         }
 
         List<Lesson> lessons = new ArrayList<>();
         List<Lesson> noTeacher = new ArrayList<>();
         int n = 0;
         for (BatchInput b : in.batches()) {
-            PlanBatch batch = new PlanBatch(b.batchId(), b.name(), orZero(b.size()), b.branch());
+            PlanBatch batch = new PlanBatch(b.batchId(), b.name(), orZero(b.size()), blankToNull(b.branch()));
             for (SubjectNeed need : b.needs()) {
                 List<PlanTeacher> able = allowedTeacherIds(need, in.teachers()).stream().map(teachers::get).toList();
                 for (int i = 0; i < need.perWeek(); i++) {
@@ -73,7 +74,9 @@ final class PlanBuilder {
                             && l.getSubject().equalsIgnoreCase(lock.subject())
                             && l.getAllowedTeachers().contains(teacher))
                     .findFirst();
-            if (teacher == null || !inWeek || free.isEmpty() || (lock.roomId() != null && room == null)) {
+            boolean roomOk = lock.roomId() == null
+                    || (room != null && free.isPresent() && room.serves(free.get().getBatch().branch()));
+            if (teacher == null || !inWeek || free.isEmpty() || !roomOk) {
                 unusable.add(lock);
                 continue;
             }
@@ -103,6 +106,10 @@ final class PlanBuilder {
         noTeacher.forEach(l -> counts.merge(List.of(l.getBatch().id(), l.getSubject()), 1, Integer::sum));
         return counts.entrySet().stream()
                 .map(e -> new LeftOut(e.getKey().get(0), e.getKey().get(1), e.getValue())).toList();
+    }
+
+    static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
     }
 
     private static int orZero(Integer v) {

@@ -19,6 +19,7 @@ public class ClassPlannerController {
     private final PlannerSolver solver;
     private final ClassPlanService plans;
     private final TeacherSubjectsService teacherSubjects;
+    private final BatchBranchService batchBranches;
     private final InstituteAccessValidator validator;
 
     @PostMapping("/check")
@@ -41,6 +42,14 @@ public class ClassPlannerController {
                                                  @RequestAttribute("user") CustomUserDetails user) {
         validator.requireInstituteAdminOrSuperAdmin(user, instituteId);
         return teacherSubjects.of(instituteId);
+    }
+
+    /** A first guess at each batch's branch, from where its students joined. */
+    @GetMapping("/batch-branches")
+    public List<BatchBranch> batchBranches(@RequestParam String instituteId,
+                                           @RequestAttribute("user") CustomUserDetails user) {
+        validator.requireInstituteAdminOrSuperAdmin(user, instituteId);
+        return batchBranches.of(instituteId);
     }
 
     @GetMapping("/plans")
