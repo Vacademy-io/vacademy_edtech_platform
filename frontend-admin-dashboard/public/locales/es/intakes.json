@@ -107,5 +107,8 @@
         "online": "Los solicitantes la rellenan ellos mismos",
         "onlineHint": "Reciben su acceso por correo al empezar la solicitud.",
         "open": "Ver solicitudes"
+    },
+    "rollOver": {
+        "text": "{{name}} cerró el {{date}} y no hay otra después. Cópiela al próximo año para seguir recibiendo consultas y solicitudes."
     }
 }

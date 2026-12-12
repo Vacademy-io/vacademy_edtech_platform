@@ -13,7 +13,15 @@ import type { Icon } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { useIntakes, NO_INTAKE } from '@/components/shared/intakes/intakes';
+import {
+    useIntakes,
+    NO_INTAKE,
+    intakeState,
+    localToday,
+} from '@/components/shared/intakes/intakes';
+import { useNamingSettings } from '@/hooks/useNamingSettings';
+import { defaultNamingSettings, type NamingSettingsType } from '@/routes/settings/-constants/terms';
+import { rememberSuggestedWords, suggestedWordChanges } from './words';
 import {
     LEAD_STATUSES_QUERY_KEY,
     applyLeadStatusStarterPack,
@@ -150,9 +158,25 @@ function Checklist({
         onError: (error) => toast.error(serverMessage(error, t('failed'))),
     });
 
+    // The institute's words as this browser has them, on top of the full list of terms.
+    const naming = useNamingSettings().settings;
+    const words = suggestedWordChanges(
+        kind,
+        defaultNamingSettings.map((item) => ({
+            ...item,
+            ...(naming.find((saved: NamingSettingsType) => saved.key === item.key) ?? {}),
+        }))
+    );
+    const today = localToday();
+    const liveIntakes = intakes.filter((intake) => intake.status === 'ACTIVE');
+    // An intake that has closed is not one people can be taken into any more.
+    const allClosed =
+        liveIntakes.length > 0 &&
+        liveIntakes.every((intake) => intakeState(intake, today) === 'closed');
     const done = {
         stages: !!pack && pack.missing_count === 0,
-        intake: intakes.some((intake) => intake.status === 'ACTIVE'),
+        intake: liveIntakes.length > 0 && !allClosed,
+        words: words.length === 0,
         process: (flows.data ?? []).some((flow) => flow.status === 'ACTIVE'),
         ask: setup.ask_every_lead,
     };
@@ -162,7 +186,7 @@ function Checklist({
         return (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2">
                 <p className="text-caption text-neutral-600">
-                    {t('collapsed', { kind: t(`kind.${kind}`), done: finished, of: 4 })}
+                    {t('collapsed', { kind: t(`kind.${kind}`), done: finished, of: 5 })}
                 </p>
                 <button
                     type="button"
@@ -219,14 +243,18 @@ function Checklist({
                         </MyButton>
                     )}
                 </Step>
-                <Step done={done.intake} title={t('intake.title')} text={t('intake.text')}>
+                <Step
+                    done={done.intake}
+                    title={t('intake.title')}
+                    text={t(allClosed ? 'intake.closed' : 'intake.text')}
+                >
                     {!done.intake && (
                         <Link
                             to="/audience-manager/onboarding"
                             search={{ tab: 'intakes' }}
                             className="text-caption font-medium text-primary-500 hover:underline"
                         >
-                            {t('intake.open')}
+                            {t(allClosed ? 'intake.openNext' : 'intake.open')}
                         </Link>
                     )}
                 </Step>
@@ -238,6 +266,26 @@ function Checklist({
                             className="text-caption font-medium text-primary-500 hover:underline"
                         >
                             {t('process.open')}
+                        </Link>
+                    )}
+                </Step>
+                <Step
+                    done={done.words}
+                    title={t('words.title')}
+                    text={
+                        done.words
+                            ? t('words.done')
+                            : words.map((word) => `${word.from} → ${word.singular}`).join(' · ')
+                    }
+                >
+                    {!done.words && (
+                        <Link
+                            to="/settings"
+                            search={{ selectedTab: 'naming' } as never}
+                            onClick={() => rememberSuggestedWords(kind)}
+                            className="text-caption font-medium text-primary-500 hover:underline"
+                        >
+                            {t('words.open')}
                         </Link>
                     )}
                 </Step>

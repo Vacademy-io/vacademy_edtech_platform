@@ -150,6 +150,23 @@ export function intakeState(
     return 'open';
 }
 
+/**
+ * Intakes whose closing date has passed with nothing after them: the ones to copy to next year.
+ * An intake counts as followed when another live intake of the same centre closes later, or has no end.
+ */
+export function intakesToRollOver(intakes: Intake[], today: string): Intake[] {
+    const live = intakes.filter((i) => i.status === 'ACTIVE');
+    return live.filter((intake) => {
+        if (!intake.closes_on || intake.closes_on >= today) return false;
+        return !live.some(
+            (other) =>
+                other.id !== intake.id &&
+                (other.sub_org_id ?? '') === (intake.sub_org_id ?? '') &&
+                (!other.closes_on || other.closes_on > intake.closes_on!)
+        );
+    });
+}
+
 /** yyyy-mm-dd in the viewer's own time zone. */
 export function localToday(now = new Date()): string {
     const two = (n: number) => String(n).padStart(2, '0');

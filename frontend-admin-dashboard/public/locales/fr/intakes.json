@@ -107,5 +107,8 @@
         "online": "Les candidats remplissent eux-mêmes",
         "onlineHint": "Ils reçoivent leurs identifiants par e-mail au début de la candidature.",
         "open": "Voir les candidatures"
+    },
+    "rollOver": {
+        "text": "{{name}} a fermé le {{date}} et rien ne lui succède. Copiez-la sur l'an prochain pour continuer à recevoir demandes et candidatures."
     }
 }
