@@ -7,7 +7,8 @@
         "allTeachers": "All {{noun}}",
         "specificBatches": "Specific {{noun}}",
         "byTag": "By tag",
-        "campaign": "A campaign"
+        "campaign": "A campaign",
+        "specificPeople": "Specific people"
     },
     "emptyTitle": "No audience yet",
     "emptyDescription": "Pick one of the shortcuts above, or add an audience and choose exactly who it targets."

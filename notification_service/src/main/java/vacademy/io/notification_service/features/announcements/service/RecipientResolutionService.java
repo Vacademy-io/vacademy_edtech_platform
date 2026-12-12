@@ -32,6 +32,9 @@ public class RecipientResolutionService {
     private final CustomFieldFilterRecipientResolver customFieldFilterResolver;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** User ids fetched per call to admin-core centralized resolution. */
+    private static final int RESOLUTION_PAGE_SIZE = 5000;
+
     /**
      * Resolves announcement recipients (roles, users, package_sessions, tags) to actual user IDs
      * Ensures deduplication and handles exclusions (identified by "EXCLUDE:" prefix in recipientId)
@@ -60,10 +63,23 @@ public class RecipientResolutionService {
             // Try to use centralized resolution first
             return resolveRecipientsToUsersCentralized(instituteId, label, allRecipients);
         } catch (Exception e) {
+            // The legacy resolvers know nothing of per-row custom-field filters: falling back
+            // would send a filtered campaign (say, one product narrowed by Job Title) to the
+            // whole product. Fail instead, so nobody wrong is messaged.
+            if (hasCustomFieldFilters(allRecipients)) {
+                log.error("Centralized recipient resolution failed for {}, which has custom field filters; not falling back", label, e);
+                throw new IllegalStateException("Could not resolve the filtered recipients of " + label
+                        + ": " + e.getMessage(), e);
+            }
             log.warn("Centralized recipient resolution failed for {}, falling back to legacy method", label, e);
             // Fallback to legacy method
             return resolveRecipientsToUsersLegacy(instituteId, label, allRecipients);
         }
+    }
+
+    private static boolean hasCustomFieldFilters(List<AnnouncementRecipient> rows) {
+        return rows.stream().anyMatch(r -> r.getRecipientType() == RecipientType.CUSTOM_FIELD_FILTER
+                || (r.getCustomFieldFilters() != null && !r.getCustomFieldFilters().isBlank()));
     }
 
     /**
@@ -78,7 +94,9 @@ public class RecipientResolutionService {
 
         // Call centralized API with pagination to get all users
         List<String> allUserIds = new ArrayList<>();
-        int pageSize = 1000; // Match the default page size
+        // Each page is a count plus a page query over the whole audience in admin-core, so few
+        // large pages beat many small ones: a 5,000-learner product resolves in one round trip.
+        int pageSize = RESOLUTION_PAGE_SIZE;
 
         while (true) {
             request.setPageNumber(allUserIds.size() / pageSize);
@@ -162,7 +180,7 @@ public class RecipientResolutionService {
         CentralizedRecipientResolutionRequest request = new CentralizedRecipientResolutionRequest();
         request.setInstituteId(instituteId);
         request.setPageNumber(0);
-        request.setPageSize(1000);
+        request.setPageSize(RESOLUTION_PAGE_SIZE);
 
         List<CentralizedRecipientResolutionRequest.RecipientWithExclusions> built = new ArrayList<>();
 
@@ -174,6 +192,16 @@ public class RecipientResolutionService {
 
             String type = recipient.getRecipientType().name();
             String actualRecipientId = recipient.getActualRecipientId();
+
+            // Filters narrowing this row (stored in their own column since V47).
+            List<CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter> rowFilters =
+                    parseStoredFilters(recipient.getCustomFieldFilters());
+            if (recipient.getCustomFieldFilters() != null && !recipient.getCustomFieldFilters().isBlank()
+                    && rowFilters.isEmpty()) {
+                // Stored filters that cannot be read must not widen the row to everyone.
+                log.warn("Recipient {} has unreadable custom field filters; skipping it", recipient.getId());
+                continue;
+            }
 
             // USER / ROLE: pre-resolve to concrete user IDs, then emit them as USER recipients.
             if ("USER".equals(type) || "ROLE".equals(type)) {
@@ -188,6 +216,9 @@ public class RecipientResolutionService {
                             new CentralizedRecipientResolutionRequest.RecipientWithExclusions();
                     userRecipient.setRecipientType("USER");
                     userRecipient.setRecipientId(userId);
+                    if (!rowFilters.isEmpty()) {
+                        userRecipient.setCustomFieldFilters(rowFilters);
+                    }
                     built.add(userRecipient);
                 }
                 continue;
@@ -201,7 +232,7 @@ public class RecipientResolutionService {
             if ("CUSTOM_FIELD_FILTER".equals(type)) {
                 // recipientName holds a JSON array of CustomFieldFilter (NOT exclusions).
                 List<CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter> filters =
-                        parseStoredFilters(recipient.getRecipientName());
+                        !rowFilters.isEmpty() ? rowFilters : parseStoredFilters(recipient.getRecipientName());
                 if (filters.isEmpty()) {
                     log.warn("CUSTOM_FIELD_FILTER recipient {} has no resolvable filters; skipping",
                             recipient.getId());
@@ -216,6 +247,11 @@ public class RecipientResolutionService {
                     rwe.setExclusions(exclusions);
                     log.info("Attached {} exclusions to recipient {}={} for {}",
                             exclusions.size(), type, actualRecipientId, label);
+                }
+                if (!rowFilters.isEmpty()) {
+                    rwe.setCustomFieldFilters(rowFilters);
+                    log.info("Attached {} custom field filters to recipient {}={} for {}",
+                            rowFilters.size(), type, actualRecipientId, label);
                 }
             }
 
@@ -274,7 +310,7 @@ public class RecipientResolutionService {
                     log.warn("Skipping filter with neither customFieldId nor fieldName");
                     continue;
                 }
-                if (f.getFieldValue() == null) {
+                if (f.getFieldValue() == null || f.getFieldValue().isEmpty()) {
                     log.warn("Skipping filter with null fieldValue (customFieldId={}, fieldName={})",
                             f.getCustomFieldId(), f.getFieldName());
                     continue;

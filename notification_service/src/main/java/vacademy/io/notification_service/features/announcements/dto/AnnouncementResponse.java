@@ -63,6 +63,8 @@ public class AnnouncementResponse {
         private String recipientType;
         private String recipientId;
         private String recipientName;
+        // Filters narrowing this row, as sent on create: [{customFieldId, fieldName, fieldValue, operator}]
+        private List<CreateAnnouncementRequest.RecipientRequest.CustomFieldFilter> customFieldFilters;
     }
     
     @Getter
