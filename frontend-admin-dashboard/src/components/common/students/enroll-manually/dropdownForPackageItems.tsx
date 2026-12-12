@@ -99,8 +99,16 @@ export const MyDropdown = ({
     }, [dropdownList, currentValue, handleChange, onSelect]);
 
     useEffect(() => {
-        if (!isOpen) setSearchQuery('');
-    }, [isOpen]);
+        if (!isOpen) {
+            setSearchQuery('');
+            return;
+        }
+        if (!searchable) return;
+        // DropdownMenuContent has no onOpenAutoFocus prop; Radix focuses the menu itself on
+        // mount, so move focus to the search box right after that.
+        const t = setTimeout(() => searchInputRef.current?.focus(), 30);
+        return () => clearTimeout(t);
+    }, [isOpen, searchable]);
 
     const getItemText = (item: string | DropdownItem | DropdownItemType): string => {
         if (isDropdownItem(item)) return item.label;
@@ -344,12 +352,6 @@ export const MyDropdown = ({
                         className="z-[9999] mt-2 max-h-[300px] min-w-60 overflow-y-auto rounded-lg bg-white py-2 shadow focus:outline-none"
                         sideOffset={5}
                         align="start"
-                        onOpenAutoFocus={(e) => {
-                            if (searchable) {
-                                e.preventDefault();
-                                searchInputRef.current?.focus();
-                            }
-                        }}
                     >
                         {searchable && (
                             <div className="sticky top-0 z-10 -mt-2 mb-1 bg-white px-2 pb-2 pt-2">
