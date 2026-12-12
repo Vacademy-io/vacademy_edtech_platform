@@ -218,6 +218,26 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
                   @Param("notBefore") Instant notBefore,
                   @Param("reason") String reason);
 
+    /**
+     * Lift the hold the daily cap put on an institute: every waiting call it pushed back may go
+     * at the next tick again. Only calls carrying that hold reason, so a call deferred for
+     * calling hours or by its own retry backoff keeps its time. A campaign call never goes
+     * before its chosen start, and a callback is left alone: the hold overwrote the time the
+     * lead asked for, which is less than an hour away anyway. The drainer still applies the
+     * cap and calling hours, so an institute still over its cap is simply held again.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE ai_call_queue
+               SET not_before = GREATEST(NOW(), COALESCE(scheduled_start_at, NOW())),
+                   status_reason = NULL, updated_at = NOW()
+             WHERE institute_id = :instituteId AND status = 'QUEUED'
+               AND status_reason = :holdReason AND not_before > NOW()
+               AND (source IS NULL OR source <> 'ENGINE_CALLBACK')
+            """, nativeQuery = true)
+    int releaseDailyCapHold(@Param("instituteId") String instituteId, @Param("holdReason") String holdReason);
+
     /** The pending item for this lead, if any — so a repeat enqueue reports its place. */
     @Query("""
             SELECT q FROM AiCallQueueItem q

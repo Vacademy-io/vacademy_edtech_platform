@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
+import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueDrainJob;
+import vacademy.io.admin_core_service.features.telephony.queue.repository.AiCallQueueItemRepository;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 
@@ -39,7 +41,8 @@ class AiCallingSettingsAdminServiceTest {
         Institute inst = new Institute();
         inst.setSetting("{}");
         when(institutes.findById("inst-1")).thenReturn(Optional.of(inst));
-        AiCallingSettingsAdminService service = new AiCallingSettingsAdminService(mutator, institutes, registry);
+        AiCallQueueItemRepository queue = mock(AiCallQueueItemRepository.class);
+        AiCallingSettingsAdminService service = new AiCallingSettingsAdminService(mutator, institutes, registry, queue);
 
         service.update("inst-1", Map.of(
                 "maxRetries", JSON.getNodeFactory().numberNode(2),
@@ -53,12 +56,17 @@ class AiCallingSettingsAdminServiceTest {
         assertFalse(stored.has("timezone"), "null removes the field so its default applies");
         assertEquals("AAVTAAR", stored.get("provider").asText());
         assertEquals(1, stored.get("uiOnly").asInt(), "fields the server does not model are kept");
+        verifyNoInteractions(queue);
+
+        service.update("inst-1", Map.of("maxCallsPerDay", JSON.getNodeFactory().numberNode(25000)), "staff-1");
+        verify(queue).releaseDailyCapHold("inst-1", AiCallQueueDrainJob.DAILY_CAP_HOLD_REASON);
     }
 
     @Test
     void unknownFieldsAndEmptyEditsAreRefused() {
         AiCallingSettingsAdminService service = new AiCallingSettingsAdminService(
-                mock(AiCallingSettingsMutator.class), mock(InstituteRepository.class), mock(AiVoiceProviderRegistry.class));
+                mock(AiCallingSettingsMutator.class), mock(InstituteRepository.class), mock(AiVoiceProviderRegistry.class),
+                mock(AiCallQueueItemRepository.class));
         assertThrows(VacademyException.class, () -> service.update("inst-1", Map.of(), "s"));
         assertThrows(VacademyException.class, () -> service.update("inst-1",
                 Map.of("billing", JSON.getNodeFactory().numberNode(1)), "s"));
