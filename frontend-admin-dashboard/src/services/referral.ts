@@ -4,6 +4,7 @@ import {
     ReferrerTier,
     ReferrerReward,
     RefereeReward,
+    ContentDelivery,
 } from '@/types/referral';
 import { REFERRAL_API_BASE, REFERRAL_DELETE, REFERRAL_UPDATE } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
@@ -172,6 +173,18 @@ const convertRewardToBenefit = (reward: ReferrerReward | RefereeReward) => {
                 body: null,
                 contentType:reward.content?.contentType
             };
+
+            // The email template picked under "Delivery". The server sends this subject and wording,
+            // so they are stored with the reward; without one it uses its own reward email.
+            const emailTemplate = effectiveDelivery?.email
+                ? effectiveDelivery.emailTemplate
+                : undefined;
+            if (emailTemplate?.content) {
+                valueObject.templateId = emailTemplate.id;
+                valueObject.templateName = emailTemplate.name;
+                valueObject.subject = emailTemplate.subject || null;
+                valueObject.body = emailTemplate.content;
+            }
 
             // Add either contentUrl or fileIds based on content type
             if (contentUrl) {
@@ -473,7 +486,7 @@ const convertBenefitToReward = (
             const deliveryMediums = benefitValue?.deliveryMediums as string[];
 
             // Check for delivery in multiple possible locations
-            let delivery = {
+            let delivery: ContentDelivery = {
                 email: false,
                 whatsapp: false,
             };
@@ -510,7 +523,17 @@ const convertBenefitToReward = (
             // Extract content data from the benefit value
             const fileIds = benefitValue?.fileIds as string[];
             const contentUrl = benefitValue?.contentUrl as string;
-            const templateId = benefitValue?.templateId as string;
+            const savedBody = benefitValue?.body as string | null | undefined;
+            const savedTemplateId = benefitValue?.templateId as string;
+            if (savedBody) {
+                delivery.emailTemplate = {
+                    id: savedTemplateId,
+                    name: (benefitValue?.templateName as string) || 'Selected template',
+                    subject: (benefitValue?.subject as string) || undefined,
+                    content: savedBody,
+                };
+            }
+            const templateId = savedBody ? undefined : savedTemplateId;
 
             // Determine content type and structure based on available data
             let contentOption;

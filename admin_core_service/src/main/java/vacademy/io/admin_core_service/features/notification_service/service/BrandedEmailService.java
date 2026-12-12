@@ -69,7 +69,7 @@ public class BrandedEmailService {
             // block that itself references {{institute_theme_color}}) still resolves.
             String body = applyPlaceholders(applyPlaceholders(template.getContent(), v), v);
             notificationService.sendHtmlEmailViaUnified(toEmail, subject, body, instituteId,
-                    null, ctx.fromName, EMAIL_TYPE);
+                    null, ctx.fromName, EMAIL_TYPE, "MEETING_BOOKING");
             return true;
         } catch (Exception e) {
             log.warn("branded email failed ({} / {}): {}", templateName, toEmail, e.getMessage());

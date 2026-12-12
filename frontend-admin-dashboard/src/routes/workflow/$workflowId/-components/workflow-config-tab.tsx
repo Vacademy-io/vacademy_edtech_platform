@@ -14,6 +14,10 @@ import { WORKFLOW_NODE_TYPES } from '@/types/workflow/workflow-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { configWithDelivery, deliveryFromConfig } from '@/lib/messaging/email-delivery';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -814,6 +818,44 @@ function TemplateBodyPreview({
     );
 }
 
+/** Who a send step's message comes from, who gets copies, and the email it sends. */
+function SendStepDelivery({
+    nodeType,
+    configText,
+    onChange,
+}: {
+    nodeType: string;
+    configText: string;
+    onChange: (next: string) => void;
+}) {
+    if (nodeType === 'SEND_WHATSAPP') return <WhatsAppSenderLine />;
+    if (nodeType !== 'SEND_EMAIL') return null;
+    let config: Record<string, unknown>;
+    try {
+        const parsed: unknown = JSON.parse(configText);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+        config = parsed as Record<string, unknown>;
+    } catch {
+        return null; // The raw editor is already showing the error.
+    }
+    return (
+        <div className="flex flex-col gap-3">
+            <EmailDeliveryFields
+                value={deliveryFromConfig(config)}
+                onChange={(patch) =>
+                    onChange(JSON.stringify(configWithDelivery(config, patch), null, 2))
+                }
+                copies
+                copiesHint="They get a copy of each email this step sends."
+            />
+            <SavedEmailTemplatePreview
+                name={typeof config.templateName === 'string' ? config.templateName : undefined}
+                collapsed
+            />
+        </div>
+    );
+}
+
 function TemplateVarsEditor({
     configText,
     onChange,
@@ -1174,7 +1216,11 @@ function NodeConfigEditorCard({
     // Simple view: every node stays visible (the admin should see the whole
     // pipeline) — nodes without safe settings just say so.
     const editable = normalEditableSections(configText);
-    const hasSimpleSettings = editable.settings || editable.message || editable.queryParams;
+    const hasSimpleSettings =
+        editable.settings ||
+        editable.message ||
+        editable.queryParams ||
+        node.node_type === 'SEND_EMAIL';
 
     return (
         <div className="rounded-lg border border-neutral-200 bg-white">
@@ -1294,6 +1340,11 @@ function NodeConfigEditorCard({
 
                 {/* Friendly settings editors — each shows only when the config has its section */}
                 <OutputDataPointsEditor configText={configText} onChange={setConfigText} devMode={devMode} />
+                <SendStepDelivery
+                    nodeType={nodeType}
+                    configText={configText}
+                    onChange={setConfigText}
+                />
                 <TemplateVarsEditor
                     configText={configText}
                     onChange={setConfigText}

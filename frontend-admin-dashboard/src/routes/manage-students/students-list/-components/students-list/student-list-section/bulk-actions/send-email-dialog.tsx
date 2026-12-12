@@ -40,6 +40,8 @@ import {
 import { bulkEmailService, type BulkEmailResult } from '@/services/bulkEmailService';
 import { isServerResolvedEmailVariable } from '@/lib/email-templates/server-resolved-variables';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { copyOptions, DEFAULT_EMAIL_DELIVERY } from '@/lib/messaging/email-delivery';
 import { EmailCostEstimate } from '@/components/common/email-billing/EmailCostEstimate';
 import { useDialogStore } from '../../../../-hooks/useDialogStore';
 
@@ -118,6 +120,9 @@ export const SendEmailDialog = () => {
     // Step
     const [step, setStep] = useState(1);
 
+    // Which address it goes from, and copies when it is one email
+    const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
+
     // Compose state
     const [subject, setSubject] = useState('');
     const [body, setBody] = useState('');
@@ -192,6 +197,7 @@ export const SendEmailDialog = () => {
             setVariableMapping({});
             setIsSending(false);
             setSendResult(null);
+            setDelivery(DEFAULT_EMAIL_DELIVERY);
         }
     }, [isSendEmailOpen]);
 
@@ -295,6 +301,8 @@ export const SendEmailDialog = () => {
                 notificationType: 'EMAIL',
                 source: 'STUDENT_MANAGEMENT_BULK_EMAIL',
                 sourceId: uuidv4(),
+                emailType: delivery.emailType,
+                ...copyOptions(delivery),
                 onQueueProgress: (queued, total) => setQueueProgress({ queued, total }),
                 // Learner-list rows: a large send names them by id and the server builds each email.
                 studentsAreLearners: true,
@@ -325,7 +333,7 @@ export const SendEmailDialog = () => {
             setIsSending(false);
             setQueueProgress(null);
         }
-    }, [recipients, body, subject, variableMapping, t]);
+    }, [recipients, body, subject, variableMapping, delivery, t]);
 
     // -----------------------------------------------------------------------
     // Step indicator
@@ -373,6 +381,11 @@ export const SendEmailDialog = () => {
     // -----------------------------------------------------------------------
     const renderCompose = () => (
         <div className="space-y-4">
+            <EmailDeliveryFields
+                value={delivery}
+                onChange={(patch) => setDelivery((prev) => ({ ...prev, ...patch }))}
+                copies={recipients.length === 1}
+            />
             <div className="space-y-2">
                 <Label>{t('composeStep.templateLabel')}</Label>
                 {loadingTemplates ? (

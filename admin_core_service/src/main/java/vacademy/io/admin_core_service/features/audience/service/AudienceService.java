@@ -1937,7 +1937,8 @@ public class AudienceService {
                                 userForNotification,
                                 configOpt.get().getTemplateId(),
                                 null,
-                                templateVars);
+                                templateVars,
+                                "AUDIENCE_FORM_SUBMISSION");
                         logger.info("Sent templated email to respondent: {}", userForNotification.getEmail());
                     } else {
                         // Send default plain email
@@ -1959,7 +1960,8 @@ public class AudienceService {
                         emailRequest.setBody(defaultEmailBody);
 
                         try {
-                            notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteIdForNotification);
+                            notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteIdForNotification,
+                                    "AUDIENCE_FORM_SUBMISSION");
                             logger.info("Sent default email to respondent: {}", userForNotification.getEmail());
                         } catch (Exception ex) {
                             logger.error("Failed to send default email to {}: {}", userForNotification.getEmail(),
@@ -1998,7 +2000,7 @@ public class AudienceService {
 
                         try {
                             notificationService.sendGenericHtmlMailViaUnified(adminEmailRequest,
-                                    instituteIdForNotification);
+                                    instituteIdForNotification, "LEAD_ALERT");
                             logger.info("Sent default admin notification to: {}", trimmedEmail);
                         } catch (Exception ex) {
                             logger.error("Failed to send admin notification to {}: {}", trimmedEmail, ex.getMessage());
@@ -3729,7 +3731,8 @@ public class AudienceService {
                 adminEmailRequest.setBody(adminEmailBody);
 
                 try {
-                    notificationService.sendGenericHtmlMailViaUnified(adminEmailRequest, instituteIdForNotification);
+                    notificationService.sendGenericHtmlMailViaUnified(adminEmailRequest, instituteIdForNotification,
+                            "LEAD_ALERT");
                     logger.info("Sent default admin notification to: {}", trimmedEmail);
                 } catch (Exception ex) {
                     logger.error("Failed to send admin notification to {}: {}", trimmedEmail, ex.getMessage());
@@ -6176,7 +6179,8 @@ public class AudienceService {
             adminEmailRequest.setBody(adminEmailBody);
 
             try {
-                notificationService.sendGenericHtmlMailViaUnified(adminEmailRequest, instituteIdForNotification);
+                notificationService.sendGenericHtmlMailViaUnified(adminEmailRequest, instituteIdForNotification,
+                            "LEAD_ALERT");
                 logger.info("Sent admin notification (to_notify) to: {}", trimmedEmail);
             } catch (Exception ex) {
                 logger.error("Failed to send admin notification to {}: {}", trimmedEmail, ex.getMessage());
@@ -7781,7 +7785,8 @@ public class AudienceService {
                     parentUser,
                     configOpt.get().getTemplateId(),
                     null,
-                    variables);
+                    variables,
+                    "ENQUIRY_FORM_SUBMISSION");
         } else {
             // Default Email Fallback
             logger.info("No custom template found, using default enquiry confirmation email");
@@ -7803,7 +7808,8 @@ public class AudienceService {
             emailRequest.setSubject("Enquiry Submitted Successfully - " + campaignName + " - " + trackingId);
             emailRequest.setBody(defaultEmailBody);
 
-            notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+            notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId,
+                    "ENQUIRY_FORM_SUBMISSION");
         }
     }
 

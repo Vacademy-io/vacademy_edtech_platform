@@ -490,7 +490,7 @@ public class MentorshipNotificationService {
             String subject = applyPlaceholders(template.getSubject(), v);
             String body = applyPlaceholders(template.getContent(), v);
             notificationService.sendHtmlEmailViaUnified(email, subject, body, instituteId,
-                    null, ctx.fromName(), "TRANSACTIONAL");
+                    null, ctx.fromName(), "TRANSACTIONAL", "MENTORSHIP");
             return true;
         } catch (Exception e) {
             log.warn("mentorship templated email failed ({}): {}", templateName, e.getMessage());

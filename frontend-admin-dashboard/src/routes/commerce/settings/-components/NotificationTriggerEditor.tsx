@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { MyInput } from '@/components/design-system/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -152,6 +153,7 @@ export function NotificationTriggerEditor({
                         <TabsContent key={l} value={l} className="mt-4 flex flex-col gap-5">
                             <section className="flex flex-col gap-3">
                                 <h3 className="text-subtitle font-medium text-foreground">{t('notifications.whatsapp')}</h3>
+                                <WhatsAppSenderLine />
                                 <Field
                                     label={t('notifications.editor.templateName')}
                                     htmlFor={`template-${l}`}

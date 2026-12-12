@@ -834,7 +834,8 @@ public class AdmissionService {
                         vars.setUserName(parent.getEmail());
                     }
 
-                    sendUniqueLinkService.sendEmailWithTemplate(instituteId, parent, templateOpt.get(), vars);
+                    sendUniqueLinkService.sendEmailWithTemplate(instituteId, parent, templateOpt.get(), vars,
+                            "ADMISSION_FORM_SUBMISSION");
                     sentViaTemplate = true;
                 }
             }
@@ -863,7 +864,8 @@ public class AdmissionService {
                 emailReq.setTo(parent.getEmail());
                 emailReq.setSubject("Admission Confirmed! Welcome to " + displayName);
                 emailReq.setBody(body);
-                notificationService.sendGenericHtmlMailViaUnified(emailReq, instituteId);
+                notificationService.sendGenericHtmlMailViaUnified(emailReq, instituteId,
+                        "ADMISSION_FORM_SUBMISSION");
             }
         } catch (Exception e) {
             logger.error("Failed to send Admission Welcome Email", e);

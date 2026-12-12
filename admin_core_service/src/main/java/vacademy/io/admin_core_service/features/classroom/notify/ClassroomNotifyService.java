@@ -256,7 +256,8 @@ public class ClassroomNotifyService {
                 if (u.getEmail() == null || u.getEmail().isBlank()) continue;
                 try {
                     notificationService.sendHtmlEmailViaUnified(
-                            u.getEmail(), subject, body, o.instituteId(), null, null, "UTILITY_EMAIL");
+                            u.getEmail(), subject, body, o.instituteId(), null, null, "UTILITY_EMAIL",
+                            "CLASSROOM_ALERT");
                     anySent = true;
                 } catch (Exception e) {
                     anyFailed = true;

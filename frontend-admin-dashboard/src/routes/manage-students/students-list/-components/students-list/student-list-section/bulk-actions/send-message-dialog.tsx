@@ -45,6 +45,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { USERS_CREDENTIALS } from '@/constants/urls';
 import type { StudentCredentialsType } from '@/services/student-list-section/getStudentCredentails';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { useDialogStore } from '../../../../-hooks/useDialogStore';
 
 // Multi-step compose flow modelled on the side-view IndividualSendDialog (WhatsApp
@@ -157,10 +158,32 @@ function autoMapVariable(varKey: string): string | undefined {
     return undefined;
 }
 
+/** Opened from the students list, from the students-list dialog store. */
 export const SendMessageDialog = () => {
-    const { t } = useTranslation('manageStudentsSendMessageDialog');
     const { isSendMessageOpen, bulkActionInfo, selectedStudent, isBulkAction, closeAllDialogs } =
         useDialogStore();
+    const students = useMemo<StudentTable[]>(() => {
+        if (isBulkAction) return bulkActionInfo?.selectedStudents || [];
+        return selectedStudent ? [selectedStudent] : [];
+    }, [isBulkAction, bulkActionInfo, selectedStudent]);
+    return (
+        <SendWhatsAppDialog open={isSendMessageOpen} students={students} onClose={closeAllDialogs} />
+    );
+};
+
+interface SendWhatsAppDialogProps {
+    open: boolean;
+    students: StudentTable[];
+    onClose: () => void;
+}
+
+/** Sends an approved WhatsApp template to one or many learners. */
+export const SendWhatsAppDialog = ({
+    open: isSendMessageOpen,
+    students: selectedStudents,
+    onClose,
+}: SendWhatsAppDialogProps) => {
+    const { t } = useTranslation('manageStudentsSendMessageDialog');
 
     const instituteId = getCurrentInstituteId() || '';
 
@@ -198,11 +221,6 @@ export const SendMessageDialog = () => {
     // -----------------------------------------------------------------------
     // Recipients (only students that actually have a mobile number)
     // -----------------------------------------------------------------------
-    const selectedStudents = useMemo<StudentTable[]>(() => {
-        if (isBulkAction) return bulkActionInfo?.selectedStudents || [];
-        return selectedStudent ? [selectedStudent] : [];
-    }, [isBulkAction, bulkActionInfo, selectedStudent]);
-
     const recipients = useMemo(
         () => selectedStudents.filter((student) => student.mobile_number),
         [selectedStudents]
@@ -441,9 +459,9 @@ export const SendMessageDialog = () => {
         (open: boolean) => {
             if (open) return;
             if (isSending) return; // don't allow closing mid-send
-            closeAllDialogs();
+            onClose();
         },
-        [isSending, closeAllDialogs]
+        [isSending, onClose]
     );
 
     // -----------------------------------------------------------------------
@@ -579,6 +597,7 @@ export const SendMessageDialog = () => {
     // -----------------------------------------------------------------------
     const renderTemplateStep = () => (
         <div className="space-y-4">
+            <WhatsAppSenderLine />
             <div className="space-y-2">
                 <Label>{t('templateStep.templateLabel')}</Label>
                 {loadingTemplates ? (
@@ -809,7 +828,7 @@ export const SendMessageDialog = () => {
                             ))}
                         </div>
                     )}
-                    <Button variant="outline" onClick={() => closeAllDialogs()} className="mt-2">
+                    <Button variant="outline" onClick={() => onClose()} className="mt-2">
                         {t('reviewStep.close')}
                     </Button>
                 </div>

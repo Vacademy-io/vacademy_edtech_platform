@@ -21,6 +21,9 @@ import {
     listTemplates,
     type WhatsAppTemplateDTO,
 } from '@/routes/communication/whatsapp-templates/-services/template-api';
+import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { DEFAULT_EMAIL_DELIVERY, MAIN_SENDER } from '@/lib/messaging/email-delivery';
 import { resendCommunication } from '@/services/communication-resend-service';
 import type { CommunicationItem } from '@/services/communication-timeline-service';
 import { cn } from '@/lib/utils';
@@ -204,6 +207,7 @@ export function ResendMessageDialog({
 
     const [mode, setMode] = useState<ResendMode>('SAME');
     const [isSending, setIsSending] = useState(false);
+    const [emailDelivery, setEmailDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
 
     // The approved template, for the variable labels, the live preview, and the placeholders the
     // original send may have left out. Only WhatsApp has one; an email's body is stored already
@@ -287,6 +291,9 @@ export function ResendMessageDialog({
                           emailBody: item.fullBody ?? '',
                           // Labels the resent row with the same template as the original.
                           ...(item.templateName ? { templateName: item.templateName } : {}),
+                          ...(emailDelivery.emailType !== MAIN_SENDER
+                              ? { emailType: emailDelivery.emailType }
+                              : {}),
                       }),
             });
 
@@ -360,6 +367,18 @@ export function ResendMessageDialog({
                             </span>
                         </div>
                     </div>
+
+                    {isWhatsApp ? (
+                        <WhatsAppSenderLine />
+                    ) : (
+                        <EmailDeliveryFields
+                            value={emailDelivery}
+                            onChange={(patch) =>
+                                setEmailDelivery((prev) => ({ ...prev, ...patch }))
+                            }
+                            disabled={isSending}
+                        />
+                    )}
 
                     {/* Preview first: in the default "resend the same" case it is the whole
                         answer to "are you sure", so it must not sit below the fold. WhatsApp

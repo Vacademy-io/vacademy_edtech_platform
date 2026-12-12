@@ -110,7 +110,8 @@ public class EngagementPointsOfContact {
         for (UserDTO u : people) {
             if (u.getEmail() == null || u.getEmail().isBlank()) continue;
             try {
-                notificationService.sendHtmlEmailViaUnified(u.getEmail(), title, htmlBody, instituteId, null, null, EMAIL_TYPE);
+                notificationService.sendHtmlEmailViaUnified(u.getEmail(), title, htmlBody, instituteId, null, null, EMAIL_TYPE,
+                        "ENGAGEMENT_TEAM_ALERT");
                 emailed++;
             } catch (Exception e) {
                 log.warn("Alert '{}': email to {} failed: {}", title, u.getEmail(), e.getMessage());
