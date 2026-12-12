@@ -42,4 +42,13 @@ describe('suggested words', () => {
         const settings = [term('Learner', 'Learner', 'Student')];
         expect(withSuggestedWords('COACHING', settings).changed).toBe(false);
     });
+
+    it('copes with saved terms that have a value missing', () => {
+        const broken = [
+            { key: 'Course', systemValue: 'Course', customValue: null },
+            { key: 'Learner', systemValue: null, customValue: null },
+        ] as unknown as NamingSettingsType[];
+        expect(suggestedWordChanges('SCHOOL', broken).map((w) => w.key)).toEqual(['Course']);
+        expect(withSuggestedWords('SCHOOL', broken).changed).toBe(true);
+    });
 });

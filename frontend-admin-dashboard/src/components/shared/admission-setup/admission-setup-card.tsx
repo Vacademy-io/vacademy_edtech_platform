@@ -160,12 +160,18 @@ function Checklist({
 
     // The institute's words as this browser has them, on top of the full list of terms.
     const naming = useNamingSettings().settings;
+    // Only the institute's own word is taken from what was saved; the system's word is ours.
+    const savedTerms = Array.isArray(naming) ? naming : [];
     const words = suggestedWordChanges(
         kind,
-        defaultNamingSettings.map((item) => ({
-            ...item,
-            ...(naming.find((saved: NamingSettingsType) => saved.key === item.key) ?? {}),
-        }))
+        defaultNamingSettings.map((item) => {
+            const saved = savedTerms.find((term: NamingSettingsType) => term?.key === item.key);
+            return {
+                ...item,
+                customValue: saved?.customValue ?? item.customValue,
+                customPluralValue: saved?.customPluralValue ?? item.customPluralValue,
+            };
+        })
     );
     const today = localToday();
     const liveIntakes = intakes.filter((intake) => intake.status === 'ACTIVE');
