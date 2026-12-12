@@ -18,7 +18,8 @@
             "status": "الحالة"
         },
         "total": "الإجمالي",
-        "noSchedule": "لا يوجد جدول أقساط — دفعة واحدة بقيمة {{amount}}"
+        "noSchedule": "لا يوجد جدول أقساط — دفعة واحدة بقيمة {{amount}}",
+        "optional": "اختياري"
     },
     "package": {
         "totalLabel": "الإجمالي <b>{{amount}}</b>",

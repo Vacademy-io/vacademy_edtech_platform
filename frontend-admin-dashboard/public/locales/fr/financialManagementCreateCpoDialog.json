@@ -60,7 +60,8 @@
         "columnDueDate": "Date d'échéance",
         "remainingToAllocate": "₹{{amount}} restant à allouer",
         "exceedsTotal": "Dépasse le total de ₹{{amount}}",
-        "total": "Total"
+        "total": "Total",
+        "optional": "Optionnel (seulement pour ceux qui le prennent)"
     },
     "presets": {
         "installment": {

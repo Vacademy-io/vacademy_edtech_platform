@@ -126,6 +126,7 @@ public class FeeManagementService {
                 FeeType feeType = new FeeType();
                 feeType.setName(ftDTO.getName());
                 feeType.setCode(ftDTO.getCode());
+                feeType.setIsSkippable(Boolean.TRUE.equals(ftDTO.getIsOptional()));
                 feeType.setDescription(ftDTO.getDescription());
                 feeType.setStatus(ftDTO.getStatus() != null ? ftDTO.getStatus() : "ACTIVE");
                 feeType.setCpoId(savedCpo.getId());
@@ -286,6 +287,7 @@ public class FeeManagementService {
                         .code(ft.getCode())
                         .description(ft.getDescription())
                         .status(ft.getStatus())
+                        .isOptional(Boolean.TRUE.equals(ft.getIsSkippable()))
                         .assignedFeeValue(afvDTO)
                         .build();
             }).collect(Collectors.toList());
@@ -388,6 +390,7 @@ public class FeeManagementService {
                     .code(ft.getCode())
                     .description(ft.getDescription())
                     .status(ft.getStatus())
+                    .isOptional(Boolean.TRUE.equals(ft.getIsSkippable()))
                     .assignedFeeValue(afvDTO)
                     .build());
         }
@@ -536,6 +539,8 @@ public class FeeManagementService {
             feeType.setDescription(request.getDescription());
         if (request.getStatus() != null)
             feeType.setStatus(request.getStatus());
+        if (request.getIsOptional() != null)
+            feeType.setIsSkippable(request.getIsOptional());
         feeTypeRepository.save(feeType);
 
         // 2. Update AssignedFeeValue

@@ -403,6 +403,8 @@
         "feePlan": "Plan de frais",
         "chooseFeePlan": "Choisir un plan de frais",
         "billsHint": "Leurs échéances sont créées à l'inscription.",
-        "noFeePlan": "Ce {{batch}} n'a pas de plan de frais : aucune échéance ne sera créée. Pour facturer, associez d'abord un plan de frais au {{batch}}."
+        "noFeePlan": "Ce {{batch}} n'a pas de plan de frais : aucune échéance ne sera créée. Pour facturer, associez d'abord un plan de frais au {{batch}}.",
+        "extras": "Frais optionnels retenus",
+        "total": "Total à facturer : {{amount}}"
     }
 }

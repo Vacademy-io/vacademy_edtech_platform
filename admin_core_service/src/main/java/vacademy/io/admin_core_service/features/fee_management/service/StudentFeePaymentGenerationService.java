@@ -62,6 +62,16 @@ public class StudentFeePaymentGenerationService {
      */
     @Transactional
     public List<String> generateFeeBills(String userPlanId, String cpoId, String userId, String instituteId) {
+        return generateFeeBills(userPlanId, cpoId, userId, instituteId, java.util.Set.of());
+    }
+
+    /**
+     * As above, with the optional parts of the plan (transport, hostel) this student takes. An optional
+     * part nobody asked for is not billed, whichever way the student was enrolled.
+     */
+    @Transactional
+    public List<String> generateFeeBills(String userPlanId, String cpoId, String userId, String instituteId,
+                                         java.util.Collection<String> optionalFeeTypeIds) {
         log.info("Generating fee bills for UserPlan: {}, CPO: {}, User: {}, Institute: {}", userPlanId, cpoId, userId, instituteId);
 
         // A FLEXIBLE plan has no fixed template: use its default schedule (count and gap
@@ -74,7 +84,7 @@ public class StudentFeePaymentGenerationService {
             log.info("CPO {} is FLEXIBLE; generating bills from its default schedule", cpoId);
             return installmentScheduleService.generateFromSchedule(
                     userPlanId, cpoId, userId, instituteId, null,
-                    installmentScheduleService.defaultScheduleFor(cpo, LocalDate.now()));
+                    installmentScheduleService.defaultScheduleFor(cpo, LocalDate.now()), optionalFeeTypeIds);
         }
 
         // Step 1: Fetch all FeeTypes for this CPO
@@ -89,6 +99,9 @@ public class StudentFeePaymentGenerationService {
         String centreId = centreStampService != null ? centreStampService.centreForNewBills(userPlanId) : null;
 
         for (FeeType feeType : feeTypes) {
+            if (Boolean.TRUE.equals(feeType.getIsSkippable()) && !optionalFeeTypeIds.contains(feeType.getId())) {
+                continue;
+            }
             // Step 2: Fetch AssignedFeeValues for each FeeType
             List<AssignedFeeValue> assignedFeeValues = assignedFeeValueRepository.findByFeeTypeId(feeType.getId());
 

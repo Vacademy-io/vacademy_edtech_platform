@@ -14,6 +14,7 @@ import {
     taskConfigPayload,
     taskConfigProblem,
     feePlanToUse,
+    feeTotal,
 } from './step-work-types';
 
 describe('exam step settings', () => {
@@ -82,5 +83,26 @@ describe('feePlanToUse', () => {
         expect(feePlanToUse([plan('a'), plan('b')], '')).toBeNull();
         expect(feePlanToUse([plan('a'), plan('b')], 'b')).toBe('b');
         expect(feePlanToUse([plan('a'), plan('b')], 'zzz')).toBeNull();
+    });
+});
+
+describe('feeTotal', () => {
+    const plan = {
+        id: 'p',
+        name: 'Class 11',
+        total: 60000,
+        options: [
+            { id: 'bus', name: 'Transport', total: 12000 },
+            { id: 'hostel', name: 'Hostel', total: 40000 },
+        ],
+    };
+    it('bills only the plan when nothing optional is taken', () => {
+        expect(feeTotal(plan, [])).toBe(60000);
+        expect(feeTotal(undefined, ['bus'])).toBe(0);
+    });
+    it('adds the optional parts that are ticked, and no others', () => {
+        expect(feeTotal(plan, ['bus'])).toBe(72000);
+        expect(feeTotal(plan, ['bus', 'hostel', 'unknown'])).toBe(112000);
+        expect(feeTotal({ id: 'q', name: 'Plain', total: 5000 }, ['bus'])).toBe(5000);
     });
 });

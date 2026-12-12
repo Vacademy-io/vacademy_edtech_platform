@@ -15,7 +15,8 @@
             "status": "Estado"
         },
         "total": "Total",
-        "noSchedule": "Sin calendario de cuotas: pago único de {{amount}}"
+        "noSchedule": "Sin calendario de cuotas: pago único de {{amount}}",
+        "optional": "Opcional"
     },
     "package": {
         "totalLabel": "<b>{{amount}}</b> en total",

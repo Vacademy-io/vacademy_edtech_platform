@@ -63,7 +63,8 @@
         "columnDueDate": "Срок оплаты",
         "remainingToAllocate": "Осталось распределить ₹{{amount}}",
         "exceedsTotal": "Превышает общую сумму на ₹{{amount}}",
-        "total": "Итого"
+        "total": "Итого",
+        "optional": "По желанию (только для тех, кто берёт)"
     },
     "presets": {
         "installment": {

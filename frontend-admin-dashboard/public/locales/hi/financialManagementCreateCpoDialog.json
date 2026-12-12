@@ -57,7 +57,8 @@
         "columnDueDate": "देय तिथि",
         "remainingToAllocate": "₹{{amount}} आवंटित करना शेष है",
         "exceedsTotal": "कुल से ₹{{amount}} अधिक है",
-        "total": "कुल"
+        "total": "कुल",
+        "optional": "वैकल्पिक (केवल लेने वाले छात्रों के लिए)"
     },
     "presets": {
         "installment": {

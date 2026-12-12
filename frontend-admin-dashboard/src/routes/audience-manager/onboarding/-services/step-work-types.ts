@@ -233,7 +233,21 @@ export const fetchOnboardingEnrol = (id: string) => get<OnboardingEnrol>(`${base
 export interface EnrolFeePlan {
     id: string;
     name: string;
+    /** What everybody on the plan pays. */
     total: number | null;
+    /** Parts only some students take, such as transport or hostel. */
+    options?: Array<{ id: string; name: string; total: number | null }> | null;
+}
+
+/** What this student will be billed: the plan, plus the optional parts ticked for them. */
+export function feeTotal(plan: EnrolFeePlan | undefined, taken: string[]): number {
+    if (!plan) return 0;
+    return (
+        (plan.total ?? 0) +
+        (plan.options ?? [])
+            .filter((option) => taken.includes(option.id))
+            .reduce((sum, option) => sum + (option.total ?? 0), 0)
+    );
 }
 export const enrolFeePlansKey = (id: string, batchId: string) =>
     ['onboarding-step-enrol-fee-plans', id, batchId] as const;

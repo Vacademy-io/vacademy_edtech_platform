@@ -57,7 +57,8 @@
         "columnDueDate": "Due Date",
         "remainingToAllocate": "₹{{amount}} remaining to allocate",
         "exceedsTotal": "Exceeds total by ₹{{amount}}",
-        "total": "Total"
+        "total": "Total",
+        "optional": "Optional (only for students who take it)"
     },
     "presets": {
         "installment": {
