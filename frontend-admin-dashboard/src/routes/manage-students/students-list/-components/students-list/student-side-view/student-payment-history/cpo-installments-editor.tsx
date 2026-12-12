@@ -5,6 +5,7 @@ import {
     type OfflinePaymentDetails,
 } from '@/services/offline-payment-modes';
 import { toast } from 'sonner';
+import { OptionalFeesBlock } from './optional-fees-block';
 import { useTranslation } from 'react-i18next';
 import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import type { TFunction } from 'i18next';
@@ -1259,6 +1260,12 @@ const CpoUserPlanCard = ({ summary, userId }: CardProps) => {
                                         userId={userId}
                                         current={data.cpo_discount}
                                         rows={data.installments}
+                                        currency={summary.currency}
+                                    />
+
+                                    <OptionalFeesBlock
+                                        userPlanId={data.user_plan_id}
+                                        userId={userId}
                                         currency={summary.currency}
                                     />
                                 </>

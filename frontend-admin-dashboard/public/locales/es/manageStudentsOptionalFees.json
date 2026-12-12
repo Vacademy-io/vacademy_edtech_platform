@@ -1,0 +1,19 @@
+{
+    "title": "Cuotas opcionales",
+    "taking": "Lo toma · quedan {{owed}} por pagar",
+    "notTaking": "No lo toma · {{total}} al año",
+    "add": "Añadir",
+    "stop": "Detener",
+    "fromAdd": "Empieza el",
+    "fromStop": "Deja de tomarlo el",
+    "willBill": "Se cobrarán {{amount}}. Cuotas: {{count}}. Solo cuenta lo que vence desde esta fecha.",
+    "nothingLeft": "Todas las cuotas vencen antes de esta fecha, así que no se cobraría nada. Elija una fecha anterior.",
+    "reason": "Motivo (opcional)",
+    "stopHint": "Lo impagado desde esta fecha deja de deberse. Lo ya pagado se mantiene.",
+    "cancel": "Cancelar",
+    "confirmAdd": "Añadir y cobrar",
+    "confirmStop": "Detenerlo",
+    "added": "{{name}} añadido",
+    "stopped": "{{name}} detenido",
+    "failed": "No funcionó. Inténtelo de nuevo."
+}
