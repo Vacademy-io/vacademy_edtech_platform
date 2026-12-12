@@ -37,7 +37,19 @@
         "edit": "Edit",
         "delete": "Delete",
         "unlockRule": "Unlock Rule",
-        "offlineAvailability": "Offline Availability"
+        "offlineAvailability": "Offline Availability",
+        "copyTo": "Copy to"
+    },
+    "copyDialog": {
+        "chapterHeading": "Copy \"{{name}}\" to",
+        "moduleHeading": "Copy all chapters of \"{{name}}\" to",
+        "linkedHint": "The copy stays linked to the original, so changes to its videos show in both courses.",
+        "submit": "Copy",
+        "busy": "Copying…",
+        "success": "Copied successfully",
+        "failed": "Copy failed",
+        "partial": "Copied {{done}} of {{total}}. Retry the rest below.",
+        "noChapters": "This module has no chapters to copy."
     },
     "add": "Add",
     "noSlidesInChapter": "No {{term}} in this chapter.",
