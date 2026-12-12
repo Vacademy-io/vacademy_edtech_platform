@@ -35,19 +35,38 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
     /**
      * Claims the oldest unclaimed lead submitted since the given instant in an ACTIVE audience
      * of the institute marked as a Try the AI call demo list (its setting_json carries a
-     * tryAiCall object). Unclaimed means no call log is attributed to it yet. The demo form
-     * asks for no phone, so an inbound call is matched to the oldest waiting form. FOR UPDATE
-     * SKIP LOCKED makes two simultaneous calls take two different forms. Must run in a
-     * transaction that also attributes the call, so the claim is visible once committed.
+     * tryAiCall object), among the forms that gave NO caller number. Unclaimed means no call
+     * log is attributed to it yet. A form that gave a number is only ever claimed by a call
+     * from that number ({@link #claimTryAiCallLeadByMobile}), so an unnumbered call (old page,
+     * exhibition QR) falls back to the oldest unnumbered form. FOR UPDATE SKIP LOCKED makes two
+     * simultaneous calls take two different forms. Must run in a transaction that also
+     * attributes the call, so the claim is visible once committed.
      */
     @Query(value = "SELECT ar.* FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
             + "WHERE a.institute_id = :instituteId AND a.status = 'ACTIVE' "
             + "AND a.setting_json LIKE '%\"tryAiCall\"%' "
             + "AND ar.submitted_at > :since "
+            + "AND COALESCE(ar.parent_mobile, '') = '' "
             + "AND NOT EXISTS (SELECT 1 FROM telephony_call_log c WHERE c.response_id = ar.id) "
             + "ORDER BY ar.submitted_at ASC LIMIT 1 FOR UPDATE OF ar SKIP LOCKED", nativeQuery = true)
     Optional<AudienceResponse> claimOldestTryAiCallLead(@Param("instituteId") String instituteId,
                                                         @Param("since") Timestamp since);
+
+    /**
+     * Like {@link #claimOldestTryAiCallLead} but only forms whose caller number (parent_mobile,
+     * set by the page before the visitor dials) ends in the given ten digits: the caller's own
+     * form, however many other visitors are waiting.
+     */
+    @Query(value = "SELECT ar.* FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
+            + "WHERE a.institute_id = :instituteId AND a.status = 'ACTIVE' "
+            + "AND a.setting_json LIKE '%\"tryAiCall\"%' "
+            + "AND ar.submitted_at > :since "
+            + "AND RIGHT(REGEXP_REPLACE(COALESCE(ar.parent_mobile, ''), '[^0-9]', '', 'g'), 10) = :lastTen "
+            + "AND NOT EXISTS (SELECT 1 FROM telephony_call_log c WHERE c.response_id = ar.id) "
+            + "ORDER BY ar.submitted_at DESC LIMIT 1 FOR UPDATE OF ar SKIP LOCKED", nativeQuery = true)
+    Optional<AudienceResponse> claimTryAiCallLeadByMobile(@Param("instituteId") String instituteId,
+                                                          @Param("since") Timestamp since,
+                                                          @Param("lastTen") String lastTen);
 
     /** Fills the lead parent mobile only when it is still blank. */
     @Modifying

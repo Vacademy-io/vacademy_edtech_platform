@@ -29,15 +29,18 @@ import java.util.Optional;
  * Public "Try the AI call" demo, driven entirely by a lead list.
  *
  * The visitor fills the telleo.ai/try-ai-call form, which posts a normal lead (name,
- * Organisation, Language, no phone) to a demo audience whose setting_json carries
- * {"tryAiCall": {"agentId": "..."}}, then dials the institute's AI line. The voice-bot call
- * context {@link #bindInbound binds} the inbound call to the OLDEST form from the last
- * {@link #WINDOW} that has no call yet (claimed atomically, so two callers never share a
- * form), attributes the call to that lead and writes the caller's number onto it. The
- * audience's agent then answers in the lead's language as the admission counsellor of the
- * lead's organisation. If two visitors submit and dial at the same moment in opposite
- * orders they can be swapped; the short window keeps that rare. No institute setting, no
- * new table. Turning the audience off (status not ACTIVE) turns the demo off.
+ * Organisation, Language) to a demo audience whose setting_json carries
+ * {"tryAiCall": {"agentId": "..."}}, then {@link #setCallerNumber records} the number they
+ * will call from on that lead and dials the institute's AI line. The voice-bot call context
+ * {@link #bindInbound binds} the inbound call to the form from the last {@link #WINDOW} that
+ * gave the caller's number and has no call yet; failing that, to the OLDEST waiting form that
+ * gave no number (older pages, exhibition QR). A numbered form is never handed to another
+ * caller, so neither visitors dialling at the same moment nor a form someone filled and never
+ * dialled can mix up two people. The claim is atomic, so two callers never share a form; the
+ * call is attributed to the lead and the caller's number written onto it. The audience's
+ * agent then answers in the lead's language as the admission counsellor of the lead's
+ * organisation. No institute setting, no new table. Turning the audience off (status not
+ * ACTIVE) turns the demo off.
  */
 @Service
 public class AiDemoCallService {
@@ -104,23 +107,50 @@ public class AiDemoCallService {
         }
     }
 
-    /** Claims the oldest waiting form, attributes the call and stores the caller number, in one transaction. */
+    /**
+     * Claims the caller's own waiting form (or, failing that, the oldest form that gave no
+     * number), attributes the call and stores the caller number, in one transaction.
+     */
     private AudienceResponse claim(TelephonyCallLog row) {
         return new org.springframework.transaction.support.TransactionTemplate(txManager).execute(tx -> {
-            AudienceResponse lead = audienceResponseRepository.claimOldestTryAiCallLead(row.getInstituteId(),
-                    Timestamp.from(Instant.now().minus(WINDOW))).orElse(null);
+            Timestamp since = Timestamp.from(Instant.now().minus(WINDOW));
+            String caller = lastTen(row.getFromNumber());
+            AudienceResponse lead = (caller == null ? Optional.<AudienceResponse>empty()
+                    : audienceResponseRepository.claimTryAiCallLeadByMobile(row.getInstituteId(), since, caller))
+                    .or(() -> audienceResponseRepository.claimOldestTryAiCallLead(row.getInstituteId(), since))
+                    .orElse(null);
             if (lead == null) return null;
             if (callLogRepo.attachLeadIfUnattributed(row.getId(), lead.getId(),
                     lead.getUserId() == null ? "UNKNOWN" : lead.getUserId()) == 0) {
                 tx.setRollbackOnly();
                 return null;
             }
-            if (row.getFromNumber() != null && lastTen(row.getFromNumber()) != null) {
-                audienceResponseRepository.fillParentMobileIfBlank(lead.getId(), "+91" + lastTen(row.getFromNumber()));
+            if (caller != null) {
+                audienceResponseRepository.fillParentMobileIfBlank(lead.getId(), "+91" + caller);
             }
             log.info("ai-demo-call: call {} claimed lead {}", row.getId(), lead.getId());
             return lead;
         });
+    }
+
+    /**
+     * The number a visitor will call from, set by the page right after its form is saved, so
+     * the call finds this form. Only for a demo lead still waiting (in its window, no call yet,
+     * no number yet), so the open endpoint can do nothing else. False when not accepted.
+     */
+    public boolean setCallerNumber(String leadId, String phone) {
+        String ten = lastTen(phone);
+        if (ten == null || leadId == null) return false;
+        AudienceResponse lead = audienceResponseRepository.findById(leadId).orElse(null);
+        if (lead == null || lead.getSubmittedAt() == null) return false;
+        if (lead.getSubmittedAt().toInstant().plus(WINDOW).isBefore(Instant.now())) return false;
+        if (!audienceRepository.findById(lead.getAudienceId()).map(this::isDemoList).orElse(false)) return false;
+        if (callLogRepo.findFirstByResponseIdAndDirectionOrderByCreatedAtDesc(leadId, CallDirection.INBOUND.name()).isPresent()) {
+            return false;
+        }
+        Integer n = new org.springframework.transaction.support.TransactionTemplate(txManager)
+                .execute(tx -> audienceResponseRepository.fillParentMobileIfBlank(leadId, "+91" + ten));
+        return n != null && n > 0;
     }
 
     private boolean isDemoList(Audience a) {
