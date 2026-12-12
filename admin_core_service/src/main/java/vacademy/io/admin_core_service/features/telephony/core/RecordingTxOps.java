@@ -81,14 +81,17 @@ public class RecordingTxOps {
             return;
         }
 
-        // Sanity-check the bytes look like an mp3 before we upload to S3 via
+        // Sanity-check the bytes look like audio before we upload to S3 via
         // media_service. Common failure modes when Exotel's CDN hasn't
         // finished publishing the recording yet:
         //   - 200 OK with an HTML error page in the body
         //   - 200 OK with a tiny placeholder body
-        // Either of those uploaded as "audio/mpeg" gives us an unplayable
+        // Either of those uploaded as audio gives us an unplayable
         // S3 object. Fail loudly so the retry path can pick it up next time.
-        if (!looksLikeMp3(bytes)) {
+        // mp3 is the norm, but MCUBE serves WAV — both are accepted and stored
+        // under their real extension / content type.
+        boolean wav = looksLikeWav(bytes);
+        if (!wav && !looksLikeMp3(bytes)) {
             String preview = new String(bytes, 0, Math.min(bytes.length, 64),
                     java.nio.charset.StandardCharsets.US_ASCII)
                     .replaceAll("[^\\p{Print}]", ".");
@@ -98,12 +101,12 @@ public class RecordingTxOps {
             throw new IllegalStateException(
                     "Recording bytes do not look like a valid mp3 — likely Exotel CDN not ready yet");
         }
-        log.info("recording fetch for call {} → {} bytes, mp3 OK", callLogId, bytes.length);
+        log.info("recording fetch for call {} → {} bytes, {} OK", callLogId, bytes.length, wav ? "wav" : "mp3");
 
         TelephonyMultipartBytes multipart = new TelephonyMultipartBytes(
                 "file",
-                "call-recording-" + callLogId + ".mp3",
-                "audio/mpeg",
+                "call-recording-" + callLogId + (wav ? ".wav" : ".mp3"),
+                wav ? "audio/wav" : "audio/mpeg",
                 bytes);
         // Vacademy Voice (Plivo) + Vacademy AI recordings are PII (parents/minors) →
         // store in the private, SSE-encrypted bucket; playback presigns via the
@@ -134,6 +137,18 @@ public class RecordingTxOps {
         callIntelligenceEnqueueService.enqueueIfEligible(row);
     }
 
+    /** Failed fetch rounds (each = the full 3-try ladder) after which we stop and alert once. */
+    public static final int MAX_FETCH_ROUNDS = 5;
+
+    /** True once a call's recording is saved or has used up all its fetch rounds. */
+    @Transactional(readOnly = true)
+    public boolean isDoneOrExhausted(String callLogId) {
+        TelephonyCallLog row = callLogRepo.findById(callLogId).orElse(null);
+        if (row == null || Boolean.TRUE.equals(row.getRecordingLogged())) return true;
+        Integer attempts = row.getRecordingFetchAttempts();
+        return attempts != null && attempts >= MAX_FETCH_ROUNDS;
+    }
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void bumpFailureAndMaybeAlert(String callLogId) {
         TelephonyCallLog row = callLogRepo.findById(callLogId).orElse(null);
@@ -141,7 +156,8 @@ public class RecordingTxOps {
         int attempts = (row.getRecordingFetchAttempts() == null ? 0 : row.getRecordingFetchAttempts()) + 1;
         row.setRecordingFetchAttempts(attempts);
         callLogRepo.save(row);
-        if (attempts >= 5) {
+        // == not >=: one journey entry per call, not one per extra retry.
+        if (attempts == MAX_FETCH_ROUNDS) {
             try {
                 timelineEventService.logJourneyEvent(
                         "LEAD",
@@ -149,12 +165,19 @@ public class RecordingTxOps {
                         LeadJourneyActionType.REACHOUT,
                         "SYSTEM", null, "Vacademy",
                         "Call recording fetch failed",
-                        "Tried 5 times — recording not available.",
+                        "Tried " + MAX_FETCH_ROUNDS + " times — recording not available.",
                         Map.of("call_log_id", row.getId(), "status", row.getStatus()),
                         // Link to the lead so this counts as a response for TAT.
                         row.getUserId());
             } catch (Exception ignored) { /* never block on a logging side-effect */ }
         }
+    }
+
+    /** WAV container: "RIFF" + 4 size bytes + "WAVE". */
+    private static boolean looksLikeWav(byte[] b) {
+        return b != null && b.length >= 12
+                && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'A' && b[10] == 'V' && b[11] == 'E';
     }
 
     /**
