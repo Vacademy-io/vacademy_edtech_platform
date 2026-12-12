@@ -26,6 +26,7 @@ public class HttpWebhookNodeExecutor implements ChatbotNodeExecutor {
 
     private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate;
+    private final CrmLeadNodeSupport leadNodeSupport;
 
     private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{(.+?)}}");
 
@@ -88,10 +89,12 @@ public class HttpWebhookNodeExecutor implements ChatbotNodeExecutor {
             output.put(successVariable + "_status", response.getStatusCode().value());
 
             log.info("HTTP webhook call: url={}, status={}", url, response.getStatusCode());
+            if (!success) tellUserItFailed(config, context);
             return NodeExecutionResult.builder().success(success).outputVariables(output).build();
 
         } catch (Exception e) {
             log.error("HTTP webhook failed: url={}, error={}", url, e.getMessage());
+            tellUserItFailed(config, context);
             return NodeExecutionResult.builder()
                     .success(false)
                     .errorMessage("Webhook failed: " + e.getMessage())
@@ -113,28 +116,83 @@ public class HttpWebhookNodeExecutor implements ChatbotNodeExecutor {
         return resolved;
     }
 
+    /**
+     * Optional {@code failureMessage} on the node: what the person is told when the call does not
+     * go through (a slot that was just taken, the other system being down). Without it the node
+     * fails silently, as it always has.
+     */
+    private void tellUserItFailed(Map<String, Object> config, FlowExecutionContext context) {
+        Object message = config.get("failureMessage");
+        if (!(message instanceof String text) || text.isBlank()) return;
+        try {
+            leadNodeSupport.sendText(context, resolveTemplate(text, context).trim());
+        } catch (Exception e) {
+            log.warn("HTTP webhook: failure message not sent to {}: {}", context.getPhoneNumber(), e.getMessage());
+        }
+    }
+
     private String resolveVariable(String template, FlowExecutionContext context) {
+        return resolveTemplate(template, context);
+    }
+
+    /**
+     * Fills {@code {{name}}} placeholders. Names: {@code phone}, {@code instituteId},
+     * {@code messageText}, {@code buttonId}, {@code listReplyId} (what the person just sent or
+     * tapped), a session variable ({@code name} or {@code session.name}), or a value inside a
+     * session variable that is a map, by dotted path ({@code __lead_system.full_name}).
+     * {@code {{name|fallback}}} uses the fallback when the value is missing or blank.
+     */
+    static String resolveTemplate(String template, FlowExecutionContext context) {
         if (template == null) return null;
         Matcher matcher = VARIABLE_PATTERN.matcher(template);
         StringBuilder result = new StringBuilder();
         while (matcher.find()) {
-            String varName = matcher.group(1).trim();
-            String replacement = "";
-            if (varName.startsWith("session.") && context.getSessionVariables() != null) {
-                Object val = context.getSessionVariables().get(varName.substring(8));
-                replacement = val != null ? val.toString() : "";
-            } else if ("phone".equals(varName)) {
-                replacement = context.getPhoneNumber() != null ? context.getPhoneNumber() : "";
-            } else if ("instituteId".equals(varName)) {
-                replacement = context.getInstituteId() != null ? context.getInstituteId() : "";
-            } else if (context.getSessionVariables() != null) {
-                Object val = context.getSessionVariables().get(varName);
-                replacement = val != null ? val.toString() : "";
+            String expression = matcher.group(1).trim();
+            String fallback = "";
+            int bar = expression.indexOf('|');
+            if (bar >= 0) {
+                fallback = expression.substring(bar + 1).trim();
+                expression = expression.substring(0, bar).trim();
             }
+            String replacement = lookup(expression, context);
+            if (replacement == null || replacement.isBlank()) replacement = fallback;
             matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(result);
         return result.toString();
+    }
+
+    private static String lookup(String varName, FlowExecutionContext context) {
+        Map<String, Object> session = context.getSessionVariables();
+        if (varName.startsWith("session.")) {
+            return session != null ? fromSession(session, varName.substring(8)) : null;
+        }
+        if ("phone".equals(varName)) return context.getPhoneNumber();
+        if ("instituteId".equals(varName)) return context.getInstituteId();
+        String kept = session != null ? fromSession(session, varName) : null;
+        if (kept != null) return kept;
+        // After the session, so a flow that already keeps a variable by one of these names
+        // still gets its own value.
+        return switch (varName) {
+            case "messageText" -> context.getMessageText();
+            case "buttonId" -> context.getButtonId();
+            case "listReplyId" -> context.getListReplyId();
+            default -> null;
+        };
+    }
+
+    /** The variable itself, else a dotted path into a variable that holds a map. */
+    private static String fromSession(Map<String, Object> session, String name) {
+        Object direct = session.get(name);
+        if (direct != null) return direct.toString();
+        for (int dot = name.indexOf('.'); dot > 0; dot = name.indexOf('.', dot + 1)) {
+            Object current = session.get(name.substring(0, dot));
+            for (String part : name.substring(dot + 1).split("[.]")) {
+                current = current instanceof Map<?, ?> m ? m.get(part) : null;
+            }
+            if (current != null && !(current instanceof Map)) return current.toString();
+        }
+        return null;
     }
 
     /**
