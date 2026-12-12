@@ -91,10 +91,17 @@ export function useAdmissionCourseGuard() {
                 .then(async (without) => {
                     if (without <= 0) return;
                     await i18n.loadNamespaces('intakes');
-                    toast.warning(
-                        ids.length === 1
-                            ? i18n.t('intakes:interest.moveWarningOne')
-                            : i18n.t('intakes:interest.moveWarningMany', { count: without })
+                    // A beat later than the "status updated" message, so this one lands on top of
+                    // it instead of behind, and long enough to be read.
+                    window.setTimeout(
+                        () =>
+                            toast.warning(
+                                ids.length === 1
+                                    ? i18n.t('intakes:interest.moveWarningOne')
+                                    : i18n.t('intakes:interest.moveWarningMany', { count: without }),
+                                { duration: 7000 }
+                            ),
+                        1200
                     );
                 })
                 .catch(() => {
