@@ -417,6 +417,20 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, String
             WHERE
                 sps.session_id = :packageSessionId
                 AND s.status IN (:subjectStatusList)
+                -- An elective this learner did not choose is not theirs to finish: counting it
+                -- would keep the course below 100% for good, and certificates read this number.
+                -- A group they have not chosen in yet still counts in full.
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM batch_elective_group eg
+                    JOIN batch_elective_subject es ON es.group_id = eg.id
+                    WHERE eg.package_session_id = sps.session_id
+                      AND es.subject_id = s.id
+                      AND EXISTS (SELECT 1 FROM learner_elective le
+                                  WHERE le.group_id = eg.id AND le.user_id = :userId)
+                      AND NOT EXISTS (SELECT 1 FROM learner_elective le
+                                      WHERE le.group_id = eg.id AND le.user_id = :userId AND le.subject_id = s.id)
+                )
                 -- Top of the same chain. A subject with no completable content
                 -- would otherwise land here as 0 and cap the course percentage the
                 -- learner sees, which is also what certificate eligibility is
