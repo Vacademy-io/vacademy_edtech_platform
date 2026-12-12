@@ -25,14 +25,14 @@ export function PlanGrid({ input, placements, by, id, nameOf, onToggleLock }: Pl
         mine.find((p) => p.day === day && p.period === period);
     return (
         <div className="overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full min-w-max border-collapse">
+            <table className="w-full table-fixed border-collapse">
                 <thead>
                     <tr className="bg-neutral-50">
-                        <th className="w-20 p-2" />
+                        <th className="w-16 p-2" />
                         {input.days.map((day) => (
                             <th
                                 key={day}
-                                className="p-2 text-left text-caption font-semibold text-neutral-600"
+                                className="w-32 p-2 text-left text-caption font-semibold text-neutral-600"
                             >
                                 {t(`day.${day}`)}
                             </th>
@@ -70,9 +70,10 @@ export function PlanGrid({ input, placements, by, id, nameOf, onToggleLock }: Pl
                                             aria-label={t(p.locked ? 'make.unlock' : 'make.lock', {
                                                 what,
                                             })}
+                                            title={[p.subject, ...others].join('\n')}
                                             onClick={() => onToggleLock(p)}
                                             className={cn(
-                                                'flex w-full flex-col gap-0.5 rounded-md border p-2 text-left',
+                                                'flex w-full min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border p-2 text-left',
                                                 p.locked
                                                     ? 'border-primary-400 bg-primary-50'
                                                     : 'border-neutral-200 bg-white hover:border-primary-200'
@@ -87,7 +88,7 @@ export function PlanGrid({ input, placements, by, id, nameOf, onToggleLock }: Pl
                                             {others.map((o) => (
                                                 <span
                                                     key={o}
-                                                    className="truncate text-caption text-neutral-500"
+                                                    className="break-words text-caption text-neutral-500"
                                                 >
                                                     {o}
                                                 </span>
