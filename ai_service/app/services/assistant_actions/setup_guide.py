@@ -155,12 +155,15 @@ async def check_add_lead_stages(p: Dict[str, Any], ctx: Any) -> CheckResult:
     if pack is None:
         res.problems.append("There is no ready-made stage set for this kind of institute.")
         return res
-    labels = [str(s.get("label") or s) for s in (pack.get("statuses") or pack.get("stages") or []) if s][:14]
+    labels = [str(x) for x in (pack.get("labels") or []) if x][:14]
+    if pack.get("missing_count") == 0:
+        res.problems.append("This institute already has every stage of the ready-made set. Nothing to add; go on to the next item.")
+        return res
     res.summary = f"Add the usual lead stages for a {KIND_LABEL[kind].lower()}"
     res.details = ([f"Stages: {', '.join(labels)}"] if labels else []) + [
         "They are added beside the stages you already have; nothing is removed and stages that exist are skipped."]
     res.prepared = {"code": STAGE_PACK[kind], "kind": kind}
-    res.facts = {"pack": pack.get("name") or STAGE_PACK[kind]}
+    res.facts = {"pack": pack.get("title") or STAGE_PACK[kind], "new_stages": pack.get("missing_count")}
     return res
 
 
@@ -361,15 +364,42 @@ async def _setup_status(args: Dict[str, Any], ctx: ToolContext) -> str:
               "why": i.get("why_it_matters"), "page": i.get("page"),
               "setup_apply_action": (str(i.get("can_do") or "").replace("setup.", "") or None)}
              for i in data.get("items") or [] if isinstance(i, dict)]
-    nxt = next((i for i in items if i["state"] in ("MISSING", "PARTIAL")), None)
+    skip = {str(k) for k in (args.get("skip") or []) if isinstance(k, str)}
+    todo = [i for i in items if i["state"] in ("MISSING", "PARTIAL") and i["key"] not in skip]
+    have_classes = any(i["key"] == "classes" and i["state"] == "DONE" for i in items)
+    nxt = todo[0] if todo else None
+    if nxt and nxt["key"] == "session" and len(todo) > 1 and todo[1]["key"] == "classes":
+        nxt = todo[1]  # a session is made together with the first classes
+    if nxt is None:
+        do_now = "Nothing is missing. Say so in one line and offer to open any item's page."
+    elif nxt["key"] == "kind":
+        do_now = ("If the user said what kind of institute they run, call setup_apply set_kind NOW in this turn "
+                  "(ask_every_lead true); otherwise ask which kind: school, college or university, or coaching.")
+    elif nxt["key"] == "classes":
+        do_now = ("Ask ONE question: which classes or courses (and sections) and which session, offering a default. "
+                  "When the user answers, call setup_apply add_classes in that same turn.")
+    elif nxt["key"] == "lead_stages" and nxt["setup_apply_action"]:
+        do_now = ("Call setup_apply with action add_lead_stages and params {} NOW, in this turn, before you write "
+                  "anything. Name only the stages the card lists.")
+    elif nxt["key"] == "intake" and nxt["setup_apply_action"]:
+        do_now = ("Ask ONE question: open admissions for every class of the session with 40 seats each, from today "
+                  "for four months? When the user agrees or gives other numbers, call setup_apply create_intake in "
+                  "that same turn.")
+    elif nxt["key"] == "ask_every_lead":
+        do_now = "Ask whether new leads should be asked their session and course (never required); on yes call setup_apply set_kind with ask_every_lead true in that turn."
+    else:
+        do_now = (f"This item is done on its page: call open_page with route '{nxt['page']}' NOW and say in one line "
+                  "what to do there. Then ask whether to go on to the next item.")
     return json.dumps({
         "kind": data.get("kind"), "suggested_kind": data.get("suggested_kind"),
         "done": data.get("done"), "total": data.get("total"), "items": items,
-        "next": nxt["key"] if nxt else None,
+        "skipped_by_user": sorted(skip) or None,
+        "next_item": nxt["key"] if nxt else None,
+        "do_now": do_now,
         "process_template_page": f"{HUB}?tab=flows&template={data.get('process_template') or 'school'}",
-        "note": ("Work through MISSING and PARTIAL items in this order, one question at a time. An item with a "
-                 "setup_apply_action can be done here with setup_apply; for the others open its page with open_page "
-                 "and say in one line what to do there. NOT_NEEDED items are optional: mention only if relevant."),
+        "note": ("Work in this order, one item per turn. A confirmation card exists ONLY when setup_apply returned "
+                 "awaiting_user_confirmation in this turn: never write that you prepared a card otherwise. Pass the "
+                 "keys the user chose to leave for later in 'skip' on every later setup_status call."),
     }, ensure_ascii=False)[:9000]
 
 
@@ -415,7 +445,9 @@ ASSISTANT_TOOLS["setup_status"] = ToolSpec(
                "through: kind of institute, session, classes or courses, fee plans, counsellors, lead stages, lead "
                "lists, intake, admission steps, WhatsApp, AI calling, automations. Call it FIRST when the user wants "
                "to set up or onboard, says what kind of institute they run, or asks what they are missing; call it "
-               "again after each change to see what is next.", {}, []),
+               "again after each change to see what is next; its do_now says exactly what to do in this turn.",
+               {"skip": {"type": "array", "items": {"type": "string"},
+                         "description": "Item keys the user chose to leave for later (e.g. fee_plans, counsellors)."}}, []),
     executor=_setup_status,
     setting_key=GROUP,
     phase=2,
@@ -458,9 +490,14 @@ PROMPT = (
     "- If the kind is not saved yet, the first step is setup_apply set_kind with what the user said (ask_every_lead "
     "true unless they object). Then lead stages (add_lead_stages), classes (add_classes), an intake "
     "(create_intake).\n"
-    "- Each setup_apply call shows a card; write ONE short line saying what it will do and to press Confirm. After "
-    "the card reports done, call setup_status again and go on to the next item. Never say something is done "
-    "before the card reports it.\n"
+    "- Follow the do_now line of setup_status in the SAME turn. A card exists only when setup_apply returned "
+    "awaiting_user_confirmation in this turn: NEVER write that you prepared a card, or ask the user to press "
+    "Confirm, unless that happened. If the user agrees to a change or says to skip ahead, call the tool first and "
+    "write afterwards.\n"
+    "- After a card: ONE short line saying what it will do, to press Confirm, and to say 'next' afterwards. When "
+    "the user comes back, call setup_status again (with skip = the items they left for later) and go on. Never say "
+    "something is done before the card reports it. Name stages, classes and seats only as the tools returned "
+    "them.\n"
     "- Items with no setup_apply action (admission steps, fee plans, counsellors, WhatsApp, AI calling, "
     "automations): open the item's page with open_page and say in one line what to do there. For admission steps "
     "open process_template_page: it opens the ready-made process for this kind, where the user unticks steps they "
