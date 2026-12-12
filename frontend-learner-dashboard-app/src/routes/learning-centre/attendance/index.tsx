@@ -36,6 +36,7 @@ import { computeAttendanceStats } from "@/services/attendance/useAttendanceStats
 import { getTerminology, getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { useTranslation } from "react-i18next";
+import { loadPackageSessionIds } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 
 export const Route = createFileRoute("/learning-centre/attendance/")({
   component: RouteComponent,
@@ -51,6 +52,18 @@ function RouteComponent() {
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const { data: batches } = useGetBatchesQuery();
+  // The learner's own enrolled batches; null until loaded. The institute-wide
+  // batch list must never reach this dropdown unfiltered.
+  const [ownBatchIds, setOwnBatchIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    loadPackageSessionIds((ids) => {
+      if (active) setOwnBatchIds(ids);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const allBatchesLabel = t("learningCentreAttendance.filters.allBatches", {
     batches: getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch),
@@ -60,18 +73,21 @@ function RouteComponent() {
 
   // Extract batch options for dropdown
   const batchOptions = useMemo(() => {
-    if (!batches || !Array.isArray(batches))
+    if (!batches || !Array.isArray(batches) || !ownBatchIds)
       return [{ label: allBatchesLabel, value: null }];
 
+    const own = new Set(ownBatchIds);
     const extractedBatches = batches.flatMap((batchData: BatchData) =>
-      batchData.batches.map((batch: BatchType) => ({
-        label: `${batch.batch_name} (${batch.invite_code})`,
-        value: batch.package_session_id,
-      }))
+      batchData.batches
+        .filter((batch: BatchType) => own.has(batch.package_session_id))
+        .map((batch: BatchType) => ({
+          label: batch.invite_code ? `${batch.batch_name} (${batch.invite_code})` : batch.batch_name,
+          value: batch.package_session_id,
+        }))
     );
 
     return [{ label: allBatchesLabel, value: null }, ...extractedBatches];
-  }, [batches, allBatchesLabel]);
+  }, [batches, ownBatchIds, allBatchesLabel]);
 
   // Set the first batch as default when batches are loaded
   useEffect(() => {
