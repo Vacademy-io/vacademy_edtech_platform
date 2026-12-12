@@ -193,7 +193,9 @@ const readFieldFilters = (
                     fieldType === 'dropdown'
                         ? Array.isArray(value)
                             ? value
-                            : [value]
+                            : value
+                              ? [value]
+                              : []
                         : single,
                 operator: fieldType === 'text' ? operator ?? 'equals' : operator,
             },
