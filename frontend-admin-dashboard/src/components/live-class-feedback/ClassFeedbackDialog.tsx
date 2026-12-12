@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { MyButton } from '@/components/design-system/button';
 import {
     fetchFeedbackStudents,
@@ -26,10 +28,10 @@ interface PerStudent {
     improvement: string;
 }
 
-const ATTENDANCE_LABEL: Record<string, string> = {
-    PRESENT: 'Present',
-    BELOW_RULE: 'Left early',
-    NOT_JOINED: 'Did not join',
+const ATTENDANCE_BADGE: Record<string, { label: string; status: StatusType }> = {
+    PRESENT: { label: 'Present', status: 'SUCCESS' },
+    BELOW_RULE: { label: 'Left early', status: 'WARNING' },
+    NOT_JOINED: { label: 'Did not join', status: 'DANGER' },
 };
 
 /**
@@ -116,7 +118,7 @@ export function ClassFeedbackDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && !busy && onLater()}>
-            <DialogContent className="flex max-h-screen w-full max-w-2xl flex-col gap-3 overflow-hidden">
+            <DialogContent className="flex max-h-screen w-full max-w-5xl flex-col gap-3 overflow-hidden">
                 <DialogHeader>
                     <DialogTitle>How did the class go?</DialogTitle>
                     <DialogDescription>
@@ -160,43 +162,71 @@ export function ClassFeedbackDialog({
                             No registered learners are linked to this class.
                         </p>
                     ) : (
-                        <ul className="flex flex-col gap-3">
-                            {students.map((s) => (
-                                <li
-                                    key={s.user_id}
-                                    className="flex flex-col gap-2 rounded-md border border-border p-3"
-                                >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-body font-medium">
-                                            {s.name || 'Learner'}
-                                        </span>
-                                        {s.attendance && (
-                                            <span className="text-caption text-muted-foreground">
-                                                {ATTENDANCE_LABEL[s.attendance] ?? s.attendance}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <Textarea
-                                        value={values[s.user_id]?.feedback ?? ''}
-                                        onChange={(e) =>
-                                            setField(s.user_id, { feedback: e.target.value })
-                                        }
-                                        rows={2}
-                                        placeholder="Performance, participation and understanding"
-                                        disabled={busy}
-                                    />
-                                    <Textarea
-                                        value={values[s.user_id]?.improvement ?? ''}
-                                        onChange={(e) =>
-                                            setField(s.user_id, { improvement: e.target.value })
-                                        }
-                                        rows={1}
-                                        placeholder="Areas needing support (optional)"
-                                        disabled={busy}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
+                        <table className="w-full caption-bottom text-caption">
+                            <TableHeader className="sticky top-0 z-10 bg-background">
+                                <TableRow>
+                                    <TableHead className="w-40">Learner</TableHead>
+                                    <TableHead className="w-32">Attendance</TableHead>
+                                    <TableHead>
+                                        Performance, participation and understanding
+                                    </TableHead>
+                                    <TableHead>Areas needing support (optional)</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {students.map((s) => {
+                                    const badge = s.attendance
+                                        ? ATTENDANCE_BADGE[s.attendance] ?? {
+                                              label: s.attendance,
+                                              status: 'INFO' as StatusType,
+                                          }
+                                        : null;
+                                    return (
+                                        <TableRow key={s.user_id} className="align-top">
+                                            <TableCell className="py-2 text-body font-medium">
+                                                {s.name || 'Learner'}
+                                            </TableCell>
+                                            <TableCell className="py-2">
+                                                {badge && (
+                                                    <StatusChip
+                                                        text={badge.label}
+                                                        textSize="text-caption"
+                                                        status={badge.status}
+                                                        showIcon={false}
+                                                    />
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="py-2">
+                                                <Textarea
+                                                    value={values[s.user_id]?.feedback ?? ''}
+                                                    onChange={(e) =>
+                                                        setField(s.user_id, {
+                                                            feedback: e.target.value,
+                                                        })
+                                                    }
+                                                    rows={2}
+                                                    placeholder="Write a remark"
+                                                    disabled={busy}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="py-2">
+                                                <Textarea
+                                                    value={values[s.user_id]?.improvement ?? ''}
+                                                    onChange={(e) =>
+                                                        setField(s.user_id, {
+                                                            improvement: e.target.value,
+                                                        })
+                                                    }
+                                                    rows={2}
+                                                    placeholder="Optional"
+                                                    disabled={busy}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                            </TableBody>
+                        </table>
                     )}
                 </div>
 
