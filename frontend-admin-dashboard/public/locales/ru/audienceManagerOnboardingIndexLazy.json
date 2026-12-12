@@ -5,7 +5,8 @@
         "dashboard": "Панель",
         "todo": "Список дел",
         "applications": "Заявления",
-        "intakes": "Наборы"
+        "intakes": "Наборы",
+        "departments": "Подразделения"
     },
     "off": {
         "title": "Приём выключен",

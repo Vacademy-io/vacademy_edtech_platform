@@ -127,5 +127,6 @@
         "reason": "Себебі",
         "confirm": "Жабу",
         "done": "Жабылды: {{count}}"
-    }
+    },
+    "noDepartment": "Бөлімсіз"
 }

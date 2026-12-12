@@ -127,5 +127,6 @@
         "reason": "Motif",
         "confirm": "Clôturer",
         "done": "Clôturées : {{count}}"
-    }
+    },
+    "noDepartment": "Sans département"
 }

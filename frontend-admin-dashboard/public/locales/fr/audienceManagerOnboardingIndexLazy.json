@@ -5,7 +5,8 @@
         "dashboard": "Tableau de bord",
         "todo": "À faire",
         "applications": "Candidatures",
-        "intakes": "Rentrées"
+        "intakes": "Rentrées",
+        "departments": "Départements"
     },
     "off": {
         "title": "Les admissions sont désactivées",

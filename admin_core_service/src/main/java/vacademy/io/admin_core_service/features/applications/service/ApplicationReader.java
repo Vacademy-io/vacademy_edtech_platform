@@ -81,7 +81,7 @@ public class ApplicationReader {
         MapSqlParameterSource params = params(instituteId);
         Map<String, List<ApplicationIntakeDTO.Programme>> programmes = new HashMap<>();
         jdbc.query("""
-                SELECT ip.id, ip.intake_id, ip.seats, p.package_name, l.level_name,
+                SELECT ip.id, ip.intake_id, ip.seats, p.package_name, l.level_name, MAX(dept.name) AS department_name,
                        COUNT(c.id) FILTER (WHERE run.status NOT IN ('CANCELLED', 'ABANDONED') AND c.decision <> 'RELEASED') AS applicants,
                        COUNT(c.id) FILTER (WHERE run.status = 'IN_PROGRESS' AND c.decision = 'OFFERED'
                                              AND (c.offer_expires_on IS NULL OR c.offer_expires_on >= :today)) AS offered,
@@ -91,6 +91,8 @@ public class ApplicationReader {
                 JOIN intake_programme ip ON ip.intake_id = i.id
                 LEFT JOIN package p ON p.id = ip.package_id
                 LEFT JOIN level l ON l.id = ip.level_id
+                LEFT JOIN department_course dco ON dco.package_id = ip.package_id AND dco.institute_id = i.institute_id
+                LEFT JOIN hr_department dept ON dept.id = dco.department_id AND COALESCE(dept.status, 'ACTIVE') = 'ACTIVE'
                 LEFT JOIN admission_application_choice c ON c.programme_id = ip.id
                 LEFT JOIN admission_application a ON a.id = c.application_id
                 LEFT JOIN onboarding_instance run ON run.id = a.onboarding_instance_id
@@ -101,7 +103,8 @@ public class ApplicationReader {
                 """, params, rs -> {
             programmes.computeIfAbsent(rs.getString("intake_id"), k -> new ArrayList<>()).add(new ApplicationIntakeDTO.Programme(
                     rs.getString("id"), rs.getString("package_name"), rs.getString("level_name"), (Integer) rs.getObject("seats"),
-                    rs.getLong("applicants"), rs.getLong("offered"), rs.getLong("accepted"), rs.getLong("waitlisted")));
+                    rs.getLong("applicants"), rs.getLong("offered"), rs.getLong("accepted"), rs.getLong("waitlisted"),
+                    rs.getString("department_name")));
         });
         List<ApplicationIntakeDTO> out = new ArrayList<>();
         jdbc.query("""

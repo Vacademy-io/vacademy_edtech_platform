@@ -77,6 +77,8 @@ export interface ApplicationIntake {
             offered: number;
             accepted: number;
             waitlisted: number;
+            /** The department the course sits in, where the institute uses departments. */
+            department_name?: string | null;
         }
     >;
 }
@@ -136,6 +138,25 @@ export const courseName = (p: ProgrammeNames) =>
 export const applicationNumber = (a: { number: number }) => `#${a.number}`;
 
 /** Seats nobody has been offered or taken. Negative when more were offered than there are seats. */
+/**
+ * Courses in the order they are listed, with a heading wherever the department changes. No headings
+ * at all when no course of the intake is in a department.
+ */
+export function byDepartment<T extends { department_name?: string | null }>(
+    programmes: T[]
+): Array<{ department: string | null; programmes: T[] }> {
+    if (!programmes.some((p) => p.department_name)) return [{ department: null, programmes }];
+    const groups = new Map<string, T[]>();
+    for (const p of programmes) {
+        const key = p.department_name ?? '';
+        groups.set(key, [...(groups.get(key) ?? []), p]);
+    }
+    // Courses in no department go last, under their own heading.
+    return [...groups.entries()]
+        .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
+        .map(([department, list]) => ({ department, programmes: list }));
+}
+
 export const seatsLeft = (p: { seats: number | null; offered: number; accepted: number }) =>
     p.seats === null ? null : p.seats - p.offered - p.accepted;
 

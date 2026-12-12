@@ -5,7 +5,8 @@
         "dashboard": "لوحة المعلومات",
         "todo": "المهام",
         "applications": "الطلبات",
-        "intakes": "دورات القبول"
+        "intakes": "دورات القبول",
+        "departments": "الأقسام"
     },
     "off": {
         "title": "القبول متوقف",

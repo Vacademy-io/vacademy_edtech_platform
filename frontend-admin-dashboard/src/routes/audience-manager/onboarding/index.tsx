@@ -1,6 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-export const ADMISSIONS_TABS = ['applications', 'intakes', 'flows', 'todo', 'dashboard'] as const;
+export const ADMISSIONS_TABS = [
+    'applications',
+    'intakes',
+    'flows',
+    'departments',
+    'todo',
+    'dashboard',
+] as const;
 export type AdmissionsTab = (typeof ADMISSIONS_TABS)[number];
 
 /** intake, course and view belong to the Applications tab. */

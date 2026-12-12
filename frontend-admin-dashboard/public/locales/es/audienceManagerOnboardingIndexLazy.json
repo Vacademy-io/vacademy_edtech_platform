@@ -5,7 +5,8 @@
         "dashboard": "Panel",
         "todo": "Pendientes",
         "applications": "Solicitudes",
-        "intakes": "Convocatorias"
+        "intakes": "Convocatorias",
+        "departments": "Departamentos"
     },
     "off": {
         "title": "Admisiones está desactivado",

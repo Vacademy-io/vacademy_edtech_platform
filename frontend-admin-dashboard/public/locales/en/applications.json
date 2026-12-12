@@ -127,5 +127,6 @@
         "reason": "Reason",
         "confirm": "Close",
         "done": "Closed: {{count}}"
-    }
+    },
+    "noDepartment": "No department"
 }
