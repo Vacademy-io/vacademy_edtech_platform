@@ -50,7 +50,7 @@ import {
     DotsThree,
     DotsSixVertical,
     Copy,
-} from 'phosphor-react';
+} from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -190,7 +190,7 @@ const ChapterHeaderActions = ({
                 layoutVariant="default"
                 onClick={() => submitFn?.()}
                 disabled={isPending || !submitFn}
-                className="min-w-[120px]"
+                className="px-8"
             >
                 {isPending
                     ? t('chapterHeader.updating')
@@ -5671,7 +5671,7 @@ export const CourseStructureDetails = ({
             {/* Subject Edit Dialog */}
             <MyDialog
                 heading={t('editSubjectHeading')}
-                dialogWidth="w-[400px]"
+                dialogWidth="min-w-slide-dialog-sm w-auto"
                 open={editDialog.isOpen && editDialog.type === 'subject'}
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
@@ -5686,7 +5686,7 @@ export const CourseStructureDetails = ({
             {/* Module Edit Dialog */}
             <MyDialog
                 heading={t('editModuleHeading')}
-                dialogWidth="w-[400px]"
+                dialogWidth="min-w-slide-dialog-sm w-auto"
                 open={editDialog.isOpen && editDialog.type === 'module'}
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
@@ -5704,7 +5704,7 @@ export const CourseStructureDetails = ({
             {/* Chapter Edit Dialog */}
             <MyDialog
                 heading={t('editChapterHeading')}
-                dialogWidth="min-w-[800px]"
+                dialogWidth="w-dialog-lg"
                 open={editDialog.isOpen && editDialog.type === 'chapter'}
                 onOpenChange={(open) => !open && closeEditDialog()}
                 headerActions={
