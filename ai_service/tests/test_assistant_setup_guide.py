@@ -93,3 +93,13 @@ def test_an_intake_takes_every_class_of_the_session_or_only_those_named():
 def test_an_intake_needs_classes_first():
     res = run(sg.check_create_intake({}, Ctx()))
     assert not res.ready() and "add_classes" in res.problems[0]
+
+
+def test_a_set_up_conversation_is_reminded_every_turn_and_other_chats_are_not():
+    names = {"setup_status", "setup_apply"}
+    assert sg.nudge("I run a school, help me set up admissions", [], names)
+    assert sg.nudge("What am I missing?", [], names)
+    assert sg.nudge("next", ["setup_status"], names)
+    assert sg.nudge("next", [], names) is None
+    assert sg.nudge("How many fees are pending?", ["crm_leads"], names) is None
+    assert sg.nudge("help me set up admissions", [], {"crm_leads"}) is None
