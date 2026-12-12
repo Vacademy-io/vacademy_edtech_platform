@@ -593,6 +593,9 @@ export function LeadBulkImportDialog({
         queryClient,
         onSuccess,
         t,
+        activeIntakes,
+        interestColumns,
+        fileInterest,
     ]);
 
     return (
