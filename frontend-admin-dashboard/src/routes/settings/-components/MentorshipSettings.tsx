@@ -217,6 +217,7 @@ const WhatsappBlock = ({
         [templates, value.template_name]
     );
     const tokens = useMemo(() => templateBodyTokens(selected), [selected]);
+    const wording = selected?.components?.find((c) => c.type === 'BODY')?.text;
 
     const setMapping = (token: string, field: string) => {
         const next = { ...value.variable_mapping };
@@ -268,9 +269,9 @@ const WhatsappBlock = ({
                         />
                     </div>
 
-                    {selected?.bodyText && (
+                    {wording && (
                         <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
-                            {selected.bodyText}
+                            {wording}
                         </p>
                     )}
 
