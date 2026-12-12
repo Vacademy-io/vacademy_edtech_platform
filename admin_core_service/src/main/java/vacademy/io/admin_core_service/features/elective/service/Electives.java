@@ -30,6 +30,10 @@ import java.util.UUID;
 public class Electives {
 
     private final NamedParameterJdbcTemplate jdbc;
+    /** Lazy: progress tracking is a large graph of its own and nothing in it needs electives to start. */
+    @org.springframework.context.annotation.Lazy
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.learner_tracking.service.LearnerTrackingAsyncService progress;
 
     /** The institute a batch belongs to. */
     public String instituteOfBatch(String batchId) {
@@ -196,6 +200,35 @@ public class Electives {
                         .addValue("batchId", batchId).addValue("userId", userId).addValue("subjectId", subjectId)
                         .addValue("actor", actorUserId));
             }
+        }
+        recountAfterCommit(userId, batchId);
+    }
+
+    /**
+     * Their course percentage divides by the subjects they take, so it changes with the choice. Recounted
+     * once the choice is saved; a failure there leaves the old figure until their next activity.
+     */
+    private void recountAfterCommit(String userId, String batchId) {
+        Runnable recount = () -> {
+            try {
+                if (progress != null) progress.updatePackageSessionCompletionPercentage(userId, batchId);
+            } catch (Exception e) {
+                org.slf4j.LoggerFactory.getLogger(Electives.class)
+                        .warn("electives.progress_not_recounted userId={} batchId={}: {}", userId, batchId, e.getMessage());
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            // On its own thread: work started here would join the transaction that has
+                            // just finished and never be saved.
+                            java.util.concurrent.CompletableFuture.runAsync(recount);
+                        }
+                    });
+        } else {
+            recount.run();
         }
     }
 
