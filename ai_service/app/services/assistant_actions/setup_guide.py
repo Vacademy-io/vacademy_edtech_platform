@@ -227,7 +227,8 @@ async def check_add_classes(p: Dict[str, Any], ctx: Any) -> CheckResult:
         res.facts = {"existing": sorted({b["course"] for b in existing})[:40], "sessions": sessions}
         return res
     known_session = next((b for b in existing if _norm(b["session"]) == _norm(session)), None)
-    res.summary = f"Add {len(new)} {word} for session {known_session['session'] if known_session else session}"
+    one = {"classes": "class", "programmes": "programme", "courses": "course"}[word]
+    res.summary = f"Add {len(new)} {one if len(new) == 1 else word} for session {known_session['session'] if known_session else session}"
     res.details = [f"{c['name']}: {', '.join(c['groups'])}" for c in new]
     if not known_session:
         res.details.append(f"Session {session} is new and will be created.")
@@ -270,8 +271,7 @@ async def perform_add_classes(prep: Dict[str, Any], ctx: Any) -> Dict[str, Any]:
             if lv.get("level_name") and lv.get("id"):
                 levels[lv["level_name"]] = lv["id"]
         done.append(c["name"])
-    return {"ok": True, "message": (f"Added {len(done)} {prep.get('word') or 'courses'} for {prep['session']}: "
-                                    f"{', '.join(done)}. See them in [Courses](/study-library/courses).")}
+    return {"ok": True, "message": f"Added for {prep['session']}: {', '.join(done)}. See them in [Courses](/study-library/courses)."}
 
 
 async def check_create_intake(p: Dict[str, Any], ctx: Any) -> CheckResult:
