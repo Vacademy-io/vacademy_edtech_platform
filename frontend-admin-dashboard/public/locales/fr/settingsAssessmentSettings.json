@@ -27,6 +27,14 @@
         "title": "Correction IA des copies",
         "description": "Comment l'IA corrige les copies : où apparaissent les remarques de l'enseignant, les consignes suivies par l'IA et le signalement des fautes d'orthographe et de grammaire. Présélectionné à l'envoi des copies, modifiable pour chaque lot."
     },
+    "tabs": {
+        "label": "Sections des paramètres d'évaluation",
+        "general": "Général",
+        "examExperience": "Expérience d'examen",
+        "reports": "Rapports",
+        "aiCopyCheck": "Correction de copies par IA",
+        "notifications": "Notifications"
+    },
     "aiReport": {
         "title": "Rapport IA pour chaque élève",
         "description": "Choisissez si un rapport IA personnalisé est créé automatiquement pour chaque élève après sa soumission. Chaque rapport utilise des crédits IA. C'est le choix de départ de chaque test ; vous pouvez le modifier pour chaque test à l'étape 1, sous Rapport de l'élève.",

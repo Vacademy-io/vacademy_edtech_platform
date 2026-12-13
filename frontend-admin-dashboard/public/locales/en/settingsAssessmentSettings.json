@@ -27,6 +27,14 @@
         "title": "AI copy checking",
         "description": "How copies are checked by AI: where the teacher's remarks appear, the instructions the AI follows and whether spelling and grammar errors are highlighted. Preselected when copies are sent for checking and can be changed for each batch."
     },
+    "tabs": {
+        "label": "Assessment settings sections",
+        "general": "General",
+        "examExperience": "Exam experience",
+        "reports": "Reports",
+        "aiCopyCheck": "AI copy checking",
+        "notifications": "Notifications"
+    },
     "aiReport": {
         "title": "AI report for every student",
         "description": "Decide whether a personalised AI report is made on its own for every student after they submit. Each report uses AI credits. This is the starting choice for every test; you can change it per test in Step 1 under Student report.",
