@@ -26,6 +26,14 @@ spec:
     spec:
       # A pod is deleted only after its live calls end (preStop below, ≤1750 s).
       terminationGracePeriodSeconds: 1800
+      # Speech cache on the NODE's disk, so a deploy does not throw away every
+      # rendered sentence (it lived in the container and restarted empty on
+      # each rollout). Pods on one node share it; the bot runs as root.
+      volumes:
+        - name: tts-cache
+          hostPath:
+            path: /var/lib/voice-bot/tts-cache
+            type: DirectoryOrCreate
       containers:
         - name: voice-bot-service
           image: "{{ .Values.services.voice_bot_service.image.repository }}:{{ .Values.services.voice_bot_service.image.tag }}"
@@ -106,6 +114,9 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 5
             successThreshold: 1
+          volumeMounts:
+            - name: tts-cache
+              mountPath: /tmp/tts-cache
           ports:
             - containerPort: {{ .Values.services.voice_bot_service.port }}
 {{- end }}
