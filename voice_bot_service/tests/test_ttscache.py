@@ -1549,3 +1549,34 @@ async def test_a_long_cached_sentence_holds_the_next_one_until_it_has_played(
     assert took >= 2.0 - ttscache._NEXT_SENTENCE_LEAD_SECS - 0.1, \
         f"returned {took:.2f}s into a 2.0 s blob — the next sentence would start inside it"
     assert took < 2.0 + 0.3, f"held {took:.2f}s — longer than the blob itself"
+
+
+def test_another_process_sees_a_sentence_the_leader_rendered(cache, tmp_path):
+    # VB_PROCS=3 share one directory; only process 0 renders (store). Before
+    # refresh() the other two kept the index they loaded at startup — empty
+    # after every deploy — and never served a cached line.
+    other = SpeechCache(root=str(tmp_path / "speech"))
+    other.open()
+    assert other.size == 0
+    c = _cand("Aapka din shubh ho.")
+    assert cache.store(c, _pcm(800))
+    assert other.lookup(c.key, c.text) is None
+    assert other.refresh() == 1
+    assert other.lookup(c.key, c.text) is not None
+    assert other.refresh() == 0, "nothing new the second time"
+
+
+def test_refresh_drops_an_entry_the_leader_evicted(cache, tmp_path):
+    c = _cand("Aapka din shubh ho.")
+    assert cache.store(c, _pcm(800))
+    other = SpeechCache(root=str(tmp_path / "speech"))
+    other.open()
+    assert other.lookup(c.key, c.text) is not None
+    cache._discard_sync(c.key)
+    other.refresh()
+    assert other.lookup(c.key, c.text) is None
+
+
+def test_refresh_before_open_is_a_no_op(tmp_path, monkeypatch):
+    monkeypatch.setattr(ttscache, "get_settings", lambda: _Settings(str(tmp_path)))
+    assert SpeechCache(root=str(tmp_path / "speech")).refresh() == 0

@@ -134,6 +134,19 @@ async def lifespan(app: FastAPI):
             await asyncio.to_thread(ttscache.get_cache().open)
         except Exception:
             logger.exception("lifespan: speech cache open failed (non-fatal)")
+            return
+        # Only the leader renders new sentences (ttswarm.sweeper); every
+        # process re-reads the shared ledger so it can serve them too.
+        if leader:
+            return
+        while True:
+            await asyncio.sleep(30)
+            try:
+                added = await asyncio.to_thread(ttscache.get_cache().refresh)
+                if added:
+                    logger.info("tts-cache: %d new entries visible in this process", added)
+            except Exception:
+                logger.debug("tts-cache: refresh loop error", exc_info=True)
 
     app.state.speech_cache_task = asyncio.create_task(_open_speech_cache())
     app.state.tts_sweeper_task = asyncio.create_task(ttswarm.sweeper()) if leader else None
