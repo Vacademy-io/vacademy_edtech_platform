@@ -42,6 +42,7 @@ public class AssessmentDataEnrichmentService {
     private final QuestionWiseMarksRepository questionWiseMarksRepository;
     private final LearnerReportService learnerReportService;
     private final ObjectMapper objectMapper;
+    private final vacademy.io.assessment_service.features.client.AdminCoreServiceClient adminCoreServiceClient;
 
     /**
      * Off = the payload carries no class context. Each comparison scans every attempt of the
@@ -50,6 +51,23 @@ public class AssessmentDataEnrichmentService {
      */
     @Value("${assessment.llm-analytics.class-context-enabled:true}")
     private boolean classContextEnabled;
+
+    /**
+     * Whether a submission gets an AI report on its own: the test's own choice when it has one,
+     * else the institute's default. The institute is asked only when the test has not chosen, and
+     * an unreachable admin_core keeps the old behaviour (on).
+     */
+    private boolean aiReportOn(String storedReportOptions, String instituteId) {
+        Boolean own = ReportOptions.aiReportChoice(storedReportOptions);
+        if (own != null) return own;
+        try {
+            Boolean instituteDefault = adminCoreServiceClient.getAiReportDefault(instituteId);
+            return instituteDefault == null || instituteDefault;
+        } catch (Exception e) {
+            log.warn("AI report default unavailable for institute {}: {}", instituteId, e.getMessage());
+            return true;
+        }
+    }
 
     /**
      * Build enriched assessment data with full text content for LLM analysis
@@ -78,12 +96,12 @@ public class AssessmentDataEnrichmentService {
             enrichedData.put("attemptId", studentAttempt.getId());
             enrichedData.put("instituteId", instituteId);
 
-            // This test's own "AI report" choice (report_options.ai_report, on unless set false).
+            // The "AI report" choice: this test's own (report_options.ai_report), else the
+            // institute's default (Settings > Assessment), on when neither says otherwise.
             // admin_core then files the row for an admin to generate on demand instead of
             // queueing it for the scheduler. Sent only when off, so every other payload is as before.
             if (studentAttempt.getRegistration() != null && studentAttempt.getRegistration().getAssessment() != null
-                    && !ReportOptions.aiReportEnabled(
-                            studentAttempt.getRegistration().getAssessment().getReportOptions())) {
+                    && !aiReportOn(studentAttempt.getRegistration().getAssessment().getReportOptions(), instituteId)) {
                 enrichedData.put(AI_REPORT_ENABLED_KEY, false);
             }
 

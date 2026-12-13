@@ -467,6 +467,44 @@ public class AdminCoreServiceClient {
         }
     }
 
+    /** Institutes whose AI-report default lookup just failed, until when (same back-off as the remarks). */
+    private final Map<String, Long> aiReportDefaultFailedUntil = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Whether the institute makes an AI report for every submission unless the test says otherwise
+     * ({@code ASSESSMENT_SETTING.aiReport.defaultEnabled}). True when the institute set nothing, false
+     * only when it switched the default off, null when admin_core could not be asked (the caller
+     * then keeps the old behaviour: on). Cached 5 minutes per institute; a failure is not cached
+     * but the institute is not asked again for a minute.
+     */
+    @Cacheable(value = "aiReportDefault", key = "#instituteId", unless = "#result == null")
+    public Boolean getAiReportDefault(String instituteId) {
+        if (!StringUtils.hasText(instituteId)) return null;
+        Long failedUntil = aiReportDefaultFailedUntil.get(instituteId);
+        if (failedUntil != null && failedUntil > System.currentTimeMillis()) return null;
+        try {
+            String route = "/admin-core-service/internal/institute/v1/" + instituteId
+                    + "/setting?settingKey=ASSESSMENT_SETTING";
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
+                    clientName, "GET", adminCoreServiceBaseUrl, route, null);
+            if (response == null || response.getStatusCode() != HttpStatus.OK) {
+                aiReportDefaultFailedUntil.put(instituteId, System.currentTimeMillis() + PERFORMANCE_REMARKS_RETRY_MS);
+                return null;
+            }
+            aiReportDefaultFailedUntil.remove(instituteId);
+            String body = response.getBody();
+            if (body == null || body.isBlank() || "null".equals(body.trim())) return Boolean.TRUE;
+            Map<?, ?> settingData = objectMapper.readValue(utf8(body), Map.class);
+            Object aiReport = settingData == null ? null : settingData.get("aiReport");
+            if (aiReport instanceof Map<?, ?> m && Boolean.FALSE.equals(m.get("defaultEnabled"))) return Boolean.FALSE;
+            return Boolean.TRUE;
+        } catch (Exception e) {
+            aiReportDefaultFailedUntil.put(instituteId, System.currentTimeMillis() + PERFORMANCE_REMARKS_RETRY_MS);
+            log.warn("Failed to fetch the AI report default for institute {}: {}", instituteId, e.getMessage());
+            return null;
+        }
+    }
+
     /**
      * The result-release template for this assessment on one channel (EMAIL / WHATSAPP):
      * assessment binding, else institute, else DEFAULT. Null when none applies or admin_core

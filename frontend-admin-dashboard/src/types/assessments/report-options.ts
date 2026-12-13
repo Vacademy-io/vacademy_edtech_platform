@@ -12,9 +12,11 @@
  * the reports until the exam's end time; after it the switches above apply on their own. Like
  * `student_fields` it is this assessment's own and can be sent without the four switches.
  *
- * `ai_report: false` turns off the AI report that is otherwise made for every student after they
- * submit (on = key absent). An admin can still make one from the submissions screen. Like
- * `student_fields` it is this assessment's own and can be sent without the four switches.
+ * `ai_report` is this assessment's own choice about the AI report that is made for every student
+ * after they submit. Absent = the test has not chosen and the institute's default applies
+ * (Settings > Assessment, on when it has none), so the Step 1 form sends it only when the choice
+ * differs from that default. An admin can still make one from the submissions screen. Like
+ * `student_fields` it can be sent without the four switches.
  *
  * `student_fields` are registration answers printed under the student's name. They belong to
  * this assessment only (never the institute default). Sent without the four switches when the
@@ -29,8 +31,10 @@ export interface ReportOptionsForm {
     showExplanation: boolean;
     /** Hide the question-wise items until the exam ends (this assessment only). */
     solutionsAfterEnd: boolean;
-    /** Make an AI report for every student after they submit (this assessment only). Default on. */
+    /** Make an AI report for every student after they submit. Starts as the institute's default. */
     aiReport: boolean;
+    /** The institute default this form was opened with: `aiReport` is saved only when it differs. */
+    aiReportDefault: boolean;
     /** Registration field names printed under the student's name, for this assessment only. */
     studentFields: string[];
 }
@@ -78,6 +82,7 @@ export const DEFAULT_REPORT_OPTIONS_FORM: ReportOptionsForm = {
     showExplanation: true,
     solutionsAfterEnd: false,
     aiReport: true,
+    aiReportDefault: true,
     studentFields: [],
 };
 
@@ -86,18 +91,28 @@ const flag = (value: unknown) => value !== false;
 /**
  * saved_data.report_options -> form. Null/garbage = institute default. Only student_fields,
  * solutions_after_end and/or ai_report (none of the four switches) = institute default switches plus those.
+ * `aiReportDefault` is the institute's AI report default: a test that never chose starts on it.
  */
-export const reportOptionsFormFromWire = (wire: unknown): ReportOptionsForm => {
+export const reportOptionsFormFromWire = (
+    wire: unknown,
+    aiReportDefault = true
+): ReportOptionsForm => {
     if (!wire || typeof wire !== 'object' || Array.isArray(wire)) {
-        return { ...DEFAULT_REPORT_OPTIONS_FORM, studentFields: [] };
+        return { ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: aiReportDefault, aiReportDefault, studentFields: [] };
     }
     const w = wire as Record<string, unknown>;
     const studentFields = cleanStudentFields(w.student_fields);
     const solutionsAfterEnd = w.solutions_after_end === true;
-    const aiReport = w.ai_report !== false;
+    const aiReport = typeof w.ai_report === 'boolean' ? w.ai_report : aiReportDefault;
     const ownOnly = 'student_fields' in w || 'solutions_after_end' in w || 'ai_report' in w;
     if (!FLAG_KEYS.some((key) => key in w) && ownOnly) {
-        return { ...DEFAULT_REPORT_OPTIONS_FORM, solutionsAfterEnd, aiReport, studentFields };
+        return {
+            ...DEFAULT_REPORT_OPTIONS_FORM,
+            solutionsAfterEnd,
+            aiReport,
+            aiReportDefault,
+            studentFields,
+        };
     }
     return {
         useInstituteDefault: false,
@@ -107,6 +122,7 @@ export const reportOptionsFormFromWire = (wire: unknown): ReportOptionsForm => {
         showExplanation: flag(w.show_explanation),
         solutionsAfterEnd,
         aiReport,
+        aiReportDefault,
         studentFields,
     };
 };
@@ -124,8 +140,9 @@ export const reportOptionsWireFromForm = (
     const own: ReportOptionsWire = {
         ...(studentFields.length ? { student_fields: studentFields } : {}),
         ...(form.solutionsAfterEnd ? { solutions_after_end: true } : {}),
-        // Stored only when off, so a test that never touched it saves exactly what it did before.
-        ...(form.aiReport === false ? { ai_report: false } : {}),
+        // Stored only when it differs from the institute default the form was opened with, so a test
+        // that never touched it saves exactly what it did before and keeps following the default.
+        ...(form.aiReport !== (form.aiReportDefault !== false) ? { ai_report: form.aiReport } : {}),
     };
     if (form.useInstituteDefault) return Object.keys(own).length ? own : null;
     return {

@@ -280,10 +280,26 @@ export const uncoveredPerformanceRanges = (
     return gaps;
 };
 
+/**
+ * The institute's default for the AI report that is made for every student after they submit.
+ * A test's own switch (Step 1 > Student report, report_options.ai_report) wins; a test that never
+ * chose follows this. Read by assessment_service at submit time. Absent = on, as before.
+ */
+export interface AiReportSettings {
+    defaultEnabled: boolean;
+}
+
+/** The saved default; on for anything missing, off only when it was explicitly switched off. */
+export const normalizeAiReportSettings = (
+    incoming?: Partial<AiReportSettings> | null
+): AiReportSettings => ({ defaultEnabled: incoming?.defaultEnabled !== false });
+
 export interface AssessmentSettingsData {
     offlineEntry: {
         enabled: boolean;
     };
+    /** Whether a student's AI report is made on its own after they submit, unless the test says otherwise. */
+    aiReport?: AiReportSettings;
     /** Remarks by percentage for the student report and the results CSV. */
     performanceRemarks?: PerformanceRemarksSettings;
     assessmentFolders?: AssessmentFolderSettings;
@@ -386,6 +402,7 @@ export const DEFAULT_ASSESSMENT_SETTINGS: AssessmentSettingsData = {
     questionPaperFolders: { enabled: false },
     evalezy: { ...DEFAULT_EVALEZY_SETTINGS },
     performanceRemarks: { bands: [] },
+    aiReport: { defaultEnabled: true },
 };
 
 /** The saved choice, or ASK for anything missing or unknown. */
