@@ -189,6 +189,18 @@ def _look_alike_labels(agent: Dict[str, Any]) -> List[List[tuple]]:
     return out
 
 
+def _defined_refusal(agent: Dict[str, Any], taken: List[str]) -> Optional[tuple]:
+    """(label, meaning) of the agent's "not interested" label when its script defines one. PURE."""
+    script = agent.get("systemPrompt") or ""
+    for label in [str(d).strip() for d in (agent.get("dispositions") or []) if str(d).strip()]:
+        if label in taken or re.sub(r"[\W_]+", "", label).casefold() != "notinterested":
+            continue
+        m = re.search(r"(?m)^[\s\-*•]*[\"`*]*" + re.escape(label)
+                      + r"[\"`*]*[ \t]*[:—–][ \t]*(\S.*)$", script)
+        return (label, m.group(1).strip()[:400]) if m else None
+    return None
+
+
 async def _settle_look_alike(s, target: tuple, parsed: Dict[str, Any], agent: Dict[str, Any],
                              transcript: str, corr: str) -> None:
     """The label is one of a look-alike group: ask which one, with the script's own
@@ -203,12 +215,20 @@ async def _settle_look_alike(s, target: tuple, parsed: Dict[str, Any], agent: Di
                   if parsed.get("disposition") in [x for x, _ in g]), None)
     if not group:
         return
+    # A caller who said yes and then no, or "already took admission", was filed with the
+    # interested labels and this question could not move them out (Kashi director,
+    # 2026-12-13). The agent's own refusal label joins the choices when its script defines it.
+    refusal = _defined_refusal(agent, [x for x, _ in group])
+    if refusal:
+        group = [*group, refusal]
     prompt = ("A phone call was labelled as one of these, and they are easy to confuse:\n"
               + "\n".join(f"- {x}: {meaning}" for x, meaning in group)
-              + "\nWhich one is it? Judge by the CALLER's words. A one-word or cut-off reply to the "
-              "assistant's question counts in full (\"computer के।\", \"business.\"). A word the caller "
-              "clearly does not want, or only asks the meaning of, does not. Speech recognition misspells "
-              "words, so match by sound (\"full technique\" = Polytechnic). Return ONLY JSON: "
+              + "\nWhich one is it? Judge by the CALLER's words, and by their LAST clear answer: a later "
+              "no outweighs an earlier yes. A one-word or cut-off reply to the assistant's question "
+              "counts for exactly what it says; follow the definitions above for what a subject "
+              "alone (\"computer\", \"business\") means. A word the caller clearly does not want, or "
+              "only asks the meaning of, does not count. Speech recognition misspells words, so match "
+              "by sound (\"full technique\" = Polytechnic). Return ONLY JSON: "
               f"{{\"disposition\": one of {[x for x, _ in group]}}}\n\nTranscript:\n{transcript}\n\nJSON:")
     try:
         picked = str((await _analysis_request(s, *target, prompt, corr)).get("disposition") or "").strip()
