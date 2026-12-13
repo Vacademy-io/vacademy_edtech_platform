@@ -1,6 +1,11 @@
 package vacademy.io.media_service.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import vacademy.io.common.auth.service.ClientAuthenticationService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +30,9 @@ public class PublicFileController {
     @Autowired
     private FileService fileService;
 
+    @Autowired
+    private ClientAuthenticationService clientAuthenticationService;
+
     @PostMapping("/get-signed-url")
     public ResponseEntity<PreSignedUrlResponse> uploadFile(@RequestBody PreSignedUrlRequest preSignedUrlRequest) {
         if (EvalApiFileService.isReservedSource(preSignedUrlRequest.getSource())) {
@@ -39,12 +47,29 @@ public class PublicFileController {
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PUBLIC)
     public ResponseEntity<String> getFileUrl(@RequestParam String fileId,
             @RequestParam(required = false) Integer expiryDays,
-            @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) throws FileDownloadException {
+            @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch,
+            HttpServletRequest httpRequest) throws FileDownloadException {
 
-        // Generate permanent public URL without expiry
-        String url = fileService.getPublicUrl(fileId);
+        // Generate permanent public URL without expiry. A file still only in the private
+        // bucket is copied to the public one; for anonymous callers that copy is staged
+        // behind MediaPublicCopyGuard.
+        String url = fileService.getPublicUrl(fileId, isTrustedCaller(httpRequest));
 
         return ResponseEntity.ok(url);
+    }
+
+    /** Signed in (a valid bearer token on this open route) or a signed internal client. */
+    private boolean isTrustedCaller(HttpServletRequest httpRequest) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+            return true;
+        }
+        try {
+            return clientAuthenticationService.validateClient(
+                    httpRequest.getHeader("clientName"), httpRequest.getHeader("Signature"));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // Anonymous callers must not mint long-lived links: with the private-CDN signer

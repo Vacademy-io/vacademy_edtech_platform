@@ -68,6 +68,8 @@ class GuestControllerBbbJoinTest {
         ReflectionTestUtils.setField(controller, "liveSessionPaymentService", paymentService);
         ReflectionTestUtils.setField(controller, "liveSessionRepository", liveSessionRepository);
         ReflectionTestUtils.setField(controller, "objectMapper", new ObjectMapper());
+        ReflectionTestUtils.setField(controller, "openRouteGuard",
+                new vacademy.io.admin_core_service.core.security.OpenRouteGuard("log"));
 
         when(scheduleRepository.findById(SCHEDULE)).thenReturn(Optional.of(
                 SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).providerMeetingId(MEETING).build()));

@@ -1,6 +1,8 @@
 package vacademy.io.admin_core_service.features.live_session.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import vacademy.io.admin_core_service.core.security.OpenRouteGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,6 +35,9 @@ public class GetRegistrationData {
     @Autowired
     LiveSessionPaymentService liveSessionPaymentService;
 
+    @Autowired
+    OpenRouteGuard openRouteGuard;
+
     @GetMapping("/get-registration-data")
     ResponseEntity<RegistrationFromResponseDTO> getRegistrationData(@RequestParam("sessionId") String SessionId) {
         return ResponseEntity.ok( getRegistrationFromResponseDTO.getRegistrationData(SessionId));
@@ -46,8 +51,14 @@ public class GetRegistrationData {
     @GetMapping("/check-email-registration")
     public ResponseEntity<String> checkEmailRegistration(
             @RequestParam("email") String email,
-            @RequestParam("sessionId") String sessionId
+            @RequestParam("sessionId") String sessionId,
+            HttpServletRequest request
     ) {
+        // No frontend or service calls this route, and its answer is the registration id that
+        // admits a guest to a paid session. Staged: logged, refused when enforcing.
+        if (openRouteGuard.signedInUser() == null && !openRouteGuard.isInternalClient(request)) {
+            openRouteGuard.refuseOrLog(CHECK_EMAIL_ROUTE, "no_known_caller", null);
+        }
         Optional<String> registrationId = getRegistrationFromResponseDTO.checkEmailRegistration(email, sessionId);
         return ResponseEntity.ok(registrationId.orElse(""));
     }
@@ -86,6 +97,29 @@ public class GetRegistrationData {
         if (registrationId != null && !registrationId.isBlank()) {
             return ResponseEntity.ok(liveSessionPaymentService.getPaymentInfoByRegistrationId(sessionId, registrationId));
         }
-        return ResponseEntity.ok(liveSessionPaymentService.getPaymentInfo(sessionId, email, mobileNumber));
+        LiveSessionRegistrationPaymentResponseDTO info = liveSessionPaymentService.getPaymentInfo(sessionId, email, mobileNumber);
+        return ResponseEntity.ok(guardIdentityLookup(info, openRouteGuard, openRouteGuard.signedInUser() != null));
+    }
+
+    static final String CHECK_EMAIL_ROUTE = "/live-session/check-email-registration";
+    static final String PAYMENT_INFO_ROUTE = "/live-session/payment-info";
+
+    /**
+     * An anonymous lookup by email or phone hands back the registration id (and invoice id) of
+     * whoever registered with that contact, and the registration id is what admits a guest to
+     * the class. The register page then asks for an OTP, but only in the browser. Staged:
+     * logged as {@code identity_lookup_returns_registration}; when enforcing, those ids are
+     * left out and only the payment requirement and status are returned.
+     */
+    static LiveSessionRegistrationPaymentResponseDTO guardIdentityLookup(
+            LiveSessionRegistrationPaymentResponseDTO info, OpenRouteGuard guard, boolean signedIn) {
+        if (info == null || signedIn || info.getRegistrationId() == null || info.getRegistrationId().isBlank()) {
+            return info;
+        }
+        if (guard.wouldRefuse(PAYMENT_INFO_ROUTE, "identity_lookup_returns_registration", info.getInstituteId())) {
+            info.setRegistrationId(null);
+            info.setInvoiceId(null);
+        }
+        return info;
     }
 }
