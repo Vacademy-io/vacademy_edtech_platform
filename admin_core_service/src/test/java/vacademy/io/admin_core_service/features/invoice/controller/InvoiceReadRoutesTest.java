@@ -98,7 +98,8 @@ class InvoiceReadRoutesTest {
         // Invoice by id kept validateUserAccess: the root flag passes, a non-root outsider does not.
         assertDoesNotThrow(() -> controller.getInvoice("inv-1", principal("u-3", true, "ADMIN")));
         assertThrows(VacademyException.class, () -> controller.getInvoice("inv-1", principal("u-4", false, "ADMIN")));
-        assertEquals(3, wouldRefuseCount());
+        // The fourth line is the root flag's own: u-3 is allowed only because of it.
+        assertEquals(4, wouldRefuseCount());
     }
 
     @Test

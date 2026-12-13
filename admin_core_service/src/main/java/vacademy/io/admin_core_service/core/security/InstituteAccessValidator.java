@@ -571,13 +571,23 @@ public class InstituteAccessValidator {
             throw new VacademyException("Institute ID is required");
         }
 
-        // Root users (platform superadmins) can act on behalf of any institute.
-        // This mirrors SuperAdminAuthUtil.requireSuperAdmin and is the same
-        // bypass used by SuperAdminCreditController for the credit-grant flow.
-        // They may call without a clientId header, which leaves authorities
-        // empty, so they must be exempted from the membership checks below.
-        if (user.isRootUser()) {
+        // Platform super admins (allowlist) act on behalf of any institute, with or without a
+        // clientId header.
+        if (isPlatformSuperAdmin(user)) {
             return;
+        }
+        // The root flag is carried by learners and staff alike, so it does not prove
+        // membership. See rootFlagStillAllows.
+        if (user.isRootUser()) {
+            try {
+                requireMemberWithoutRootBypass(user, instituteId);
+                return;
+            } catch (RuntimeException e) {
+                if (rootFlagStillAllows(user, instituteId, "root_flag_membership")) {
+                    return;
+                }
+                throw new VacademyException("Access denied: user does not belong to institute " + instituteId);
+            }
         }
 
         Set<UserRole> roles = user.getRoles();
@@ -781,11 +791,54 @@ public class InstituteAccessValidator {
         if (isCommerceOnly(user)) {
             throw new ForbiddenException("Access denied: staff role required");
         }
-        if (user != null && user.isRootUser()) {
+        if (user != null && isPlatformSuperAdmin(user)) {
             return;
+        }
+        if (user != null && user.isRootUser()) {
+            try {
+                requireMemberWithoutRootBypass(user, instituteId);
+                requireStaffAuthorities(user);
+                return;
+            } catch (RuntimeException e) {
+                if (rootFlagStillAllows(user, instituteId, "root_flag_staff")) {
+                    return;
+                }
+                throw new ForbiddenException("Access denied: staff role required");
+            }
         }
         validateUserAccess(user, instituteId);
         requireStaffAuthorities(user);
+    }
+
+    /**
+     * security.root-flag.enforce (env SECURITY_ROOT_FLAG_ENFORCE), default false. Off: a caller
+     * that passes a membership or staff check only because of the root flag is still allowed, and
+     * {@code INSTITUTE_GUARD_WOULD_REFUSE ... reason=root_flag_*} is logged. On (or the institute
+     * is in security.institute-guards.enforce-institutes): refused.
+     */
+    @Value("${security.root-flag.enforce:false}")
+    private boolean rootFlagEnforced;
+
+    private boolean rootFlagStillAllows(CustomUserDetails user, String instituteId, String reason) {
+        boolean enforced = rootFlagEnforced || isEnforcedFor(instituteId);
+        logWouldRefuse(currentRoute(), user, instituteId, reason, enforced ? "refuse" : "allow");
+        return !enforced;
+    }
+
+    /** "METHOD /pattern" of the current request, or "unknown". */
+    private static String currentRoute() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
+            return "unknown";
+        }
+        jakarta.servlet.http.HttpServletRequest request = servletAttributes.getRequest();
+        Object pattern = request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        String path = pattern != null ? pattern.toString() : request.getRequestURI();
+        if (path == null || path.isBlank()) {
+            return "unknown";
+        }
+        return request.getMethod() + ":" + path;
     }
 
     private static void requireStaffAuthorities(CustomUserDetails user) {
@@ -851,8 +904,14 @@ public class InstituteAccessValidator {
      */
     public boolean isInstituteAdmin(CustomUserDetails user) {
         if (user == null) return false;
-        if (user.isRootUser()) return true;
-        return hasAdminAuthority(user);
+        if (hasAdminAuthority(user) || isPlatformSuperAdmin(user)) return true;
+        if (user.isRootUser()) {
+            String institute = currentClientIdHeader();
+            boolean enforced = rootFlagEnforced || isEnforcedFor(institute);
+            logWouldRefuse(currentRoute(), user, institute, "root_flag_admin", enforced ? "refuse" : "allow");
+            return !enforced;
+        }
+        return false;
     }
 
     /**
