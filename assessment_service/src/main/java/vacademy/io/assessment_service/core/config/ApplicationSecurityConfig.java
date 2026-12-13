@@ -44,11 +44,12 @@ public class ApplicationSecurityConfig {
             // /question-paper/upload/docx/v1/** is NOT listed: no client calls it, so it needs sign-in.
             "/assessment-service/actuator/**",
 
-            "/assessment-service/swagger-ui.html", "/assessment-service/v1/report/alert/**",
+            "/assessment-service/v1/report/alert/**",
 
-            "/assessment-service/v3/api-docs/**", "/assessment-service/swagger-ui/**",
-
-            "/assessment-service/webjars/swagger-ui/**", "/assessment-service/api-docs/**",
+            // Only the partner API document stays open: the public
+            // /open/evaluation/v1/openapi.json forwards to it. Every other
+            // springdoc and Swagger UI path needs a signed-in user.
+            "/assessment-service/api-docs/evaluation-v1",
 
             "/assessment-service/open-registrations/v1/assessment-page",
 

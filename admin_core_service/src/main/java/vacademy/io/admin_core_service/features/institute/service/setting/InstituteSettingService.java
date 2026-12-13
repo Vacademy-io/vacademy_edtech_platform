@@ -45,6 +45,7 @@ import vacademy.io.admin_core_service.features.certificate.service.CertificateCr
 import vacademy.io.admin_core_service.features.certificate.service.CertificateCustomFieldService;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateTextFitService;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateNumberService;
+import vacademy.io.admin_core_service.features.certificate.service.CertificateResourceGuard;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateSettingsResolver;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateVerificationService;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSessionInstituteGroupMapping;
@@ -916,6 +917,32 @@ public class InstituteSettingService {
     }
 
     /**
+     * Tokens whose values are image sources or CSS, placed inside attributes by
+     * the template. Everything else substituted into a certificate is text.
+     */
+    static final Set<String> NON_TEXT_CERTIFICATE_TOKENS = Set.of(
+            "{{INSTITUTE_LOGO}}", "{{CERTIFICATE_QR}}", "{{CERTIFICATE_BARCODE}}",
+            "{{INSTITUTE_THEME_COLOR}}");
+
+    /**
+     * Escapes a text value for an HTML template: {@code < > " '} always, and
+     * {@code &} unless it already starts a character reference. Leaving existing
+     * references alone matches what {@link #sanitizeToXhtml} has always done to
+     * the page, so names stored as "AT&amp;T" print exactly as before.
+     */
+    public static String escapeHtmlText(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        return value
+                .replaceAll("&(?!(?:amp|lt|gt|quot|apos|#\\d+|#x[0-9a-fA-F]+);)", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+    }
+
+    /**
      * Blanks any {@code {{TOKEN}}} still standing after every substitution pass.
      *
      * <p>Nothing upstream guarantees a template only uses tokens the renderer
@@ -1182,15 +1209,16 @@ public class InstituteSettingService {
                 .filter(StringUtils::hasText)
                 .orElseGet(certificateVerificationService::newShortCode);
 
-        placeHolderMapping.put("1",
-                studentSessionInstituteGroupMapping.getPackageSession().getSession().getSessionName());
-        placeHolderMapping.put("2", studentSessionInstituteGroupMapping.getPackageSession().getLevel().getLevelName());
-        placeHolderMapping.put("3", learnerName);
+        placeHolderMapping.put("1", escapeHtmlText(
+                studentSessionInstituteGroupMapping.getPackageSession().getSession().getSessionName()));
+        placeHolderMapping.put("2", escapeHtmlText(
+                studentSessionInstituteGroupMapping.getPackageSession().getLevel().getLevelName()));
+        placeHolderMapping.put("3", escapeHtmlText(learnerName));
         placeHolderMapping.put("4", DateUtil.convertDateToString(request.getCompletionDate()));
         placeHolderMapping.put("5", instituteImageUrl);
         placeHolderMapping.put("6", placeHoldersValueMapping.get("6"));
         placeHolderMapping.put("7", placeHoldersValueMapping.get("7"));
-        placeHolderMapping.put("8", studentSessionInstituteGroupMapping.getInstitute().getInstituteName());
+        placeHolderMapping.put("8", escapeHtmlText(studentSessionInstituteGroupMapping.getInstitute().getInstituteName()));
         placeHolderMapping.put("9", DateUtil.convertDateToString(new Date()));
 
         // Your default placeholders
@@ -1310,6 +1338,18 @@ public class InstituteSettingService {
         }
         namedPlaceholders.put("{{INSTITUTE_THEME_COLOR}}", themeColor);
 
+        // Every value above is plain text (names, course titles, custom-field
+        // answers, dates) except the image sources and the theme colour, which
+        // the template uses inside attributes. Escape the text ones so a name
+        // like "A <b> & C" prints as written instead of being read as markup.
+        // Admin-defined {{CF_...}} fields are escaped where they are resolved
+        // (CertificateCustomFieldService): learner answers are, the
+        // institute's own static wording is not.
+        namedPlaceholders.replaceAll((token, value) ->
+                value == null || NON_TEXT_CERTIFICATE_TOKENS.contains(token)
+                        || token.startsWith("{{" + CertificateCustomFieldService.TOKEN_PREFIX)
+                        ? value : escapeHtmlText(value));
+
         // Two-pass tolerant substitution. Pass 1 is a regex that allows
         // whitespace padding and case variations inside the braces (handles
         // `{{ ISSUE_DATE }}`, `{{issue_date}}`, non-breaking spaces, etc. that
@@ -1361,12 +1401,11 @@ public class InstituteSettingService {
         // template has an unusual variant the loops miss, this guarantees the
         // learner never sees a raw {{TOKEN}} on the issued PDF. Each line is
         // a plain `String.replace` so there's no way for it to silently no-op.
-        String safeCertId = certificateId == null ? "" : certificateId;
-        String safeStudent = learnerName == null ? "" : learnerName;
-        String safeCourse = courseName == null ? "" : courseName;
+        String safeCertId = escapeHtmlText(certificateId);
+        String safeStudent = escapeHtmlText(learnerName);
+        String safeCourse = escapeHtmlText(courseName);
         String safeInstitute = studentSessionInstituteGroupMapping.getInstitute() != null
-                && studentSessionInstituteGroupMapping.getInstitute().getInstituteName() != null
-                ? studentSessionInstituteGroupMapping.getInstitute().getInstituteName() : "";
+                ? escapeHtmlText(studentSessionInstituteGroupMapping.getInstitute().getInstituteName()) : "";
         filledTemplate = filledTemplate.replace("{{CERTIFICATE_ID}}", safeCertId);
         filledTemplate = filledTemplate.replace("{{STUDENT_NAME}}", safeStudent);
         filledTemplate = filledTemplate.replace("{{COURSE_NAME}}", safeCourse);
@@ -1380,7 +1419,7 @@ public class InstituteSettingService {
                 studentSessionInstituteGroupMapping.getInstitute() != null
                         ? studentSessionInstituteGroupMapping.getInstitute().getWebsiteUrl()
                         : null);
-        filledTemplate = filledTemplate.replace("{{INSTITUTE_WEBSITE}}", safeWebsite);
+        filledTemplate = filledTemplate.replace("{{INSTITUTE_WEBSITE}}", escapeHtmlText(safeWebsite));
 
         // Codes are img-src tokens, so an unsubstituted one would leave a broken
         // image on the PDF rather than visible text. Blank them unconditionally.
@@ -1566,6 +1605,10 @@ public class InstituteSettingService {
             // Set base URI for relative image paths (if needed)
             String baseUri = "file:///";
             builder.withHtmlContent(sanitizeToXhtml(processedHtml), baseUri);
+            // Images, stylesheets and fonts the template links to are loaded
+            // only from public http(s) hosts; anything else is skipped.
+            builder.useUriResolver(CertificateResourceGuard.uriResolver());
+            builder.useHttpStreamImplementation(CertificateResourceGuard.httpStreamFactory());
 
             // Apply institute-configured page size if provided; otherwise fall
             // back to the historical A4 landscape default.
@@ -1616,6 +1659,12 @@ public class InstituteSettingService {
                 if (src != null && !src.isEmpty()) {
                     // Handle different image source types
                     if (src.startsWith("http://") || src.startsWith("https://")) {
+                        if (!CertificateResourceGuard.isAllowed(src)) {
+                            // Not a public image host: drop the source so the
+                            // renderer does not try it either.
+                            img.removeAttr("src");
+                            continue;
+                        }
                         // For HTTP/HTTPS URLs, try to convert to base64
                         try {
                             String base64Image = convertUrlToBase64(src);
@@ -1686,38 +1735,15 @@ public class InstituteSettingService {
     }
 
     private String convertUrlToBase64(String imageUrl) {
-        try {
-            java.net.URL url = new java.net.URL(imageUrl);
-            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(5000); // 5 seconds timeout
-            connection.setReadTimeout(10000); // 10 seconds timeout
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (PDF Generator)");
-
-            if (connection.getResponseCode() == 200) {
-                try (java.io.InputStream inputStream = connection.getInputStream();
-                        java.io.ByteArrayOutputStream outputStream = new java.io.ByteArrayOutputStream()) {
-
-                    byte[] buffer = new byte[4096];
-                    int bytesRead;
-                    while ((bytesRead = inputStream.read(buffer)) != -1) {
-                        outputStream.write(buffer, 0, bytesRead);
-                    }
-
-                    byte[] imageBytes = outputStream.toByteArray();
-                    String contentType = connection.getContentType();
-                    if (contentType == null) {
-                        contentType = "image/png"; // Default fallback
-                    }
-
-                    String base64 = java.util.Base64.getEncoder().encodeToString(imageBytes);
-                    return "data:" + contentType + ";base64," + base64;
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("Failed to convert URL to base64: " + imageUrl + " - " + e.getMessage());
+        CertificateResourceGuard.Fetched fetched = CertificateResourceGuard.fetch(imageUrl);
+        if (fetched == null) {
+            return null;
         }
-        return null;
+        String contentType = fetched.contentType();
+        if (contentType == null) {
+            contentType = "image/png"; // Default fallback
+        }
+        return "data:" + contentType + ";base64," + java.util.Base64.getEncoder().encodeToString(fetched.bytes());
     }
 
     private Optional<FileDetailsDTO> uploadToAws(MultipartFile file, String title) {

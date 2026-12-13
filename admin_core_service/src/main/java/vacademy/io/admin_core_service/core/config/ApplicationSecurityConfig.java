@@ -44,12 +44,7 @@ public class ApplicationSecurityConfig {
             "/admin-core-service/institute/v1/internal/create",
             "/admin-core-service/learner/v1/details/**",
             "/admin-core-service/actuator/**",
-            "/admin-core-service/swagger-ui.html",
             "/admin-core-service/v1/report/alert/**",
-            "/admin-core-service/v3/api-docs/**",
-            "/admin-core-service/swagger-ui/**",
-            "/admin-core-service/webjars/swagger-ui/**",
-            "/admin-core-service/api-docs/**",
             "/admin-core-service/learner-invitation-response/**",
             "/admin-core-service/live-session/register-guest-user/**",
             "/admin-core-service/live-session/get-earliest-schedule-id/**",
@@ -70,7 +65,6 @@ public class ApplicationSecurityConfig {
             "/admin-core-service/payments/user-plan/**/status/**",
             "/admin-core-service/llm-analytics/**",
             "/admin-core-service/v1/llm-analytics/**",
-            "/admin-core-service/v1/embedding/api-docs/**",
             // NOTE: Spring's requestMatchers does not resolve path variables like
             // {instituteId},
             // so you must use a pattern with a wildcard instead.

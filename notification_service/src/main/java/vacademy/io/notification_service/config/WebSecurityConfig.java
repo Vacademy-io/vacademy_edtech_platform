@@ -42,14 +42,6 @@ public class WebSecurityConfig {
             "/notification-service/v1/admin-app/**",
             "/verify/id",
             "/notification-service/diagnostic/**",
-            // Swagger and documentation
-            "/notification-service/swagger-ui.html",
-            "/notification-service/api-docs/**",
-            "/swagger-ui.html",
-            "/notification-service/swagger-ui/index.html",
-            "/notification-service/v3/api-docs/**",
-            "/notification-service/swagger-ui/**",
-            "/notification-service/webjars/swagger-ui/**",
             "/notification-service/v1/**",
 
             // Announcement system APIs. /v1/announcements/** and /v1/user-messages/** are NOT
