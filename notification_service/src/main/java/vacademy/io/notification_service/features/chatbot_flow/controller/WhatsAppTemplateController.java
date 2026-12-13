@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -16,10 +18,12 @@ import java.util.Map;
 @Slf4j
 public class WhatsAppTemplateController {
 
+    private final StaffScreenGuard staffScreenGuard;
     private final WhatsAppTemplateManagerService templateService;
 
     @PostMapping
-    public ResponseEntity<WhatsAppTemplateDTO> createDraft(@RequestBody WhatsAppTemplateDTO dto) {
+    public ResponseEntity<WhatsAppTemplateDTO> createDraft(@RequestBody WhatsAppTemplateDTO dto, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, dto.getInstituteId());
         log.info("Creating template draft: name={}, institute={}", dto.getName(), dto.getInstituteId());
         return ResponseEntity.ok(templateService.createDraft(dto));
     }

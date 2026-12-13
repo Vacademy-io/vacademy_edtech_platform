@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -21,13 +23,15 @@ import java.util.List;
 @Slf4j
 public class ChatbotFlowController {
 
+    private final StaffScreenGuard staffScreenGuard;
     private final ChatbotFlowCrudService crudService;
     private final WhatsAppTemplateFetcher templateFetcher;
     private final ChatbotFlowMigrationService migrationService;
     private final ChatbotFlowSessionService sessionService;
 
     @PostMapping
-    public ResponseEntity<ChatbotFlowDTO> createFlow(@RequestBody ChatbotFlowDTO dto) {
+    public ResponseEntity<ChatbotFlowDTO> createFlow(@RequestBody ChatbotFlowDTO dto, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, dto.getInstituteId());
         log.info("Creating chatbot flow: name={}, institute={}", dto.getName(), dto.getInstituteId());
         ChatbotFlowDTO created = crudService.createFlow(dto);
         return ResponseEntity.ok(created);

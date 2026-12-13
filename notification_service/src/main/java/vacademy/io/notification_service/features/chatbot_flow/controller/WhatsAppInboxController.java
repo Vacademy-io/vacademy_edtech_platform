@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.CacheControl;
@@ -28,6 +30,7 @@ import java.util.Map;
 @Slf4j
 public class WhatsAppInboxController {
 
+    private final StaffScreenGuard staffScreenGuard;
     private final WhatsAppInboxService inboxService;
     private final ChatbotEscalationService escalationService;
     private final WhatsAppInboundMediaService inboundMediaService;
@@ -95,7 +98,9 @@ public class WhatsAppInboxController {
      * allowed inside Meta's 24-hour customer service window with no template and no approval.
      */
     @PostMapping("/send")
-    public ResponseEntity<InboxMessageDTO> sendReply(@RequestBody InboxSendRequest request) {
+    public ResponseEntity<InboxMessageDTO> sendReply(@RequestBody InboxSendRequest request,
+                                                     HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, request.getInstituteId());
         if (isBlank(request.getPhone()) || isBlank(request.getInstituteId())) {
             return ResponseEntity.badRequest().build();
         }
