@@ -58,6 +58,11 @@ public interface FileService {
 
     String getPublicUrl(String id);
 
+    /** Same, saying whether the caller is signed in or a signed internal client. */
+    default String getPublicUrl(String id, boolean callerTrusted) {
+        return getPublicUrl(id);
+    }
+
     FileDetailsDTO uploadFileToKey(MultipartFile multipartFile, String key) throws FileUploadException, IOException;
 
     /**

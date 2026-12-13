@@ -1,5 +1,7 @@
 package vacademy.io.media_service.service;
 
+import vacademy.io.media_service.security.MediaPublicCopyGuard;
+
 import com.amazonaws.HttpMethod;
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.CopyObjectRequest;
@@ -74,6 +76,9 @@ public class FileServiceImpl implements FileService {
      * objects are never removed by this service, so an entry never goes stale; the
      * cap only bounds memory.
      */
+    @Autowired(required = false)
+    private MediaPublicCopyGuard publicCopyGuard;
+
     private final Cache<String, Boolean> publishedKeys = Caffeine.newBuilder().maximumSize(200_000).build();
 
     /** Key prefix of {@link #uploadFile} / {@link #uploadFileWithDetails}: written to the public bucket only. */
@@ -535,6 +540,15 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String getPublicUrl(String id) {
+        return getPublicUrl(id, true);
+    }
+
+    /**
+     * @param callerTrusted false for an anonymous caller of the open route: a copy from the
+     *                      private bucket then goes through {@link MediaPublicCopyGuard}
+     */
+    @Override
+    public String getPublicUrl(String id, boolean callerTrusted) {
         Optional<FileMetadata> fileMetadata = fileMetadataRepository.findById(id);
         // AI Evaluation API files get no permanent URL: the public CDN can fail over to the
         // main bucket, so such a link would be a permanent public copy of an answer sheet.
@@ -546,7 +560,7 @@ public class FileServiceImpl implements FileService {
         // only guaranteed to exist there until the acknowledge flow copies them
         // to the public bucket. With the CDN enabled the object is published to
         // the public bucket first, since the CDN does not fall back to the main one.
-        return publishedPublicUrl(fileMetadata.get(), bucketName);
+        return publishedPublicUrl(fileMetadata.get(), bucketName, callerTrusted);
     }
 
     /**
@@ -562,11 +576,15 @@ public class FileServiceImpl implements FileService {
      * @param fallbackBucket host for the CDN-disabled URL, or null for the public bucket
      */
     private String publishedPublicUrl(FileMetadata file, String fallbackBucket) {
+        return publishedPublicUrl(file, fallbackBucket, true);
+    }
+
+    private String publishedPublicUrl(FileMetadata file, String fallbackBucket, boolean callerTrusted) {
         String key = file.getKey();
         if (cdnUrlService.isCdnEnabled() && StringUtils.hasText(key)
                 && !cdnUrlService.isRoutedToPrivateOrigin(key)
                 && !EvalApiFileService.isReservedSource(file.getSource())) {
-            publishIfOnlyPrivate(key.trim());
+            publishIfOnlyPrivate(key.trim(), file, callerTrusted);
         }
         return fallbackBucket == null ? cdnUrlService.publicUrl(key) : cdnUrlService.publicUrl(key, fallbackBucket);
     }
@@ -601,6 +619,10 @@ public class FileServiceImpl implements FileService {
     }
 
     private void publishIfOnlyPrivate(String key) {
+        publishIfOnlyPrivate(key, null, true);
+    }
+
+    private void publishIfOnlyPrivate(String key, FileMetadata file, boolean callerTrusted) {
         if (publishedKeys.getIfPresent(key) != null) {
             return;
         }
@@ -608,6 +630,9 @@ public class FileServiceImpl implements FileService {
             if (!s3Client.doesObjectExist(publicBucket, key)) {
                 if (!s3Client.doesObjectExist(bucketName, key)) {
                     return; // not uploaded yet; don't remember it
+                }
+                if (file != null && publicCopyGuard != null && !publicCopyGuard.allowCopy(file, callerTrusted)) {
+                    return; // left private; not remembered, so a trusted caller can still publish it
                 }
                 copyFileToPublicBucket(key);
                 log.info("Published {} to the public bucket for a permanent CDN URL", key);

@@ -57,6 +57,9 @@ public class GuestController {
     private ObjectMapper objectMapper;
 
     @Autowired
+    private vacademy.io.admin_core_service.core.security.OpenRouteGuard openRouteGuard;
+
+    @Autowired
     private vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService liveSessionPaymentService;
 
     /**
@@ -81,7 +84,51 @@ public class GuestController {
         SessionSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new VacademyException("Schedule not found: " + scheduleId));
         ensurePaidAccess(schedule.getSessionId(), registrationId);
-        return ResponseEntity.ok(getSessionByIdService.getSessionByScheduleIdForGuestUser(scheduleId));
+        ensureGuestsAllowed(GUEST_SESSION_ROUTE, schedule.getSessionId());
+        return ResponseEntity.ok(withoutHostLink(getSessionByIdService.getSessionByScheduleIdForGuestUser(scheduleId)));
+    }
+
+    static final String GUEST_SESSION_ROUTE = "/live-session/guest/get-session-by-schedule-id";
+    static final String GUEST_BBB_JOIN_ROUTE = "/live-session/guest/bbb-join";
+
+    /**
+     * The provider host URL is the organiser's start link (Zoom start_url, BBB moderator join,
+     * Zoho start link). The guest page reads it only for Zoho classes, where it is the embed
+     * source, so it is dropped for every other kind of class.
+     */
+    static GetSessionDetailsBySessionIdResponseDTO withoutHostLink(GetSessionDetailsBySessionIdResponseDTO details) {
+        if (details == null) {
+            return null;
+        }
+        String linkType = details.getLinkType() == null ? "" : details.getLinkType().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!linkType.startsWith("zoho")) {
+            details.setProviderHostUrl(null);
+        }
+        return details;
+    }
+
+    /**
+     * Guests (no sign-in) may open only classes the institute made public
+     * (live_session.access_level = public). Staged by security.open-routes.mode; a signed-in
+     * caller is not checked here.
+     */
+    private void ensureGuestsAllowed(String route, String sessionId) {
+        if (openRouteGuard == null || openRouteGuard.signedInUser() != null || sessionId == null) {
+            return;
+        }
+        LiveSession session;
+        try {
+            session = liveSessionRepository.findById(sessionId).orElse(null);
+        } catch (Exception e) {
+            log.warn("[Guest] Session lookup failed for {}: {}", sessionId, e.getMessage());
+            return;
+        }
+        if (session == null) {
+            return;
+        }
+        if (!"public".equalsIgnoreCase(session.getAccessLevel() == null ? "" : session.getAccessLevel().trim())) {
+            openRouteGuard.refuseOrLog(route, "session_not_public", session.getInstituteId());
+        }
     }
 
     @PostMapping("/mark-attendance")
@@ -112,6 +159,7 @@ public class GuestController {
         SessionSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new VacademyException("Schedule not found: " + scheduleId));
         ensurePaidAccess(schedule.getSessionId(), registrationId);
+        ensureGuestsAllowed(GUEST_BBB_JOIN_ROUTE, schedule.getSessionId());
 
         String providerMeetingId = schedule.getProviderMeetingId();
 

@@ -33,6 +33,15 @@ public class InsituteController {
     @Autowired
     private MediaService mediaService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.institute.service.InstituteLinkHostsService linkHostsService;
+
+    /** Hosts the institute owns (domain routing, website and portal URLs), for media_service short links. */
+    @GetMapping("/{instituteId}/link-hosts")
+    public ResponseEntity<java.util.List<String>> getLinkHosts(@PathVariable String instituteId) {
+        return ResponseEntity.ok(linkHostsService.hostsOf(instituteId));
+    }
+
     @GetMapping("/{instituteId}")
     @ClientCacheable(maxAgeSeconds = 600, scope = CacheScope.PUBLIC)
     @Cacheable(value = "instituteById", key = "#instituteId")
