@@ -27,6 +27,12 @@
         "title": "Correction IA des copies",
         "description": "Comment l'IA corrige les copies : où apparaissent les remarques de l'enseignant, les consignes suivies par l'IA et le signalement des fautes d'orthographe et de grammaire. Présélectionné à l'envoi des copies, modifiable pour chaque lot."
     },
+    "aiReport": {
+        "title": "Rapport IA pour chaque élève",
+        "description": "Choisissez si un rapport IA personnalisé est créé automatiquement pour chaque élève après sa soumission. Chaque rapport utilise des crédits IA. C'est le choix de départ de chaque test ; vous pouvez le modifier pour chaque test à l'étape 1, sous Rapport de l'élève.",
+        "enableLabel": "Créer par défaut un rapport IA pour chaque élève",
+        "enableHint": "Désactivez pour que les rapports IA ne soient plus créés automatiquement (et n'utilisent plus de crédits). Les tests qui ont déjà leur propre choix le gardent, et vous pouvez toujours générer le rapport IA d'un élève depuis sa soumission."
+    },
     "assessmentFolders": {
         "title": "Dossiers d’évaluations",
         "description": "Regroupez les évaluations dans des dossiers comme Anglais ou Maths. Les élèves voient d’abord les dossiers, puis en ouvrent un pour voir ses tests.",

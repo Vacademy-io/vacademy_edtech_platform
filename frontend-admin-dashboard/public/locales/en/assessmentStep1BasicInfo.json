@@ -229,7 +229,8 @@
         },
         "aiReport": {
             "label": "AI report for every student",
-            "description": "A personalised AI report is made for each student after they submit, and uses credits. Turn off to skip it; you can still generate one from a student's submission."
+            "description": "A personalised AI report is made for each student after they submit, and uses credits. Turn off to skip it; you can still generate one from a student's submission.",
+            "instituteOff": "Your institute's default is off (Settings > Assessment), so this test starts off."
         },
         "solutionsAfterEnd": {
             "label": "Show solutions after exam ends",

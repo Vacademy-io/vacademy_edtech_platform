@@ -24,6 +24,7 @@ describe('report options', () => {
             showExplanation: true,
             solutionsAfterEnd: false,
             aiReport: true,
+            aiReportDefault: true,
             studentFields: [],
         });
     });
@@ -41,6 +42,30 @@ describe('report options', () => {
         expect(reportOptionsWireFromForm({ ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: true })).toBeNull();
         const custom = { ...DEFAULT_REPORT_OPTIONS_FORM, useInstituteDefault: false, showExplanation: false, aiReport: false };
         expect(reportOptionsFormFromWire(reportOptionsWireFromForm(custom))).toEqual(custom);
+    });
+
+    it('starts a test on the institute AI report default and stores it only when it differs', () => {
+        // Institute default off: a test that never chose starts off and saves nothing for it.
+        const fresh = reportOptionsFormFromWire(null, false);
+        expect(fresh).toEqual({ ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: false, aiReportDefault: false });
+        expect(reportOptionsWireFromForm(fresh)).toBeNull();
+        expect(reportOptionsFormFromWire({ solutions_after_end: true }, false).aiReport).toBe(false);
+        // Turned on for this test: stored, so it beats the default; reads back as on.
+        const on = { ...fresh, aiReport: true };
+        expect(reportOptionsWireFromForm(on)).toEqual({ ai_report: true });
+        expect(reportOptionsFormFromWire({ ai_report: true }, false)).toEqual({
+            ...fresh,
+            aiReport: true,
+        });
+        // Its own choice survives a default of on, and off still stores under a default of on.
+        expect(reportOptionsFormFromWire({ ai_report: false }, true).aiReport).toBe(false);
+        expect(reportOptionsWireFromForm({ ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: false })).toEqual({
+            ai_report: false,
+        });
+        // A form without the default (an older store) behaves as an institute default of on.
+        const legacy = { ...DEFAULT_REPORT_OPTIONS_FORM, aiReport: false } as Record<string, unknown>;
+        delete legacy.aiReportDefault;
+        expect(reportOptionsWireFromForm(legacy as never)).toEqual({ ai_report: false });
     });
 
     it('saves and reads the solutions hold on its own, without pinning the switches', () => {

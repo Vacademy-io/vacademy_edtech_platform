@@ -27,6 +27,12 @@
         "title": "Corrección de copias con IA",
         "description": "Cómo la IA corrige las copias: dónde aparecen las observaciones del docente, las instrucciones que sigue la IA y si se resaltan los errores de ortografía y gramática. Se preselecciona cuando se envían copias a corregir y se puede cambiar en cada lote."
     },
+    "aiReport": {
+        "title": "Informe de IA para cada estudiante",
+        "description": "Decide si se crea automáticamente un informe de IA personalizado para cada estudiante tras enviar. Cada informe usa créditos de IA. Es la opción inicial de cada prueba; puedes cambiarla en cada prueba en el Paso 1, en Informe del estudiante.",
+        "enableLabel": "Crear por defecto un informe de IA para cada estudiante",
+        "enableHint": "Desactívalo para que los informes de IA no se creen automáticamente (ni consuman créditos). Las pruebas que ya tienen su propia elección la conservan, y aún puedes generar el informe de IA de un estudiante desde su envío."
+    },
     "assessmentFolders": {
         "title": "Carpetas de evaluaciones",
         "description": "Agrupe las evaluaciones en carpetas, como Inglés o Matemáticas. Los estudiantes ven primero las carpetas y abren una para ver sus pruebas.",

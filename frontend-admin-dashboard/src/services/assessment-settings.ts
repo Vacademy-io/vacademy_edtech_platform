@@ -9,6 +9,7 @@ import {
     DEFAULT_REPORT_BRANDING,
     mergeEvalezySettings,
     mergeExamExperience,
+    normalizeAiReportSettings,
     normalizeCommentPlacement,
     normalizePerformanceRemarks,
     normalizeRemarksLanguage,
@@ -79,6 +80,7 @@ export const mergeWithDefaults = (
         evalezy: mergeEvalezySettings(settings?.evalezy),
         // Rebuilt like every other key: a key left out here would be dropped on the next save.
         performanceRemarks: normalizePerformanceRemarks(settings?.performanceRemarks),
+        aiReport: normalizeAiReportSettings(settings?.aiReport),
     };
 };
 
