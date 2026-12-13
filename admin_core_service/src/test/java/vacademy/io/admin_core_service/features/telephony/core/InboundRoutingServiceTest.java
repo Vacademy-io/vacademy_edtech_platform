@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyProviderNumber;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyProviderNumberRepository;
 import vacademy.io.admin_core_service.features.telephony.spi.dto.InboundRouteDecision;
@@ -12,6 +13,7 @@ import vacademy.io.admin_core_service.features.telephony.spi.dto.InboundRouteReq
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,6 +43,43 @@ class InboundRoutingServiceTest {
         when(numberRepo.findEnabledByPhoneNumber(DIALLED)).thenReturn(List.of(
                 row("n-first", "first", "menu-first"), row("n-second", "second", "menu-second")));
         when(persister.persistInitiated(any(), any(), any())).thenReturn("call-1");
+    }
+
+    @Test
+    void aLeadOnlyEverCalledByTheAiIsFoundByTheCallersPhone() {
+        AudienceResponseRepository leads = mock(AudienceResponseRepository.class);
+        ReflectionTestUtils.setField(service, "audienceResponseRepository", leads);
+        when(resolver.lastCaller(any(), any(), any())).thenReturn(Optional.empty());
+        when(leads.findLeadIdAndUserByInstituteAndPhoneLast10("first", "9000000002"))
+                .thenReturn(List.<Object[]>of(new Object[] {"resp-1", "user-1"}));
+        ArgumentCaptor<InboundRouteDecision> saved = ArgumentCaptor.forClass(InboundRouteDecision.class);
+
+        var routed = service.route("PLIVO", CALLER, DIALLED, "uuid");
+
+        verify(persister).persistInitiated(any(), any(), saved.capture());
+        assertEquals("user-1", saved.getValue().getAttributedLeadUserId());
+        assertEquals("resp-1", saved.getValue().getAttributedResponseId());
+        assertEquals("user-1", routed.getDecision().getAttributedLeadUserId());
+    }
+
+    @Test
+    void theLeadLookupNeverBreaksACallAndNeverOverridesTheChain() {
+        AudienceResponseRepository leads = mock(AudienceResponseRepository.class);
+        ReflectionTestUtils.setField(service, "audienceResponseRepository", leads);
+        InboundRouteDecision none = InboundRouteDecision.builder().strategyKey("NONE").build();
+        when(leads.findLeadIdAndUserByInstituteAndPhoneLast10(any(), any())).thenThrow(new RuntimeException("db down"));
+        assertArrayEquals(new String[] {null, null}, service.leadByCallerPhone("i", CALLER, none));
+
+        InboundRouteDecision chain = InboundRouteDecision.builder().strategyKey("LAST_COUNSELLOR")
+                .attributedLeadUserId("u-chain").attributedResponseId("r-chain").build();
+        assertArrayEquals(new String[] {"u-chain", "r-chain"}, service.leadByCallerPhone("i", CALLER, chain));
+
+        org.mockito.Mockito.reset(leads);
+        when(leads.findLeadIdAndUserByInstituteAndPhoneLast10("i", "9000000002"))
+                .thenReturn(List.<Object[]>of(new Object[] {"resp-2", null}));
+        assertArrayEquals(new String[] {null, null}, service.leadByCallerPhone("i", CALLER, none),
+                "a lead record without a user is not attributed");
+        assertArrayEquals(new String[] {null, null}, service.leadByCallerPhone("i", "12345", none));
     }
 
     @Test
