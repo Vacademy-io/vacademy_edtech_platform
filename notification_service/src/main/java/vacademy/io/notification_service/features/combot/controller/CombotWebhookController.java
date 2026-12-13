@@ -1,15 +1,19 @@
 package vacademy.io.notification_service.features.combot.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.combot.constants.CombotWebhookKeys;
 import vacademy.io.notification_service.features.combot.service.CombotWebhookService;
+import vacademy.io.notification_service.features.webhook.security.WebhookSignatureVerifier;
 import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
 
 import java.util.*;
@@ -28,13 +32,14 @@ public class CombotWebhookController {
     private final CombotWebhookService webhookService;
     private final WhatsAppCallingService callingService;
     private final ObjectMapper objectMapper;
+    private final WebhookSignatureVerifier signatureVerifier;
 
     @Value("${combot.webhook.verify.token:vacademy_webhook_secret}")
     private String webhookVerifyToken;
 
     @GetMapping("/whatsapp")
     public ResponseEntity<String> verifyWebhook(@RequestParam Map<String, String> params) {
-        log.info("Webhook verification request received: {}", params);
+        log.info("Webhook verification request received: keys={}", params.keySet());
 
         if (params.containsKey(CombotWebhookKeys.CHALLANGE)) {
             return ResponseEntity.ok(params.get(CombotWebhookKeys.CHALLANGE));
@@ -46,7 +51,9 @@ public class CombotWebhookController {
             String challenge = params.get(CombotWebhookKeys.HUB_CHALLENGE);
             String mode = params.get(CombotWebhookKeys.HUB_MODE);
             String token = params.get(CombotWebhookKeys.HUB_VERIFY_TOKEN);
-            if ("subscribe".equals(mode) && webhookVerifyToken.equals(token)) {
+            if ("subscribe".equals(mode) && token != null && java.security.MessageDigest.isEqual(
+                    webhookVerifyToken.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    token.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
                 return ResponseEntity.ok(challenge);
             } else {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Meta verification failed");
@@ -56,7 +63,53 @@ public class CombotWebhookController {
     }
 
     @PostMapping("/whatsapp")
-    public ResponseEntity<String> handleWebhook(@RequestBody Map<String, Object> payload) {
+    public ResponseEntity<String> handleWebhook(
+            @RequestBody(required = false) byte[] body,
+            @RequestHeader HttpHeaders headers,
+            @RequestParam(name = WebhookSignatureVerifier.TOKEN_PARAM, required = false) String token) {
+        // The body is taken as raw bytes: a Meta signature covers exactly what was sent.
+        Map<String, Object> payload;
+        JsonNode root;
+        try {
+            root = body == null || body.length == 0 ? null : objectMapper.readTree(body);
+            if (root == null || !root.isObject()) {
+                return ResponseEntity.badRequest().body("Invalid payload");
+            }
+            payload = objectMapper.convertValue(root, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Invalid payload");
+        }
+        if (!isAuthentic(body, root, headers, token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Signature verification failed");
+        }
+        return processPayload(payload);
+    }
+
+    /**
+     * Meta-direct channels are checked with the Meta signature; Com.bot channels with the shared
+     * webhook token (Com.bot does not sign). A request is a Meta one when it carries the signature
+     * header or names a channel set up as WHATSAPP_META.
+     */
+    private boolean isAuthentic(byte[] body, JsonNode root, HttpHeaders headers, String token) {
+        if (signatureVerifier.isOff()) return true;
+        List<String> channels = WebhookSignatureVerifier.phoneNumberIds(root);
+        String signature = headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER);
+        boolean meta = signature != null
+                || channels.stream().anyMatch(c -> signatureVerifier.secretsFor(c).isMeta());
+
+        String presented = token != null ? token : headers.getFirst(WebhookSignatureVerifier.TOKEN_HEADER);
+        WebhookSignatureVerifier.Result combotResult = signatureVerifier.checkCombotToken(presented, channels);
+        WebhookSignatureVerifier.Result result = combotResult;
+        String vendor = "COMBOT";
+        if (meta) {
+            WebhookSignatureVerifier.Result metaResult = signatureVerifier.checkMeta(body, signature, channels);
+            result = WebhookSignatureVerifier.Result.worse(metaResult, combotResult);
+            if (result == metaResult) vendor = "META";
+        }
+        return signatureVerifier.admit(vendor, result, channels.isEmpty() ? null : channels.get(0));
+    }
+
+    private ResponseEntity<String> processPayload(Map<String, Object> payload) {
         try {
             log.info("Webhook received");
             log.debug("Payload: {}", objectMapper.writeValueAsString(payload));
@@ -241,10 +294,16 @@ public class CombotWebhookController {
     }
 
     @PostMapping("/combot/test")
-    public ResponseEntity<String> testWebhook(@RequestBody Map<String, Object> testPayload) {
+    public ResponseEntity<String> testWebhook(
+            @RequestBody(required = false) byte[] body,
+            @RequestHeader HttpHeaders headers,
+            @RequestParam(name = WebhookSignatureVerifier.TOKEN_PARAM, required = false) String token) {
         try {
-            // reuse main handler logic for testing
-            handleWebhook(testPayload);
+            // reuse main handler logic for testing, including the sender check
+            ResponseEntity<String> result = handleWebhook(body, headers, token);
+            if (!result.getStatusCode().is2xxSuccessful()) {
+                return result;
+            }
             return ResponseEntity.ok("Test processed");
         } catch (Exception e) {
             log.error("Error in testWebhook", e);

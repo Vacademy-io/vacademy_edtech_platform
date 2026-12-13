@@ -1,0 +1,324 @@
+package vacademy.io.notification_service.features.webhook.security;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import vacademy.io.notification_service.constants.NotificationConstants;
+import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
+import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.institute.InstituteInfoDTO;
+import vacademy.io.notification_service.institute.InstituteInternalService;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Checks that an inbound WhatsApp webhook really comes from the provider.
+ *
+ * <ul>
+ *   <li>Meta (WhatsApp Cloud API): {@code X-Hub-Signature-256 = "sha256=" + hex(HMAC-SHA256(raw body, app secret))}.
+ *       The app secret is read from the institute that owns the channel
+ *       ({@code WHATSAPP_SETTING.data.UTILITY_WHATSAPP.meta.app_secret}), then from the platform
+ *       property {@code whatsapp.meta.app-secret}.</li>
+ *   <li>WATI and Com.bot send no signature, so a shared token is used instead: the webhook URL carries
+ *       {@code ?token=...} (or the {@code X-Webhook-Token} header), compared with
+ *       {@code UTILITY_WHATSAPP.wati.webhook_secret} / {@code UTILITY_WHATSAPP.combot.webhook_secret}.</li>
+ * </ul>
+ *
+ * Rollout is staged by {@code notification.webhook-signature.mode}:
+ * {@code log} (default) only records the result, {@code enforce} turns away bad or missing proof,
+ * {@code off} skips the check. A channel with no secret configured is always let through.
+ */
+@Component
+@Slf4j
+public class WebhookSignatureVerifier {
+
+    public static final String META_SIGNATURE_HEADER = "X-Hub-Signature-256";
+    public static final String TOKEN_HEADER = "X-Webhook-Token";
+    public static final String TOKEN_PARAM = "token";
+    public static final String META_CHANNEL_TYPE = "WHATSAPP_META";
+
+    public enum Result {
+        OK, BAD, MISSING, NO_SECRET;
+
+        String label() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** Higher means worse. Used to combine the results of several checks. */
+        int severity() {
+            return switch (this) {
+                case NO_SECRET -> 0;
+                case OK -> 1;
+                case MISSING -> 2;
+                case BAD -> 3;
+            };
+        }
+
+        public static Result worse(Result a, Result b) {
+            return a.severity() >= b.severity() ? a : b;
+        }
+    }
+
+    public enum Mode {
+        LOG, ENFORCE, OFF;
+
+        static Mode parse(String raw) {
+            if (raw == null) return LOG;
+            return switch (raw.trim().toLowerCase(Locale.ROOT)) {
+                case "enforce" -> ENFORCE;
+                case "off" -> OFF;
+                default -> LOG;
+            };
+        }
+    }
+
+    /** What the owning institute has configured for one channel. */
+    public record ChannelSecrets(String channelType, String metaAppSecret, String watiToken, String combotToken) {
+        static final ChannelSecrets NONE = new ChannelSecrets(null, null, null, null);
+
+        public boolean isMeta() {
+            return META_CHANNEL_TYPE.equalsIgnoreCase(channelType);
+        }
+    }
+
+    private static final Pattern SAFE_CHANNEL = Pattern.compile("[A-Za-z0-9_.:-]{1,64}");
+
+    private final ChannelToInstituteMappingRepository channelMappingRepository;
+    private final InstituteInternalService instituteService;
+    private final ObjectMapper objectMapper;
+    private final Mode mode;
+    private final String platformMetaAppSecret;
+    private final String metaVerifyToken;
+
+    /** channelId -> secrets. Only answers that came from a real lookup are kept. */
+    private final Cache<String, ChannelSecrets> secretsCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(5))
+            .maximumSize(5_000)
+            .build();
+
+    public WebhookSignatureVerifier(ChannelToInstituteMappingRepository channelMappingRepository,
+                                    InstituteInternalService instituteService,
+                                    ObjectMapper objectMapper,
+                                    @Value("${notification.webhook-signature.mode:log}") String mode,
+                                    @Value("${whatsapp.meta.app-secret:}") String platformMetaAppSecret,
+                                    @Value("${whatsapp.meta.verify-token:}") String metaVerifyToken) {
+        this.channelMappingRepository = channelMappingRepository;
+        this.instituteService = instituteService;
+        this.objectMapper = objectMapper;
+        this.mode = Mode.parse(mode);
+        this.platformMetaAppSecret = trimToNull(platformMetaAppSecret);
+        this.metaVerifyToken = trimToNull(metaVerifyToken);
+    }
+
+    public Mode mode() {
+        return mode;
+    }
+
+    public boolean isOff() {
+        return mode == Mode.OFF;
+    }
+
+    // ------------------------------------------------------------------ decisions
+
+    /**
+     * Logs one line for the request and says whether it may be processed. Only {@code enforce}
+     * turns anything away, and then only a bad or missing proof.
+     */
+    public boolean admit(String vendor, Result result, String channelId) {
+        if (mode == Mode.OFF) return true;
+        log.info("WEBHOOK_SIGNATURE vendor={} result={} channel={} mode={}",
+                vendor, result.label(), safeChannel(channelId), mode.name().toLowerCase(Locale.ROOT));
+        if (mode != Mode.ENFORCE) return true;
+        return result != Result.BAD && result != Result.MISSING;
+    }
+
+    // ------------------------------------------------------------------ Meta
+
+    /** Meta signature check against the secrets of the given channels, then the platform secret. */
+    public Result checkMeta(byte[] rawBody, String signatureHeader, Collection<String> channelIds) {
+        List<String> secrets = new ArrayList<>();
+        for (String channelId : distinct(channelIds)) {
+            String s = secretsFor(channelId).metaAppSecret();
+            if (s != null) secrets.add(s);
+        }
+        if (platformMetaAppSecret != null) secrets.add(platformMetaAppSecret);
+        return metaResult(rawBody, signatureHeader, secrets);
+    }
+
+    /** Pure Meta signature check. */
+    public static Result metaResult(byte[] rawBody, String signatureHeader, Collection<String> appSecrets) {
+        List<String> secrets = appSecrets == null ? List.of()
+                : appSecrets.stream().filter(s -> s != null && !s.isBlank()).distinct().toList();
+        if (secrets.isEmpty()) return Result.NO_SECRET;
+        if (signatureHeader == null || signatureHeader.isBlank()) return Result.MISSING;
+        String header = signatureHeader.trim();
+        if (!header.regionMatches(true, 0, "sha256=", 0, 7)) return Result.BAD;
+        byte[] given;
+        try {
+            given = HexFormat.of().parseHex(header.substring(7).toLowerCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return Result.BAD;
+        }
+        byte[] body = rawBody == null ? new byte[0] : rawBody;
+        boolean match = false;
+        for (String secret : secrets) {
+            // Keep comparing every secret so timing does not reveal which one matched.
+            match |= MessageDigest.isEqual(hmacSha256(secret, body), given);
+        }
+        return match ? Result.OK : Result.BAD;
+    }
+
+    /**
+     * Meta's GET handshake: the {@code hub.verify_token} must equal {@code whatsapp.meta.verify-token}.
+     * NO_SECRET when none is configured.
+     */
+    public Result checkMetaVerifyToken(String providedToken) {
+        return tokenResult(providedToken, metaVerifyToken == null ? List.of() : List.of(metaVerifyToken));
+    }
+
+    // ------------------------------------------------------------------ WATI / Com.bot tokens
+
+    public Result checkWatiToken(String providedToken, String channelId) {
+        String token = channelId == null ? null : secretsFor(channelId).watiToken();
+        return tokenResult(providedToken, token == null ? List.of() : List.of(token));
+    }
+
+    /** Com.bot token check over the given channels that are not Meta channels. */
+    public Result checkCombotToken(String providedToken, Collection<String> channelIds) {
+        List<String> tokens = new ArrayList<>();
+        for (String channelId : distinct(channelIds)) {
+            ChannelSecrets s = secretsFor(channelId);
+            if (!s.isMeta() && s.combotToken() != null) tokens.add(s.combotToken());
+        }
+        return tokenResult(providedToken, tokens);
+    }
+
+    /** Pure shared-token check: every configured token must be presented (one value may match all). */
+    public static Result tokenResult(String providedToken, Collection<String> expectedTokens) {
+        List<String> expected = expectedTokens == null ? List.of()
+                : expectedTokens.stream().filter(s -> s != null && !s.isBlank()).distinct().toList();
+        if (expected.isEmpty()) return Result.NO_SECRET;
+        if (providedToken == null || providedToken.isBlank()) return Result.MISSING;
+        byte[] given = providedToken.trim().getBytes(StandardCharsets.UTF_8);
+        boolean all = true;
+        for (String token : expected) {
+            all &= MessageDigest.isEqual(token.trim().getBytes(StandardCharsets.UTF_8), given);
+        }
+        return all ? Result.OK : Result.BAD;
+    }
+
+    // ------------------------------------------------------------------ secrets lookup
+
+    /** Secrets configured for a channel; NONE when unknown. Never throws. */
+    public ChannelSecrets secretsFor(String channelId) {
+        if (channelId == null || channelId.isBlank()) return ChannelSecrets.NONE;
+        ChannelSecrets cached = secretsCache.getIfPresent(channelId);
+        if (cached != null) return cached;
+        try {
+            Optional<ChannelToInstituteMapping> mapping = channelMappingRepository.findById(channelId);
+            if (mapping.isEmpty() || mapping.get().getInstituteId() == null) {
+                secretsCache.put(channelId, ChannelSecrets.NONE);
+                return ChannelSecrets.NONE;
+            }
+            String channelType = mapping.get().getChannelType();
+            InstituteInfoDTO institute = instituteService.getInstituteByInstituteIdCached(mapping.get().getInstituteId());
+            if (institute == null) {
+                // Could be a passing failure: do not remember it.
+                return new ChannelSecrets(channelType, null, null, null);
+            }
+            ChannelSecrets secrets = fromSettings(channelType, institute.getSetting());
+            secretsCache.put(channelId, secrets);
+            return secrets;
+        } catch (Exception e) {
+            log.warn("Webhook secrets lookup failed for channel {}: {}", safeChannel(channelId), e.getClass().getSimpleName());
+            return ChannelSecrets.NONE;
+        }
+    }
+
+    ChannelSecrets fromSettings(String channelType, String settingJson) throws Exception {
+        if (settingJson == null || settingJson.isBlank()) {
+            return new ChannelSecrets(channelType, null, null, null);
+        }
+        JsonNode root = objectMapper.readTree(settingJson);
+        JsonNode whatsapp = root.path("setting").path(NotificationConstants.WHATSAPP_SETTING)
+                .path(NotificationConstants.DATA).path(NotificationConstants.UTILITY_WHATSAPP);
+        if (whatsapp.isMissingNode()) {
+            whatsapp = root.path(NotificationConstants.WHATSAPP_SETTING)
+                    .path(NotificationConstants.DATA).path(NotificationConstants.UTILITY_WHATSAPP);
+        }
+        JsonNode meta = whatsapp.path("meta");
+        return new ChannelSecrets(channelType,
+                text(meta, "app_secret", "appSecret"),
+                text(whatsapp.path("wati"), "webhook_secret", "webhookSecret"),
+                text(whatsapp.path("combot"), "webhook_secret", "webhookSecret"));
+    }
+
+    public void evict(String channelId) {
+        if (channelId != null) secretsCache.invalidate(channelId);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /** The phone_number_id of every change in a Meta-shaped body (Com.bot nests one more "value"). */
+    public static List<String> phoneNumberIds(JsonNode root) {
+        Set<String> ids = new LinkedHashSet<>();
+        if (root == null) return List.of();
+        for (JsonNode entry : root.path("entry")) {
+            for (JsonNode change : entry.path("changes")) {
+                JsonNode value = change.path("value");
+                String id = value.path("metadata").path("phone_number_id").asText(null);
+                if (id == null) id = value.path("value").path("metadata").path("phone_number_id").asText(null);
+                if (id != null && !id.isBlank()) ids.add(id);
+                if (ids.size() >= 20) return new ArrayList<>(ids);
+            }
+        }
+        return new ArrayList<>(ids);
+    }
+
+    static byte[] hmacSha256(String secret, byte[] body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.trim().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return mac.doFinal(body);
+        } catch (Exception e) {
+            throw new IllegalStateException("HmacSHA256 unavailable", e);
+        }
+    }
+
+    static String safeChannel(String channelId) {
+        if (channelId == null || channelId.isBlank()) return "-";
+        return SAFE_CHANNEL.matcher(channelId).matches() ? channelId : "invalid";
+    }
+
+    private static List<String> distinct(Collection<String> values) {
+        if (values == null) return List.of();
+        return values.stream().filter(v -> v != null && !v.isBlank()).distinct().toList();
+    }
+
+    private static String text(JsonNode node, String key, String altKey) {
+        String v = node.path(key).asText(null);
+        if (v == null || v.isBlank()) v = node.path(altKey).asText(null);
+        return trimToNull(v);
+    }
+
+    private static String trimToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+}

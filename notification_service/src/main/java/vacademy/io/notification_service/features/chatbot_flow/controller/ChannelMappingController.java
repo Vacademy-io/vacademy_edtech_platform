@@ -45,6 +45,7 @@ public class ChannelMappingController {
     private final InstituteInternalService instituteInternalService;
     private final CombotMessageProvider combotMessageProvider;
     private final WatiMessageProvider watiMessageProvider;
+    private final vacademy.io.notification_service.features.webhook.security.WebhookSignatureVerifier webhookSignatureVerifier;
 
     // ==================== CRUD ====================
 
@@ -421,6 +422,8 @@ public class ChannelMappingController {
     public ResponseEntity<Map<String, Object>> evictCache(@RequestParam String instituteId) {
         combotMessageProvider.evictConfig(instituteId);
         watiMessageProvider.evictConfig(instituteId);
+        mappingRepository.findAllByInstituteId(instituteId)
+                .forEach(m -> webhookSignatureVerifier.evict(m.getChannelId()));
         log.info("Evicted all provider config caches for institute {}", instituteId);
         return ResponseEntity.ok(Map.of("success", true, "message", "Cache evicted for " + instituteId));
     }
