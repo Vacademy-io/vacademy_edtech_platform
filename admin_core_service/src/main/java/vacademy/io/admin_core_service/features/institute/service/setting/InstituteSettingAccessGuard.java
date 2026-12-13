@@ -75,6 +75,7 @@ public class InstituteSettingAccessGuard {
             "ADMIN_DISPLAY_SETTINGS",
             "TEACHER_DISPLAY_SETTINGS",
             "AUDIENCE_ROLE_ACCESS",
+            "BRANCH_ACCESS_SETTING",
             "LIVE_SESSION_SETTING",
             // The institute's fixed camera background for live classes: written only through
             // BbbCameraBackgroundController, which stores the image it validated.

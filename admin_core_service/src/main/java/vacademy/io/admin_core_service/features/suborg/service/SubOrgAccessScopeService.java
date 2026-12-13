@@ -80,6 +80,18 @@ public class SubOrgAccessScopeService {
     private static final Set<String> READ_PERMISSIONS =
             Set.of(PERM_VIEW_FINANCE, PERM_EXPORT);
 
+    /**
+     * Institute setting {@code BRANCH_ACCESS_SETTING}: {@code {"staffSeeOnlyAssignedBranches": true}}
+     * makes the root flag stop granting the whole branch network. Staff then see the branches
+     * assigned to them (per user or per role); institute ADMINs still see every branch.
+     * Absent or false: as before.
+     */
+    public static final String BRANCH_ACCESS_SETTING_KEY = "BRANCH_ACCESS_SETTING";
+    public static final String STAFF_SEE_ONLY_ASSIGNED_BRANCHES = "staffSeeOnlyAssignedBranches";
+    private static final long BRANCH_SETTING_CACHE_MS = 60_000L;
+    private final java.util.concurrent.ConcurrentHashMap<String, long[]> branchSettingCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private final SubOrgLeadScopeService subOrgLeadScopeService;
     /** Roles live in auth_service's DB — admin_core has no user_role table. */
     private final InstituteRoleUserClient instituteRoleUserClient;
@@ -100,7 +112,7 @@ public class SubOrgAccessScopeService {
         if (user == null || !StringUtils.hasText(user.getUserId())) {
             return null;
         }
-        if (user.isRootUser()) {
+        if (user.isRootUser() && rootFlagSeesAllBranches(user, parentInstituteId)) {
             logRootFlagDecision("subOrgScope.visibleSubOrgs", user, parentInstituteId, null, false, false);
             return null;
         }
@@ -217,14 +229,14 @@ public class SubOrgAccessScopeService {
         if (user == null || !StringUtils.hasText(user.getUserId())) {
             return;
         }
-        if (user.isRootUser()) {
-            logRootFlagDecision("subOrgScope.canAccessSubOrg", user, parentInstituteId, subOrgId, false, false);
-            return;
-        }
-
         String instituteId = StringUtils.hasText(parentInstituteId)
                 ? parentInstituteId
                 : resolveParentInstituteId(subOrgId);
+
+        if (user.isRootUser() && rootFlagSeesAllBranches(user, instituteId)) {
+            logRootFlagDecision("subOrgScope.canAccessSubOrg", user, parentInstituteId, subOrgId, false, false);
+            return;
+        }
 
         // Same precedence as resolveVisibleSubOrgIds — keep the two in step or a caller
         // could be listed a sub-org they are then refused when opening it.
@@ -419,5 +431,52 @@ public class SubOrgAccessScopeService {
             log.warn("resolveParentInstituteId({}) failed: {}", subOrgId, e.getMessage());
         }
         return null;
+    }
+
+    /** Whether the root flag still grants every branch of {@code instituteId} to this caller. */
+    private boolean rootFlagSeesAllBranches(CustomUserDetails user, String instituteId) {
+        if (isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        return !staffSeeOnlyAssignedBranches(instituteId);
+    }
+
+    /** The institute's BRANCH_ACCESS_SETTING switch; read at most once a minute per institute. */
+    boolean staffSeeOnlyAssignedBranches(String instituteId) {
+        if (!StringUtils.hasText(instituteId)) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        long[] cached = branchSettingCache.get(instituteId);
+        if (cached != null && now - cached[0] < BRANCH_SETTING_CACHE_MS) {
+            return cached[1] == 1L;
+        }
+        boolean on = false;
+        try {
+            Object data = instituteSettingService.getSettingByInstituteIdAndKey(instituteId, BRANCH_ACCESS_SETTING_KEY);
+            if (data instanceof Map<?, ?> map) {
+                Object value = map.get(STAFF_SEE_ONLY_ASSIGNED_BRANCHES);
+                on = Boolean.TRUE.equals(value) || "true".equalsIgnoreCase(String.valueOf(value));
+            }
+        } catch (Exception e) {
+            log.warn("Branch access setting unreadable for institute {}: {}", instituteId, e.getMessage());
+            if (cached != null) {
+                return cached[1] == 1L;
+            }
+        }
+        branchSettingCache.put(instituteId, new long[]{now, on ? 1L : 0L});
+        return on;
+    }
+
+    private static boolean isPlatformSuperAdmin(CustomUserDetails user) {
+        if (user == null || !vacademy.io.common.auth.util.SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
+            return false;
+        }
+        try {
+            vacademy.io.common.auth.util.SuperAdminAuthUtil.requireSuperAdmin(user);
+            return true;
+        } catch (VacademyException e) {
+            return false;
+        }
     }
 }
