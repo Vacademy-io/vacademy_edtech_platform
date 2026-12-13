@@ -1435,7 +1435,7 @@ def with_retire(cls):
     return _Retiring
 
 
-def build_llm_waterfall(provider: str | None = None):
+def build_llm_waterfall(provider: str | None = None, session_id: str | None = None):
     """(switcher_or_primary, primary, fallback). Like build_stt_waterfall: when
     LLM_FALLBACK_PROVIDER names a different provider that builds, the call
     runs pipecat's ServiceSwitcher with the failover strategy over the two,
@@ -1446,17 +1446,17 @@ def build_llm_waterfall(provider: str | None = None):
     prov = (provider or s.llm_provider or "").strip().lower()
     fb = (s.llm_fallback_provider or "").strip().lower()
     if not fb or fb == prov:
-        primary = build_llm(provider)
+        primary = build_llm(provider, session_id=session_id)
         return primary, primary, None
     try:
-        fallback = build_llm(fb)
+        fallback = build_llm(fb, session_id=session_id)
     except Exception as e:
         logger.warning("llm: fallback provider %r could not be built (%s) — running on %s alone",
                        fb, e, prov)
-        primary = build_llm(provider)
+        primary = build_llm(provider, session_id=session_id)
         return primary, primary, None
     # Only a primary that HAS somewhere to fail over to may give up early.
-    primary = build_llm(provider, fail_fast=True)
+    primary = build_llm(provider, fail_fast=True, session_id=session_id)
     from pipecat.pipeline.service_switcher import (ServiceSwitcher,
                                                    ServiceSwitcherStrategyFailover)
     switcher = ServiceSwitcher([primary, fallback], strategy_type=ServiceSwitcherStrategyFailover)
@@ -1470,7 +1470,8 @@ def call_sarvam_model(s) -> str:
     return s.llm_call_sarvam_model or s.sarvam_llm_model
 
 
-def build_llm(provider: str | None = None, fail_fast: bool = False):
+def build_llm(provider: str | None = None, fail_fast: bool = False,
+              session_id: str | None = None):
     """`provider` overrides LLM_PROVIDER for one call (per-agent POC routing —
     see Settings.sarvam_llm_agents). None = the configured default.
     fail_fast: this service is the primary of a waterfall, so a slow first
@@ -1553,10 +1554,18 @@ def build_llm(provider: str | None = None, fail_fast: bool = False):
     # JSON null (Python None inside extra_body — the SDK drops None kwargs but
     # keeps them in extra_body): the ONLY value that disables hybrid thinking.
     # 0.14s median TTFT from Mumbai with null; 6-14s (or content=None) without.
+    #
+    # x-session-affinity: one opaque id per CALL. Sarvam routes requests that
+    # share it to the same server, so every turn after the first reuses the
+    # cached prompt (billed ₹10/M instead of ₹35/M, and a faster first token).
+    # Without it turns landed on whichever server was free: on 2026-12-13 the
+    # 2nd-4th turns of a call found the cache 10-40% of the time, and 47% of
+    # prompt tokens were billed uncached. gemma4 only; other models ignore it.
     llm = _Timed(
         api_key=s.sarvam_llm_api_key,
         base_url=s.llm_call_sarvam_base_url or s.sarvam_llm_base_url,
         model=call_sarvam_model(s),
+        default_headers=({"x-session-affinity": session_id} if session_id else None),
         params=OpenAILLMService.InputParams(
             temperature=0.35, max_tokens=300,
             extra={"extra_body": {"reasoning_effort": None}},

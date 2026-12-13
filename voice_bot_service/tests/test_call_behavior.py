@@ -530,7 +530,7 @@ def test_run_bot_setup_and_teardown_structure():
     src = inspect.getsource(b.run_bot)
     # Vertex SA OAuth must not block the event loop (other live calls glitch).
     # Still off the event loop; now carries the per-agent provider override.
-    assert "await asyncio.to_thread(build_llm_waterfall, _llm_provider)" in src   # off-loop: Vertex OAuth
+    assert "await asyncio.to_thread(build_llm_waterfall, _llm_provider, _llm_session)" in src   # off-loop: Vertex OAuth
     # Greet task is tracked; watchdog + greet cancels are AWAITED.
     assert "_bg_tasks.append(asyncio.create_task(_greet_when_ready()))" in src
     tail = src[src.index("watchdog_task = asyncio.create_task"):]
@@ -3413,7 +3413,7 @@ def test_run_bot_routes_only_listed_agents_to_sarvam():
     import inspect
     src = inspect.getsource(b.run_bot)
     assert '_agent_id in settings.sarvam_llm_agents' in src
-    assert 'to_thread(build_llm_waterfall, _llm_provider)' in src
+    assert 'to_thread(build_llm_waterfall, _llm_provider, _llm_session)' in src
     assert 'diag.llm_vendor' in src
 
 
@@ -5693,6 +5693,10 @@ def test_calls_talk_on_their_own_sarvam_model_and_analysis_keeps_its_own(monkeyp
         assert llm._settings.model == "gemma4" and "/v2" in str(llm._client.base_url)
     assert pv.build_llm("sarvam", fail_fast=True).first_token_timeout_secs == 3.0
     assert pv.build_llm("sarvam").first_token_timeout_secs == 6.0
+    # One opaque session id per call keeps its turns on Sarvam's cached server.
+    llm = pv.build_llm("sarvam", fail_fast=True, session_id="sess-1")
+    assert llm._client._custom_headers.get("x-session-affinity") == "sess-1"
+    assert "x-session-affinity" not in pv.build_llm("sarvam")._client._custom_headers
     base, _key, model = report._llm_target(s)
     assert model == "sarvam-105b" and base.endswith("/v1"), "analysis stays on SARVAM_LLM_*"
     s = dataclasses.replace(s, llm_call_sarvam_model="", llm_call_sarvam_base_url="")
@@ -5822,7 +5826,7 @@ def test_llm_waterfall_primary_gives_up_early_only_when_a_fallback_exists(monkey
         llm_provider = "vertex"; llm_fallback_provider = "sarvam"
     monkeypatch.setattr(pv, "get_settings", lambda: _S())
     built = []
-    def _build(prov=None, fail_fast=False):
+    def _build(prov=None, fail_fast=False, session_id=None):
         built.append((prov, fail_fast)); return object()
     monkeypatch.setattr(pv, "build_llm", _build)
     monkeypatch.setattr("pipecat.pipeline.service_switcher.ServiceSwitcher",
@@ -5838,7 +5842,7 @@ def test_llm_waterfall_runs_the_primary_alone_when_the_fallback_cannot_build(mon
         llm_provider = "sarvam"; llm_fallback_provider = "vertex"
     monkeypatch.setattr(pv, "get_settings", lambda: _S())
     built = []
-    def _build(prov=None, fail_fast=False):
+    def _build(prov=None, fail_fast=False, session_id=None):
         built.append((prov, fail_fast))
         if prov == "vertex":
             raise RuntimeError("no credentials here")

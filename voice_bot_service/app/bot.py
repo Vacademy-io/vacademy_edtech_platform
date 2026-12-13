@@ -26,6 +26,7 @@ import logging
 import random
 import re
 import time
+import uuid
 from collections import deque
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -7515,7 +7516,9 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             llm = ServiceSwitcher([llm_primary, llm_fallback],
                                   strategy_type=ServiceSwitcherStrategyFailover)
     else:
-        llm, llm_primary, llm_fallback = await asyncio.to_thread(build_llm_waterfall, _llm_provider)
+        # Opaque, derived from the call id: no number or name reaches the vendor.
+        _llm_session = str(uuid.uuid5(uuid.NAMESPACE_URL, f"vacademy-call:{corr}"))
+        llm, llm_primary, llm_fallback = await asyncio.to_thread(build_llm_waterfall, _llm_provider, _llm_session)
     flags["llm_failed_over"] = False
     flags["llm_failed_over_t"] = 0.0
     flags["llm_failovers_n"] = 0

@@ -570,21 +570,47 @@ class SpeechCache:
                 columns = {r[1] for r in db.execute("PRAGMA table_info(seen)")}
                 if "language" not in columns:
                     db.execute("ALTER TABLE seen ADD COLUMN language TEXT NOT NULL DEFAULT ''")
-                rows = db.execute(
-                    "SELECT key, nbytes, duration_ms, text FROM blob").fetchall()
-            idx: dict[str, Entry] = {}
-            for key, nbytes, duration_ms, text in rows:
-                path = self.blob_path(key)
-                # A row whose file vanished (manual cleanup, volume reset) must
-                # not sit in the index producing hits that 404 into silence.
-                if os.path.exists(path):
-                    idx[key] = Entry(key, path, nbytes, duration_ms, text)
+            idx = self._load_index()
             self._index = idx
             self._ready = True
             logger.info("tts-cache: {} entries loaded from {}", len(idx), self.root)
         except Exception:
             logger.exception("tts-cache: open failed — cache disabled for this process")
             self._ready = False
+
+    def _load_index(self) -> dict:
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT key, nbytes, duration_ms, text FROM blob").fetchall()
+        idx: dict[str, Entry] = {}
+        for key, nbytes, duration_ms, text in rows:
+            path = self.blob_path(key)
+            # A row whose file vanished (manual cleanup, volume reset) must
+            # not sit in the index producing hits that 404 into silence.
+            if os.path.exists(path):
+                idx[key] = Entry(key, path, nbytes, duration_ms, text)
+        return idx
+
+    def refresh(self) -> int:
+        """Re-read the index from the shared ledger. Blocking; run via to_thread.
+
+        A pod runs several bot processes (VB_PROCS) over ONE cache directory,
+        but only process 0 runs the sweeper that renders new sentences, and
+        store() adds them to process 0's index alone. Every other process kept
+        the index it loaded at startup — empty after a deploy — so two calls in
+        three never heard a cached line (2026-12-13: 3,284 of 4,940 Kashi calls
+        with 0 hits while the warm process served 92% of its characters from
+        the cache). Returns the number of entries newly visible here."""
+        if not self._ready:
+            return 0
+        try:
+            idx = self._load_index()
+        except Exception:
+            logger.debug("tts-cache: refresh failed", exc_info=True)
+            return 0
+        added = len(idx.keys() - self._index.keys())
+        self._index = idx
+        return added
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.db_path, timeout=10)
