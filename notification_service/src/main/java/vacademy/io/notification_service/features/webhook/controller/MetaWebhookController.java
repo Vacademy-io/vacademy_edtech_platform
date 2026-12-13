@@ -5,15 +5,20 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
 import vacademy.io.notification_service.features.webhook.handler.MetaWebhookHandler;
+import vacademy.io.notification_service.features.webhook.security.WebhookSignatureVerifier;
 import vacademy.io.notification_service.features.webhook.service.WebhookEventProcessor;
 import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallAiHandoff;
 import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -37,6 +42,7 @@ public class MetaWebhookController {
     private final WebhookEventProcessor eventProcessor;
     private final WhatsAppCallingService callingService;
     private final ObjectMapper objectMapper;
+    private final WebhookSignatureVerifier signatureVerifier;
 
     /**
      * Meta webhook verification endpoint (GET request).
@@ -48,10 +54,15 @@ public class MetaWebhookController {
             @RequestParam(name = "hub.verify_token", required = false) String verifyToken,
             @RequestParam(name = "hub.challenge", required = false) String challenge) {
 
-        log.info("Meta webhook verification: mode={}, token={}", mode, verifyToken);
+        log.info("Meta webhook verification: mode={}", mode);
 
-        // TODO: Validate verifyToken against your configured secret
         if ("subscribe".equals(mode) && challenge != null) {
+            if (!signatureVerifier.isOff()) {
+                WebhookSignatureVerifier.Result result = signatureVerifier.checkMetaVerifyToken(verifyToken);
+                if (!signatureVerifier.admit("META_VERIFY_TOKEN", result, null)) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Verification failed");
+                }
+            }
             log.info("Meta webhook verified successfully");
             return ResponseEntity.ok(challenge);
         }
@@ -66,11 +77,13 @@ public class MetaWebhookController {
      */
     @PostMapping
     public ResponseEntity<Map<String, String>> handleWebhook(
-            @RequestBody String payload,
+            @RequestBody(required = false) byte[] body,
             @RequestHeader HttpHeaders headers) {
 
+        // The body is taken as raw bytes: the signature covers exactly what Meta sent.
+        String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
         log.info("Received Meta webhook: {}", truncatePayload(payload));
-        return processPayload(payload, headers, null);
+        return processPayload(body, payload, headers, null);
     }
 
     /**
@@ -80,11 +93,12 @@ public class MetaWebhookController {
     @PostMapping("/{channelId}")
     public ResponseEntity<Map<String, String>> handleWebhookWithChannel(
             @PathVariable String channelId,
-            @RequestBody String payload,
+            @RequestBody(required = false) byte[] body,
             @RequestHeader HttpHeaders headers) {
 
+        String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
         log.info("Received Meta webhook for channel [{}]: {}", channelId, truncatePayload(payload));
-        return processPayload(payload, headers, channelId);
+        return processPayload(body, payload, headers, channelId);
     }
 
     /**
@@ -104,14 +118,27 @@ public class MetaWebhookController {
      * Common method to process Meta payloads.
      */
     private ResponseEntity<Map<String, String>> processPayload(
+            byte[] rawBody,
             String payload,
             HttpHeaders headers,
             String urlChannelId) {
         try {
-            // Step 1: Verify signature
-            if (!metaHandler.verifySignature(payload, headers)) {
-                log.warn("Meta signature verification failed");
-                return metaHandler.buildErrorResponse("Signature verification failed");
+            // Step 1: Verify signature over the raw body, before anything acts on it
+            if (!signatureVerifier.isOff()) {
+                List<String> channels = new ArrayList<>();
+                if (urlChannelId != null && !urlChannelId.isBlank()) channels.add(urlChannelId);
+                try {
+                    channels.addAll(WebhookSignatureVerifier.phoneNumberIds(
+                            payload == null ? null : objectMapper.readTree(payload)));
+                } catch (Exception notJson) {
+                    // Parsed (and refused) below; the signature check still runs on the raw bytes.
+                }
+                WebhookSignatureVerifier.Result result = signatureVerifier.checkMeta(rawBody,
+                        headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER), channels);
+                if (!signatureVerifier.admit("META", result, channels.isEmpty() ? null : channels.get(0))) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                            .body(Map.of("status", "error", "message", "Signature verification failed"));
+                }
             }
 
             // Calls and call statuses are not messages: they would parse as an unknown event (or, for
