@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -103,6 +104,25 @@ class LoginCutoffServiceTest {
         requestWith(token(admin));
         service.endLogins("u-1", LoginCutoffService.LOGGED_OUT_EVERYWHERE, "admin");
         assertNull(keptLogin());
+    }
+
+    @Test
+    void endedLoginsLeaveTheDeviceListToo() {
+        User admin = new User();
+        admin.setId("admin");
+        admin.setUsername("admin");
+        requestWith(token(admin));
+        service.endLogins("u-1", LoginCutoffService.LOGGED_OUT_EVERYWHERE, "admin");
+        verify(jdbc).update(contains("UPDATE user_session SET is_active = false"), eq("u-1"), isNull(), isNull());
+    }
+
+    @Test
+    void theOwnDeviceStaysOnTheDeviceList() {
+        String jwt = token(user);
+        requestWith(jwt);
+        service.endLogins("u-1", LoginCutoffService.LOGGED_OUT_EVERYWHERE, "u-1");
+        verify(jdbc).update(contains("UPDATE user_session SET is_active = false"), eq("u-1"),
+                eq("jwt_session_" + LoginCutoff.key(jwt)), eq("jwt_session_" + LoginCutoff.key(jwt)));
     }
 
     @Test

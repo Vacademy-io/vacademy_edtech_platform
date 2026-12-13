@@ -39,6 +39,8 @@ public class LoginCutoffService {
     public static final String LOGGED_OUT = "LOGGED_OUT";
     public static final String DEVICE_LIMIT = "DEVICE_LIMIT";
     private static final String AUTH_USER_DETAILS_CACHE = "authUserDetails";
+    /** How UserSessionService names a login's row in user_session. */
+    private static final String SESSION_PREFIX = "jwt_session_";
 
     /** A sign-in makes its refresh token and its access token within this time of each other. */
     private static final long MINTED_TOGETHER_SECONDS = 5;
@@ -123,7 +125,8 @@ public class LoginCutoffService {
     @Transactional
     public void endLogins(String userId, String reason, String endedBy) {
         userRepository.findById(userId).ifPresent(user -> {
-            String kept = callersOwnLogin(userId);
+            String ownJwt = callersOwnJwt(userId);
+            String kept = ownJwt == null ? null : LoginCutoff.fingerprint(ownJwt);
             jdbc.update("""
                     INSERT INTO user_login_cutoff (user_id, valid_after, kept_login, reason, ended_by, updated_at)
                     VALUES (?, ?, ?, ?, ?, now())
@@ -132,13 +135,20 @@ public class LoginCutoffService {
                         ended_by = EXCLUDED.ended_by, updated_at = now()
                     """, userId, Timestamp.from(Instant.now()), kept, reason, endedBy);
             refreshTokenService.deleteAllRefreshToken(user);
+            // The device-limit list would otherwise still count the ended logins as signed in.
+            int sessions = jdbc.update("""
+                    UPDATE user_session SET is_active = false, logout_time = now()
+                    WHERE user_id = ? AND is_active = true AND (CAST(? AS TEXT) IS NULL OR session_token <> ?)
+                    """, userId, ownJwt == null ? null : SESSION_PREFIX + LoginCutoff.key(ownJwt),
+                    ownJwt == null ? null : SESSION_PREFIX + LoginCutoff.key(ownJwt));
             forget(userId, user.getUsername());
-            log.info("logins ended: user={} reason={} by={} current_device_kept={}", userId, reason, endedBy, kept != null);
+            log.info("logins ended: user={} reason={} by={} current_device_kept={} sessions_closed={}", userId, reason,
+                    endedBy, kept != null, sessions);
         });
     }
 
-    /** The fingerprint of this request's token when it is the user's own, else null. */
-    private static String callersOwnLogin(String userId) {
+    /** This request's token when it is the user's own, else null. */
+    private static String callersOwnJwt(String userId) {
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
             return null;
         }
@@ -149,7 +159,7 @@ public class LoginCutoffService {
         }
         String jwt = header.substring(7);
         try {
-            return userId.equals(JwtService.parseSignedClaims(jwt).get("user")) ? LoginCutoff.fingerprint(jwt) : null;
+            return userId.equals(JwtService.parseSignedClaims(jwt).get("user")) ? jwt : null;
         } catch (RuntimeException e) {
             return null;
         }
