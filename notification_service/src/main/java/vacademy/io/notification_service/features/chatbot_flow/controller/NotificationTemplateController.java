@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +22,13 @@ import java.util.Map;
 @Slf4j
 public class NotificationTemplateController {
 
+    private final StaffScreenGuard staffScreenGuard;
     private final NotificationTemplateRepository templateRepository;
 
     @PostMapping
-    public ResponseEntity<NotificationTemplate> create(@RequestBody NotificationTemplate template) {
+    public ResponseEntity<NotificationTemplate> create(@RequestBody NotificationTemplate template,
+                                                       HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, template.getInstituteId());
         log.info("Creating template: name={}, channel={}, institute={}",
                 template.getName(), template.getChannelType(), template.getInstituteId());
 

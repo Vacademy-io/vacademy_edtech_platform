@@ -74,7 +74,7 @@ public final class InstituteStaffAccess {
         return !authorities.isEmpty();
     }
 
-    private static boolean isPlatformSuperAdmin(CustomUserDetails user) {
+    static boolean isPlatformSuperAdmin(CustomUserDetails user) {
         if (!SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return false;
         }
