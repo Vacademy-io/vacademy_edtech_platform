@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.audience.repository.AudienceRespo
 import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
+import vacademy.io.admin_core_service.features.audience.entity.LeadTier;
 import vacademy.io.admin_core_service.features.audience.service.LeadTierService;
 import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType;
 import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
@@ -499,12 +500,16 @@ public class AiCallOutcomeProcessor {
         // the lead, so it never moves the tier (same rule as the status stamp above).
         final String mappedTier = untrusted ? null
                 : tierForDisposition(settings.getTierOnDispositions(), r.getDisposition());
+        // An interested outcome (one the institute assigns to a counsellor) never LOWERS the tier:
+        // a short follow-up call ("send it on WhatsApp") must not erase the course a caller named
+        // on the call before. Kashi, 2026-12-13. A refusal still lowers it.
+        final boolean interestedOutcome = inList(settings.getAssignOnDispositions(), r.getDisposition());
         Runnable bookTask = () -> {
             // First, and on its own: the tier write is independent of every step below.
             // Off-thread and post-commit, so updateLeadTier runs in its own transaction and
             // a failure here can never roll back the outcome or mark it rollback-only.
             try {
-                applyTierFromDisposition(leadRef, instRef, rRef, mappedTier);
+                applyTierFromDisposition(leadRef, instRef, rRef, mappedTier, interestedOutcome);
             } catch (Exception ex) {
                 log.warn("ai-call: tier mapping failed for result {} (non-fatal): {}",
                         rRef.getId(), ex.getMessage());
@@ -1025,7 +1030,8 @@ public class AiCallOutcomeProcessor {
      * transaction. Only for a call bound to a real lead user; an unknown tier key is skipped
      * with a warning, and a lead already on the tier is left alone (no duplicate journey row).
      */
-    private void applyTierFromDisposition(Lead lead, String instituteId, AiCallResult r, String tierKey) {
+    private void applyTierFromDisposition(Lead lead, String instituteId, AiCallResult r, String tierKey,
+                                          boolean interestedOutcome) {
         if (tierKey == null || lead == null || instituteId == null || !hasRealUser(lead.userId())) return;
         if (!leadTierService.isKnownTier(instituteId, tierKey)) {
             log.warn("ai-call tier: disposition '{}' maps to tier '{}' which institute {} does not have - skipped",
@@ -1036,6 +1042,11 @@ public class AiCallOutcomeProcessor {
                 .map(UserLeadProfile::getLeadTier)
                 .orElse(null);
         if (tierKey.equalsIgnoreCase(current)) return;
+        if (interestedOutcome && ranksAbove(current, tierKey, leadTierService.cachedActiveTiers(instituteId))) {
+            log.info("ai-call tier: lead {} keeps {} - '{}' is interested and maps lower ({}), result {}",
+                    lead.userId(), current, r.getDisposition(), tierKey, r.getId());
+            return;
+        }
 
         UserLeadProfile profile = userLeadProfileService.updateLeadTier(lead.userId(), instituteId, tierKey);
         log.info("ai-call tier: lead {} -> {} (disposition '{}', result {})",
@@ -1055,6 +1066,39 @@ public class AiCallOutcomeProcessor {
         } catch (Exception e) {
             log.warn("ai-call tier: journey event failed for lead {}: {}", lead.userId(), e.getMessage());
         }
+    }
+
+    /** Is {@code disposition} one of {@code labels}, compared normalised? */
+    static boolean inList(List<String> labels, String disposition) {
+        if (labels == null || disposition == null) return false;
+        String norm = normalizeKey(disposition);
+        return !norm.isEmpty() && labels.stream().anyMatch(l -> norm.equals(normalizeKey(l)));
+    }
+
+    /**
+     * Does tier {@code a} rank above tier {@code b}? By the institute's display order (1 = top),
+     * falling back to HOT, WARM, COLD. False when either is unknown or blank, so an unranked
+     * tier never blocks a change.
+     */
+    static boolean ranksAbove(String a, String b, List<LeadTier> tiers) {
+        Integer ra = tierRank(a, tiers), rb = tierRank(b, tiers);
+        return ra != null && rb != null && ra < rb;
+    }
+
+    private static Integer tierRank(String key, List<LeadTier> tiers) {
+        if (key == null || key.isBlank()) return null;
+        String k = key.trim().toUpperCase();
+        if (tiers != null) {
+            for (LeadTier t : tiers) {
+                if (k.equalsIgnoreCase(t.getTierKey()) && t.getDisplayOrder() != null) return t.getDisplayOrder();
+            }
+        }
+        return switch (k) {
+            case LeadTierService.TIER_HOT -> 1;
+            case LeadTierService.TIER_WARM -> 2;
+            case LeadTierService.TIER_COLD -> 3;
+            default -> null;
+        };
     }
 
     /** Upper-case alphanumerics only, so "Call Back" / "CALL_BACK" / "Callback" all match. */
