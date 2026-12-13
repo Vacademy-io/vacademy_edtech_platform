@@ -221,7 +221,8 @@
         },
         "aiReport": {
             "label": "Rapport IA pour chaque élève",
-            "description": "Un rapport IA personnalisé est créé pour chaque élève après sa soumission et consomme des crédits. Désactivez-le pour l'éviter ; vous pouvez toujours en générer un depuis la soumission d'un élève."
+            "description": "Un rapport IA personnalisé est créé pour chaque élève après sa soumission et consomme des crédits. Désactivez-le pour l'éviter ; vous pouvez toujours en générer un depuis la soumission d'un élève.",
+            "instituteOff": "La valeur par défaut de votre établissement est désactivée (Paramètres > Évaluation), ce test démarre donc désactivé."
         },
         "solutionsAfterEnd": {
             "label": "Afficher les corrigés après la fin de l'examen",

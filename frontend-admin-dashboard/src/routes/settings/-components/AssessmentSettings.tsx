@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
 import { FloppyDisk } from '@phosphor-icons/react';
@@ -41,6 +42,7 @@ const AssessmentSettings = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+    const [activeTab, setActiveTab] = useState('general');
     const instituteDetails = useInstituteDetailsStore((s) => s.instituteDetails);
 
     useEffect(() => {
@@ -135,222 +137,261 @@ const AssessmentSettings = () => {
                 </MyButton>
             </div>
 
-            {/* Offline Data Entry */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('offlineEntry.title')}</CardTitle>
-                    <CardDescription>
-                        {t('offlineEntry.description')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center justify-between rounded-lg border p-4">
-                        <div className="flex flex-col gap-1">
-                            <Label className="text-sm font-medium">
-                                {t('offlineEntry.enableLabel')}
-                            </Label>
-                            <p className="text-xs text-gray-500">
-                                {t('offlineEntry.enableHint')}
-                            </p>
-                        </div>
-                        <Switch
-                            checked={settings.offlineEntry.enabled}
-                            onCheckedChange={(checked) =>
-                                handleToggle('offlineEntry', 'enabled', checked)
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList
+                    aria-label={t('tabs.label')}
+                    className="h-auto w-full flex-wrap justify-start gap-1 sm:w-fit"
+                >
+                    <TabsTrigger value="general">{t('tabs.general')}</TabsTrigger>
+                    <TabsTrigger value="examExperience">{t('tabs.examExperience')}</TabsTrigger>
+                    <TabsTrigger value="reports">{t('tabs.reports')}</TabsTrigger>
+                    <TabsTrigger value="aiCopyCheck">{t('tabs.aiCopyCheck')}</TabsTrigger>
+                    <TabsTrigger value="notifications">{t('tabs.notifications')}</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="general" className="mt-5 flex flex-col gap-6">
+                    {/* Offline Data Entry */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('offlineEntry.title')}</CardTitle>
+                            <CardDescription>
+                                {t('offlineEntry.description')}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div className="flex flex-col gap-1">
+                                    <Label className="text-sm font-medium">
+                                        {t('offlineEntry.enableLabel')}
+                                    </Label>
+                                    <p className="text-xs text-gray-500">
+                                        {t('offlineEntry.enableHint')}
+                                    </p>
+                                </div>
+                                <Switch
+                                    checked={settings.offlineEntry.enabled}
+                                    onCheckedChange={(checked) =>
+                                        handleToggle('offlineEntry', 'enabled', checked)
+                                    }
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                    {/* Assessment folders (admin rail + learner folder cards) */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('assessmentFolders.title')}</CardTitle>
+                            <CardDescription>{t('assessmentFolders.description')}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div className="flex flex-col gap-1">
+                                    <Label className="text-sm font-medium">
+                                        {t('assessmentFolders.enableLabel')}
+                                    </Label>
+                                    <p className="text-xs text-gray-500">
+                                        {t('assessmentFolders.enableHint')}
+                                    </p>
+                                </div>
+                                <Switch
+                                    checked={settings.assessmentFolders?.enabled === true}
+                                    onCheckedChange={(checked) =>
+                                        handleToggle('assessmentFolders', 'enabled', checked)
+                                    }
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                    {/* Question paper folders (Question Banks and Papers page) */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('questionPaperFolders.title')}</CardTitle>
+                            <CardDescription>{t('questionPaperFolders.description')}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div className="flex flex-col gap-1">
+                                    <Label className="text-sm font-medium">
+                                        {t('questionPaperFolders.enableLabel')}
+                                    </Label>
+                                    <p className="text-xs text-gray-500">
+                                        {t('questionPaperFolders.enableHint')}
+                                    </p>
+                                </div>
+                                <Switch
+                                    checked={settings.questionPaperFolders?.enabled === true}
+                                    onCheckedChange={(checked) =>
+                                        handleToggle('questionPaperFolders', 'enabled', checked)
+                                    }
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="examExperience" className="mt-5 flex flex-col gap-6">
+                    {/* Live test experience (tools, palette, mobile chrome) */}
+                    <ExamExperienceSettingsCard
+                        settings={settings.examExperience ?? DEFAULT_ASSESSMENT_SETTINGS.examExperience}
+                        onChange={(examExperience) => {
+                            setSettings((prev) => ({ ...prev, examExperience }));
+                            setHasChanges(true);
+                        }}
+                    />
+                </TabsContent>
+
+                <TabsContent value="reports" className="mt-5 flex flex-col gap-6">
+                    {/* AI report for every student: the institute's default for tests that never chose */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('aiReport.title')}</CardTitle>
+                            <CardDescription>{t('aiReport.description')}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div className="flex flex-col gap-1">
+                                    <Label className="text-sm font-medium">{t('aiReport.enableLabel')}</Label>
+                                    <p className="text-xs text-gray-500">{t('aiReport.enableHint')}</p>
+                                </div>
+                                <Switch
+                                    checked={settings.aiReport?.defaultEnabled !== false}
+                                    onCheckedChange={(checked) =>
+                                        handleToggle('aiReport', 'defaultEnabled', checked)
+                                    }
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                    {/* Remarks by percentage on the student report and in the results CSV */}
+                    <PerformanceRemarksCard
+                        value={settings.performanceRemarks ?? { bands: [] }}
+                        onChange={(performanceRemarks) => {
+                            setSettings((prev) => ({ ...prev, performanceRemarks }));
+                            setHasChanges(true);
+                        }}
+                    />
+                    {/* Report Branding Section */}
+                    <div>
+                        <h3 className="mb-3 text-base font-semibold">{t('reportBranding.title')}</h3>
+                        <p className="mb-4 text-sm text-gray-500">
+                            {t('reportBranding.description')}
+                        </p>
+                        <ReportBrandingSettingsSection
+                            settings={settings.reportBranding}
+                            onChange={(branding) => {
+                                setSettings((prev) => ({ ...prev, reportBranding: branding }));
+                                setHasChanges(true);
+                            }}
+                        />
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="aiCopyCheck" className="mt-5 flex flex-col gap-6">
+                    {/* AI copy checking template (preselected in the bulk / submitted check dialogs) */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('aiCopyCheck.title')}</CardTitle>
+                            <CardDescription>{t('aiCopyCheck.description')}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex flex-col gap-4">
+                                <CommentPlacementPicker
+                                    value={settings.aiCopyCheck?.commentPlacement ?? 'INSIDE'}
+                                    onChange={(commentPlacement) => {
+                                        setSettings((prev) => ({
+                                            ...prev,
+                                            aiCopyCheck: { ...prev.aiCopyCheck, commentPlacement },
+                                        }));
+                                        setHasChanges(true);
+                                    }}
+                                />
+                                {/* Bulk AI check (web + Evalezy): match copies to students, ask, or only check */}
+                                <StudentMappingPicker
+                                    value={normalizeStudentMapping(settings.aiCopyCheck?.studentMapping)}
+                                    onChange={(studentMapping) => {
+                                        setSettings((prev) => ({
+                                            ...prev,
+                                            aiCopyCheck: {
+                                                ...prev.aiCopyCheck,
+                                                commentPlacement:
+                                                    prev.aiCopyCheck?.commentPlacement ?? 'INSIDE',
+                                                studentMapping,
+                                            },
+                                        }));
+                                        setHasChanges(true);
+                                    }}
+                                />
+                                {/* The pen every checked copy is drawn with */}
+                                <PenStylePicker
+                                    saveHint
+                                    value={normalizePenStyle(settings.aiCopyCheck?.penStyle)}
+                                    onChange={(penStyle) => {
+                                        setSettings((prev) => ({
+                                            ...prev,
+                                            aiCopyCheck: {
+                                                ...prev.aiCopyCheck,
+                                                commentPlacement:
+                                                    prev.aiCopyCheck?.commentPlacement ?? 'INSIDE',
+                                                penStyle,
+                                            },
+                                        }));
+                                        setHasChanges(true);
+                                    }}
+                                />
+                                {/* The language the AI writes its remarks in (Hindi for Hindi/Sanskrit copies, or always English) */}
+                                <RemarksLanguagePicker
+                                    value={normalizeRemarksLanguage(settings.aiCopyCheck?.remarksLanguage)}
+                                    onChange={(remarksLanguage) => {
+                                        setSettings((prev) => ({
+                                            ...prev,
+                                            aiCopyCheck: {
+                                                ...prev.aiCopyCheck,
+                                                commentPlacement:
+                                                    prev.aiCopyCheck?.commentPlacement ?? 'INSIDE',
+                                                remarksLanguage,
+                                            },
+                                        }));
+                                        setHasChanges(true);
+                                    }}
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="notifications" className="mt-5 flex flex-col gap-6">
+                    {/* Result Notification Recipients (role-wise) */}
+                    <ResultNotificationRecipientsCard
+                        roles={settings.resultNotifications?.roles ?? {}}
+                        onChange={(roles) => {
+                            setSettings((prev) => ({
+                                ...prev,
+                                resultNotifications: {
+                                    version: prev.resultNotifications?.version ?? 1,
+                                    roles,
+                                },
+                            }));
+                            setHasChanges(true);
+                        }}
+                    />
+                    {/* Result email / WhatsApp templates (saved on change, not with the form) */}
+                    <ResultNotificationTemplatesCard />
+                    {/* Learner requests from inside a test (role-wise staff notifications) */}
+                    <LearnerRequestNotificationCard
+                        value={
+                            settings.learnerRequestNotifications ?? {
+                                version: 1,
+                                roles: {},
+                                channels: { inApp: true, email: true },
                             }
-                        />
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Assessment folders (admin rail + learner folder cards) */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('assessmentFolders.title')}</CardTitle>
-                    <CardDescription>{t('assessmentFolders.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center justify-between rounded-lg border p-4">
-                        <div className="flex flex-col gap-1">
-                            <Label className="text-sm font-medium">
-                                {t('assessmentFolders.enableLabel')}
-                            </Label>
-                            <p className="text-xs text-gray-500">
-                                {t('assessmentFolders.enableHint')}
-                            </p>
-                        </div>
-                        <Switch
-                            checked={settings.assessmentFolders?.enabled === true}
-                            onCheckedChange={(checked) =>
-                                handleToggle('assessmentFolders', 'enabled', checked)
-                            }
-                        />
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Question paper folders (Question Banks and Papers page) */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('questionPaperFolders.title')}</CardTitle>
-                    <CardDescription>{t('questionPaperFolders.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center justify-between rounded-lg border p-4">
-                        <div className="flex flex-col gap-1">
-                            <Label className="text-sm font-medium">
-                                {t('questionPaperFolders.enableLabel')}
-                            </Label>
-                            <p className="text-xs text-gray-500">
-                                {t('questionPaperFolders.enableHint')}
-                            </p>
-                        </div>
-                        <Switch
-                            checked={settings.questionPaperFolders?.enabled === true}
-                            onCheckedChange={(checked) =>
-                                handleToggle('questionPaperFolders', 'enabled', checked)
-                            }
-                        />
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Live test experience (tools, palette, mobile chrome) */}
-            <ExamExperienceSettingsCard
-                settings={settings.examExperience ?? DEFAULT_ASSESSMENT_SETTINGS.examExperience}
-                onChange={(examExperience) => {
-                    setSettings((prev) => ({ ...prev, examExperience }));
-                    setHasChanges(true);
-                }}
-            />
-
-            {/* AI copy checking template (preselected in the bulk / submitted check dialogs) */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">{t('aiCopyCheck.title')}</CardTitle>
-                    <CardDescription>{t('aiCopyCheck.description')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-col gap-4">
-                        <CommentPlacementPicker
-                            value={settings.aiCopyCheck?.commentPlacement ?? 'INSIDE'}
-                            onChange={(commentPlacement) => {
-                                setSettings((prev) => ({
-                                    ...prev,
-                                    aiCopyCheck: { ...prev.aiCopyCheck, commentPlacement },
-                                }));
-                                setHasChanges(true);
-                            }}
-                        />
-                        {/* Bulk AI check (web + Evalezy): match copies to students, ask, or only check */}
-                        <StudentMappingPicker
-                            value={normalizeStudentMapping(settings.aiCopyCheck?.studentMapping)}
-                            onChange={(studentMapping) => {
-                                setSettings((prev) => ({
-                                    ...prev,
-                                    aiCopyCheck: {
-                                        ...prev.aiCopyCheck,
-                                        commentPlacement:
-                                            prev.aiCopyCheck?.commentPlacement ?? 'INSIDE',
-                                        studentMapping,
-                                    },
-                                }));
-                                setHasChanges(true);
-                            }}
-                        />
-                        {/* The pen every checked copy is drawn with */}
-                        <PenStylePicker
-                            saveHint
-                            value={normalizePenStyle(settings.aiCopyCheck?.penStyle)}
-                            onChange={(penStyle) => {
-                                setSettings((prev) => ({
-                                    ...prev,
-                                    aiCopyCheck: {
-                                        ...prev.aiCopyCheck,
-                                        commentPlacement:
-                                            prev.aiCopyCheck?.commentPlacement ?? 'INSIDE',
-                                        penStyle,
-                                    },
-                                }));
-                                setHasChanges(true);
-                            }}
-                        />
-                        {/* The language the AI writes its remarks in (Hindi for Hindi/Sanskrit copies, or always English) */}
-                        <RemarksLanguagePicker
-                            value={normalizeRemarksLanguage(settings.aiCopyCheck?.remarksLanguage)}
-                            onChange={(remarksLanguage) => {
-                                setSettings((prev) => ({
-                                    ...prev,
-                                    aiCopyCheck: {
-                                        ...prev.aiCopyCheck,
-                                        commentPlacement:
-                                            prev.aiCopyCheck?.commentPlacement ?? 'INSIDE',
-                                        remarksLanguage,
-                                    },
-                                }));
-                                setHasChanges(true);
-                            }}
-                        />
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Result Notification Recipients (role-wise) */}
-            <ResultNotificationRecipientsCard
-                roles={settings.resultNotifications?.roles ?? {}}
-                onChange={(roles) => {
-                    setSettings((prev) => ({
-                        ...prev,
-                        resultNotifications: {
-                            version: prev.resultNotifications?.version ?? 1,
-                            roles,
-                        },
-                    }));
-                    setHasChanges(true);
-                }}
-            />
-
-            {/* Result email / WhatsApp templates (saved on change, not with the form) */}
-            <ResultNotificationTemplatesCard />
-
-            {/* Learner requests from inside a test (role-wise staff notifications) */}
-            <LearnerRequestNotificationCard
-                value={
-                    settings.learnerRequestNotifications ?? {
-                        version: 1,
-                        roles: {},
-                        channels: { inApp: true, email: true },
-                    }
-                }
-                onChange={(learnerRequestNotifications) => {
-                    setSettings((prev) => ({ ...prev, learnerRequestNotifications }));
-                    setHasChanges(true);
-                }}
-            />
-
-            {/* Remarks by percentage on the student report and in the results CSV */}
-            <PerformanceRemarksCard
-                value={settings.performanceRemarks ?? { bands: [] }}
-                onChange={(performanceRemarks) => {
-                    setSettings((prev) => ({ ...prev, performanceRemarks }));
-                    setHasChanges(true);
-                }}
-            />
-
-            {/* Report Branding Section */}
-            <div>
-                <h3 className="mb-3 text-base font-semibold">{t('reportBranding.title')}</h3>
-                <p className="mb-4 text-sm text-gray-500">
-                    {t('reportBranding.description')}
-                </p>
-                <ReportBrandingSettingsSection
-                    settings={settings.reportBranding}
-                    onChange={(branding) => {
-                        setSettings((prev) => ({ ...prev, reportBranding: branding }));
-                        setHasChanges(true);
-                    }}
-                />
-            </div>
+                        }
+                        onChange={(learnerRequestNotifications) => {
+                            setSettings((prev) => ({ ...prev, learnerRequestNotifications }));
+                            setHasChanges(true);
+                        }}
+                    />
+                </TabsContent>
+            </Tabs>
         </div>
     );
 };

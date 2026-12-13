@@ -73,7 +73,7 @@ class ReportOptionsTest {
     }
 
     @Test
-    void aiReportIsOnUnlessExplicitlyFalseAndStoredOnlyWhenOff() throws Exception {
+    void aiReportIsOnUnlessExplicitlyFalseAndStoredWhenTheTestChose() throws Exception {
         assertThat(ReportOptions.aiReportEnabled((String) null)).isTrue();
         assertThat(ReportOptions.aiReportEnabled("")).isTrue();
         assertThat(ReportOptions.aiReportEnabled("not json")).isTrue();
@@ -86,8 +86,12 @@ class ReportOptionsTest {
         ReportOptions.validate(off);
         assertThat(ReportOptions.followsInstituteDefault(off)).isTrue();
         assertThat(ReportOptions.normalise(off).toString()).isEqualTo("{\"ai_report\":false}");
-        // On is the default: nothing is stored for it.
-        assertThat(ReportOptions.normalise(OM.readTree("{\"ai_report\":true}"))).isNull();
+        // An explicit on is kept: it is what overrides an institute default of off.
+        assertThat(ReportOptions.normalise(OM.readTree("{\"ai_report\":true}")).toString())
+                .isEqualTo("{\"ai_report\":true}");
+        // No choice stores nothing.
+        assertThat(ReportOptions.normalise(OM.readTree("{\"show_explanation\":true,\"ai_report\":null}"))
+                .has("ai_report")).isFalse();
 
         var withSwitches = ReportOptions.normalise(OM.readTree("{\"show_explanation\":false,\"ai_report\":false}"));
         assertThat(withSwitches.path("show_explanation").asBoolean()).isFalse();
@@ -97,6 +101,23 @@ class ReportOptionsTest {
 
         assertThatThrownBy(() -> ReportOptions.validate(OM.readTree("{\"ai_report\":\"yes\"}")))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theTestsOwnAiReportChoiceBeatsTheInstituteDefaultWhichOtherwiseApplies() {
+        // No choice of its own: the institute default decides.
+        assertThat(ReportOptions.aiReportEnabled((String) null, false)).isFalse();
+        assertThat(ReportOptions.aiReportEnabled("{\"show_explanation\":false}", false)).isFalse();
+        assertThat(ReportOptions.aiReportEnabled("{\"ai_report\":\"no\"}", false)).isFalse();
+        assertThat(ReportOptions.aiReportEnabled("not json", false)).isFalse();
+        assertThat(ReportOptions.aiReportEnabled("{}", true)).isTrue();
+        // A choice of its own wins either way.
+        assertThat(ReportOptions.aiReportEnabled("{\"ai_report\":true}", false)).isTrue();
+        assertThat(ReportOptions.aiReportEnabled("{\"ai_report\":false}", true)).isFalse();
+        assertThat(ReportOptions.aiReportChoice("{\"ai_report\":true}")).isTrue();
+        assertThat(ReportOptions.aiReportChoice("{\"ai_report\":false}")).isFalse();
+        assertThat(ReportOptions.aiReportChoice("{\"x\":1}")).isNull();
+        assertThat(ReportOptions.aiReportChoice((String) null)).isNull();
     }
 
     @Test

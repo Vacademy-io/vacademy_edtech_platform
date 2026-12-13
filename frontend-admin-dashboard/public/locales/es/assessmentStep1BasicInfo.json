@@ -229,7 +229,8 @@
         },
         "aiReport": {
             "label": "Informe de IA para cada estudiante",
-            "description": "Se crea un informe de IA personalizado para cada estudiante tras enviar, y consume créditos. Desactívalo para omitirlo; aún puedes generar uno desde el envío de un estudiante."
+            "description": "Se crea un informe de IA personalizado para cada estudiante tras enviar, y consume créditos. Desactívalo para omitirlo; aún puedes generar uno desde el envío de un estudiante.",
+            "instituteOff": "El valor predeterminado de tu institución está desactivado (Ajustes > Evaluación), así que esta prueba empieza desactivada."
         },
         "solutionsAfterEnd": {
             "label": "Mostrar soluciones al terminar el examen",
