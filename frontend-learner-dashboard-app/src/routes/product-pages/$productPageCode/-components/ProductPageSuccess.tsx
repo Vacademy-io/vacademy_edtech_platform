@@ -15,6 +15,7 @@ import { getTokenFromCookie } from "@/lib/auth/sessionUtility";
 import { resolveLearnerIdentity } from "@/lib/learner-identity";
 import { buildOtpLoginHref } from "@/lib/auth/otp-login-handoff";
 import { cn } from "@/lib/utils";
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import type {
   ProductPageData,
   ProductPageSettings,
@@ -232,7 +233,7 @@ export const ProductPageSuccess = ({ pageData }: ProductPageSuccessProps) => {
       {successPageContent ? (
         <div
           className="mt-3 max-w-sm text-center text-sm text-gray-500"
-          dangerouslySetInnerHTML={{ __html: successPageContent }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(successPageContent) }}
         />
       ) : (
         <p className="mt-2 max-w-sm text-center text-sm text-gray-500">

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { EnrollFormUploadImage } from '@/assets/svgs';
 import { getUserId } from '@/utils/userDetails';
 import { Trash } from '@phosphor-icons/react';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 
 export const Reply = ({ reply, refetch }: { reply: Doubt; refetch: () => void }) => {
     const { t } = useTranslation('studyLibraryReply');
@@ -62,7 +63,7 @@ export const Reply = ({ reply, refetch }: { reply: Doubt; refetch: () => void })
 
             <div
                 dangerouslySetInnerHTML={{
-                    __html: reply.html_text || '',
+                    __html: sanitizeRichHtml(reply.html_text),
                 }}
                 className="custom-html-content pl-[36px] text-sm text-neutral-700" // Indent reply content
             />
