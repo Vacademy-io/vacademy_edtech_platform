@@ -43,7 +43,8 @@ class AssessmentDataEnrichmentCopyCheckTest {
         OptionRepository options = mock(OptionRepository.class);
         when(options.findByQuestionId(anyString())).thenReturn(List.of());
         service = new AssessmentDataEnrichmentService(questions, options, sections, marks,
-                mock(LearnerReportService.class), new ObjectMapper());
+                mock(LearnerReportService.class), new ObjectMapper(),
+                mock(vacademy.io.assessment_service.features.client.AdminCoreServiceClient.class));
         ReflectionTestUtils.setField(service, "classContextEnabled", false);
 
         Question q1 = new Question();
