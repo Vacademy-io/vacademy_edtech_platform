@@ -28,8 +28,8 @@ import java.util.List;
  * not narrowed.
  *
  * <p>Learner: a live membership in the batch, always checked. LearnerContentAccessGuard is
- * not used because it is off by default and lets any staff role through; a class's ink must
- * never go to a learner of another batch.
+ * not used because it only logs by default; a class's ink must never go to a learner of
+ * another batch.
  */
 @Component
 public class ClassNotesAccessGuard {
