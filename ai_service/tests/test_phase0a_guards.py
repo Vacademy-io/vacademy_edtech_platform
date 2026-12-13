@@ -96,16 +96,52 @@ def test_global_credit_and_model_writes_use_the_staff_allowlist(monkeypatch):
 # ── G1 prep: JWT secret warning ─────────────────────────────────────────────
 
 def test_jwt_secret_warnings(monkeypatch, caplog):
+    import hashlib
     from app import config
     monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
     with caplog.at_level("WARNING"):
         config.get_settings.__wrapped__()
     assert "JWT_SECRET_KEY is not set" in caplog.text
     caplog.clear()
-    monkeypatch.setenv("JWT_SECRET_KEY", config._LEGACY_JWT_SECRET_FALLBACK)
+    # The old key is recognised by digest; stand in a test value for it.
+    monkeypatch.setattr(config, "LEGACY_JWT_KEY_SHA256", hashlib.sha256(b"ab" * 32).hexdigest())
+    monkeypatch.setenv("JWT_SECRET_KEY", "ab" * 32)
     with caplog.at_level("WARNING"):
         config.get_settings.__wrapped__()
     assert "is not set" not in caplog.text and "rotate" in caplog.text
+
+
+def test_startup_refuses_without_a_jwt_key_unless_development_flag(monkeypatch):
+    import pytest
+    from app import config
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("SECURITY_JWT_ALLOW_EPHEMERAL_KEY", raising=False)
+    settings = config.get_settings.__wrapped__()
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY is not set"):
+        config.check_jwt_key_at_startup(settings)
+    monkeypatch.setenv("SECURITY_JWT_ALLOW_EPHEMERAL_KEY", "true")
+    config.check_jwt_key_at_startup(settings)
+    monkeypatch.delenv("SECURITY_JWT_ALLOW_EPHEMERAL_KEY")
+    monkeypatch.setenv("JWT_SECRET_KEY", "cd" * 32)
+    config.check_jwt_key_at_startup(config.get_settings.__wrapped__())
+
+
+def test_unset_or_blank_jwt_key_is_random_never_empty(monkeypatch):
+    from app import config
+    monkeypatch.setenv("JWT_SECRET_KEY", "   ")
+    settings = config.Settings()
+    assert settings.jwt_secret_key and len(settings.jwt_secret_key) == 64
+    assert not config.is_legacy_jwt_key(settings.jwt_secret_key)
+
+
+def test_startup_logs_when_the_old_key_is_configured(monkeypatch, caplog):
+    import hashlib
+    from app import config
+    monkeypatch.setattr(config, "LEGACY_JWT_KEY_SHA256", hashlib.sha256(b"ef" * 32).hexdigest())
+    monkeypatch.setenv("JWT_SECRET_KEY", "ef" * 32)
+    with caplog.at_level("ERROR"):
+        config.check_jwt_key_at_startup(config.get_settings.__wrapped__())
+    assert "SIGNING_KEY_DEFAULT_IN_USE service=ai_service" in caplog.text
 
 
 # ── G3: institute membership from the JWT ───────────────────────────────────

@@ -126,4 +126,20 @@ class OAuthReturnUrlPolicyTest {
         assertThat(allowed("https://dash.vacademy.io/login")).isTrue();
         assertThat(lookups).isEmpty();
     }
+
+    private static OAuthReturnUrlPolicy withHttpLoopback(String mode) {
+        return new OAuthReturnUrlPolicy("", "https://dash.vacademy.io", "vacademy.io", mode);
+    }
+
+    @Test
+    void httpLoopbackIsStaged() {
+        String devServer = "http://localhost:5173/login";
+        assertThat(withHttpLoopback("log").isAllowed(devServer, host -> false)).isTrue();
+        assertThat(withHttpLoopback(null).isAllowed(devServer, host -> false)).isTrue();
+        assertThat(withHttpLoopback("allow").isAllowed(devServer, host -> false)).isTrue();
+        assertThat(withHttpLoopback("refuse").isAllowed(devServer, host -> false)).isFalse();
+        assertThat(withHttpLoopback("refuse").isAllowed("http://127.0.0.1:3000/x", host -> false)).isFalse();
+        // https on loopback is what installed apps use; it stays allowed.
+        assertThat(withHttpLoopback("refuse").isAllowed("https://localhost/login", host -> false)).isTrue();
+    }
 }

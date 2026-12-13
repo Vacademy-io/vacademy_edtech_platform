@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException, status, Request, Header
 from jose import jwt, JWTError, ExpiredSignatureError
 import httpx
 
-from ..config import get_settings, Settings
+from ..config import get_settings, Settings, is_legacy_jwt_key
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import demo_read_only
 
@@ -86,12 +86,56 @@ def _accepted_extra_keys(settings: Settings) -> list:
     return [key for key in (part.strip() for part in raw.split(",")) if key and key not in tried]
 
 
+# JWT_LEGACY_KEY_ACCEPTED is logged on use, at most once per user per five minutes,
+# so a single open browser tab does not write a line for every request.
+_LEGACY_KEY_LOG_INTERVAL_S = 300
+_legacy_key_logged_at: dict = {}
+
+
+def _note_legacy_key_use(claims: dict) -> None:
+    user_id = str(claims.get("user") or "-")
+    now = time.monotonic()
+    with _previous_key_log_lock:
+        last = _legacy_key_logged_at.get(user_id)
+        if last is not None and now - last < _LEGACY_KEY_LOG_INTERVAL_S:
+            return
+        if len(_legacy_key_logged_at) >= _PREVIOUS_KEY_LOG_MAX_ENTRIES:
+            _legacy_key_logged_at.clear()
+        _legacy_key_logged_at[user_id] = now
+    logger.info("JWT_LEGACY_KEY_ACCEPTED user=%s service=ai_service", user_id)
+
+
+def _accept_legacy(settings: Settings) -> bool:
+    return bool(getattr(settings, "jwt_accept_legacy_key", True))
+
+
+def _decode_with_other_key(token: str, key: str, settings: Settings) -> Optional[dict]:
+    """
+    Claims when token verifies with key (a verification-only key), else None. When
+    key is the old public key, SECURITY_JWT_ACCEPT_LEGACY_KEY decides: accepted and
+    logged (JWT_LEGACY_KEY_ACCEPTED), or refused and logged (JWT_LEGACY_KEY_REFUSED).
+    """
+    try:
+        claims = _decode_with(token, key, settings)
+    except Exception:
+        return None
+    if not is_legacy_jwt_key(key):
+        return claims
+    if not _accept_legacy(settings):
+        logger.info("JWT_LEGACY_KEY_REFUSED user=%s service=ai_service", str(claims.get("user") or "-"))
+        return None
+    _note_legacy_key_use(claims)
+    return claims
+
+
 def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
     """
     Verify the HS256 signature and return the JWT claims, or None if invalid.
 
     Accepts JWT_SECRET_KEY and, when set, JWT_SECRET_KEY_PREVIOUS (verification
     only), like common_service JwtService, then any key in JWT_SECRET_KEY_ACCEPT.
+    A verification-only key that is the old public key is accepted only while
+    SECURITY_JWT_ACCEPT_LEGACY_KEY is true (the default).
     This does not mutate the cached settings object.
     """
     try:
@@ -102,18 +146,15 @@ def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
         if isinstance(e, JWTError) and not isinstance(e, ExpiredSignatureError):
             previous = (getattr(settings, "jwt_secret_key_previous", "") or "").strip()
             if previous and previous != settings.jwt_secret_key:
-                try:
-                    claims = _decode_with(token, previous, settings)
-                except Exception:
-                    claims = None
+                claims = _decode_with_other_key(token, previous, settings)
                 if claims is not None:
-                    _note_previous_key_use(claims)
+                    if not is_legacy_jwt_key(previous):
+                        _note_previous_key_use(claims)
                     return claims
             for extra in _accepted_extra_keys(settings):
-                try:
-                    return _decode_with(token, extra, settings)
-                except Exception:
-                    continue
+                claims = _decode_with_other_key(token, extra, settings)
+                if claims is not None:
+                    return claims
         logger.error(f"JWT Validation failed: {e}")
         return None
 

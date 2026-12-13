@@ -3,6 +3,34 @@
 
 <head>
     <meta charset="UTF-8" />
+    <script>
+        // Sign-in hand-off: auth-service may return the tokens in the fragment
+        // (#accessToken=...&refreshToken=...) so they never reach a server. Move them
+        // into the query, where the app reads them, before any other script runs.
+        // Plain ES5; any failure leaves the address as it is.
+        (function () {
+            try {
+                var has = function (s) {
+                    return s.has('accessToken') || s.has('refreshToken');
+                };
+                var hash = (location.hash || '').slice(1);
+                if (!hash || !has(new URLSearchParams(hash))) return;
+                var search = location.search.slice(1);
+                if (has(new URLSearchParams(search))) return;
+                var moved = [];
+                var kept = [];
+                hash.split('&').forEach(function (p) {
+                    (has(new URLSearchParams(p)) ? moved : kept).push(p);
+                });
+                var query = (search ? search + '&' : '') + moved.join('&');
+                history.replaceState(
+                    history.state,
+                    '',
+                    location.pathname + '?' + query + (kept.length ? '#' + kept.join('&') : '')
+                );
+            } catch (e) {}
+        })();
+    </script>
     <link rel="icon" id="app-favicon" type="image/svg+xml" href="/favicon.ico" />
     <meta
         name="viewport"

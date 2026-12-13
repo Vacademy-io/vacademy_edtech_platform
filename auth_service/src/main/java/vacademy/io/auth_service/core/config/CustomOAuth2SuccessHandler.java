@@ -53,6 +53,21 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
     @Value("${teacher.portal.client.url:https://dash.vacademy.io}")
     private String adminPortalClientUrl;
 
+    /**
+     * Check of the state nonce (OAuthStateNonce) on return: {@code log} (default) only logs
+     * OAUTH_STATE_WOULD_REFUSE; {@code enforce} refuses the login. Env SECURITY_OAUTH_STATE_CHECK_MODE.
+     */
+    @Value("${security.oauth.state-check.mode:log}")
+    private String stateCheckMode = "log";
+
+    /**
+     * Put the tokens in the return URL's fragment (#) instead of its query, so they never reach
+     * a server or a Referer. Default false (query, as before) until every portal reads the
+     * fragment. Env SECURITY_OAUTH_TOKENS_IN_FRAGMENT.
+     */
+    @Value("${security.oauth.tokens-in-fragment:false}")
+    private boolean tokensInFragment;
+
     private static class DecodedState {
         String fromUrl;
         String instituteId;
@@ -66,7 +81,9 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                                         Authentication authentication) throws IOException {
         log.debug("OAuth2 authentication success triggered");
 
-        String encodedState = request.getParameter("state");
+        String returnedState = request.getParameter("state");
+        // The portal's own state, without the nonce added when the login started.
+        String encodedState = OAuthStateNonce.portalState(returnedState);
         log.debug("Received state parameter: {}", encodedState != null ? "[REDACTED]" : null);
 
         // Base fallback values
@@ -89,6 +106,11 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             return;
         }
 
+        if (!stateBelongsToThisBrowser(request, response, returnedState)) {
+            sendErrorRedirect(response, redirectUrl, "invalid_state");
+            return;
+        }
+
         log.debug("Decoded state - fromUrl: {}, instituteId: {}, userType: {}, accountType: {}",
                   state.fromUrl, state.instituteId, state.userType, state.accountType);
         log.debug("Using redirect URL: {}", redirectUrl);
@@ -108,6 +130,25 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
         log.debug("Processing OAuth2 user for provider: {}", oauthToken.getAuthorizedClientRegistrationId());
         processOAuth2User(oauthToken, redirectUrl, response, encodedState, instituteId, derivedUserType, derivedAccountType);
+    }
+
+    /**
+     * Compares the returned state's nonce with this browser's cookie. In log mode (the default)
+     * a problem is logged and the login goes on; in enforce mode it is refused.
+     */
+    private boolean stateBelongsToThisBrowser(HttpServletRequest request, HttpServletResponse response,
+                                              String returnedState) {
+        String problem = OAuthStateNonce.problem(returnedState, request);
+        OAuthStateNonce.clearCookie(response, NonceCookieAuthorizationRequestRepository.secure(request));
+        if (problem == null) {
+            return true;
+        }
+        if ("enforce".equalsIgnoreCase(stateCheckMode == null ? "" : stateCheckMode.trim())) {
+            log.warn("OAUTH_STATE_REFUSED reason={}", problem);
+            return false;
+        }
+        log.warn("OAUTH_STATE_WOULD_REFUSE reason={}", problem);
+        return true;
     }
 
     private DecodedState decodeState(String encodedState, String fallbackUrl) {
@@ -486,15 +527,24 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         }
 
         log.info("Redirecting after login success to base URL: {} (tokens omitted)", redirectUrl);
-        String separator = redirectUrl.contains("?") ? "&" : "?";
-        String tokenizedRedirectUrl = String.format(
-                "%s%saccessToken=%s&refreshToken=%s",
-                redirectUrl,
-                separator,
+        String tokenizedRedirectUrl = tokenizedRedirectUrl(redirectUrl,
                 URLEncoder.encode(jwtResponseDto.getAccessToken(), StandardCharsets.UTF_8),
                 URLEncoder.encode(jwtResponseDto.getRefreshToken(), StandardCharsets.UTF_8));
 
         response.sendRedirect(tokenizedRedirectUrl);
+    }
+
+    /**
+     * The return URL with the tokens: in the fragment when tokens-in-fragment is on and the URL
+     * has no fragment of its own, otherwise in the query as before.
+     */
+    String tokenizedRedirectUrl(String redirectUrl, String encodedAccessToken, String encodedRefreshToken) {
+        String tokens = "accessToken=" + encodedAccessToken + "&refreshToken=" + encodedRefreshToken;
+        if (tokensInFragment && !redirectUrl.contains("#")) {
+            return redirectUrl + "#" + tokens;
+        }
+        String separator = redirectUrl.contains("?") ? "&" : "?";
+        return redirectUrl + separator + tokens;
     }
 
     private void sendErrorRedirect(HttpServletResponse response, String baseUrl, String errorMessage)

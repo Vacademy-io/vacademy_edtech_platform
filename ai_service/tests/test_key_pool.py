@@ -20,7 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 import pytest  # noqa: E402
 
-from ai_service.app.config import _LEGACY_JWT_SECRET_FALLBACK, get_settings  # noqa: E402
+from ai_service.app.config import get_settings  # noqa: E402
+from ai_service.app import config as ai_config  # noqa: E402
+import hashlib  # noqa: E402
 from ai_service.app.services.llm_providers import key_pool  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -235,7 +237,9 @@ def test_encryption_secret_is_the_dedicated_key_only(monkeypatch):
     assert key_pool.encryption_ready() is False
     with pytest.raises(ValueError):
         key_pool.cipher()
-    for shared in ("svc-token", "jwt-secret-x", _LEGACY_JWT_SECRET_FALLBACK):
+    # The old public key is recognised by digest; stand in a test value for it.
+    monkeypatch.setattr(ai_config, "LEGACY_JWT_KEY_SHA256", hashlib.sha256(b"old-public-key").hexdigest())
+    for shared in ("svc-token", "jwt-secret-x", "old-public-key"):
         monkeypatch.setenv("LLM_KEY_ENCRYPTION_KEY", shared)
         assert key_pool.encryption_ready() is False, shared
     monkeypatch.setenv("LLM_KEY_ENCRYPTION_KEY", "dedicated")

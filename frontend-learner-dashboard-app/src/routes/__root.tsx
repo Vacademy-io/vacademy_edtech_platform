@@ -639,8 +639,12 @@ const RootComponent = () => {
         console.log("[OAuth DeepLink] appUrlOpen:", event.url);
         try {
           const url = new URL(event.url);
-          const accessToken = url.searchParams.get("accessToken");
-          const refreshToken = url.searchParams.get("refreshToken");
+          // In the query, or in the fragment when auth-service puts them there.
+          const fragment = new URLSearchParams(url.hash.replace(/^#/, ""));
+          const accessToken =
+            url.searchParams.get("accessToken") ?? fragment.get("accessToken");
+          const refreshToken =
+            url.searchParams.get("refreshToken") ?? fragment.get("refreshToken");
 
           if (accessToken && refreshToken) {
             // Close the in-app browser that was opened for OAuth

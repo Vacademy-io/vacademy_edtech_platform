@@ -79,3 +79,40 @@ def test_accept_list_verifies_only_the_listed_keys():
     assert security._decode_jwt_token(token, settings(f"not-a-key,{OTHER}"))["user"] == "u-3"
     assert security._decode_jwt_token(_token(OTHER, expires_in=-60), settings(OTHER)) is None
     assert security._decode_jwt_token(_token(CURRENT), settings(OTHER))["user"] == "u-1"
+
+
+def _as_legacy(monkeypatch, key):
+    """The old public key is recognised by digest; make a test key stand in for it."""
+    import hashlib
+    from app import config
+    monkeypatch.setattr(config, "LEGACY_JWT_KEY_SHA256", hashlib.sha256(key.encode()).hexdigest())
+
+
+def _staged(previous="", accept="", accept_legacy=True):
+    return SimpleNamespace(jwt_secret_key=CURRENT, jwt_secret_key_previous=previous,
+                           jwt_secret_key_accept=accept, jwt_algorithm="HS256",
+                           jwt_accept_legacy_key=accept_legacy)
+
+
+def test_legacy_previous_key_is_accepted_and_logged_by_default(monkeypatch, caplog):
+    _as_legacy(monkeypatch, PREVIOUS)
+    security._legacy_key_logged_at.clear()
+    with caplog.at_level(logging.INFO):
+        assert security._decode_jwt_token(_token(PREVIOUS, user="u-l1"), _staged(PREVIOUS))["user"] == "u-l1"
+    assert "JWT_LEGACY_KEY_ACCEPTED user=u-l1 service=ai_service" in caplog.text
+
+
+def test_legacy_key_is_refused_when_the_setting_is_off(monkeypatch, caplog):
+    _as_legacy(monkeypatch, PREVIOUS)
+    with caplog.at_level(logging.INFO):
+        assert security._decode_jwt_token(_token(PREVIOUS, user="u-l2"), _staged(PREVIOUS, accept_legacy=False)) is None
+        assert security._decode_jwt_token(_token(PREVIOUS, user="u-l2"), _staged(accept=PREVIOUS, accept_legacy=False)) is None
+    assert "JWT_LEGACY_KEY_REFUSED user=u-l2 service=ai_service" in caplog.text
+    # The current key and other verification keys are unaffected.
+    assert security._decode_jwt_token(_token(CURRENT), _staged(PREVIOUS, accept_legacy=False))["user"] == "u-1"
+    assert security._decode_jwt_token(_token(OTHER, user="u-l3"), _staged(PREVIOUS, accept=OTHER, accept_legacy=False))["user"] == "u-l3"
+
+
+def test_settings_without_the_legacy_field_accept_as_before(monkeypatch):
+    _as_legacy(monkeypatch, PREVIOUS)
+    assert security._decode_jwt_token(_token(PREVIOUS), _settings(PREVIOUS))["user"] == "u-1"

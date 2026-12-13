@@ -83,4 +83,74 @@ class CustomOAuth2SuccessHandlerReturnUrlTest {
 
         assertThat(redirect).startsWith(PORTAL).contains("invalid_return_url");
     }
+
+    private MockHttpServletResponse handleWithState(String state, String cookie) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("state", state);
+        if (cookie != null) {
+            request.setCookies(new jakarta.servlet.http.Cookie(OAuthStateNonce.COOKIE, cookie));
+        }
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        handler.onAuthenticationSuccess(request, response, authentication);
+        return response;
+    }
+
+    private static String encoded(String json) {
+        return Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void theNonceIsStrippedBeforeTheStateIsRead() throws Exception {
+        String nonce = OAuthStateNonce.newNonce();
+        String state = OAuthStateNonce.withNonce(
+                encoded("{\"from\":\"https://evalezy.vacademy.io/signup/start\",\"user_type\":\"admin\"}"), nonce);
+
+        MockHttpServletResponse response = handleWithState(state, nonce);
+
+        assertThat(response.getRedirectedUrl()).startsWith("https://evalezy.vacademy.io/signup/start")
+                .contains("invalid_authentication_type");
+        // The cookie is spent.
+        assertThat(response.getHeader("Set-Cookie")).startsWith(OAuthStateNonce.COOKIE + "=").contains("Max-Age=0");
+    }
+
+    @Test
+    void logModeLetsAMismatchedStateThrough() throws Exception {
+        String state = OAuthStateNonce.withNonce(
+                encoded("{\"from\":\"https://evalezy.vacademy.io/signup/start\",\"user_type\":\"admin\"}"),
+                OAuthStateNonce.newNonce());
+
+        assertThat(handleWithState(state, OAuthStateNonce.newNonce()).getRedirectedUrl())
+                .contains("invalid_authentication_type");
+        assertThat(handleWithState(state, null).getRedirectedUrl()).contains("invalid_authentication_type");
+    }
+
+    @Test
+    void enforceModeRefusesAMissingOrMismatchedState() throws Exception {
+        ReflectionTestUtils.setField(handler, "stateCheckMode", "enforce");
+        String nonce = OAuthStateNonce.newNonce();
+        String state = OAuthStateNonce.withNonce(
+                encoded("{\"from\":\"https://evalezy.vacademy.io/signup/start\",\"user_type\":\"admin\"}"), nonce);
+
+        assertThat(handleWithState(state, OAuthStateNonce.newNonce()).getRedirectedUrl())
+                .startsWith("https://evalezy.vacademy.io/signup/start").contains("invalid_state");
+        assertThat(handleWithState(state, null).getRedirectedUrl()).contains("invalid_state");
+        verifyNoInteractions(authentication);
+        // The right cookie still goes on to the login.
+        assertThat(handleWithState(state, nonce).getRedirectedUrl()).contains("invalid_authentication_type");
+    }
+
+    @Test
+    void tokensGoInTheQueryByDefaultAndInTheFragmentWhenSwitchedOn() {
+        assertThat(handler.tokenizedRedirectUrl("https://learner.vacademy.io/login", "a", "r"))
+                .isEqualTo("https://learner.vacademy.io/login?accessToken=a&refreshToken=r");
+        assertThat(handler.tokenizedRedirectUrl("https://learner.vacademy.io/login?x=1", "a", "r"))
+                .isEqualTo("https://learner.vacademy.io/login?x=1&accessToken=a&refreshToken=r");
+
+        ReflectionTestUtils.setField(handler, "tokensInFragment", true);
+        assertThat(handler.tokenizedRedirectUrl("https://learner.vacademy.io/login?x=1", "a", "r"))
+                .isEqualTo("https://learner.vacademy.io/login?x=1#accessToken=a&refreshToken=r");
+        // A URL with a fragment of its own keeps the query form.
+        assertThat(handler.tokenizedRedirectUrl("https://x.vacademy.io/#/login", "a", "r"))
+                .isEqualTo("https://x.vacademy.io/#/login?accessToken=a&refreshToken=r");
+    }
 }

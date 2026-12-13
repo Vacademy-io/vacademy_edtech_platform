@@ -8,6 +8,8 @@ import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import vacademy.io.common.auth.constants.AuthConstant;
@@ -15,7 +17,11 @@ import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.core.i18n.LocaleRegistry;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 @Component
-public class JwtService {
+public class JwtService implements InitializingBean {
 
     public static final String SECRET_KEY_ENV = "JWT_SECRET_KEY";
 
@@ -35,24 +41,56 @@ public class JwtService {
     public static final String PORTAL_CLAIM = "portal";
     public static final String LEARNER_PORTAL = "LEARNER";
 
-    // Legacy platform signing key. It is public (this repo is public), so anyone can mint a
-    // token with it. Kept only as the fallback until JWT_SECRET_KEY is set on every service
-    // and ai_service at once; setting a different value there is the rotation.
-    private static final String LEGACY_SECRET_KEY = "357638792F423F4428472B4B6250655368566D597133743677397A2443264629";
+    // SHA-256 (hex) of the platform signing key used before the rotation. The key itself is
+    // not in the code: only this digest, so a configured key can be recognised as the old one.
+    static final String LEGACY_KEY_SHA256 = "f427300fbad3130cc5b6fcd1325b3da830b543bc7b2a43a731fd4b8b7e6887e8";
 
     // Optional second key that is accepted for verification only, never for signing. Unset
     // (the default) means one key, exactly as before. Used to change JWT_SECRET_KEY without
     // signing anyone out: tokens signed with the other key keep verifying while it is set.
     public static final String PREVIOUS_SECRET_KEY_ENV = "JWT_SECRET_KEY_PREVIOUS";
 
+    /**
+     * Whether tokens that verify only with the old (pre-rotation) key are still accepted.
+     * Default true: today's behaviour. Each use logs JWT_LEGACY_KEY_ACCEPTED so the remaining
+     * sessions can be counted before it is turned off. Env: SECURITY_JWT_ACCEPT_LEGACY_KEY.
+     */
+    public static final String ACCEPT_LEGACY_KEY_PROPERTY = "security.jwt.accept-legacy-key";
+
+    /**
+     * Local development only: start without JWT_SECRET_KEY, signing with a random key made for
+     * this process. Default false: a service without JWT_SECRET_KEY refuses to start.
+     * Env: SECURITY_JWT_ALLOW_EPHEMERAL_KEY.
+     */
+    public static final String ALLOW_EPHEMERAL_KEY_PROPERTY = "security.jwt.allow-ephemeral-key";
+
+    // Whether JWT_SECRET_KEY was set when the class loaded.
+    static final boolean secretKeyConfigured = isSet(System.getenv(SECRET_KEY_ENV));
+
     // Read once at class load. Also read directly by LiveActivityStreamTokenService, so it
     // follows the same key. Other token code signs with signingKey() and verifies with
-    // parseSignedClaims().
+    // parseSignedClaims(). When JWT_SECRET_KEY is unset this is a random key for this process
+    // only; the startup check then stops the service unless the development flag is on.
     public static final String secretKey = resolveSecretKey(System.getenv(SECRET_KEY_ENV));
 
     // null when JWT_SECRET_KEY_PREVIOUS is unset, blank, or the same as the signing key.
     static final String previousSecretKey =
             resolvePreviousSecretKey(System.getenv(PREVIOUS_SECRET_KEY_ENV), secretKey);
+
+    static final boolean previousKeyIsLegacy = previousSecretKey != null && isLegacyKey(previousSecretKey);
+
+    // Set from configuration when the bean starts; the defaults keep today's behaviour.
+    static volatile boolean acceptLegacyKey = true;
+    static volatile String serviceName = "unknown";
+
+    @Value("${" + ACCEPT_LEGACY_KEY_PROPERTY + ":true}")
+    private boolean acceptLegacyKeySetting = true;
+
+    @Value("${" + ALLOW_EPHEMERAL_KEY_PROPERTY + ":false}")
+    private boolean allowEphemeralKeySetting;
+
+    @Value("${spring.application.name:unknown}")
+    private String applicationName = "unknown";
 
     // One INFO line per user per hour when a token verifies only with the previous key, so
     // the remaining sessions on it can be counted before that key is removed.
@@ -60,6 +98,48 @@ public class JwtService {
     private static final int PREVIOUS_KEY_LOG_MAX_ENTRIES = 50_000;
     private static final Map<String, Long> previousKeyLoggedAt = new ConcurrentHashMap<>();
 
+    // JWT_LEGACY_KEY_ACCEPTED is logged on use, at most once per user per five minutes, so a
+    // single open browser tab does not write a line for every request.
+    private static final long LEGACY_KEY_LOG_INTERVAL_MS = 5 * 60 * 1000L;
+    private static final Map<String, Long> legacyKeyLoggedAt = new ConcurrentHashMap<>();
+
+    @Override
+    public void afterPropertiesSet() {
+        serviceName = applicationName == null || applicationName.isBlank() ? "unknown" : applicationName.trim();
+        acceptLegacyKey = acceptLegacyKeySetting;
+        checkSigningKeyAtStartup(secretKeyConfigured, allowEphemeralKeySetting, secretKey, previousKeyIsLegacy,
+                acceptLegacyKey, serviceName);
+    }
+
+    /**
+     * Startup check. Throws (the service does not start) when JWT_SECRET_KEY is unset and the
+     * development flag is off. Logs SIGNING_KEY_DEFAULT_IN_USE when the configured key is the
+     * old public one. Never logs a key.
+     */
+    static void checkSigningKeyAtStartup(boolean configured, boolean allowEphemeral, String currentKey,
+                                         boolean previousIsLegacy, boolean acceptLegacy, String service) {
+        Logger log = LoggerFactory.getLogger(JwtService.class);
+        if (!configured) {
+            if (!allowEphemeral) {
+                String message = SECRET_KEY_ENV + " is not set for service " + service + ". Set it to the platform "
+                        + "signing key (the same value on every service and ai_service). For local development "
+                        + "only, SECURITY_JWT_ALLOW_EPHEMERAL_KEY=true starts with a random key for this process.";
+                log.error(message);
+                throw new IllegalStateException(message);
+            }
+            log.warn("{} is not set; {} is on, so service={} signs with a random key made for this process. "
+                    + "Tokens from other services will not verify here.", SECRET_KEY_ENV, ALLOW_EPHEMERAL_KEY_PROPERTY,
+                    service);
+        } else if (isLegacyKey(currentKey)) {
+            log.error("SIGNING_KEY_DEFAULT_IN_USE service={} ({} is the old public key; set a new one on every "
+                    + "service together).", service, SECRET_KEY_ENV);
+        }
+        if (previousIsLegacy) {
+            log.warn("{} is the old public key; tokens signed with it are {} on service={} ({}={}).",
+                    PREVIOUS_SECRET_KEY_ENV, acceptLegacy ? "accepted" : "refused", service,
+                    ACCEPT_LEGACY_KEY_PROPERTY, acceptLegacy);
+        }
+    }
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -137,10 +217,33 @@ public class JwtService {
     }
 
     static Claims parseSignedClaims(String token, String currentKey, String previousKey) {
+        return parseSignedClaims(token, currentKey, previousKey,
+                previousKey != null && (previousKey == previousSecretKey ? previousKeyIsLegacy : isLegacyKey(previousKey)),
+                acceptLegacyKey);
+    }
+
+    /**
+     * previousIsLegacy: the previous key is the old public key. Then a token that verifies only
+     * with it is accepted when acceptLegacy is true (logged as JWT_LEGACY_KEY_ACCEPTED) and
+     * rejected as a bad signature when it is false (logged as JWT_LEGACY_KEY_REFUSED).
+     */
+    static Claims parseSignedClaims(String token, String currentKey, String previousKey,
+                                    boolean previousIsLegacy, boolean acceptLegacy) {
         try {
             return parseWith(token, currentKey);
         } catch (SignatureException signedWithAnotherKey) {
             if (previousKey == null) {
+                throw signedWithAnotherKey;
+            }
+            if (previousIsLegacy && !acceptLegacy) {
+                Claims refused;
+                try {
+                    refused = parseWith(token, previousKey);
+                } catch (RuntimeException notLegacyOrExpired) {
+                    throw signedWithAnotherKey;
+                }
+                LoggerFactory.getLogger(JwtService.class).info("JWT_LEGACY_KEY_REFUSED user={} service={}",
+                        userIdOf(refused), serviceName);
                 throw signedWithAnotherKey;
             }
             Claims claims;
@@ -149,7 +252,11 @@ public class JwtService {
             } catch (SignatureException alsoNotPrevious) {
                 throw signedWithAnotherKey;
             }
-            notePreviousKeyUse(claims);
+            if (previousIsLegacy) {
+                noteLegacyKeyUse(claims);
+            } else {
+                notePreviousKeyUse(claims);
+            }
             return claims;
         }
     }
@@ -162,20 +269,62 @@ public class JwtService {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(key));
     }
 
-    private static void notePreviousKeyUse(Claims claims) {
+    private static String userIdOf(Claims claims) {
         Object user = claims.get("user");
-        String userId = user == null ? "-" : user.toString();
-        long now = System.currentTimeMillis();
-        Long last = previousKeyLoggedAt.get(userId);
-        if (last != null && now - last < PREVIOUS_KEY_LOG_INTERVAL_MS) {
+        return user == null ? "-" : user.toString();
+    }
+
+    private static void notePreviousKeyUse(Claims claims) {
+        String userId = userIdOf(claims);
+        if (!dueForLog(previousKeyLoggedAt, userId, PREVIOUS_KEY_LOG_INTERVAL_MS)) {
             return;
         }
-        if (previousKeyLoggedAt.size() >= PREVIOUS_KEY_LOG_MAX_ENTRIES) {
-            previousKeyLoggedAt.clear();
-        }
-        previousKeyLoggedAt.put(userId, now);
         LoggerFactory.getLogger(JwtService.class)
                 .info("Token verified with {} (user={})", PREVIOUS_SECRET_KEY_ENV, userId);
+    }
+
+    private static void noteLegacyKeyUse(Claims claims) {
+        String userId = userIdOf(claims);
+        if (!dueForLog(legacyKeyLoggedAt, userId, LEGACY_KEY_LOG_INTERVAL_MS)) {
+            return;
+        }
+        LoggerFactory.getLogger(JwtService.class)
+                .info("JWT_LEGACY_KEY_ACCEPTED user={} service={}", userId, serviceName);
+    }
+
+    private static boolean dueForLog(Map<String, Long> loggedAt, String userId, long intervalMs) {
+        long now = System.currentTimeMillis();
+        Long last = loggedAt.get(userId);
+        if (last != null && now - last < intervalMs) {
+            return false;
+        }
+        if (loggedAt.size() >= PREVIOUS_KEY_LOG_MAX_ENTRIES) {
+            loggedAt.clear();
+        }
+        loggedAt.put(userId, now);
+        return true;
+    }
+
+    /** True when the key is the old public signing key (compared by SHA-256, never logged). */
+    static boolean isLegacyKey(String key) {
+        return key != null && LEGACY_KEY_SHA256.equals(sha256Hex(key.trim()));
+    }
+
+    static String sha256Hex(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                hex.append(String.format("%02x", b));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
+    private static boolean isSet(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     /**
@@ -205,19 +354,17 @@ public class JwtService {
     }
 
     /**
-     * JWT_SECRET_KEY when it is set; the legacy key only when it is unset or blank. A value
-     * that is set but not usable as an HS256 key (same BASE64 decoding as getSignInKey, at
-     * least 256 bits) FAILS STARTUP rather than falling back: ai_service uses the env value
-     * as given, so a silent fallback would leave Java on the public key and split the two
-     * on every token. Never logs the value.
+     * JWT_SECRET_KEY when it is set. When it is unset or blank: a random key for this process
+     * only (never a built-in value); the startup check then refuses to start unless the local
+     * development flag is on. A value that is set but not usable as an HS256 key (same BASE64
+     * decoding as getSignInKey, at least 256 bits) FAILS STARTUP. Never logs the value.
      */
     static String resolveSecretKey(String fromEnv) {
         Logger log = LoggerFactory.getLogger(JwtService.class);
         String candidate = fromEnv == null ? "" : fromEnv.trim();
         if (candidate.isEmpty()) {
-            log.warn("{} is not set; signing JWTs with the legacy built-in key, which is public. "
-                    + "Set {} on every service and ai_service together to rotate.", SECRET_KEY_ENV, SECRET_KEY_ENV);
-            return LEGACY_SECRET_KEY;
+            log.warn("{} is not set; using a random key for this process only.", SECRET_KEY_ENV);
+            return randomKey();
         }
         try {
             Keys.hmacShaKeyFor(Decoders.BASE64.decode(candidate));
@@ -228,12 +375,20 @@ public class JwtService {
             throw new IllegalStateException(SECRET_KEY_ENV + " is set but is not a usable HS256 key ("
                     + e.getClass().getSimpleName() + ")");
         }
-        if (LEGACY_SECRET_KEY.equals(candidate)) {
-            log.warn("{} equals the legacy built-in key, which is public; rotate it.", SECRET_KEY_ENV);
-        } else {
-            log.info("Signing JWTs with the key from {}.", SECRET_KEY_ENV);
-        }
+        log.info("Signing JWTs with the key from {}.", SECRET_KEY_ENV);
         return candidate;
+    }
+
+    // 32 random bytes as 64 hex characters: valid for Decoders.BASE64 and HS256, like the
+    // configured keys.
+    static String randomKey() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder hex = new StringBuilder(64);
+        for (byte b : bytes) {
+            hex.append(String.format("%02x", b));
+        }
+        return hex.toString();
     }
 
 

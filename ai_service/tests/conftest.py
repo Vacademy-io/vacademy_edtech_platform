@@ -1,7 +1,12 @@
 """Suite-wide test hygiene."""
+import os
 import sys
 
 import pytest
+
+# Tests run without JWT_SECRET_KEY: let create_app() start with a random key, as
+# local development does. Production sets JWT_SECRET_KEY.
+os.environ.setdefault("SECURITY_JWT_ALLOW_EPHEMERAL_KEY", "true")
 
 
 @pytest.fixture(autouse=True)

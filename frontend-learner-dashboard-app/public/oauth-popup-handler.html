@@ -10,15 +10,26 @@
           var has = function (s) {
             return s.has("accessToken") || s.has("refreshToken");
           };
-          var q = new URLSearchParams(location.search);
-          if (!has(q)) return;
-          var kept = location.search
-            .slice(1)
-            .split("&")
-            .filter(function (p) {
-              return !has(new URLSearchParams(p));
-            })
-            .join("&");
+          // Taken from the query, or from the fragment (#accessToken=...) when
+          // auth-service puts them there so they never reach a server.
+          var without = function (raw) {
+            return raw
+              .split("&")
+              .filter(function (p) {
+                return !has(new URLSearchParams(p));
+              })
+              .join("&");
+          };
+          var search = location.search.slice(1);
+          var hash = (location.hash || "").slice(1);
+          var q = new URLSearchParams(search);
+          var inQuery = has(q);
+          if (!inQuery) {
+            q = new URLSearchParams(hash);
+            if (!has(q)) return;
+          }
+          var kept = inQuery ? without(search) : search;
+          var keptHash = inQuery ? hash : without(hash);
           Object.defineProperty(window, "__arrivalTokens", {
             configurable: true,
             value: {
@@ -30,7 +41,7 @@
           history.replaceState(
             history.state,
             "",
-            location.pathname + (kept ? "?" + kept : "") + location.hash
+            location.pathname + (kept ? "?" + kept : "") + (keptHash ? "#" + keptHash : "")
           );
         } catch (e) {}
       })();

@@ -94,7 +94,8 @@ class InstituteOAuthLoginCallbackFlowTest {
         callback.setSecure(true);
         callback.setServletPath("/login/oauth2/code/google");
         callback.setParameter("code", "auth-code");
-        callback.setParameter("state", state);
+        // The provider returns the state it was sent: the portal's state plus the nonce.
+        callback.setParameter("state", authorizationRequest.getState());
         callback.setSession(session);
         return callbackFilter.attemptAuthentication(callback, new MockHttpServletResponse());
     }
