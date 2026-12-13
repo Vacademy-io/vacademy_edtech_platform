@@ -14,6 +14,7 @@ import {
   CPO_ENROLL_WITHOUT_PAYMENT_URL,
 } from "@/constants/urls";
 import { isNullOrEmptyOrUndefined } from "@/lib/utils";
+import { getCashfreeReturnUrl } from "@/services/cashfree-payment";
 import axios from "axios";
 import {
   FieldRenderType,
@@ -488,11 +489,12 @@ export const handleEnrollLearnerForPayment = async ({
         }
       : {};
 
-  // For Cashfree: Creates enrollment with payment pending; return_url is set when calling user-plan-payment
+  // For Cashfree: the learner's return page; if this call creates the order, the backend adds
+  // orderId + instituteId to it.
   const cashfree_request =
     paymentVendor === "CASHFREE"
       ? {
-        return_url: "", // Set by frontend when calling user-plan-payment API
+        return_url: getCashfreeReturnUrl(),
       }
       : {};
 
@@ -892,7 +894,8 @@ export const enrollCpoLearnerForPaymentViaInvite = async ({
         institute_id: instituteId,
         stripe_request: {},
         razorpay_request,
-        cashfree_request: {},
+        cashfree_request:
+          paymentVendor === "CASHFREE" ? { return_url: getCashfreeReturnUrl() } : {},
         pay_pal_request: {},
         eway_request: {},
         include_pending_items: true,
@@ -977,7 +980,7 @@ export const payCpoInstallments = async (req: CpoPayInstallmentsRequest) => {
       stripe_request,
       razorpay_request,
       eway_request,
-      cashfree_request: vendor === "CASHFREE" ? { return_url: "" } : {},
+      cashfree_request: vendor === "CASHFREE" ? { return_url: getCashfreeReturnUrl() } : {},
       pay_pal_request: {},
       include_pending_items: true,
     },
