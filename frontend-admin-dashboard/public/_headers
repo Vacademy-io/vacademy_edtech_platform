@@ -4,3 +4,13 @@
   Content-Type: application/json
 /.well-known/assetlinks.json
   Content-Type: application/json
+
+# The admin dashboard is shown in frames only by itself and Vacademy's own sites.
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://vacademy.io https://*.vacademy.io
+
+# Embeddable on any site: the public AI content player, and the demo app the demo stage frames.
+/content/*
+  ! Content-Security-Policy
+https://demo-app.vacademy.io/*
+  ! Content-Security-Policy
