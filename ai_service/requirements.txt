@@ -18,7 +18,7 @@ phonenumbers==9.0.41
 tldextract==5.4.0
 google-cloud-texttospeech>=2.17.0
 faster-whisper
-python-jose[cryptography]==3.4.0
+python-jose[cryptography]==3.5.0
 nltk
 mutagen
 rembg
