@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.telephony.enums.CallDirection;
 import vacademy.io.admin_core_service.features.telephony.enums.CallStatus;
 import vacademy.io.admin_core_service.features.telephony.enums.InboundRouterStrategy;
@@ -64,6 +65,7 @@ public class InboundRoutingService {
     @Autowired private TelephonyCallLogRepository callLogRepo;
     @Autowired private InboundCallLogPersister persister;
     @Autowired private SharedNumberCallbackResolver callbackResolver;
+    @Autowired(required = false) private AudienceResponseRepository audienceResponseRepository;
 
     private final Map<String, InboundLeadRouter> routersByKey;
 
@@ -115,6 +117,7 @@ public class InboundRoutingService {
                 .build();
 
         InboundRouteDecision decision = runChain(req);
+        String[] lead = leadByCallerPhone(instituteId, fromNumber, decision);
 
         TelephonyConfigCache.Resolved resolved = configCache.get(instituteId).orElse(null);
         boolean record = resolved != null && resolved.getConfig() != null
@@ -123,8 +126,8 @@ public class InboundRoutingService {
         InboundRouteDecision finalDecision = InboundRouteDecision.builder()
                 .strategyKey(decision.getStrategyKey())
                 .attributedCounsellorUserId(decision.getAttributedCounsellorUserId())
-                .attributedLeadUserId(decision.getAttributedLeadUserId())
-                .attributedResponseId(decision.getAttributedResponseId())
+                .attributedLeadUserId(lead[0])
+                .attributedResponseId(lead[1])
                 .numbersToDial(decision.getNumbersToDial())
                 .record(record)
                 .maxRingingSeconds(DEFAULT_MAX_RINGING_SECONDS)
@@ -151,6 +154,31 @@ public class InboundRoutingService {
             // The caller is on the line: a failed lookup must not drop the call.
             log.warn("inbound route: callback lookup failed for to={}", toNumber, e);
             return Optional.empty();
+        }
+    }
+
+    /**
+     * [leadUserId, responseId] for the call row. The routing chain only attributes a caller
+     * through a past call by a human counsellor, so a lead who was only ever called by the AI
+     * stayed "UNKNOWN": 493 of 504 such Kashi inbound calls, 2026-12-07..13, were from
+     * existing leads, and most never reached a post-call report that could fix the row.
+     * Falls back to the institute's lead with this phone (last 10 digits, indexed, ~20 ms).
+     * Never throws: the caller is on the line.
+     */
+    String[] leadByCallerPhone(String instituteId, String fromNumber, InboundRouteDecision decision) {
+        String[] fromChain = {decision.getAttributedLeadUserId(), decision.getAttributedResponseId()};
+        if (fromChain[0] != null || audienceResponseRepository == null) return fromChain;
+        String digits = fromNumber == null ? "" : fromNumber.replaceAll("[^0-9]", "");
+        if (digits.length() < 10) return fromChain;
+        try {
+            List<Object[]> rows = audienceResponseRepository
+                    .findLeadIdAndUserByInstituteAndPhoneLast10(instituteId, digits.substring(digits.length() - 10));
+            if (rows == null || rows.isEmpty() || rows.get(0) == null || rows.get(0)[1] == null) return fromChain;
+            return new String[] {rows.get(0)[1].toString(),
+                    rows.get(0)[0] == null ? fromChain[1] : rows.get(0)[0].toString()};
+        } catch (Exception e) {
+            log.warn("inbound route: lead lookup by phone failed for institute {}: {}", instituteId, e.getMessage());
+            return fromChain;
         }
     }
 
