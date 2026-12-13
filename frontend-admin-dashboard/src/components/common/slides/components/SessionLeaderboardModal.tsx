@@ -3,6 +3,7 @@
 // @ts-nocheck
 'use client';
 
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, X, Trophy, Download, Medal, MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -375,7 +376,7 @@ export const SessionLeaderboardModal: React.FC<SessionLeaderboardModalProps> = (
                                                             <span className="ml-2 font-normal text-slate-500">
                                                                 — <span
                                                                     dangerouslySetInnerHTML={{
-                                                                        __html: slide.elements.questionData.question,
+                                                                        __html: sanitizeContentHtml(slide.elements.questionData.question),
                                                                     }}
                                                                 />
                                                             </span>

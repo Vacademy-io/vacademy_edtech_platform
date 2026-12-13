@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import { useState } from "react";
 import {
     CaretDown,
@@ -113,7 +114,7 @@ export const Doubt = ({
 
             {/* Question */}
             <div
-                dangerouslySetInnerHTML={{ __html: doubt.html_text || "" }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }}
                 className="rich-text-content doubt-html mt-2 text-body text-neutral-700"
             />
 

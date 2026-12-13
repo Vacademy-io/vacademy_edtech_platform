@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -220,8 +221,8 @@ export function AssessmentGlobalLevelRevaluateQuestionWise() {
                                                 <TableCell
                                                     dangerouslySetInnerHTML={{
                                                         __html:
-                                                            question.assessment_question_preview_dto
-                                                                .questionName || '',
+                                                            sanitizeContentHtml(question.assessment_question_preview_dto
+                                                                .questionName || ''),
                                                     }}
                                                 />
                                                 <TableCell>

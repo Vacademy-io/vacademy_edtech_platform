@@ -1,5 +1,6 @@
 'use client';
 
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -441,7 +442,7 @@ export default function Evaluation({
                 <strong className="-mt-10">{t('questionLabel')}</strong>
                 <div
                     className="mb-5 mt-2 text-sm"
-                    dangerouslySetInnerHTML={{ __html: previewQuestionContent }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(previewQuestionContent) }}
                 />
             </MyDialog>
         </div>

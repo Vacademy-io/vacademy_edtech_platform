@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSiteNavigate } from "../../-utils/catalogue-route-search";
 import { useTranslation } from "react-i18next";
@@ -154,7 +155,7 @@ const HeroDescription: React.FC<{ html: string }> = ({ html }) => {
         className={`text-lg sm:text-xl text-catalogue-text-secondary leading-relaxed ${
           expanded ? "" : "line-clamp-4"
         }`}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(html) }}
       />
       {(clamped || expanded) && (
         <button

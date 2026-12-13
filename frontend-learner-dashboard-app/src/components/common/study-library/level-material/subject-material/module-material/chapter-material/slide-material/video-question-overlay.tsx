@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import type React from "react";
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -605,11 +606,11 @@ const VideoQuestionOverlay = ({
                                 <div className="flex-1">
                                     <span className="text-sm sm:text-base text-gray-700">
                                         {isTrueFalse ? (
-                                            <span dangerouslySetInnerHTML={{ __html: option.text.content }} />
+                                            <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(option.text.content) }} />
                                         ) : (
                                             <>
                                                 {String.fromCharCode(65 + index)}.{" "}
-                                                <span dangerouslySetInnerHTML={{ __html: option.text.content }} />
+                                                <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(option.text.content) }} />
                                             </>
                                         )}
                                     </span>
@@ -871,7 +872,7 @@ const VideoQuestionOverlay = ({
                     {/* Question text */}
                     <div className="mb-6">
                         <h4 className="text-base sm:text-lg font-medium text-gray-900 mb-3">
-                            <span dangerouslySetInnerHTML={{ __html: question.text_data.content }} />
+                            <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(question.text_data.content) }} />
                         </h4>
 
                         {question.parent_rich_text?.content && (

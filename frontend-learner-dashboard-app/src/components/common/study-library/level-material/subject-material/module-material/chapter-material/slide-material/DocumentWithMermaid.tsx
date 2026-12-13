@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MermaidDiagram } from './MermaidDiagram';
@@ -74,8 +75,7 @@ function InlineQuiz({ quizJson, slideId, elementIndex }: { quizJson: string; sli
     const stripTags = (h?: string) => {
         if (!h) return '';
         if (typeof document === 'undefined') return h.replace(/<[^>]+>/g, '').trim();
-        const d = document.createElement('div');
-        d.innerHTML = h;
+        const d = new DOMParser().parseFromString(h, 'text/html').body;
         return (d.textContent || '').replace(/\s+/g, ' ').trim();
     };
     const options = Array.isArray(quizData.options) ? quizData.options : [];
@@ -105,7 +105,7 @@ function InlineQuiz({ quizJson, slideId, elementIndex }: { quizJson: string; sli
             </div>
             {!htmlEmpty(quizData.question) && (
                 <div style={{ fontSize: '16px', fontWeight: 400, color: '#333', marginBottom: '12px' }}> {/* design-lint-ignore: dynamic quiz UI state — style prop */}
-                    <div dangerouslySetInnerHTML={{ __html: quizData.question }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(quizData.question) }} />
                 </div>
             )}
             {options.map((opt, i) => {
@@ -125,7 +125,7 @@ function InlineQuiz({ quizJson, slideId, elementIndex }: { quizJson: string; sli
                         </span>
                         <div
                             style={{ fontSize: '14px', flex: 1, minWidth: 0 }}
-                            dangerouslySetInnerHTML={{ __html: htmlEmpty(opt.text) ? t('documentViewer.quiz.optionFallback', { letter: optionLabels[i] }) : opt.text }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(htmlEmpty(opt.text) ? t('documentViewer.quiz.optionFallback', { letter: optionLabels[i] }) : opt.text) }}
                         />
                     </div>
                 );
@@ -146,7 +146,7 @@ function InlineQuiz({ quizJson, slideId, elementIndex }: { quizJson: string; sli
             {showResult && !htmlEmpty(quizData.explanation) && (
                 <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '6px', fontSize: '13px', color: '#856404' }}> {/* design-lint-ignore: dynamic quiz explanation state — style prop */}
                     <strong>{t('documentViewer.quiz.explanationLabel')}</strong>{' '}
-                    <span dangerouslySetInnerHTML={{ __html: quizData.explanation || '' }} />
+                    <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(quizData.explanation) }} />
                 </div>
             )}
         </div>
@@ -180,8 +180,7 @@ function InteractiveFlashcard({ front, back, aspectRatio, slideId, elementIndex 
     const stripTags = (h?: string) => {
         if (!h) return '';
         if (typeof document === 'undefined') return h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        const d = document.createElement('div');
-        d.innerHTML = h;
+        const d = new DOMParser().parseFromString(h, 'text/html').body;
         return (d.textContent || '').replace(/\s+/g, ' ').trim();
     };
 
@@ -240,7 +239,7 @@ function InteractiveFlashcard({ front, back, aspectRatio, slideId, elementIndex 
                     }}
                 >
                     <div style={{ fontSize: '10px', color: '#007acc', fontWeight: 600, textTransform: 'uppercase', position: 'absolute', top: '8px', left: '12px' }}>{t('documentViewer.flashcard.front')}</div> {/* design-lint-ignore: flashcard UI state — style prop */}
-                    <div className={imgWrapClass} style={{ fontSize: '16px', color: '#333', textAlign: 'center', maxWidth: '100%', whiteSpace: faceWhiteSpace(front) }} dangerouslySetInnerHTML={{ __html: front || '' }} /> {/* design-lint-ignore: flashcard UI state — style prop */}
+                    <div className={imgWrapClass} style={{ fontSize: '16px', color: '#333', textAlign: 'center', maxWidth: '100%', whiteSpace: faceWhiteSpace(front) }} dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(front) }} /> {/* design-lint-ignore: flashcard UI state — style prop */}
                     <div style={{ fontSize: '11px', color: '#999', position: 'absolute', bottom: '8px' }}>{t('documentViewer.flashcard.clickToFlip')}</div> {/* design-lint-ignore: flashcard UI state — style prop */}
                 </div>
                 {/* Back */}
@@ -263,7 +262,7 @@ function InteractiveFlashcard({ front, back, aspectRatio, slideId, elementIndex 
                     }}
                 >
                     <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.7)', fontWeight: 600, textTransform: 'uppercase', position: 'absolute', top: '8px', left: '12px' }}>{t('documentViewer.flashcard.back')}</div>
-                    <div className={imgWrapClass} style={{ fontSize: '16px', color: '#fff', textAlign: 'center', maxWidth: '100%', whiteSpace: faceWhiteSpace(back) }} dangerouslySetInnerHTML={{ __html: back || '' }} /> {/* design-lint-ignore: flashcard UI state — style prop */}
+                    <div className={imgWrapClass} style={{ fontSize: '16px', color: '#fff', textAlign: 'center', maxWidth: '100%', whiteSpace: faceWhiteSpace(back) }} dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(back) }} /> {/* design-lint-ignore: flashcard UI state — style prop */}
                     <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)', position: 'absolute', bottom: '8px' }}>{t('documentViewer.flashcard.clickToFlipBack')}</div>
                 </div>
             </div>
@@ -419,7 +418,7 @@ function InteractiveTabs({ tabsJson }: { tabsJson: string }) {
                 authored bullets/numbers render past the document's list reset. Top
                 border echoes the active tab's colour-code. */}
             <div className="inline-quiz" style={{ padding: '16px', borderTop: `3px solid ${activeColor}`, fontSize: '14px', lineHeight: 1.6, color: '#333' }}> {/* design-lint-ignore: dynamic tabs UI state — style prop */}
-                <div dangerouslySetInnerHTML={{ __html: tabs[activeTab]?.content || '' }} />
+                <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(tabs[activeTab]?.content) }} />
             </div>
         </div>
     );
@@ -576,9 +575,13 @@ export const DocumentWithMermaid: React.FC<DocumentWithMermaidProps> = ({
             return;
         }
 
+        // Sanitise once here: every html section below is cut from this tree.
+        // Mermaid/code/quiz blocks are read from textContent and data-*, which survive.
+        const safeHtml = sanitizeContentHtml(htmlContent);
+
         try {
             const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = htmlContent;
+            tempDiv.innerHTML = safeHtml;
 
             // Preserve soft line breaks inside list items / paragraphs. The
             // admin editor (Yoopta) stores pressed-Enter-without-new-block
@@ -1157,7 +1160,7 @@ export const DocumentWithMermaid: React.FC<DocumentWithMermaidProps> = ({
             }
         } catch (error) {
             console.error('[DocumentWithMermaid] Error processing content:', error);
-            setSections([{ type: 'html', content: htmlContent }]);
+            setSections([{ type: 'html', content: safeHtml }]);
         }
     }, [htmlContent]);
 
@@ -1615,7 +1618,7 @@ export const DocumentWithMermaid: React.FC<DocumentWithMermaidProps> = ({
                             key={`math-${index}`}
                             className="my-4"
                             style={{ textAlign: displayMode ? 'center' : 'left', padding: '16px 0' }}
-                            dangerouslySetInnerHTML={{ __html: mathHtml }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(mathHtml) }}
                         />
                     );
                 } else if (section.type === 'quiz') {

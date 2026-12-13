@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import Footer from "./Footer.tsx";
@@ -325,7 +326,7 @@ const CourseCatalougePage: React.FC<CourseCatalougePageProps> = ({ instituteId }
                                     <p
                                         className="text-base sm:text-lg opacity-90"
                                         dangerouslySetInnerHTML={{
-                                            __html: bannerText.description,
+                                            __html: sanitizeRichHtml(bannerText.description),
                                         }}
                                     />
                                 </>

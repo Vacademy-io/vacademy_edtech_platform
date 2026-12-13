@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
@@ -182,7 +183,7 @@ export function RichTextHtml({ html, style }: { html: string; style?: React.CSSP
         <div
             className="rich-text-html"
             style={style}
-            dangerouslySetInnerHTML={{ __html: html || '' }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(html || '') }}
         />
     );
 }
@@ -220,7 +221,7 @@ export function RichTextField({
         // a visible flicker. External changes (deserialize / programmatic) only
         // arrive while the field isn't focused, so syncing then is enough.
         if (document.activeElement === el) return;
-        el.innerHTML = value || '';
+        el.innerHTML = sanitizeContentHtml(value);
     }, [value]);
 
     // Stop the outer Slate editor's NATIVE beforeinput/keydown from swallowing

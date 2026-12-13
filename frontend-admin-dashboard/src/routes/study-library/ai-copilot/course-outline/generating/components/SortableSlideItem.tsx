@@ -36,6 +36,7 @@ import { executeCode } from '../../../../courses/course-details/subjects/modules
 import { Play, X as XIcon } from 'lucide-react';
 
 import { markdownToHtml } from '../../../shared/utils/markdownToHtml';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 // Component to display script (can be text or HTML)
 const ScriptDisplay = ({ scriptUrl }: { scriptUrl: string }) => {
@@ -120,12 +121,12 @@ const ScriptDisplay = ({ scriptUrl }: { scriptUrl: string }) => {
             <div className="max-h-[600px] w-full min-w-0 max-w-full overflow-auto rounded border border-neutral-200 bg-neutral-50 p-4">
                 {isHtml ? (
                     <div
-                        dangerouslySetInnerHTML={{ __html: scriptContent }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(scriptContent) }}
                         className="prose prose-sm max-w-none"
                     />
                 ) : (
                     <div
-                        dangerouslySetInnerHTML={{ __html: scriptContent }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(scriptContent) }}
                         className="whitespace-pre-wrap font-mono text-sm"
                     />
                 )}
@@ -260,8 +261,7 @@ export const SortableSlideItem = React.memo(
                     setVideoScriptContent(videoScript.trim());
                 } else if (slide.slideType === 'image') {
                     // Image - extract mermaid code
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = slide.content;
+                    const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
                     const codeElement = tempDiv.querySelector('pre code, pre');
                     setMermaidContent(codeElement?.textContent || slide.content);
                 } else if (
@@ -325,8 +325,7 @@ export const SortableSlideItem = React.memo(
                     } else {
                         // Fallback: extract from content
                         const content = slide.content || '';
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = content;
+                        const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
                         const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
                         if (codeBlocks.length > 0) {
@@ -400,8 +399,7 @@ export const SortableSlideItem = React.memo(
                     // If topic has code blocks AND text content, treat it like video-code-editor (only Video Script + Code, NO Content section)
                     // ALL non-code content is treated as video script for video+code editor topics
                     const content = slide.content || '';
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = content;
+                    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
                     const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
                     // Check if there's substantial text content (not just code)
@@ -618,8 +616,7 @@ export const SortableSlideItem = React.memo(
                         slide.content.includes('<h3>') &&
                         slide.content.includes('Question')
                     ) {
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = slide.content;
+                        const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
                         const questionHeaders = tempDiv.querySelectorAll('h3');
 
                         if (questionHeaders.length > 0) {
@@ -903,8 +900,7 @@ export const SortableSlideItem = React.memo(
 
                 if (originalSection?.originalMatch) {
                     if (originalSection.type === 'mermaid' || originalSection.type === 'code') {
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = originalSection.originalMatch;
+                        const tempDiv = new DOMParser().parseFromString('<body>' + originalSection.originalMatch, 'text/html').body;
                         const codeElement = tempDiv.querySelector('code, pre');
                         if (codeElement) {
                             codeElement.textContent = newContent;
@@ -985,8 +981,7 @@ export const SortableSlideItem = React.memo(
         // Parse HTML back to quiz questions format
         const parseHTMLToQuiz = useCallback((html: string): QuizQuestion[] => {
             console.log('[SortableSlideItem] parseHTMLToQuiz input length:', html.length);
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = html;
+            const tempDiv = new DOMParser().parseFromString('<body>' + html, 'text/html').body;
 
             const questions: QuizQuestion[] = [];
             const questionHeaders = tempDiv.querySelectorAll('h3');
@@ -1346,8 +1341,7 @@ export const SortableSlideItem = React.memo(
                     const parseVideoContent = (
                         content: string
                     ): { videoUrl?: string; script?: string } => {
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = content || '';
+                        const tempDiv = new DOMParser().parseFromString('<body>' + (content || ''), 'text/html').body;
 
                         // Extract YouTube URL from content - try multiple patterns
                         let videoUrl: string | undefined;
@@ -1739,8 +1733,7 @@ export const SortableSlideItem = React.memo(
                 // Topic pages - if they have code blocks and text content, show only Video Script and Code (NO Content section)
                 if (slide.slideType === 'topic') {
                     // Check if topic has code blocks and text content
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = slide.content || '';
+                    const tempDiv = new DOMParser().parseFromString('<body>' + (slide.content || ''), 'text/html').body;
                     const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
                     // Check if there's substantial text content (not just code)

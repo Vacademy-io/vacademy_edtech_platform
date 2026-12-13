@@ -64,6 +64,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 export const Route = createLazyFileRoute('/study-library/ai-copilot/course-outline/generating/viewer/')({
     component: RouteComponent,
@@ -331,8 +332,7 @@ interface SortableSlideItemProps {
 
 // Helper function to process document content and convert mermaid diagrams to images
 const processDocumentContent = (content: string): string => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
+    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
 
     // Find all code blocks
     const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
@@ -418,8 +418,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     // Initialize code content from slide content
     useEffect(() => {
         if (slide.content && (slide.slideType === 'video-code-editor' || slide.slideType === 'video-jupyter' || slide.slideType === 'video-scratch' || slide.slideType === 'topic')) {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = slide.content;
+            const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
             const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
             // For topic slides, extract regular code (excluding mermaid)
@@ -499,8 +498,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
             } catch (e) {
                 // If not JSON, try to parse as HTML (new document format)
                 if (slide.content && slide.content.includes('<h3>') && slide.content.includes('Question')) {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = slide.content;
+                    const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
                     const questionHeaders = tempDiv.querySelectorAll('h3');
 
                     if (questionHeaders.length > 0) {
@@ -641,8 +639,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     }, [isResizing]);
 
     const parseCodeContent = (content: string): string => {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = content;
+        const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
         const codeBlock = tempDiv.querySelector('pre code, pre');
         if (codeBlock) {
             return codeBlock.textContent || '';
@@ -651,8 +648,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     };
 
     const parseVideoContent = (content: string): { videoUrl?: string; script?: string } => {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = content;
+        const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
 
         const youtubeMatch = content.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
         const videoUrl = youtubeMatch ? `https://www.youtube.com/embed/${youtubeMatch[1]}` : undefined;
@@ -682,8 +678,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
 
         // Topic pages - always render as video + code (especially "Topic 1: What is Python?")
         if (slideType === 'topic') {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = content;
+            const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
             const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
             // Check if topic has code blocks (excluding mermaid)
@@ -710,8 +705,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
             }
 
             // Extract video script (everything except regular code blocks)
-            const scriptDiv = document.createElement('div');
-            scriptDiv.innerHTML = content;
+            const scriptDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
             const scriptCodeBlocks = scriptDiv.querySelectorAll('pre code, pre');
             scriptCodeBlocks.forEach((block) => {
                 const codeText = block.textContent || '';
@@ -1143,7 +1137,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                 </div>
                                 <div
                                     className="prose max-w-none text-sm"
-                                    dangerouslySetInnerHTML={{ __html: script }}
+                                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(script) }}
                                 />
                             </div>
                         )}
@@ -1541,7 +1535,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                     </div>
                     <div
                         className="prose max-w-none"
-                        dangerouslySetInnerHTML={{ __html: content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(content) }}
                     />
                 </div>
             );

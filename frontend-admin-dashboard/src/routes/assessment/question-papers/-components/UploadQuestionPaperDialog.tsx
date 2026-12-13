@@ -64,8 +64,7 @@ const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(
 
 const stripHtml = (html: string | null | undefined) => {
     if (!html) return '';
-    const div = document.createElement('div');
-    div.innerHTML = html;
+    const div = new DOMParser().parseFromString(html, 'text/html').body;
     return (div.textContent || '').replace(/\s+/g, ' ').trim();
 };
 

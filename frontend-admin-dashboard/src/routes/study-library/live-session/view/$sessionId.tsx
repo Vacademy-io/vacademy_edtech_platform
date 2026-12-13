@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -1322,7 +1323,7 @@ function ViewLiveSession() {
                                     <CardContent className="p-6">
                                         <div
                                             className="prose prose-sm max-w-none text-muted-foreground prose-headings:font-semibold prose-headings:text-foreground prose-a:text-primary prose-a:no-underline hover:prose-a:underline"
-                                            dangerouslySetInnerHTML={{ __html: schedule.description_html }}
+                                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(schedule.description_html) }}
                                         />
                                     </CardContent>
                                 </Card>

@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -213,8 +214,8 @@ export const ProvideRevaluateQuestionWiseDialogContent = () => {
                                     <TableCell
                                         dangerouslySetInnerHTML={{
                                             __html:
-                                                question.assessment_question_preview_dto
-                                                    .questionName || '',
+                                                sanitizeContentHtml(question.assessment_question_preview_dto
+                                                    .questionName || ''),
                                         }}
                                     />
                                     <TableCell>

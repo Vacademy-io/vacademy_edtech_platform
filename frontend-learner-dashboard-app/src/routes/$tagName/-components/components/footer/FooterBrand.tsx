@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FacebookLogo, Globe, InstagramLogo, LinkedinLogo, TelegramLogo, TwitterLogo, YoutubeLogo, type Icon as PhosphorIcon } from "@phosphor-icons/react";
@@ -152,7 +153,7 @@ export const FooterBrand: React.FC<Props> = ({
             {(left.text || left.tagline) && (
               <div className="flex flex-col gap-1.5">
                 {left.text && (
-                  <div className="text-base leading-6 text-palette-body" dangerouslySetInnerHTML={{ __html: left.text }} />
+                  <div className="text-base leading-6 text-palette-body" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(left.text) }} />
                 )}
                 {left.tagline && <p className={TAGLINE}>{left.tagline}</p>}
               </div>

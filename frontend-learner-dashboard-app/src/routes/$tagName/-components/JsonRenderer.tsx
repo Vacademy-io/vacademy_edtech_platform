@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FitImage } from "@/components/common/fit-image/FitImage";
 import { useTranslation } from "react-i18next";
@@ -1567,7 +1568,7 @@ const TabsAccordionRenderer: React.FC<any> = ({ mode = 'tabs', items = [], defau
     Array.isArray(item.slot) && item.slot.length && renderSlot ? (
       <div className="space-y-4">{renderSlot(item.slot)}</div>
     ) : (
-      <div className="text-sm text-catalogue-text-secondary" dangerouslySetInnerHTML={{ __html: item.content || '' }} />
+      <div className="text-sm text-catalogue-text-secondary" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(item.content) }} />
     );
 
   if (mode === 'accordion' && variant === 'split') {
@@ -1648,7 +1649,7 @@ const TabsAccordionRenderer: React.FC<any> = ({ mode = 'tabs', items = [], defau
             {Array.isArray(items[activeTab].slot) && items[activeTab].slot.length && renderSlot ? (
               <div className="p-5 space-y-4">{renderSlot(items[activeTab].slot)}</div>
             ) : (
-              <div className="p-5 text-catalogue-text-secondary" dangerouslySetInnerHTML={{ __html: items[activeTab].content || '' }} />
+              <div className="p-5 text-catalogue-text-secondary" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(items[activeTab].content) }} />
             )}
           </div>
         )}
@@ -2033,7 +2034,7 @@ const TextBlockRenderer: React.FC<any> = ({ content = '', maxWidth = '800px', al
         maxWidth,
         margin: alignment === 'center' ? '0 auto' : alignment === 'right' ? '0 0 0 auto' : undefined,
       }}
-      dangerouslySetInnerHTML={{ __html: content }}
+      dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(content) }}
     />
   </section>
 );

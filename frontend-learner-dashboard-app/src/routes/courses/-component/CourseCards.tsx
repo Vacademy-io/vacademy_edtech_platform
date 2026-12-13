@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import React, { useEffect, useState } from "react";
 import { Star, BookOpen } from "@phosphor-icons/react";
 import { useRouter } from "@tanstack/react-router";
@@ -170,7 +171,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
                 <p
                     className="text-sm text-gray-600 mb-3 flex-grow line-clamp-3"
                     dangerouslySetInnerHTML={{
-                        __html: description || "",
+                        __html: sanitizeContentHtml(description),
                     }}
                 />
 

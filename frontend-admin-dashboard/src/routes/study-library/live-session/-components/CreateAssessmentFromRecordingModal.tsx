@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -1655,7 +1656,7 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                     preview rather than a cramped dense form. */}
                 <div
                     className="rounded-lg border border-neutral-200 bg-white px-5 py-4 text-base leading-7 text-neutral-800 [&_img]:my-3 [&_img]:max-h-[420px] [&_img]:w-auto [&_img]:rounded-lg [&_img]:object-contain"
-                    dangerouslySetInnerHTML={{ __html: active.question || '' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(active.question || '') }}
                 />
 
                 {/* Answers grid — option text also rendered as HTML so
@@ -1687,7 +1688,7 @@ function RichQuestionsViewer({ questions }: { questions: GeneratedQuestion[] }) 
                                     </span>
                                     <span
                                         className="flex-1 self-center text-sm leading-snug text-neutral-800 [&_img]:mt-2 [&_img]:max-h-40 [&_img]:rounded-md"
-                                        dangerouslySetInnerHTML={{ __html: opt || '' }}
+                                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(opt || '') }}
                                     />
                                     {correct && (
                                         <CheckCircle2 className="size-4 shrink-0 self-center text-emerald-500" />

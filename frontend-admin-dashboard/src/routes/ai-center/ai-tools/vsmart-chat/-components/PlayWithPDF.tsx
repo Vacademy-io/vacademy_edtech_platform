@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { getInstituteId } from '@/constants/helper';
 import { useFileUpload } from '@/hooks/use-file-upload';
@@ -309,7 +310,7 @@ const PlayWithPDF = ({
                                 <div className="flex justify-start">
                                     <div
                                         className="max-w-[85%] rounded-2xl bg-white px-4 py-2 text-sm text-gray-900 ring-1 ring-neutral-200" // design-lint-ignore: percentage bubble width has no spacing token
-                                        dangerouslySetInnerHTML={{ __html: qa.response || '' }}
+                                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(qa.response || '') }}
                                     />
                                 </div>
                             </div>

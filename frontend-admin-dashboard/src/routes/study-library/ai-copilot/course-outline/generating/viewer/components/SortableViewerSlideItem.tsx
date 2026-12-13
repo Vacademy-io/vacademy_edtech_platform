@@ -41,6 +41,7 @@ import type { SlideGeneration, SlideType, QuizQuestion } from '../../../../share
 import { AIVideoPlayer } from '@/components/ai-video-player';
 import { cn } from '@/lib/utils';
 import { HtmlSlidePreview } from '@/components/html-slide/html-slide-preview';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 
 // Read-only viewer for AI-generated document content. Content is now creative,
@@ -112,8 +113,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
     // Initialize code content from slide content
     useEffect(() => {
         if (slide.content && (slide.slideType === 'video-code-editor' || slide.slideType === 'video-jupyter' || slide.slideType === 'video-scratch' || slide.slideType === 'topic')) {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = slide.content;
+            const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
             const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
             // For topic slides, extract regular code (excluding mermaid)
@@ -227,8 +227,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
             } catch (e) {
                 // If not JSON, try to parse as HTML (new document format)
                 if (slide.content && slide.content.includes('<h3>') && slide.content.includes('Question')) {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = slide.content;
+                    const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
                     const questionHeaders = tempDiv.querySelectorAll('h3');
 
                     if (questionHeaders.length > 0) {
@@ -409,8 +408,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
 
         // Topic pages - always render as video + code (especially "Topic 1: What is Python?")
         if (slideType === 'topic') {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = content;
+            const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
             const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
             // Check if topic has code blocks (excluding mermaid)
@@ -437,8 +435,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
             }
 
             // Extract video script (everything except regular code blocks)
-            const scriptDiv = document.createElement('div');
-            scriptDiv.innerHTML = content;
+            const scriptDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
             const scriptCodeBlocks = scriptDiv.querySelectorAll('pre code, pre');
             scriptCodeBlocks.forEach((block) => {
                 const codeText = block.textContent || '';
@@ -1050,7 +1047,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                                 </div>
                                 <div
                                     className="prose max-w-none text-sm"
-                                    dangerouslySetInnerHTML={{ __html: script }}
+                                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(script) }}
                                 />
                             </div>
                         )}
@@ -1447,7 +1444,7 @@ export const SortableViewerSlideItem = React.memo(({ slide, onEdit, onDelete, ge
                     </div>
                     <div
                         className="prose max-w-none"
-                        dangerouslySetInnerHTML={{ __html: content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(content) }}
                     />
                 </div>
             );

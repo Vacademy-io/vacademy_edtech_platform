@@ -1,5 +1,6 @@
 'use client';
 
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -384,7 +385,7 @@ const AssessmentSlidePreview = ({ activeItem }: AssessmentSlidePreviewProps) => 
                     <p className="text-sm text-neutral-400">{t('loadingInstructions')}</p>
                 ) : instructionsHtml ? (
                     <div
-                        dangerouslySetInnerHTML={{ __html: instructionsHtml }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(instructionsHtml) }}
                         className="custom-html-content prose prose-sm max-w-none text-sm text-neutral-700"
                     />
                 ) : (

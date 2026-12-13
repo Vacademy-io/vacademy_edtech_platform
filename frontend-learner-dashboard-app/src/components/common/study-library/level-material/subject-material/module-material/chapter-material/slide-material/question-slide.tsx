@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import type React from "react";
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -823,7 +824,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
                                     {questionType === "TRUE_FALSE" ? (
                                         <span
                                             dangerouslySetInnerHTML={{
-                                                __html: option.text.content,
+                                                __html: sanitizeContentHtml(option.text.content),
                                             }}
                                         />
                                     ) : (
@@ -831,7 +832,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
                                             {String.fromCharCode(97 + index)}.{" "}
                                             <span
                                                 dangerouslySetInnerHTML={{
-                                                    __html: option.text.content,
+                                                    __html: sanitizeContentHtml(option.text.content),
                                                 }}
                                             />
                                         </>
@@ -902,7 +903,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
                                     {String.fromCharCode(97 + index)}.{" "}
                                     <span
                                         dangerouslySetInnerHTML={{
-                                            __html: option.text.content,
+                                            __html: sanitizeContentHtml(option.text.content),
                                         }}
                                     />
                                 </label>
@@ -1050,7 +1051,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
             <div
                 className="rich-text-content text-base text-gray-800 mb-3 sm:mb-4"
                 dangerouslySetInnerHTML={{
-                    __html: questionData?.text_data?.content || "",
+                    __html: sanitizeContentHtml(questionData?.text_data?.content),
                 }}
             />
 
@@ -1059,7 +1060,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
                 <div
                     className="rich-text-content mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200"
                     dangerouslySetInnerHTML={{
-                        __html: questionData.parent_rich_text.content,
+                        __html: sanitizeContentHtml(questionData.parent_rich_text.content),
                     }}
                 />
             )}
@@ -1143,7 +1144,7 @@ const ChoiceOrTextQuestionSlide = ({ questionData, onSubmit }: QuestionSlideProp
                         <div
                             className="rich-text-content mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-neutral-700"
                             dangerouslySetInnerHTML={{
-                                __html: explanationHtml,
+                                __html: sanitizeContentHtml(explanationHtml),
                             }}
                         />
                     )}

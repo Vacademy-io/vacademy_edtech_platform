@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +52,7 @@ const HtmlContent = ({ content, className }: { content: string; className?: stri
                 'prose prose-sm dark:prose-invert max-w-none [&_img]:my-2 [&_img]:rounded-lg [&_img]:border',
                 className
             )}
-            dangerouslySetInnerHTML={{ __html: processedContent }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(processedContent) }}
         />
     );
 };

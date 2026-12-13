@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -541,6 +542,10 @@ const AttachmentPreview = ({
 };
 
 /** Renders HTML content with KaTeX math support and enhanced attachment rendering */
+/** Escape text before it is joined into an HTML string. */
+const escapeHtml = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 const HtmlWithKatex = ({
   html,
   className = "",
@@ -608,10 +613,10 @@ const HtmlWithKatex = ({
         "</span>",
         `<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;">`,
         `<span style="font-size: 14px; font-weight: 500; color: ${cardText}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">`,
-        fileName,
+        escapeHtml(fileName),
         "</span>",
         `<span style="font-size: 12px; color: ${mutedText};">`,
-        t("assignmentSlide.typeDocument", { type: typeLabel }),
+        escapeHtml(t("assignmentSlide.typeDocument", { type: typeLabel })),
         "</span>",
         "</span>",
         `<span style="flex-shrink: 0; display: flex; align-items: center; gap: 6px; background: ${btnBg}; color: ${btnText}; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;">`,
@@ -744,7 +749,7 @@ const HtmlWithKatex = ({
     <div
       ref={ref}
       className={className}
-      dangerouslySetInnerHTML={{ __html: html || "" }}
+      dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(html) }}
     />
   );
 };

@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -217,7 +218,7 @@ export const AssessmentInstructions = ({
           {hasInstructionText ? (
             <div
               className="richtext-content text-body text-neutral-700"
-              dangerouslySetInnerHTML={{ __html: cleanHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(cleanHtml) }}
             />
           ) : attachments.length === 0 ? (
             <p className="text-body italic text-neutral-400">

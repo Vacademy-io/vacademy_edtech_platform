@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { resolveSubjectName } from '@/services/subject-names';
 import React, { MutableRefObject, useEffect, useState } from 'react';
@@ -863,7 +864,7 @@ export const Step2SectionInfo = ({
                                                     <TableCell>{idx + 1}</TableCell>
                                                     <TableCell
                                                         dangerouslySetInnerHTML={{
-                                                            __html: question.questionName || '',
+                                                            __html: sanitizeContentHtml(question.questionName || ''),
                                                         }}
                                                     />
                                                     <TableCell>

@@ -52,8 +52,7 @@ export interface FunQuizQuestionProps {
 const PASSAGE_LIMIT = 200;
 
 const plainText = (html: string): string => {
-  const div = document.createElement("div");
-  div.innerHTML = html;
+  const div = new DOMParser().parseFromString(html, "text/html").body;
   return div.textContent || "";
 };
 

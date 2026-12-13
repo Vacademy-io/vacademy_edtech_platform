@@ -10,6 +10,7 @@ import {
 import mermaid from 'mermaid';
 import { sanitizeMermaidCode } from '@/routes/study-library/ai-copilot/shared/utils/mermaidSanitizer';
 import { commitBlockProps } from './commitBlockProps';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 // Mermaid block chrome colours — centralised so the file carries no scattered hex.
 const C = {
@@ -213,7 +214,7 @@ export function MermaidBlock({ element, attributes, children, blockId }: PluginE
                 try {
                     const result = await mermaid.render(renderId, cleanCode);
                     if (result && result.svg) {
-                        setSvg(result.svg);
+                        setSvg(sanitizeContentHtml(result.svg));
                         setHadError(false);
                         renderedCodeRef.current = code.trim();
                     } else {

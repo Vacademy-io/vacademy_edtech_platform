@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { Card } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { Info, Warning, WarningOctagon, ArrowRight } from '@phosphor-icons/react';
@@ -49,7 +50,7 @@ export default function InfoCardWidget({ widget }: { widget: DashboardWidget }) 
                 {body && (
                     <div
                         className="text-body text-neutral-600 [&_a]:text-primary-600 [&_a]:underline"
-                        dangerouslySetInnerHTML={{ __html: body }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(body) }}
                     />
                 )}
                 {ctaLabel && ctaUrl && (

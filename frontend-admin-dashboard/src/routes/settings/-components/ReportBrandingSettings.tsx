@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -522,7 +523,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                         {s.header_html ? (
                                             <div
                                                 dangerouslySetInnerHTML={{
-                                                    __html: resolveTemplate(s.header_html),
+                                                    __html: sanitizeContentHtml(resolveTemplate(s.header_html)),
                                                 }}
                                                 style={{ flex: 1 }}
                                             />
@@ -638,7 +639,7 @@ const ReportBrandingSettingsSection = ({ settings, onChange }: Props) => {
                                         {s.footer_html ? (
                                             <div
                                                 dangerouslySetInnerHTML={{
-                                                    __html: resolveTemplate(s.footer_html),
+                                                    __html: sanitizeContentHtml(resolveTemplate(s.footer_html)),
                                                 }}
                                             />
                                         ) : (

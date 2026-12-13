@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useSiteNavigate } from "../../-utils/catalogue-route-search";
@@ -170,7 +171,7 @@ export const FooterComponent: React.FC<FooterProps & {
             {/* PRIMARY ACCENT: Section title uses primary color */}
             <h3 className="text-sm font-semibold mb-3 text-primary-500">{leftSection.title}</h3>
             {/* NEUTRAL: Body text */}
-            <div className="text-sm text-catalogue-text-secondary mb-3" dangerouslySetInnerHTML={{ __html: leftSection.text }} />
+            <div className="text-sm text-catalogue-text-secondary mb-3" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(leftSection.text) }} />
 
             {/* Social Media Links - PRIMARY ACCENT on hover */}
             {leftSection.socials && leftSection.socials.length > 0 && (

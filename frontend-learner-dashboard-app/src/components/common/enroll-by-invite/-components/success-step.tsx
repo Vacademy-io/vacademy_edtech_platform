@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 import { MyButton } from "@/components/design-system/button";
@@ -69,7 +70,7 @@ const SuccessStep = ({
                         {t("successStep.title")}
                     </h2>
                     {renderedContent ? (
-                        <div dangerouslySetInnerHTML={{ __html: renderedContent }} className="text-gray-600 text-lg mb-6" />
+                        <div dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(renderedContent) }} className="text-gray-600 text-lg mb-6" />
                     ) : (
                         <p className="text-gray-600 text-lg mb-6">
                             {t("successStep.defaultMessage.intro", { courseName })}{" "}

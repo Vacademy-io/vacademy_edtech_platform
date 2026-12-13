@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ScoreCard } from "./quiz-viewer";
@@ -163,10 +164,11 @@ const getOptionHtml = (q: Question, idOrValue: string | number | undefined, noAn
   
   if (q.options && q.options.length > 0 && typeof idOrValue === 'string') {
     const opt = q.options.find(o => o.id === idOrValue);
-    if (opt) return opt.text.content;
+    if (opt) return sanitizeContentHtml(opt.text.content);
   }
   
-  return String(idOrValue);
+  // The learner's own typed answer is rendered as HTML too.
+  return sanitizeContentHtml(String(idOrValue));
 };
 
 const getCorrectAnswers = (q: Question): (string | number)[] => {
@@ -556,8 +558,7 @@ export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, 
 
   // Helper to get plain text from HTML
   const getPlainText = (html: string) => {
-    const div = document.createElement("div");
-    div.innerHTML = html;
+    const div = new DOMParser().parseFromString(html, "text/html").body;
     return div.textContent || div.innerText || "";
   };
 
@@ -1020,7 +1021,7 @@ export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, 
               {passage && (
                 <div className="mb-4 p-4 bg-gray-100 rounded border border-gray-200">
                   <div className="text-xs font-semibold text-gray-700 mb-1">{t("quizReview.passageLabel")}</div>
-                  <div className="text-sm text-gray-800" dangerouslySetInnerHTML={{ __html: passageToShow }} />
+                  <div className="text-sm text-gray-800" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(passageToShow) }} />
                   {isPassageLong && (
                     <button
                       className="mt-2 text-primary-600 hover:underline text-xs font-medium focus:outline-none"
@@ -1034,7 +1035,7 @@ export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, 
               )}
               <div className="mb-4">
                 {/* <span className="font-semibold text-gray-700">Q:</span>{" "} */}
-                <span className="text-gray-900 text-xs" dangerouslySetInnerHTML={{ __html: questionText }} />
+                <span className="text-gray-900 text-xs" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(questionText) }} />
               </div>
               <div className="flex flex-col md:flex-row gap-4 mb-4">
                 <div className="flex-1">
@@ -1108,7 +1109,7 @@ export const QuizReview: React.FC<QuizReviewProps> = ({ questions, userAnswers, 
               {showCorrectAnswers && !isRichTextEmpty(explanation) && (
                 <SelectionAskZone className="mt-2 p-4 bg-gray-100 border border-gray-300 rounded-lg space-y-1">
                   <div className="text-xs font-semibold text-gray-700">{t("quizReview.explanationLabel")}</div>
-                  <div className="text-sm text-gray-800" dangerouslySetInnerHTML={{ __html: explanation }} />
+                  <div className="text-sm text-gray-800" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(explanation) }} />
                 </SelectionAskZone>
               )}
               {feedbackEntry && (

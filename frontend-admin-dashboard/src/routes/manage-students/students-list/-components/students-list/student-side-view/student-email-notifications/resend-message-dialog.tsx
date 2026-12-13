@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -402,7 +403,7 @@ export function ResendMessageDialog({
                                 ) : (
                                     <div
                                         className="max-w-full rounded-md border border-neutral-200 p-2 text-xs text-neutral-800 [&_img]:max-w-full [&_table]:max-w-full"
-                                        dangerouslySetInnerHTML={{ __html: item.fullBody! }}
+                                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(item.fullBody!) }}
                                     />
                                 )}
                             </div>

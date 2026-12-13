@@ -44,8 +44,7 @@ interface SelectedNotification {
 /** Plain-text preview of a message body (strips HTML when needed). */
 function getMessagePreview(message: UserMessage): string {
   if (message.content?.type === "html") {
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = message.content.content;
+    const tempDiv = new DOMParser().parseFromString(message.content.content, "text/html").body;
     return tempDiv.textContent || tempDiv.innerText || "";
   }
   return message.content?.content ?? "";

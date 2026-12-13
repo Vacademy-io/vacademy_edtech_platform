@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import {
     Table,
     TableBody,
@@ -87,7 +88,7 @@ const SectionInfo = ({
                     <p
                         className="font-thin"
                         dangerouslySetInnerHTML={{
-                            __html: section.description.content || '',
+                            __html: sanitizeContentHtml(section.description.content || ''),
                         }}
                     />
                 </div>
@@ -184,7 +185,7 @@ const QuestionsTable = ({
                                 <TableCell>{index + 1}</TableCell>
                                 <TableCell
                                     dangerouslySetInnerHTML={{
-                                        __html: question.questionName || '',
+                                        __html: sanitizeContentHtml(question.questionName || ''),
                                     }}
                                 />
                                 <TableCell>

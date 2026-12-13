@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import React, { useState, useEffect } from "react";
 import { FitImage } from "@/components/common/fit-image/FitImage";
 import { useTranslation } from "react-i18next";
@@ -379,7 +380,7 @@ export const BookDetailsComponent: React.FC<BookDetailsProps> = ({
                                 fontSize: '0.875rem',
                                 lineHeight: '1.625rem'
                             }}
-                            dangerouslySetInnerHTML={{ __html: aboutBook }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(aboutBook) }}
                         />
                     </div>
                 </div>

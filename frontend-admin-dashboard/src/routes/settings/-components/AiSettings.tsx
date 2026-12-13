@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -1774,9 +1775,9 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                                                                 }}
                                                                 dangerouslySetInnerHTML={{
                                                                     __html:
-                                                                        videoBranding.watermark
+                                                                        sanitizeContentHtml(videoBranding.watermark
                                                                             .html ||
-                                                                        `<span style="color:hsl(var(--muted-foreground));font-family:sans-serif;font-size:10px">${t('videoBranding.watermarkPreviewFallback')}</span>`,
+                                                                        `<span style="color:hsl(var(--muted-foreground));font-family:sans-serif;font-size:10px">${t('videoBranding.watermarkPreviewFallback')}</span>`),
                                                                 }}
                                                             />
                                                             <span

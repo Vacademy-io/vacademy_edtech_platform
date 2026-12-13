@@ -23,6 +23,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 
 import { isYouTubeUrl, getYouTubeEmbedUrl } from '../../../shared/utils/youtube';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 /**
  * Extracts the user-facing text from video/ai-video slide content.
@@ -33,7 +34,7 @@ import { isYouTubeUrl, getYouTubeEmbedUrl } from '../../../shared/utils/youtube'
  * - VIDEO_CODE: JSON { video: {...}, code: { content: "markdown" }, layout }
  * - AI_VIDEO_CODE: JSON { video: { videoId, scriptUrl, message, ... }, code: { content }, layout }
  *
- * Returns { label, html } where html is safe to render via dangerouslySetInnerHTML.
+ * Returns { label, html }; html is sanitised where it is rendered.
  */
 function extractVideoDisplayContent(
     content: string,
@@ -418,7 +419,9 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                             <div
                                 className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
                                 dangerouslySetInnerHTML={{
-                                    __html: html || `<p class="text-neutral-400">${t('video.noContentAvailable')}</p>`,
+                                    __html: sanitizeContentHtml(
+                                        html || `<p class="text-neutral-400">${t('video.noContentAvailable')}</p>`
+                                    ),
                                 }}
                             />
                         </div>
@@ -551,7 +554,9 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                         <div
                             className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h1:text-2xl prose-h1:font-bold prose-h2:text-xl prose-h2:font-semibold prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
                             dangerouslySetInnerHTML={{
-                                __html: slide.content || `<p>${t('assignment.noContent')}</p>`,
+                                __html: sanitizeContentHtml(
+                                    slide.content || `<p>${t('assignment.noContent')}</p>`
+                                ),
                             }}
                         />
                     </div>

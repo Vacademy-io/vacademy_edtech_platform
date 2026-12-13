@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { DialogContent } from '@/components/ui/dialog';
 import { AssessmentRevaluateStudentInterface } from '@/types/assessments/assessment-overview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -205,8 +206,8 @@ export function StudentRevaluateQuestionWiseComponent({
                                         <TableCell
                                             dangerouslySetInnerHTML={{
                                                 __html:
-                                                    question.assessment_question_preview_dto
-                                                        .questionName || '',
+                                                    sanitizeContentHtml(question.assessment_question_preview_dto
+                                                        .questionName || ''),
                                             }}
                                         />
                                         <TableCell>

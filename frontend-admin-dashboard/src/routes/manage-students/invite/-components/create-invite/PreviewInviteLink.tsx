@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -201,7 +202,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                             <p
                                 className="mb-6 text-base leading-relaxed text-gray-700 sm:text-lg"
                                 dangerouslySetInnerHTML={{
-                                    __html: form.getValues('description') || '',
+                                    __html: sanitizeContentHtml(form.getValues('description') || ''),
                                 }}
                             />
 
@@ -231,7 +232,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                         <p
                                             className="text-sm text-gray-700 sm:text-base"
                                             dangerouslySetInnerHTML={{
-                                                __html: form.getValues('learningOutcome') || '',
+                                                __html: sanitizeContentHtml(form.getValues('learningOutcome') || ''),
                                             }}
                                         />
                                     </div>
@@ -262,7 +263,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                     <p
                                         className="text-sm leading-relaxed text-gray-700 sm:text-base"
                                         dangerouslySetInnerHTML={{
-                                            __html: form.getValues('aboutCourse') || '',
+                                            __html: sanitizeContentHtml(form.getValues('aboutCourse') || ''),
                                         }}
                                     />
                                 </div>
@@ -667,7 +668,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                     <div
                                         className="size-full"
                                         dangerouslySetInnerHTML={{
-                                            __html: form.getValues('customHtml') || '',
+                                            __html: sanitizeContentHtml(form.getValues('customHtml') || ''),
                                         }}
                                     />
                                 </div>

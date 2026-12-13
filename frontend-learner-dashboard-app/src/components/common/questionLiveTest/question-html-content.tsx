@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { cn } from "@/lib/utils";
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 
 interface QuestionHtmlContentProps {
   html: string;
@@ -184,7 +185,10 @@ export function QuestionHtmlContent({
   inline = false,
   dollarMath = true,
 }: QuestionHtmlContentProps) {
-  const renderedHtml = useMemo(() => renderHtmlWithMath(html, dollarMath), [html, dollarMath]);
+  const renderedHtml = useMemo(
+    () => sanitizeContentHtml(renderHtmlWithMath(html, dollarMath)),
+    [html, dollarMath],
+  );
 
   if (inline) {
     return (

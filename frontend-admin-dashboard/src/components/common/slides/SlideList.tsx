@@ -42,8 +42,7 @@ interface PreviewProps {
 
 function stripHtml(html: string): string {
     if (typeof document === 'undefined') return html;
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
+    const tempDiv = new DOMParser().parseFromString('<body>' + html, 'text/html').body;
     return tempDiv.textContent || tempDiv.innerText || '';
 }
 
