@@ -64,7 +64,28 @@ def test_an_agent_without_definitions_is_unchanged(monkeypatch):
     assert got == "Interested_No_Course" and len(asked) == 1
 
 
-@pytest.mark.parametrize("second", [RuntimeError("down"), "Not_Interested", ""])
+@pytest.mark.parametrize("second", [RuntimeError("down"), "Incomplete", "Callback", ""])
 def test_a_failed_or_foreign_answer_keeps_the_first_label(monkeypatch, second):
     got, _ = _run(monkeypatch, _agent(), ["Interested_No_Course", second])
     assert got == "Interested_No_Course"
+
+
+def test_a_later_no_can_move_an_interested_label_to_the_defined_refusal(monkeypatch):
+    """2026-12-13, Kashi: callers who said yes, then no, stayed HOT."""
+    got, asked = _run(monkeypatch, _agent(), ["Interested_Course_Named", "Not_Interested"])
+    assert got == "Not_Interested"
+    assert "- Not_Interested: said no." in asked[1] and "LAST clear answer" in asked[1]
+    assert "computer के" not in asked[1], "a subject alone is the script's call, not ours"
+
+
+def test_an_undefined_refusal_is_not_offered(monkeypatch):
+    script = SCRIPT.replace("- Not_Interested: said no.\n", "")
+    got, asked = _run(monkeypatch, _agent(systemPrompt=script), ["Interested_Course_Named", "Not_Interested"])
+    assert got == "Interested_Course_Named" and "Not_Interested:" not in asked[1]
+
+
+def test_the_refusal_label_is_found_by_its_meaning_not_its_spelling():
+    agent = _agent(dispositions=["Interested_A", "Interested_B", "not interested"],
+                   systemPrompt=SCRIPT + "- not interested: refused.\n")
+    assert report._defined_refusal(agent, ["Interested_A"]) == ("not interested", "refused.")
+    assert report._defined_refusal(_agent(dispositions=["Interested_A", "Busy"]), []) is None
