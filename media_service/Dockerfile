@@ -30,6 +30,13 @@ FROM amazoncorretto:17-alpine
 # Set the working directory
 WORKDIR /app
 
+# Run as a fixed non-root user (uid/gid 10001). It owns only the working dir
+# (the app writes a few files relative to it) and its HOME (fontconfig / PDF
+# font caches). Temp files go to /tmp, which stays world-writable.
+RUN addgroup -S -g 10001 app \
+    && adduser -S -D -u 10001 -G app -h /home/app -s /sbin/nologin app \
+    && chown 10001:10001 /app /home/app
+
 # Copy the built jar file from the previous stage
 COPY --from=build /build/target/media_service.jar media_service.jar
 
@@ -40,6 +47,10 @@ RUN update-ms-fonts
 
 # Expose the port the application runs on
 EXPOSE 8075
+
+# HOME set after the root build steps so nothing root-owned lands in it.
+ENV HOME=/home/app
+USER 10001:10001
 
 # Define the command to run the application
 CMD ["java", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=200", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-Dspring.profiles.active=stage", "-jar", "media_service.jar"]
