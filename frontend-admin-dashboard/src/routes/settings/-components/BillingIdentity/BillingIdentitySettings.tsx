@@ -53,6 +53,7 @@ import {
 import { useClientPage } from '../ClassroomPanels/TableParts';
 import { BillingIdentityFormDialog } from './BillingIdentityFormDialog';
 import { CentreRulesCard } from './CentreRulesCard';
+import { BranchAccessCard } from './BranchAccessCard';
 
 const NAMESPACE = 'settingsBillingIdentities';
 
@@ -394,6 +395,14 @@ export default function BillingIdentitySettings() {
 
             {hasCentres && instituteId && (
                 <CentreRulesCard instituteId={instituteId} centreTerm={centreTerm} />
+            )}
+
+            {hasCentres && instituteId && (
+                <BranchAccessCard
+                    instituteId={instituteId}
+                    centreTerm={centreTerm}
+                    centresTerm={centresTerm}
+                />
             )}
 
             <BillingIdentityFormDialog

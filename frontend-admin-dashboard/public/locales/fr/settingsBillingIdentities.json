@@ -181,5 +181,14 @@
         "saving": "Enregistrement…",
         "saved": "Paramètres enregistrés.",
         "saveFailed": "Impossible d’enregistrer ces paramètres. Rien n’a été modifié."
+    },
+    "branchAccess": {
+        "title": "Qui voit quels {{centres}}",
+        "description": "Les administrateurs de l'institut voient toujours tous les {{centres}}. Choisissez ce que le reste du personnel, comme les enseignants et les conseillers, peut voir.",
+        "label": "Montrer au personnel uniquement les {{centres}} qui lui sont attribués",
+        "help": "Désactivé : tout le personnel voit tous les {{centres}}. Activé : le personnel ne voit que les {{centres}} auxquels il est ajouté, ou attribués à son rôle dans Display Settings.",
+        "loadFailed": "Impossible de charger ce paramètre.",
+        "saved": "Enregistré.",
+        "saveFailed": "Échec de l'enregistrement. Réessayez."
     }
 }

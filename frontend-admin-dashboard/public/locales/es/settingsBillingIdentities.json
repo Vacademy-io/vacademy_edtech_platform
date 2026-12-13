@@ -201,5 +201,14 @@
         "saving": "Guardando…",
         "saved": "Configuración guardada.",
         "saveFailed": "No se pudo guardar esta configuración. No se cambió nada."
+    },
+    "branchAccess": {
+        "title": "Quién ve qué {{centres}}",
+        "description": "Los administradores del instituto siempre ven todos los {{centres}}. Elige qué puede ver el resto del personal, como profesores y orientadores.",
+        "label": "Mostrar al personal solo los {{centres}} asignados",
+        "help": "Desactivado: todo el personal ve todos los {{centres}}. Activado: el personal ve solo los {{centres}} a los que se le ha añadido o que su rol tiene asignados en Display Settings.",
+        "loadFailed": "No se pudo cargar este ajuste.",
+        "saved": "Guardado.",
+        "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
     }
 }

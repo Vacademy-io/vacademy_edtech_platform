@@ -181,5 +181,14 @@
         "saving": "Saving…",
         "saved": "Settings saved.",
         "saveFailed": "Could not save these settings. Nothing was changed."
+    },
+    "branchAccess": {
+        "title": "Who sees which {{centres}}",
+        "description": "Institute admins always see every {{centre}}. Choose what other staff, such as teachers and counsellors, can see.",
+        "label": "Show staff only the {{centres}} assigned to them",
+        "help": "Off: every staff member sees every {{centre}}. On: staff see only the {{centres}} they are added to, or that their role is given in Display Settings.",
+        "loadFailed": "Could not load this setting.",
+        "saved": "Saved.",
+        "saveFailed": "Could not save. Try again."
     }
 }
