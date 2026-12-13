@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.common.entity.CustomFieldValues;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
 import vacademy.io.admin_core_service.features.institute.enums.CertificateTypeEnum;
+import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -69,7 +70,11 @@ public class CertificateCustomFieldService {
 
             String resolved;
             if (VALUE_TYPE_CUSTOM_FIELD.equalsIgnoreCase(valueType)) {
-                resolved = lookupLearnerValue(userId, value).orElse(fallback);
+                // The learner's own answer is text: escape it. The fallback is
+                // the institute's own wording and goes in as written.
+                resolved = lookupLearnerValue(userId, value)
+                        .map(InstituteSettingService::escapeHtmlText)
+                        .orElse(fallback);
             } else {
                 // Null/unrecognised valueType means STATIC — the safe reading,
                 // since a static literal renders exactly what the admin typed.

@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import logging
+import os
 import sys
 
 from .config import get_settings
@@ -340,6 +341,11 @@ async def _stop_lead_agent_workers(logger: logging.Logger) -> None:
         logger.warning("lead agent workers shutdown skipped: %s", exc)
 
 
+def api_docs_enabled() -> bool:
+    """True only when ENABLE_API_DOCS is set to a true value."""
+    return os.environ.get("ENABLE_API_DOCS", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     logger = logging.getLogger(__name__)
@@ -393,12 +399,14 @@ def create_app() -> FastAPI:
             _pv_err,
         )
     
+    # Interactive docs and the schema are off unless ENABLE_API_DOCS=true (local dev).
+    _docs_on = api_docs_enabled()
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
-        docs_url=f"{settings.api_base_path}/docs",
+        docs_url=f"{settings.api_base_path}/docs" if _docs_on else None,
         redoc_url=None,
-        openapi_url=f"{settings.api_base_path}/openapi.json",
+        openapi_url=f"{settings.api_base_path}/openapi.json" if _docs_on else None,
         lifespan=_lifespan,
     )
 

@@ -28,9 +28,7 @@ public class WebSecurityConfig {
     private static final String[] ALLOWED_PATHS = { "/media-service/convert-presentations/**",
             "/auth/**", "/media-service/actuator/**",
             "/media-service/convert/doc-to-html", "/media-service/internal/**",
-            "/internal/**", "/verify/id", "/media-service/swagger-ui.html", "/media-service/api-docs/**",
-            "/swagger-ui.html", "/media-service/swagger-ui/index.html", "/media-service/v3/api-docs/**",
-            "/media-service/swagger-ui/**", "/media-service/webjars/swagger-ui/**", "/media-service/public/**",
+            "/internal/**", "/verify/id", "/media-service/public/**",
             "/media-service/health/**", "/media-service/convert/ppt-to-pdf/**",
             "/s/**" }; // Added /s/** for public short URL redirects
     @Autowired

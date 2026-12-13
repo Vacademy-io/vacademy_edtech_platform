@@ -48,10 +48,7 @@ public class CommunityApplicationSecurityConfig {
 
     static final String[] ALLOWED_PATHS = { "/community-service/engage/learner/**",
             "/community-service/engage/**", "/community-service/subject/**", "/community-service/chapter/**",
-            "/community-service/actuator/**", "/community-service/swagger-ui.html",
-            "/community-service/presentation/**", "/community-service/v1/report/alert/**",
-            "/community-service/v3/api-docs/**", "/community-service/swagger-ui/**",
-            "/community-service/webjars/swagger-ui/**", "/community-service/api-docs/**",
+            "/community-service/actuator/**", "/community-service/presentation/**", "/community-service/v1/report/alert/**",
             // Diagnostics summary - open for the health dashboard. The detailed views under
             // /diagnostics/** need a signed-in platform super admin.
             "/community-service/diagnostics/health",

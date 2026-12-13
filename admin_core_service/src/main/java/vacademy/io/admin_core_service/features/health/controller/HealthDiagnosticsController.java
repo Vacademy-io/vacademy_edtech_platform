@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.health.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -8,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import vacademy.io.common.health.controller.BaseHealthController;
 import vacademy.io.common.health.dto.HealthDbResponse;
@@ -29,6 +32,7 @@ import java.util.Map;
  * GET /admin-core-service/health/db/read-replica → read-replica pool breakdown
  * GET /admin-core-service/health/connectivity/* → inter-service mesh checks
  */
+@Slf4j
 @RestController
 @RequestMapping("/admin-core-service/health")
 public class HealthDiagnosticsController extends BaseHealthController {
@@ -110,8 +114,24 @@ public class HealthDiagnosticsController extends BaseHealthController {
         } catch (Exception e) {
             m.put("status", "FAILED");
             m.put("latency_ms", System.currentTimeMillis() - start);
-            m.put("error", e.getMessage());
+            if (e instanceof HttpStatusCodeException httpError) {
+                m.put("http_status", httpError.getStatusCode().value());
+            }
+            // These routes are anonymous: answer with a fixed category only and
+            // keep the exception text (hosts, addresses) in the service log.
+            m.put("error", failureCategory(e));
+            log.warn("Connectivity check {} failed: {}", target, e.toString());
         }
         return m;
+    }
+
+    static String failureCategory(Exception e) {
+        if (e instanceof HttpStatusCodeException httpError) {
+            return "http " + httpError.getStatusCode().value();
+        }
+        if (e instanceof ResourceAccessException) {
+            return "unreachable";
+        }
+        return "check failed";
     }
 }
