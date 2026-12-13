@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import io.netty.channel.ChannelOption;
 import org.springframework.http.MediaType;
@@ -14,6 +15,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 import reactor.netty.http.client.HttpClient;
+import vacademy.io.admin_core_service.features.payments.util.LearnerPortalOriginResolver;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.payment.dto.CashfreeRequestDTO;
@@ -33,7 +35,8 @@ import java.util.Map;
  *  2. Return a PaymentResponseDTO containing identifiers needed by the frontend
  *     to launch the Cashfree hosted checkout (paymentSessionId, cfOrderId, etc.).
  *  3. Final payment status is confirmed via Cashfree webhook, which updates
- *     PaymentLog entries (see CashfreeWebHookService).
+ *     PaymentLog entries (see CashfreeWebHookService). If the webhook is missed, the
+ *     status route and a sweep ask Cashfree directly (see CashfreeActiveStatusCheck).
  */
 @Slf4j
 @Service
@@ -60,8 +63,16 @@ public class CashfreePaymentManager implements PaymentServiceStrategy {
     @Value("${payment.webhook.baseurl:https://backend-stage.vacademy.io}")
     private String paymentWebhookBaseUrl;
 
-    @Value("${payment.cashfree.default-return-url:https://vacademy.io}")
-    private String defaultReturnUrl;
+    /**
+     * Learner portal used for the return address when the institute has none configured
+     * (see {@link #resolveReturnUrl}).
+     */
+    @Value("${payment.cashfree.default-learner-portal-url:https://learner.vacademy.io}")
+    private String defaultLearnerPortalUrl = DEFAULT_LEARNER_PORTAL_URL;
+
+    static final String DEFAULT_LEARNER_PORTAL_URL = "https://learner.vacademy.io";
+
+    private LearnerPortalOriginResolver learnerPortalOriginResolver;
 
     public CashfreePaymentManager(WebClient.Builder webClientBuilder, ObjectMapper objectMapper) {
         this.boundedWebClient = webClientBuilder.clone()
@@ -71,6 +82,11 @@ public class CashfreePaymentManager implements PaymentServiceStrategy {
                 .build();
         this.webClient = webClientBuilder.build();
         this.objectMapper = objectMapper;
+    }
+
+    @Autowired(required = false)
+    void setLearnerPortalOriginResolver(LearnerPortalOriginResolver learnerPortalOriginResolver) {
+        this.learnerPortalOriginResolver = learnerPortalOriginResolver;
     }
 
     @Override
@@ -215,10 +231,8 @@ public class CashfreePaymentManager implements PaymentServiceStrategy {
 
         // Order meta
         CashfreeRequestDTO cfRequest = request.getCashfreeRequest();
-        String returnUrl = cfRequest != null ? cfRequest.getReturnUrl() : null;
-        if (!StringUtils.hasText(returnUrl)) {
-            returnUrl = StringUtils.hasText(defaultReturnUrl) ? defaultReturnUrl : "https://vacademy.io";
-        }
+        String returnUrl = resolveReturnUrl(cfRequest != null ? cfRequest.getReturnUrl() : null,
+                request.getOrderId(), request.getInstituteId());
 
         String notifyUrl = cfRequest != null ? cfRequest.getNotifyUrl() : null;
         if (!StringUtils.hasText(notifyUrl) && StringUtils.hasText(request.getInstituteId())) {
@@ -242,6 +256,67 @@ public class CashfreePaymentManager implements PaymentServiceStrategy {
         }
 
         return payload;
+    }
+
+    /**
+     * Where Cashfree sends the learner after paying. The learner app's payment-result page
+     * finds the order from {@code orderId} and {@code instituteId} in its query string.
+     * <ul>
+     *   <li>No return URL in the request (some enrolment flows send it blank): the institute's
+     *       learner portal ({@link LearnerPortalOriginResolver}), else
+     *       {@code payment.cashfree.default-learner-portal-url}, at
+     *       {@code /payment-result?orderId=..&instituteId=..}.</li>
+     *   <li>The bare {@code <origin>/payment-result} the learner app sends (no query string):
+     *       the same two parameters are added.</li>
+     *   <li>Any other URL (one with its own query string, or another page) is kept as sent.</li>
+     * </ul>
+     */
+    String resolveReturnUrl(String requested, String orderId, String instituteId) {
+        if (StringUtils.hasText(requested)) {
+            String trimmed = requested.trim();
+            if (isBarePaymentResultPage(trimmed)) {
+                return paymentResultUrl(trimmed.replaceAll("/+$", ""), orderId, instituteId);
+            }
+            return trimmed;
+        }
+        String origin = null;
+        if (learnerPortalOriginResolver != null) {
+            origin = learnerPortalOriginResolver.resolve(instituteId);
+        }
+        if (!StringUtils.hasText(origin)) {
+            origin = StringUtils.hasText(defaultLearnerPortalUrl) ? defaultLearnerPortalUrl.trim()
+                    : DEFAULT_LEARNER_PORTAL_URL;
+        }
+        return paymentResultUrl(origin.replaceAll("/+$", "") + "/payment-result", orderId, instituteId);
+    }
+
+    /** {@code http(s)://host/payment-result} with no query string or fragment. */
+    private static boolean isBarePaymentResultPage(String url) {
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            String path = uri.getPath() == null ? "" : uri.getPath().replaceAll("/+$", "");
+            return uri.getScheme() != null && uri.getHost() != null && uri.getQuery() == null
+                    && uri.getFragment() == null && "/payment-result".equals(path);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String paymentResultUrl(String pageUrl, String orderId, String instituteId) {
+        StringBuilder url = new StringBuilder(pageUrl);
+        char separator = '?';
+        if (StringUtils.hasText(orderId)) {
+            url.append(separator).append("orderId=").append(encode(orderId));
+            separator = '&';
+        }
+        if (StringUtils.hasText(instituteId)) {
+            url.append(separator).append("instituteId=").append(encode(instituteId));
+        }
+        return url.toString();
+    }
+
+    private static String encode(String value) {
+        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /**

@@ -2739,6 +2739,20 @@ public class PaymentLogService {
     // This method is no longer needed as the logic is in the SQL query
     // private String resolveFailedPaymentStatus(PaymentLog paymentLog) { ... }
 
+    /**
+     * The log's payment_status as stored now, or null when there is no such log. Read in a
+     * read-write transaction on purpose: a read-only one is routed to the replica, which may
+     * not yet show a change this request has just committed.
+     */
+    @Transactional
+    public String findCurrentPaymentStatus(String paymentLogId) {
+        if (!StringUtils.hasText(paymentLogId)) {
+            return null;
+        }
+        List<String> statuses = paymentLogRepository.findPaymentStatusById(paymentLogId);
+        return statuses.isEmpty() ? null : statuses.get(0);
+    }
+
     @Transactional(readOnly = true)
     public PaymentLogDTO getPaymentLog(String paymentLogId) {
         PaymentLog paymentLog = paymentLogRepository.findById(paymentLogId)

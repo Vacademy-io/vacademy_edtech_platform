@@ -76,6 +76,10 @@ public class PaymentService {
         @Autowired
         private PaymentLogLineItemRepository paymentLogLineItemRepository;
 
+        @Autowired
+        @org.springframework.context.annotation.Lazy
+        private CashfreeActiveStatusCheck cashfreeActiveStatusCheck;
+
         /**
          * Persist a PaymentLogLineItem for the coupon discount when the
          * UserPlan was created with one. Without this row, InvoiceService
@@ -682,7 +686,12 @@ public class PaymentService {
          * @param instituteId Institute ID
          * @param orderId     Order ID to check status for
          * @return Map containing payment status and details
+         *
+         *         Runs outside a transaction: both branches may wait on the gateway, which must not
+         *         hold a database connection; the updates they make run in their own transactions.
          */
+        @org.springframework.transaction.annotation.Transactional(
+                        propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
         public Map<String, Object> checkPaymentStatus(String vendor, String instituteId, String orderId) {
                 Map<String, Object> paymentGatewaySpecificData = institutePaymentGatewayMappingService
                                 .findInstitutePaymentGatewaySpecifData(vendor, instituteId);
@@ -711,11 +720,21 @@ public class PaymentService {
                 }
 
                 if (PaymentGateway.CASHFREE.name().equalsIgnoreCase(vendor)) {
-                        // Cashfree: status is updated by webhook; return from PaymentLog
+                        // Cashfree: the webhook normally confirms the payment. While our log is
+                        // not PAID, ask Cashfree as well, so a missed webhook does not leave a paid
+                        // learner pending (only a PAID answer changes anything; see
+                        // CashfreeActiveStatusCheck).
                         var logDto = paymentLogService.getPaymentLog(orderId);
                         String paymentStatus = logDto.getPaymentStatus() != null
                                         ? logDto.getPaymentStatus()
                                         : PaymentStatusEnum.PAYMENT_PENDING.name();
+                        if (!PaymentStatusEnum.PAID.name().equals(paymentStatus)) {
+                                CashfreeActiveStatusCheck.Result checked = cashfreeActiveStatusCheck
+                                                .check(orderId, "status");
+                                if (checked != null && StringUtils.hasText(checked.paymentStatus())) {
+                                        paymentStatus = checked.paymentStatus();
+                                }
+                        }
                         Map<String, Object> responseMap = new HashMap<>();
                         responseMap.put("status", paymentStatus);
                         responseMap.put("details", Map.of(

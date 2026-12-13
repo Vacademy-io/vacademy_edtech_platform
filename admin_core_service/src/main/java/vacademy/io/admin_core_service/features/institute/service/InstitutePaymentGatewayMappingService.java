@@ -92,6 +92,8 @@ public class InstitutePaymentGatewayMappingService {
                 return ewayPaymentGatewayOpenDetails(paymentGatewaySpecificData);
             case PHONEPE:
                 return phonePePaymentGatewayOpenDetails(paymentGatewaySpecificData);
+            case CASHFREE:
+                return cashfreePaymentGatewayOpenDetails(paymentGatewaySpecificData);
             default:
                 throw new IllegalArgumentException("Unsupported payment gateway: " + vendor);
         }
@@ -99,6 +101,17 @@ public class InstitutePaymentGatewayMappingService {
 
     private Map<String, Object> phonePePaymentGatewayOpenDetails(Map<String, Object> paymentGatewaySpecificData) {
         return Map.of("clientId", paymentGatewaySpecificData.getOrDefault("clientId", ""));
+    }
+
+    /**
+     * Cashfree checkout needs no public key in the browser; only which environment the
+     * institute's orders are created in, so the JS SDK loads in the matching mode. Derived
+     * from the configured baseUrl (production when unset); no credential is returned.
+     */
+    static Map<String, Object> cashfreePaymentGatewayOpenDetails(Map<String, Object> paymentGatewaySpecificData) {
+        Object baseUrl = paymentGatewaySpecificData == null ? null : paymentGatewaySpecificData.get("baseUrl");
+        boolean sandbox = baseUrl != null && baseUrl.toString().toLowerCase().contains("sandbox");
+        return Map.of("environment", sandbox ? "sandbox" : "production");
     }
 
     private Map<String, Object> stripePaymentGatewayOpenDetails(Map<String, Object> paymentGatewaySpecificData) {

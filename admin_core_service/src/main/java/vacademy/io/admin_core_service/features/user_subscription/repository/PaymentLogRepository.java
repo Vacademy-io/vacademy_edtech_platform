@@ -886,6 +886,24 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
       @Param("packageSessionIds") List<String> packageSessionIds,
       Pageable pageable);
 
+  /** The stored payment_status of one log, read from the database (not a cached entity). */
+  @Query("SELECT p.paymentStatus FROM PaymentLog p WHERE p.id = :id")
+  List<String> findPaymentStatusById(@Param("id") String id);
+
+  /**
+   * Ids of the logs of one gateway still waiting for payment, created in [createdFrom,
+   * createdTo], newest first. Used by the sweep that asks the gateway about orders whose
+   * webhook may have been missed.
+   */
+  @Query(value = "SELECT id FROM payment_log WHERE vendor = :vendor AND payment_status = :paymentStatus"
+      + " AND created_at >= :createdFrom AND created_at <= :createdTo"
+      + " ORDER BY created_at DESC LIMIT :limit", nativeQuery = true)
+  List<String> findIdsByVendorAndStatusCreatedBetween(@Param("vendor") String vendor,
+      @Param("paymentStatus") String paymentStatus,
+      @Param("createdFrom") LocalDateTime createdFrom,
+      @Param("createdTo") LocalDateTime createdTo,
+      @Param("limit") int limit);
+
   /**
    * Atomically claims a payment log for "paid" processing: flips it to the given paid/success
    * statuses only if it is not already paid, returning the number of rows changed.
