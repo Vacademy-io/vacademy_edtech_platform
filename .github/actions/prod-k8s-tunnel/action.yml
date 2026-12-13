@@ -1,0 +1,37 @@
+name: Prod cluster tunnel
+description: >-
+  Opens an SSH tunnel to the prod k3s API (the API port is not reachable from the internet)
+  and points every cluster in the current kubeconfig at it. Run after the kubeconfig is set.
+inputs:
+  ssh-key:
+    description: Private key of the tunnel-only account
+    required: true
+  known-hosts:
+    description: known_hosts line for the tunnel host
+    required: true
+  host:
+    description: Tunnel host
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TUNNEL_KEY: ${{ inputs.ssh-key }}
+        TUNNEL_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        TUNNEL_HOST: ${{ inputs.host }}
+      run: |
+        set -euo pipefail
+        install -d -m 700 "$HOME/.ssh"
+        printf '%s\n' "$TUNNEL_KEY" > "$HOME/.ssh/k8s_tunnel"
+        chmod 600 "$HOME/.ssh/k8s_tunnel"
+        printf '%s\n' "$TUNNEL_KNOWN_HOSTS" > "$HOME/.ssh/k8s_tunnel_known_hosts"
+        ssh -i "$HOME/.ssh/k8s_tunnel" -o IdentitiesOnly=yes -o BatchMode=yes \
+          -o UserKnownHostsFile="$HOME/.ssh/k8s_tunnel_known_hosts" -o StrictHostKeyChecking=yes \
+          -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+          -fN -L 127.0.0.1:6443:127.0.0.1:6443 "k8s-tunnel@${TUNNEL_HOST}"
+        for cluster in $(kubectl config view -o jsonpath='{.clusters[*].name}'); do
+          kubectl config set-cluster "$cluster" --server=https://127.0.0.1:6443 >/dev/null
+        done
+        kubectl version --request-timeout=20s >/dev/null
+        echo "Prod cluster reachable through the tunnel."

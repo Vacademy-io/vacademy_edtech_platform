@@ -11,6 +11,7 @@ on:
 
 jobs:
   deploy-pgbouncer:
+    environment: prod-cluster
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -21,6 +22,12 @@ jobs:
         with:
           method: kubeconfig
           kubeconfig: ${{ secrets.VACADEMY_PROD_KUBECONFIG }}
+      - name: Open tunnel to the prod cluster
+        uses: ./.github/actions/prod-k8s-tunnel
+        with:
+          ssh-key: ${{ secrets.PROD_K8S_TUNNEL_KEY }}
+          known-hosts: ${{ secrets.PROD_K8S_TUNNEL_KNOWN_HOSTS }}
+          host: ${{ secrets.PROD_K8S_TUNNEL_HOST }}
 
       - name: Create PgBouncer userlist secret
         run: |
