@@ -11,6 +11,7 @@ import vacademy.io.common.institute.OriginInstituteResolver;
 import vacademy.io.notification_service.features.email_otp.entity.EmailOtp;
 import vacademy.io.notification_service.features.email_otp.repository.OtpRepository;
 import vacademy.io.notification_service.service.EmailService;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.security.SecureRandom;
 import java.util.Optional;
@@ -86,7 +87,7 @@ public class OTPService {
             instituteId = originInstituteResolver.resolveInstituteId();
         }
         if (to != null && otpRepository.countRecentForEmail(to.trim(), OTP_WINDOW_MINUTES) >= MAX_OTP_EMAILS_PER_WINDOW) {
-            log.warn("OTP email to {} not sent: {} already sent in the last {} minutes", to,
+            log.warn("OTP email to {} not sent: {} already sent in the last {} minutes", LogMask.email(to),
                     MAX_OTP_EMAILS_PER_WINDOW, OTP_WINDOW_MINUTES);
             return false;
         }
@@ -112,7 +113,7 @@ public class OTPService {
             return false;
         }
         if (otpRepository.countRecentForEmail(to.trim(), OTP_WINDOW_MINUTES) >= MAX_OTP_EMAILS_PER_WINDOW) {
-            log.warn("OTP email to {} not sent: {} already sent in the last {} minutes", to,
+            log.warn("OTP email to {} not sent: {} already sent in the last {} minutes", LogMask.email(to),
                     MAX_OTP_EMAILS_PER_WINDOW, OTP_WINDOW_MINUTES);
             return false;
         }
@@ -121,7 +122,7 @@ public class OTPService {
             emailService.sendEmailOtp(to.trim(), subject, service, name, otp.getOtp(), instituteId, null,
                     emailType, htmlBody);
         } catch (Exception e) {
-            log.warn("Custom OTP email to {} failed: {}", to, e.getMessage());
+            log.warn("Custom OTP email to {} failed: {}", LogMask.email(to), e.getMessage());
             return false;
         }
         return true;
@@ -139,31 +140,22 @@ public class OTPService {
             long differenceMs = now - createdAt;
             long differenceMinutes = differenceMs / (60 * 1000);
 
-            log.info(
-                    "EMAIL OTP VERIFICATION - Email: {}, Now: {} ({}), CreatedAt: {} ({}), Difference: {}ms ({}min), JVM Timezone: {}",
-                    email,
-                    now,
-                    new java.util.Date(now),
-                    createdAt,
-                    emailOtp.getCreatedAt(),
-                    differenceMs,
-                    differenceMinutes,
-                    java.util.TimeZone.getDefault().getID());
+            log.debug("EMAIL OTP VERIFICATION - Email: {}, Age: {}ms", LogMask.email(email), differenceMs);
 
             if (differenceMs > 10 * 60 * 1000) {
-                log.warn("EMAIL OTP EXPIRED - Email: {}, Age: {}min, Threshold: 10min", email, differenceMinutes);
+                log.warn("EMAIL OTP EXPIRED - Email: {}, Age: {}min, Threshold: 10min", LogMask.email(email), differenceMinutes);
                 throw new VacademyException("OTP has expired. Please request a new one.");
             }
 
             // Validate OTP
             if (checkCode(otpRepository, emailOtp, otp)) {
-                log.info("EMAIL OTP VERIFIED SUCCESSFULLY - Email: {}", email);
+                log.info("EMAIL OTP VERIFIED SUCCESSFULLY - Email: {}", LogMask.email(email));
                 return true;
             } else {
-                log.warn("EMAIL OTP MISMATCH - Email: {}", email);
+                log.warn("EMAIL OTP MISMATCH - Email: {}", LogMask.email(email));
             }
         } else {
-            log.warn("EMAIL OTP NOT FOUND - Email: {}", email);
+            log.warn("EMAIL OTP NOT FOUND - Email: {}", LogMask.email(email));
         }
 
         return false;

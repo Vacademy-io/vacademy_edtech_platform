@@ -11,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -19,6 +20,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
 import vacademy.io.auth_service.feature.auth.repository.PortalUserLookupRepository;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
+import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.auth.service.TrustedLoginEligibility;
 import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
@@ -67,6 +69,9 @@ import java.util.*;
 public class LearnerAuthManager {
 
         private static final Logger log = LoggerFactory.getLogger(LearnerAuthManager.class);
+
+        @Autowired
+        private LoginAttemptLimiter loginAttemptLimiter;
 
         @Autowired
         UserRepository userRepository;
@@ -412,18 +417,28 @@ public class LearnerAuthManager {
                 // Learners frequently type their email into the username field. Username is
                 // unique, so it is tried first; if the input is an email that maps to an
                 // account, resolve it to that account's real username before authenticating.
-                String userName = resolveLoginUsername(authRequestDTO.getUserName(),
+                // Counted against what was typed: the e-mail lookup below also compares passwords.
+                String typedName = authRequestDTO.getUserName();
+                loginAttemptLimiter.checkAllowed(typedName);
+                String userName = resolveLoginUsername(typedName,
                                 authRequestDTO.getPassword(), authRequestDTO.getInstituteId());
                 String password = authRequestDTO.getPassword();
 
-                Authentication authentication = authRequestDTO.getInstituteId() == null
-                                ? authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                                                null + "@" + userName, password))
-                                : authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                                                authRequestDTO.getInstituteId() + "@" + userName, password));
+                Authentication authentication;
+                try {
+                        authentication = authRequestDTO.getInstituteId() == null
+                                        ? authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                                                        null + "@" + userName, password))
+                                        : authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                                                        authRequestDTO.getInstituteId() + "@" + userName, password));
+                } catch (BadCredentialsException | UsernameNotFoundException e) {
+                        loginAttemptLimiter.recordFailure(typedName);
+                        throw e;
+                }
 
                 if (!authentication.isAuthenticated())
                         throw new UsernameNotFoundException("Invalid user request!");
+                loginAttemptLimiter.recordSuccess(typedName);
 
                 User user = userRepository.findByUsername(userName)
                                 .orElseThrow(() -> new UsernameNotFoundException("Invalid user request!"));

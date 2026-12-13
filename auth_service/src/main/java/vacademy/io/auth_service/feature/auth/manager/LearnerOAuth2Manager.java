@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.util.LogMask;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 
@@ -69,7 +70,7 @@ public class LearnerOAuth2Manager {
 
     public JwtResponseDto loginUserByEmail(String fullName, String email, String instituteId, String subjectId,
             String vendorId) throws Exception {
-        log.info("Attempting OAuth2 login for email={} fullName={} instituteId={}", email, fullName, instituteId);
+        log.info("Attempting OAuth2 login for email={} instituteId={}", LogMask.email(email), instituteId);
 
         // Determine the user identifier strategy for the institute
         String userIdentifier = resolveUserIdentifier(instituteId);
@@ -86,12 +87,12 @@ public class LearnerOAuth2Manager {
                     List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
                     AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
         }
-        log.info("User lookup result for email {}: {}", email,
+        log.info("User lookup result for email {}: {}", LogMask.email(email),
                 userOptional.isPresent() ? "User found" : "User not found");
 
         if (userOptional.isPresent()) {
             User user = userOptional.get();
-            log.info("User found: id={} username={} email={}", user.getId(), user.getUsername(), user.getEmail());
+            log.info("User found: id={}", user.getId());
 
             log.debug("Deleting all existing refresh tokens for user {}", user.getUsername());
             refreshTokenService.deleteAllRefreshToken(user);
@@ -153,7 +154,7 @@ public class LearnerOAuth2Manager {
             return response;
         }
 
-        log.warn("No user found for email {}. Checking signup policy for institute {}", email, instituteId);
+        log.warn("No user found for email {}. Checking signup policy for institute {}", LogMask.email(email), instituteId);
         InstituteSignupPolicy signupPolicy = institutePolicyService.fetchSignupPolicy(instituteId);
         log.debug("Signup policy fetched for institute {}: {}", instituteId, signupPolicy);
 
@@ -179,7 +180,7 @@ public class LearnerOAuth2Manager {
 
     private void createUserFromPolicy(InstituteSignupPolicy signupPolicy, String fullName, String email,
             String instituteId, String subjectId, String vendorId) throws Exception {
-        log.info("Creating user from signup policy for instituteId={} email={}", instituteId, email);
+        log.info("Creating user from signup policy for instituteId={} email={}", instituteId, LogMask.email(email));
 
         UserDTO userDTO = new UserDTO();
         userDTO.setEmail(email);
@@ -190,7 +191,7 @@ public class LearnerOAuth2Manager {
 
         if ("email".equalsIgnoreCase(signupPolicy.getUserNameStrategy())) {
             userDTO.setUsername(email);
-            log.debug("Username strategy is 'email', setting username={}", email);
+            log.debug("Username strategy is 'email', using the e-mail as username");
         } else {
             // If username strategy is not email, we might need additional input
             log.debug("Username strategy is not 'email', may need additional details");
@@ -238,7 +239,7 @@ public class LearnerOAuth2Manager {
         // Fallback to legacy method
         log.info("Using legacy authService.createUser method");
         authService.createUser(userDTO, instituteId, isPasswordDeliveryConfigured);
-        log.info("User created successfully via legacy signup policy for email={}", email);
+        log.info("User created successfully via legacy signup policy for email={}", LogMask.email(email));
     }
 
     public void signUpUser(UserDTO userDTO, String instituteId, boolean sendNotification) throws Exception {
@@ -254,7 +255,7 @@ public class LearnerOAuth2Manager {
 
     public JwtResponseDto createUserAndLogin(String fullName, String email, String instituteId, String subjectId,
             String vendorId) throws Exception {
-        log.info("Creating new user and logging in via OAuth2 for email={} instituteId={}", email, instituteId);
+        log.info("Creating new user and logging in via OAuth2 for email={} instituteId={}", LogMask.email(email), instituteId);
 
         InstituteSignupPolicy signupPolicy = institutePolicyService.fetchSignupPolicy(instituteId);
         log.debug("Signup policy fetched for institute {}: {}", instituteId, signupPolicy);

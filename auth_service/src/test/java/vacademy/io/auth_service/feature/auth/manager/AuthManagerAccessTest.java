@@ -50,6 +50,7 @@ class AuthManagerAccessTest {
     @Mock UserPermissionRepository userPermissionRepository;
     @Mock JwtService jwtService;
     @Mock AuthenticationManager authenticationManager;
+    @Mock vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter loginAttemptLimiter;
     @Mock UserRepository userRepository;
     @Mock TrialAccessGuard trialAccessGuard;
 

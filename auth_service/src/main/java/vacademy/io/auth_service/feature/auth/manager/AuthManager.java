@@ -11,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -26,6 +27,7 @@ import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
+import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.common.auth.dto.RefreshTokenRequestDTO;
@@ -56,6 +58,9 @@ import static vacademy.io.auth_service.feature.auth.constants.AuthConstants.ADMI
 
 @Component
 public class AuthManager {
+
+    @Autowired
+    private LoginAttemptLimiter loginAttemptLimiter;
 
     @Autowired
     private ProductConfigClient productConfigClient;
@@ -217,9 +222,17 @@ public class AuthManager {
 
     public JwtResponseDto loginUser(AuthRequestDto authRequestDTO) {
 
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                authRequestDTO.getInstituteId() + "@" + authRequestDTO.getUserName(), authRequestDTO.getPassword()));
+        loginAttemptLimiter.checkAllowed(authRequestDTO.getUserName());
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                    authRequestDTO.getInstituteId() + "@" + authRequestDTO.getUserName(), authRequestDTO.getPassword()));
+        } catch (BadCredentialsException | UsernameNotFoundException e) {
+            loginAttemptLimiter.recordFailure(authRequestDTO.getUserName());
+            throw e;
+        }
         if (authentication.isAuthenticated()) {
+            loginAttemptLimiter.recordSuccess(authRequestDTO.getUserName());
 
             String username = authRequestDTO.getUserName();
 
