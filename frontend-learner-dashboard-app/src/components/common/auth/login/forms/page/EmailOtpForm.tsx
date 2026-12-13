@@ -44,6 +44,7 @@ import { navigateAfterLogin } from "@/lib/auth/post-login-redirect";
 import { useTranslation } from "react-i18next";
 import { isSignupLinkVisible } from "./signup-link-visibility";
 import i18n from "@/i18n";
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 
 /**
  * Built per-render (not a module constant) so the validation message follows
@@ -155,11 +156,14 @@ export function EmailLogin({
     onMutate: () => {
       setIsLoading(true);
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       setIsLoading(false);
       setIsOtpSent(true);
       startTimer(); // Add this line
-      toast.success(i18n.t("auth:toasts.otpSent"));
+      // Switch on in auth_service: the same "if an account exists" answer for every email.
+      toast.success(
+        uniformAuthAnswer(response?.data) ?? i18n.t("auth:toasts.otpSent"),
+      );
     },
     onError: (error: AxiosError<ErrorResponse>) => {
       setIsLoading(false);

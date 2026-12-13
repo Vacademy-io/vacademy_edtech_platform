@@ -28,6 +28,7 @@ import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
+import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.common.auth.dto.RefreshTokenRequestDTO;
@@ -130,6 +131,10 @@ public class AuthManager {
     @Autowired
     private vacademy.io.auth_service.feature.user.service.UserSessionService userSessionService;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private UniformAuthResponses uniformAuthResponses;
+
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AuthManager.class);
 
     public JwtResponseDto registerRootUser(RegisterRequest registerRequest) {
@@ -229,6 +234,9 @@ public class AuthManager {
                     authRequestDTO.getInstituteId() + "@" + authRequestDTO.getUserName(), authRequestDTO.getPassword()));
         } catch (BadCredentialsException | UsernameNotFoundException e) {
             loginAttemptLimiter.recordFailure(authRequestDTO.getUserName());
+            // The answer is already the same "Bad credentials" for an unknown username and a wrong
+            // password (DaoAuthenticationProvider hides the difference); only the count is added.
+            logIfUnknownUsername(authRequestDTO.getUserName(), "staff_password_login");
             throw e;
         }
         if (authentication.isAuthenticated()) {
@@ -315,7 +323,19 @@ public class AuthManager {
 
     }
 
+    /** Counts unknown usernames on a failed password sign-in; never changes the answer. */
+    private void logIfUnknownUsername(String username, String route) {
+        try {
+            if (!StringUtils.hasText(username) || userRepository.findByUsername(username).isEmpty()) {
+                UniformAuthResponses.logUnknownAccount(route);
+            }
+        } catch (RuntimeException e) {
+            log.debug("Unknown-account count skipped for {}: {}", route, e.getMessage());
+        }
+    }
+
     public String requestOtp(AuthRequestDto authRequestDTO) {
+        long started = System.nanoTime();
         Optional<User> user = null;
 
         // Determine the user identifier strategy for the institute.
@@ -348,13 +368,21 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
             }
         }
+        boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         if (user.isEmpty()) {
-            throw new UsernameNotFoundException("invalid user request..!!");
+            UniformAuthResponses.logUnknownAccount("staff_request_otp");
+            if (!uniform) {
+                throw new UsernameNotFoundException("invalid user request..!!");
+            }
         } else {
             notificationService.sendOtp(makeOtp(authRequestDTO.getEmail(), authRequestDTO.getProduct()),
                     resolveInstituteIdForMail(authRequestDTO));
-            return "OTP sent to " + authRequestDTO.getEmail();
         }
+        if (uniform) {
+            uniformAuthResponses.padSince(started);
+            return UniformAuthResponses.CODE_SENT;
+        }
+        return "OTP sent to " + authRequestDTO.getEmail();
     }
 
     /**
@@ -518,6 +546,7 @@ public class AuthManager {
     }
 
     public String requestWhatsAppOtp(AuthRequestDto authRequestDTO) {
+        long started = System.nanoTime();
         // Validate user exists with phone number
         Optional<User> user = null;
 
@@ -551,7 +580,13 @@ public class AuthManager {
             }
         }
 
+        boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
         if (user.isEmpty()) {
+            UniformAuthResponses.logUnknownAccount("staff_request_whatsapp_otp");
+            if (uniform) {
+                uniformAuthResponses.padSince(started);
+                return UniformAuthResponses.CODE_SENT;
+            }
             throw new UsernameNotFoundException("No user found with phone number: " + authRequestDTO.getPhoneNumber());
         }
 
@@ -570,6 +605,10 @@ public class AuthManager {
 
         assertWhatsAppOtpSent(notificationService.sendWhatsAppOtp(whatsAppOTPRequest),
                 authRequestDTO.getPhoneNumber());
+        if (uniform) {
+            uniformAuthResponses.padSince(started);
+            return UniformAuthResponses.CODE_SENT;
+        }
         return "WhatsApp OTP sent to " + authRequestDTO.getPhoneNumber();
     }
 
@@ -598,6 +637,8 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
             }
             if (userOptional.isEmpty()) {
+                // Reached only with a valid code for this number, so the answer stays as it is.
+                UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
                 throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
             }
             user = userOptional.get();
@@ -615,6 +656,8 @@ public class AuthManager {
                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
             }
             if (userOptional.isEmpty()) {
+                // Reached only with a valid code for this number, so the answer stays as it is.
+                UniformAuthResponses.logUnknownAccount("staff_login_whatsapp_otp");
                 throw new VacademyException("User not found with phone number: " + authRequestDTO.getPhoneNumber());
             }
             user = userOptional.get();
@@ -793,6 +836,9 @@ public class AuthManager {
         }
 
         if (userOptional.isEmpty()) {
+            // Reached only with a valid code for this number, so the answer stays as it is: the
+            // phone sign-in pages use it to offer sign-up.
+            UniformAuthResponses.logUnknownAccount("phone_otp_login");
             throw new VacademyException("No user found with phone number: " + authRequestDTO.getPhoneNumber());
         }
 

@@ -17,6 +17,7 @@ import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { EnvelopeSimple, WhatsappLogo } from '@phosphor-icons/react';
 import { goToMailSupport, goToWhatsappSupport } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { uniformAuthAnswer } from '@/lib/auth/uniform-auth-answer';
 
 type FormValues = z.infer<typeof forgotPasswordSchema>;
 
@@ -24,6 +25,8 @@ export function ForgotPassword() {
     const { t } = useTranslation('loginForgotPasswordForm');
     const [cooldown, setCooldown] = useState(0);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
+    // auth_service's uniform answer (switch on), shown instead of "credentials sent".
+    const [uniformNote, setUniformNote] = useState<string | null>(null);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(forgotPasswordSchema),
@@ -49,6 +52,7 @@ export function ForgotPassword() {
         },
         onSuccess: (response) => {
             if (response.status === 'success') {
+                setUniformNote(uniformAuthAnswer(response.message));
                 setCooldown(60);
                 setShowSuccessModal(true);
                 form.reset();
@@ -211,7 +215,7 @@ export function ForgotPassword() {
                             {t('checkYourEmail')}
                         </h2>
                         <p className="mb-6 text-neutral-600">
-                            {t('credentialsSentMessage')}
+                            {uniformNote ?? t('credentialsSentMessage')}
                         </p>
 
                         {/* ✅ Replace "Got it" with "Back to Login" */}

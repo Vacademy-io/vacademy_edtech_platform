@@ -42,6 +42,7 @@ import AssessmentRegistrationCompleted from "./AssessmentRegistrationCompleted";
 import AssessmentClosedExpiredComponent from "./AssessmentClosedExpiredComponent";
 import { useNavigate } from "@tanstack/react-router";
 import { classifyRequestError } from "../-utils/request-error";
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 import { useTranslation } from "react-i18next";
 
 const checkCloseTestTimeCondition = (serverTime: number, endDate: string) => {
@@ -187,10 +188,14 @@ const CheckEmailStatusAlertDialog = ({
           institute_id: registrationData.institute_id,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (response) => {
       setIsOTPSent(true);
       startTimer();
-      toast.success(t("checkEmailDialog.toast.otpSent"));
+      // Switch on in auth_service: an unknown email gets the same answer as a known one,
+      // so say so; "New here?" below still takes a first-time visitor to the form.
+      toast.success(
+        uniformAuthAnswer(response?.data) ?? t("checkEmailDialog.toast.otpSent"),
+      );
       setUserAlreadyRegistered(false);
     },
     onError: async (error) => {

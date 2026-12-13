@@ -21,6 +21,7 @@ import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
 import vacademy.io.auth_service.feature.auth.repository.PortalUserLookupRepository;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
+import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
 import vacademy.io.auth_service.feature.auth.service.TrustedLoginEligibility;
 import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
@@ -141,6 +142,10 @@ public class LearnerAuthManager {
 
         @Autowired
         private TrustedLoginEligibility trustedLoginEligibility;
+
+        /** Optional so unit tests built with @InjectMocks behave as switched off. */
+        @Autowired(required = false)
+        private UniformAuthResponses uniformAuthResponses;
 
         public JwtResponseDto registerLearner(LearnerEnrollRequestDTO learnerEnrollRequestDTO) {
                 if (learnerEnrollRequestDTO == null) {
@@ -433,6 +438,9 @@ public class LearnerAuthManager {
                                                         authRequestDTO.getInstituteId() + "@" + userName, password));
                 } catch (BadCredentialsException | UsernameNotFoundException e) {
                         loginAttemptLimiter.recordFailure(typedName);
+                        // Already the same "Bad credentials" for an unknown username and a wrong
+                        // password (DaoAuthenticationProvider hides the difference); only counted here.
+                        logIfUnknownUsername(userName, "learner_password_login");
                         throw e;
                 }
 
@@ -505,7 +513,19 @@ public class LearnerAuthManager {
                                 .build();
         }
 
+        /** Counts unknown usernames on a failed password sign-in; never changes the answer. */
+        private void logIfUnknownUsername(String username, String route) {
+                try {
+                        if (!StringUtils.hasText(username) || userRepository.findByUsername(username).isEmpty()) {
+                                UniformAuthResponses.logUnknownAccount(route);
+                        }
+                } catch (RuntimeException e) {
+                        log.debug("Unknown-account count skipped for {}: {}", route, e.getMessage());
+                }
+        }
+
         public String requestOtp(AuthRequestDto authRequestDTO) {
+                long started = System.nanoTime();
                 Optional<User> user = null;
 
                 // Determine the user identifier strategy for the institute.
@@ -543,11 +563,19 @@ public class LearnerAuthManager {
                         }
                 }
 
-                if (user.isEmpty())
-                        throw new UsernameNotFoundException("User not found!");
-
-                notificationService.sendOtp(makeOtp(authRequestDTO.getEmail()),
-                                resolveInstituteIdForMail(authRequestDTO));
+                boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
+                if (user.isEmpty()) {
+                        UniformAuthResponses.logUnknownAccount("learner_request_otp");
+                        if (!uniform)
+                                throw new UsernameNotFoundException("User not found!");
+                } else {
+                        notificationService.sendOtp(makeOtp(authRequestDTO.getEmail()),
+                                        resolveInstituteIdForMail(authRequestDTO));
+                }
+                if (uniform) {
+                        uniformAuthResponses.padSince(started);
+                        return UniformAuthResponses.CODE_SENT;
+                }
                 return "OTP sent to " + authRequestDTO.getEmail();
         }
 
@@ -589,14 +617,14 @@ public class LearnerAuthManager {
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 } else {
                         user = userRepository
                                         .findMostRecentUserByEmailAndRoleStatusAndRoleNames(authRequestDTO.getEmail(),
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 }
 
                 user = preferPortalAccount(authRequestDTO, user, userIdentifier);
@@ -640,6 +668,14 @@ public class LearnerAuthManager {
                                 .accessToken(accessToken)
                                 .refreshToken(refreshToken.getToken())
                                 .build();
+        }
+
+        /**
+         * Reached only with a valid code for the email, so the answer stays as it is; only counted.
+         */
+        private static VacademyException unknownAfterCode() {
+                UniformAuthResponses.logUnknownAccount("learner_otp_login");
+                return new VacademyException("User not found!!!");
         }
 
         public JwtResponseDto refreshToken(RefreshTokenRequestDTO refreshTokenRequestDTO) {
@@ -708,14 +744,14 @@ public class LearnerAuthManager {
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 } else {
                         user = userRepository
                                         .findMostRecentUserByEmailAndRoleStatusAndRoleNames(authRequestDTO.getEmail(),
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 }
 
                 user = preferPortalAccount(authRequestDTO, user, userIdentifier);
@@ -895,7 +931,7 @@ public class LearnerAuthManager {
                                         .orElseThrow(() -> {
                                                 log.warn("TRUSTED_LOGIN_FAILED: User not found. username={}, instituteId={}, IP={}",
                                                                 username, instituteId, requestIP);
-                                                return new VacademyException(HttpStatus.NOT_FOUND, "User not found");
+                                                return trustedLoginUnknownUser();
                                         });
                 } else {
                         // Find by username only (username is unique)
@@ -903,7 +939,7 @@ public class LearnerAuthManager {
                                         .orElseThrow(() -> {
                                                 log.warn("TRUSTED_LOGIN_FAILED: User not found. username={}, IP={}",
                                                                 username, requestIP);
-                                                return new VacademyException(HttpStatus.NOT_FOUND, "User not found");
+                                                return trustedLoginUnknownUser();
                                         });
                 }
 
@@ -925,6 +961,19 @@ public class LearnerAuthManager {
                                 username, user.getId(), requestIP);
 
                 return issueTrustedLoginTokens(user);
+        }
+
+        /**
+         * Unknown username on the join-link sign-in. Switched off: 404 "User not found", as before.
+         * Switched on: the same 401 a refused known account gets, so the two cannot be told apart.
+         */
+        private VacademyException trustedLoginUnknownUser() {
+                UniformAuthResponses.logUnknownAccount("learner_trusted_login");
+                if (UniformAuthResponses.isOn(uniformAuthResponses)) {
+                        return new VacademyException(HttpStatus.UNAUTHORIZED,
+                                        "This login link is invalid or has expired.");
+                }
+                return new VacademyException(HttpStatus.NOT_FOUND, "User not found");
         }
 
         /**

@@ -43,6 +43,10 @@ public class PasswordResetManager {
     @Autowired(required = false)
     private InstituteInternalService instituteInternalService;
 
+    /** Same answer for unknown and known emails when switched on; optional, so off in unit tests. */
+    @Autowired(required = false)
+    private UniformAuthResponses uniformAuthResponses;
+
     /** LMS sign-in site for the learner button, same source the credential mails use; optional. */
     @Autowired(required = false)
     private vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService institutePolicyService;
@@ -63,21 +67,21 @@ public class PasswordResetManager {
             });
 
     public String sendPasswordToUser(String email,String clientName) {
-        User user = null;
-        if (clientName != null && clientName.equals(ClientNameEnum.ADMIN.name())) {
-            Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email, List.of(UserRoleStatus.ACTIVE.name(),UserRoleStatus.INVITED.name()), AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
-            if (userOptional.isEmpty()) {
-                throw new VacademyException("User not found");
+        long started = System.nanoTime();
+        boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
+        boolean adminClient = clientName != null && clientName.equals(ClientNameEnum.ADMIN.name());
+        Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
+                List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
+                adminClient ? AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL : AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
+        if (userOptional.isEmpty()) {
+            UniformAuthResponses.logUnknownAccount(adminClient ? "staff_forgot_password" : "learner_forgot_password");
+            if (uniform) {
+                uniformAuthResponses.padSince(started);
+                return UniformAuthResponses.PASSWORD_MAIL_SENT;
             }
-            user = userOptional.get();
+            throw new VacademyException("User not found");
         }
-        else{
-            Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email, List.of(UserRoleStatus.ACTIVE.name(),UserRoleStatus.INVITED.name()), AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
-            if (userOptional.isEmpty()) {
-                throw new VacademyException("User not found");
-            }
-            user = userOptional.get();
-        }
+        User user = userOptional.get();
         // This mail carries the user's password, so the sender address matters: picking an
         // arbitrary role would mail one institute's learner from another institute's address.
         String instituteId = InstituteChoice.forUser(originInstituteResolver, user);
@@ -103,6 +107,10 @@ public class PasswordResetManager {
             throw new VacademyException("Email not sent");
         }
 
+        if (uniform) {
+            uniformAuthResponses.padSince(started);
+            return UniformAuthResponses.PASSWORD_MAIL_SENT;
+        }
         return "Email sent successfully";
     }
 

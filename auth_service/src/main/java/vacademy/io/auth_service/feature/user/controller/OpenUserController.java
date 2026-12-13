@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
 import vacademy.io.auth_service.feature.user.service.UserOperationService;
 import vacademy.io.common.auth.dto.UserDTO;
 
@@ -21,6 +22,8 @@ public class OpenUserController {
     public ResponseEntity<UserDTO> findUserByEmail(@RequestParam String emailId){
         UserDTO user = userOperationService.findUserByEmail(emailId);
         if (Objects.isNull(user)){
+            // Not covered by security.auth.uniform-responses: sign-up uses the 404 to decide.
+            UniformAuthResponses.logUnknownAccount("open_lookup_by_email");
             return ResponseEntity.notFound().build();
         }
         // Open route: the stored password is never part of this answer. The internal
@@ -45,8 +48,12 @@ public class OpenUserController {
 
         Optional<UserDTO> optionalUser = userOperationService.findByUserName(username, instituteId, portal);
 
+        // Not covered by security.auth.uniform-responses: the join-link sign-in needs the account.
         return optionalUser
                 .map(ResponseEntity::ok)        // Return 200 OK with the user
-                .orElseGet(() -> ResponseEntity.notFound().build()); // Return 404 if user not found
+                .orElseGet(() -> {
+                    UniformAuthResponses.logUnknownAccount("open_lookup_by_username");
+                    return ResponseEntity.notFound().build(); // Return 404 if user not found
+                });
     }
 }
