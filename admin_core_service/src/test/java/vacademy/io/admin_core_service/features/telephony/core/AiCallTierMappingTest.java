@@ -3,7 +3,10 @@ package vacademy.io.admin_core_service.features.telephony.core;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import vacademy.io.admin_core_service.features.audience.entity.LeadTier;
+
 import java.util.HashMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -48,5 +51,37 @@ class AiCallTierMappingTest {
         m.put("Callback", null);
         assertNull(AiCallOutcomeProcessor.tierForDisposition(m, "Interested"));
         assertNull(AiCallOutcomeProcessor.tierForDisposition(m, "Callback"));
+    }
+
+    private static LeadTier tier(String key, int order) {
+        LeadTier t = new LeadTier();
+        t.setTierKey(key);
+        t.setDisplayOrder(order);
+        return t;
+    }
+
+    @Test
+    @DisplayName("an interested follow-up call cannot lower HOT to WARM (Kashi, 2026-12-13)")
+    void ranksByDisplayOrder() {
+        List<LeadTier> tiers = List.of(tier("HOT", 1), tier("WARM", 2), tier("COLD", 3));
+        assertTrue(AiCallOutcomeProcessor.ranksAbove("HOT", "WARM", tiers));
+        assertFalse(AiCallOutcomeProcessor.ranksAbove("WARM", "HOT", tiers));
+        assertFalse(AiCallOutcomeProcessor.ranksAbove("COLD", "WARM", tiers), "a cold lead can warm up");
+        assertTrue(AiCallOutcomeProcessor.ranksAbove("hot", "WARM", List.of()), "defaults when not seeded");
+        assertFalse(AiCallOutcomeProcessor.ranksAbove(null, "WARM", tiers), "no tier yet never blocks");
+        assertFalse(AiCallOutcomeProcessor.ranksAbove("VIP", "WARM", tiers), "an unranked tier never blocks");
+        List<LeadTier> custom = List.of(tier("VIP", 1), tier("HOT", 2));
+        assertTrue(AiCallOutcomeProcessor.ranksAbove("VIP", "HOT", custom));
+    }
+
+    @Test
+    @DisplayName("interested means listed in assignOnDispositions, compared normalised")
+    void interestedIsTheAssignList() {
+        List<String> assign = List.of("Interested_Course_Named", "Interested_No_Course");
+        assertTrue(AiCallOutcomeProcessor.inList(assign, "interested no course"));
+        assertFalse(AiCallOutcomeProcessor.inList(assign, "Not_Interested"));
+        assertFalse(AiCallOutcomeProcessor.inList(assign, "Interested_Other_Course"));
+        assertFalse(AiCallOutcomeProcessor.inList(null, "Interested_No_Course"));
+        assertFalse(AiCallOutcomeProcessor.inList(assign, null));
     }
 }
