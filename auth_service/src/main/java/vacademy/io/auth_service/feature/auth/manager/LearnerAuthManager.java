@@ -277,6 +277,13 @@ public class LearnerAuthManager {
                                 withholdSession = true;
                                 log.info("REGISTER_EXISTING_ACCOUNT_NO_SESSION: user={} roles={}", user.getId(),
                                                 nonLearnerAccess);
+                        } else {
+                                // Counted so the sign-in given here to an existing learner can be
+                                // measured: with or without a verified sign-in provider.
+                                boolean providerVerified = learnerEnrollRequestDTO.getSubjectId() != null
+                                                && learnerEnrollRequestDTO.getVendorId() != null;
+                                log.info("REGISTER_EXISTING_LEARNER_SIGNED_IN: user={} institute={} provider_verified={}",
+                                                user.getId(), instituteId, providerVerified);
                         }
                 }
 
