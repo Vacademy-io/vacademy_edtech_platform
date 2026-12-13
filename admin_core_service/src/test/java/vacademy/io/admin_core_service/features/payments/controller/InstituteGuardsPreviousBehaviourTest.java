@@ -144,6 +144,7 @@ class InstituteGuardsPreviousBehaviourTest {
                 new PaymentGatewayMappingUpsertRequest()));
         verify(gatewayService).createMapping(any(), any());
         assertEquals(List.of(
+                "INSTITUTE_GUARD_WOULD_REFUSE route=unknown user=u-4 institute=inst-1 reason=root_flag_membership previous=allow",
                 "INSTITUTE_GUARD_WOULD_REFUSE route=paymentGateways.create user=u-4 institute=inst-1 reason=not_member previous=allow"),
                 wouldRefuseLines());
     }
