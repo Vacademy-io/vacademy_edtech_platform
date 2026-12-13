@@ -85,6 +85,17 @@ public class StaffScreenGuard implements HandlerInterceptor {
         }
     }
 
+    /** Platform-wide operations: platform super admins only. */
+    public void requirePlatformAdmin(HttpServletRequest request) {
+        if ("off".equalsIgnoreCase(mode)) {
+            return;
+        }
+        CustomUserDetails user = currentUser();
+        if (user == null || !InstituteStaffAccess.isPlatformSuperAdmin(user)) {
+            refuse(request, user, "PLATFORM_ADMIN_REQUIRED", null);
+        }
+    }
+
     /** Null when allowed, else the reason. */
     static String refusal(CustomUserDetails user, Set<String> staffInstitutes, String instituteId) {
         if (user == null || user.getUserId() == null) {

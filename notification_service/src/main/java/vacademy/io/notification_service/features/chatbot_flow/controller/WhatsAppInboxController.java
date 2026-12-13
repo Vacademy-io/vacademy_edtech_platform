@@ -1,6 +1,7 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.features.chatbot_flow.security.ChatbotItemOwner;
 import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ import java.util.Map;
 public class WhatsAppInboxController {
 
     private final StaffScreenGuard staffScreenGuard;
+    private final ChatbotItemOwner itemOwner;
     private final WhatsAppInboxService inboxService;
     private final ChatbotEscalationService escalationService;
     private final WhatsAppInboundMediaService inboundMediaService;
@@ -148,7 +150,8 @@ public class WhatsAppInboxController {
     @PostMapping("/escalations/{escalationId}/resolve")
     public ResponseEntity<Map<String, Object>> resolveEscalation(
             @PathVariable String escalationId,
-            @RequestBody(required = false) Map<String, String> body) {
+            @RequestBody(required = false) Map<String, String> body, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.escalation(escalationId));
         String resolvedBy = body != null ? body.get("resolvedBy") : null;
         boolean resolved = escalationService.resolveById(escalationId, resolvedBy);
         if (!resolved) return ResponseEntity.notFound().build();
