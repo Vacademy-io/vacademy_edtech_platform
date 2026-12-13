@@ -11,6 +11,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.notification_service.features.chatbot_flow.security.ChatbotItemOwner;
+import vacademy.io.notification_service.features.chatbot_flow.service.ChatbotFlowCrudService;
+import vacademy.io.notification_service.features.chatbot_flow.service.ChatbotFlowMigrationService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppInboxService;
 
 import java.util.List;
@@ -31,6 +34,9 @@ class StaffScreenRoutesTest {
 
     @Autowired private MockMvc mockMvc;
     @MockBean private WhatsAppInboxService inboxService;
+    @MockBean private ChatbotItemOwner itemOwner;
+    @MockBean private ChatbotFlowCrudService crudService;
+    @MockBean private ChatbotFlowMigrationService migrationService;
 
     private static RequestPostProcessor signedIn(String clientId, String... roles) {
         UserServiceDTO dto = new UserServiceDTO();
@@ -67,5 +73,25 @@ class StaffScreenRoutesTest {
         when(inboxService.getConversations(anyString(), anyInt(), anyInt(), any())).thenReturn(null);
         mockMvc.perform(get(INBOX + "/conversations").param("instituteId", "INST_1").with(signedIn("INST_1", "TEACHER")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void flowOfAnotherInstituteIsRefusedById() throws Exception {
+        when(itemOwner.flow("F2")).thenReturn("INST_2");
+        when(itemOwner.flow("F1")).thenReturn("INST_1");
+        mockMvc.perform(get("/notification-service/v1/chatbot-flow/F2").with(signedIn("INST_1", "ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/notification-service/v1/chatbot-flow/F2").with(signedIn("INST_1", "ADMIN")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(crudService);
+        mockMvc.perform(get("/notification-service/v1/chatbot-flow/F1").with(signedIn("INST_1", "ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void platformMigrationIsNotForInstituteStaff() throws Exception {
+        mockMvc.perform(post("/notification-service/v1/chatbot-flow/migrate-legacy").with(signedIn("INST_1", "ADMIN")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(migrationService);
     }
 }
