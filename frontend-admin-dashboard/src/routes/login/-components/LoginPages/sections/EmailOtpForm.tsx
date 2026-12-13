@@ -21,6 +21,7 @@ import { LOGIN_OTP, REQUEST_OTP } from '@/constants/urls';
 import { handleLoginFlow, navigateFromLoginFlow } from '@/lib/auth/loginFlowHandler';
 import { trackEvent } from '@/lib/amplitude';
 import { getCachedInstituteBranding } from '@/services/domain-routing';
+import { uniformAuthAnswer } from '@/lib/auth/uniform-auth-answer';
 
 const buildEmailSchema = (t: TFunction) =>
     z.object({
@@ -132,11 +133,12 @@ export function EmailLogin({
         onMutate: () => {
             setIsLoading(true);
         },
-        onSuccess: () => {
+        onSuccess: (response) => {
             setIsLoading(false);
             setIsOtpSent(true);
             startTimer();
-            toast.success(t('toast.otpSent'));
+            // Switch on in auth_service: the same "if an account exists" answer for every email.
+            toast.success(uniformAuthAnswer(response?.data) ?? t('toast.otpSent'));
         },
         onError: () => {
             setIsLoading(false);

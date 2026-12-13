@@ -19,6 +19,7 @@ import { Preferences } from "@capacitor/preferences";
 import { resolveFontStack } from "@/utils/branding";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 
 type FormValues = z.infer<typeof forgotPasswordSchema>;
 
@@ -29,6 +30,8 @@ export function ForgotPassword() {
   const { setInstituteId } = useInstituteFeatureStore();
   const [isLoading, setIsLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  // auth_service's uniform answer (switch on), shown instead of "we've sent your credentials".
+  const [uniformNote, setUniformNote] = useState<string | null>(null);
 
   // Apply theme & font pre-login from Preferences when available
   useEffect(() => {
@@ -98,7 +101,11 @@ export function ForgotPassword() {
     onSuccess: async (response) => {
       if (response.status === "success") {
         setEmailSent(true);
-        toast.success(i18n.t("auth:toasts.credentialsSent"), { duration: 2000 });
+        const uniform = uniformAuthAnswer(response.message);
+        setUniformNote(uniform);
+        toast.success(uniform ?? i18n.t("auth:toasts.credentialsSent"), {
+          duration: 2000,
+        });
         sendResetLinkMutation.mutate();
       } else {
         toast.error(i18n.t("auth:toasts.accountNotFound"), {
@@ -341,7 +348,7 @@ export function ForgotPassword() {
                       {t("forgotPassword.emailSentTitle")}
                     </h2>
                     <p className="text-gray-600 text-sm mb-2">
-                      {t("forgotPassword.emailSentBody")}
+                      {uniformNote ?? t("forgotPassword.emailSentBody")}
                     </p>
                     <p className="font-medium text-gray-900 text-sm">
                       {form.getValues().email}

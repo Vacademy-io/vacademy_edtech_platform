@@ -29,6 +29,7 @@ import { LOGIN_OTP, REQUEST_OTP } from "@/constants/urls";
 import { fetchAndStoreInstituteDetails } from "@/services/fetchAndStoreInstituteDetails";
 import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { navigateAfterLogin } from "@/lib/auth/post-login-redirect";
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 
@@ -138,10 +139,13 @@ export function ModalEmailLogin({
         onMutate: () => {
             setIsLoading(true);
         },
-        onSuccess: () => {
+        onSuccess: (response) => {
             setIsOtpSent(true);
             startTimer();
-            toast.success(i18n.t("auth:toasts.otpSentExclaim"));
+            // Switch on in auth_service: the same "if an account exists" answer for every email.
+            toast.success(
+                uniformAuthAnswer(response?.data) ?? i18n.t("auth:toasts.otpSentExclaim"),
+            );
             if (onEmailVerificationSuccess) {
                 onEmailVerificationSuccess(email);
             }
