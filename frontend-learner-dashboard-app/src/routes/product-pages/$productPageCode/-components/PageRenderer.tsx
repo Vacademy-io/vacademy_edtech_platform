@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ShoppingCart, CheckCircle, SlidersHorizontal, X, Star, CaretDown, BookOpen, Users, Lightbulb, MagnifyingGlass, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import { BASE_URL } from "@/constants/urls";
 import { useProductPageStore } from "../-stores/product-page-store";
@@ -269,7 +270,7 @@ const TextBlockComp = ({ props }: { props: Record<string, unknown> }) => {
       <div
         style={{ maxWidth: (props.maxWidth as string) || "800px", margin: alignment === "center" ? "0 auto" : alignment === "right" ? "0 0 0 auto" : undefined }}
         className="prose prose-sm max-w-none text-gray-700 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_li]:mb-1"
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content) }}
       />
     </div>
   );
@@ -301,7 +302,7 @@ const HtmlBlock = ({ props }: { props: Record<string, unknown> }) => {
   return (
     <div
       className="px-6 py-4 lg:px-8"
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(html) }}
     />
   );
 };
@@ -411,7 +412,7 @@ const HtmlViewMore: React.FC<{ html: string; lines?: number }> = ({ html, lines 
   }, [html]);
   return (
     <div>
-      <div ref={ref} className={cn("text-sm leading-relaxed text-gray-600 prose prose-sm max-w-none", !expanded && clampClass)} dangerouslySetInnerHTML={{ __html: html }} />
+      <div ref={ref} className={cn("text-sm leading-relaxed text-gray-600 prose prose-sm max-w-none", !expanded && clampClass)} dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(html) }} />
       {(clamped || expanded) && (
         <button type="button" onClick={() => setExpanded(v => !v)} className="mt-1 text-xs font-semibold text-primary-600 hover:underline">
           {expanded ? t("pageRenderer.courseDetailSheet.viewLess") : t("pageRenderer.courseDetailSheet.viewMore")}
@@ -1521,7 +1522,7 @@ const HeroSectionBlock = ({
         <div
           className="prose prose-sm max-w-none [&_p]:leading-relaxed [&_ul]:mt-1"
           style={{ color: fg, opacity: 0.7 }}
-          dangerouslySetInnerHTML={{ __html: description }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(description) }}
         />
       )}
       {button.enabled && button.text && (

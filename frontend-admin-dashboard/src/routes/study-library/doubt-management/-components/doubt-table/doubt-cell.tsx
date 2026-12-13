@@ -3,6 +3,7 @@ import { Doubt } from '@/routes/study-library/courses/course-details/subjects/mo
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useRouter } from '@tanstack/react-router';
 import { Clock, FileText } from '@phosphor-icons/react';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 
 const removeMediaTags = (html: string): string => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -63,7 +64,7 @@ export const TimestampCell = ({ doubt }: { doubt: Doubt }) => {
 };
 
 export const DoubtCell = ({ doubt }: { doubt: Doubt }) => {
-    const cleanHtml = removeMediaTags(doubt.html_text);
+    const cleanHtml = sanitizeRichHtml(removeMediaTags(doubt.html_text ?? ''));
 
     return (
         <div className="flex flex-col gap-1.5">

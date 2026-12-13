@@ -20,6 +20,7 @@ import { formatTime } from '@/helpers/formatYoutubeVideoTime';
 import { getUserId, isUserAdmin, isUserTeacher } from '@/utils/userDetails';
 import { useInstituteAssignees } from '@/routes/dashboard/-hooks/useInstituteAssignees';
 import { getInstituteId } from '@/constants/helper';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 
 const StatusIndicator = ({ status }: { status: 'RESOLVED' | 'ACTIVE' | 'DELETED' }) => {
     const { t } = useTranslation('studyLibraryHandleAddReply');
@@ -155,7 +156,7 @@ export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => voi
 
             {/* Doubt Content */}
             <div
-                dangerouslySetInnerHTML={{ __html: doubt.html_text || '' }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }}
                 className="custom-html-content py-1 text-sm text-neutral-700"
             />
 

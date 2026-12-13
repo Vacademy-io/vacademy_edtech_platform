@@ -25,6 +25,7 @@ import { useSystemAlerts } from '@/hooks/useSystemAlerts';
 import { formatLocalDateTime } from '@/helpers/formatISOTime';
 import type { UserMessage } from '@/types/announcement';
 import { announcementApi } from '@/services/announcementApi';
+import { sanitizeRichHtml } from '@/lib/sanitize-rich-html';
 
 interface SystemAlertsBarProps {
   className?: string;
@@ -147,7 +148,7 @@ export const SystemAlertsBar: React.FC<SystemAlertsBarProps> = ({ className = ''
       return (
         <div
           className="prose prose-sm max-w-none overflow-hidden break-words [&>*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:overflow-x-auto [&_table]:block [&_pre]:overflow-x-auto [&_pre]:max-w-full [&_meta]:hidden [&_style]:hidden [&_title]:hidden [&_head]:hidden [&_script]:hidden"
-          dangerouslySetInnerHTML={{ __html: alert.content.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(alert.content.content) }}
         />
       );
     }

@@ -5,6 +5,7 @@ import { CaretLeft } from '@phosphor-icons/react';
 import { isUserAdmin, isUserTeacher, getUserId } from '@/utils/userDetails';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { convertCapitalToTitleCase } from '@/lib/utils';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { formatISODateTimeReadable } from '@/helpers/formatISOTime';
 import { DeleteDoubt } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/doubt-resolution/DeleteDoubt';
 import { AddReply } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/doubt-resolution/AddReply';
@@ -139,7 +140,7 @@ export const ConversationPane = ({
                     </div>
                     <div
                         className="custom-html-content text-sm text-neutral-800"
-                        dangerouslySetInnerHTML={{ __html: doubt.html_text || '' }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }}
                     />
                     {isSlide && (
                         <div className="mt-2">

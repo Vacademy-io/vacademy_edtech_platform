@@ -12,6 +12,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { formatLocalDateTime } from '@/helpers/formatISOTime';
 import type { UserMessage } from '@/types/announcement';
 import { announcementApi } from '@/services/announcementApi';
+import { sanitizeRichHtml } from '@/lib/sanitize-rich-html';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/types/naming-settings';
 
@@ -114,7 +115,7 @@ export const PackageSessionMessages: React.FC<PackageSessionMessagesProps> = ({
       return (
         <div 
           className="prose prose-sm max-w-none"
-          dangerouslySetInnerHTML={{ __html: message.content.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(message.content.content) }}
         />
       );
     }

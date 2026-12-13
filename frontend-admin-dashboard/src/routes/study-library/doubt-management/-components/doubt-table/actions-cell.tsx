@@ -14,6 +14,7 @@ import { ShowReplies } from '@/routes/study-library/courses/course-details/subje
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useDoubtTable } from '../../-hooks/useDoubtTable';
 import { convertCapitalToTitleCase } from '@/lib/utils';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { AssigneeCell } from './assignee-cell';
 import type { TFunction } from 'i18next';
 
@@ -120,7 +121,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                                 title={t('doubtDescription')}
                             />
                             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">
-                                <div dangerouslySetInnerHTML={{ __html: doubt.html_text }} />
+                                <div dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }} />
                             </div>
                         </section>
 

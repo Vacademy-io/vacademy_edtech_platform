@@ -19,6 +19,7 @@ import { validatePhoneField } from '@/lib/phone-validation';
 import { ArrowLeft, ArrowRight, SpinnerGap } from "@phosphor-icons/react";
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/types/naming-settings';
+import { sanitizeRichHtml } from '@/lib/sanitize-rich-html';
 import type { ProductPageData, ProductPageSettings, FieldValue, PageJson } from '../-types/product-page-types';
 
 function parseSafeJson<T>(jsonStr: string | null | undefined, fallback: T): T {
@@ -336,7 +337,7 @@ export const MultiEnrollForm = ({ pageData, settings, primaryColor = '#2563eb', 
                             {settings.tnc.content && (
                                 <div
                                     className="mb-3 text-xs text-gray-600 prose prose-xs max-w-none"
-                                    dangerouslySetInnerHTML={{ __html: settings.tnc.content }}
+                                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(settings.tnc.content) }}
                                 />
                             )}
                             {settings.tnc.externalUrl && !settings.tnc.content && (
