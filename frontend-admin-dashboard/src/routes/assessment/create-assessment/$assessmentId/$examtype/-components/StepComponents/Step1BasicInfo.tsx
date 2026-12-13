@@ -24,7 +24,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { timeLimit } from '@/constants/dummy-data';
 import { BasicInfoFormSchema } from '../../-utils/basic-info-form-schema';
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { getAssessmentSettings } from '@/services/assessment-settings';
 import { getAssessmentDetailsData, handlePostStep1Data } from '../../-services/assessment-services';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import {
@@ -625,6 +626,14 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
     const storeDataStep1 = useBasicInfoStore((state) => state);
     const { setSavedAssessmentId, savedAssessmentId } = useSavedAssessmentStore();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
+    // The institute's AI report default (Settings > Assessment): a test that never chose starts on it.
+    // Read fresh, because a stale copy would show the switch on while the test saves as off.
+    const { data: aiReportDefault } = useQuery({
+        queryKey: ['assessment-settings-ai-report-default', instituteDetails?.id],
+        queryFn: async () => (await getAssessmentSettings(true)).aiReport?.defaultEnabled !== false,
+        enabled: !!instituteDetails?.id,
+        staleTime: 30_000,
+    });
 
     const { SubjectFilterData } = useFilterDataForAssesment(instituteDetails);
 
@@ -948,7 +957,7 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
             examInterface: examInterfaceFormFromWire(savedData?.exam_interface),
             // Step 0 saved_data.report_options: the assessment's own options, or
             // null = the institute default.
-            reportOptions: reportOptionsFormFromWire(savedData?.report_options),
+            reportOptions: reportOptionsFormFromWire(savedData?.report_options, aiReportDefault ?? true),
             // 27 older exams carry no result_type; they are all AUTO-evaluated,
             // and preselecting MANUAL for them (the old fallback) flipped a working
             // exam to teacher-checked on any Step 1 edit.
@@ -972,6 +981,24 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
             setEditorHydrationKey((k) => k + 1);
         }
     }, [assessmentDetails, currentStep, instituteDetails?.subjects, assessmentId]);
+
+    // The institute default can arrive after the form was filled (or reset): move the form onto it.
+    // A switch that still equals the default the form was opened with was never chosen, so it
+    // follows; one the admin set (or the test saved) is left alone.
+    useEffect(() => {
+        if (aiReportDefault === undefined) return;
+        const current = form.getValues('reportOptions');
+        if (!current || current.aiReportDefault === aiReportDefault) return;
+        const stored =
+            assessmentId !== 'defaultId'
+                ? assessmentDetails[currentStep]?.saved_data?.report_options
+                : null;
+        const savedChoice = typeof stored?.ai_report === 'boolean';
+        if (!savedChoice && current.aiReport === current.aiReportDefault) {
+            form.setValue('reportOptions.aiReport', aiReportDefault);
+        }
+        form.setValue('reportOptions.aiReportDefault', aiReportDefault);
+    }, [aiReportDefault, assessmentDetails, currentStep, assessmentId]);
 
     // Exams created through the AI Evaluation API keep their result type (Manual):
     // the API owns release (finalize), and the server refuses a change for

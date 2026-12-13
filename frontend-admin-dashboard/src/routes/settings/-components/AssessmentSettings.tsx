@@ -163,6 +163,28 @@ const AssessmentSettings = () => {
                 </CardContent>
             </Card>
 
+            {/* AI report for every student: the institute's default for tests that never chose */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-base">{t('aiReport.title')}</CardTitle>
+                    <CardDescription>{t('aiReport.description')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                        <div className="flex flex-col gap-1">
+                            <Label className="text-sm font-medium">{t('aiReport.enableLabel')}</Label>
+                            <p className="text-xs text-gray-500">{t('aiReport.enableHint')}</p>
+                        </div>
+                        <Switch
+                            checked={settings.aiReport?.defaultEnabled !== false}
+                            onCheckedChange={(checked) =>
+                                handleToggle('aiReport', 'defaultEnabled', checked)
+                            }
+                        />
+                    </div>
+                </CardContent>
+            </Card>
+
             {/* Assessment folders (admin rail + learner folder cards) */}
             <Card>
                 <CardHeader>

@@ -142,6 +142,11 @@ export const ReportOptionsSettingsCard = ({
                             <span className="text-xs text-slate-500">
                                 {t('reportOptions.aiReport.description')}
                             </span>
+                            {options?.aiReportDefault === false && (
+                                <span className="text-xs text-slate-500">
+                                    {t('reportOptions.aiReport.instituteOff')}
+                                </span>
+                            )}
                         </div>
                         <FormControl>
                             <Switch
