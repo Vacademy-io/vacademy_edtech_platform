@@ -19,7 +19,7 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
  *   "student_fields": ["Student Roll Number", "College"],   // registration answers printed
  *                                                           // under the student's name
  *   "solutions_after_end": true,    // hide the question-wise section until the exam ends
- *   "ai_report": false }            // no AI report is made automatically after a submission
+ *   "ai_report": false }            // no AI report is made automatically after a submission (true = made, overriding an institute default of off)
  * </pre>
  *
  * <p>Resolution: the assessment's own value, else the institute's default report
@@ -30,9 +30,10 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
  * the institute profile. An object holding {@code student_fields} and none of the four
  * switches keeps the switches on the institute default.
  *
- * <p>{@code ai_report} also belongs to that one assessment only and is stored only when it is
- * {@code false} (missing = on). Off, no AI report is made on its own after a submission; an
- * admin can still make one on demand.
+ * <p>{@code ai_report} also belongs to that one assessment only. Missing = the test has not
+ * chosen and the institute's default applies (ASSESSMENT_SETTING.aiReport.defaultEnabled, on
+ * when it has none); the Step 1 form stores it only when the choice differs from that default.
+ * Off, no AI report is made on its own after a submission; an admin can still make one on demand.
  *
  * <p>{@code solutions_after_end} also belongs to that one assessment only. Until its end
  * time the reports are {@link #HELD}: the score, and nothing per question. After it the
@@ -117,24 +118,50 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
     }
 
     /**
-     * Whether a submission of this assessment gets an AI report made on its own. On unless
-     * {@code ai_report} is {@code false}; a missing, null, unreadable or non-boolean value
-     * means on, so only an explicit choice ever turns it off.
+     * This assessment's own choice for the AI report: true or false when {@code ai_report} holds a
+     * boolean, null when the test has not chosen (missing, null, unreadable or non-boolean), in
+     * which case the institute's default applies.
+     */
+    public static Boolean aiReportChoice(JsonNode node) {
+        if (node == null || !node.isObject()) return null;
+        JsonNode v = node.get(AI_REPORT);
+        return v != null && v.isBoolean() ? v.asBoolean() : null;
+    }
+
+    /** {@link #aiReportChoice(JsonNode)} for the stored column text; unreadable = no choice. */
+    public static Boolean aiReportChoice(String storedJson) {
+        if (storedJson == null || storedJson.isBlank()) return null;
+        try {
+            return aiReportChoice(new com.fasterxml.jackson.databind.ObjectMapper().readTree(storedJson));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Whether a submission of this assessment gets an AI report made on its own, when the
+     * institute has set no default (so the default is on): on unless {@code ai_report} is
+     * {@code false}.
      */
     public static boolean aiReportEnabled(JsonNode node) {
-        if (node == null || !node.isObject()) return true;
-        JsonNode v = node.get(AI_REPORT);
-        return v == null || !v.isBoolean() || v.asBoolean();
+        return aiReportEnabled(node, true);
+    }
+
+    /** The test's own choice when it has one, else the institute's default. */
+    public static boolean aiReportEnabled(JsonNode node, boolean instituteDefault) {
+        Boolean own = aiReportChoice(node);
+        return own != null ? own : instituteDefault;
     }
 
     /** {@link #aiReportEnabled(JsonNode)} for the stored column text; unreadable = on. */
     public static boolean aiReportEnabled(String storedJson) {
-        if (storedJson == null || storedJson.isBlank()) return true;
-        try {
-            return aiReportEnabled(new com.fasterxml.jackson.databind.ObjectMapper().readTree(storedJson));
-        } catch (Exception e) {
-            return true;
-        }
+        return aiReportEnabled(storedJson, true);
+    }
+
+    /** {@link #aiReportEnabled(JsonNode, boolean)} for the stored column text; unreadable = no choice. */
+    public static boolean aiReportEnabled(String storedJson, boolean instituteDefault) {
+        Boolean own = aiReportChoice(storedJson);
+        return own != null ? own : instituteDefault;
     }
 
     /** Whether this assessment keeps its solutions back until it ends. */
@@ -160,8 +187,8 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
 
     /**
      * What Step 1 stores: the four switches (all present) unless the object carries only
-     * {@code student_fields} / {@code solutions_after_end}, plus the cleaned field list when
-     * it is not empty and {@code solutions_after_end} when it is on. Null when nothing is
+     * {@code student_fields} / {@code solutions_after_end} / {@code ai_report}, plus the cleaned field list when
+     * it is not empty, {@code solutions_after_end} when it is on and {@code ai_report} when the test chose. Null when nothing is
      * left, so the column goes back to "institute default". Call {@link #validate} first.
      */
     public static ObjectNode normalise(JsonNode node) {
@@ -173,7 +200,8 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
             fields.forEach(list::add);
         }
         if (solutionsAfterEnd(node)) out.put(SOLUTIONS_AFTER_END, true);
-        if (!aiReportEnabled(node)) out.put(AI_REPORT, false);
+        Boolean aiReport = aiReportChoice(node);
+        if (aiReport != null) out.put(AI_REPORT, aiReport);
         return out.isEmpty() ? null : out;
     }
 
