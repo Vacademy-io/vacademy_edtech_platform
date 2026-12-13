@@ -349,8 +349,12 @@ public class RenewalPaymentService {
             requestDTO.setCurrency(paymentLog.getCurrency());
             requestDTO.setEmail(userDTO.getEmail());
 
+            // The course name and the payment log must be passed, as the sync path does:
+            // without them the receipt prints a blank item, tag and amount, because the
+            // email reads the amount from the payment log and never from responseData.
             paymentNotificatonService.sendPaymentConfirmationNotification(
-                    instituteId, responseDTO, requestDTO, userDTO, pdfBytes, invoiceNumber);
+                    instituteId, responseDTO, requestDTO, userDTO, pdfBytes, invoiceNumber,
+                    invoiceService.resolveCourseDescription(paymentLog.getId()), paymentLog);
         } catch (Exception e) {
             log.error("Failed to send renewal confirmation email for payment log {}: {}",
                     paymentLog.getId(), e.getMessage(), e);
