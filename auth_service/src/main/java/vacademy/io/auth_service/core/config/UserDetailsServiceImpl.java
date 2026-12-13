@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.core.config;
 
+import vacademy.io.auth_service.feature.util.LogMask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -48,7 +49,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         if (user.isEmpty()) {
             // A mistyped username, not a failure -- warn (error logs become Sentry issues).
-            log.warn("Username not found: " + usernameWithoutInstitute);
+            log.warn("Username not found: {}", LogMask.identifier(usernameWithoutInstitute));
             throw new UsernameNotFoundException("could not found user..!!");
         }
 

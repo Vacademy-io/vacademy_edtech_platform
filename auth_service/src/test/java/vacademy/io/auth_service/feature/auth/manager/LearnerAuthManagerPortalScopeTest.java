@@ -46,6 +46,7 @@ class LearnerAuthManagerPortalScopeTest {
     @Mock UserRepository userRepository;
     @Mock UserRoleRepository userRoleRepository;
     @Mock AuthenticationManager authenticationManager;
+    @Mock vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter loginAttemptLimiter;
     @Mock NotificationService notificationService;
     @Mock InstituteSettingsService instituteSettingsService;
     @Mock LearnerPortalAccessGuard guard;

@@ -21,6 +21,7 @@ import vacademy.io.auth_service.feature.auth.dto.VimotionVerifyOtpResponse;
 import vacademy.io.auth_service.feature.auth.dto.VimotionLoginRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
+import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.auth.service.VimotionSignupTokenService;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.util.UsernameGenerator;
@@ -53,6 +54,9 @@ public class VimotionAuthManager {
 
     @Autowired
     private NotificationService notificationService;
+
+    @Autowired
+    private LoginAttemptLimiter loginAttemptLimiter;
 
     @Autowired
     private VimotionSignupTokenService signupTokenService;
@@ -95,16 +99,23 @@ public class VimotionAuthManager {
         }
 
         String normalizedEmail = request.getEmail().trim().toLowerCase();
-        User user = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail)
-                .orElseThrow(() -> new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        loginAttemptLimiter.checkAllowed(normalizedEmail);
+        Optional<User> found = userRepository.findFirstByEmailOrderByCreatedAtDesc(normalizedEmail);
+        if (found.isEmpty()) {
+            loginAttemptLimiter.recordFailure(normalizedEmail);
+            throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+        User user = found.get();
 
         // App-wide PasswordEncoder is NoOp (see ApplicationSecurityConfig); plain
         // string compare matches the AuthenticationManager behavior used by
         // /login-root. If the encoder ever switches to bcrypt this will need to
         // route through PasswordEncoder.matches.
         if (user.getPassword() == null || !user.getPassword().equals(request.getPassword())) {
+            loginAttemptLimiter.recordFailure(normalizedEmail);
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+        loginAttemptLimiter.recordSuccess(normalizedEmail);
 
         java.util.List<UserRole> userRoles = user.getRoles() == null
                 ? java.util.Collections.emptyList()

@@ -576,7 +576,7 @@ public class EmailService {
 
         for (String dummy : dummyValues) {
             if (username.equalsIgnoreCase(dummy) || password.equalsIgnoreCase(dummy)) {
-                logger.debug("Detected dummy credential: username={}, password={}", username, password);
+                logger.debug("Detected placeholder SMTP credential");
                 return true;
             }
         }
@@ -719,7 +719,7 @@ public class EmailService {
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
-                logger.info("Skipping OTP email for blocked email address: {}", to);
+                logger.info("Skipping OTP email for blocked email address: {}", LogMask.email(to));
                 return;
             }
 
@@ -797,9 +797,9 @@ public class EmailService {
 
                     message.setContent(multipart);
 
-                    logger.info("Sending OTP email to: {}", to);
+                    logger.info("Sending OTP email to: {}", LogMask.email(to));
                     mailSenderToUse.send(message);
-                    logger.info("OTP email successfully sent to: {}", to);
+                    logger.info("OTP email successfully sent to: {}", LogMask.email(to));
 
                     // Preserve existing OTP behavior: sourceId = calling service identifier (replies to OTP emails are not expected).
                     saveEmailNotificationLog(to, emailSubject, emailBody, "OTP_SERVICE", service, null, fromToUse);

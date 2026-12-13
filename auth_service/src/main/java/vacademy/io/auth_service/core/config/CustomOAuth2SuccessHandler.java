@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.manager.AdminOAuth2Manager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerOAuth2Manager;
+import vacademy.io.auth_service.feature.util.LogMask;
 import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -120,7 +121,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         }
 
         try {
-            log.debug("Decoding Base64 encoded state: {}", encodedState);
+            log.debug("Decoding Base64 encoded state, length: {}", encodedState.length());
             byte[] decodedBytes;
             
             // Try URL-safe Base64 decoding first, then fall back to standard Base64
@@ -134,7 +135,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             }
             
             String decodedJson = new String(decodedBytes, StandardCharsets.UTF_8);
-            log.info("Successfully decoded state to JSON: {}", decodedJson);
+            log.debug("Successfully decoded state to JSON, length: {}", decodedJson.length());
 
             ObjectMapper mapper = new ObjectMapper();
             JsonNode stateNode = mapper.readTree(decodedJson);
@@ -172,7 +173,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             }
 
         } catch (Exception e) {
-            log.warn("Failed to decode or parse the state parameter: '{}'. Error: {}. Using fallback URL.", encodedState, e.getMessage());
+            log.warn("Failed to decode or parse the state parameter. Error: {}. Using fallback URL.", e.getMessage());
         }
 
         log.debug("Finished decoding state. FromURL: '{}', InstituteID: '{}'", result.fromUrl, result.instituteId);
@@ -225,7 +226,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
     private void handleSignupFlow(UserInfo userInfo, String redirectUrl, HttpServletResponse response,
             String encodedState, boolean isEmailVerified, String userType) throws IOException {
-        log.debug("Handling signup flow for user: {} with userType: {}", userInfo.name, userType);
+        log.debug("Handling signup flow with userType: {}", userType);
 
         String email = userInfo.email;
         if (email == null || userInfo.providerId.equalsIgnoreCase("github")) {
@@ -249,7 +250,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
             returnUserDataToFrontend(response, redirectUrl, userInfo, encodedState, isEmailVerified, false);
             oAuth2VendorToUserDetailService.saveOrUpdateOAuth2VendorToUserDetail(userInfo.providerId, email, userInfo.sub);
-            log.info("Saved/Updated OAuth vendor details for admin user: {}", email);
+            log.info("Saved/Updated OAuth vendor details for admin user: {}", LogMask.email(email));
             return;
         }
 
@@ -267,20 +268,20 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             log.debug("New learner user, returning user data for registration");
             returnUserDataToFrontend(response, redirectUrl, userInfo, encodedState, isEmailVerified, false);
             oAuth2VendorToUserDetailService.saveOrUpdateOAuth2VendorToUserDetail(userInfo.providerId, email, userInfo.sub);
-            log.info("Saved/Updated OAuth vendor details for new learner: {}", email);
+            log.info("Saved/Updated OAuth vendor details for new learner: {}", LogMask.email(email));
         }
     }
 
     private void handleLoginFlow(UserInfo userInfo, String redirectUrl, HttpServletResponse response,
             String encodedState, boolean isEmailVerified, String userType) throws IOException {
-        log.debug("Handling login flow for user: {} with userType: {}", userInfo.name, userType);
+        log.debug("Handling login flow with userType: {}", userType);
 
         String email = userInfo.email;
         if (email == null || userInfo.providerId.equalsIgnoreCase("github")) {
             log.debug("Re-fetching email for login flow for sub: {}", userInfo.sub);
             email = oAuth2VendorToUserDetailService.getEmailByProviderIdAndSubject(userInfo.providerId, userInfo.sub, userInfo.email);
         }
-        log.info("Attempting login for user email: {}", email);
+        log.info("Attempting login for user email: {}", LogMask.email(email));
 
         // First try to login the user by email
         JwtResponseDto jwtResponseDto = getTokenByUserTypeAndUserEmail(userType, userInfo.name, email,
@@ -288,7 +289,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         log.debug("Attempted to get token for login, result: {}", jwtResponseDto != null ? "success" : "user not found");
 
         if (jwtResponseDto != null) {
-            log.info("Successfully generated tokens for user '{}'. Redirecting with tokens.", email);
+            log.info("Successfully generated tokens for user '{}'. Redirecting with tokens.", LogMask.email(email));
             redirectWithTokens(response, redirectUrl, jwtResponseDto);
         } else {
             // Attempt guarded auto-signup for learners only when we have instituteId and email
@@ -302,7 +303,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                     && email != null) {
                 try {
                     log.info("User not found. Attempting auto-signup for learner as per institute settings. email={} instituteId={} provider={} subjectId={}",
-                            email, userInfo.instituteId, userInfo.providerId, userInfo.sub);
+                            LogMask.email(email), userInfo.instituteId, userInfo.providerId, userInfo.sub);
                     JwtResponseDto autoSignupJwt = getLearnerOAuth2Manager().createUserAndLogin(
                             userInfo.name,
                             email,
@@ -311,18 +312,18 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                             userInfo.providerId
                     );
                     if (autoSignupJwt != null) {
-                        log.info("Auto-signup succeeded for learner '{}'. Redirecting with tokens.", email);
+                        log.info("Auto-signup succeeded for learner '{}'. Redirecting with tokens.", LogMask.email(email));
                         redirectWithTokens(response, redirectUrl, autoSignupJwt);
                         return;
                     } else {
-                        log.warn("Auto-signup skipped or not allowed by policy for learner '{}'. Falling back to signup handoff.", email);
+                        log.warn("Auto-signup skipped or not allowed by policy for learner '{}'. Falling back to signup handoff.", LogMask.email(email));
                     }
                 } catch (Exception ex) {
-                    log.warn("Auto-signup failed for learner '{}': {}. Falling back to signup handoff.", email, ex.getMessage());
+                    log.warn("Auto-signup failed for learner '{}': {}. Falling back to signup handoff.", LogMask.email(email), ex.getMessage());
                     log.debug("Auto-signup exception stack:", ex);
                 }
             }
-            log.warn("Login failed for user '{}' - user not found or auto-signup not performed. Redirecting to signup.", email);
+            log.warn("Login failed for user '{}' - user not found or auto-signup not performed. Redirecting to signup.", LogMask.email(email));
             returnUserDataToFrontend(response, redirectUrl, userInfo, encodedState, isEmailVerified, true);
         }
     }
@@ -361,7 +362,6 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                     userInfo.name, userInfo.picture, userInfo.sub, userInfo.providerId);
         }
         log.debug("Created user JSON for frontend, length: {}", userJson.length());
-        log.debug("Constructed user JSON for frontend: {}", userJson);
 
         String encodedUserInfo = Base64.getUrlEncoder()
                 .withoutPadding()
@@ -379,7 +379,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 hasError ? "&error=true" : "");
         log.debug("Frontend redirect URL prepared, will redirect with {} params", hasError ? "error=true" : "no error");
 
-        log.info("Redirecting to frontend with user data: {}", redirectWithParams);
+        log.info("Redirecting to frontend with user data to base URL: {} (user data omitted)", redirectUrl);
         redirectWithParams += selfSignupTokenParam(redirectUrl, encodedState, email, userInfo);
         response.sendRedirect(redirectWithParams);
     }
@@ -446,18 +446,18 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 name = (String) attributes.get("name");
                 picture = (String) attributes.get("picture");
                 sub = (String) attributes.get("sub");
-                log.info("Extracted from Google: Email='{}', Name='{}', Sub='{}'", email, name, sub);
+                log.info("Extracted from Google: Email='{}'", LogMask.email(email));
                 break;
             case "github":
                 email = (String) attributes.get("email");
                 name = (String) attributes.get("name");
                 if (name == null) {
                     name = (String) attributes.get("login");
-                    log.debug("GitHub name is null, using login '{}' instead.", name);
+                    log.debug("GitHub name is null, using login instead.");
                 }
                 picture = (String) attributes.get("avatar_url");
                 sub = String.valueOf(attributes.get("id"));
-                log.info("Extracted from GitHub: Email='{}', Name='{}', Sub='{}'", email, name, sub);
+                log.info("Extracted from GitHub: Email='{}'", LogMask.email(email));
                 break;
             default:
                 log.error("Unsupported OAuth2 provider detected: {}", provider);
@@ -528,7 +528,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             }
             
         } catch (Exception e) {
-            log.error("Failed to generate token for user '{}'. Exception: {}", email, e.getMessage());
+            log.error("Failed to generate token for user '{}'. Exception: {}", LogMask.email(email), e.getMessage());
             // It's often better to log the full stack trace for debugging
             log.debug("Full stack trace for token generation failure:", e);
         }
