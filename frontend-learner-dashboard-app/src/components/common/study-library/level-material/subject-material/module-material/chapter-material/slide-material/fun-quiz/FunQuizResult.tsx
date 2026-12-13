@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useNeonCity } from "@/hooks/use-neon-city";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -414,7 +415,7 @@ function AnswerParts({ parts, emptyLabel }: { parts: FunAnswerPart[]; emptyLabel
       {parts.map((part, i) => (
         <span key={i} className="fun-quiz-why__part">
           {part.letter && <span className="fun-quiz-why__letter">{part.letter}</span>}
-          <span className="rich-text-content" dangerouslySetInnerHTML={{ __html: part.html }} />
+          <span className="rich-text-content" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(part.html) }} />
         </span>
       ))}
     </>
@@ -480,7 +481,7 @@ function ReviewRow({ row, showCorrectAnswers }: { row: FunReviewRow; showCorrect
           {hasExplanation && (
             <SelectionAskZone className="fun-quiz-why__block fun-quiz-why__explain">
               <p className="fun-quiz-why__label">{t("result.explanation")}</p>
-              <div className="fun-quiz-why__value rich-text-content" dangerouslySetInnerHTML={{ __html: row.explanationHtml }} />
+              <div className="fun-quiz-why__value rich-text-content" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(row.explanationHtml) }} />
             </SelectionAskZone>
           )}
           {tutorAllowed && (

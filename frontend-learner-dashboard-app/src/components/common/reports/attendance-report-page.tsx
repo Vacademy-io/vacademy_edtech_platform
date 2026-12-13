@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -351,7 +352,7 @@ export default function AttendanceReportPage() {
 
         <h3 style={{ color: "#1e293b", marginTop: 24 }}>{t("attendanceReport.sessionDetails")}</h3> {/* design-lint-ignore: PDF template inline style */}
         {/* Reuse the exact same pre-rendered HTML the backend builds for emails */}
-        <div dangerouslySetInnerHTML={{ __html: student.sessionsTableHtml }} />
+        <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(student.sessionsTableHtml) }} />
 
         {/* Per-session engagement score breakdown — only shown when at least one
             session has score components. Hidden in email; visible only here. */}

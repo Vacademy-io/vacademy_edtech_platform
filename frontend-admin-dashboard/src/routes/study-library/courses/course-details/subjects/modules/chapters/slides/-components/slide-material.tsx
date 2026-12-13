@@ -203,7 +203,7 @@ function checkIsHtmlEmpty(data: string | null): boolean {
 function estimatePageCount(htmlString: string): number {
     try {
         const tmp = document.createElement('div');
-        tmp.innerHTML = htmlString;
+        tmp.innerHTML = sanitizeContentHtml(htmlString);
         tmp.style.cssText =
             'position:absolute;top:-9999px;left:-9999px;width:210mm;padding:10mm;visibility:hidden;';
         document.body.appendChild(tmp);
@@ -277,6 +277,7 @@ import AssessmentSlidePreview from './assessment-slide-preview';
 import AssessmentCreateForm from './assessment-create-form';
 import { SlideHistoryDialog } from './slide-history-dialog';
 import { SlideContentErrorBoundary } from './slide-content-error-boundary';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 /** Slide kinds whose whole body is an editor form (nothing to play or scroll inside). */
 const isFormOnlySlide = (slide: Slide | null | undefined): boolean => {
@@ -1443,7 +1444,7 @@ export const SlideMaterial = ({
                 // Recursively unwrap divs until we get to actual content
                 // Yoopta needs semantic content like p, h1, a etc., not nested divs
                 const wrapper = document.createElement('div');
-                wrapper.innerHTML = contentForDeserialization;
+                wrapper.innerHTML = sanitizeContentHtml(contentForDeserialization);
 
                 // Keep unwrapping single-child divs (but stop if div has
                 // mermaid class or data-yoopta-type — those are content blocks)

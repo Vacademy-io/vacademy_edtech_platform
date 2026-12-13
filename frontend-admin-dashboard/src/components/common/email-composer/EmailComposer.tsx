@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -254,7 +255,7 @@ export default function EmailComposer({
                     <div
                         className="rounded-md border bg-neutral-50 p-2"
                         style={{ minHeight: 220, maxHeight: 420, overflowY: 'auto' }}
-                        dangerouslySetInnerHTML={{ __html: previewHtml }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(previewHtml) }}
                     />
                 )}
 

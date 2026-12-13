@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Editor from "@monaco-editor/react";
@@ -655,7 +656,7 @@ export function QuestionModeView({ question, slideId }: Props) {
           {question.problemHtml ? (
             <div
               className="prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: question.problemHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(question.problemHtml) }}
             />
           ) : (
             <p className="text-sm text-gray-500">

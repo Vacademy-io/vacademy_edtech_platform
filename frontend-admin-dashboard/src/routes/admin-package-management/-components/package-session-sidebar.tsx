@@ -958,9 +958,10 @@ const ContentTab = ({
 
 const ContentCard = ({ label, html }: { label: string; html: string }) => {
     const stripHtml = (str: string) => {
-        const tmp = document.createElement('div');
+        // An inert <template> parses the markup without running handlers or loading images.
+        const tmp = document.createElement('template');
         tmp.innerHTML = str;
-        return tmp.textContent || tmp.innerText || '';
+        return tmp.content.textContent || '';
     };
 
     const plainText = stripHtml(html);

@@ -1,4 +1,5 @@
 // activity-log-dialog.tsx
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MyTable } from '@/components/design-system/table';
@@ -925,7 +926,7 @@ const QuizAttemptCard = ({
                                         <td
                                             className="px-4 py-3 text-body text-neutral-800"
                                             dangerouslySetInnerHTML={{
-                                                __html: q.questionName || '—',
+                                                __html: sanitizeContentHtml(q.questionName || '—'),
                                             }}
                                         />
                                         <td className="px-4 py-3 text-body text-neutral-700">

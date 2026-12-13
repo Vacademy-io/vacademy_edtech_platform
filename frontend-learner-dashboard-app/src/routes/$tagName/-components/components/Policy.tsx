@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import React from "react";
 import { useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -42,7 +43,7 @@ export const Policy: React.FC<PolicyProps> = ({ policies }) => {
             prose-p:mb-6
             prose-ul:list-disc prose-ul:ps-6 prose-ul:mb-6
             prose-li:mb-2"
-                    dangerouslySetInnerHTML={{ __html: policy.content }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(policy.content) }}
                 />
             </div>
         </div>

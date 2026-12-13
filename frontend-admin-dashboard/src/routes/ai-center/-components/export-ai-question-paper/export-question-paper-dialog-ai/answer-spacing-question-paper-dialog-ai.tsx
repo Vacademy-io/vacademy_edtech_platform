@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -133,8 +134,8 @@ export function AnswerSpacingQuestionPaperDialogAI({
                                                                 className="line-clamp-2 text-sm"
                                                                 dangerouslySetInnerHTML={{
                                                                     __html:
-                                                                        question.question.content ||
-                                                                        '',
+                                                                        sanitizeContentHtml(question.question.content ||
+                                                                        ''),
                                                                 }}
                                                             />
                                                         </div>
@@ -147,7 +148,7 @@ export function AnswerSpacingQuestionPaperDialogAI({
                                                             className="text-sm"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    question.question.content || '',
+                                                                    sanitizeContentHtml(question.question.content || ''),
                                                             }}
                                                         />
                                                     </TooltipContent>

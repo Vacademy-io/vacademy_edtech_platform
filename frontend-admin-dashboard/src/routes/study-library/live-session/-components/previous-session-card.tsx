@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { LiveSession } from '../schedule/-services/utils';
 import React, { useMemo, useRef, useState } from 'react';
 import Papa from 'papaparse';
@@ -622,7 +623,7 @@ export default function PreviousSessionCard({
                             {scheduledSessionDetails?.descriptionHtml ? (
                                 <div
                                     dangerouslySetInnerHTML={{
-                                        __html: scheduledSessionDetails?.descriptionHtml,
+                                        __html: sanitizeContentHtml(scheduledSessionDetails?.descriptionHtml),
                                     }}
                                 />
                             ) : (

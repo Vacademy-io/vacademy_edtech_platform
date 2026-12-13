@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -480,7 +481,7 @@ function ExpandedDetail({
                         inside this box instead of widening the panel. */}
                     <div
                         className="max-h-96 max-w-full overflow-auto px-3 pb-3 pt-2 text-xs text-neutral-800 [&_img]:max-w-full [&_table]:max-w-full"
-                        dangerouslySetInnerHTML={{ __html: item.fullBody }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(item.fullBody) }}
                     />
                 </div>
             ) : (

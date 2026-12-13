@@ -7,6 +7,7 @@
  * Contract: docs/CBE_RESPONSE_QUESTION.md §4, §5.2, §6 (Question slide).
  * Server: POST .../question-slide/cbe/submit, GET .../question-slide/cbe/my-attempts.
  */
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -362,7 +363,7 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
             </h3>
             <div
               className="rich-text-content text-body leading-relaxed text-neutral-800"
-              dangerouslySetInnerHTML={{ __html: scenarioHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(scenarioHtml) }}
             />
           </section>
         )}
@@ -377,7 +378,7 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
               )}
               <div
                 className="rich-text-content text-body text-neutral-800"
-                dangerouslySetInnerHTML={{ __html: requirementHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(requirementHtml) }}
               />
             </div>
           )}

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import mermaid from 'mermaid';
 import { useTranslation } from 'react-i18next';
 import { sanitizeMermaidCode } from '../utils/mermaidSanitizer';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 // Use a window flag so all mermaid instances coordinate.
 // Always re-initialize if suppressErrorRendering wasn't applied yet.
@@ -184,7 +185,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                 try {
                     const result = await mermaid.render(renderId, cleanCode);
                     if (result && result.svg) {
-                        setSvgContent(result.svg);
+                        setSvgContent(sanitizeContentHtml(result.svg));
                         renderedCodeRef.current = cleanCode;
                     }
                 } catch (_renderError) {

@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { DotOutline } from '@phosphor-icons/react';
@@ -179,8 +180,8 @@ export function QuestionInsightsComponent() {
                                     <span
                                         dangerouslySetInnerHTML={{
                                             __html:
-                                                question.assessment_question_preview_dto
-                                                    .questionName || '',
+                                                sanitizeContentHtml(question.assessment_question_preview_dto
+                                                    .questionName || ''),
                                         }}
                                     />
                                 </h3>
@@ -212,7 +213,7 @@ export function QuestionInsightsComponent() {
                                                         <span>({option?.optionType}.)&nbsp;</span>
                                                         <span
                                                             dangerouslySetInnerHTML={{
-                                                                __html: option?.optionName || '',
+                                                                __html: sanitizeContentHtml(option?.optionName || ''),
                                                             }}
                                                         />
                                                     </div>

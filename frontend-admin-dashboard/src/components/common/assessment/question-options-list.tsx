@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { CheckCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -84,7 +85,7 @@ export const QuestionOptionsList = ({
                     ) : (
                         <span
                             className="custom-html-content min-w-0 flex-1 [&>p]:m-0"
-                            dangerouslySetInnerHTML={{ __html: opt.name }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(opt.name) }}
                         />
                     )}
                     {opt.isCorrect && (

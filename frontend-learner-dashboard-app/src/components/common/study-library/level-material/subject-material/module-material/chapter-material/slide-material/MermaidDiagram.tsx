@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useRef, useState } from 'react';
 import { sanitizeMermaidCode } from '@/utils/mermaidSanitizer';
 import { initializeMermaid } from '@/utils/initializeMermaid';
@@ -138,9 +139,11 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                 if (result && result.svg) {
                     renderedCodeRef.current = trimmedCode;
 
-                    setSvgHtml(makeResponsiveSvg(result.svg, 'inline'));
-                    setSvgHtmlExpanded(makeResponsiveSvg(result.svg, 'expanded'));
-                    setNaturalHeight(readNaturalHeight(result.svg));
+                    // Diagram code is authored content; clean the SVG before it is parsed or shown.
+                    const safeSvg = sanitizeContentHtml(result.svg);
+                    setSvgHtml(makeResponsiveSvg(safeSvg, 'inline'));
+                    setSvgHtmlExpanded(makeResponsiveSvg(safeSvg, 'expanded'));
+                    setNaturalHeight(readNaturalHeight(safeSvg));
 
                     setHasError(false);
                     setErrorMessage(''); // Clear any previous error message

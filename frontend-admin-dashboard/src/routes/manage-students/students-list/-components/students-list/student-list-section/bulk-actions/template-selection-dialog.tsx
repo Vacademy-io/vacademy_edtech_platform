@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -240,7 +241,7 @@ export const TemplateSelectionDialog: React.FC<TemplateSelectionDialogProps> = (
                                                 <div
                                                     className="text-sm text-neutral-600 max-w-xs truncate"
                                                     dangerouslySetInnerHTML={{
-                                                        __html: template.content?.substring(0, 80) + (template.content?.length > 80 ? '...' : '') || t('table.noContent')
+                                                        __html: sanitizeContentHtml(template.content?.substring(0, 80) + (template.content?.length > 80 ? '...' : '') || t('table.noContent'))
                                                     }}
                                                 />
                                             </td>

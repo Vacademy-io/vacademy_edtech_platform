@@ -598,8 +598,10 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
 
     // Process HTML to upload all base64 images to S3
     const processHtmlImages = async (html: string): Promise<string> => {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = html;
+        // Parse in an inert <template> so stored markup cannot run handlers while scanned.
+        const parsedTemplate = document.createElement('template');
+        parsedTemplate.innerHTML = html;
+        const tempDiv = parsedTemplate.content;
 
         const images = Array.from(tempDiv.querySelectorAll('img'));
         const base64Images: Array<{ img: HTMLImageElement; src: string }> = [];
@@ -628,7 +630,7 @@ const EmailBuilder: React.FC<EmailBuilderProps> = ({
 
         await Promise.all(uploadPromises);
 
-        return tempDiv.innerHTML;
+        return parsedTemplate.innerHTML;
     };
 
     // Initial template data

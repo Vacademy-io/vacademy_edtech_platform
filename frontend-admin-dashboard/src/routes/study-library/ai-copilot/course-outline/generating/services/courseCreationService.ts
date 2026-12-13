@@ -1246,8 +1246,7 @@ async function createQuizSlide(params: CreateSlideParams): Promise<void> {
                     (slide.content.includes('<h3>') || slide.content.includes('Question'))
                 ) {
                     try {
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = slide.content;
+                        const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
                         const questionHeaders = tempDiv.querySelectorAll('h3');
 
                         if (questionHeaders.length > 0) {

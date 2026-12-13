@@ -384,8 +384,8 @@ export function sanitizeHtml(dirtyHtml: string): string {
 
 export const processHtmlString = (htmlString: string) => {
   // Create a temporary div to parse the HTML
-  const tempDiv = document.createElement("div");
-  tempDiv.innerHTML = htmlString;
+  // Parsed in an inert document: only read, never attached to the page.
+  const tempDiv = new DOMParser().parseFromString(htmlString, "text/html").body;
   // Array to store processed content
   const processedContent: Array<{ type: "text" | "image"; content: string }> =
     [];

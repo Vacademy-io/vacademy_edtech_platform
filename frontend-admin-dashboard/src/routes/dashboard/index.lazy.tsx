@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import {
     getActiveRoleDisplaySettingsKey,
     getCurrentInstituteId,
@@ -229,7 +230,7 @@ function DashboardPage() {
                                                         <div
                                                             className="prose prose-sm max-w-none"
                                                             dangerouslySetInnerHTML={{
-                                                                __html: item.content?.content,
+                                                                __html: sanitizeRichHtml(item.content?.content),
                                                             }}
                                                         />
                                                     ) : (

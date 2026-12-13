@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { ColumnDef, Row } from '@tanstack/react-table';
 import { StudentTable } from '@/types/student-table-types';
 import { ArrowSquareOut, CaretUpDown, CheckCircle, Info, XCircle } from '@phosphor-icons/react';
@@ -1121,7 +1122,7 @@ export const activityResponseTypeColumns: ColumnDef<ActivityResponseType>[] = [
             return (
                 <p
                     dangerouslySetInnerHTML={{
-                        __html: row.original.questionName || '',
+                        __html: sanitizeContentHtml(row.original.questionName || ''),
                     }}
                 />
             );
@@ -1198,7 +1199,7 @@ export const questionSlideActivityColumns: ColumnDef<QuestionSlideActivityRow>[]
             return (
                 <p
                     dangerouslySetInnerHTML={{
-                        __html: row.original.questionName || '',
+                        __html: sanitizeContentHtml(row.original.questionName || ''),
                     }}
                 />
             );

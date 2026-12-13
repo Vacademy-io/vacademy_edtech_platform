@@ -234,10 +234,9 @@ const DocViewerComponentInner = forwardRef<DocViewerComponentRef, DocViewerCompo
             setMarkdownContent(markdown);
           } catch {
             // Fallback to plain text if conversion fails
-            const tempDiv = document.createElement('div');
             const sanitized = stripAwsQueryParamsFromUrls(stableDocUrl);
             setHtmlContent(sanitized);
-            tempDiv.innerHTML = sanitized;
+            const tempDiv = new DOMParser().parseFromString(sanitized, 'text/html').body;
             const fallbackContent = tempDiv.textContent || stableDocUrl;
             setMarkdownContent(fallbackContent);
           }

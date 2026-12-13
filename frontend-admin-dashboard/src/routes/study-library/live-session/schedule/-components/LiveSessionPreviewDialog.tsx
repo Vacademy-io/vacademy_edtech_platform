@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { MyButton } from '@/components/design-system/button';
@@ -383,7 +384,7 @@ export function LiveSessionPreviewDialog({
                             </div>
                             <div
                                 className="prose prose-sm max-w-none text-sm text-neutral-700"
-                                dangerouslySetInnerHTML={{ __html: topLevelDescription ?? '' }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(topLevelDescription ?? '') }}
                             />
                         </div>
                     )}
@@ -626,7 +627,7 @@ export function LiveSessionPreviewDialog({
                                         )}
                                         <div
                                             className="prose prose-sm max-w-none text-sm text-neutral-700"
-                                            dangerouslySetInnerHTML={{ __html: html }}
+                                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(html) }}
                                         />
                                     </div>
                                 ))}

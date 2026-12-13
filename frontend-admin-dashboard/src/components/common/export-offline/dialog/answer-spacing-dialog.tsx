@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -158,8 +159,8 @@ export function AnswerSpacingDialog({
                                                                 className="line-clamp-2 text-sm"
                                                                 dangerouslySetInnerHTML={{
                                                                     __html:
-                                                                        question.question.content ||
-                                                                        '',
+                                                                        sanitizeContentHtml(question.question.content ||
+                                                                        ''),
                                                                 }}
                                                             />
                                                         </div>
@@ -172,7 +173,7 @@ export function AnswerSpacingDialog({
                                                             className="text-sm"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    question.question.content || '',
+                                                                    sanitizeContentHtml(question.question.content || ''),
                                                             }}
                                                         />
                                                     </TooltipContent>

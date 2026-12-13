@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -832,7 +833,7 @@ export function SendMessageDialog({
                                 {body.trim() ? (
                                     <div
                                         className="min-h-64 max-h-96 overflow-auto rounded-md border bg-white p-4 text-sm text-neutral-900"
-                                        dangerouslySetInnerHTML={{ __html: body }}
+                                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(body) }}
                                     />
                                 ) : (
                                     <div className="flex min-h-64 items-center justify-center rounded-md border bg-muted/20 text-sm text-muted-foreground">

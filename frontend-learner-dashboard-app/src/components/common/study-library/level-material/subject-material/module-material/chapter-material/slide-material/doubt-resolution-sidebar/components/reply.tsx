@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import { useState } from "react";
 import { Doubt } from "../types/get-doubts-type";
 import { CaretDown, CaretRight, GraduationCap } from "@phosphor-icons/react";
@@ -58,7 +59,7 @@ export const Reply = ({ reply, raiserUserId, viewerUserId, authors = {} }: Reply
             </div>
 
             <div
-                dangerouslySetInnerHTML={{ __html: reply.html_text || "" }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(reply.html_text) }}
                 className="rich-text-content doubt-html text-body text-neutral-700"
             />
 

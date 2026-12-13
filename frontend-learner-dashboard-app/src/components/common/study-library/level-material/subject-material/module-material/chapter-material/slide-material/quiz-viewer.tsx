@@ -60,6 +60,7 @@ import {
 } from "@/services/study-library/tracking-api/quiz-cbe-grading";
 import { cbeQuizResponseJson, cbeStateWantsGrading, isCbeQuizQuestion, parseCbeRow } from "./quiz-cbe";
 import { QuizCbeQuestion, type QuizCbeQuestionHandle } from "./quiz-cbe-question";
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 
 interface Option {
   id: string;
@@ -549,9 +550,9 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           // ignore rendering errors, leave original content
         }
       });
-      return doc.body.innerHTML;
+      return sanitizeContentHtml(doc.body.innerHTML);
     } catch {
-      return decoded;
+      return sanitizeContentHtml(decoded);
     }
   };
 
@@ -1731,8 +1732,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
 
   // Helper to get plain text from HTML
   const getPlainText = (html: string) => {
-    const div = document.createElement("div");
-    div.innerHTML = html;
+    const div = new DOMParser().parseFromString(html, "text/html").body;
     return div.textContent || div.innerText || "";
   };
 

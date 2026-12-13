@@ -22,6 +22,7 @@ import {
 } from '@/routes/assessment/question-papers/-utils/cbe-question';
 import type { TFunction } from 'i18next';
 import { hasOwnStyles, mountHtmlPageFrame } from './html-page-frame';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 // Convert a UTC ISO timestamp from the backend ("2026-03-25T09:00:00Z")
 // into a "YYYY-MM-DDTHH:mm" string in the admin's LOCAL timezone for the
@@ -47,7 +48,7 @@ const mountRichText = async (htmlString: string) => {
     // app-wide) strips borders/markers/margins and the PDF comes out unformatted.
     const tempDiv: HTMLElement = document.createElement('div');
     tempDiv.className = 'rich-text-content';
-    tempDiv.innerHTML = htmlString;
+    tempDiv.innerHTML = sanitizeContentHtml(htmlString);
 
     // Pre-process images
     const imageElements = tempDiv.querySelectorAll('img');

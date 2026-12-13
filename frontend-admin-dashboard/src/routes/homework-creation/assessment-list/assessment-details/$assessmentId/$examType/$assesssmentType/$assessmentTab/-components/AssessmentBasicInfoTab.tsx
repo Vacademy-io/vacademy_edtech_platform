@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Separator } from '@/components/ui/separator';
 import { getAssessmentDetails } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-services/assessment-services';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
@@ -56,7 +57,7 @@ export const AssessmentBasicInfoTab = () => {
                         <div
                             dangerouslySetInnerHTML={{
                                 __html:
-                                    assessmentDetails[0]?.saved_data?.instructions?.content || '',
+                                    sanitizeContentHtml(assessmentDetails[0]?.saved_data?.instructions?.content || ''),
                             }}
                         />
                     </div>

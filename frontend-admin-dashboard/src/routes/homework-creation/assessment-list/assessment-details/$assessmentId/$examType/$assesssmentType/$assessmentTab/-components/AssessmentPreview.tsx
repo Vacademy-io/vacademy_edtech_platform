@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Route } from '..';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
@@ -441,7 +442,7 @@ const AssessmentPreview = ({ handleCloseDialog }: { handleCloseDialog: () => voi
                                                 </CardTitle>
                                                 <CardDescription
                                                     dangerouslySetInnerHTML={{
-                                                        __html: announcement.instructions || '',
+                                                        __html: sanitizeContentHtml(announcement.instructions || ''),
                                                     }}
                                                 />
                                             </CardHeader>

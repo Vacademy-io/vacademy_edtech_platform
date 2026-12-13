@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useMemo, useEffect } from 'react';
 import {
     Dialog,
@@ -144,7 +145,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     </div>
                     <div
                         className="prose prose-sm max-w-none flex-1"
-                        dangerouslySetInnerHTML={{ __html: displayName }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(displayName) }}
                     />
                 </div>
             );
@@ -161,7 +162,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     </div>
                     <div
                         className="prose prose-sm max-w-none flex-1"
-                        dangerouslySetInnerHTML={{ __html: slideOptions[slideOptionIndex]?.name || '' }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(slideOptions[slideOptionIndex]?.name || '') }}
                     />
                 </div>
             );

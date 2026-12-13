@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Collapse, Drawer, Grid, Space, Tooltip } from '@arco-design/web-react';
 import Editor from '@monaco-editor/react';
@@ -122,7 +123,7 @@ function HtmlModeDrawer({ visible, onClose }: { visible: boolean; onClose: () =>
                 </div>
                 <div style={{ flex: 1, height: '100%', overflow: 'auto', marginRight: 10 }}>
                     <ShadowDom style={previewStyle}>
-                        <div dangerouslySetInnerHTML={{ __html: content }} />
+                        <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(content) }} />
                     </ShadowDom>
                 </div>
             </div>

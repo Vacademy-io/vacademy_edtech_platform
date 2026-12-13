@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn, toTitleCase } from "@/lib/utils";
@@ -157,7 +158,7 @@ export const CourseHeader = ({
                       !isDescExpanded && "line-clamp-4",
                     )}
                     dangerouslySetInnerHTML={{
-                      __html: courseData.description,
+                      __html: sanitizeContentHtml(courseData.description),
                     }}
                   />
                   {(isDescClamped || isDescExpanded) && (

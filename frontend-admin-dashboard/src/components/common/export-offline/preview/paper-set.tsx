@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { SectionHeader } from './section-header';
 import { QuestionComponent } from './question-component';
 import type { Section } from '../types/question';
@@ -128,7 +129,7 @@ export function PaperSet({
                     <div
                         className="text-gray-700"
                         dangerouslySetInnerHTML={{
-                            __html: instructions.content,
+                            __html: sanitizeContentHtml(instructions.content),
                         }}
                     />
                 </div>

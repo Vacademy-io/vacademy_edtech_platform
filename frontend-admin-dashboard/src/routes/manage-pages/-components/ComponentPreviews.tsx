@@ -3,6 +3,8 @@
  * These render the component's actual props visually, with NO data fetching
  * and NO interactive side-effects. They are used inside the CanvasRenderer.
  */
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -548,7 +550,7 @@ const HeroSectionPreview: React.FC<P> = ({ props }) => {
             {props.left?.description && (
                 <div
                     className="text-sm text-catalogue-text-secondary leading-relaxed [&_p]:mb-1"
-                    dangerouslySetInnerHTML={{ __html: props.left.description }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(props.left.description) }}
                 />
             )}
             {/* Multi-CTA mirrors the learner contract: non-blank buttons[] replace the legacy single button */}
@@ -684,7 +686,7 @@ const FooterPreview: React.FC<P> = ({ props }) => {
                     <div
                         className="text-sm"
                         style={{ color: fg, opacity: 0.7 }}
-                        dangerouslySetInnerHTML={{ __html: props.leftSection?.text || '' }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(props.leftSection?.text || '') }}
                     />
                 </div>
                 {rightCols.map((section: any, i: number) => (
@@ -1532,7 +1534,7 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
                                     </div>
                                 ))}
                             </div>
-                            <div className="p-4 text-sm text-catalogue-text-secondary" dangerouslySetInnerHTML={{ __html: items[0]?.content || t('dispatcher.tabContentDefault') }} />
+                            <div className="p-4 text-sm text-catalogue-text-secondary" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(items[0]?.content || t('dispatcher.tabContentDefault')) }} />
                         </div>
                     )}
                 </section>
@@ -1620,7 +1622,7 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
                     <div
                         style={{ maxWidth: props.maxWidth || '800px', margin: props.alignment === 'center' ? '0 auto' : props.alignment === 'right' ? '0 0 0 auto' : undefined }}
                         className="max-w-none text-catalogue-text-primary [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:mb-1 [&_p]:mb-3 [&_a]:text-blue-600 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1"
-                        dangerouslySetInnerHTML={{ __html: props.content || `<p>${t('dispatcher.textBlockDefault')}</p>` }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(props.content || `<p>${t('dispatcher.textBlockDefault')}</p>`) }}
                     />
                 </section>
             );

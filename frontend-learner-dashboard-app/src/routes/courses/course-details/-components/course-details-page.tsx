@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { Steps } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@tanstack/react-router";
@@ -731,9 +732,10 @@ export const CourseDetailsPage = () => {
                                         <p
                                             className="text-base sm:text-lg opacity-90 leading-relaxed"
                                             dangerouslySetInnerHTML={{
-                                                __html:
+                                                __html: sanitizeContentHtml(
                                                     form.getValues("courseData")
-                                                        .description || "",
+                                                        .description
+                                                ),
                                             }}
                                         />
                                     </>
@@ -1014,9 +1016,10 @@ export const CourseDetailsPage = () => {
                                         <p
                                             className="text-sm sm:text-base leading-relaxed"
                                             dangerouslySetInnerHTML={{
-                                                __html:
+                                                __html: sanitizeContentHtml(
                                                     form.getValues("courseData")
-                                                        .whatYoullLearn || "",
+                                                        .whatYoullLearn
+                                                ),
                                             }}
                                         />
                                     </div>
@@ -1037,9 +1040,10 @@ export const CourseDetailsPage = () => {
                                         <p
                                             className="text-sm sm:text-base leading-relaxed"
                                             dangerouslySetInnerHTML={{
-                                                __html:
+                                                __html: sanitizeContentHtml(
                                                     form.getValues("courseData")
-                                                        .aboutTheCourse || "",
+                                                        .aboutTheCourse
+                                                ),
                                             }}
                                         />
                                     </div>
@@ -1058,9 +1062,10 @@ export const CourseDetailsPage = () => {
                                         <p
                                             className="text-sm sm:text-base leading-relaxed"
                                             dangerouslySetInnerHTML={{
-                                                __html:
+                                                __html: sanitizeContentHtml(
                                                     form.getValues("courseData")
-                                                        .whoShouldLearn || "",
+                                                        .whoShouldLearn
+                                                ),
                                             }}
                                         />
                                     </div>

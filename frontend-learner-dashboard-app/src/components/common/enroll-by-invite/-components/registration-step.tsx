@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { GraduationCap, ArrowCounterClockwise } from "@phosphor-icons/react";
@@ -916,7 +917,7 @@ const RegistrationStep = ({
             <div
               className="w-full h-full"
               dangerouslySetInnerHTML={{
-                __html: courseData?.customHtml || "",
+                __html: sanitizeContentHtml(courseData?.customHtml),
               }}
             />
           </CardContent>

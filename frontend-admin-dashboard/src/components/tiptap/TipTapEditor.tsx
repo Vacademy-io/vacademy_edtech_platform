@@ -47,6 +47,7 @@ import { sanitizeMermaidCode } from '@/routes/study-library/ai-copilot/shared/ut
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 type TipTapEditorProps = {
   value: string;
@@ -689,7 +690,7 @@ export function TipTapEditor({
             useEffect(() => {
               if (containerRef.current && svg) {
                 try {
-                  containerRef.current.innerHTML = svg;
+                  containerRef.current.innerHTML = sanitizeContentHtml(svg);
                 } catch (err) {
                   console.error('❌ [TipTap Mermaid] Error setting innerHTML:', err);
                   setError('Failed to render SVG');

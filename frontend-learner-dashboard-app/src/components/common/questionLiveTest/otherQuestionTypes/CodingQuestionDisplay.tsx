@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Editor from "@monaco-editor/react";
@@ -306,9 +307,10 @@ export function CodingQuestionDisplay({ questionId, attemptId, config }: Props) 
                 <div
                     className="prose max-w-none"
                     dangerouslySetInnerHTML={{
-                        __html:
+                        __html: sanitizeContentHtml(
                             config.problemHtml ||
-                            `<i>${t("coding.problem.missing")}</i>`,
+                                `<i>${t("coding.problem.missing")}</i>`
+                        ),
                     }}
                 />
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">

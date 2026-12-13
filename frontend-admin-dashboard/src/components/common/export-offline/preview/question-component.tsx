@@ -1,5 +1,6 @@
 'use client';
 
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect, useRef } from 'react';
 import { useExportSettings } from '../contexts/export-settings-context';
 import { processHtmlString, getBase64FromUrl } from '../utils/utils';
@@ -345,7 +346,7 @@ export function QuestionComponent({
             {cbeScenario && (
                 <div className="space-y-1 rounded-sm border border-neutral-300 p-3">
                     <p className="text-xs font-semibold uppercase text-neutral-600">Scenario</p>
-                    <div dangerouslySetInnerHTML={{ __html: cbeScenario }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(cbeScenario) }} />
                 </div>
             )}
             <div className="flex items-start justify-between gap-4">
@@ -362,7 +363,7 @@ export function QuestionComponent({
                                         <span
                                             key={index}
                                             dangerouslySetInnerHTML={{
-                                                __html: item.content,
+                                                __html: sanitizeContentHtml(item.content),
                                             }}
                                         />
                                     );
@@ -374,7 +375,7 @@ export function QuestionComponent({
                                         <span
                                             key={`formula-${index}`}
                                             className="inline-block align-middle"
-                                            dangerouslySetInnerHTML={{ __html: item.content }}
+                                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(item.content) }}
                                         />
                                     );
                                 }
@@ -445,7 +446,7 @@ export function QuestionComponent({
                                                     }
                                                     id="text-content"
                                                     dangerouslySetInnerHTML={{
-                                                        __html: item.content,
+                                                        __html: sanitizeContentHtml(item.content),
                                                     }}
                                                 />
                                             );
@@ -468,7 +469,7 @@ export function QuestionComponent({
                                                     key={`formula-${index}`}
                                                     className="inline-block align-middle"
                                                     dangerouslySetInnerHTML={{
-                                                        __html: item.content,
+                                                        __html: sanitizeContentHtml(item.content),
                                                     }}
                                                 />
                                             );
@@ -493,7 +494,7 @@ export function QuestionComponent({
                             <div key={part.id} className="space-y-1">
                                 <p className="font-semibold">{cbePartHeading(part)}</p>
                                 {part.promptHtml?.trim() && (
-                                    <div dangerouslySetInnerHTML={{ __html: part.promptHtml }} />
+                                    <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(part.promptHtml) }} />
                                 )}
                                 <p className="text-xs italic text-neutral-600">
                                     {part.kind === 'SPREADSHEET'
@@ -551,7 +552,7 @@ export function QuestionComponent({
             {coding && (
                 <div className="space-y-2 pl-4">
                     {!question.question.content?.trim() && coding.problemHtml && (
-                        <div dangerouslySetInnerHTML={{ __html: coding.problemHtml }} />
+                        <div dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(coding.problemHtml) }} />
                     )}
                     {!!coding.allowedLanguages?.length && (
                         <p className="text-xs text-gray-600">
@@ -610,7 +611,7 @@ export function QuestionComponent({
                     {correctOptionLetters ? (
                         <span>{correctOptionLetters}</span>
                     ) : (
-                        <span dangerouslySetInnerHTML={{ __html: textAnswer }} />
+                        <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(textAnswer) }} />
                     )}
                 </div>
             )}
@@ -618,7 +619,7 @@ export function QuestionComponent({
             {showAnswers && question.explanation_text && (
                 <div className="rounded-sm border-l-4 border-success-300 bg-success-50/60 px-3 py-2 text-sm italic text-success-900">
                     <span className="font-semibold not-italic">Explanation: </span>
-                    <span dangerouslySetInnerHTML={{ __html: question.explanation_text }} />
+                    <span dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(question.explanation_text) }} />
                 </div>
             )}
 

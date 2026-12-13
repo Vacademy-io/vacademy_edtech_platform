@@ -13,6 +13,7 @@
  *   • Audience list → Create/Edit campaign  (react-hook-form, via Controller)
  *   • Settings → Lead Settings → Forms      (plain useState, institute default)
  */
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { useState, type ReactNode } from 'react';
 import { CaretDown, Eye, Plus, TrashSimple } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -416,7 +417,7 @@ export const PostSubmitConfigurationEditor = ({
                             className="text-sm text-neutral-600 [&_a]:text-primary-500 [&_a]:underline [&_li]:list-inside [&_ol]:list-decimal [&_ul]:list-disc"
                             // Admin-authored copy, previewed for its own author. The
                             // learner renderer sanitizes before any visitor sees it.
-                            dangerouslySetInnerHTML={{ __html: previewContent }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(previewContent) }}
                         />
                     ) : (
                         previewMessage && (

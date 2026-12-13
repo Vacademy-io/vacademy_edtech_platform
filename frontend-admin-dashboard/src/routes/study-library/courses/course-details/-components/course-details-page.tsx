@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { StepsIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
@@ -1748,8 +1749,9 @@ export const CourseDetailsPage = () => {
                                                 }`}
                                                 dangerouslySetInnerHTML={{
                                                     __html:
-                                                        form.getValues('courseData')?.description ||
-                                                        '',
+                                                        sanitizeContentHtml(
+                                                        form.getValues('courseData')?.description || ''
+                                                    ),
                                                 }}
                                             />
                                             {(isDescClamped || isDescExpanded) && (
@@ -2169,8 +2171,9 @@ export const CourseDetailsPage = () => {
                                                             className="line-clamp-4 text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .whatYoullLearn || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whatYoullLearn || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </div>
@@ -2182,8 +2185,9 @@ export const CourseDetailsPage = () => {
                                                             className="richtext-content text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .whatYoullLearn || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whatYoullLearn || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </CourseHighlightDialog>
@@ -2208,8 +2212,9 @@ export const CourseDetailsPage = () => {
                                                             className="line-clamp-4 text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .aboutTheCourse || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').aboutTheCourse || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </div>
@@ -2226,8 +2231,9 @@ export const CourseDetailsPage = () => {
                                                             className="richtext-content text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .aboutTheCourse || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').aboutTheCourse || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </CourseHighlightDialog>
@@ -2247,8 +2253,9 @@ export const CourseDetailsPage = () => {
                                                             className="line-clamp-4 text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .whoShouldLearn || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whoShouldLearn || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </div>
@@ -2260,8 +2267,9 @@ export const CourseDetailsPage = () => {
                                                             className="richtext-content text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .whoShouldLearn || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whoShouldLearn || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </CourseHighlightDialog>

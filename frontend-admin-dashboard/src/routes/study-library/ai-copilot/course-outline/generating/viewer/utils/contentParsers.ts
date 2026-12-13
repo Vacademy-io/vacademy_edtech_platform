@@ -23,8 +23,7 @@ export const processDocumentContent = (content: string): string => {
         cleanedContent = cleanedContent.replace(/^html|javascript|css|markdown|json|xml\s+/, '');
     }
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = cleanedContent;
+    const tempDiv = new DOMParser().parseFromString('<body>' + cleanedContent, 'text/html').body;
 
     // Find all mermaid code blocks (pre > code with mermaid class or content containing mermaid keywords)
     const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
@@ -76,8 +75,7 @@ export const processDocumentContent = (content: string): string => {
  * Parse code content from HTML
  */
 export const parseCodeContent = (content: string): string => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
+    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
     const codeBlock = tempDiv.querySelector('pre code, pre');
     if (codeBlock) {
         return codeBlock.textContent || '';
@@ -105,8 +103,7 @@ export const parseVideoContent = (content: string): { videoUrl?: string; script?
     console.log('🔵 parseVideoContent called with content:', content);
     console.log('🔵 Content length:', content.length);
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
+    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
 
     // Extract YouTube URL from content - try multiple patterns
     let videoUrl: string | undefined;

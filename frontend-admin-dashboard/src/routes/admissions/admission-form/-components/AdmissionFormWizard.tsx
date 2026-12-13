@@ -350,11 +350,18 @@ export default function AdmissionFormWizard() {
         const printTitle = t('printDocumentTitle', {
             studentName: `${formData.studentFirstName} ${formData.studentLastName}`,
         });
+        // The title holds the student's name, so escape it before writing markup.
+        const escapeHtml = (value: string) =>
+            value.replace(
+                /[&<>"']/g,
+                (c) =>
+                    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c] ?? c
+            );
         printWindow.document.write(`
             <!DOCTYPE html>
             <html>
             <head>
-                <title>${printTitle}</title>
+                <title>${escapeHtml(String(printTitle))}</title>
                 <style>
                     @media print { body { margin: 0; } }
                     body { margin: 0; padding: 0; }

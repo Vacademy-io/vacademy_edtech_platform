@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import React, { useEffect, useState } from "react";
 import { CheckCircle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -200,7 +201,7 @@ export const HeroEditorial: React.FC<HeroEditorialProps> = ({
             </h1>
           )}
           {left?.description?.trim() && (
-            <div className={C.lead} dangerouslySetInnerHTML={{ __html: left.description }} />
+            <div className={C.lead} dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(left.description) }} />
           )}
           {checklist.length > 0 && (
             <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-1">

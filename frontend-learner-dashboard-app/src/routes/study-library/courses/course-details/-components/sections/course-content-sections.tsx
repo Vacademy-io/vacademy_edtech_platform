@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import {
     BookOpen,
     File,
@@ -71,7 +72,7 @@ export const CourseContentSections = ({ courseData }: CourseContentSectionsProps
                         <div
                             className="text-sm text-gray-600 leading-relaxed"
                             dangerouslySetInnerHTML={{
-                                __html: courseData.whatYoullLearn || "",
+                                __html: sanitizeContentHtml(courseData.whatYoullLearn),
                             }}
                         />
                     </div>
@@ -103,7 +104,7 @@ export const CourseContentSections = ({ courseData }: CourseContentSectionsProps
                         <div
                             className="text-sm text-gray-600 leading-relaxed"
                             dangerouslySetInnerHTML={{
-                                __html: courseData.aboutTheCourse || "",
+                                __html: sanitizeContentHtml(courseData.aboutTheCourse),
                             }}
                         />
                     </div>
@@ -133,7 +134,7 @@ export const CourseContentSections = ({ courseData }: CourseContentSectionsProps
                         <div
                             className="text-sm text-gray-600 leading-relaxed"
                             dangerouslySetInnerHTML={{
-                                __html: courseData.whoShouldLearn || "",
+                                __html: sanitizeContentHtml(courseData.whoShouldLearn),
                             }}
                         />
                     </div>

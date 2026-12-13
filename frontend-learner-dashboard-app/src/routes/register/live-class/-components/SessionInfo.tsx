@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import dayjs from "dayjs";
 import CountdownTimer from "./CountDown";
 import RegistrationLogo from "@/svgs/registration-logo.svg?url";
@@ -158,7 +159,7 @@ export default function SessionInfo({
             <div
               className="max-h-screen-28 sm:max-h-screen-35 overflow-auto prose prose-sm max-w-none text-gray-600 leading-relaxed"
               dangerouslySetInnerHTML={{
-                __html: sessionDetails.descriptionHtml,
+                __html: sanitizeRichHtml(sessionDetails.descriptionHtml),
               }}
             />
           </CardContent>

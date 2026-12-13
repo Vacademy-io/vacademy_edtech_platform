@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TransformedQuestion } from '../types';
@@ -60,7 +61,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                             <div
                                 className="flex-1"
                                 dangerouslySetInnerHTML={{
-                                    __html: option.name || '',
+                                    __html: sanitizeContentHtml(option.name || ''),
                                 }}
                             />
                             {option.isSelected && (
@@ -102,7 +103,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                 >
                     <div
                         dangerouslySetInnerHTML={{
-                            __html: hasAnswer ? answerText : `<em>${t('noAnswerProvided')}</em>`,
+                            __html: sanitizeContentHtml(hasAnswer ? answerText : `<em>${t('noAnswerProvided')}</em>`),
                         }}
                     />
                 </div>
@@ -169,7 +170,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                     <div
                         className="text-slate-700"
                         dangerouslySetInnerHTML={{
-                            __html: explanation,
+                            __html: sanitizeContentHtml(explanation),
                         }}
                     />
                 </div>
@@ -180,8 +181,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
     // Passage show more/less logic
     const [showFullPassage, setShowFullPassage] = useState(false);
     const getPassageText = (html: string) => {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = html;
+        const tmp = new DOMParser().parseFromString(html, 'text/html').body;
         return tmp.innerText || tmp.textContent || '';
     };
     const passageText = question.parentRichTextContent
@@ -197,8 +197,10 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                     // Find the cutoff point in the HTML for the first N chars of plain text
                     let count = 0;
                     let cutoffIdx = 0;
-                    const tmp = document.createElement('div');
-                    tmp.innerHTML = question.parentRichTextContent;
+                    const tmp = new DOMParser().parseFromString(
+                        question.parentRichTextContent,
+                        'text/html'
+                    ).body;
                     const walker = document.createTreeWalker(tmp, NodeFilter.SHOW_TEXT, null);
                     let node;
                     while ((node = walker.nextNode()) && count < passageCharLimit) {
@@ -308,7 +310,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                                 >
                                     <div
                                         dangerouslySetInnerHTML={{
-                                            __html: passageToShow,
+                                            __html: sanitizeContentHtml(passageToShow),
                                         }}
                                     />
                                     {passageIsLong && (
@@ -336,7 +338,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                             <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-sm">
                                 <div
                                     dangerouslySetInnerHTML={{
-                                        __html: question.questionName || '',
+                                        __html: sanitizeContentHtml(question.questionName || ''),
                                     }}
                                 />
                             </div>
@@ -356,7 +358,7 @@ const QuestionDisplay: React.FC<QuestionDisplayProps> = ({
                             <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-sm">
                                 <div
                                     dangerouslySetInnerHTML={{
-                                        __html: question.questionName || t('untitledQuestion'),
+                                        __html: sanitizeContentHtml(question.questionName || t('untitledQuestion')),
                                     }}
                                 />
                             </div>

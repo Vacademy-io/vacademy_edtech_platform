@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useEffect, useRef, useState } from 'react';
 import ReactQuill from 'react-quill';
 import { useTranslation } from 'react-i18next';
@@ -281,7 +282,7 @@ const GeneratePageWiseAssessment = ({
                                 onMouseUp={handleLeftSelection}
                                 className="rounded border p-4"
                                 dangerouslySetInnerHTML={{
-                                    __html: convertSVGsToBase64(htmlData ?? '', tHelper) || '',
+                                    __html: sanitizeContentHtml(convertSVGsToBase64(htmlData ?? '', tHelper) || ''),
                                 }}
                             />
                         </div>

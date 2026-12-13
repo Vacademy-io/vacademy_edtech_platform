@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -1156,7 +1157,7 @@ export const StudentFiles = () => {
                             {viewingNote ? (
                                 <div
                                     className="prose prose-sm max-w-none"
-                                    dangerouslySetInnerHTML={{ __html: viewingNote.data }}
+                                    dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(viewingNote.data) }}
                                 />
                             ) : (
                                 <p className="text-sm text-neutral-500">{t('viewNoteDialog.noContent')}</p>

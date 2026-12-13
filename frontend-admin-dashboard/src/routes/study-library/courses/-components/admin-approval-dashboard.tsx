@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -209,7 +210,7 @@ export const AdminApprovalDashboard: React.FC = () => {
                                         <p
                                             className="line-clamp-2 text-sm text-gray-600"
                                             dangerouslySetInnerHTML={{
-                                                __html: course.courseHtmlDescription,
+                                                __html: sanitizeContentHtml(course.courseHtmlDescription),
                                             }}
                                         />
                                     </div>

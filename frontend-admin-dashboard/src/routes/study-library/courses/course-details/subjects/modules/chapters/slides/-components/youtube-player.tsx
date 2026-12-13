@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { getInstituteId } from '@/constants/helper';
 import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
@@ -659,7 +660,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                             <span
                                                 className="text-body font-medium"
                                                 dangerouslySetInnerHTML={{
-                                                    __html: question.questionName || '',
+                                                    __html: sanitizeContentHtml(question.questionName || ''),
                                                 }}
                                             />
                                         </div>
@@ -741,7 +742,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                     <span
                                         className="font-thin"
                                         dangerouslySetInnerHTML={{
-                                            __html: question.questionName || '',
+                                            __html: sanitizeContentHtml(question.questionName || ''),
                                         }}
                                     />
                                     <div className="flex items-center gap-2">
@@ -821,7 +822,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                         <span className="flex w-1/2 rounded-xl border bg-neutral-50 p-4 font-thin">
                                             <span
                                                 dangerouslySetInnerHTML={{
-                                                    __html: handleGetOptions(question) || '',
+                                                    __html: sanitizeContentHtml(String(handleGetOptions(question) || '')),
                                                 }}
                                             />
                                         </span>
@@ -844,7 +845,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                                 >
                                                                     <span
                                                                         dangerouslySetInnerHTML={{
-                                                                            __html: option || '',
+                                                                            __html: sanitizeContentHtml(option || ''),
                                                                         }}
                                                                     />
                                                                 </span>
@@ -887,7 +888,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                                                                         </span>
                                                                         <span
                                                                             dangerouslySetInnerHTML={{
-                                                                                __html: option?.name || '',
+                                                                                __html: sanitizeContentHtml(option?.name || ''),
                                                                             }}
                                                                         />
                                                                     </span>

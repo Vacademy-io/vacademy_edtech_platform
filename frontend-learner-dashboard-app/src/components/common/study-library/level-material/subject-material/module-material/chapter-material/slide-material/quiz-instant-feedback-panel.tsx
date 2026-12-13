@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { CheckCircle, Info, XCircle } from "@phosphor-icons/react";
 import type { InstantVerdict } from "./quiz-instant-feedback";
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 
 interface QuizInstantFeedbackPanelProps {
   verdict: InstantVerdict;
@@ -66,7 +67,7 @@ export function QuizInstantFeedbackPanel({
             <div
               key={index}
               className="rich-text-content min-w-0 break-words text-sm text-neutral-800"
-              dangerouslySetInnerHTML={{ __html: html }}
+              dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(html) }}
             />
           ))}
         </div>
@@ -77,7 +78,7 @@ export function QuizInstantFeedbackPanel({
           <p className="text-xs font-semibold text-neutral-700">{t("quizViewer.instantFeedback.explanation")}</p>
           <div
             className="rich-text-content min-w-0 break-words text-sm text-neutral-800"
-            dangerouslySetInnerHTML={{ __html: explanationHtml }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(explanationHtml) }}
           />
         </div>
       )}

@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -107,7 +108,7 @@ const CourseInfoCard = ({ courseData, levelName }: CourseInfoCardProps) => {
               <p
                 className="text-gray-700 text-sm sm:text-base"
                 dangerouslySetInnerHTML={{
-                  __html: stripUrlQueryString(courseData?.learningOutcome || ""),
+                  __html: sanitizeContentHtml(stripUrlQueryString(courseData?.learningOutcome || "")),
                 }}
               />
             </div>
@@ -131,7 +132,7 @@ const CourseInfoCard = ({ courseData, levelName }: CourseInfoCardProps) => {
             <p
               className="text-gray-700 text-sm sm:text-base leading-relaxed"
               dangerouslySetInnerHTML={{
-                __html: stripUrlQueryString(courseData?.aboutCourse || ""),
+                __html: sanitizeContentHtml(stripUrlQueryString(courseData?.aboutCourse || "")),
               }}
             />
           </div>

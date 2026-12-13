@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import { useEffect, useState } from "react";
 import { useForm, FormProvider, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -531,7 +532,7 @@ const AudienceResponseForm = ({
             {campaignData.description && (
               <div
                 className="text-neutral-600 text-base leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: campaignData.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(campaignData.description) }}
               />
             )}
             {campaignData.campaign_objective && (

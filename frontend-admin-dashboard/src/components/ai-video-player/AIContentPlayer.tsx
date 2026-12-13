@@ -2554,8 +2554,7 @@ export const AIContentPlayer: React.FC<AIContentPlayerProps> = ({
                                     const entry = entries[currentIndex];
                                     if (entry) {
                                         // Extract text from HTML (simple approach)
-                                        const div = document.createElement('div');
-                                        div.innerHTML = entry.html;
+                                        const div = new DOMParser().parseFromString('<body>' + entry.html, 'text/html').body;
                                         const text = div.textContent || '';
                                         handleSpeak(text);
                                     }

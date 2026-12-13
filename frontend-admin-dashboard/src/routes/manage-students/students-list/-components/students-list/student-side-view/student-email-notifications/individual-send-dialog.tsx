@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
     Dialog,
@@ -898,7 +899,7 @@ export function IndividualSendDialog({
                         {body.trim() ? (
                             <div
                                 className="max-h-96 min-h-64 overflow-auto rounded-md border bg-white p-4 text-sm text-neutral-900"
-                                dangerouslySetInnerHTML={{ __html: body }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(body) }}
                             />
                         ) : (
                             <div className="flex min-h-64 items-center justify-center rounded-md border bg-muted/20 text-sm text-muted-foreground">

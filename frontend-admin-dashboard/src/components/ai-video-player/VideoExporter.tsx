@@ -15,6 +15,7 @@ import html2canvas from 'html2canvas';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
 import { processHtmlContent } from './html-processor';
+import { isWebUrl, sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -131,8 +132,26 @@ function renderSegmentsToDivs(
         const styleMatches = processedHtml.match(/<style[^>]*>[\s\S]*?<\/style>/gi) || [];
         const headStyleMatches = processedHtml.match(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi) || [];
 
-        // Create a shadow-like container to isolate styles
-        layer.innerHTML = styleMatches.join('\n') + headStyleMatches.join('\n') + bodyContent;
+        // Create a shadow-like container to isolate styles. The layer sits in the
+        // live page, so the body markup is sanitised; styles and stylesheet links
+        // are rebuilt as elements so no attribute on them can carry a handler.
+        const styleFrag = document.createDocumentFragment();
+        for (const tag of styleMatches) {
+            const styleEl = document.createElement('style');
+            styleEl.textContent = tag.replace(/^<style[^>]*>/i, '').replace(/<\/style>$/i, '');
+            styleFrag.appendChild(styleEl);
+        }
+        for (const tag of headStyleMatches) {
+            const href = /href=["']([^"']*)["']/i.exec(tag)?.[1]?.replace(/&amp;/g, '&');
+            if (href && isWebUrl(href)) {
+                const linkEl = document.createElement('link');
+                linkEl.rel = 'stylesheet';
+                linkEl.href = href;
+                styleFrag.appendChild(linkEl);
+            }
+        }
+        layer.innerHTML = sanitizeContentHtml(bodyContent);
+        layer.prepend(styleFrag);
 
         container.appendChild(layer);
     }

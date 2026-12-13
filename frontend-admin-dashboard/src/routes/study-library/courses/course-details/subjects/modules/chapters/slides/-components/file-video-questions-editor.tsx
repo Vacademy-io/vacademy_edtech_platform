@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -345,7 +346,7 @@ export const FileVideoQuestionsEditor: React.FC<FileVideoQuestionsEditorProps> =
                                     <span
                                         className="text-sm font-medium"
                                         dangerouslySetInnerHTML={{
-                                            __html: question.questionName || '',
+                                            __html: sanitizeContentHtml(question.questionName || ''),
                                         }}
                                     />
                                 </div>
@@ -424,7 +425,7 @@ export const FileVideoQuestionsEditor: React.FC<FileVideoQuestionsEditorProps> =
                                     <span
                                         className="font-thin"
                                         dangerouslySetInnerHTML={{
-                                            __html: question.questionName || '',
+                                            __html: sanitizeContentHtml(question.questionName || ''),
                                         }}
                                     />
                                     <div className="flex items-center gap-2">
@@ -504,7 +505,7 @@ export const FileVideoQuestionsEditor: React.FC<FileVideoQuestionsEditorProps> =
                                     <span className="flex w-1/2 rounded-xl border bg-neutral-50 p-4 font-thin">
                                         <span
                                             dangerouslySetInnerHTML={{
-                                                __html: handleGetOptions(question) || '',
+                                                __html: sanitizeContentHtml(String(handleGetOptions(question) || '')),
                                             }}
                                         />
                                     </span>
@@ -527,7 +528,7 @@ export const FileVideoQuestionsEditor: React.FC<FileVideoQuestionsEditorProps> =
                                                             >
                                                                 <span
                                                                     dangerouslySetInnerHTML={{
-                                                                        __html: option || '',
+                                                                        __html: sanitizeContentHtml(option || ''),
                                                                     }}
                                                                 />
                                                             </span>
@@ -570,7 +571,7 @@ export const FileVideoQuestionsEditor: React.FC<FileVideoQuestionsEditorProps> =
                                                                     </span>
                                                                     <span
                                                                         dangerouslySetInnerHTML={{
-                                                                            __html: option?.name || '',
+                                                                            __html: sanitizeContentHtml(option?.name || ''),
                                                                         }}
                                                                     />
                                                                 </span>

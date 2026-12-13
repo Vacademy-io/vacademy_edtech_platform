@@ -5,6 +5,7 @@
  * show answers, the model solution. Reads the attempt's recorded row; the server's
  * results (POST/GET .../quiz-slide/cbe/*) add the model solution and the latest state.
  */
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowCounterClockwise, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
@@ -110,11 +111,11 @@ export function QuizCbeReviewCard({
         {hasVisibleHtml(scenarioHtml) && (
           <section className="max-h-reg-300 overflow-auto rounded-md border border-neutral-200 bg-white p-4">
             <h3 className="mb-1 text-3xs font-bold uppercase tracking-wide text-neutral-500">{t("cbeSlide.scenario")}</h3>
-            <div className="rich-text-content text-body text-neutral-800" dangerouslySetInnerHTML={{ __html: scenarioHtml }} />
+            <div className="rich-text-content text-body text-neutral-800" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(scenarioHtml) }} />
           </section>
         )}
         {hasVisibleHtml(requirementHtml) && (
-          <div className="rich-text-content text-body text-neutral-900" dangerouslySetInnerHTML={{ __html: requirementHtml }} />
+          <div className="rich-text-content text-body text-neutral-900" dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(requirementHtml) }} />
         )}
 
         <div className="flex flex-col gap-2">

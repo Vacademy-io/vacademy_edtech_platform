@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -185,7 +186,7 @@ function RichField({
         ) {
             return;
         }
-        el.innerHTML = value || '';
+        el.innerHTML = sanitizeContentHtml(value);
     }, [value]);
 
     // Slate (the outer document editor) attaches NATIVE beforeinput/keydown
@@ -379,7 +380,7 @@ function RichHtml({ html, style }: { html: string; style?: React.CSSProperties }
         <div
             className="quiz-rich-html"
             style={style}
-            dangerouslySetInnerHTML={{ __html: html || '' }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(html || '') }}
         />
     );
 }

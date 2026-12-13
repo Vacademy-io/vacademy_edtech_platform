@@ -134,9 +134,10 @@ export function formatAlertTimestamp(value: string | null | undefined): string {
 
 export function stripHtml(html: string): string {
     if (!html) return '';
-    const tmp = document.createElement('div');
+    // An inert <template> parses the markup without running handlers or loading images.
+    const tmp = document.createElement('template');
     tmp.innerHTML = html;
-    return (tmp.textContent || tmp.innerText || '').trim();
+    return (tmp.content.textContent || '').trim();
 }
 
 export async function markSystemAlertAsRead(

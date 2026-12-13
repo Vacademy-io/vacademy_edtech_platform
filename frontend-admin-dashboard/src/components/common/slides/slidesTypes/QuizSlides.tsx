@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -200,7 +201,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                 </div>
                                 <h2
                                     className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold leading-tight bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 bg-clip-text text-transparent"
-                                dangerouslySetInnerHTML={{ __html: displayData.questionName }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(displayData.questionName) }}
                             />
                             </div>
                         )}
@@ -225,7 +226,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                                     <span
                                                         className="text-sm lg:text-lg font-medium text-slate-700 group-hover:text-slate-800 transition-colors duration-200 break-words whitespace-normal" // Added break-words whitespace-normal to fix trimming
                                                         dangerouslySetInnerHTML={{
-                                                            __html: option.name || 'Option text missing',
+                                                            __html: sanitizeContentHtml(option.name || 'Option text missing'),
                                                         }}
                                                     />
                                                 </div>
@@ -248,7 +249,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                         <p
                                             className="text-sm lg:text-base text-slate-700 leading-relaxed"
                                             dangerouslySetInnerHTML={{
-                                                __html: displayData.feedbackAnswer,
+                                                __html: sanitizeContentHtml(displayData.feedbackAnswer),
                                             }}
                                         />
                                     </div>
