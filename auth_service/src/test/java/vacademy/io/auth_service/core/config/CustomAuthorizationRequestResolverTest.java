@@ -52,6 +52,31 @@ class CustomAuthorizationRequestResolverTest {
         return Base64.getUrlEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** The state sent to the provider is the portal's state plus a random nonce. */
+    static void assertPortalStateWithNonce(OAuth2AuthorizationRequest req, String portalState) {
+        assertThat(OAuthStateNonce.portalState(req.getState())).isEqualTo(portalState);
+        assertThat(OAuthStateNonce.nonceOf(req.getState())).isNotNull();
+    }
+
+    @Test
+    void everyLoginGetsItsOwnUnpredictableState() {
+        String state = state("{\"from\":\"https://learner.vacademy.io/login\"}");
+
+        String first = resolver.resolve(authorize("google", state)).getState();
+        String second = resolver.resolve(authorize("google", state)).getState();
+
+        assertThat(first).isNotEqualTo(second).startsWith(state + OAuthStateNonce.SEPARATOR);
+        assertThat(OAuthStateNonce.nonceOf(first)).hasSizeGreaterThanOrEqualTo(22);
+    }
+
+    @Test
+    void withoutAPortalStateSpringsOwnStateGetsTheNonce() {
+        OAuth2AuthorizationRequest req = resolver.resolve(authorize("google", null));
+
+        assertThat(OAuthStateNonce.nonceOf(req.getState())).isNotNull();
+        assertThat(OAuthStateNonce.portalState(req.getState())).isNotBlank();
+    }
+
     @Test
     void instituteWithItsOwnClientStartsWithTheBrandClient() {
         String state = state("{\"from\":\"https://learn.stemxindia.com/login\",\"institute_id\":\"stemx\"}");
@@ -61,7 +86,7 @@ class CustomAuthorizationRequestResolverTest {
         assertThat(req.getClientId()).isEqualTo(BRAND_CLIENT_ID);
         assertThat((String) req.getAttribute(OAuth2ParameterNames.REGISTRATION_ID)).startsWith("google@stemx@");
         assertThat(req.getRedirectUri()).isEqualTo(InstituteAwareClientRegistrationRepositoryTest.CALLBACK);
-        assertThat(req.getState()).isEqualTo(state);
+        assertPortalStateWithNonce(req, state);
         assertThat(req.getScopes()).containsExactlyInAnyOrder("openid", "profile", "email");
         verify(originResolver, never()).resolveInstituteIdFromHost(anyString());
     }
@@ -82,7 +107,7 @@ class CustomAuthorizationRequestResolverTest {
 
         assertThat(req.getClientId()).isEqualTo("platform.apps.googleusercontent.com");
         assertThat((String) req.getAttribute(OAuth2ParameterNames.REGISTRATION_ID)).isEqualTo("google");
-        assertThat(req.getState()).isEqualTo(state);
+        assertPortalStateWithNonce(req, state);
     }
 
     @Test
@@ -116,7 +141,7 @@ class CustomAuthorizationRequestResolverTest {
         OAuth2AuthorizationRequest req = resolver.resolve(authorize("google", state));
 
         assertThat(req.getClientId()).isEqualTo("platform.apps.googleusercontent.com");
-        assertThat(req.getState()).isEqualTo(state);
+        assertPortalStateWithNonce(req, state);
     }
 
     @Test
@@ -145,6 +170,6 @@ class CustomAuthorizationRequestResolverTest {
         OAuth2AuthorizationRequest req = legacy.resolve(authorize("google", state));
 
         assertThat(req.getClientId()).isEqualTo("platform.apps.googleusercontent.com");
-        assertThat(req.getState()).isEqualTo(state);
+        assertPortalStateWithNonce(req, state);
     }
 }

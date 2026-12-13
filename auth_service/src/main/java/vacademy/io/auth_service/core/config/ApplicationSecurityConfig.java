@@ -258,7 +258,8 @@ public class ApplicationSecurityConfig {
 
     @Bean
     public AuthorizationRequestRepository<OAuth2AuthorizationRequest> authorizationRequestRepository() {
-        return new HttpSessionOAuth2AuthorizationRequestRepository();
+        // Session storage as before; also sets the login's state nonce cookie (OAuthStateNonce).
+        return new NonceCookieAuthorizationRequestRepository(new HttpSessionOAuth2AuthorizationRequestRepository());
     }
 
 }

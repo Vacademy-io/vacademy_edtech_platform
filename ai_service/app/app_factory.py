@@ -5,7 +5,7 @@ import logging
 import os
 import sys
 
-from .config import get_settings
+from .config import check_jwt_key_at_startup, get_settings
 from .core.server_timing import ServerTimingMiddleware
 from .routers.health import router as health_router
 from .routers.course_outline import router as course_outline_router
@@ -348,6 +348,9 @@ def api_docs_enabled() -> bool:
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    # Refuses to start without JWT_SECRET_KEY (no built-in key), unless the local
+    # development flag is on.
+    check_jwt_key_at_startup(settings)
     logger = logging.getLogger(__name__)
     from .services import httpx_capture
 
@@ -426,7 +429,8 @@ def create_app() -> FastAPI:
     # combination — browsers reject `Access-Control-Allow-Origin: *` for any
     # credentialed request. Use a regex that ECHOES the request origin (valid
     # with credentials), so it's correct regardless of whether a caller sends
-    # credentials, while still effectively allowing all origins.
+    # credentials. Which origins get this far is decided by StagedCorsMiddleware
+    # below (CORS_STRICT_MODE).
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=".*",
@@ -443,6 +447,12 @@ def create_app() -> FastAPI:
         # continue a stream.
         expose_headers=["Server-Timing", "Mcp-Session-Id", "Mcp-Protocol-Version"],
     )
+
+    # Origin check (core/cors_policy.py), outside the CORS middleware above:
+    # platform domains, institute custom domains and the installed apps.
+    # CORS_STRICT_MODE=log (default) only logs CORS_WOULD_REFUSE; enforce answers 403.
+    from .core.cors_policy import StagedCorsMiddleware
+    app.add_middleware(StagedCorsMiddleware)
 
     # Demo guide (app/demo_guide): its routes answer CORS only to the products'
     # stage origins. Sits outside the app-wide CORS middleware above and acts on

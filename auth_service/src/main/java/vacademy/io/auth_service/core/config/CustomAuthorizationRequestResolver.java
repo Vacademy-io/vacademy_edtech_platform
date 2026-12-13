@@ -119,14 +119,17 @@ public class CustomAuthorizationRequestResolver implements OAuth2AuthorizationRe
         }
     }
 
+    /**
+     * The portal's state (or Spring's own random one when the portal sent none), with a random
+     * nonce appended (OAuthStateNonce), so the state a login returns with cannot be predicted.
+     * The success handler reads the portal's part only.
+     */
     private OAuth2AuthorizationRequest customizeState(HttpServletRequest request, OAuth2AuthorizationRequest req) {
         if (req == null) return null;
         String customState = request.getParameter("state");
-        if (customState != null) {
-            return OAuth2AuthorizationRequest.from(req)
-                    .state(customState)
-                    .build();
-        }
-        return req;
+        String portalState = customState != null ? customState : req.getState();
+        return OAuth2AuthorizationRequest.from(req)
+                .state(OAuthStateNonce.withNonce(portalState, OAuthStateNonce.newNonce()))
+                .build();
     }
 }

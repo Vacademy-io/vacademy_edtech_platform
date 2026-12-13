@@ -1,9 +1,11 @@
+import hashlib
 import logging
 import os
+import secrets
 from functools import lru_cache
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
 
@@ -31,10 +33,29 @@ def _load_env_file() -> None:
 
 _load_env_file()
 
-# The platform JWT signing key that used to be hardcoded here (and in
-# common_service JwtService). Kept ONLY as a fallback until JWT_SECRET_KEY is set
-# everywhere; then it goes, and the key is rotated.
-_LEGACY_JWT_SECRET_FALLBACK = "357638792F423F4428472B4B6250655368566D597133743677397A2443264629"
+# SHA-256 (hex) of the platform JWT signing key used before the rotation. The key
+# itself is not in the code: only this digest, so a configured key can be
+# recognised as the old one (see is_legacy_jwt_key).
+LEGACY_JWT_KEY_SHA256 = "f427300fbad3130cc5b6fcd1325b3da830b543bc7b2a43a731fd4b8b7e6887e8"
+
+# Used only when JWT_SECRET_KEY is unset: a random key for this process, never a
+# built-in value. create_app() refuses to start that way unless
+# SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true (local development).
+_EPHEMERAL_JWT_SECRET = secrets.token_hex(32)
+
+
+def is_legacy_jwt_key(key: Optional[str]) -> bool:
+    """True when key is the old public signing key (compared by digest, never logged)."""
+    if not key:
+        return False
+    return hashlib.sha256(key.strip().encode("utf-8")).hexdigest() == LEGACY_JWT_KEY_SHA256
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    raw = (os.getenv(name) or "").strip().lower()
+    if not raw:
+        return default
+    return raw in ("1", "true", "yes", "on")
 
 
 #: Worker threads on the MCP control, verify and OAuth lanes (app/mcp/lanes.py).
@@ -266,11 +287,11 @@ class Settings(BaseSettings):
     )
 
     # JWT Configuration (Shared with Java services)
-    # Read from JWT_SECRET_KEY (same value as common_service JwtService). The
-    # built-in value is a temporary fallback only — it is public in this repo —
-    # and get_settings() logs a WARNING when JWT_SECRET_KEY is unset or still
-    # equals that public value.
-    jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", _LEGACY_JWT_SECRET_FALLBACK)
+    # Read from JWT_SECRET_KEY (same value as common_service JwtService). There is
+    # no built-in value: unset or blank means a random key for this process, and
+    # create_app() refuses to start that way unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY
+    # is true (local development).
+    jwt_secret_key: str = (os.getenv("JWT_SECRET_KEY") or "").strip() or _EPHEMERAL_JWT_SECRET
     # Optional second key, accepted for verification only (never for signing), same as
     # common_service JwtService. Unset = one key, as before. Lets JWT_SECRET_KEY change
     # without signing anyone out.
@@ -279,6 +300,19 @@ class Settings(BaseSettings):
     # their own key and use this ai_service. Unset = none.
     jwt_secret_key_accept: str = os.getenv("JWT_SECRET_KEY_ACCEPT", "").strip()
     jwt_algorithm: str = "HS256"
+    # Whether tokens that verify only with the old (pre-rotation) key, configured as
+    # JWT_SECRET_KEY_PREVIOUS or in JWT_SECRET_KEY_ACCEPT, are still accepted. Default
+    # true (today's behaviour); each use logs JWT_LEGACY_KEY_ACCEPTED. Same setting as
+    # security.jwt.accept-legacy-key on the Java services.
+    jwt_accept_legacy_key: bool = _env_flag("SECURITY_JWT_ACCEPT_LEGACY_KEY", True)
+
+    @field_validator("jwt_secret_key", mode="before")
+    @classmethod
+    def _blank_jwt_key_is_unset(cls, value):
+        # JWT_SECRET_KEY= (empty) must never become an empty HMAC key.
+        if value is None or not str(value).strip():
+            return _EPHEMERAL_JWT_SECRET
+        return str(value).strip()
     # Voice sockets verify any token they are given. Flip this on once every
     # client ships one, and unauthenticated calls are refused outright.
     voice_require_auth: bool = os.getenv("VOICE_REQUIRE_AUTH", "false").lower() == "true"
@@ -373,7 +407,7 @@ class Settings(BaseSettings):
         for candidate in (self.mcp_token_encryption_key, self.internal_service_token, self.jwt_secret_key):
             if candidate:
                 return candidate
-        # Unreachable in practice: jwt_secret_key carries a default.
+        # Unreachable in practice: jwt_secret_key is never empty.
         raise ValueError("No secret available to encrypt MCP platform tokens.")
 
     def previous_mcp_encryption_keys(self) -> list[str]:
@@ -437,17 +471,49 @@ class Settings(BaseSettings):
         )
 
 
+def jwt_key_configured() -> bool:
+    return bool((os.getenv("JWT_SECRET_KEY") or "").strip())
+
+
+def check_jwt_key_at_startup(settings: "Settings") -> None:
+    """
+    Called by create_app(). Raises (the service does not start) when JWT_SECRET_KEY
+    is unset, unless SECURITY_JWT_ALLOW_EPHEMERAL_KEY is true. Logs
+    SIGNING_KEY_DEFAULT_IN_USE when the configured key is the old public one.
+    Never logs a key.
+    """
+    log = logging.getLogger(__name__)
+    if not jwt_key_configured():
+        if not _env_flag("SECURITY_JWT_ALLOW_EPHEMERAL_KEY", False):
+            message = ("JWT_SECRET_KEY is not set for service ai_service. Set it to the platform signing "
+                       "key (the same value as the Java services). For local development only, "
+                       "SECURITY_JWT_ALLOW_EPHEMERAL_KEY=true starts with a random key for this process.")
+            log.error(message)
+            raise RuntimeError(message)
+        log.warning("JWT_SECRET_KEY is not set; SECURITY_JWT_ALLOW_EPHEMERAL_KEY is on, so service=ai_service "
+                    "verifies with a random key made for this process. Platform tokens will not verify.")
+    elif is_legacy_jwt_key(settings.jwt_secret_key):
+        log.error("SIGNING_KEY_DEFAULT_IN_USE service=ai_service (JWT_SECRET_KEY is the old public key; "
+                  "set a new one on every service together).")
+    previous = (settings.jwt_secret_key_previous or "").strip()
+    accepted = [k.strip() for k in (settings.jwt_secret_key_accept or "").split(",") if k.strip()]
+    if any(is_legacy_jwt_key(k) for k in [previous, *accepted]):
+        log.warning("The old public key is configured for verification; tokens signed with it are %s on "
+                    "service=ai_service (SECURITY_JWT_ACCEPT_LEGACY_KEY=%s).",
+                    "accepted" if settings.jwt_accept_legacy_key else "refused",
+                    str(settings.jwt_accept_legacy_key).lower())
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     settings = Settings()
-    if not os.getenv("JWT_SECRET_KEY"):
+    if not jwt_key_configured():
         logging.getLogger(__name__).warning(
-            "JWT_SECRET_KEY is not set: verifying tokens with the built-in fallback key, "
-            "which is public. Set JWT_SECRET_KEY to the common_service signing key."
+            "JWT_SECRET_KEY is not set: verifying tokens with a random key for this process only."
         )
-    elif settings.jwt_secret_key == _LEGACY_JWT_SECRET_FALLBACK:
+    elif is_legacy_jwt_key(settings.jwt_secret_key):
         logging.getLogger(__name__).warning(
-            "JWT_SECRET_KEY equals the legacy key that is public in this repo; rotate it "
+            "JWT_SECRET_KEY equals the old key that is public; rotate it "
             "(together with common_service)."
         )
     return settings

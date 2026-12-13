@@ -12,7 +12,7 @@ type Carried = {
 function stubWindow(address: string, carried?: Carried) {
   const url = new URL(address, "https://learner.example");
   const win = {
-    location: { search: url.search, pathname: url.pathname },
+    location: { search: url.search, pathname: url.pathname, hash: url.hash },
     __arrivalTokens: carried,
   };
   vi.stubGlobal("window", win);
@@ -47,6 +47,12 @@ describe("readArrivalTokens", () => {
     const { readArrivalTokens } = await load();
     expect(readArrivalTokens("/login")).toEqual(TOKENS);
     expect(readArrivalTokens()).toEqual(TOKENS);
+  });
+
+  it("falls back to the fragment when the inline script did not run", async () => {
+    stubWindow("/login#accessToken=A1&refreshToken=R1");
+    const { readArrivalTokens } = await load();
+    expect(readArrivalTokens("/login")).toEqual(TOKENS);
   });
 
   it("keeps a lone token, as the address would", async () => {
@@ -273,6 +279,28 @@ describe.each(ENTRIES)("the inline script in %s", (file: string) => {
       refreshToken: "R1",
       path: "/login/oauth/learner",
     });
+  });
+
+  it("takes the tokens from the fragment and keeps the query as it was", () => {
+    const { writes, carried } = runInline(
+      script,
+      "/login/oauth/learner?state=a%20b+c&sso=true#accessToken=A1&refreshToken=R1",
+    );
+    expect(writes).toHaveLength(1);
+    expect(writes[0][2]).toBe("/login/oauth/learner?state=a%20b+c&sso=true");
+    expect(carried).toMatchObject({ accessToken: "A1", refreshToken: "R1", path: "/login/oauth/learner" });
+  });
+
+  it("keeps the rest of a fragment that also carried the tokens", () => {
+    const { writes, carried } = runInline(script, "/login#accessToken=A1&refreshToken=R1&x=1");
+    expect(writes[0][2]).toBe("/login#x=1");
+    expect(carried?.refreshToken).toBe("R1");
+  });
+
+  it("prefers the query when both carry tokens, leaving the fragment alone", () => {
+    const { writes, carried } = runInline(script, "/login?accessToken=Q1#accessToken=F1");
+    expect(writes[0][2]).toBe("/login#accessToken=F1");
+    expect(carried?.accessToken).toBe("Q1");
   });
 
   it("leaves no question mark behind when only tokens were there", () => {

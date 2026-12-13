@@ -147,13 +147,13 @@ def _encryption_secret() -> Optional[str]:
     the portal cannot add one. Changing it later makes the stored keys
     undecryptable (they are skipped and logged): add them again."""
     global _shared_secret_logged
-    from ...config import _LEGACY_JWT_SECRET_FALLBACK, get_settings
+    from ...config import get_settings, is_legacy_jwt_key
 
     secret = (os.getenv("LLM_KEY_ENCRYPTION_KEY") or "").strip()
     if not secret:
         return None
     settings = get_settings()
-    if secret in (settings.internal_service_token, settings.jwt_secret_key, _LEGACY_JWT_SECRET_FALLBACK):
+    if secret in (settings.internal_service_token, settings.jwt_secret_key) or is_legacy_jwt_key(secret):
         if not _shared_secret_logged:
             _shared_secret_logged = True
             logger.error("LLM_KEY_ENCRYPTION_KEY equals a secret other services hold; ignored. "

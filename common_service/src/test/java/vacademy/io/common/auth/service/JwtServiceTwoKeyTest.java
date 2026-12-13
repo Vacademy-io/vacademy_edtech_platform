@@ -17,6 +17,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtServiceTwoKeyTest {
 
@@ -92,5 +93,37 @@ class JwtServiceTwoKeyTest {
         if (System.getenv(JwtService.PREVIOUS_SECRET_KEY_ENV) == null) {
             assertNull(JwtService.previousSecretKey);
         }
+    }
+
+    // The previous key being the old public key: staged by security.jwt.accept-legacy-key.
+    @Test
+    void legacyPreviousKeyIsAcceptedWhileTheSettingIsOn() {
+        String token = tokenSignedWith(PREVIOUS, "u-6", 60_000);
+        assertEquals("u-6", JwtService.parseSignedClaims(token, CURRENT, PREVIOUS, true, true).get("user"));
+    }
+
+    @Test
+    void legacyPreviousKeyIsRefusedWhenTheSettingIsOff() {
+        String token = tokenSignedWith(PREVIOUS, "u-7", 60_000);
+        assertThrows(SignatureException.class, () -> JwtService.parseSignedClaims(token, CURRENT, PREVIOUS, true, false));
+        // An expired legacy token is refused the same way, not reported as expired.
+        String expired = tokenSignedWith(PREVIOUS, "u-7", -60_000);
+        assertThrows(SignatureException.class, () -> JwtService.parseSignedClaims(expired, CURRENT, PREVIOUS, true, false));
+    }
+
+    @Test
+    void turningLegacyOffDoesNotAffectCurrentKeyOrANonLegacyPreviousKey() {
+        assertEquals("u-8", JwtService.parseSignedClaims(tokenSignedWith(CURRENT, "u-8", 60_000), CURRENT, PREVIOUS, true, false)
+                .get("user"));
+        assertEquals("u-9", JwtService.parseSignedClaims(tokenSignedWith(PREVIOUS, "u-9", 60_000), CURRENT, PREVIOUS, false, false)
+                .get("user"));
+    }
+
+    @Test
+    void acceptingLegacyIsTheDefault() {
+        assertTrue(JwtService.acceptLegacyKey);
+        // Test keys are not the old key, so the three-argument form treats PREVIOUS as an ordinary previous key.
+        assertEquals("u-10", JwtService.parseSignedClaims(tokenSignedWith(PREVIOUS, "u-10", 60_000), CURRENT, PREVIOUS)
+                .get("user"));
     }
 }

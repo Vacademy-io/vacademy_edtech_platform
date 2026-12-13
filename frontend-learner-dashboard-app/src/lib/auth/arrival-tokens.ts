@@ -1,5 +1,5 @@
 // Sign-in hand-off tokens. An inline script at the top of index.html moves
-// ?accessToken=&refreshToken= out of the address before the app starts and hands
+// ?accessToken=&refreshToken= (or the same in the #fragment) out of the address before the app starts and hands
 // them over here. Every reader goes through this file so they keep working the
 // same whether or not that script ran (a cached older index.html).
 //
@@ -80,6 +80,13 @@ export function readArrivalTokens(destination?: string): ArrivalTokens {
   const accessToken = live.get("accessToken");
   const refreshToken = live.get("refreshToken");
   if (accessToken || refreshToken) return { accessToken, refreshToken };
+  // auth-service may put them in the fragment instead (#accessToken=...).
+  const fragment = new URLSearchParams((window.location.hash ?? "").replace(/^#/, ""));
+  const fragmentAccess = fragment.get("accessToken");
+  const fragmentRefresh = fragment.get("refreshToken");
+  if (fragmentAccess || fragmentRefresh) {
+    return { accessToken: fragmentAccess, refreshToken: fragmentRefresh };
+  }
   if (
     carried &&
     samePath(carried.path, destination ?? window.location.pathname)
