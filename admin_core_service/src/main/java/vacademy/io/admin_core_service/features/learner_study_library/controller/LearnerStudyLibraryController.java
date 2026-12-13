@@ -35,7 +35,7 @@ public class LearnerStudyLibraryController {
     @Autowired
     private ContentTranslationService contentTranslationService;
 
-    /** Enrollment check for learners; off unless learner.content.enrollment-guard.enabled. */
+    /** Enrollment check for learners; see learner.content.enrollment-guard.mode (off | log | enforce). */
     @Autowired
     private LearnerContentAccessGuard contentAccessGuard;
 
@@ -44,14 +44,14 @@ public class LearnerStudyLibraryController {
     public ResponseEntity<List<LearnerSubjectProjection>> getLearnerStudyLibraryInitDetails(
             @RequestParam String packageSessionId,
             @RequestAttribute("user") CustomUserDetails user) {
-        contentAccessGuard.requireEnrolled(user, packageSessionId);
+        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/init-details", user, packageSessionId);
         return ResponseEntity.ok(learnerStudyLibraryService.getSubjectsByPackageSessionId(packageSessionId, user));
     }
 
     @GetMapping("/modules-with-chapters")
     @ClientCacheable(maxAgeSeconds = 0, scope = CacheScope.NO_STORE, varyHeaders = {"X-User-Id", "X-Package-Session-Id", "Accept-Language"})
     public ResponseEntity<List<LearnerModuleDTOWithDetails>> modulesWithChapters(@RequestParam("subjectId") String subjectId, @RequestParam("packageSessionId") String packageSessionId, @RequestAttribute("user") CustomUserDetails user) {
-        contentAccessGuard.requireEnrolled(user, packageSessionId);
+        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/modules-with-chapters", user, packageSessionId);
         return ResponseEntity.ok(learnerStudyLibraryService.getModulesDetailsWithChapters(subjectId, packageSessionId, user));
     }
 
@@ -79,7 +79,7 @@ public class LearnerStudyLibraryController {
     @GetMapping("/slides-by-package-session")
     @ClientCacheable(maxAgeSeconds = 0, scope = CacheScope.NO_STORE, varyHeaders = {"X-User-Id", "X-Package-Session-Id", "Accept-Language"})
     public ResponseEntity<List<LearnerChapterSlidesDTO>> getLearnerSlidesByPackageSession(@RequestParam String packageSessionId, @RequestAttribute("user") CustomUserDetails user) {
-        contentAccessGuard.requireEnrolled(user, packageSessionId);
+        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/slides-by-package-session", user, packageSessionId);
         return ResponseEntity.ok(learnerStudyLibraryService.getLearnerSlidesByPackageSession(packageSessionId, user));
     }
 
@@ -98,14 +98,16 @@ public class LearnerStudyLibraryController {
 
     @WithoutAnswerKeys(AnswerKeySurface.LEARNER)
     @GetMapping("/chapters-with-slides")
-    public ResponseEntity<List<ChapterDTOWithDetails>>getChaptersWithSlides(@RequestParam("moduleId") String subjectId, @RequestParam("packageSessionId") String packageSessionId) {
+    public ResponseEntity<List<ChapterDTOWithDetails>>getChaptersWithSlides(@RequestParam("moduleId") String subjectId, @RequestParam("packageSessionId") String packageSessionId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/chapters-with-slides", user, packageSessionId);
         return ResponseEntity.ok(studyLibraryService.getChaptersWithSlides(subjectId, packageSessionId, null));
     }
 
     @WithoutAnswerKeys(AnswerKeySurface.LEARNER)
     @GetMapping("/modules-chapters-slides")
     public ResponseEntity<List<LearnerModuleDTOWithDetails>>getModuleChapterSlides(@RequestParam("subjectId") String subjectId, @RequestParam("packageSessionId") String packageSessionId,@RequestAttribute("user")CustomUserDetails userDetails) {
-        contentAccessGuard.requireEnrolled(userDetails, packageSessionId);
+        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/modules-chapters-slides", userDetails, packageSessionId);
         return ResponseEntity.ok(learnerStudyLibraryService.getModulesDetailsWithChaptersAndSlides(subjectId, packageSessionId, userDetails));
     }
 

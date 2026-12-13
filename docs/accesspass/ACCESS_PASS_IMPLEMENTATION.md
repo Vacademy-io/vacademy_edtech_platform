@@ -217,11 +217,11 @@ A learner's course access is one `student_session_institute_group_mapping` (ssig
 - **Grant:** within ~1–2 minutes (30s service memo, 60s client cache, refetch on window focus).
 - **Revoke:** the learner app keeps a login-time snapshot of enrolled sessions and lets it win when merging. A revoked course can therefore stay listed **until the learner logs in again**.
 
-**Content guard, built and OFF by default.** `LearnerContentAccessGuard` runs on the authenticated `learner-study-library` endpoints that take a package session: `init-details`, `modules-with-chapters`, `slides-by-package-session` and `modules-chapters-slides`.
-- Turn it on with `learner.content.enrollment-guard.enabled=true`.
-- It blocks a learner who has no live membership in that package session. Root users and staff (ADMIN / TEACHER / EVALUATOR / COURSE_CREATOR) are never checked.
-- **Not covered yet:** endpoints keyed only by chapter (`get-slides/{chapterId}`, `slides?chapterId=`) and the open `/open/v1/learner-study-library/*` previews.
-- **Before turning it on**, confirm no learner screen reads content for a course the learner isn't enrolled in.
+**Content guard, log-only by default.** `LearnerContentAccessGuard` runs on the authenticated `learner-study-library` endpoints that take a package session: `init-details`, `modules-with-chapters`, `slides-by-package-session`, `modules-chapters-slides` and `chapters-with-slides`.
+- `learner.content.enrollment-guard.mode` (env `LEARNER_CONTENT_ENROLLMENT_GUARD_MODE`): `off`, `log` (default: writes `CONTENT_GUARD_WOULD_REFUSE` and lets the request through) or `enforce`. The old `learner.content.enrollment-guard.enabled=true` means `enforce` when no mode is set.
+- It refuses (or logs) a caller with no live membership in that package session who is not staff of the institute that owns it (`InstituteAccessValidator.requireInstituteStaffOrSuperAdmin`; the root flag is not read) and not a signed service-to-service call.
+- **Not covered yet:** endpoints keyed only by chapter (`get-slides/{chapterId}`, `slides?chapterId=`). The open `/open/v1/learner-study-library/*` routes serve outlines only.
+- **Before turning on enforce**, read the would-refuse lines: the logged-in course details page loads `modules-with-chapters` and `slides-by-package-session` for courses the learner has not joined.
 
 **Platform gap (not pass-specific; the guard above closes most of it once enabled):** no learner content endpoint checks ssigm. `learner-study-library/*` and the open `/open/v1/learner-study-library/*` variants serve content by package-session id alone, and enrollment is only enforced in the frontend. So revoke (and expiry) remove a course from the UI, not from the API. That's a separate hardening task: add a server-side ssigm check on the learner content and slide endpoints.
 

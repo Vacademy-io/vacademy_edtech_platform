@@ -303,6 +303,19 @@ public interface StudentSessionInstituteGroupMappingRepository
       @Param("packageSessionIds") List<String> packageSessionIds);
 
   /**
+   * [status, type] of every mapping this user has in the package session. Only says why a
+   * learner without a live membership ({@link #existsActiveMembership}) was not let in.
+   */
+  @Query("""
+      SELECT m.status, m.type FROM StudentSessionInstituteGroupMapping m
+      WHERE m.userId = :userId
+        AND m.packageSession.id = :packageSessionId
+      """)
+  List<Object[]> findStatusAndTypeByUserIdAndPackageSessionId(
+      @Param("userId") String userId,
+      @Param("packageSessionId") String packageSessionId);
+
+  /**
    * Package sessions in which this plan currently holds a live membership. Same
    * membership rule as {@link #existsActiveMembership}. Used to scope first-payment
    * side effects (inventory) to what the payment actually activated, rather than
