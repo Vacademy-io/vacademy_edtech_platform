@@ -1170,7 +1170,7 @@ const RecentLeadsContent = ({
     // can hold several, so keying by user collapsed their rows into one checkbox. The value
     // carries the userId too, because the assign actions operate per person.
     const [selectedLeads, setSelectedLeads] = useState<
-        Map<string, { userId: string; responseId: string; name: string }>
+        Map<string, { userId: string; responseId: string; name: string; statusKey?: string | null }>
     >(new Map());
     const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
 
@@ -1198,7 +1198,12 @@ const RecentLeadsContent = ({
             const next = new Map(prev);
             if (next.has(responseId)) next.delete(responseId);
             else if (vm.userId)
-                next.set(responseId, { userId: vm.userId, responseId, name: vm.name });
+                next.set(responseId, {
+                    userId: vm.userId,
+                    responseId,
+                    name: vm.name,
+                    statusKey: vm.leadStatusKey ?? vm.leadStatus ?? null,
+                });
             return next;
         });
 
@@ -1212,6 +1217,7 @@ const RecentLeadsContent = ({
                         userId: v.userId,
                         responseId: v.responseId,
                         name: v.name,
+                        statusKey: v.leadStatusKey ?? v.leadStatus ?? null,
                     });
                 else next.delete(v.responseId);
             });
@@ -1268,7 +1274,7 @@ const RecentLeadsContent = ({
                 page: 0,
                 size: totalElements,
             });
-            const map = new Map<string, { userId: string; responseId: string; name: string }>();
+            const map = new Map<string, { userId: string; responseId: string; name: string; statusKey?: string | null }>();
             (res.content ?? []).forEach((lead) => {
                 const uid = lead.user?.id || lead.user_id;
                 // Keyed by response id to match the per-row selection — a person with several
@@ -2751,6 +2757,9 @@ const RecentLeadsContent = ({
                     onOpenChange={setBulkStatusOpen}
                     instituteId={instituteId ?? ''}
                     responseIds={Array.from(selectedLeads.keys())}
+                    currentStatusKeys={Array.from(selectedLeads.values()).map(
+                        (l) => l.statusKey ?? null
+                    )}
                     statuses={leadStatusCatalog}
                     onSuccess={(result) => {
                         // Keep the selection when nothing moved — the admin probably

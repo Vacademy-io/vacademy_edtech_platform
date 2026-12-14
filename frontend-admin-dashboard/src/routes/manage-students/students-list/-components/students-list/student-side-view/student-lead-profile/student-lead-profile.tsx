@@ -30,6 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AssignCounselorToLeadDialog } from '@/components/shared/assign-counselor-to-lead-dialog';
 import { LeadCallHistory, LeadCallIntelligenceSummary } from '@/components/shared/leads';
 import { useAdmissionCourseGuard } from '@/components/shared/leads/admission-course-guard';
+import { useLeadStatusWarning } from '@/components/shared/leads/lead-status-warning';
 import { serverRefusal } from '@/components/shared/leads/services/admission-check';
 import { LeadMergeSection } from '@/components/shared/leads/lead-merge';
 import { FollowUpsWidget } from './follow-ups-widget';
@@ -1322,18 +1323,21 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
     // Moving someone with no course or fee plan to the admission status asks first (or
     // explains why it can't), when the institute has that rule switched on.
     const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const { confirmStatusWarning, statusWarningDialog } = useLeadStatusWarning();
     const pickStatus = async (statusKey: string) => {
         // A no-op only when it is the status already shown (the remembered leaf, or the
         // profile's own key when no leaf was picked here).
-        if (
-            statusKey ===
-            (pickedLeafKey ?? profile?.current_status_key ?? profile?.conversion_status)
-        )
-            return;
+        const shownKey = pickedLeafKey ?? profile?.current_status_key ?? profile?.conversion_status;
+        if (statusKey === shownKey) return;
         const target = leadStatuses.find((s) => s.status_key === statusKey) ?? {
             status_key: statusKey,
             label: statusKey,
         };
+        // The institute's own warning for leaving the current status or entering the new one.
+        const current = shownKey
+            ? (leadStatuses.find((s) => s.status_key === shownKey) ?? null)
+            : null;
+        if (!(await confirmStatusWarning({ from: [current], to: target }))) return;
         if (!(await confirmAdmission([effectiveResponseId], target))) return;
         changeStatus(statusKey);
     };
@@ -1397,6 +1401,7 @@ export function StudentLeadProfile({ userId, details, meetings }: StudentLeadPro
     return (
         <div className="flex flex-col gap-4">
             {admissionDialog}
+            {statusWarningDialog}
 
             {/* ── Summary: the four things a counsellor changes most — always visible ── */}
             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-3">
