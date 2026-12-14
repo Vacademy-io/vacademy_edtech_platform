@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.learner_tracking.service.Assessme
 import vacademy.io.admin_core_service.features.learner_tracking.service.AttemptAnalysisMatch;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LLMActivityAnalyticsService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +42,23 @@ public class LearnerLLMAnalyticsController {
         private final ActivityLogRepository activityLogRepository;
         private final LLMActivityAnalyticsService llmActivityAnalyticsService;
         private final SlideRepository slideRepository;
+        private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
+        /**
+         * The learner's own reports, or staff of an institute the learner is enrolled in. The
+         * staff part is staged (security.institute-guards.enforce): until it is on, a caller
+         * that is neither is logged as INSTITUTE_GUARD_WOULD_REFUSE and served as before.
+         */
+        private void requireSelfOrStaffOfLearner(String route, CustomUserDetails caller, String userId) {
+                if (caller == null) {
+                        throw new vacademy.io.common.exceptions.VacademyException(
+                                        org.springframework.http.HttpStatus.UNAUTHORIZED, "Sign-in required");
+                }
+                if (userId != null && userId.equals(caller.getUserId())) {
+                        return;
+                }
+                staffRouteGuard.stagedStaffOfAnyLearner(route, caller, List.of(userId == null ? "" : userId));
+        }
 
         // ==================== CLIENT/FRONTEND APIs ====================
 
@@ -52,6 +70,7 @@ public class LearnerLLMAnalyticsController {
                         @RequestParam(value = "sourceId", required = false) String sourceId,
                         @RequestAttribute("user") CustomUserDetails userDetails) {
 
+                requireSelfOrStaffOfLearner("llmAnalytics.processedLogs", userDetails, userId);
                 log.info("[LLM-Analytics-API] Fetching processed logs for user: {}, slideId: {}, sourceId: {}",
                                 userId, slideId, sourceId);
 
@@ -209,6 +228,7 @@ public class LearnerLLMAnalyticsController {
                         @RequestParam("sourceId") String sourceId,
                         @RequestAttribute("user") CustomUserDetails userDetails) {
 
+                requireSelfOrStaffOfLearner("llmAnalytics.processOnDemand", userDetails, userId);
                 log.info("[LLM-Analytics-API] On-demand processing requested for user: {}, sourceId: {}",
                                 userId, sourceId);
 
@@ -264,11 +284,13 @@ public class LearnerLLMAnalyticsController {
                 }
         }
 
-        // ==================== BACKEND/TESTING APIs ====================
+        // ==================== OPERATIONS APIs (platform super admin only) ====================
 
         @PostMapping("/process-all")
         @Operation(summary = "Manually trigger processing of all raw activity logs")
-        public ResponseEntity<Map<String, String>> processAllRawLogs() {
+        public ResponseEntity<Map<String, String>> processAllRawLogs(
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 log.info("[LLM-Analytics-API] Manual processing triggered");
 
                 try {
@@ -286,7 +308,9 @@ public class LearnerLLMAnalyticsController {
 
         @PostMapping("/reprocess/{activityLogId}")
         @Operation(summary = "Manually reprocess a specific activity log by ID")
-        public ResponseEntity<Map<String, String>> reprocessActivityLog(@PathVariable String activityLogId) {
+        public ResponseEntity<Map<String, String>> reprocessActivityLog(@PathVariable String activityLogId,
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 log.info("[LLM-Analytics-API] Manual reprocess triggered for activity log ID: {}", activityLogId);
 
                 try {
@@ -313,13 +337,17 @@ public class LearnerLLMAnalyticsController {
 
         @GetMapping("/scheduler/status")
         @Operation(summary = "Check scheduler status and get last run info")
-        public ResponseEntity<Map<String, Object>> getSchedulerStatus() {
+        public ResponseEntity<Map<String, Object>> getSchedulerStatus(
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 return ResponseEntity.ok(activityLogProcessorService.getSchedulerStatus());
         }
 
         @PostMapping("/scheduler/trigger")
         @Operation(summary = "Manually trigger the scheduler job (for testing)")
-        public ResponseEntity<Map<String, String>> triggerScheduler() {
+        public ResponseEntity<Map<String, String>> triggerScheduler(
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 log.info("[LLM-Analytics-API] Manually triggering scheduler job");
                 try {
                         activityLogProcessorService.processRawActivityLogs();
