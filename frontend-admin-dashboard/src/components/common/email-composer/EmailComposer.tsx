@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import TipTapEditor from '@/components/tiptap/TipTapEditor';
 import { BASE_URL } from '@/constants/urls';
+import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
 import { TEMPLATE_VARIABLES } from '@/types/message-template-types';
 
 type Placeholder = { label: string; value: string };
@@ -108,9 +110,12 @@ export default function EmailComposer({
             const form = new FormData();
             form.append('file', file);
             const backendBase = BASE_URL;
+            // The upload route needs a signed-in caller; send the admin's token.
+            const token = getTokenFromCookie(TokenKey.accessToken);
             const res = await fetch(`${backendBase}/media-service/public/upload-file`, {
                 method: 'PUT',
                 body: form,
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
             });
             if (!res.ok) throw new Error(res.statusText);
             const urlText = await res.text();
