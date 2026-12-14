@@ -13,8 +13,12 @@ import { ParentInfoRow } from "../-components/ParentInfoRow";
 import { getParentFirstName } from "../-lib/parent-identity";
 import { buildParentTourSteps } from "../-components/ParentHelpButton";
 import { runParentTour } from "../-lib/parent-tour";
-import { MODULE_TILES } from "../-components/module-tiles";
-import { useChildAttendance, useChildOverview } from "../-hooks/use-parent-child";
+import { MODULE_TILES, SYLLABUS_COVERED_TILE_KEY } from "../-components/module-tiles";
+import {
+  useChildAttendance,
+  useChildOverview,
+  useChildSyllabusCovered,
+} from "../-hooks/use-parent-child";
 import { buildAttentionItems } from "../-lib/summaries";
 import { computeAttendanceStats } from "@/services/attendance/useAttendanceStats";
 import type { ScheduleItem } from "@/services/attendance/getAttendanceReport";
@@ -32,6 +36,10 @@ function ChildHome() {
   // Same day-wise attendance as the Attendance tab, so the landing headline and the
   // tab never disagree (the backend overview % is session-wise and would differ).
   const { data: attendance } = useChildAttendance(childId);
+  // "Covered in class" is gated by the institute's syllabus-tracking setting,
+  // not the parent-portal module list, so its tile appears only once this
+  // answers shown:true (never while loading or on error).
+  const { data: syllabusCovered } = useChildSyllabusCovered(childId);
 
   // First-visit guided tour (once). Small settle delay so anchors are painted.
   useEffect(() => {
@@ -61,6 +69,7 @@ function ChildHome() {
   const childName = overview.child?.fullName || t("common.yourChild");
   const parentFirstName = getParentFirstName();
   const available = new Set(overview.availableModules ?? []);
+  if (syllabusCovered?.shown === true) available.add(SYLLABUS_COVERED_TILE_KEY);
   const tiles = MODULE_TILES.filter((tile) => available.has(tile.key));
   const attention = buildAttentionItems(overview, t);
 

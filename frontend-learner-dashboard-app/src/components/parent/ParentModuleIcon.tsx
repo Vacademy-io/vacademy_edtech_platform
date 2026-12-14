@@ -13,6 +13,7 @@ import {
   Question,
   Bell,
   ChatCircleText,
+  BookOpenText,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ import iconPoints from "@/assets/cleaner-play/icon-points.webp";
 import iconHelp from "@/assets/cleaner-play/icon-help.webp";
 import iconCertificate from "@/assets/cleaner-play/icon-certificate.webp";
 import iconReports from "@/assets/cleaner-play/icon-reports.webp";
+import iconBooks from "@/assets/cleaner-play/icon-books.webp";
 
 export type ParentIconKey =
   | "progress"
@@ -39,6 +41,7 @@ export type ParentIconKey =
   | "certificates"
   | "reports"
   | "classFeedback"
+  | "syllabusCovered"
   | "help"
   | "attention";
 
@@ -73,6 +76,7 @@ const existingArt: Partial<Record<ParentIconKey, string>> = {
   help: iconHelp,
   certificates: iconCertificate,
   reports: iconReports,
+  syllabusCovered: iconBooks,
 };
 
 // Tier 3: Phosphor duotone — exhaustive, so a new key won't compile without a fallback.
@@ -87,6 +91,7 @@ const fallbackIcon: Record<ParentIconKey, Icon> = {
   certificates: Certificate,
   reports: FileText,
   classFeedback: ChatCircleText,
+  syllabusCovered: BookOpenText,
   help: Question,
   attention: Bell,
 };

@@ -59,7 +59,8 @@
             "seeProgress": "See lessons",
             "upcoming": "{{count}} coming up",
             "seeClasses": "See schedule"
-        }
+        },
+        "syllabusCovered": "कक्षा में पढ़ाया गया"
     },
     "account": {
         "logout": "Log out",
@@ -729,5 +730,10 @@
             "journeyTimeline": "यात्रा समयरेखा",
             "current": "वर्तमान"
         }
+    },
+    "syllabusCovered": {
+        "summary": "{{name}} की कक्षा में क्या और कब पढ़ाया गया।",
+        "offTitle": "आपके स्कूल ने इसे अभी चालू नहीं किया है",
+        "offBody": "जब आपका स्कूल कक्षा में पढ़ाई गई चीज़ें दर्ज करना शुरू करेगा, वे यहाँ दिखेंगी।"
     }
 }

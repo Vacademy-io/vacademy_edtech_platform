@@ -3,7 +3,8 @@
         "outline": "المخطط",
         "contentStructure": "بنية المحتوى",
         "assessment": "التقييم",
-        "courseDiscussion": "مناقشة {{course}}"
+        "courseDiscussion": "مناقشة {{course}}",
+        "coveredInClass": "ما تمّت تغطيته في الصف"
     },
     "progress": {
         "percentCompleted": "مكتمل بنسبة {{percent}}%",

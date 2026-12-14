@@ -126,6 +126,7 @@ import { Route as AssessmentExaminationAssessmentIdLearnerLiveTestRouteImport } 
 import { Route as UnChannelUsernameCategoryIndexRouteImport } from './routes/un/$channel/$username/$category/index'
 import { Route as StudyLibraryCoursesCourseDetailsTutorIndexRouteImport } from './routes/study-library/courses/course-details/tutor/index'
 import { Route as StudyLibraryCoursesCourseDetailsSubjectsIndexRouteImport } from './routes/study-library/courses/course-details/subjects/index'
+import { Route as ParentChildChildIdSyllabusCoveredIndexRouteImport } from './routes/parent/child/$childId/syllabus-covered/index'
 import { Route as ParentChildChildIdRewardsIndexRouteImport } from './routes/parent/child/$childId/rewards/index'
 import { Route as ParentChildChildIdProgressIndexRouteImport } from './routes/parent/child/$childId/progress/index'
 import { Route as ParentChildChildIdPaymentsIndexRouteImport } from './routes/parent/child/$childId/payments/index'
@@ -764,6 +765,12 @@ const StudyLibraryCoursesCourseDetailsSubjectsIndexRoute =
     path: '/study-library/courses/course-details/subjects/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ParentChildChildIdSyllabusCoveredIndexRoute =
+  ParentChildChildIdSyllabusCoveredIndexRouteImport.update({
+    id: '/syllabus-covered/',
+    path: '/syllabus-covered/',
+    getParentRoute: () => ParentChildChildIdRoute,
+  } as any)
 const ParentChildChildIdRewardsIndexRoute =
   ParentChildChildIdRewardsIndexRouteImport.update({
     id: '/rewards/',
@@ -964,6 +971,7 @@ export interface FileRoutesByFullPath {
   '/parent/child/$childId/payments': typeof ParentChildChildIdPaymentsIndexRoute
   '/parent/child/$childId/progress': typeof ParentChildChildIdProgressIndexRoute
   '/parent/child/$childId/rewards': typeof ParentChildChildIdRewardsIndexRoute
+  '/parent/child/$childId/syllabus-covered': typeof ParentChildChildIdSyllabusCoveredIndexRoute
   '/study-library/courses/course-details/subjects': typeof StudyLibraryCoursesCourseDetailsSubjectsIndexRoute
   '/study-library/courses/course-details/tutor': typeof StudyLibraryCoursesCourseDetailsTutorIndexRoute
   '/un/$channel/$username/$category': typeof UnChannelUsernameCategoryIndexRoute
@@ -1093,6 +1101,7 @@ export interface FileRoutesByTo {
   '/parent/child/$childId/payments': typeof ParentChildChildIdPaymentsIndexRoute
   '/parent/child/$childId/progress': typeof ParentChildChildIdProgressIndexRoute
   '/parent/child/$childId/rewards': typeof ParentChildChildIdRewardsIndexRoute
+  '/parent/child/$childId/syllabus-covered': typeof ParentChildChildIdSyllabusCoveredIndexRoute
   '/study-library/courses/course-details/subjects': typeof StudyLibraryCoursesCourseDetailsSubjectsIndexRoute
   '/study-library/courses/course-details/tutor': typeof StudyLibraryCoursesCourseDetailsTutorIndexRoute
   '/un/$channel/$username/$category': typeof UnChannelUsernameCategoryIndexRoute
@@ -1225,6 +1234,7 @@ export interface FileRoutesById {
   '/parent/child/$childId/payments/': typeof ParentChildChildIdPaymentsIndexRoute
   '/parent/child/$childId/progress/': typeof ParentChildChildIdProgressIndexRoute
   '/parent/child/$childId/rewards/': typeof ParentChildChildIdRewardsIndexRoute
+  '/parent/child/$childId/syllabus-covered/': typeof ParentChildChildIdSyllabusCoveredIndexRoute
   '/study-library/courses/course-details/subjects/': typeof StudyLibraryCoursesCourseDetailsSubjectsIndexRoute
   '/study-library/courses/course-details/tutor/': typeof StudyLibraryCoursesCourseDetailsTutorIndexRoute
   '/un/$channel/$username/$category/': typeof UnChannelUsernameCategoryIndexRoute
@@ -1358,6 +1368,7 @@ export interface FileRouteTypes {
     | '/parent/child/$childId/payments'
     | '/parent/child/$childId/progress'
     | '/parent/child/$childId/rewards'
+    | '/parent/child/$childId/syllabus-covered'
     | '/study-library/courses/course-details/subjects'
     | '/study-library/courses/course-details/tutor'
     | '/un/$channel/$username/$category'
@@ -1487,6 +1498,7 @@ export interface FileRouteTypes {
     | '/parent/child/$childId/payments'
     | '/parent/child/$childId/progress'
     | '/parent/child/$childId/rewards'
+    | '/parent/child/$childId/syllabus-covered'
     | '/study-library/courses/course-details/subjects'
     | '/study-library/courses/course-details/tutor'
     | '/un/$channel/$username/$category'
@@ -1618,6 +1630,7 @@ export interface FileRouteTypes {
     | '/parent/child/$childId/payments/'
     | '/parent/child/$childId/progress/'
     | '/parent/child/$childId/rewards/'
+    | '/parent/child/$childId/syllabus-covered/'
     | '/study-library/courses/course-details/subjects/'
     | '/study-library/courses/course-details/tutor/'
     | '/un/$channel/$username/$category/'
@@ -2570,6 +2583,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyLibraryCoursesCourseDetailsSubjectsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/parent/child/$childId/syllabus-covered/': {
+      id: '/parent/child/$childId/syllabus-covered/'
+      path: '/syllabus-covered'
+      fullPath: '/parent/child/$childId/syllabus-covered'
+      preLoaderRoute: typeof ParentChildChildIdSyllabusCoveredIndexRouteImport
+      parentRoute: typeof ParentChildChildIdRoute
+    }
     '/parent/child/$childId/rewards/': {
       id: '/parent/child/$childId/rewards/'
       path: '/rewards'
@@ -2679,6 +2699,7 @@ interface ParentChildChildIdRouteChildren {
   ParentChildChildIdPaymentsIndexRoute: typeof ParentChildChildIdPaymentsIndexRoute
   ParentChildChildIdProgressIndexRoute: typeof ParentChildChildIdProgressIndexRoute
   ParentChildChildIdRewardsIndexRoute: typeof ParentChildChildIdRewardsIndexRoute
+  ParentChildChildIdSyllabusCoveredIndexRoute: typeof ParentChildChildIdSyllabusCoveredIndexRoute
 }
 
 const ParentChildChildIdRouteChildren: ParentChildChildIdRouteChildren = {
@@ -2696,6 +2717,8 @@ const ParentChildChildIdRouteChildren: ParentChildChildIdRouteChildren = {
   ParentChildChildIdPaymentsIndexRoute: ParentChildChildIdPaymentsIndexRoute,
   ParentChildChildIdProgressIndexRoute: ParentChildChildIdProgressIndexRoute,
   ParentChildChildIdRewardsIndexRoute: ParentChildChildIdRewardsIndexRoute,
+  ParentChildChildIdSyllabusCoveredIndexRoute:
+    ParentChildChildIdSyllabusCoveredIndexRoute,
 }
 
 const ParentChildChildIdRouteWithChildren =

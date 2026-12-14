@@ -58,7 +58,8 @@
             "seeProgress": "See lessons",
             "upcoming": "{{count}} coming up",
             "seeClasses": "See schedule"
-        }
+        },
+        "syllabusCovered": "ما تمّت تغطيته في الصف"
     },
     "account": {
         "logout": "Log out",
@@ -757,5 +758,10 @@
             "journeyTimeline": "الجدول الزمني للرحلة",
             "current": "الحالي"
         }
+    },
+    "syllabusCovered": {
+        "summary": "ما غطّاه صف {{name}} ومتى.",
+        "offTitle": "لم تفعّل مدرستك هذه الميزة",
+        "offBody": "عندما تبدأ مدرستك بتسجيل ما يُدرَّس في الصف، سيظهر هنا."
     }
 }

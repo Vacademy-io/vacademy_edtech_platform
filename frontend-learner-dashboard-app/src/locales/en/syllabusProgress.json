@@ -60,5 +60,11 @@
     "blocksDone_other": "{{done}} of {{count}} week blocks done · {{percent}}%",
     "morePoints_one": "+{{count}} more topic",
     "morePoints_other": "+{{count}} more topics"
+  },
+  "covered": {
+    "summary": "{{covered}} of {{total}} portions covered so far",
+    "syllabusName": "Syllabus: {{name}}",
+    "emptyTitle": "Nothing has been marked as covered yet.",
+    "emptyBody": "When the teacher marks what was taught in class, it will show here by date."
   }
 }

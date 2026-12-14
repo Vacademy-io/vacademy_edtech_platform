@@ -60,5 +60,11 @@
     "blocksDone_other": "{{count}} में से {{done}} सप्ताह-खंड पूरे · {{percent}}%",
     "morePoints_one": "+{{count}} और विषय",
     "morePoints_other": "+{{count}} और विषय"
+  },
+  "covered": {
+    "summary": "अब तक {{total}} में से {{covered}} हिस्से पढ़ाए गए",
+    "syllabusName": "पाठ्यक्रम: {{name}}",
+    "emptyTitle": "अभी तक कुछ भी पढ़ाया गया चिह्नित नहीं किया गया है।",
+    "emptyBody": "जब शिक्षक कक्षा में पढ़ाए गए हिस्से चिह्नित करेंगे, वे यहाँ तारीख के अनुसार दिखेंगे।"
   }
 }

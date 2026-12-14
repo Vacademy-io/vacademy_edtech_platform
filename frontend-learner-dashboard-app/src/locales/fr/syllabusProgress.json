@@ -60,5 +60,11 @@
     "blocksDone_other": "{{done}} blocs de semaines terminés sur {{count}} · {{percent}} %",
     "morePoints_one": "+{{count}} autre sujet",
     "morePoints_other": "+{{count}} autres sujets"
+  },
+  "covered": {
+    "summary": "{{covered}} parties sur {{total}} vues jusqu'ici",
+    "syllabusName": "Programme : {{name}}",
+    "emptyTitle": "Rien n'a encore été marqué comme vu.",
+    "emptyBody": "Quand l'enseignant indiquera ce qui a été vu en classe, cela apparaîtra ici par date."
   }
 }

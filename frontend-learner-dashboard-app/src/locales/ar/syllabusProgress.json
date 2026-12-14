@@ -68,5 +68,11 @@
     "morePoints_few": "+{{count}} مواضيع أخرى",
     "morePoints_many": "+{{count}} مواضيع أخرى",
     "morePoints_other": "+{{count}} مواضيع أخرى"
+  },
+  "covered": {
+    "summary": "تمّت تغطية {{covered}} من أصل {{total}} جزءًا حتى الآن",
+    "syllabusName": "المنهج: {{name}}",
+    "emptyTitle": "لم يُحدَّد أي جزء كمُغطّى بعد.",
+    "emptyBody": "عندما يحدّد المعلّم ما دُرِّس في الصف، سيظهر هنا حسب التاريخ."
   }
 }

@@ -283,7 +283,8 @@ export const SubjectMaterial = () => {
       )
     );
 
-  const tabContent: Record<TabType, React.ReactNode> = {
+  // Partial: COVERED_IN_CLASS only exists on the course-details page.
+  const tabContent: Partial<Record<TabType, React.ReactNode>> = {
     [TabType.OUTLINE]: (
       <div className="space-y-4">
         {/* Expand/Collapse Controls */}

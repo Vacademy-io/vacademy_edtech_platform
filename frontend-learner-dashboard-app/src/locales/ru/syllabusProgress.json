@@ -64,5 +64,11 @@
         "morePoints_few": "+ ещё {{count}} темы",
         "morePoints_many": "+ ещё {{count}} тем",
         "morePoints_other": "+ ещё {{count}} темы"
+    },
+    "covered": {
+        "summary": "Пока пройдено {{covered}} из {{total}} частей",
+        "syllabusName": "Программа: {{name}}",
+        "emptyTitle": "Пока ничего не отмечено как пройденное.",
+        "emptyBody": "Когда преподаватель отметит, что прошли на занятии, это появится здесь по датам."
     }
 }

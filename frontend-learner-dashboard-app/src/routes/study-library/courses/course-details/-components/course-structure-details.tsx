@@ -82,6 +82,9 @@ import { getTokenFromStorage } from "@/lib/auth/sessionUtility";
 import { TokenKey } from "@/constants/auth/tokens";
 import type { StudentCourseDetailsTabId } from "@/types/student-display-settings";
 import { BatchChatPanel } from "@/components/chat/BatchChatPanel";
+import { CoveredList } from "@/components/syllabus/CoveredList";
+import { ErrorState, LoadingState } from "@/components/design-system/states";
+import { useLearnerSyllabusCovered } from "@/services/syllabus-covered";
 import { CourseLeaderboard } from "./CourseLeaderboard";
 import { getFilePublicUrlQuery } from "@/services/file-url-cache";
 import { getLatestResume, getResumeForCourse, useResumeScope } from "@/services/resume-thread";
@@ -451,7 +454,21 @@ export const CourseStructureDetails = ({
   // raw i18n.t(); without this subscription the namespace never lazy-loads on
   // this page and the chips render literal keys ("slideType.video"). The hook
   // both loads the catalog and re-renders this component when it arrives.
-  useTranslation("studyContent");
+  const { t: tStudyContent } = useTranslation("studyContent");
+
+  // "Covered in class" tab: syllabus portions this batch covered, by date.
+  // Gated by the endpoint itself (institute syllabus-tracking setting, learner
+  // in the batch). Hidden while loading and on any error, so institutes
+  // without the feature never see it flicker in.
+  const coveredQuery = useLearnerSyllabusCovered(
+    packageSessionId,
+    !contentOnly && isEnrolledInCourse !== false,
+  );
+  const coveredData =
+    coveredQuery.data && coveredQuery.data.shown === true
+      ? coveredQuery.data
+      : null;
+  const showCoveredTab = !contentOnly && coveredData !== null;
 
   type LocalTab = { label: string; value: string };
   const [filteredTabs, setFilteredTabs] = useState<LocalTab[]>([]);
@@ -581,14 +598,25 @@ export const CourseStructureDetails = ({
     );
     const finalArr = [...prioritized, ...rest];
 
+    if (showCoveredTab) {
+      finalArr.push({
+        label: tStudyContent("tabs.coveredInClass"),
+        value: TabType.COVERED_IN_CLASS,
+      });
+    }
+
     return finalArr;
-  }, [filteredTabs, contentOnly]);
+  }, [filteredTabs, contentOnly, showCoveredTab, tStudyContent]);
 
   // With one tab and no strip to change it from, the settings-driven default
   // (usually OUTLINE) would leave the card rendering the wrong view forever.
+  // The covered tab can vanish under the learner (e.g. the batch changes);
+  // fall back to the first tab rather than an empty panel.
   const activeStructureTab = contentOnly
     ? (TabType.CONTENT_STRUCTURE as string)
-    : selectedStructureTab;
+    : selectedStructureTab === TabType.COVERED_IN_CLASS && !showCoveredTab
+      ? (renderTabs[0]?.value ?? TabType.OUTLINE)
+      : selectedStructureTab;
 
   // Card grid for the Content Structure drill-down. The default layout squeezes
   // this card into two thirds of the page, so it packs two cards per row even on
@@ -4075,6 +4103,13 @@ export const CourseStructureDetails = ({
         </div>
         <p className="text-neutral-500">Assessment content coming soon.</p>
       </div>
+    ),
+    [TabType.COVERED_IN_CLASS]: coveredData ? (
+      <CoveredList batch={coveredData} />
+    ) : coveredQuery.isError ? (
+      <ErrorState variant="inline" onRetry={() => coveredQuery.refetch()} />
+    ) : (
+      <LoadingState variant="list" count={3} />
     ),
     [TabType.COURSE_DISCUSSION]: (
       <div className="space-y-4">

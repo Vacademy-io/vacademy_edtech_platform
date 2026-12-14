@@ -59,7 +59,8 @@
       "seeProgress": "See lessons",
       "upcoming": "{{count}} coming up",
       "seeClasses": "See schedule"
-    }
+    },
+    "syllabusCovered": "Covered in class"
   },
   "account": {
     "logout": "Log out",
@@ -719,5 +720,10 @@
       "journeyTimeline": "Journey Timeline",
       "current": "Current"
     }
+  },
+  "syllabusCovered": {
+    "summary": "What {{name}}'s class has covered, and when.",
+    "offTitle": "Your school hasn't turned this on",
+    "offBody": "When your school starts recording what is taught in class, it will appear here."
   }
 }
