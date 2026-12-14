@@ -21,8 +21,8 @@
       },
       "standing": {
         "title": "📈 Where You Stand",
-        "caption": "How many of the {{total}} students scored in each range. Other students are counted, never named.",
-        "students": "Students",
+        "caption": "How many of the {{total}} learners scored in each range. Other learners are counted, never named.",
+        "students": "Learners",
         "legend": "The darker bar is the range your score falls in."
       },
       "sections": {
