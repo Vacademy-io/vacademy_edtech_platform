@@ -48,6 +48,7 @@ import vacademy.io.common.auth.dto.learner.LearnerEnrollRequestDTO;
 import vacademy.io.common.auth.dto.learner.UserWithJwtDTO;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
+import vacademy.io.common.auth.repository.OAuth2VendorToUserDetailRepository;
 import vacademy.io.common.auth.repository.RoleRepository;
 import vacademy.io.common.auth.repository.UserPermissionRepository;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -146,6 +147,21 @@ public class LearnerAuthManager {
         /** Optional so unit tests built with @InjectMocks behave as switched off. */
         @Autowired(required = false)
         private UniformAuthResponses uniformAuthResponses;
+
+        /** Optional so unit tests built with @InjectMocks behave as before (sign-in given). */
+        @Autowired(required = false)
+        private OAuth2VendorToUserDetailRepository oAuth2VendorToUserDetailRepository;
+
+        /**
+         * {@code security.register-existing-learner.mode}: what the public register form does when
+         * the e-mail or phone already belongs to a plain learner account and the caller has not
+         * proven it owns that account through a sign-in provider. {@code log} (default) signs in
+         * as before and writes {@code REGISTER_EXISTING_LEARNER_SIGNED_IN}; {@code enforce} still
+         * enrolls but answers {@code account_exists} with no tokens, so the learner signs in
+         * with their own password or OTP.
+         */
+        @Value("${security.register-existing-learner.mode:log}")
+        private String registerExistingLearnerMode = "log";
 
         public JwtResponseDto registerLearner(LearnerEnrollRequestDTO learnerEnrollRequestDTO) {
                 if (learnerEnrollRequestDTO == null) {
@@ -279,7 +295,7 @@ public class LearnerAuthManager {
                         } catch (Exception e) {
                                 // Fail open: an infrastructure error must never cost an ordinary
                                 // learner the sign-in this form has always given.
-                                log.error("REGISTER_EXISTING_ACCOUNT_CHECK_FAILED: user={} (signed in as before): {}",
+                                log.error("REGISTER_EXISTING_ACCOUNT_CHECK_FAILED: user={} (treated as a learner account): {}",
                                                 user.getId(), e.getMessage());
                                 nonLearnerAccess = List.of();
                         }
@@ -290,10 +306,19 @@ public class LearnerAuthManager {
                         } else {
                                 // Counted so the sign-in given here to an existing learner can be
                                 // measured: with or without a verified sign-in provider.
-                                boolean providerVerified = learnerEnrollRequestDTO.getSubjectId() != null
+                                boolean providerClaimed = learnerEnrollRequestDTO.getSubjectId() != null
                                                 && learnerEnrollRequestDTO.getVendorId() != null;
-                                log.info("REGISTER_EXISTING_LEARNER_SIGNED_IN: user={} institute={} provider_verified={}",
-                                                user.getId(), instituteId, providerVerified);
+                                boolean providerVerified = providerClaimed
+                                                && providerLinkMatches(learnerEnrollRequestDTO.getVendorId(),
+                                                                learnerEnrollRequestDTO.getSubjectId(), user.getEmail());
+                                if (!providerVerified && isEnforcing(registerExistingLearnerMode)) {
+                                        withholdSession = true;
+                                        log.info("REGISTER_EXISTING_LEARNER_NO_SESSION: user={} institute={} provider_claimed={}",
+                                                        user.getId(), instituteId, providerClaimed);
+                                } else {
+                                        log.info("REGISTER_EXISTING_LEARNER_SIGNED_IN: user={} institute={} provider_verified={} provider_claimed={}",
+                                                        user.getId(), instituteId, providerVerified, providerClaimed);
+                                }
                         }
                 }
 
@@ -325,6 +350,31 @@ public class LearnerAuthManager {
                                                 : List.of());
                 log.debug("Generated JWT for userId={} (access token omitted)", user != null ? user.getId() : null);
                 return jwt;
+        }
+
+        static boolean isEnforcing(String mode) {
+                return mode != null && "enforce".equalsIgnoreCase(mode.trim());
+        }
+
+        /**
+         * True when the sign-in provider account named in the request (vendor + subject) was
+         * recorded by the provider callback for this same e-mail. The subject and vendor in the
+         * register body are caller-supplied, so on their own they prove nothing.
+         */
+        boolean providerLinkMatches(String vendorId, String subjectId, String email) {
+                if (oAuth2VendorToUserDetailRepository == null || !StringUtils.hasText(vendorId)
+                                || !StringUtils.hasText(subjectId) || !StringUtils.hasText(email)) {
+                        return false;
+                }
+                try {
+                        return oAuth2VendorToUserDetailRepository.findByProviderIdAndSubject(vendorId, subjectId)
+                                        .map(link -> link.getEmailId() != null
+                                                        && link.getEmailId().trim().equalsIgnoreCase(email.trim()))
+                                        .orElse(false);
+                } catch (Exception e) {
+                        log.warn("REGISTER_PROVIDER_LINK_CHECK_FAILED: {}", e.getMessage());
+                        return false;
+                }
         }
 
         private User createUser(UserDTO userDTO) {
