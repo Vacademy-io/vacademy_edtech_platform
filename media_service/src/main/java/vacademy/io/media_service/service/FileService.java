@@ -46,6 +46,12 @@ public interface FileService {
 
     String getUrlWithExpiryAndId(String id, Integer days) throws FileDownloadException;
 
+    /**
+     * A time-limited GET link for a stored object key (private CDN when configured, else an
+     * S3 presign). The caller decides who may have it.
+     */
+    String signedGetUrlUntil(String key, java.util.Date expiresAt);
+
     FileDetailsDTO getFileDetailsWithExpiryAndId(String id, Integer days) throws FileDownloadException;
 
     List<FileDetailsDTO> getMultipleFileDetailsWithExpiryAndId(String ids, Integer days) throws FileDownloadException;
