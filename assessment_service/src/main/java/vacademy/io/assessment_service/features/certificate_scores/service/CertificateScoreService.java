@@ -24,7 +24,10 @@ import java.util.List;
  * they passed, nor be decided on marks that are still changing.
  *
  * <p><b>Maximum marks</b> are the sum of the live sections, the basis the batch and history
- * reports already use for percentages. {@code student_attempt.total_marks} is the marks the
+ * reports already use for percentages. A section's {@code total_marks} is not always filled
+ * (an assessment can have 0 there while every question carries its marks); when the sections
+ * add up to nothing, the live questions' own {@code totalMark} is summed instead, otherwise
+ * no percentage could be worked out and every released result would read as "awaiting". {@code student_attempt.total_marks} is the marks the
  * learner earned (the column name is misleading); the submission review screen reads it too.
  *
  * <p>Read-only. No table, entity or migration.
@@ -36,13 +39,33 @@ public class CertificateScoreService {
     private static final int USER_CHUNK = 1000;
 
     private static final String SQL = """
-            WITH achievable AS (
+            WITH section_marks AS (
                 SELECT s.assessment_id    AS assessment_id,
                        SUM(s.total_marks) AS max_marks
                 FROM section s
                 WHERE s.status <> 'DELETED'
                   AND s.assessment_id IN (:assessmentIds)
                 GROUP BY s.assessment_id
+            ),
+            question_marks AS (
+                SELECT s.assessment_id AS assessment_id,
+                       SUM(CAST(substring(m.marking_json FROM '"totalMark"\\s*:\\s*"?(-?[0-9]+\\.?[0-9]*)') AS NUMERIC))
+                                       AS max_marks
+                FROM section s
+                    JOIN question_assessment_section_mapping m ON m.section_id = s.id
+                WHERE s.status <> 'DELETED'
+                  AND (m.status IS NULL OR m.status <> 'DELETED')
+                  AND s.assessment_id IN (:assessmentIds)
+                GROUP BY s.assessment_id
+            ),
+            achievable AS (
+                SELECT sm.assessment_id AS assessment_id,
+                       CASE WHEN COALESCE(sm.max_marks, 0) > 0
+                            THEN sm.max_marks
+                            ELSE qm.max_marks
+                       END              AS max_marks
+                FROM section_marks sm
+                    LEFT JOIN question_marks qm ON qm.assessment_id = sm.assessment_id
             ),
             attempts AS (
                 SELECT aur.user_id                    AS user_id,
