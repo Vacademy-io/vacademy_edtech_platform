@@ -197,7 +197,7 @@ public class AiReportHtmlBuilderV2 {
 
         if (m.hasClass() && m.getPercentile() != null && m.getParticipants() >= 5) {
             long better = Math.round(m.getPercentile());
-            s.append("<table class=\"pct-top\"><tr><td>Better than <b>").append(better).append("%</b> of students who took this test</td>")
+            s.append("<table class=\"pct-top\"><tr><td>Better than <b>").append(better).append("%</b> of learners who took this test</td>")
                     .append("<td style=\"text-align:right\">Class average ").append(num1(m.getClassAverage()))
                     .append(" · Highest ").append(num(m.getClassHighest())).append("</td></tr></table>");
             s.append("<div class=\"pct-track\"><div class=\"pct-fill\" style=\"width:").append(Math.max(2, Math.min(100, better))).append("%\"></div></div>");
@@ -261,9 +261,9 @@ public class AiReportHtmlBuilderV2 {
             if (m.getRank() != null && m.getRank() == 1) return "Top of the class!";
             if (m.getRank() != null && n >= 5) {
                 double share = m.getRank() / (double) n; // 0.1 = rank within the top 10%
-                if (share <= 0.10) return "Top 10% of " + n + " students";
-                if (share <= 0.25) return "Top quarter of " + n + " students";
-                if (share <= 1.0 / 3) return "Top third of " + n + " students";
+                if (share <= 0.10) return "Top 10% of " + n + " learners";
+                if (share <= 0.25) return "Top quarter of " + n + " learners";
+                if (share <= 1.0 / 3) return "Top third of " + n + " learners";
             }
             if (m.getScore() >= m.getClassAverage()) return "Above the class average";
             return "Let's climb higher next time";
@@ -302,7 +302,7 @@ public class AiReportHtmlBuilderV2 {
                 ? "Half the class scored " + num(median) + " or less. You scored " + num(m.getScore()) + "."
                 : "Where your " + num(m.getScore()) + " sits in the class";
         return block("Where you stand", head,
-                "How many of the " + m.getParticipants() + " students scored in each range. Other students are counted, never named.",
+                "How many of the " + m.getParticipants() + " learners scored in each range. Other learners are counted, never named.",
                 histogram(m.getClassScores(), m.getScore(), m.getMaxScore(), m.getClassAverage(), p, web ? WEB_CHART_W : CONTENT_W));
     }
 
@@ -1177,7 +1177,7 @@ public class AiReportHtmlBuilderV2 {
     }
 
     static String displayName(String name) {
-        if (name == null || name.isBlank()) return "Student";
+        if (name == null || name.isBlank()) return "Learner";
         String n = name.trim();
         if (n.contains("@")) n = n.substring(0, n.indexOf('@'));
         if (n.length() > 3 && n.equals(n.toUpperCase(Locale.ROOT)) && n.matches(".*[A-Z].*")) {
