@@ -41,11 +41,14 @@ public class LoginCodeInternalController {
     /**
      * One code per learner for a message going to many: {"institute_id", "user_ids": [...], "expires_in_days"}
      * gives {"codes": {"<user id>": "<code>"}}. User ids that are not learners of the institute are left out.
+     * With "usernames": [...] instead of "user_ids", the answer is keyed by username.
      */
     @PostMapping("/bulk")
     public ResponseEntity<Map<String, Object>> createMany(@RequestHeader(value = "clientName", required = false) String clientName,
                                                           @RequestBody CreateLoginCodesRequest body) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("codes",
-                loginCodeService.mintMany(body.instituteId(), body.userIds(), body.expiresInDays(), clientName)));
+        Map<String, String> codes = body.usernames() != null && !body.usernames().isEmpty()
+                ? loginCodeService.mintManyByUsername(body.instituteId(), body.usernames(), body.expiresInDays(), clientName)
+                : loginCodeService.mintMany(body.instituteId(), body.userIds(), body.expiresInDays(), clientName);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("codes", codes));
     }
 }

@@ -849,6 +849,14 @@ public class LearnerAuthManager {
         @Value("${security.trusted-login.block-staff-accounts:false}")
         private boolean trustedLoginBlockStaffAccounts;
 
+        // Last day (UTC, yyyy-MM-dd) on which a link without a login code still signs a learner
+        // in. Blank = no end (links without a code keep working). Each such sign-in is logged as
+        // TRUSTED_LOGIN_CODELESS. Env TRUSTED_LOGIN_CODELESS_UNTIL.
+        @Value("${security.trusted-login.codeless-until:}")
+        private String trustedLoginCodelessUntil;
+
+        java.time.Clock trustedLoginClock = java.time.Clock.systemUTC();
+
         /**
          * Emergency login by username without OTP verification.
          * 
@@ -862,15 +870,14 @@ public class LearnerAuthManager {
          * - Only works for users with STUDENT role in the specified institute (if
          * provided)
          * 
-         * <p>Login codes ({@code ?lc=} on the link, see LoginCodeService) are used only for an
-         * institute that has switched on "require login code" (institute_login_link_policy,
-         * off by default). There the code alone decides: valid = signed in, anything else =
-         * 401, and the emergency flag is not consulted. The username and institute, when sent,
-         * must match the code's.
+         * <p>Login codes ({@code ?lc=} on the link, see LoginCodeService): a code we issued
+         * decides alone, for every institute: valid = signed in, anything else = 401, and the
+         * emergency flag is not consulted. The username and institute, when sent, must match
+         * the code's.
          *
-         * <p>Everywhere else (the default) a code is ignored and the original username-only
-         * behaviour applies. Without a code, a user who belongs to an institute with the switch
-         * on gets 401.
+         * <p>Without a code: a user who belongs to an institute that requires codes gets 401;
+         * after the last day in security.trusted-login.codeless-until everyone does. Otherwise
+         * the original username-only behaviour applies, logged as TRUSTED_LOGIN_CODELESS.
          *
          * @param username    The user's username (required unless a code is sent)
          * @param instituteId The institute ID (optional - if null, looks up by username
@@ -894,9 +901,12 @@ public class LearnerAuthManager {
                 log.warn("TRUSTED_LOGIN_ATTEMPT: username={}, instituteId={}, withCode={}, route={}, IP={}",
                                 username, instituteId, code != null && !code.isBlank(), route, requestIP);
 
-                boolean codeEnforced = code != null && !code.isBlank()
-                                && loginCodeService.instituteOf(code).map(loginCodeService::requiresCode).orElse(false);
-                if (codeEnforced) {
+                // A code we issued is honoured for every institute: it signs in only the learner it
+                // was made for, so it is never weaker than the username alone. A code we do not
+                // know falls through to the username path below, as before.
+                boolean codeHonoured = code != null && !code.isBlank()
+                                && loginCodeService.instituteOf(code).isPresent();
+                if (codeHonoured) {
                         User codeUser = loginCodeService.redeem(code, username, instituteId, requestIP)
                                         .orElseThrow(() -> {
                                                 log.warn("TRUSTED_LOGIN_DENIED: invalid login code. username={}, instituteId={}, IP={}",
@@ -920,6 +930,13 @@ public class LearnerAuthManager {
                 if (username == null || username.isBlank()) {
                         throw new VacademyException(HttpStatus.BAD_REQUEST,
                                         "Username is required");
+                }
+
+                if (codelessWindowClosed()) {
+                        log.warn("TRUSTED_LOGIN_CODELESS: allowed=false username={} instituteId={} route={} until={} IP={}",
+                                        username, instituteId, route, trustedLoginCodelessUntil, requestIP);
+                        throw new VacademyException(HttpStatus.UNAUTHORIZED,
+                                        "This login link is invalid or has expired.");
                 }
 
                 // Find user - use institute-specific query if provided, otherwise just by
@@ -956,11 +973,37 @@ public class LearnerAuthManager {
                                         "This login link is invalid or has expired.");
                 }
 
+                // Counted before links without a code are switched off (see codeless-until).
+                log.info("TRUSTED_LOGIN_CODELESS: allowed=true user={} instituteId={} route={} until={}",
+                                user.getId(), instituteId, route,
+                                trustedLoginCodelessUntil == null || trustedLoginCodelessUntil.isBlank() ? "-"
+                                                : trustedLoginCodelessUntil.trim());
+
                 // Log successful login for audit
                 log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via trusted endpoint from IP {}",
                                 username, user.getId(), requestIP);
 
                 return issueTrustedLoginTokens(user);
+        }
+
+        /**
+         * True once the last day set in security.trusted-login.codeless-until (UTC) has passed:
+         * from then on only links with a login code sign in. Blank = never. A value that is not
+         * a date is logged and ignored (links without a code keep working).
+         */
+        boolean codelessWindowClosed() {
+                String until = trustedLoginCodelessUntil == null ? "" : trustedLoginCodelessUntil.trim();
+                if (until.isEmpty()) {
+                        return false;
+                }
+                java.time.LocalDate lastDay;
+                try {
+                        lastDay = java.time.LocalDate.parse(until);
+                } catch (java.time.format.DateTimeParseException e) {
+                        log.error("security.trusted-login.codeless-until={} is not a date (yyyy-MM-dd); ignored.", until);
+                        return false;
+                }
+                return java.time.LocalDate.now(trustedLoginClock).isAfter(lastDay);
         }
 
         /**

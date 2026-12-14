@@ -139,6 +139,18 @@ public class EmailService {
         this.notificationLogRepository = notificationLogRepository;
     }
 
+    // Optional (unit tests build this class without it): adds login codes to learner links.
+    private vacademy.io.notification_service.features.login_link.LoginLinkStamper loginLinkStamper;
+
+    @Autowired(required = false)
+    public void setLoginLinkStamper(vacademy.io.notification_service.features.login_link.LoginLinkStamper stamper) {
+        this.loginLinkStamper = stamper;
+    }
+
+    private String stampLoginLinks(String instituteId, String body) {
+        return loginLinkStamper == null ? body : loginLinkStamper.stampText(instituteId, body, "email");
+    }
+
     /**
      * Keeps the files of every email sent with attachments, so the student timeline can resend
      * them. Setter-injected and optional: without it (unit tests) attachments are simply not kept.
@@ -644,7 +656,8 @@ public class EmailService {
         }
     }
 
-    public void sendEmail(String to, String subject, String text, String instituteId) {
+    public void sendEmail(String to, String subject, String rawText, String instituteId) {
+        final String text = stampLoginLinks(instituteId, rawText);
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
@@ -1019,10 +1032,11 @@ public class EmailService {
         return deferredEmailService.cancelPending(key, reason);
     }
 
-    private SendOutcome doSendHtml(String to, String subject, String service, String body, String instituteId,
+    private SendOutcome doSendHtml(String to, String subject, String service, String rawBody, String instituteId,
             String customFromEmail, String customFromName, String emailType,
             String correlationId, String userId, List<String> cc, String ccMode, boolean fromQueue,
             String inReplyTo, EmailBillingClass requestedBillingClass, Map<String, String> logMeta) {
+        final String body = stampLoginLinks(instituteId, rawBody);
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
@@ -1204,10 +1218,11 @@ public class EmailService {
      * Same, with {@code logMeta} (template name, who sent it) written onto the log row the way
      * {@link #sendHtmlEmail} writes it, so a resent email with attachments still shows who resent it.
      */
-    public SendOutcome sendAttachmentEmail(String to, String subject, String service, String body,
+    public SendOutcome sendAttachmentEmail(String to, String subject, String service, String rawBody,
             Map<String, byte[]> attachments, String instituteId, String emailType,
             List<String> cc, String ccMode, EmailBillingClass requestedBillingClass,
             String customFromEmail, String customFromName, Map<String, String> logMeta) {
+        final String body = stampLoginLinks(instituteId, rawBody);
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {

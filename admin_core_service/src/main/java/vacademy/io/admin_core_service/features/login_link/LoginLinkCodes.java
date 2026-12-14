@@ -26,10 +26,11 @@ import java.util.stream.Collectors;
  * LoginCodeService.
  *
  * <p>Only for institutes in {@code login-links.codes.institutes} (env
- * LOGIN_LINKS_CODES_INSTITUTES: comma-separated ids, or {@code *}). For any other institute, and
- * whenever a code cannot be had, the link is returned as it came. A code changes nothing for the
- * learner until the institute also switches on "require a login code", so links carry codes first
- * and the switch follows once the older links have run out.
+ * LOGIN_LINKS_CODES_INSTITUTES: comma-separated ids, or {@code *}, the default). For any other
+ * institute, and whenever a code cannot be had, the link is returned as it came. auth-service
+ * signs the learner in with the code for every institute; links without one keep working until
+ * the last day in its security.trusted-login.codeless-until. notification-service adds codes the
+ * same way to links in emails and WhatsApp templates it sends.
  *
  * <p>A learner's code is kept for {@link #REUSE} and put on every link sent to them in that
  * time; {@link #DAYS} minus that is the shortest a link can last. Never log a link that went
@@ -54,7 +55,7 @@ public class LoginLinkCodes {
     public LoginLinkCodes(InternalClientUtils internalClientUtils,
                           @Value("${spring.application.name}") String clientName,
                           @Value("${auth.server.baseurl}") String authServerBaseUrl,
-                          @Value("${login-links.codes.institutes:}") String institutes) {
+                          @Value("${login-links.codes.institutes:*}") String institutes) {
         this.internalClientUtils = internalClientUtils;
         this.clientName = clientName;
         this.authServerBaseUrl = authServerBaseUrl;

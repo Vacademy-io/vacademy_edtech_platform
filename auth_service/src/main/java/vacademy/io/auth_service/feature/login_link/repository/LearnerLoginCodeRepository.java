@@ -44,6 +44,22 @@ public interface LearnerLoginCodeRepository extends JpaRepository<LearnerLoginCo
             """, nativeQuery = true)
     List<String> findLearnerIds(@Param("userIds") Collection<String> userIds, @Param("instituteId") String instituteId);
 
+    /**
+     * Of {@code usernames} (lower case), [user id, username] of those who are learners (STUDENT role,
+     * ACTIVE or INVITED) of the institute.
+     */
+    @Query(value = """
+            SELECT DISTINCT u.id, u.username FROM users u
+            JOIN user_role ur ON ur.user_id = u.id
+            JOIN roles r ON r.id = ur.role_id
+            WHERE LOWER(u.username) IN (:usernames)
+              AND ur.institute_id = :instituteId
+              AND ur.status IN ('ACTIVE', 'INVITED')
+              AND r.role_name = 'STUDENT'
+            """, nativeQuery = true)
+    List<Object[]> findLearnersByUsernames(@Param("usernames") Collection<String> usernames,
+                                           @Param("instituteId") String instituteId);
+
     @Modifying
     @Transactional
     @Query("UPDATE LearnerLoginCode c SET c.useCount = c.useCount + 1, c.lastUsedAt = :now, c.lastUsedIp = :ip WHERE c.id = :id")
