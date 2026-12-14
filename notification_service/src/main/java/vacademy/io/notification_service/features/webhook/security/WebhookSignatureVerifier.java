@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import vacademy.io.notification_service.constants.NotificationConstants;
@@ -35,7 +36,8 @@ import java.util.regex.Pattern;
  *   <li>Meta (WhatsApp Cloud API): {@code X-Hub-Signature-256 = "sha256=" + hex(HMAC-SHA256(raw body, app secret))}.
  *       The app secret is read from the institute that owns the channel
  *       ({@code WHATSAPP_SETTING.data.UTILITY_WHATSAPP.meta.app_secret}), then from the platform
- *       property {@code whatsapp.meta.app-secret}.</li>
+ *       property {@code whatsapp.meta.app-secret} (a comma-separated list: one secret per Meta app the
+ *       platform's own numbers are connected through).</li>
  *   <li>WATI and Com.bot send no signature, so a shared token is used instead: the webhook URL carries
  *       {@code ?token=...} (or the {@code X-Webhook-Token} header), compared with
  *       {@code UTILITY_WHATSAPP.wati.webhook_secret} / {@code UTILITY_WHATSAPP.combot.webhook_secret}.</li>
@@ -43,7 +45,8 @@ import java.util.regex.Pattern;
  *
  * Rollout is staged by {@code notification.webhook-signature.mode}:
  * {@code log} (default) only records the result, {@code enforce} turns away bad or missing proof,
- * {@code off} skips the check. A channel with no secret configured is always let through.
+ * {@code off} skips the check. A channel with no secret configured is let through unless
+ * {@code notification.webhook-signature.no-secret=refuse} (only read in {@code enforce} mode).
  */
 @Component
 @Slf4j
@@ -104,7 +107,8 @@ public class WebhookSignatureVerifier {
     private final InstituteInternalService instituteService;
     private final ObjectMapper objectMapper;
     private final Mode mode;
-    private final String platformMetaAppSecret;
+    private final boolean refuseNoSecret;
+    private final List<String> platformMetaAppSecrets;
     private final String metaVerifyToken;
 
     /** channelId -> secrets. Only answers that came from a real lookup are kept. */
@@ -113,18 +117,32 @@ public class WebhookSignatureVerifier {
             .maximumSize(5_000)
             .build();
 
+    @Autowired
     public WebhookSignatureVerifier(ChannelToInstituteMappingRepository channelMappingRepository,
                                     InstituteInternalService instituteService,
                                     ObjectMapper objectMapper,
                                     @Value("${notification.webhook-signature.mode:log}") String mode,
-                                    @Value("${whatsapp.meta.app-secret:}") String platformMetaAppSecret,
-                                    @Value("${whatsapp.meta.verify-token:}") String metaVerifyToken) {
+                                    @Value("${whatsapp.meta.app-secret:}") String platformMetaAppSecrets,
+                                    @Value("${whatsapp.meta.verify-token:}") String metaVerifyToken,
+                                    @Value("${notification.webhook-signature.no-secret:allow}") String noSecretPolicy) {
         this.channelMappingRepository = channelMappingRepository;
         this.instituteService = instituteService;
         this.objectMapper = objectMapper;
         this.mode = Mode.parse(mode);
-        this.platformMetaAppSecret = trimToNull(platformMetaAppSecret);
+        this.platformMetaAppSecrets = splitSecrets(platformMetaAppSecrets);
         this.metaVerifyToken = trimToNull(metaVerifyToken);
+        this.refuseNoSecret = noSecretPolicy != null
+                && "refuse".equals(noSecretPolicy.trim().toLowerCase(Locale.ROOT));
+    }
+
+    public WebhookSignatureVerifier(ChannelToInstituteMappingRepository channelMappingRepository,
+                                    InstituteInternalService instituteService,
+                                    ObjectMapper objectMapper,
+                                    String mode,
+                                    String platformMetaAppSecrets,
+                                    String metaVerifyToken) {
+        this(channelMappingRepository, instituteService, objectMapper, mode, platformMetaAppSecrets,
+                metaVerifyToken, "allow");
     }
 
     public Mode mode() {
@@ -139,13 +157,15 @@ public class WebhookSignatureVerifier {
 
     /**
      * Logs one line for the request and says whether it may be processed. Only {@code enforce}
-     * turns anything away, and then only a bad or missing proof.
+     * turns anything away: a bad or missing proof, and a channel with no secret when the
+     * no-secret policy is {@code refuse}.
      */
     public boolean admit(String vendor, Result result, String channelId) {
         if (mode == Mode.OFF) return true;
         log.info("WEBHOOK_SIGNATURE vendor={} result={} channel={} mode={}",
                 vendor, result.label(), safeChannel(channelId), mode.name().toLowerCase(Locale.ROOT));
         if (mode != Mode.ENFORCE) return true;
+        if (result == Result.NO_SECRET) return !refuseNoSecret;
         return result != Result.BAD && result != Result.MISSING;
     }
 
@@ -158,7 +178,7 @@ public class WebhookSignatureVerifier {
             String s = secretsFor(channelId).metaAppSecret();
             if (s != null) secrets.add(s);
         }
-        if (platformMetaAppSecret != null) secrets.add(platformMetaAppSecret);
+        secrets.addAll(platformMetaAppSecrets);
         return metaResult(rawBody, signatureHeader, secrets);
     }
 
@@ -316,6 +336,16 @@ public class WebhookSignatureVerifier {
         String v = node.path(key).asText(null);
         if (v == null || v.isBlank()) v = node.path(altKey).asText(null);
         return trimToNull(v);
+    }
+
+    static List<String> splitSecrets(String raw) {
+        if (raw == null || raw.isBlank()) return List.of();
+        List<String> out = new ArrayList<>();
+        for (String part : raw.split(",")) {
+            String v = trimToNull(part);
+            if (v != null && !out.contains(v)) out.add(v);
+        }
+        return List.copyOf(out);
     }
 
     private static String trimToNull(String v) {

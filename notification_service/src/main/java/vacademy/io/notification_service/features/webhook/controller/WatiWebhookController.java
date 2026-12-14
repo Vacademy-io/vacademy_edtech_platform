@@ -27,6 +27,9 @@ import java.util.Map;
  * https://your-domain.com/notification-service/webhook/v1/wati/{channelId}
  * 
  * Example: /notification-service/webhook/v1/wati/WATI_CHANNEL_123
+ *
+ * Authentication: set {@code UTILITY_WHATSAPP.wati.webhook_secret} for the institute and give WATI
+ * the URL {@code .../wati/{channelId}/t/{webhook_secret}} (or {@code ?token=}).
  */
 @RestController
 @RequestMapping("notification-service/webhook/v1/wati")
@@ -66,6 +69,24 @@ public class WatiWebhookController {
 
         log.info("Received WATI incoming message for channel [{}]: {}", channelId, truncatePayload(payload));
         return processPayload(payload, headers, channelId, token);
+    }
+
+    /**
+     * WATI webhook with the channel's shared token as a path segment. WATI does not sign its
+     * webhooks and its dashboard takes a plain URL, so the token travels in the path, where no
+     * proxy or dashboard can drop it the way a query string can be dropped.
+     *
+     * Example: POST /notification-service/webhook/v1/wati/919000000000/t/{webhook_secret}
+     */
+    @PostMapping({"/{channelId}/t/{pathToken}", "/{channelId}/t/{pathToken}/incoming"})
+    public ResponseEntity<Map<String, String>> handleWebhookWithPathToken(
+            @PathVariable String channelId,
+            @PathVariable String pathToken,
+            @RequestBody String payload,
+            @RequestHeader HttpHeaders headers) {
+
+        log.info("Received WATI webhook for channel [{}] (path token): {}", channelId, truncatePayload(payload));
+        return processPayload(payload, headers, channelId, pathToken);
     }
 
     /**

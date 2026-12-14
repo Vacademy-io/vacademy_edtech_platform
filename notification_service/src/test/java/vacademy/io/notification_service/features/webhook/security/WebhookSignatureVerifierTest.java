@@ -126,6 +126,19 @@ class WebhookSignatureVerifierTest {
     }
 
     @Test
+    void severalPlatformSecretsAreAccepted() {
+        ChannelToInstituteMappingRepository repo = mock(ChannelToInstituteMappingRepository.class);
+        when(repo.findById(anyString())).thenReturn(Optional.empty());
+        WebhookSignatureVerifier v = verifier("log", " app-one , app-two,,app-one ", "", repo,
+                mock(InstituteInternalService.class));
+        assertThat(v.checkMeta(BODY, sign("app-one", BODY), List.of("PNID1"))).isEqualTo(Result.OK);
+        assertThat(v.checkMeta(BODY, sign("app-two", BODY), List.of())).isEqualTo(Result.OK);
+        assertThat(v.checkMeta(BODY, sign("app-three", BODY), List.of("PNID1"))).isEqualTo(Result.BAD);
+        assertThat(WebhookSignatureVerifier.splitSecrets(" a ,b,,a")).containsExactly("a", "b");
+        assertThat(WebhookSignatureVerifier.splitSecrets("  ")).isEmpty();
+    }
+
+    @Test
     void phoneNumberIdsAreReadFromPlainAndNestedValue() throws Exception {
         ObjectMapper om = new ObjectMapper();
         assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree(BODY))).containsExactly("PNID1");
@@ -172,6 +185,22 @@ class WebhookSignatureVerifierTest {
         assertThat(v.admit("META", Result.NO_SECRET, "PNID1")).isTrue();
         assertThat(v.admit("META", Result.BAD, "PNID1")).isFalse();
         assertThat(v.admit("WATI", Result.MISSING, "ch")).isFalse();
+    }
+
+    @Test
+    void noSecretCanBeRefusedInEnforceModeOnly() {
+        ChannelToInstituteMappingRepository repo = mock(ChannelToInstituteMappingRepository.class);
+        InstituteInternalService inst = mock(InstituteInternalService.class);
+        WebhookSignatureVerifier enforce = new WebhookSignatureVerifier(repo, inst, new ObjectMapper(),
+                "enforce", "", "", "refuse");
+        assertThat(enforce.admit("META", Result.NO_SECRET, "X")).isFalse();
+        assertThat(enforce.admit("META", Result.OK, "X")).isTrue();
+        WebhookSignatureVerifier log = new WebhookSignatureVerifier(repo, inst, new ObjectMapper(),
+                "log", "", "", "refuse");
+        assertThat(log.admit("META", Result.NO_SECRET, "X")).isTrue();
+        WebhookSignatureVerifier allow = new WebhookSignatureVerifier(repo, inst, new ObjectMapper(),
+                "enforce", "", "", "allow");
+        assertThat(allow.admit("META", Result.NO_SECRET, "X")).isTrue();
     }
 
     @Test
