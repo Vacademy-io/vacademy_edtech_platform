@@ -97,6 +97,8 @@ import Assessments from '../subjects/-components/assessment-list';
 import LiveSessions from '../subjects/-components/live-sessions-list';
 import BatchReports from '@/routes/study-library/reports/-components/batch/batchReports';
 import { CertificatesTab } from './certificates/CertificatesTab';
+import { SyllabusTab } from './syllabus/SyllabusTab';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
 import { getIcon } from '../subjects/modules/chapters/slides/-components/slides-sidebar/slides-sidebar-slides';
 import { useContentStore } from '../subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { TeachersList } from '../subjects/-components/teacher-list';
@@ -576,6 +578,8 @@ export const CourseStructureDetails = ({
     // so the tab never flashes in for institutes that do not have the feature.
     const courseKnowledgeStatusQuery = useCourseKnowledgeStatus();
     const isAiKnowledgeAvailable = courseKnowledgeStatusQuery.data?.available === true;
+    // Syllabus tracking is off per institute until switched on in Settings.
+    const { enabled: isSyllabusTrackingOn, isLoading: isSyllabusGateLoading } = useSyllabusTrackingGate();
     const isAiKnowledgeSettled = !courseKnowledgeStatusQuery.isLoading;
 
     // Ensure selected tab is visible per role display settings; otherwise, switch to default/first visible
@@ -595,6 +599,7 @@ export const CourseStructureDetails = ({
         if (isOfflineAccessDisabled) visibilityMap.set(TabType.DOWNLOADS, false);
         // Same for AI knowledge: the tab strip drops it unless the feature is available.
         if (!isAiKnowledgeAvailable) visibilityMap.set(TabType.AI_KNOWLEDGE, false);
+        if (!isSyllabusTrackingOn) visibilityMap.set(TabType.SYLLABUS, false);
         // A hidden-by-default tab absent from the config counts as not visible,
         // so a stale localStorage selection of it redirects to a visible tab.
         const isCurrentVisible = visibilityMap.has(selectedTab)
@@ -623,7 +628,14 @@ export const CourseStructureDetails = ({
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [roleDisplay, selectedTab, isChatEnabled, isOfflineAccessDisabled, isAiKnowledgeAvailable]);
+    }, [
+        roleDisplay,
+        selectedTab,
+        isChatEnabled,
+        isOfflineAccessDisabled,
+        isAiKnowledgeAvailable,
+        isSyllabusTrackingOn,
+    ]);
 
     // Effect to update tab selection when settings load
     useEffect(() => {
@@ -5558,6 +5570,11 @@ export const CourseStructureDetails = ({
                 <AiKnowledgeTab key={courseId} packageId={courseId} />
             </div>
         ),
+        [TabType.SYLLABUS]: (
+            <div className="rounded-md bg-white p-3 shadow-sm">
+                <SyllabusTab packageSessionId={batchPackageSessionId ?? ''} />
+            </div>
+        ),
         [TabType.DISCUSSION]: batchPackageSessionId ? (
             <BatchChatPanel packageSessionId={batchPackageSessionId} />
         ) : (
@@ -5609,6 +5626,15 @@ export const CourseStructureDetails = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAiKnowledgeAvailable, isAiKnowledgeSettled, selectedTab]);
 
+    // And for Syllabus: once the switch has loaded as off, move off a stale selection of it.
+    useEffect(() => {
+        if (selectedTab === TabType.SYLLABUS && !isSyllabusGateLoading && !isSyllabusTrackingOn) {
+            setSelectedTab(TabType.OUTLINE);
+            localStorage.setItem(getStorageKey(), TabType.OUTLINE);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isSyllabusTrackingOn, isSyllabusGateLoading, selectedTab]);
+
     // Compute final visible/reordered tabs once for rendering below.
     // Discussion is handled separately (gated on chat-enabled) and conditionally
     // appended after the role/settings reorder pipeline below.
@@ -5626,6 +5652,11 @@ export const CourseStructureDetails = ({
         // whatever the role config says.
         if (!isAiKnowledgeAvailable) {
             reorderedTabs = reorderedTabs.filter((tab) => tab.value !== TabType.AI_KNOWLEDGE);
+        }
+
+        // Syllabus tracking switched off for the institute → no Syllabus tab.
+        if (!isSyllabusTrackingOn) {
+            reorderedTabs = reorderedTabs.filter((tab) => tab.value !== TabType.SYLLABUS);
         }
 
         const details = roleDisplay?.courseDetails;

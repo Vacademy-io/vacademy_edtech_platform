@@ -935,6 +935,7 @@ export const SubjectMaterial = () => {
         // Record<TabType, ReactNode> type still compiles.
         [TabType.DISCUSSION]: null,
         [TabType.DOWNLOADS]: null,
+        [TabType.SYLLABUS]: null,
     };
 
     if (courseId === '' || levelId === '') {

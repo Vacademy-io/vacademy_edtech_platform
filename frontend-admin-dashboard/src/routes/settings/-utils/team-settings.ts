@@ -71,6 +71,7 @@ export const TEAM_SETTINGS: readonly { group: SidebarCategory; tabs: readonly Se
             SettingsTabs.DoubtManagement,
             SettingsTabs.Mentorship,
             SettingsTabs.SyllabusProgress,
+            SettingsTabs.SyllabusTracking,
             SettingsTabs.StudentDisplay,
             SettingsTabs.LearnerActivity,
             SettingsTabs.LearnerCredentials,
