@@ -61,12 +61,13 @@ and demo-guide visitor tokens.
    Later the same day two count-only reads were added (call metrics, question-library facets). Result: 101.
    2026-11-21: learner dues (read) and the test participants list were added; the participants list first got a
    staff-of-this-institute check in its controller. Result: 103.
+   2026-12-14: the planning-logs list was removed with the old Planning feature. Result: 102.
    No entry overlaps a write route of the same shape (checked by script against all 1,820 non-GET routes).
 5. GETs: all 1,510 were reviewed for writes, sends, spend, credentials and bulk exports: 588 by reading the
    handler and what it calls, 922 by a static call tracer with a hand read of every hit (654 of those rest on the
    tracer alone, see "Known gaps").
 
-## Allowed non-GET reads (103)
+## Allowed non-GET reads (102)
 
 
 ### admin-core-service: Fee tracking: search, collection dashboard, adjustment lists

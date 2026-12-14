@@ -277,7 +277,7 @@ class DemoReadOnlyGateTest {
     @Test
     void listSizesMatchTheDocument() {
         // docs/demo-stage/READ_ALLOWLIST.md states these numbers; change both together.
-        assertEquals(103, DemoReadOnlyAllowList.readCount());
+        assertEquals(102, DemoReadOnlyAllowList.readCount());
         assertEquals(40, DemoReadOnlyAllowList.blockedGetCount());
     }
 }
