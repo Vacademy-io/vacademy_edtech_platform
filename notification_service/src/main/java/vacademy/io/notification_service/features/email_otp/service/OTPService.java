@@ -41,6 +41,19 @@ public class OTPService {
     static final int MAX_OTP_EMAILS_PER_WINDOW = 5;
     static final int OTP_WINDOW_MINUTES = 10;
 
+    /**
+     * A code that has verified once: {@code log} (default) still accepts it again and logs
+     * OTP_REUSE_WOULD_REFUSE; {@code enforce} refuses it (OTP_REUSE_REFUSED), so each code works
+     * once. Env OTP_SINGLE_USE_MODE.
+     */
+    static volatile boolean singleUseEnforced = false;
+
+    @org.springframework.beans.factory.annotation.Value("${otp.single-use.mode:log}")
+    void setSingleUseMode(String mode) {
+        singleUseEnforced = "enforce".equalsIgnoreCase(mode == null ? "" : mode.trim());
+        log.info("One-time codes: otp.single-use.mode={}", singleUseEnforced ? "enforce" : "log");
+    }
+
     /** Wrong entries allowed per code; after this the code no longer verifies. */
     public static final int MAX_WRONG_ATTEMPTS = 5;
 
@@ -61,12 +74,32 @@ public class OTPService {
      * entries are used up, the OTP stops verifying and a new one has to be requested.
      */
     public static boolean checkCode(OtpRepository otpRepository, EmailOtp storedOtp, String enteredCode) {
-        if (otpRepository.takeVerifyAttempt(storedOtp.getId(), MAX_WRONG_ATTEMPTS) == 0) {
+        boolean enforce = singleUseEnforced;
+        boolean alreadyUsed = "true".equals(storedOtp.getIsVerified());
+        if (alreadyUsed && enforce) {
+            log.warn("OTP_REUSE_REFUSED otp={} service={}", storedOtp.getId(), storedOtp.getService());
+            return false;
+        }
+        int attempt = enforce
+                ? otpRepository.takeVerifyAttemptUnused(storedOtp.getId(), MAX_WRONG_ATTEMPTS)
+                : otpRepository.takeVerifyAttempt(storedOtp.getId(), MAX_WRONG_ATTEMPTS);
+        if (attempt == 0) {
             log.warn("OTP {} has no attempts left", storedOtp.getId());
             return false;
         }
         if (storedOtp.getOtp() != null && storedOtp.getOtp().equals(enteredCode)) {
+            if (enforce) {
+                // Two checks of one code at the same moment: only the first one counts.
+                if (otpRepository.consumeVerified(storedOtp.getId()) == 0) {
+                    log.warn("OTP_REUSE_REFUSED otp={} service={}", storedOtp.getId(), storedOtp.getService());
+                    return false;
+                }
+                return true;
+            }
             otpRepository.markVerified(storedOtp.getId());
+            if (alreadyUsed) {
+                log.info("OTP_REUSE_WOULD_REFUSE otp={} service={}", storedOtp.getId(), storedOtp.getService());
+            }
             return true;
         }
         return false;
