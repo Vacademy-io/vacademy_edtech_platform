@@ -17,6 +17,7 @@ import { NavigateCell } from '../doubt-table/navigate-cell';
 import { DoubtStatusPicker } from '../status/doubt-status-picker';
 import { DoubtActivityTimeline } from '../activity/doubt-activity-timeline';
 import { getInitials } from './utils';
+import { usePrivateMediaHtml } from '@/components/common/private-media/PrivateMedia';
 
 /**
  * Right pane: header (status picker / assign / delete / view-source) + activity trail +
@@ -39,6 +40,7 @@ export const ConversationPane = ({
     activityDefaultOpen?: boolean;
 }) => {
     const { t } = useTranslation('studyLibraryConversationPane');
+    const doubtHtml = usePrivateMediaHtml(doubt?.html_text);
     const isAdmin = isUserAdmin();
     const isTeacher = isUserTeacher();
     const userId = getUserId();
@@ -140,7 +142,7 @@ export const ConversationPane = ({
                     </div>
                     <div
                         className="custom-html-content text-sm text-neutral-800"
-                        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubtHtml) }}
                     />
                     {isSlide && (
                         <div className="mt-2">

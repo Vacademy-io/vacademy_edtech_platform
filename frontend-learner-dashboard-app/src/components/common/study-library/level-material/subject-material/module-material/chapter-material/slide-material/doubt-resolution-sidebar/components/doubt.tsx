@@ -16,6 +16,7 @@ import { formatISODateTimeReadable, formatRelativeTime } from "@/helpers/formatI
 import { DeleteDoubt } from "./DeleteDoubt";
 import { MarkAsResolved } from "./MarkAsResolved";
 import { useTranslation } from "react-i18next";
+import { usePrivateMediaHtml } from "@/components/common/private-media/PrivateMedia";
 import { DoubtAuthorMap } from "../hooks/useDoubtAuthors";
 import { DoubtAvatar } from "./DoubtAvatar";
 import { DoubtBadge } from "./DoubtBadge";
@@ -43,6 +44,7 @@ export const Doubt = ({
     positionLabel,
 }: DoubtProps) => {
     const { t, i18n } = useTranslation("studyContent");
+    const doubtHtml = usePrivateMediaHtml(doubt.html_text);
     const [showReplies, setShowReplies] = useState<boolean>(true);
 
     const author = authors[doubt.user_id];
@@ -114,7 +116,7 @@ export const Doubt = ({
 
             {/* Question */}
             <div
-                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubtHtml) }}
                 className="rich-text-content doubt-html mt-2 text-body text-neutral-700"
             />
 

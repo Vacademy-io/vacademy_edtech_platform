@@ -17,6 +17,7 @@ import { convertCapitalToTitleCase } from '@/lib/utils';
 import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { AssigneeCell } from './assignee-cell';
 import type { TFunction } from 'i18next';
+import { usePrivateMediaHtml } from '@/components/common/private-media/PrivateMedia';
 
 const calculateTimeDifference = (
     raisedTime: string,
@@ -74,6 +75,7 @@ export const ActionsCell = ({ doubt, refetch }: { doubt: Doubt; refetch: () => v
 
 export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: () => void }) => {
     const { t } = useTranslation('studyLibraryActionsCell');
+    const doubtHtml = usePrivateMediaHtml(doubt.html_text);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const isAdmin = isUserAdmin();
     const { instituteDetails } = useInstituteDetailsStore();
@@ -121,7 +123,7 @@ export const DoubtDetailsDialog = ({ doubt, refetch }: { doubt: Doubt; refetch: 
                                 title={t('doubtDescription')}
                             />
                             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">
-                                <div dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubt.html_text) }} />
+                                <div dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubtHtml) }} />
                             </div>
                         </section>
 

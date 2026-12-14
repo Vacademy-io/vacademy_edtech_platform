@@ -34,6 +34,12 @@ import { StudentReferral } from '../student-referral/student-referral';
 import { OverviewRemarks } from './overview-remarks';
 import { OverviewHeader } from './overview-header';
 import { OverviewOtherContacts } from './overview-other-contacts';
+import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
+import { isPrivateMediaUrl } from '@/lib/private-media';
+
+/** A stored private-bucket file link opens through a signed link; other values stay text. */
+const asFileOrText = (value: string) =>
+    isPrivateMediaUrl(value) ? <CustomFieldValueDisplay value={value} fieldType="file" /> : value;
 
 /**
  * Overview tab — intentionally simple: a clean stack of label/value section
@@ -412,7 +418,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                                 <ProfileFieldRow
                                     key={field.id}
                                     label={field.name}
-                                    value={value}
+                                    value={asFileOrText(value)}
                                 />
                             );
                         })}
@@ -431,7 +437,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                                 <ProfileFieldRow
                                     key={field.id}
                                     label={field.name}
-                                    value={value}
+                                    value={asFileOrText(value)}
                                 />
                             );
                         })}
@@ -439,7 +445,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                             <ProfileFieldRow
                                 key={field.id}
                                 label={field.name}
-                                value={selectedStudent?.custom_fields?.[field.id] || ''}
+                                value={asFileOrText(selectedStudent?.custom_fields?.[field.id] || '')}
                             />
                         ))}
                     </dl>

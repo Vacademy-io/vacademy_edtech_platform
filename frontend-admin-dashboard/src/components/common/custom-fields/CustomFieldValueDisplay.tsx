@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FileArrowDown, ImageSquare } from '@phosphor-icons/react';
+import { useSignedMediaUrl } from '@/components/common/private-media/PrivateMedia';
 
 /**
  * Read-only counterpart to CustomFieldRenderer: shows a stored custom-field value the way its
@@ -49,6 +50,8 @@ export const CustomFieldValueDisplay = ({
 }: CustomFieldValueDisplayProps) => {
     const [previewFailed, setPreviewFailed] = useState(false);
     const trimmed = (value ?? '').trim();
+    // Older file values are raw private-bucket links, which only open when signed.
+    const { url: fileUrl } = useSignedMediaUrl(isHttpUrl(trimmed) ? trimmed : null);
 
     if (!trimmed) {
         return <span className={`text-neutral-400 ${className ?? ''}`}>{emptyLabel}</span>;
@@ -71,7 +74,7 @@ export const CustomFieldValueDisplay = ({
         return (
             <div className={`flex flex-col gap-1.5 ${className ?? ''}`}>
                 <a
-                    href={trimmed}
+                    href={fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex w-fit items-center gap-1.5 text-body font-medium text-primary-500 hover:underline"
@@ -83,9 +86,9 @@ export const CustomFieldValueDisplay = ({
                     )}
                     <span className="break-all">{name}</span>
                 </a>
-                {isImage && !previewFailed && (
+                {isImage && !previewFailed && fileUrl && (
                     <img
-                        src={trimmed}
+                        src={fileUrl}
                         alt={name}
                         loading="lazy"
                         // A thumbnail, not a viewer — the link above opens it full size.

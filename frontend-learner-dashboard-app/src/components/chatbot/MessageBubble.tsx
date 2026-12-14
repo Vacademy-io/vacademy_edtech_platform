@@ -15,6 +15,7 @@ import type { FeedbackRating } from "@/services/chatbot-api";
 import { useChatbotContext } from "./useChatbotContext";
 import { ChatLink } from "./cards/ChatLink";
 import type { Attachment, ChatMessage } from "./types";
+import { PrivateMediaImage } from "@/components/common/private-media/PrivateMedia";
 
 // Never add rehype-raw here: replies are model output and must not become HTML.
 const REMARK_PLUGINS = [remarkGfm, remarkMath, remarkBreaks];
@@ -228,7 +229,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       <div className="flex w-full ms-auto max-w-pct-92 justify-end">
         <div className="min-w-0 max-w-full overflow-hidden rounded-xl rounded-ee-sm bg-primary px-3 py-2 text-sm leading-relaxed text-primary-foreground shadow-sm [overflow-wrap:anywhere]">
           {images.map((att, i) => (
-            <img
+            <PrivateMediaImage
               key={i}
               src={att.url}
               alt={att.name || t("common.attachedImageAlt")}
