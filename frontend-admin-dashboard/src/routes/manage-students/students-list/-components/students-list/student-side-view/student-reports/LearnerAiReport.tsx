@@ -42,7 +42,7 @@ export const LearnerAiStatusCard = ({
     instituteId,
     filtered = false,
 }: {
-    ai: Pick<LearnerAiReport, 'status' | 'generatedAt' | 'run' | 'earlier' | 'pickEarlier'>;
+    ai: Pick<LearnerAiReport, 'status' | 'generatedAt' | 'run' | 'covers' | 'runFailed'>;
     instituteId: string;
     /** The report is narrowed to some assessments or classes, or to one of several batches. */
     filtered?: boolean;
@@ -66,12 +66,13 @@ export const LearnerAiStatusCard = ({
                 <div className="flex items-center justify-between gap-2">
                     <span>
                         {ai.generatedAt ? `Written on ${day(ai.generatedAt)}` : 'AI analysis ready'}
+                        {ai.covers && `, covers ${day(ai.covers.start)} to ${day(ai.covers.end)}`}
                     </span>
                     {!again && (
                         <button
                             type="button"
                             onClick={() => setAgain(true)}
-                            className="font-medium text-primary-600 hover:underline"
+                            className="shrink-0 font-medium text-primary-600 hover:underline"
                         >
                             Run again
                         </button>
@@ -90,16 +91,10 @@ export const LearnerAiStatusCard = ({
             {filtered && (
                 <span>The AI covers all assessments in these dates, not only the filtered ones.</span>
             )}
-            {ai.earlier && (
-                <div className="flex flex-col gap-2 border-b border-neutral-200 pb-3">
-                    <span>
-                        The last one was written on {day(ai.earlier.generatedAt)} and covers{' '}
-                        {day(ai.earlier.start)} to {day(ai.earlier.end)}.
-                    </span>
-                    <MyButton buttonType="secondary" scale="small" onClick={ai.pickEarlier}>
-                        Use this one, free
-                    </MyButton>
-                </div>
+            {status === 'READY' && ai.runFailed && (
+                <span className="text-danger-600">
+                    The new analysis could not be run, so this one is still used.
+                </span>
             )}
             {(status !== 'READY' || again) && (
                 <>
