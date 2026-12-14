@@ -52,8 +52,18 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>a service-to-service call with valid client credentials;</li>
  *   <li>in-process calls without a principal (HTTP routes always carry one), and requests that
  *       name no package session or one that does not exist (they read nothing).</li>
+ *   <li>{@link #requireEnrolledOrInvitePlaceholder} only (the subject list): a course's invite
+ *       placeholder package session (status INVITED) read by a learner who has a row in it. Every
+ *       course has one; it holds invite rows, and after enrolment the learner's row there is
+ *       DELETED while the live row sits in the real batch. The learner app can still name it as
+ *       the learner's default batch. It carries no content, so the read returns nothing.</li>
  * </ul>
- * Free preview lessons and the public course outline are served by the open endpoints
+ *
+ * <p>Chapter routes ({@link #requireChapterAccess}): a live membership in any package session the
+ * chapter is mapped to, or staff of an institute owning one of them. A chapter mapped nowhere is
+ * let through (no owner to check against).
+ *
+ * <p>Free preview lessons and the public course outline are served by the open endpoints
  * ({@code /open/v1/free-preview}, {@code /open/v1/learner-study-library}), which this guard does
  * not touch; the routes it guards return the whole course, so they are not opened for previews.
  */
@@ -118,12 +128,47 @@ public class LearnerContentAccessGuard {
      * @param route the route template, e.g. {@code GET /v1/learner-study-library/init-details}
      */
     public void requireEnrolled(String route, CustomUserDetails user, String packageSessionId) {
+        check(route, user, packageSessionId, false);
+    }
+
+    /**
+     * {@link #requireEnrolled}, and also lets a learner with a row in the course's invite
+     * placeholder package session read it (it holds no content). For the subject list only:
+     * the learner app's default batch can be that placeholder after enrolment.
+     */
+    public void requireEnrolledOrInvitePlaceholder(String route, CustomUserDetails user, String packageSessionId) {
+        check(route, user, packageSessionId, true);
+    }
+
+    /**
+     * Checks that {@code user} may read the slides of {@code chapterId}: a live membership in a
+     * package session the chapter is mapped to, or staff of an institute owning one.
+     */
+    public void requireChapterAccess(String route, CustomUserDetails user, String chapterId) {
+        if (mode == Mode.OFF || user == null || !StringUtils.hasText(chapterId)) {
+            return;
+        }
+        Refusal refusal;
+        try {
+            refusal = chapterRefusal(user, chapterId);
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            log.warn("[content-guard] check failed route={} chapter={}: {}",
+                    route, safeId(chapterId), e.getClass().getSimpleName());
+            return;
+        }
+        decide(route, user, refusal, "-", chapterId);
+    }
+
+    private void check(String route, CustomUserDetails user, String packageSessionId, boolean placeholderOk) {
         if (mode == Mode.OFF || user == null || !StringUtils.hasText(packageSessionId)) {
             return;
         }
         Refusal refusal;
         try {
-            refusal = refusal(user, packageSessionId);
+            refusal = refusal(user, packageSessionId, placeholderOk);
         } catch (RuntimeException e) {
             if (mode == Mode.ENFORCE) {
                 throw e;
@@ -133,22 +178,26 @@ public class LearnerContentAccessGuard {
                     route, safeId(packageSessionId), e.getClass().getSimpleName());
             return;
         }
+        decide(route, user, refusal, packageSessionId, null);
+    }
+
+    private void decide(String route, CustomUserDetails user, Refusal refusal, String packageSessionId, String chapterId) {
         if (refusal == null) {
             return;
         }
         if (mode == Mode.ENFORCE) {
-            log.info("[content-guard] refused reason={} route={} user={} institute={} package_session={}",
+            log.info("[content-guard] refused reason={} route={} user={} institute={} package_session={}{}",
                     refusal.reason(), route, userHash(user.getUserId()), safeId(refusal.instituteId()),
-                    safeId(packageSessionId));
+                    safeId(packageSessionId), chapterSuffix(chapterId));
             throw new ForbiddenException("You are not enrolled in this course");
         }
-        logWouldRefuse(route, refusal, user, packageSessionId);
+        logWouldRefuse(route, refusal, user, packageSessionId, chapterId);
     }
 
     private record Refusal(String reason, String instituteId) {}
 
     /** Null when the caller may read the package session's content. */
-    private Refusal refusal(CustomUserDetails user, String packageSessionId) {
+    private Refusal refusal(CustomUserDetails user, String packageSessionId, boolean placeholderOk) {
         if (StringUtils.hasText(user.getUserId())
                 && membershipRepository.existsActiveMembership(user.getUserId(), List.of(packageSessionId))) {
             return null;
@@ -161,7 +210,40 @@ public class LearnerContentAccessGuard {
         if (isStaffOf(user, institute) || isInternalClient()) {
             return null;
         }
-        return new Refusal(membershipReason(user, packageSessionId), institute);
+        List<Object[]> rows = membershipRows(user, packageSessionId);
+        if (placeholderOk && !rows.isEmpty() && isInvitePlaceholder(packageSessionId)) {
+            return null;
+        }
+        return new Refusal(membershipReason(user, rows), institute);
+    }
+
+    /** Null when the caller may read the chapter's slides. */
+    private Refusal chapterRefusal(CustomUserDetails user, String chapterId) {
+        if (StringUtils.hasText(user.getUserId())
+                && membershipRepository.existsActiveMembershipForChapter(user.getUserId(), chapterId)) {
+            return null;
+        }
+        List<String> institutes = packageSessionRepository.findInstituteIdsByChapterId(chapterId);
+        if (institutes == null || institutes.isEmpty()) {
+            // Mapped to no batch: no course owns it, so there is no one to check against.
+            return null;
+        }
+        if (isInternalClient()) {
+            return null;
+        }
+        for (String institute : institutes) {
+            if (isStaffOf(user, institute)) {
+                return null;
+            }
+        }
+        return new Refusal(StringUtils.hasText(user.getUserId()) ? "chapter_not_enrolled" : "no_user_id",
+                institutes.get(0));
+    }
+
+    private boolean isInvitePlaceholder(String packageSessionId) {
+        return packageSessionRepository.findStatusByPackageSessionId(packageSessionId)
+                .map(status -> "INVITED".equalsIgnoreCase(status))
+                .orElse(false);
     }
 
     /** Institute staff or allowlisted super admin, by the shared rule (no root-flag bypass). */
@@ -183,18 +265,26 @@ public class LearnerContentAccessGuard {
         return internalClients != null && internalClients.isInternalClient(request);
     }
 
+    /** [status, type] of the learner's rows in the package session; empty when none or on a lookup error. */
+    private List<Object[]> membershipRows(CustomUserDetails user, String packageSessionId) {
+        if (!StringUtils.hasText(user.getUserId())) {
+            return List.of();
+        }
+        try {
+            List<Object[]> rows = membershipRepository.findStatusAndTypeByUserIdAndPackageSessionId(
+                    user.getUserId(), packageSessionId);
+            return rows == null ? List.of() : rows;
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
     /** Why the learner's rows in the package session do not count, e.g. not_enrolled, status_expired. */
-    private String membershipReason(CustomUserDetails user, String packageSessionId) {
+    private String membershipReason(CustomUserDetails user, List<Object[]> rows) {
         if (!StringUtils.hasText(user.getUserId())) {
             return "no_user_id";
         }
-        List<Object[]> rows;
-        try {
-            rows = membershipRepository.findStatusAndTypeByUserIdAndPackageSessionId(user.getUserId(), packageSessionId);
-        } catch (RuntimeException e) {
-            return "not_enrolled";
-        }
-        if (rows == null || rows.isEmpty()) {
+        if (rows.isEmpty()) {
             return "not_enrolled";
         }
         // ACTIVE placeholders (abandoned cart / failed payment) are named by type; others by status.
@@ -211,11 +301,12 @@ public class LearnerContentAccessGuard {
         return reason.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
     }
 
-    private void logWouldRefuse(String route, Refusal refusal, CustomUserDetails user, String packageSessionId) {
+    private void logWouldRefuse(String route, Refusal refusal, CustomUserDetails user, String packageSessionId,
+                                String chapterId) {
         String reason = refusal.reason();
         String institute = refusal.instituteId();
         String userHash = userHash(user.getUserId());
-        String key = route + '|' + reason + '|' + userHash + '|' + packageSessionId;
+        String key = route + '|' + reason + '|' + userHash + '|' + packageSessionId + '|' + chapterId;
         long now = System.currentTimeMillis();
         Long last = recentlyLogged.get(key);
         if (last != null && now - last < DEDUPE_MILLIS) {
@@ -225,8 +316,13 @@ public class LearnerContentAccessGuard {
             recentlyLogged.clear();
         }
         recentlyLogged.put(key, now);
-        log.warn("CONTENT_GUARD_WOULD_REFUSE reason={} route={} user={} institute={} package_session={}",
-                reason, route, userHash, safeId(institute), safeId(packageSessionId));
+        log.warn("CONTENT_GUARD_WOULD_REFUSE reason={} route={} user={} institute={} package_session={}{}",
+                reason, route, userHash, safeId(institute), safeId(packageSessionId), chapterSuffix(chapterId));
+    }
+
+    /** " chapter=<id>" for chapter routes, empty otherwise (keeps the package-session line unchanged). */
+    private static String chapterSuffix(String chapterId) {
+        return chapterId == null ? "" : " chapter=" + safeId(chapterId);
     }
 
     /** First 12 hex characters of sha256(userId); "-" when there is none. */

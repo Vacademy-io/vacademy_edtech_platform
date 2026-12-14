@@ -44,7 +44,8 @@ public class LearnerStudyLibraryController {
     public ResponseEntity<List<LearnerSubjectProjection>> getLearnerStudyLibraryInitDetails(
             @RequestParam String packageSessionId,
             @RequestAttribute("user") CustomUserDetails user) {
-        contentAccessGuard.requireEnrolled("GET /v1/learner-study-library/init-details", user, packageSessionId);
+        // The learner app's default batch can be the course's invite placeholder (no content).
+        contentAccessGuard.requireEnrolledOrInvitePlaceholder("GET /v1/learner-study-library/init-details", user, packageSessionId);
         return ResponseEntity.ok(learnerStudyLibraryService.getSubjectsByPackageSessionId(packageSessionId, user));
     }
 
@@ -59,6 +60,7 @@ public class LearnerStudyLibraryController {
     @GetMapping("/get-slides/{chapterId}")
     @ClientCacheable(maxAgeSeconds = 0, scope = CacheScope.NO_STORE, varyHeaders = {"X-User-Id", "Accept-Language"})
     public ResponseEntity<List<SlideDetailProjection>> getSlidesByChapterId(@PathVariable String chapterId, @RequestAttribute("user") CustomUserDetails user) {
+        contentAccessGuard.requireChapterAccess("GET /v1/learner-study-library/get-slides", user, chapterId);
         return ResponseEntity.ok(learnerStudyLibraryService.getSlidesByChapterId(chapterId, user));
     }
 
@@ -66,6 +68,7 @@ public class LearnerStudyLibraryController {
     @GetMapping("/slides")
     @ClientCacheable(maxAgeSeconds = 0, scope = CacheScope.NO_STORE, varyHeaders = {"X-User-Id", "Accept-Language"})
     public ResponseEntity<List<LearnerSlidesDetailDTO>> getLearnerSlidesByChapterId(@RequestParam String chapterId, @RequestAttribute("user") CustomUserDetails user) {
+        contentAccessGuard.requireChapterAccess("GET /v1/learner-study-library/slides", user, chapterId);
         return ResponseEntity.ok(learnerStudyLibraryService.getLearnerSlides(chapterId, user));
     }
 
