@@ -6,6 +6,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.syllabus.service.BatchPlanService;
 import vacademy.io.admin_core_service.features.syllabus.service.LearnerCoverageService;
+import vacademy.io.admin_core_service.features.syllabus.service.SyllabusReportService;
+import vacademy.io.admin_core_service.features.syllabus.service.SyllabusAlertService;
 import vacademy.io.admin_core_service.features.syllabus.service.SyllabusAccess;
 import vacademy.io.admin_core_service.features.syllabus.service.SyllabusAccess.Batch;
 import vacademy.io.admin_core_service.features.syllabus.service.SyllabusDtos.*;
@@ -14,6 +16,7 @@ import vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScop
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.time.LocalDate;
+import java.util.*;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +35,8 @@ public class SyllabusController {
     private final BatchPlanService planService;
     private final TeacherScopeService teacherScopeService;
     private final LearnerCoverageService coverageService;
+    private final SyllabusReportService reportService;
+    private final SyllabusAlertService alertService;
 
     // ---------------------------------------------------------------- syllabus (course + level)
 
@@ -197,7 +202,16 @@ public class SyllabusController {
                                                       @RequestParam("packageSessionId") String packageSessionId,
                                                       @RequestAttribute("user") CustomUserDetails user) {
         Batch b = access.requireBatch(user, instituteId, packageSessionId);
-        return ResponseEntity.ok(Map.of("classes", planService.toMark(b, instituteId)));
+        List<Map<String, Object>> overdue = alertService.overdueUnits(b).stream().map(u -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("unit_id", u.unitId());
+            m.put("title", u.title());
+            m.put("planned_end", u.plannedEnd().toString());
+            m.put("portions_left", u.portionsLeft());
+            m.put("days_late", u.daysLate());
+            return m;
+        }).toList();
+        return ResponseEntity.ok(Map.of("classes", planService.toMark(b, instituteId), "overdue_units", overdue));
     }
 
     // ---------------------------------------------------------------- students (staff only)
@@ -266,5 +280,31 @@ public class SyllabusController {
         var scope = teacherScopeService.scopeFor(user, instituteId);
         return ResponseEntity.ok(coverageService.saveClass(instituteId, req, scope::allowsBatch, user.getUserId(),
                 user.getFullName()));
+    }
+
+    // ---------------------------------------------------------------- reports (staff; teachers see their batches)
+
+    @GetMapping("/reports/plan-vs-delivered")
+    public ResponseEntity<Map<String, Object>> planVsDelivered(@RequestParam("instituteId") String instituteId,
+                                                               @RequestParam("packageSessionId") String packageSessionId,
+                                                               @RequestAttribute("user") CustomUserDetails user) {
+        Batch b = access.requireBatch(user, instituteId, packageSessionId);
+        return ResponseEntity.ok(reportService.planVsDelivered(b));
+    }
+
+    @GetMapping("/reports/completion")
+    public ResponseEntity<Map<String, Object>> completion(@RequestParam("instituteId") String instituteId,
+                                                          @RequestAttribute("user") CustomUserDetails user) {
+        access.requireStaff(user, instituteId);
+        var scope = teacherScopeService.scopeFor(user, instituteId);
+        return ResponseEntity.ok(Map.of("rows", reportService.completion(instituteId, scope::allowsBatch)));
+    }
+
+    @GetMapping("/reports/students-behind")
+    public ResponseEntity<Map<String, Object>> studentsBehind(@RequestParam("instituteId") String instituteId,
+                                                              @RequestAttribute("user") CustomUserDetails user) {
+        access.requireStaff(user, instituteId);
+        var scope = teacherScopeService.scopeFor(user, instituteId);
+        return ResponseEntity.ok(Map.of("rows", reportService.studentsBehind(instituteId, scope::allowsBatch)));
     }
 }
