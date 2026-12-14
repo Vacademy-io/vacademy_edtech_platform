@@ -64,9 +64,7 @@
       "subfolderCount_many": "{{count}} مجلدًا",
       "subfolderCount_other": "{{count}} مجلد",
       "live": "{{count}} مباشر",
-      "upcoming": "{{count}} قادم",
-      "liveNowTitle": "مباشر الآن",
-      "moreLive": "و{{count}} آخر مباشر. افتح مجلدًا عليه علامة مباشر للعثور عليها."
+      "upcoming": "{{count}} قادم"
     }
   },
   "card": {
