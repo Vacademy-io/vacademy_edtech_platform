@@ -36,6 +36,8 @@ export interface LeadStatus {
     group_key?: string;
     /** Manual status changes must pick a sub-status of this stage. */
     require_child?: boolean;
+    /** Ask the user to confirm before a lead is moved into or out of this status. */
+    warn_on_change?: boolean;
 }
 
 /** Draft row used by the editor before it's persisted (no id yet for new rows). */
@@ -58,6 +60,7 @@ export interface LeadStatusDraft {
     /** Editor-only stable ref for a new row, so new children can point at it before it is saved. */
     draft_ref?: string;
     require_child?: boolean;
+    warn_on_change?: boolean;
 }
 
 /** A status with its sub-statuses, for grouped pickers, settings and report rollups. */

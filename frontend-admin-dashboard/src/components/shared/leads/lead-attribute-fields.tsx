@@ -31,6 +31,8 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn } from '@/lib/utils';
 import { updateLeadTier } from './services/update-lead-tier';
 import { CONVERTED_STATUS_KEY, checkAdmission } from './services/admission-check';
+import { statusWarnings, type StatusWarningItem } from './lead-status-warning';
+import { fetchAudienceLeadByResponseId } from '@/routes/audience-manager/list/-services/get-recent-leads';
 
 export type LeadAttributeKey = 'status' | 'tier';
 
@@ -94,6 +96,24 @@ export function useLeadAttributeFields({ userId, audienceResponseId }: UseLeadAt
                   }
             : null;
 
+    // The institute's warnings for the picked status, and for the one the lead is leaving.
+    // The lead's current status is only looked up when some status has the warning on.
+    const anyWarning = statuses.some((s) => !!s.warn_on_change);
+    const { data: currentLead } = useQuery({
+        queryKey: ['lead-current-status', audienceResponseId],
+        queryFn: () => fetchAudienceLeadByResponseId(audienceResponseId as string),
+        enabled: showStatus && !!pickedStatus && anyWarning,
+        staleTime: 30 * 1000,
+    });
+    const currentKey = currentLead?.lead_status_key ?? currentLead?.lead_status ?? null;
+    const currentStatus = currentKey
+        ? (statuses.find((s) => s.status_key === currentKey) ??
+          statuses.find((s) => s.label === currentKey) ??
+          null)
+        : null;
+    const statusWarningItems: StatusWarningItem[] =
+        showStatus && pickedStatus ? statusWarnings([currentStatus], pickedStatus) : [];
+
     const reset = () => {
         setStatusId('');
         setTierKey('');
@@ -125,6 +145,8 @@ export function useLeadAttributeFields({ userId, audienceResponseId }: UseLeadAt
         statusKey: pickedStatus?.status_key ?? '',
         /** A warning or refusal for moving someone with no course or fee plan to CONVERTED. */
         admissionNotice,
+        /** The institute's warnings for leaving the current status or entering the picked one. */
+        statusWarningItems,
         /** Stage of the picked status ('' = keep current) — a reason under Lost is still LOST. */
         statusGroupKey: pickedStatus ? groupKeyOf(pickedStatus) : '',
         // Grouped catalog: sub-statuses read "Stage › Reason" and a stage that needs a reason
@@ -209,6 +231,7 @@ export function LeadAttributeFields({
     }
     if (rows.length === 0) return null;
     const notice = rows.some((r) => r.key === 'status') ? fields.admissionNotice : null;
+    const warnings = rows.some((r) => r.key === 'status') ? fields.statusWarningItems : [];
 
     return (
         <div className={cn('grid gap-3 sm:grid-cols-2', className)}>
@@ -244,6 +267,19 @@ export function LeadAttributeFields({
                     {notice.text}
                 </p>
             )}
+            {warnings.map((w) => (
+                <p
+                    key={`${w.kind}-${w.label}`}
+                    role="status"
+                    className="rounded-md border border-warning-200 bg-warning-50 p-2 text-caption text-warning-700 sm:col-span-2"
+                >
+                    {w.kind === 'enter'
+                        ? 'You’re moving this lead into '
+                        : 'You’re moving this lead out of '}
+                    <span className="font-medium">{w.label}</span>. Please make sure this is right
+                    before you save.
+                </p>
+            ))}
         </div>
     );
 }
