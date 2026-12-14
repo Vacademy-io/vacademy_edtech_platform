@@ -77,7 +77,7 @@ public class AiReportPdfService {
         String processed = knownProcessedJson;
         if (processed == null && enabled && userId != null) {
             try {
-                processed = adminCoreServiceClient.getProcessedAIReport(userId, assessmentId);
+                processed = adminCoreServiceClient.getProcessedAIReport(userId, assessmentId, attemptId);
             } catch (Exception e) {
                 log.warn("[ai-report] AI analysis lookup failed for attempt {}: {}", attemptId, e.getMessage());
             }
@@ -245,7 +245,7 @@ public class AiReportPdfService {
                                     StudentReportOverallDetailDto detail) {
         if (!enabled || userId == null || attemptId == null) return null;
         try {
-            String processedJson = adminCoreServiceClient.getProcessedAIReport(userId, assessmentId);
+            String processedJson = adminCoreServiceClient.getProcessedAIReport(userId, assessmentId, attemptId);
             if (processedJson == null || processedJson.isBlank()) return null;
             return render(processedJson, userId, assessmentId, attemptId, instituteId, detail);
         } catch (Exception e) {

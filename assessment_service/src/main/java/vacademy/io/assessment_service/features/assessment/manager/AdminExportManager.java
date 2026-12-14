@@ -1117,6 +1117,18 @@ public class AdminExportManager {
      * <p>Read-only and free — the admin menu calls it before offering the
      * download so the teacher is told which of the three they are looking at.
      */
+    /** When the attempt was submitted (epoch millis), less a minute of clock slack; null when unknown. */
+    private Long submitTimeMillis(String attemptId) {
+        try {
+            return studentAttemptRepository.findById(attemptId)
+                    .map(StudentAttempt::getSubmitTime)
+                    .map(t -> t.getTime() - 60_000L)
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public AiStudentReportStatusDto getAiStudentReportStatus(CustomUserDetails user, String assessmentId,
                                                              String attemptId, String instituteId) {
         String studentUserId = resolveAttemptUserId(attemptId);
@@ -1129,7 +1141,7 @@ public class AdminExportManager {
                     .build();
         }
 
-        String processedJson = adminCoreServiceClient.getProcessedAIReport(studentUserId, assessmentId);
+        String processedJson = adminCoreServiceClient.getProcessedAIReport(studentUserId, assessmentId, attemptId);
         if (processedJson != null && !processedJson.isBlank()
                 && copyCheckAnalysisPending(attemptId, studentUserId, assessmentId)) {
             // A bulk AI check changed the marks after this analysis was made.
@@ -1147,6 +1159,19 @@ public class AdminExportManager {
                     .available(true)
                     .requiresGeneration(false)
                     .message("AI analysis is ready.")
+                    .build();
+        }
+        Long since = submitTimeMillis(attemptId);
+        if (since != null
+                && adminCoreServiceClient.assessmentAnalysisState(studentUserId, assessmentId, since)
+                        == AdminCoreServiceClient.AnalysisState.PENDING) {
+            // This attempt's analysis was queued at submit and is being written: generating
+            // another now would charge the institute twice for the same analysis.
+            return AiStudentReportStatusDto.builder()
+                    .status(AiStudentReportStatusDto.STATUS_NOT_GENERATED)
+                    .available(false)
+                    .requiresGeneration(false)
+                    .message("The AI analysis for this attempt is being written. It is usually ready within the hour.")
                     .build();
         }
         return AiStudentReportStatusDto.builder()
@@ -1167,11 +1192,10 @@ public class AdminExportManager {
      * free. When {@code generateIfMissing} is false the call never triggers an
      * LLM run and fails instead, which is what a bulk/automated caller wants.
      *
-     * <p>admin_core keys insights on (user, assessment) and hands back the
-     * newest row, so on a re-attempted assessment this renders the analysis of
-     * the learner's most recent submission even if an older {@code attemptId}
-     * is passed. The marks, sections and question table always come from the
-     * attempt asked for.
+     * <p>admin_core keys insights on (user, assessment); only the analysis
+     * written for {@code attemptId} is used (an older attempt's would print its
+     * own score and rank beside this attempt's). The marks, sections and
+     * question table always come from the attempt asked for.
      */
     public ResponseEntity<byte[]> getAiStudentReportPdf(CustomUserDetails user, String assessmentId,
                                                         String attemptId, String instituteId,
@@ -1187,7 +1211,7 @@ public class AdminExportManager {
             throw new VacademyException("This attempt is not linked to a learner, so it cannot be analysed.");
         }
 
-        String processedJson = adminCoreServiceClient.getProcessedAIReport(studentUserId, assessmentId);
+        String processedJson = adminCoreServiceClient.getProcessedAIReport(studentUserId, assessmentId, attemptId);
         boolean bulkCopy = copyCheckReportDataSender != null && copyCheckReportDataSender.fromBulkCheck(attemptId);
         if (bulkCopy && generateIfMissing) {
             // A bulk AI check's copy: its analysis waits ('on_demand') for this request.
