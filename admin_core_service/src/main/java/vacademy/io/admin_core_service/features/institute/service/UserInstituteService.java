@@ -70,6 +70,8 @@ public class UserInstituteService {
     private vacademy.io.admin_core_service.features.telleo.service.TelleoTrialService telleoTrialService;
     @Autowired
     private InstituteSettingWriter instituteSettingWriter;
+    @Autowired
+    private vacademy.io.admin_core_service.features.institute.repository.InstituteSubOrgRepository instituteSubOrgRepository;
 
     private static boolean isTelleo(String product) {
         return "telleo".equalsIgnoreCase(product == null ? null : product.trim());
@@ -375,6 +377,17 @@ public class UserInstituteService {
         log.info("[ADMIN-CORE-SERVICE] final schoolStrength: {}", institute.getSchoolStrength());
 
         instituteRepository.save(institute);
+        // A sub-org also keeps its name on the institute_suborg link row, and the Manage VLEs
+        // list and sub-org pickers read THAT copy. Renaming only institutes.name left them
+        // showing the old name (EduStream, Dec 2026), so carry the new name over.
+        if (instituteInfoDTO.getInstituteName() != null && !institute.getInstituteName().isBlank()) {
+            instituteSubOrgRepository.findBySuborgId(institute.getId()).forEach(link -> {
+                if (!java.util.Objects.equals(link.getName(), institute.getInstituteName())) {
+                    link.setName(institute.getInstituteName());
+                    instituteSubOrgRepository.save(link);
+                }
+            });
+        }
         log.info("[ADMIN-CORE-SERVICE] updateInstituteDetails - Institute saved successfully");
 
         return ResponseEntity.ok("Done");
