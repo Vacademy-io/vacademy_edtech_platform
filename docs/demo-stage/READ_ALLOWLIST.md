@@ -257,12 +257,6 @@ and demo-guide visitor tokens.
 |---|---|---|---|
 | POST | `/admin-core-service/v1/payment-plan/markdown/lookup` | `PaymentPlanMarkdownController#lookup` | PaymentPlanMarkdownService.lookup: PackageSessionLearnerInvitationToPaymentOptionRepository.findActiveBy* only |
 
-### admin-core-service: Planning logs: list
-
-| Method | Path | Controller method | Evidence |
-|---|---|---|---|
-| POST | `/admin-core-service/planning-logs/v1/list` | `PlanningLogController#getPlanningLogs` | PlanningLogService.getPlanningLogs (@Cacheable): planningLogRepository SELECT + auth-service user-details-list read |
-
 ### admin-core-service: Domain routing lookup used when the app boots
 
 | Method | Path | Controller method | Evidence |
@@ -501,7 +495,6 @@ The full verdict for each of the 214 candidates:
 | WRITES | POST | `/admin-core-service/open/commerce/v1/checkout` | `PublicCommerceCheckoutController#checkout` | CommerceCheckoutService.placeOrder allocates order number + writes order (commerce/order/checkout/CommerceCheckoutService.java:334) |
 | WRITES | POST | `/admin-core-service/open/v1/audience/lead/submit-catalogue` | `PublicAudienceController#submitCatalogueLead` | AudienceService.submitCatalogueLead creates lead: audienceResponseRepository.save (audience/service/AudienceService.java:846) |
 | WRITES | POST | `/admin-core-service/open/v1/catalogue-resources/download` | `PublicCatalogueResourceController#download` | Despite the name it only records a download-analytics row: CatalogueResourceDownloadService.record repository.save … |
-| WRITES | POST | `/admin-core-service/planning-logs/v1/create` | `PlanningLogController#createPlanningLogs` | TeacherPlanningLogRepository.save: planning_logs/service/PlanningLogService.java:99; @CacheEvict |
 | WRITES | POST | `/admin-core-service/public/catalogue-review/v1/submit` | `PublicCatalogueReviewController#submit` | CatalogueReviewService.submit repository.save (catalogue_review/service/CatalogueReviewService.java:124) |
 | EXCLUDED | POST | `/admin-core-service/reporting/v1/preview` | `ReportingController#preview` | preview endpoint (shares code with the write path or renders caller-supplied config) |
 | WRITES | POST | `/admin-core-service/slide/v1/content-history/restore` | `SlideContentHistoryController#restore` | SlideContentHistoryService.restore: slideRepository.save slide/service/SlideContentHistoryService.java:103, chapterToSlidesRepository.save :108, … |

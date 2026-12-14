@@ -55,8 +55,6 @@ import QuizResultsTab from '../../-components/quiz-results/QuizResultsTab';
 import LiveSessions from './live-sessions-list';
 import BatchReports from '@/routes/study-library/reports/-components/batch/batchReports';
 import { CertificatesTab } from '../../-components/certificates/CertificatesTab';
-import Planning from './planning';
-import Activity from './activity';
 import PulseTab from '../../-components/pulse/PulseTab';
 import { PackageSettingsPanel } from '../../-components/package-settings/PackageSettingsPanel';
 import { TutorModeTab } from '../../-components/tutor-mode/TutorModeTab';
@@ -902,16 +900,6 @@ export const SubjectMaterial = () => {
                         {t('contentStructureAvailableElsewhere')}
                     </p>
                 </div>
-            </div>
-        ),
-        [TabType.PLANNING]: (
-            <div className="rounded-md bg-white p-3 text-sm text-gray-600 shadow-sm">
-                <Planning packageSessionId={packageSessionIds ?? ''} />
-            </div>
-        ),
-        [TabType.ACTIVITY]: (
-            <div className="rounded-md bg-white p-3 text-sm text-gray-600 shadow-sm">
-                <Activity packageSessionId={packageSessionIds ?? ''} />
             </div>
         ),
         [TabType.ENGAGEMENT]: (

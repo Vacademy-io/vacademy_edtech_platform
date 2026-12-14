@@ -37,16 +37,6 @@ function defaultSidebarTabs(): StudentSidebarTabConfig[] {
                 { id: 'assessment-reports', route: '/assessment/reports', order: 2, visible: true },
             ],
         },
-        {
-            id: 'planning',
-            order: 5,
-            // Hidden from learners by default; admins can enable it in Student Display settings.
-            visible: false,
-            subTabs: [
-                { id: 'planning-logs', route: '/planning/planning-logs', order: 1, visible: true },
-                { id: 'activity-logs', route: '/planning/activity-logs', order: 2, visible: true },
-            ],
-        },
         // Hidden from learners by default; admins can enable it in Student Display settings.
         { id: 'referral', order: 6, visible: false },
         { id: 'attendance', order: 7, visible: true },

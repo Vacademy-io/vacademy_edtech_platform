@@ -43,7 +43,7 @@ Checked against the repo on 2026-09-13. These findings drive most decisions belo
 | Learner XP pill / level / streak | Computed **in the browser** from activity logs, cached in `localStorage` — `frontend-learner-dashboard-app/src/services/play-gamification.ts`. The server never sees it. |
 | Points & Scoring admin settings | Stored under `BADGES_REWARDS_SETTING.scoring`. Consumed **only by the browser** for the XP pill. The leaderboard never reads them. |
 | Badges | `learner_badge` table — genuinely persisted (manual awards). Auto-unlock badges are client-evaluated. |
-| Teacher planning | `teacher_planning_logs` (V49/V50/V52) — per `packageSession`, per interval bucket, `content_html`, `is_shared_with_student`. A **document**, not a task: no time window, no item type, no attempt record, no points. |
+| Teacher planning (removed 2026-12-14, table dropped in V835) | `teacher_planning_logs` (V49/V50/V52) — per `packageSession`, per interval bucket, `content_html`, `is_shared_with_student`. A **document**, not a task: no time window, no item type, no attempt record, no points. |
 | HTML sandboxing | Already correct. `html-slide-iframe.tsx` renders with `sandbox="allow-scripts allow-popups"` and **no** `allow-same-origin` → opaque origin, plus a `postMessage` height protocol. |
 | Scheduled jobs | `ReportSchedulerJob` + ShedLock (`ShedLockConfig`) already ticks hourly and resolves schedules against each institute's own timezone. Cluster-safe. |
 | Push | Live — `notification_service` FCM, multi-tenant (`MultiTenantFirebaseManager`, `PushNotificationService`). |

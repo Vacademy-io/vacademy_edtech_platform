@@ -1,3 +1,4 @@
+import { isLiveSidebarTab } from "./removed-sidebar-tabs";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { BASE_URL, OPEN_STUDENT_DISPLAY_SETTINGS } from "@/constants/urls";
 import { getInstituteId } from "@/constants/helper";
@@ -244,7 +245,9 @@ function mergeWithDefaults(
       tabs: mergeArrayById<StudentSidebarTabConfig>(
         incoming?.sidebar?.tabs,
         d.sidebar.tabs
-      ).map((t) => ({
+      )
+        .filter(isLiveSidebarTab)
+        .map((t) => ({
         id: t.id,
         label: t.label ?? d.sidebar.tabs.find((x) => x.id === t.id)?.label,
         route: t.route ?? d.sidebar.tabs.find((x) => x.id === t.id)?.route,

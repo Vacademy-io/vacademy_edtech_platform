@@ -207,9 +207,7 @@ const ADMIN_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
             // swapping equal numbers changes nothing.
             { id: 'QUIZ_RESULTS', order: 5.5, visible: true },
             { id: 'LIVE_SESSION', order: 6, visible: false },
-            { id: 'PLANNING', order: 7, visible: false },
-            { id: 'ACTIVITY', order: 8, visible: false },
-            // Daily engagement (2026-11): 8.5 slots it after Activity without renumbering
+            // Daily engagement (2026-11): order 8.5 kept as-is so saved orders still line up
             // saved orders. Listed so teachers can find it and admins can move or hide it.
             { id: 'ENGAGEMENT', order: 8.5, visible: true },
             { id: 'PULSE', order: 9, visible: true },

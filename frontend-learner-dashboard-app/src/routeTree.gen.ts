@@ -26,7 +26,6 @@ import { Route as ReviewQueueIndexRouteImport } from './routes/review-queue/inde
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as ReferralIndexRouteImport } from './routes/referral/index'
 import { Route as PrivacyPolicyIndexRouteImport } from './routes/privacy-policy/index'
-import { Route as PlanningIndexRouteImport } from './routes/planning/index'
 import { Route as PaymentResultIndexRouteImport } from './routes/payment-result/index'
 import { Route as ParentIndexRouteImport } from './routes/parent/index'
 import { Route as NotebookIndexRouteImport } from './routes/notebook/index'
@@ -75,8 +74,6 @@ import { Route as ReportsAttendanceIndexRouteImport } from './routes/reports/att
 import { Route as RegisterLiveClassIndexRouteImport } from './routes/register/live-class/index'
 import { Route as ProfileOnboardingIndexRouteImport } from './routes/profile/onboarding/index'
 import { Route as ProductPagesProductPageCodeIndexRouteImport } from './routes/product-pages/$productPageCode/index'
-import { Route as PlanningPlanningLogsIndexRouteImport } from './routes/planning/planning-logs/index'
-import { Route as PlanningActivityLogsIndexRouteImport } from './routes/planning/activity-logs/index'
 import { Route as ParentTrackerIndexRouteImport } from './routes/parent/tracker/index'
 import { Route as ParentScheduleIndexRouteImport } from './routes/parent/schedule/index'
 import { Route as ParentPaymentIndexRouteImport } from './routes/parent/payment/index'
@@ -225,11 +222,6 @@ const ReferralIndexRoute = ReferralIndexRouteImport.update({
 const PrivacyPolicyIndexRoute = PrivacyPolicyIndexRouteImport.update({
   id: '/privacy-policy/',
   path: '/privacy-policy/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlanningIndexRoute = PlanningIndexRouteImport.update({
-  id: '/planning/',
-  path: '/planning/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentResultIndexRoute = PaymentResultIndexRouteImport.update({
@@ -480,18 +472,6 @@ const ProductPagesProductPageCodeIndexRoute =
   ProductPagesProductPageCodeIndexRouteImport.update({
     id: '/product-pages/$productPageCode/',
     path: '/product-pages/$productPageCode/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const PlanningPlanningLogsIndexRoute =
-  PlanningPlanningLogsIndexRouteImport.update({
-    id: '/planning/planning-logs/',
-    path: '/planning/planning-logs/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const PlanningActivityLogsIndexRoute =
-  PlanningActivityLogsIndexRouteImport.update({
-    id: '/planning/activity-logs/',
-    path: '/planning/activity-logs/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ParentTrackerIndexRoute = ParentTrackerIndexRouteImport.update({
@@ -899,7 +879,6 @@ export interface FileRoutesByFullPath {
   '/notebook': typeof NotebookIndexRoute
   '/parent': typeof ParentIndexRoute
   '/payment-result': typeof PaymentResultIndexRoute
-  '/planning': typeof PlanningIndexRoute
   '/privacy-policy': typeof PrivacyPolicyIndexRoute
   '/referral': typeof ReferralIndexRoute
   '/register': typeof RegisterIndexRoute
@@ -946,8 +925,6 @@ export interface FileRoutesByFullPath {
   '/parent/payment': typeof ParentPaymentIndexRoute
   '/parent/schedule': typeof ParentScheduleIndexRoute
   '/parent/tracker': typeof ParentTrackerIndexRoute
-  '/planning/activity-logs': typeof PlanningActivityLogsIndexRoute
-  '/planning/planning-logs': typeof PlanningPlanningLogsIndexRoute
   '/product-pages/$productPageCode': typeof ProductPagesProductPageCodeIndexRoute
   '/profile/onboarding': typeof ProfileOnboardingIndexRoute
   '/register/live-class': typeof RegisterLiveClassIndexRoute
@@ -1032,7 +1009,6 @@ export interface FileRoutesByTo {
   '/notebook': typeof NotebookIndexRoute
   '/parent': typeof ParentIndexRoute
   '/payment-result': typeof PaymentResultIndexRoute
-  '/planning': typeof PlanningIndexRoute
   '/privacy-policy': typeof PrivacyPolicyIndexRoute
   '/referral': typeof ReferralIndexRoute
   '/register': typeof RegisterIndexRoute
@@ -1078,8 +1054,6 @@ export interface FileRoutesByTo {
   '/parent/payment': typeof ParentPaymentIndexRoute
   '/parent/schedule': typeof ParentScheduleIndexRoute
   '/parent/tracker': typeof ParentTrackerIndexRoute
-  '/planning/activity-logs': typeof PlanningActivityLogsIndexRoute
-  '/planning/planning-logs': typeof PlanningPlanningLogsIndexRoute
   '/product-pages/$productPageCode': typeof ProductPagesProductPageCodeIndexRoute
   '/profile/onboarding': typeof ProfileOnboardingIndexRoute
   '/register/live-class': typeof RegisterLiveClassIndexRoute
@@ -1166,7 +1140,6 @@ export interface FileRoutesById {
   '/notebook/': typeof NotebookIndexRoute
   '/parent/': typeof ParentIndexRoute
   '/payment-result/': typeof PaymentResultIndexRoute
-  '/planning/': typeof PlanningIndexRoute
   '/privacy-policy/': typeof PrivacyPolicyIndexRoute
   '/referral/': typeof ReferralIndexRoute
   '/register/': typeof RegisterIndexRoute
@@ -1213,8 +1186,6 @@ export interface FileRoutesById {
   '/parent/payment/': typeof ParentPaymentIndexRoute
   '/parent/schedule/': typeof ParentScheduleIndexRoute
   '/parent/tracker/': typeof ParentTrackerIndexRoute
-  '/planning/activity-logs/': typeof PlanningActivityLogsIndexRoute
-  '/planning/planning-logs/': typeof PlanningPlanningLogsIndexRoute
   '/product-pages/$productPageCode/': typeof ProductPagesProductPageCodeIndexRoute
   '/profile/onboarding/': typeof ProfileOnboardingIndexRoute
   '/register/live-class/': typeof RegisterLiveClassIndexRoute
@@ -1302,7 +1273,6 @@ export interface FileRouteTypes {
     | '/notebook'
     | '/parent'
     | '/payment-result'
-    | '/planning'
     | '/privacy-policy'
     | '/referral'
     | '/register'
@@ -1349,8 +1319,6 @@ export interface FileRouteTypes {
     | '/parent/payment'
     | '/parent/schedule'
     | '/parent/tracker'
-    | '/planning/activity-logs'
-    | '/planning/planning-logs'
     | '/product-pages/$productPageCode'
     | '/profile/onboarding'
     | '/register/live-class'
@@ -1435,7 +1403,6 @@ export interface FileRouteTypes {
     | '/notebook'
     | '/parent'
     | '/payment-result'
-    | '/planning'
     | '/privacy-policy'
     | '/referral'
     | '/register'
@@ -1481,8 +1448,6 @@ export interface FileRouteTypes {
     | '/parent/payment'
     | '/parent/schedule'
     | '/parent/tracker'
-    | '/planning/activity-logs'
-    | '/planning/planning-logs'
     | '/product-pages/$productPageCode'
     | '/profile/onboarding'
     | '/register/live-class'
@@ -1568,7 +1533,6 @@ export interface FileRouteTypes {
     | '/notebook/'
     | '/parent/'
     | '/payment-result/'
-    | '/planning/'
     | '/privacy-policy/'
     | '/referral/'
     | '/register/'
@@ -1615,8 +1579,6 @@ export interface FileRouteTypes {
     | '/parent/payment/'
     | '/parent/schedule/'
     | '/parent/tracker/'
-    | '/planning/activity-logs/'
-    | '/planning/planning-logs/'
     | '/product-pages/$productPageCode/'
     | '/profile/onboarding/'
     | '/register/live-class/'
@@ -1703,7 +1665,6 @@ export interface RootRouteChildren {
   NotebookIndexRoute: typeof NotebookIndexRoute
   ParentIndexRoute: typeof ParentIndexRoute
   PaymentResultIndexRoute: typeof PaymentResultIndexRoute
-  PlanningIndexRoute: typeof PlanningIndexRoute
   PrivacyPolicyIndexRoute: typeof PrivacyPolicyIndexRoute
   ReferralIndexRoute: typeof ReferralIndexRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
@@ -1749,8 +1710,6 @@ export interface RootRouteChildren {
   ParentPaymentIndexRoute: typeof ParentPaymentIndexRoute
   ParentScheduleIndexRoute: typeof ParentScheduleIndexRoute
   ParentTrackerIndexRoute: typeof ParentTrackerIndexRoute
-  PlanningActivityLogsIndexRoute: typeof PlanningActivityLogsIndexRoute
-  PlanningPlanningLogsIndexRoute: typeof PlanningPlanningLogsIndexRoute
   ProductPagesProductPageCodeIndexRoute: typeof ProductPagesProductPageCodeIndexRoute
   ProfileOnboardingIndexRoute: typeof ProfileOnboardingIndexRoute
   RegisterLiveClassIndexRoute: typeof RegisterLiveClassIndexRoute
@@ -1909,13 +1868,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy-policy'
       fullPath: '/privacy-policy'
       preLoaderRoute: typeof PrivacyPolicyIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/planning/': {
-      id: '/planning/'
-      path: '/planning'
-      fullPath: '/planning'
-      preLoaderRoute: typeof PlanningIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payment-result/': {
@@ -2252,20 +2204,6 @@ declare module '@tanstack/react-router' {
       path: '/product-pages/$productPageCode'
       fullPath: '/product-pages/$productPageCode'
       preLoaderRoute: typeof ProductPagesProductPageCodeIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/planning/planning-logs/': {
-      id: '/planning/planning-logs/'
-      path: '/planning/planning-logs'
-      fullPath: '/planning/planning-logs'
-      preLoaderRoute: typeof PlanningPlanningLogsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/planning/activity-logs/': {
-      id: '/planning/activity-logs/'
-      path: '/planning/activity-logs'
-      fullPath: '/planning/activity-logs'
-      preLoaderRoute: typeof PlanningActivityLogsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/parent/tracker/': {
@@ -2801,7 +2739,6 @@ const rootRouteChildren: RootRouteChildren = {
   NotebookIndexRoute: NotebookIndexRoute,
   ParentIndexRoute: ParentIndexRoute,
   PaymentResultIndexRoute: PaymentResultIndexRoute,
-  PlanningIndexRoute: PlanningIndexRoute,
   PrivacyPolicyIndexRoute: PrivacyPolicyIndexRoute,
   ReferralIndexRoute: ReferralIndexRoute,
   RegisterIndexRoute: RegisterIndexRoute,
@@ -2847,8 +2784,6 @@ const rootRouteChildren: RootRouteChildren = {
   ParentPaymentIndexRoute: ParentPaymentIndexRoute,
   ParentScheduleIndexRoute: ParentScheduleIndexRoute,
   ParentTrackerIndexRoute: ParentTrackerIndexRoute,
-  PlanningActivityLogsIndexRoute: PlanningActivityLogsIndexRoute,
-  PlanningPlanningLogsIndexRoute: PlanningPlanningLogsIndexRoute,
   ProductPagesProductPageCodeIndexRoute: ProductPagesProductPageCodeIndexRoute,
   ProfileOnboardingIndexRoute: ProfileOnboardingIndexRoute,
   RegisterLiveClassIndexRoute: RegisterLiveClassIndexRoute,

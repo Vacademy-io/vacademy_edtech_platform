@@ -26,7 +26,6 @@ import { Route as StudyLibraryIndexRouteImport } from "./routes/study-library/in
 import { Route as SignupIndexRouteImport } from "./routes/signup/index"
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index"
 import { Route as SalesDashboardIndexRouteImport } from "./routes/sales-dashboard/index"
-import { Route as PlanningIndexRouteImport } from "./routes/planning/index"
 import { Route as PlanWeekIndexRouteImport } from "./routes/plan-week/index"
 import { Route as PaymentDashboardIndexRouteImport } from "./routes/payment-dashboard/index"
 import { Route as MembershipStatsIndexRouteImport } from "./routes/membership-stats/index"
@@ -109,8 +108,6 @@ import { Route as StudyLibraryAiCopilotIndexRouteImport } from "./routes/study-l
 import { Route as SignupOnboardingIndexRouteImport } from "./routes/signup/onboarding/index"
 import { Route as SettingsTelephonyIndexRouteImport } from "./routes/settings/telephony/index"
 import { Route as SettingsFeeManagementIndexRouteImport } from "./routes/settings/fee-management/index"
-import { Route as PlanningPlanningIndexRouteImport } from "./routes/planning/planning/index"
-import { Route as PlanningActivityLogsIndexRouteImport } from "./routes/planning/activity-logs/index"
 import { Route as MentorshipSessionsIndexRouteImport } from "./routes/mentorship/sessions/index"
 import { Route as MentorshipRequestsIndexRouteImport } from "./routes/mentorship/requests/index"
 import { Route as MentorshipMyMentorshipIndexRouteImport } from "./routes/mentorship/my-mentorship/index"
@@ -212,8 +209,6 @@ import { Route as VimStudioNewRouteImport } from "./routes/vim/studio/new"
 import { Route as VimReelsNewRouteImport } from "./routes/vim/reels/new"
 import { Route as TemplatesEditTemplateIdRouteImport } from "./routes/templates/edit/$templateId"
 import { Route as SignupOauthCallbackRouteImport } from "./routes/signup/oauth/callback"
-import { Route as PlanningPlanningLogIdRouteImport } from "./routes/planning/planning/$logId"
-import { Route as PlanningActivityLogsLogIdRouteImport } from "./routes/planning/activity-logs/$logId"
 import { Route as ManagePagesEditorTagNameRouteImport } from "./routes/manage-pages/editor/$tagName"
 import { Route as ManageCustomTeamsSubOrgsSubOrgSlugRouteImport } from "./routes/manage-custom-teams/sub-orgs/$subOrgSlug"
 import { Route as LoginOauthRedirectRouteImport } from "./routes/login/oauth/redirect"
@@ -235,8 +230,6 @@ import { Route as StudyLibraryLiveSessionFeedbackIndexRouteImport } from "./rout
 import { Route as StudyLibraryLiveSessionDashboardIndexRouteImport } from "./routes/study-library/live-session/dashboard/index"
 import { Route as StudyLibraryCoursesCourseDetailsIndexRouteImport } from "./routes/study-library/courses/course-details/index"
 import { Route as StudyLibraryAiCopilotCourseOutlineIndexRouteImport } from "./routes/study-library/ai-copilot/course-outline/index"
-import { Route as PlanningPlanningCreateIndexRouteImport } from "./routes/planning/planning/create/index"
-import { Route as PlanningActivityLogsCreateIndexRouteImport } from "./routes/planning/activity-logs/create/index"
 import { Route as MentorshipMentorsMentorIdIndexRouteImport } from "./routes/mentorship/mentors/$mentorId/index"
 import { Route as ErpPeopleStaffBridgeIndexRouteImport } from "./routes/erp/people/staff-bridge/index"
 import { Route as ErpPeopleOrgIndexRouteImport } from "./routes/erp/people/org/index"
@@ -450,11 +443,6 @@ const SalesDashboardIndexRoute = SalesDashboardIndexRouteImport.update({
 } as any).lazy(() =>
   import("./routes/sales-dashboard/index.lazy").then((d) => d.Route),
 )
-const PlanningIndexRoute = PlanningIndexRouteImport.update({
-  id: "/planning/",
-  path: "/planning/",
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PlanWeekIndexRoute = PlanWeekIndexRouteImport.update({
   id: "/plan-week/",
   path: "/plan-week/",
@@ -1014,21 +1002,6 @@ const SettingsFeeManagementIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/settings/fee-management/index.lazy").then((d) => d.Route),
-  )
-const PlanningPlanningIndexRoute = PlanningPlanningIndexRouteImport.update({
-  id: "/planning/planning/",
-  path: "/planning/planning/",
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import("./routes/planning/planning/index.lazy").then((d) => d.Route),
-)
-const PlanningActivityLogsIndexRoute =
-  PlanningActivityLogsIndexRouteImport.update({
-    id: "/planning/activity-logs/",
-    path: "/planning/activity-logs/",
-    getParentRoute: () => rootRouteImport,
-  } as any).lazy(() =>
-    import("./routes/planning/activity-logs/index.lazy").then((d) => d.Route),
   )
 const MentorshipSessionsIndexRoute = MentorshipSessionsIndexRouteImport.update({
   id: "/mentorship/sessions/",
@@ -1864,21 +1837,6 @@ const SignupOauthCallbackRoute = SignupOauthCallbackRouteImport.update({
   path: "/signup/oauth/callback",
   getParentRoute: () => rootRouteImport,
 } as any)
-const PlanningPlanningLogIdRoute = PlanningPlanningLogIdRouteImport.update({
-  id: "/planning/planning/$logId",
-  path: "/planning/planning/$logId",
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import("./routes/planning/planning/$logId.lazy").then((d) => d.Route),
-)
-const PlanningActivityLogsLogIdRoute =
-  PlanningActivityLogsLogIdRouteImport.update({
-    id: "/planning/activity-logs/$logId",
-    path: "/planning/activity-logs/$logId",
-    getParentRoute: () => rootRouteImport,
-  } as any).lazy(() =>
-    import("./routes/planning/activity-logs/$logId.lazy").then((d) => d.Route),
-  )
 const ManagePagesEditorTagNameRoute =
   ManagePagesEditorTagNameRouteImport.update({
     id: "/manage-pages/editor/$tagName",
@@ -2034,20 +1992,6 @@ const StudyLibraryAiCopilotCourseOutlineIndexRoute =
       (d) => d.Route,
     ),
   )
-const PlanningPlanningCreateIndexRoute =
-  PlanningPlanningCreateIndexRouteImport.update({
-    id: "/planning/planning/create/",
-    path: "/planning/planning/create/",
-    getParentRoute: () => rootRouteImport,
-  } as any).lazy(() =>
-    import("./routes/planning/planning/create/index.lazy").then((d) => d.Route),
-  )
-const PlanningActivityLogsCreateIndexRoute =
-  PlanningActivityLogsCreateIndexRouteImport.update({
-    id: "/planning/activity-logs/create/",
-    path: "/planning/activity-logs/create/",
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const MentorshipMentorsMentorIdIndexRoute =
   MentorshipMentorsMentorIdIndexRouteImport.update({
     id: "/mentorship/mentors/$mentorId/",
@@ -2959,7 +2903,6 @@ export interface FileRoutesByFullPath {
   "/membership-stats/": typeof MembershipStatsIndexRoute
   "/payment-dashboard/": typeof PaymentDashboardIndexRoute
   "/plan-week/": typeof PlanWeekIndexRoute
-  "/planning/": typeof PlanningIndexRoute
   "/sales-dashboard/": typeof SalesDashboardIndexRoute
   "/settings/": typeof SettingsIndexRoute
   "/signup/": typeof SignupIndexRoute
@@ -2976,8 +2919,6 @@ export interface FileRoutesByFullPath {
   "/login/oauth/redirect": typeof LoginOauthRedirectRoute
   "/manage-custom-teams/sub-orgs/$subOrgSlug": typeof ManageCustomTeamsSubOrgsSubOrgSlugRoute
   "/manage-pages/editor/$tagName": typeof ManagePagesEditorTagNameRoute
-  "/planning/activity-logs/$logId": typeof PlanningActivityLogsLogIdRoute
-  "/planning/planning/$logId": typeof PlanningPlanningLogIdRoute
   "/signup/oauth/callback": typeof SignupOauthCallbackRoute
   "/templates/edit/$templateId": typeof TemplatesEditTemplateIdRoute
   "/vim/reels/new": typeof VimReelsNewRoute
@@ -3079,8 +3020,6 @@ export interface FileRoutesByFullPath {
   "/mentorship/my-mentorship/": typeof MentorshipMyMentorshipIndexRoute
   "/mentorship/requests/": typeof MentorshipRequestsIndexRoute
   "/mentorship/sessions/": typeof MentorshipSessionsIndexRoute
-  "/planning/activity-logs/": typeof PlanningActivityLogsIndexRoute
-  "/planning/planning/": typeof PlanningPlanningIndexRoute
   "/settings/fee-management/": typeof SettingsFeeManagementIndexRoute
   "/settings/telephony/": typeof SettingsTelephonyIndexRoute
   "/signup/onboarding/": typeof SignupOnboardingIndexRoute
@@ -3170,8 +3109,6 @@ export interface FileRoutesByFullPath {
   "/erp/people/org/": typeof ErpPeopleOrgIndexRoute
   "/erp/people/staff-bridge/": typeof ErpPeopleStaffBridgeIndexRoute
   "/mentorship/mentors/$mentorId/": typeof MentorshipMentorsMentorIdIndexRoute
-  "/planning/activity-logs/create/": typeof PlanningActivityLogsCreateIndexRoute
-  "/planning/planning/create/": typeof PlanningPlanningCreateIndexRoute
   "/study-library/ai-copilot/course-outline/": typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   "/study-library/courses/course-details/": typeof StudyLibraryCoursesCourseDetailsIndexRoute
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
@@ -3286,7 +3223,6 @@ export interface FileRoutesByTo {
   "/membership-stats": typeof MembershipStatsIndexRoute
   "/payment-dashboard": typeof PaymentDashboardIndexRoute
   "/plan-week": typeof PlanWeekIndexRoute
-  "/planning": typeof PlanningIndexRoute
   "/sales-dashboard": typeof SalesDashboardIndexRoute
   "/settings": typeof SettingsIndexRoute
   "/signup": typeof SignupIndexRoute
@@ -3303,8 +3239,6 @@ export interface FileRoutesByTo {
   "/login/oauth/redirect": typeof LoginOauthRedirectRoute
   "/manage-custom-teams/sub-orgs/$subOrgSlug": typeof ManageCustomTeamsSubOrgsSubOrgSlugRoute
   "/manage-pages/editor/$tagName": typeof ManagePagesEditorTagNameRoute
-  "/planning/activity-logs/$logId": typeof PlanningActivityLogsLogIdRoute
-  "/planning/planning/$logId": typeof PlanningPlanningLogIdRoute
   "/signup/oauth/callback": typeof SignupOauthCallbackRoute
   "/templates/edit/$templateId": typeof TemplatesEditTemplateIdRoute
   "/vim/reels/new": typeof VimReelsNewRoute
@@ -3406,8 +3340,6 @@ export interface FileRoutesByTo {
   "/mentorship/my-mentorship": typeof MentorshipMyMentorshipIndexRoute
   "/mentorship/requests": typeof MentorshipRequestsIndexRoute
   "/mentorship/sessions": typeof MentorshipSessionsIndexRoute
-  "/planning/activity-logs": typeof PlanningActivityLogsIndexRoute
-  "/planning/planning": typeof PlanningPlanningIndexRoute
   "/settings/fee-management": typeof SettingsFeeManagementIndexRoute
   "/settings/telephony": typeof SettingsTelephonyIndexRoute
   "/signup/onboarding": typeof SignupOnboardingIndexRoute
@@ -3497,8 +3429,6 @@ export interface FileRoutesByTo {
   "/erp/people/org": typeof ErpPeopleOrgIndexRoute
   "/erp/people/staff-bridge": typeof ErpPeopleStaffBridgeIndexRoute
   "/mentorship/mentors/$mentorId": typeof MentorshipMentorsMentorIdIndexRoute
-  "/planning/activity-logs/create": typeof PlanningActivityLogsCreateIndexRoute
-  "/planning/planning/create": typeof PlanningPlanningCreateIndexRoute
   "/study-library/ai-copilot/course-outline": typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   "/study-library/courses/course-details": typeof StudyLibraryCoursesCourseDetailsIndexRoute
   "/study-library/live-session/dashboard": typeof StudyLibraryLiveSessionDashboardIndexRoute
@@ -3616,7 +3546,6 @@ export interface FileRoutesById {
   "/membership-stats/": typeof MembershipStatsIndexRoute
   "/payment-dashboard/": typeof PaymentDashboardIndexRoute
   "/plan-week/": typeof PlanWeekIndexRoute
-  "/planning/": typeof PlanningIndexRoute
   "/sales-dashboard/": typeof SalesDashboardIndexRoute
   "/settings/": typeof SettingsIndexRoute
   "/signup/": typeof SignupIndexRoute
@@ -3633,8 +3562,6 @@ export interface FileRoutesById {
   "/login/oauth/redirect": typeof LoginOauthRedirectRoute
   "/manage-custom-teams/sub-orgs/$subOrgSlug": typeof ManageCustomTeamsSubOrgsSubOrgSlugRoute
   "/manage-pages/editor/$tagName": typeof ManagePagesEditorTagNameRoute
-  "/planning/activity-logs/$logId": typeof PlanningActivityLogsLogIdRoute
-  "/planning/planning/$logId": typeof PlanningPlanningLogIdRoute
   "/signup/oauth/callback": typeof SignupOauthCallbackRoute
   "/templates/edit/$templateId": typeof TemplatesEditTemplateIdRoute
   "/vim/reels/new": typeof VimReelsNewRoute
@@ -3736,8 +3663,6 @@ export interface FileRoutesById {
   "/mentorship/my-mentorship/": typeof MentorshipMyMentorshipIndexRoute
   "/mentorship/requests/": typeof MentorshipRequestsIndexRoute
   "/mentorship/sessions/": typeof MentorshipSessionsIndexRoute
-  "/planning/activity-logs/": typeof PlanningActivityLogsIndexRoute
-  "/planning/planning/": typeof PlanningPlanningIndexRoute
   "/settings/fee-management/": typeof SettingsFeeManagementIndexRoute
   "/settings/telephony/": typeof SettingsTelephonyIndexRoute
   "/signup/onboarding/": typeof SignupOnboardingIndexRoute
@@ -3827,8 +3752,6 @@ export interface FileRoutesById {
   "/erp/people/org/": typeof ErpPeopleOrgIndexRoute
   "/erp/people/staff-bridge/": typeof ErpPeopleStaffBridgeIndexRoute
   "/mentorship/mentors/$mentorId/": typeof MentorshipMentorsMentorIdIndexRoute
-  "/planning/activity-logs/create/": typeof PlanningActivityLogsCreateIndexRoute
-  "/planning/planning/create/": typeof PlanningPlanningCreateIndexRoute
   "/study-library/ai-copilot/course-outline/": typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   "/study-library/courses/course-details/": typeof StudyLibraryCoursesCourseDetailsIndexRoute
   "/study-library/live-session/dashboard/": typeof StudyLibraryLiveSessionDashboardIndexRoute
@@ -3947,7 +3870,6 @@ export interface FileRouteTypes {
     | "/membership-stats/"
     | "/payment-dashboard/"
     | "/plan-week/"
-    | "/planning/"
     | "/sales-dashboard/"
     | "/settings/"
     | "/signup/"
@@ -3964,8 +3886,6 @@ export interface FileRouteTypes {
     | "/login/oauth/redirect"
     | "/manage-custom-teams/sub-orgs/$subOrgSlug"
     | "/manage-pages/editor/$tagName"
-    | "/planning/activity-logs/$logId"
-    | "/planning/planning/$logId"
     | "/signup/oauth/callback"
     | "/templates/edit/$templateId"
     | "/vim/reels/new"
@@ -4067,8 +3987,6 @@ export interface FileRouteTypes {
     | "/mentorship/my-mentorship/"
     | "/mentorship/requests/"
     | "/mentorship/sessions/"
-    | "/planning/activity-logs/"
-    | "/planning/planning/"
     | "/settings/fee-management/"
     | "/settings/telephony/"
     | "/signup/onboarding/"
@@ -4158,8 +4076,6 @@ export interface FileRouteTypes {
     | "/erp/people/org/"
     | "/erp/people/staff-bridge/"
     | "/mentorship/mentors/$mentorId/"
-    | "/planning/activity-logs/create/"
-    | "/planning/planning/create/"
     | "/study-library/ai-copilot/course-outline/"
     | "/study-library/courses/course-details/"
     | "/study-library/live-session/dashboard/"
@@ -4274,7 +4190,6 @@ export interface FileRouteTypes {
     | "/membership-stats"
     | "/payment-dashboard"
     | "/plan-week"
-    | "/planning"
     | "/sales-dashboard"
     | "/settings"
     | "/signup"
@@ -4291,8 +4206,6 @@ export interface FileRouteTypes {
     | "/login/oauth/redirect"
     | "/manage-custom-teams/sub-orgs/$subOrgSlug"
     | "/manage-pages/editor/$tagName"
-    | "/planning/activity-logs/$logId"
-    | "/planning/planning/$logId"
     | "/signup/oauth/callback"
     | "/templates/edit/$templateId"
     | "/vim/reels/new"
@@ -4394,8 +4307,6 @@ export interface FileRouteTypes {
     | "/mentorship/my-mentorship"
     | "/mentorship/requests"
     | "/mentorship/sessions"
-    | "/planning/activity-logs"
-    | "/planning/planning"
     | "/settings/fee-management"
     | "/settings/telephony"
     | "/signup/onboarding"
@@ -4485,8 +4396,6 @@ export interface FileRouteTypes {
     | "/erp/people/org"
     | "/erp/people/staff-bridge"
     | "/mentorship/mentors/$mentorId"
-    | "/planning/activity-logs/create"
-    | "/planning/planning/create"
     | "/study-library/ai-copilot/course-outline"
     | "/study-library/courses/course-details"
     | "/study-library/live-session/dashboard"
@@ -4603,7 +4512,6 @@ export interface FileRouteTypes {
     | "/membership-stats/"
     | "/payment-dashboard/"
     | "/plan-week/"
-    | "/planning/"
     | "/sales-dashboard/"
     | "/settings/"
     | "/signup/"
@@ -4620,8 +4528,6 @@ export interface FileRouteTypes {
     | "/login/oauth/redirect"
     | "/manage-custom-teams/sub-orgs/$subOrgSlug"
     | "/manage-pages/editor/$tagName"
-    | "/planning/activity-logs/$logId"
-    | "/planning/planning/$logId"
     | "/signup/oauth/callback"
     | "/templates/edit/$templateId"
     | "/vim/reels/new"
@@ -4723,8 +4629,6 @@ export interface FileRouteTypes {
     | "/mentorship/my-mentorship/"
     | "/mentorship/requests/"
     | "/mentorship/sessions/"
-    | "/planning/activity-logs/"
-    | "/planning/planning/"
     | "/settings/fee-management/"
     | "/settings/telephony/"
     | "/signup/onboarding/"
@@ -4814,8 +4718,6 @@ export interface FileRouteTypes {
     | "/erp/people/org/"
     | "/erp/people/staff-bridge/"
     | "/mentorship/mentors/$mentorId/"
-    | "/planning/activity-logs/create/"
-    | "/planning/planning/create/"
     | "/study-library/ai-copilot/course-outline/"
     | "/study-library/courses/course-details/"
     | "/study-library/live-session/dashboard/"
@@ -4924,7 +4826,6 @@ export interface RootRouteChildren {
   MembershipStatsIndexRoute: typeof MembershipStatsIndexRoute
   PaymentDashboardIndexRoute: typeof PaymentDashboardIndexRoute
   PlanWeekIndexRoute: typeof PlanWeekIndexRoute
-  PlanningIndexRoute: typeof PlanningIndexRoute
   SalesDashboardIndexRoute: typeof SalesDashboardIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   SignupIndexRoute: typeof SignupIndexRoute
@@ -4941,8 +4842,6 @@ export interface RootRouteChildren {
   LoginOauthRedirectRoute: typeof LoginOauthRedirectRoute
   ManageCustomTeamsSubOrgsSubOrgSlugRoute: typeof ManageCustomTeamsSubOrgsSubOrgSlugRoute
   ManagePagesEditorTagNameRoute: typeof ManagePagesEditorTagNameRoute
-  PlanningActivityLogsLogIdRoute: typeof PlanningActivityLogsLogIdRoute
-  PlanningPlanningLogIdRoute: typeof PlanningPlanningLogIdRoute
   SignupOauthCallbackRoute: typeof SignupOauthCallbackRoute
   TemplatesEditTemplateIdRoute: typeof TemplatesEditTemplateIdRoute
   VimReelsNewRoute: typeof VimReelsNewRoute
@@ -5044,8 +4943,6 @@ export interface RootRouteChildren {
   MentorshipMyMentorshipIndexRoute: typeof MentorshipMyMentorshipIndexRoute
   MentorshipRequestsIndexRoute: typeof MentorshipRequestsIndexRoute
   MentorshipSessionsIndexRoute: typeof MentorshipSessionsIndexRoute
-  PlanningActivityLogsIndexRoute: typeof PlanningActivityLogsIndexRoute
-  PlanningPlanningIndexRoute: typeof PlanningPlanningIndexRoute
   SettingsFeeManagementIndexRoute: typeof SettingsFeeManagementIndexRoute
   SettingsTelephonyIndexRoute: typeof SettingsTelephonyIndexRoute
   SignupOnboardingIndexRoute: typeof SignupOnboardingIndexRoute
@@ -5135,8 +5032,6 @@ export interface RootRouteChildren {
   ErpPeopleOrgIndexRoute: typeof ErpPeopleOrgIndexRoute
   ErpPeopleStaffBridgeIndexRoute: typeof ErpPeopleStaffBridgeIndexRoute
   MentorshipMentorsMentorIdIndexRoute: typeof MentorshipMentorsMentorIdIndexRoute
-  PlanningActivityLogsCreateIndexRoute: typeof PlanningActivityLogsCreateIndexRoute
-  PlanningPlanningCreateIndexRoute: typeof PlanningPlanningCreateIndexRoute
   StudyLibraryAiCopilotCourseOutlineIndexRoute: typeof StudyLibraryAiCopilotCourseOutlineIndexRoute
   StudyLibraryCoursesCourseDetailsIndexRoute: typeof StudyLibraryCoursesCourseDetailsIndexRoute
   StudyLibraryLiveSessionDashboardIndexRoute: typeof StudyLibraryLiveSessionDashboardIndexRoute
@@ -5318,13 +5213,6 @@ declare module "@tanstack/react-router" {
       path: "/sales-dashboard"
       fullPath: "/sales-dashboard/"
       preLoaderRoute: typeof SalesDashboardIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/planning/": {
-      id: "/planning/"
-      path: "/planning"
-      fullPath: "/planning/"
-      preLoaderRoute: typeof PlanningIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/plan-week/": {
@@ -5899,20 +5787,6 @@ declare module "@tanstack/react-router" {
       path: "/settings/fee-management"
       fullPath: "/settings/fee-management/"
       preLoaderRoute: typeof SettingsFeeManagementIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/planning/planning/": {
-      id: "/planning/planning/"
-      path: "/planning/planning"
-      fullPath: "/planning/planning/"
-      preLoaderRoute: typeof PlanningPlanningIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/planning/activity-logs/": {
-      id: "/planning/activity-logs/"
-      path: "/planning/activity-logs"
-      fullPath: "/planning/activity-logs/"
-      preLoaderRoute: typeof PlanningActivityLogsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/mentorship/sessions/": {
@@ -6622,20 +6496,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SignupOauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    "/planning/planning/$logId": {
-      id: "/planning/planning/$logId"
-      path: "/planning/planning/$logId"
-      fullPath: "/planning/planning/$logId"
-      preLoaderRoute: typeof PlanningPlanningLogIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/planning/activity-logs/$logId": {
-      id: "/planning/activity-logs/$logId"
-      path: "/planning/activity-logs/$logId"
-      fullPath: "/planning/activity-logs/$logId"
-      preLoaderRoute: typeof PlanningActivityLogsLogIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     "/manage-pages/editor/$tagName": {
       id: "/manage-pages/editor/$tagName"
       path: "/manage-pages/editor/$tagName"
@@ -6781,20 +6641,6 @@ declare module "@tanstack/react-router" {
       path: "/study-library/ai-copilot/course-outline"
       fullPath: "/study-library/ai-copilot/course-outline/"
       preLoaderRoute: typeof StudyLibraryAiCopilotCourseOutlineIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/planning/planning/create/": {
-      id: "/planning/planning/create/"
-      path: "/planning/planning/create"
-      fullPath: "/planning/planning/create/"
-      preLoaderRoute: typeof PlanningPlanningCreateIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    "/planning/activity-logs/create/": {
-      id: "/planning/activity-logs/create/"
-      path: "/planning/activity-logs/create"
-      fullPath: "/planning/activity-logs/create/"
-      preLoaderRoute: typeof PlanningActivityLogsCreateIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/mentorship/mentors/$mentorId/": {
@@ -7576,7 +7422,6 @@ const rootRouteChildren: RootRouteChildren = {
   MembershipStatsIndexRoute: MembershipStatsIndexRoute,
   PaymentDashboardIndexRoute: PaymentDashboardIndexRoute,
   PlanWeekIndexRoute: PlanWeekIndexRoute,
-  PlanningIndexRoute: PlanningIndexRoute,
   SalesDashboardIndexRoute: SalesDashboardIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   SignupIndexRoute: SignupIndexRoute,
@@ -7594,8 +7439,6 @@ const rootRouteChildren: RootRouteChildren = {
   ManageCustomTeamsSubOrgsSubOrgSlugRoute:
     ManageCustomTeamsSubOrgsSubOrgSlugRoute,
   ManagePagesEditorTagNameRoute: ManagePagesEditorTagNameRoute,
-  PlanningActivityLogsLogIdRoute: PlanningActivityLogsLogIdRoute,
-  PlanningPlanningLogIdRoute: PlanningPlanningLogIdRoute,
   SignupOauthCallbackRoute: SignupOauthCallbackRoute,
   TemplatesEditTemplateIdRoute: TemplatesEditTemplateIdRoute,
   VimReelsNewRoute: VimReelsNewRoute,
@@ -7714,8 +7557,6 @@ const rootRouteChildren: RootRouteChildren = {
   MentorshipMyMentorshipIndexRoute: MentorshipMyMentorshipIndexRoute,
   MentorshipRequestsIndexRoute: MentorshipRequestsIndexRoute,
   MentorshipSessionsIndexRoute: MentorshipSessionsIndexRoute,
-  PlanningActivityLogsIndexRoute: PlanningActivityLogsIndexRoute,
-  PlanningPlanningIndexRoute: PlanningPlanningIndexRoute,
   SettingsFeeManagementIndexRoute: SettingsFeeManagementIndexRoute,
   SettingsTelephonyIndexRoute: SettingsTelephonyIndexRoute,
   SignupOnboardingIndexRoute: SignupOnboardingIndexRoute,
@@ -7822,8 +7663,6 @@ const rootRouteChildren: RootRouteChildren = {
   ErpPeopleOrgIndexRoute: ErpPeopleOrgIndexRoute,
   ErpPeopleStaffBridgeIndexRoute: ErpPeopleStaffBridgeIndexRoute,
   MentorshipMentorsMentorIdIndexRoute: MentorshipMentorsMentorIdIndexRoute,
-  PlanningActivityLogsCreateIndexRoute: PlanningActivityLogsCreateIndexRoute,
-  PlanningPlanningCreateIndexRoute: PlanningPlanningCreateIndexRoute,
   StudyLibraryAiCopilotCourseOutlineIndexRoute:
     StudyLibraryAiCopilotCourseOutlineIndexRoute,
   StudyLibraryCoursesCourseDetailsIndexRoute:

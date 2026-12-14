@@ -1398,13 +1398,6 @@ export const ENROLL_LEARNER_V2 = `${BASE_URL}/admin-core-service/v2/learner/enro
 export const CANCEL_USER_PLAN = (user_plan_id: string) =>
     `${BASE_URL}/admin-core-service/v1/user-plan/${user_plan_id}/cancel`;
 
-// Planning Logs
-export const PLANNING_LOGS_BASE = `${BASE_URL}/admin-core-service/planning-logs/v1`;
-export const CREATE_PLANNING_LOGS = `${PLANNING_LOGS_BASE}/create`;
-export const LIST_PLANNING_LOGS = `${PLANNING_LOGS_BASE}/list`;
-export const UPDATE_PLANNING_LOG = (logId: string) => `${PLANNING_LOGS_BASE}/${logId}`;
-export const GENERATE_INTERVAL_TYPE_ID = `${PLANNING_LOGS_BASE}/generate-interval-type-id`;
-
 // Sub Org
 export const GET_SUB_ORG_ADMINS = `${BASE_URL}/admin-core-service/sub-org/v1/sub-org-admins`;
 export const GET_SUB_ORG_ALL_ADMINS = `${BASE_URL}/admin-core-service/sub-org/v1/all-admins`;

@@ -526,8 +526,6 @@ export function mergeDisplayWithDefaults(
                 { id: 'LEARNER', order: 3, visible: true },
                 { id: 'TEACHER', order: 4, visible: true },
                 { id: 'ASSESSMENT', order: 5, visible: true },
-                { id: 'PLANNING', order: 6, visible: false },
-                { id: 'ACTIVITY', order: 7, visible: false },
                 { id: 'REPORTS', order: 8, visible: true },
                 { id: 'DOWNLOADS', order: 9, visible: true },
                 { id: 'SETTINGS', order: 10, visible: false },

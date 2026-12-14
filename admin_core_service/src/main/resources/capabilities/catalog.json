@@ -200,7 +200,7 @@
         {
           "key": "lms.course_planning",
           "label": "Course planning & logbook",
-          "description": "Curriculum planning and course progress logs.",
+          "description": "AI lecture planning and syllabus progress.",
           "default_on": true,
           "governs": {
             "nav": [
@@ -210,10 +210,7 @@
             "quick_actions": [],
             "assistant_groups": [],
             "setup_steps": [],
-            "routes": [
-              "/planning/planning",
-              "/planning/activity-logs"
-            ]
+            "routes": []
           },
           "setting_keys": []
         },

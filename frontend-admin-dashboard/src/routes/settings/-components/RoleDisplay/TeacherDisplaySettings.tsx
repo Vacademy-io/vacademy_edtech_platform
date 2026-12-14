@@ -1340,8 +1340,6 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             'ASSESSMENT',
                             'QUIZ_RESULTS',
                             'LIVE_SESSION',
-                            'PLANNING',
-                            'ACTIVITY',
                             'ENGAGEMENT',
                             'PULSE',
                             'REPORTS',
@@ -1414,8 +1412,6 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                                         // colliding with saved orders.
                                                         QUIZ_RESULTS: 5.5,
                                                         LIVE_SESSION: 6,
-                                                        PLANNING: 7,
-                                                        ACTIVITY: 8,
                                                         ENGAGEMENT: 8.5,
                                                         PULSE: 9,
                                                         REPORTS: 10,

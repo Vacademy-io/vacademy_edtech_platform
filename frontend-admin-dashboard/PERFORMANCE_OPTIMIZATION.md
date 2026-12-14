@@ -61,7 +61,6 @@ Convert major routes to use TanStack Router's lazy loading to defer loading rout
 | `/manage-institute/sessions` | 11 KB | ✅ Done |
 | `/manage-institute/teams` | 344 KB | ✅ Done |
 | `/announcement/history` | 1.1 MB | ✅ Done |
-| `/planning/planning` | 12 KB | ✅ Done |
 | `/membership-expiry` | 15 KB | ✅ Done |
 | `/membership-stats` | 18 KB | ✅ Done |
 | `/manage-contacts` | 5 KB | ✅ Done |

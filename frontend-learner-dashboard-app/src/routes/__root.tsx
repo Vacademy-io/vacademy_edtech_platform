@@ -93,8 +93,6 @@ const PUBLIC_ROUTES = [
   "/privacy-policy",
   "/terms-and-conditions",
   "/referral",
-  "/planning/planning-logs",
-  "/planning/activity-logs",
   "/live-class-guest",
   "/study-library/live-class/",
   "/learner-invitation-response",
@@ -193,7 +191,6 @@ const isPublicRoute = (pathname: string): boolean => {
     !pathname.startsWith("/user-profile") &&
     !pathname.startsWith("/study-library") &&
     !pathname.startsWith("/Coursetile") &&
-    !pathname.startsWith("/planning") &&
     !pathname.startsWith("/my-files") &&
     !pathname.startsWith("/notebook") &&
     !pathname.startsWith("/parent-portal");
@@ -224,7 +221,6 @@ const isPublicRoute = (pathname: string): boolean => {
     !pathname.startsWith("/homework") &&
     !pathname.startsWith("/learning-centre") &&
     !pathname.startsWith("/user-profile") &&
-    !pathname.startsWith("/planning") &&
     !pathname.startsWith("/my-files") &&
     !pathname.startsWith("/notebook") &&
     !pathname.startsWith("/reports") &&

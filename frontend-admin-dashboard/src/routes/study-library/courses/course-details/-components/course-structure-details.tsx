@@ -141,8 +141,6 @@ import {
 import { AddChapterForm } from '../subjects/modules/chapters/-components/chapter-material/add-chapters/add-chapter-form';
 import { getAuthoredChapterDescription } from '@/constants/study-library/content-description';
 import { MyDialog } from '@/components/design-system/dialog';
-import Planning from '../subjects/-components/planning';
-import Activity from '../subjects/-components/activity';
 import PulseTab from './pulse/PulseTab';
 import QuizResultsTab from './quiz-results/QuizResultsTab';
 import { PackageSettingsPanel } from './package-settings/PackageSettingsPanel';
@@ -774,7 +772,7 @@ export const CourseStructureDetails = ({
 
     // Outline + Content Structure fetches use this id.
     const packageSessionIds = contentPackageSessionId;
-    // Batch-oriented tabs (Teacher/Learner/Assessment/Planning/Activity) also use the same id.
+    // Batch-oriented tabs (Teacher/Learner/Assessment) also use the same id.
     const batchPackageSessionId = contentPackageSessionId;
 
     // The shown batch's OWN subjects (course-init lists them per batch); a session + level with
@@ -5533,16 +5531,6 @@ export const CourseStructureDetails = ({
                             </div>
                         )}
                 </div>
-            </div>
-        ),
-        [TabType.PLANNING]: (
-            <div className="rounded-md bg-white p-3 text-sm text-gray-600 shadow-sm">
-                <Planning packageSessionId={batchPackageSessionId ?? ''} />
-            </div>
-        ),
-        [TabType.ACTIVITY]: (
-            <div className="rounded-md bg-white p-3 text-sm text-gray-600 shadow-sm">
-                <Activity packageSessionId={batchPackageSessionId ?? ''} />
             </div>
         ),
         [TabType.ENGAGEMENT]: (

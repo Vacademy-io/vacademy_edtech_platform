@@ -1277,8 +1277,6 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                             'ASSESSMENT',
                             'QUIZ_RESULTS',
                             'LIVE_SESSION',
-                            'PLANNING',
-                            'ACTIVITY',
                             'ENGAGEMENT',
                             'PULSE',
                             'REPORTS',
@@ -1298,8 +1296,6 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                             // institutes have already saved orders for — see admin-defaults.ts.
                             QUIZ_RESULTS: 5.5,
                             LIVE_SESSION: 6,
-                            PLANNING: 7,
-                            ACTIVITY: 8,
                             ENGAGEMENT: 8.5,
                             PULSE: 9,
                             REPORTS: 10,
