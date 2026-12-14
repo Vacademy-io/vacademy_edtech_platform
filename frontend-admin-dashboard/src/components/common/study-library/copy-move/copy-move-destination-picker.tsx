@@ -675,7 +675,12 @@ export const CopyMoveDestinationPicker = ({
     const removeDestination = (key: string) =>
         setAdded((prev) => prev.filter((d) => d.key !== key));
 
-    const canSubmit = combined.length > 0 && !isSubmitting && bulkResult.pending === 0;
+    // Every picked batch needs at least one chapter: nothing is dropped silently.
+    const canSubmit =
+        combined.length > 0 &&
+        !isSubmitting &&
+        bulkResult.pending === 0 &&
+        bulkResult.skipped.length === 0;
 
     const handleSubmit = async () => {
         const retryable = await onSubmit(combined, placement);
@@ -910,15 +915,29 @@ export const CopyMoveDestinationPicker = ({
                             key={row.b.key}
                             className="flex flex-col gap-2 rounded-md border border-neutral-200 p-3 sm:col-span-2"
                         >
-                            <span
-                                className="truncate text-body font-medium text-neutral-700"
-                                title={row.b.label}
-                            >
-                                {row.b.label}
-                            </span>
+                            <div className="flex items-center justify-between gap-2">
+                                <span
+                                    className="min-w-0 truncate text-body font-medium text-neutral-700"
+                                    title={row.b.label}
+                                >
+                                    {row.b.label}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        applyBatchKeys(batchKeys.filter((k) => k !== row.b.key))
+                                    }
+                                    className="shrink-0 text-neutral-400 transition-colors hover:text-danger-600"
+                                    aria-label="Remove this batch"
+                                    title="Remove this batch"
+                                >
+                                    <Trash className="size-4" />
+                                </button>
+                            </div>
                             {!row.b.subject ? (
                                 <p className="text-caption text-warning-600">
-                                    No {subjectTerm.toLowerCase()} found here, this one is skipped.
+                                    No {subjectTerm.toLowerCase()} found here. Remove this batch to
+                                    continue.
                                 </p>
                             ) : row.loading ? (
                                 <span className="flex items-center gap-2 text-caption text-neutral-500">
@@ -927,7 +946,7 @@ export const CopyMoveDestinationPicker = ({
                                 </span>
                             ) : row.failed ? (
                                 <p className="text-caption text-danger-600">
-                                    Couldn&apos;t load this one, it is skipped.
+                                    Couldn&apos;t load this one. Remove this batch to continue.
                                 </p>
                             ) : (
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -951,6 +970,10 @@ export const CopyMoveDestinationPicker = ({
                                     >
                                         <label className="text-body font-medium text-neutral-600">
                                             {chapterTerm}
+                                            <span className="text-danger-600">*</span>
+                                            <span className="ms-1 text-caption font-normal text-neutral-400">
+                                                (select one or more)
+                                            </span>
                                         </label>
                                         <MultiSelect
                                             options={(row.mod?.chapters ?? []).map((c) => ({
@@ -967,7 +990,8 @@ export const CopyMoveDestinationPicker = ({
                                         />
                                         {row.mod && row.chapterIds.length === 0 && (
                                             <p className="text-caption text-warning-600">
-                                                Nothing selected, this one is skipped.
+                                                Pick a {chapterTerm.toLowerCase()}, or remove this
+                                                batch.
                                             </p>
                                         )}
                                     </div>
@@ -1038,8 +1062,8 @@ export const CopyMoveDestinationPicker = ({
                 )}
                 {bulkResult.skipped.length > 0 && (
                     <p className="text-caption text-warning-600">
-                        {bulkResult.skipped.length} skipped:{' '}
-                        {bulkResult.skipped.slice(0, 3).join('; ')}
+                        {bulkResult.skipped.length} still need a {chapterTerm.toLowerCase()}. Pick
+                        one or remove the batch: {bulkResult.skipped.slice(0, 3).join('; ')}
                         {bulkResult.skipped.length > 3
                             ? ` and ${bulkResult.skipped.length - 3} more`
                             : ''}
