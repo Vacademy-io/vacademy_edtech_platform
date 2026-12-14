@@ -2753,6 +2753,56 @@ public class PaymentLogService {
         return statuses.isEmpty() ? null : statuses.get(0);
     }
 
+    /**
+     * The status of a gateway order's logs (exact match, see {@link #findLogsForWebhook}) as
+     * stored now: PAID when every matched log is paid, else the status of the first one that is
+     * not (PAYMENT_PENDING when blank); null when no log matches. Read-write transaction for
+     * the same reason as {@link #findCurrentPaymentStatus}.
+     */
+    @Transactional
+    public String findCurrentPaymentStatusForOrder(String orderId, String vendor) {
+        List<PaymentLog> logs = findLogsForWebhook(orderId, vendor);
+        if (logs.isEmpty()) {
+            return null;
+        }
+        for (PaymentLog pLog : logs) {
+            if (!PaymentStatusEnum.PAID.name().equals(pLog.getPaymentStatus())) {
+                return StringUtils.hasText(pLog.getPaymentStatus()) ? pLog.getPaymentStatus()
+                        : PaymentStatusEnum.PAYMENT_PENDING.name();
+            }
+        }
+        return PaymentStatusEnum.PAID.name();
+    }
+
+    /**
+     * The order id the gateway knows a payment log by: the {@code originalRequest.order_id}
+     * (or {@code orderId}) stored at checkout, else the log's own id; null when no such log.
+     */
+    @Transactional(readOnly = true)
+    public String findGatewayOrderId(String paymentLogId) {
+        if (!StringUtils.hasText(paymentLogId)) {
+            return null;
+        }
+        return paymentLogRepository.findById(paymentLogId).map(pLog -> {
+            try {
+                if (StringUtils.hasText(pLog.getPaymentSpecificData())) {
+                    JsonNode request = JsonUtil.fromJson(pLog.getPaymentSpecificData(), JsonNode.class)
+                            .path("originalRequest");
+                    String stored = request.path("order_id").asText(null);
+                    if (!StringUtils.hasText(stored)) {
+                        stored = request.path("orderId").asText(null);
+                    }
+                    if (StringUtils.hasText(stored)) {
+                        return stored;
+                    }
+                }
+            } catch (Exception e) {
+                log.debug("Could not read the gateway order id of payment log {}: {}", pLog.getId(), e.getMessage());
+            }
+            return pLog.getId();
+        }).orElse(null);
+    }
+
     @Transactional(readOnly = true)
     public PaymentLogDTO getPaymentLog(String paymentLogId) {
         PaymentLog paymentLog = paymentLogRepository.findById(paymentLogId)

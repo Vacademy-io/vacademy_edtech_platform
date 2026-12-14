@@ -80,6 +80,14 @@ public class PaymentService {
         @org.springframework.context.annotation.Lazy
         private CashfreeActiveStatusCheck cashfreeActiveStatusCheck;
 
+        @Autowired
+        @org.springframework.context.annotation.Lazy
+        private PhonePeActiveStatusCheck phonePeActiveStatusCheck;
+
+        @Autowired
+        @org.springframework.context.annotation.Lazy
+        private PaymentWebhookVerifier paymentWebhookVerifier;
+
         /**
          * Persist a PaymentLogLineItem for the coupon discount when the
          * UserPlan was created with one. Without this row, InvoiceService
@@ -698,6 +706,12 @@ public class PaymentService {
                 PaymentServiceStrategy paymentServiceStrategy = paymentServiceFactory
                                 .getStrategy(PaymentGateway.fromString(vendor));
 
+                if (paymentServiceStrategy instanceof PhonePePaymentManager
+                                && paymentWebhookVerifier != null
+                                && paymentWebhookVerifier.phonePeMode() == PaymentWebhookVerifier.Mode.ENFORCE) {
+                        return verifiedPhonePeStatus(orderId);
+                }
+
                 if (paymentServiceStrategy instanceof PhonePePaymentManager) {
                         PhonePeStatusResponseDTO status = ((PhonePePaymentManager) paymentServiceStrategy)
                                         .checkPaymentStatus(orderId, paymentGatewaySpecificData);
@@ -711,6 +725,12 @@ public class PaymentService {
                         if ("COMPLETED".equalsIgnoreCase(status.getState())) {
                                 paymentLogService.updatePaymentLog(orderId, PaymentStatusEnum.PAID.name(),
                                                 instituteId);
+                                // Log mode: confirm off-thread with the owning institute's
+                                // credentials and write a WEBHOOK_VERIFY line (changes nothing).
+                                if (paymentWebhookVerifier != null) {
+                                        paymentWebhookVerifier.checkPhonePeAfterApply("status-route", orderId,
+                                                        PaymentStatusEnum.PAID, instituteId);
+                                }
                         } else if ("FAILED".equalsIgnoreCase(status.getState())) {
                                 paymentLogService.updatePaymentLog(orderId, PaymentStatusEnum.FAILED.name(),
                                                 instituteId);
@@ -744,6 +764,36 @@ public class PaymentService {
                 }
 
                 throw new UnsupportedOperationException("Status check not supported for " + vendor);
+        }
+
+        /**
+         * PhonePe status route when PhonePe verification is enforced: the order is confirmed with
+         * {@link PhonePeActiveStatusCheck} (owning institute's credentials, exact log match, amount),
+         * never with the request's institute, and only a confirmed payment changes the logs.
+         * {@code status} keeps PhonePe's vocabulary for the learner app: COMPLETED once the logs
+         * are paid, FAILED when PhonePe says so, else PENDING.
+         */
+        private Map<String, Object> verifiedPhonePeStatus(String orderId) {
+                PhonePeActiveStatusCheck.Result checked = phonePeActiveStatusCheck.check(orderId, "status");
+                String paymentStatus = checked != null ? checked.paymentStatus() : null;
+                String state = checked != null ? checked.phonePeState() : null;
+                String status;
+                if (PaymentStatusEnum.PAID.name().equals(paymentStatus)) {
+                        status = "COMPLETED";
+                } else if ("FAILED".equalsIgnoreCase(state)) {
+                        status = "FAILED";
+                } else {
+                        status = "PENDING";
+                }
+                Map<String, Object> details = new HashMap<>();
+                details.put("orderId", orderId);
+                details.put("paymentStatus", paymentStatus != null ? paymentStatus
+                                : PaymentStatusEnum.PAYMENT_PENDING.name());
+                details.put("state", status);
+                Map<String, Object> responseMap = new HashMap<>();
+                responseMap.put("status", status);
+                responseMap.put("details", details);
+                return responseMap;
         }
 
         /**

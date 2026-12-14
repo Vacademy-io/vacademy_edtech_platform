@@ -194,10 +194,11 @@ public class CashfreeWebHookService {
                 checkAfterApply = true;
             } else {
                 PaymentWebhookVerifier.Outcome outcome;
+                PaymentWebhookVerifier.SignatureResult signature = null;
                 try {
                     outcome = webhookVerifier.verifyCashfree(orderId, mappedStatus);
                     if (signatureHeaders != null) {
-                        webhookVerifier.checkCashfreeSignature(
+                        signature = webhookVerifier.checkCashfreeSignature(
                                 outcome.instituteId() != null ? outcome.instituteId() : instituteId,
                                 signatureHeaders.timestamp(), signatureHeaders.signature(), payload, orderId);
                     }
@@ -208,6 +209,19 @@ public class CashfreeWebHookService {
                     outcome = new PaymentWebhookVerifier.Outcome(PaymentWebhookVerifier.Result.FETCH_ERROR, null, null);
                 }
 
+                // Cashfree keeps an order ACTIVE after a failed attempt, so asking it cannot
+                // confirm a failure: on live delivery only a correctly signed webhook marks a
+                // payment failed. A paid claim is decided by the read-back alone, so a real
+                // payment whose signature does not check out is still applied.
+                if (outcome.ok() && mappedStatus == PaymentStatusEnum.FAILED && signatureHeaders != null
+                        && signature != PaymentWebhookVerifier.SignatureResult.MATCH) {
+                    log.warn("WEBHOOK_VERIFY vendor=CASHFREE orderId={} claimed=FAILED not applied: signature {}",
+                            orderId, signature == null ? "unchecked" : signature.name().toLowerCase());
+                    webHookService.updateWebHook(webhookId, payload, orderId, eventType);
+                    webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED,
+                            "Not applied, failure claim without a valid signature");
+                    return ResponseEntity.ok("IGNORED");
+                }
                 if (!outcome.ok()) {
                     webHookService.updateWebHook(webhookId, payload, orderId, eventType);
                     webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED,
