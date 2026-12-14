@@ -16,6 +16,20 @@
     "saveChanges": "Enregistrer les modifications",
     "toast": {
         "settingsUpdated": "Paramètres mis à jour !",
-        "updateFailed": "Échec de la mise à jour"
+        "updateFailed": "Échec de la mise à jour",
+        "loadFailed": "Impossible de charger les paramètres enregistrés : tout commence décoché."
+    },
+    "auto": {
+        "title": "Envoyer ces rapports automatiquement",
+        "what": "Le même rapport que « Générer un rapport » : le rapport de l'apprenant et un rapport de groupe qui ne nomme aucun autre apprenant.",
+        "sendAt": "Envoyer à",
+        "timezone": "Heures en {{tz}}.",
+        "when": "Le rapport quotidien couvre la veille. Le rapport hebdomadaire part le lundi pour les 7 derniers jours, le mensuel le 1er pour le mois précédent.",
+        "emailFrom": "E-mail de",
+        "defaultSender": "Expéditeur par défaut",
+        "whatsappTemplate": "Modèle WhatsApp (le rapport va dans son en-tête document)",
+        "whatsappPick": "Choisissez un modèle approuvé avec en-tête document",
+        "whatsappNone": "Aucun modèle WhatsApp approuvé avec en-tête document.",
+        "whatsappSkipped": "Tant qu'aucun modèle n'est choisi, aucune copie WhatsApp n'est envoyée."
     }
 }
