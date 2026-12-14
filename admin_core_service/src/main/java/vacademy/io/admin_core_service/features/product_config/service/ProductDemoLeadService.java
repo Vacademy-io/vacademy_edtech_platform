@@ -109,6 +109,11 @@ public class ProductDemoLeadService {
 
     /** @return what the lead capture said (lead id or a reason), or null when nothing was attempted */
     public String capture(String productKey, SignupEventDTO event) {
+        return capture(productKey, event, true);
+    }
+
+    /** @param startAutomations false for a backfilled lead: an old sign-up must not get a "welcome" now */
+    private String capture(String productKey, SignupEventDTO event, boolean startAutomations) {
         try {
             if (event == null || !StringUtils.hasText(event.getEmail())) return null;
             ProductSettingsDTO p = products.find(productKey).orElse(null);
@@ -135,11 +140,28 @@ public class ProductDemoLeadService {
                 // The lead is already saved; a missing UTM record must not change what the capture reports.
                 log.warn("[demo-leads] {}: utm of {} not recorded: {}", productKey, event.getEmail(), e.getMessage());
             }
+            if (startAutomations) fireLeadSubmissionQuietly(productKey, result);
             return result;
         } catch (Exception e) {
             log.warn("[demo-leads] {}: lead for {} not captured: {}", productKey,
                     event == null ? null : event.getEmail(), e.getMessage(), e);
             return null;
+        }
+    }
+
+    /**
+     * A brand-new lead starts whatever automations the team bound to this list for "a lead submitted"
+     * (e.g. an instant WhatsApp welcome). The auto-list capture deliberately skips that trigger, so the
+     * sign-up fires it here. Only a real lead id qualifies: a repeat sign-up returns a sentence, and a
+     * backfilled lead is added by {@link #backfill} without a welcome. The lead is already saved, so a
+     * failure here never changes what the capture reports.
+     */
+    private void fireLeadSubmissionQuietly(String productKey, String leadId) {
+        if (leadId == null || !LEAD_ID.matcher(leadId).matches()) return;
+        try {
+            audienceService.fireLeadSubmissionWorkflow(leadId);
+        } catch (Exception e) {
+            log.warn("[demo-leads] {}: automations of lead {} not started: {}", productKey, leadId, e.getMessage());
         }
     }
 
@@ -211,7 +233,7 @@ public class ProductDemoLeadService {
                 out.add(row);
                 continue;
             }
-            String result = capture(productKey, event);
+            String result = capture(productKey, event, false);
             row.put("result", result == null ? "not captured (see the admin-core log)" : result);
             out.add(row);
         }
