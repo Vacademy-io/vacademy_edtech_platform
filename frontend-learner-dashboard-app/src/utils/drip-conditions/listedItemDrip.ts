@@ -23,6 +23,8 @@ export interface ListedItemDripRules {
   rowLevelEnabled: boolean;
   enrollmentDate?: string | null;
   sessionStartDate?: string | null;
+  /** Syllabus units the batch has completed; null/undefined = unknown (rules pass). */
+  batchUnlockedUnitIds?: string[] | null;
   now: Date;
 }
 
@@ -110,6 +112,7 @@ export function evaluateListedItem(
       recentScores: items.slice(0, index).map((other) => other.percentage),
       enrollmentDate: rules.enrollmentDate,
       sessionStartDate: rules.sessionStartDate,
+      batchUnlockedUnitIds: rules.batchUnlockedUnitIds,
     },
     rules.now,
   );

@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { localizeUnlockMessage } from "./helpers";
 
 interface LockedBadgeProps {
   className?: string;
@@ -24,9 +25,10 @@ export function LockedBadge({
   className,
   size = "md",
   showText = true,
-  unlockMessage,
+  unlockMessage: rawUnlockMessage,
 }: LockedBadgeProps) {
   const { t } = useTranslation("courseComponentsExtra");
+  const unlockMessage = localizeUnlockMessage(rawUnlockMessage, t);
   const isFun = useFunTheme();
   const iconSize = size === "sm" ? 12 : size === "md" ? 14 : 16;
 

@@ -1444,6 +1444,297 @@
         "is_hidden": false,
         "message_regex": "^Available from [^;]+$"
       }
+    },
+    {
+      "name": "batch unit: completed by the batch is open",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": [
+          "u-other",
+          "u-algebra"
+        ]
+      },
+      "expected": {
+        "is_locked": false,
+        "is_hidden": false,
+        "message": null
+      }
+    },
+    {
+      "name": "batch unit: not yet completed by the batch locks",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 100,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": [
+          "u-other"
+        ]
+      },
+      "expected": {
+        "is_locked": true,
+        "is_hidden": false,
+        "message": "Opens when your batch completes Algebra"
+      }
+    },
+    {
+      "name": "batch unit: no title names the previous unit",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": true,
+        "is_hidden": false,
+        "message": "Opens when your batch completes the previous unit"
+      }
+    },
+    {
+      "name": "batch unit: blank title names the previous unit",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "  "
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": true,
+        "is_hidden": false,
+        "message": "Opens when your batch completes the previous unit"
+      }
+    },
+    {
+      "name": "batch unit: unknown units (missing) pass",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2
+      },
+      "expected": {
+        "is_locked": false,
+        "is_hidden": false,
+        "message": null
+      }
+    },
+    {
+      "name": "batch unit: unknown units (null, tracking off or lookup failed) pass",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": null
+      },
+      "expected": {
+        "is_locked": false,
+        "is_hidden": false,
+        "message": null
+      }
+    },
+    {
+      "name": "batch unit: the first item gets no exemption",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 0,
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": true,
+        "is_hidden": false,
+        "message": "Opens when your batch completes Algebra"
+      }
+    },
+    {
+      "name": "batch unit: own progress never opens it",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 100,
+        "itemIndex": 3,
+        "previousItemCompletion": 100,
+        "recentScores": [
+          100,
+          100,
+          100
+        ],
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": true,
+        "is_hidden": false,
+        "message": "Opens when your batch completes Algebra"
+      }
+    },
+    {
+      "name": "batch unit: hide behaviour hides",
+      "condition": {
+        "behavior": "hide",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": false,
+        "is_hidden": true,
+        "message": "Opens when your batch completes Algebra"
+      }
+    },
+    {
+      "name": "batch unit: joins other failed rules",
+      "condition": {
+        "behavior": "both",
+        "rules": [
+          {
+            "type": "sequential",
+            "params": {
+              "requires_previous": true,
+              "threshold": 80
+            }
+          },
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_id": "u-algebra",
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "previousItemCompletion": 10,
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": true,
+        "is_hidden": true,
+        "message": "Complete previous item with 80% (current: 10%); Opens when your batch completes Algebra"
+      }
+    },
+    {
+      "name": "batch unit: params without unit_id pass",
+      "condition": {
+        "behavior": "lock",
+        "rules": [
+          {
+            "type": "batch_unit_complete",
+            "params": {
+              "unit_title": "Algebra"
+            }
+          }
+        ]
+      },
+      "progress": {
+        "percentageCompleted": 0,
+        "itemIndex": 2,
+        "batchUnlockedUnitIds": []
+      },
+      "expected": {
+        "is_locked": false,
+        "is_hidden": false,
+        "message": null
+      }
     }
   ],
   "resolve": [
@@ -1811,6 +2102,88 @@
               "type": "relative_date",
               "params": {
                 "unlock_on_day": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "batch unit rules are enforced without applyConfiguredRules",
+      "settings_json": "{\"setting\": {\"COURSE_SETTING\": {\"key\": \"COURSE_SETTING\", \"data\": {\"dripConditions\": {\"enabled\": true, \"applyConfiguredRules\": false, \"conditions\": [{\"id\": \"chapter-ch1\", \"level\": \"chapter\", \"level_id\": \"ch1\", \"drip_condition\": {\"behavior\": \"lock\", \"rules\": [{\"type\": \"batch_unit_complete\", \"params\": {\"unit_id\": \"u-algebra\", \"unit_title\": \"Algebra\"}}]}, \"enabled\": true}]}}}}}",
+      "target": {
+        "level": "chapter",
+        "levelId": "ch1",
+        "packageId": "p1"
+      },
+      "expected": {
+        "enabled": true,
+        "apply_configured_rules": false,
+        "condition": {
+          "behavior": "lock",
+          "rules": [
+            {
+              "type": "batch_unit_complete",
+              "params": {
+                "unit_id": "u-algebra",
+                "unit_title": "Algebra"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a mixed progress and batch unit condition keeps only the batch rule when not opted in",
+      "settings_json": "{\"setting\": {\"COURSE_SETTING\": {\"key\": \"COURSE_SETTING\", \"data\": {\"dripConditions\": {\"enabled\": true, \"applyConfiguredRules\": false, \"conditions\": [{\"id\": \"chapter-ch1\", \"level\": \"chapter\", \"level_id\": \"ch1\", \"drip_condition\": {\"behavior\": \"lock\", \"rules\": [{\"type\": \"sequential\", \"params\": {\"requires_previous\": true, \"threshold\": 80}}, {\"type\": \"batch_unit_complete\", \"params\": {\"unit_id\": \"u-algebra\", \"unit_title\": \"Algebra\"}}]}, \"enabled\": true}]}}}}}",
+      "target": {
+        "level": "chapter",
+        "levelId": "ch1",
+        "packageId": "p1"
+      },
+      "expected": {
+        "enabled": true,
+        "apply_configured_rules": false,
+        "condition": {
+          "behavior": "lock",
+          "rules": [
+            {
+              "type": "batch_unit_complete",
+              "params": {
+                "unit_id": "u-algebra",
+                "unit_title": "Algebra"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a mixed progress and batch unit condition is kept whole when opted in",
+      "settings_json": "{\"setting\": {\"COURSE_SETTING\": {\"key\": \"COURSE_SETTING\", \"data\": {\"dripConditions\": {\"enabled\": true, \"applyConfiguredRules\": true, \"conditions\": [{\"id\": \"chapter-ch1\", \"level\": \"chapter\", \"level_id\": \"ch1\", \"drip_condition\": {\"behavior\": \"lock\", \"rules\": [{\"type\": \"sequential\", \"params\": {\"requires_previous\": true, \"threshold\": 80}}, {\"type\": \"batch_unit_complete\", \"params\": {\"unit_id\": \"u-algebra\", \"unit_title\": \"Algebra\"}}]}, \"enabled\": true}]}}}}}",
+      "target": {
+        "level": "chapter",
+        "levelId": "ch1",
+        "packageId": "p1"
+      },
+      "expected": {
+        "enabled": true,
+        "apply_configured_rules": true,
+        "condition": {
+          "behavior": "lock",
+          "rules": [
+            {
+              "type": "sequential",
+              "params": {
+                "requires_previous": true,
+                "threshold": 80
+              }
+            },
+            {
+              "type": "batch_unit_complete",
+              "params": {
+                "unit_id": "u-algebra",
+                "unit_title": "Algebra"
               }
             }
           ]

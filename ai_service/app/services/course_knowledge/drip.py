@@ -24,6 +24,8 @@ Two modes:
   is "unmet" unless the rule holds for any learner at all (a 0% threshold, an
   empty prerequisite list, nothing before the item); the first-item and
   average_of_last_n exemptions still open items exactly as in the app.
+  Batch rules (batch_unit_complete) read a batch fact, not the learner's
+  progress, so both modes evaluate them with the real unlocked units.
 """
 from __future__ import annotations
 
@@ -41,6 +43,11 @@ DRIP_MODES = (MODE_TIME_EXACT, MODE_MIRROR)
 
 TIME_RULE_TYPES: Tuple[str, ...] = ("date_based", "relative_date")
 PROGRESS_RULE_TYPES: Tuple[str, ...] = ("completion_based", "prerequisite", "sequential")
+# Batch facts: the learner's batch has finished teaching a syllabus unit. Not the
+# learner's own progress and not the clock.
+BATCH_RULE_TYPES: Tuple[str, ...] = ("batch_unit_complete",)
+# Enforced whatever applyConfiguredRules says (resolveDripCondition.ts ALWAYS_ENFORCED_RULE_TYPES).
+ALWAYS_ENFORCED_RULE_TYPES: Tuple[str, ...] = TIME_RULE_TYPES + BATCH_RULE_TYPES
 
 DAY_MS = 24 * 60 * 60 * 1000
 _UTC = timezone.utc
@@ -347,6 +354,9 @@ class ProgressData:
     item_index: Optional[int] = None
     enrollment_date: Any = None
     session_start_date: Any = None
+    # Syllabus units the learner's batch has completed (batch_unit_complete).
+    # None = unknown or syllabus tracking off: those rules pass.
+    batch_unlocked_unit_ids: Optional[Sequence[str]] = None
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> "ProgressData":
@@ -361,6 +371,7 @@ class ProgressData:
             item_index=raw.get("itemIndex"),
             enrollment_date=raw.get("enrollmentDate"),
             session_start_date=raw.get("sessionStartDate"),
+            batch_unlocked_unit_ids=raw.get("batchUnlockedUnitIds"),
         )
 
     def nothing_done(self) -> "ProgressData":
@@ -434,6 +445,10 @@ def _is_prerequisite(params: Any) -> bool:
 
 def _is_sequential(params: Any) -> bool:
     return _has(params, "requires_previous") and _has(params, "threshold")
+
+
+def _is_batch_unit_complete(params: Any) -> bool:
+    return _has(params, "unit_id")
 
 
 def _plural(n: float, word: str) -> str:
@@ -547,6 +562,20 @@ def evaluate_rule(rule: Any, progress: ProgressData, now: datetime, tz: tzinfo) 
             rt,
         )
 
+    if rtype == "batch_unit_complete":
+        if not _is_batch_unit_complete(params):
+            return RuleResult(True, "Invalid batch unit params", rt)
+        unlocked = progress.batch_unlocked_unit_ids
+        # Unknown (lookup failed) or syllabus tracking off: never lock on it.
+        if unlocked is None:
+            return RuleResult(True, None, rt)
+        unit_id = params.get("unit_id")
+        if any(_strict_eq(u, unit_id) for u in unlocked):
+            return RuleResult(True, None, rt)
+        title = params.get("unit_title")
+        unit = title if isinstance(title, str) and title.strip() else "the previous unit"
+        return RuleResult(False, f"Opens when your batch completes {unit}", rt)
+
     return RuleResult(True, None, rt)
 
 
@@ -654,6 +683,28 @@ def parse_course_settings_drip_conditions(raw_settings_json: Any) -> ResolvedDri
     )
 
 
+def syllabus_tracking_enabled(raw_settings_json: Any) -> bool:
+    """institutes.setting_json -> setting.SYLLABUS_TRACKING_SETTING.data.enabled
+    (missing or unreadable = off). Both blob shapes are accepted, as above."""
+    if isinstance(raw_settings_json, dict):
+        parsed: Any = raw_settings_json
+    elif isinstance(raw_settings_json, str) and raw_settings_json.strip():
+        try:
+            parsed = json.loads(raw_settings_json)
+        except (ValueError, TypeError):
+            return False
+    else:
+        return False
+    if not isinstance(parsed, dict):
+        return False
+    setting = parsed.get("setting")
+    block = setting.get("SYLLABUS_TRACKING_SETTING") if isinstance(setting, dict) else None
+    if not isinstance(block, dict):
+        block = parsed.get("SYLLABUS_TRACKING_SETTING")
+    data = block.get("data") if isinstance(block, dict) else None
+    return isinstance(data, dict) and data.get("enabled") is True
+
+
 def _configs_of(condition: Any) -> List[Any]:
     raw = _prop(condition, "drip_condition")
     if not _truthy(raw):
@@ -671,8 +722,8 @@ def _is_live(config: Any) -> bool:
 
 
 def enforceable_condition(condition: Any, apply_configured_rules: bool) -> Optional[Any]:
-    """The part of a saved condition the institute enforces: time rules always,
-    progress rules only with applyConfiguredRules."""
+    """The part of a saved condition the institute enforces: time and batch
+    rules always, progress rules only with applyConfiguredRules."""
     if not _truthy(condition):
         return None
     if apply_configured_rules:
@@ -682,7 +733,7 @@ def enforceable_condition(condition: Any, apply_configured_rules: bool) -> Optio
         rules = []
     if not isinstance(rules, list):
         raise TypeError("condition.rules.filter is not a function")
-    kept = [r for r in rules if _prop(r, "type") in TIME_RULE_TYPES]
+    kept = [r for r in rules if _prop(r, "type") in ALWAYS_ENFORCED_RULE_TYPES]
     if not kept:
         return None
     if len(kept) == len(condition.get("rules") or []):
@@ -847,6 +898,7 @@ def select_drip_condition(package_condition: Any, item_condition: Any) -> Option
 
 __all__ = [
     "MODE_MIRROR", "MODE_TIME_EXACT", "DRIP_MODES", "TIME_RULE_TYPES", "PROGRESS_RULE_TYPES",
+    "BATCH_RULE_TYPES", "ALWAYS_ENFORCED_RULE_TYPES", "syllabus_tracking_enabled",
     "js_truthy", "ProgressData", "RuleResult", "Evaluation", "OPEN", "ResolvedDripConditions", "EMPTY_SETTINGS",
     "ParseResult", "resolve_tz", "evaluate_rule", "evaluate_drip_condition", "fail_closed",
     "parse_course_settings_drip_conditions", "enforceable_condition", "resolve_drip_condition",

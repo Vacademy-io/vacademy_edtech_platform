@@ -2,6 +2,7 @@ import { Info } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { formatUnlockMessage } from "@/utils/drip-conditions";
 import { cn } from "@/lib/utils";
+import { localizeUnlockMessage } from "./helpers";
 
 interface UnlockRequirementsProps {
   unlockMessage: string | null;
@@ -22,7 +23,9 @@ export function UnlockRequirements({
     return null;
   }
 
-  const formattedMessage = formatUnlockMessage(unlockMessage);
+  const formattedMessage = formatUnlockMessage(
+    localizeUnlockMessage(unlockMessage, t)
+  );
 
   if (compact) {
     return (

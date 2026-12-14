@@ -15,6 +15,7 @@ export type {
   CompletionBasedParams,
   PrerequisiteParams,
   SequentialParams,
+  BatchUnitCompleteParams,
   DripConditionRuleParams,
   DripConditionRule,
   DripConditionTarget,
@@ -27,6 +28,7 @@ export {
   isCompletionBasedParams,
   isPrerequisiteParams,
   isSequentialParams,
+  isBatchUnitCompleteParams,
   PACKAGE_RULE_TYPES,
   DEFAULT_COMPLETION_THRESHOLD,
 } from "./drip-conditions";

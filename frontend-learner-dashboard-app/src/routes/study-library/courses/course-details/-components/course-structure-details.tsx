@@ -674,8 +674,13 @@ export const CourseStructureDetails = ({
     () => ({
       enrollmentDate: dripSchedule.enrollmentDate,
       sessionStartDate: dripSchedule.sessionStartDate,
+      batchUnlockedUnitIds: dripSchedule.batchUnlockedUnitIds,
     }),
-    [dripSchedule.enrollmentDate, dripSchedule.sessionStartDate],
+    [
+      dripSchedule.enrollmentDate,
+      dripSchedule.sessionStartDate,
+      dripSchedule.batchUnlockedUnitIds,
+    ],
   );
 
   // Drill-down state for Content Structure tab

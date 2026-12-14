@@ -12,7 +12,12 @@ import {
 } from "@/services/resume-thread";
 import { fetchModulesWithChapters } from "@/services/study-library/getModulesWithChapters";
 import { fetchEnrolmentLookup } from "@/services/user-enrollment-status";
-import { fetchEnrollmentAnchor, readInstituteDripSettings } from "@/services/drip-schedule";
+import {
+  fetchBatchUnlockedUnits,
+  readSyllabusTrackingEnabled,
+  fetchEnrollmentAnchor,
+  readInstituteDripSettings,
+} from "@/services/drip-schedule";
 import { useDripConditionStore } from "@/stores/study-library/drip-conditions-store";
 import {
   enforceableCondition,
@@ -174,6 +179,28 @@ const dripRules =
       sessionStartDate = anchor.sessionStartDate;
     }
 
+    // Batch-syllabus rules: the units this batch has finished, only when such a
+    // rule is enforced. Null (unknown) lets those rules pass.
+    let batchUnlockedUnitIds: string[] | null = null;
+    // Rules saved on a chapter or slide are not in `enforced`, so an institute
+    // with syllabus tracking on always looks the units up.
+    const needsBatchUnits =
+      settings.enabled &&
+      (enforced.some((config) =>
+        (config.rules ?? []).some((rule) => rule.type === "batch_unit_complete"),
+      ) ||
+        (await readSyllabusTrackingEnabled()));
+    if (instituteId && needsBatchUnits) {
+      batchUnlockedUnitIds = await qc
+        .fetchQuery({
+          queryKey: ["drip-batch-unlocked-units", packageSessionId],
+          queryFn: () => withTimeout(fetchBatchUnlockedUnits(instituteId, packageSessionId)),
+          staleTime: CHECK_STALE_MS,
+          retry: false,
+        })
+        .catch(() => null);
+    }
+
     const parsed = parseDripCondition(store.getDripCondition(courseId));
     return {
       conditionFor: (level, levelId) =>
@@ -189,6 +216,7 @@ const dripRules =
       rowLevelEnabled: store.isDrippingEnable,
       enrollmentDate,
       sessionStartDate,
+      batchUnlockedUnitIds,
     };
   };
 

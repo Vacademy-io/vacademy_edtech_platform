@@ -12,6 +12,7 @@ import type {
   CompletionBasedParams,
   PrerequisiteParams,
   SequentialParams,
+  BatchUnitCompleteParams,
 } from "./types";
 import {
   isDateBasedParams,
@@ -19,6 +20,7 @@ import {
   isCompletionBasedParams,
   isPrerequisiteBasedParams,
   isSequentialBasedParams,
+  isBatchUnitCompleteParams,
 } from "./types";
 
 /**
@@ -52,6 +54,13 @@ export interface LearnerProgressData {
   enrollmentDate?: Date | string | null;
   /** Batch/session start date, used by `relative_date` rules anchored to it. */
   sessionStartDate?: Date | string | null;
+  /**
+   * Syllabus units the learner's batch has completed, for
+   * `batch_unit_complete` rules. null/undefined means unknown (still loading,
+   * lookup failed) or syllabus tracking is off — such rules then pass, so a
+   * failed lookup never locks material.
+   */
+  batchUnlockedUnitIds?: string[] | null;
 }
 
 /**
@@ -297,6 +306,29 @@ function evaluateRule(
         message: isPassed
           ? undefined
           : `Complete previous item with ${threshold}% (current: ${previousCompletion}%)`,
+      };
+    }
+
+    case "batch_unit_complete": {
+      if (!isBatchUnitCompleteParams(params)) {
+        return { passed: true, message: "Invalid batch unit params" };
+      }
+      const unlocked = progressData.batchUnlockedUnitIds;
+      // Unknown or tracking off: never lock on it.
+      if (unlocked === null || unlocked === undefined) {
+        return { passed: true };
+      }
+      const { unit_id, unit_title } = params as BatchUnitCompleteParams;
+      if (unlocked.includes(unit_id)) {
+        return { passed: true };
+      }
+      const unit =
+        typeof unit_title === "string" && unit_title.trim() !== ""
+          ? unit_title
+          : "the previous unit";
+      return {
+        passed: false,
+        message: `Opens when your batch completes ${unit}`,
       };
     }
 
