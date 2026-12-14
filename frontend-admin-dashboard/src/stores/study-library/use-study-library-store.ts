@@ -43,6 +43,8 @@ export interface LevelWithDetailsType {
     name: string;
     duration_in_days: number;
     subjects: SubjectType[];
+    /** Teachers assigned to this batch (sent by the study-library init API). */
+    instructors?: Array<{ id: string; full_name?: string | null }>;
 }
 
 export interface SessionWithLevelsType {
