@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException, status, Request, Header
 from jose import jwt, JWTError, ExpiredSignatureError
 import httpx
 
-from ..config import get_settings, Settings, is_legacy_jwt_key
+from ..config import get_settings, Settings, is_legacy_jwt_key, legacy_key_mode
 from ..schemas.auth import CustomUserDetails, AuthError, PinnedPrincipal
 from . import demo_read_only
 
@@ -102,17 +102,31 @@ def _note_legacy_key_use(claims: dict) -> None:
         if len(_legacy_key_logged_at) >= _PREVIOUS_KEY_LOG_MAX_ENTRIES:
             _legacy_key_logged_at.clear()
         _legacy_key_logged_at[user_id] = now
-    logger.info("JWT_LEGACY_KEY_ACCEPTED user=%s service=ai_service", user_id)
+    logger.info("JWT_LEGACY_KEY_ACCEPTED user=%s service=ai_service kind=%s exp=%s",
+                user_id, _token_kind(claims), _expiry_day(claims))
+
+
+def _token_kind(claims: dict) -> str:
+    """'refresh' for a refresh-token-shaped token (no authorities/permissions), else 'access'."""
+    return "refresh" if claims.get("authorities") is None and claims.get("permissions") is None else "access"
+
+
+def _expiry_day(claims: dict) -> str:
+    exp = claims.get("exp")
+    try:
+        return time.strftime("%Y-%m-%d", time.gmtime(int(exp)))
+    except (TypeError, ValueError):
+        return "-"
 
 
 def _accept_legacy(settings: Settings) -> bool:
-    return bool(getattr(settings, "jwt_accept_legacy_key", True))
+    return legacy_key_mode(settings) != "refuse"
 
 
 def _decode_with_other_key(token: str, key: str, settings: Settings) -> Optional[dict]:
     """
     Claims when token verifies with key (a verification-only key), else None. When
-    key is the old public key, SECURITY_JWT_ACCEPT_LEGACY_KEY decides: accepted and
+    key is the old public key, SECURITY_JWT_LEGACY_KEY_MODE (else SECURITY_JWT_ACCEPT_LEGACY_KEY) decides: accepted and
     logged (JWT_LEGACY_KEY_ACCEPTED), or refused and logged (JWT_LEGACY_KEY_REFUSED).
     """
     try:
@@ -122,9 +136,11 @@ def _decode_with_other_key(token: str, key: str, settings: Settings) -> Optional
     if not is_legacy_jwt_key(key):
         return claims
     if not _accept_legacy(settings):
-        logger.info("JWT_LEGACY_KEY_REFUSED user=%s service=ai_service", str(claims.get("user") or "-"))
+        logger.info("JWT_LEGACY_KEY_REFUSED user=%s service=ai_service kind=%s exp=%s",
+                    str(claims.get("user") or "-"), _token_kind(claims), _expiry_day(claims))
         return None
-    _note_legacy_key_use(claims)
+    if legacy_key_mode(settings) == "log":
+        _note_legacy_key_use(claims)
     return claims
 
 

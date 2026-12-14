@@ -58,6 +58,42 @@ public class JwtService implements InitializingBean {
     public static final String ACCEPT_LEGACY_KEY_PROPERTY = "security.jwt.accept-legacy-key";
 
     /**
+     * What to do with a token that verifies only with the old (pre-rotation) key:
+     * accept (accepted, no per-use line), log (accepted, JWT_LEGACY_KEY_ACCEPTED per use: the
+     * default) or refuse (rejected like a bad signature, JWT_LEGACY_KEY_REFUSED per use; the
+     * apps then get 403 TOKEN_INVALID and renew their session with the refresh token, which
+     * is looked up in the database and does not depend on the signing key). Blank = follow
+     * security.jwt.accept-legacy-key (true = log, false = refuse). Env:
+     * SECURITY_JWT_LEGACY_KEY_MODE. Read at startup.
+     */
+    public static final String LEGACY_KEY_MODE_PROPERTY = "security.jwt.legacy-key-mode";
+
+    public enum LegacyKeyMode {
+        ACCEPT, LOG, REFUSE;
+
+        /** Parses accept|log|refuse (any case); blank or unknown falls back to the boolean setting. */
+        static LegacyKeyMode resolve(String mode, boolean acceptLegacyFallback) {
+            String value = mode == null ? "" : mode.trim().toLowerCase(java.util.Locale.ROOT);
+            switch (value) {
+                case "accept":
+                    return ACCEPT;
+                case "log":
+                    return LOG;
+                case "refuse":
+                case "enforce":
+                    return REFUSE;
+                default:
+                    if (!value.isEmpty()) {
+                        LoggerFactory.getLogger(JwtService.class).warn(
+                                "{}={} is not one of accept|log|refuse; using {}={}.", LEGACY_KEY_MODE_PROPERTY,
+                                value, ACCEPT_LEGACY_KEY_PROPERTY, acceptLegacyFallback);
+                    }
+                    return acceptLegacyFallback ? LOG : REFUSE;
+            }
+        }
+    }
+
+    /**
      * Local development only: start without JWT_SECRET_KEY, signing with a random key made for
      * this process. Default false: a service without JWT_SECRET_KEY refuses to start.
      * Env: SECURITY_JWT_ALLOW_EPHEMERAL_KEY.
@@ -81,10 +117,14 @@ public class JwtService implements InitializingBean {
 
     // Set from configuration when the bean starts; the defaults keep today's behaviour.
     static volatile boolean acceptLegacyKey = true;
+    static volatile LegacyKeyMode legacyKeyMode = LegacyKeyMode.LOG;
     static volatile String serviceName = "unknown";
 
     @Value("${" + ACCEPT_LEGACY_KEY_PROPERTY + ":true}")
     private boolean acceptLegacyKeySetting = true;
+
+    @Value("${" + LEGACY_KEY_MODE_PROPERTY + ":}")
+    private String legacyKeyModeSetting = "";
 
     @Value("${" + ALLOW_EPHEMERAL_KEY_PROPERTY + ":false}")
     private boolean allowEphemeralKeySetting;
@@ -102,13 +142,21 @@ public class JwtService implements InitializingBean {
     // single open browser tab does not write a line for every request.
     private static final long LEGACY_KEY_LOG_INTERVAL_MS = 5 * 60 * 1000L;
     private static final Map<String, Long> legacyKeyLoggedAt = new ConcurrentHashMap<>();
+    private static final Map<String, Long> legacyKeyRefusedLoggedAt = new ConcurrentHashMap<>();
+
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
     @Override
     public void afterPropertiesSet() {
         serviceName = applicationName == null || applicationName.isBlank() ? "unknown" : applicationName.trim();
-        acceptLegacyKey = acceptLegacyKeySetting;
+        legacyKeyMode = LegacyKeyMode.resolve(legacyKeyModeSetting, acceptLegacyKeySetting);
+        acceptLegacyKey = legacyKeyMode != LegacyKeyMode.REFUSE;
         checkSigningKeyAtStartup(secretKeyConfigured, allowEphemeralKeySetting, secretKey, previousKeyIsLegacy,
                 acceptLegacyKey, serviceName);
+        if (previousKeyIsLegacy) {
+            log.info("Old-key tokens: {}={} on service={}.", LEGACY_KEY_MODE_PROPERTY,
+                    legacyKeyMode.name().toLowerCase(java.util.Locale.ROOT), serviceName);
+        }
     }
 
     /**
@@ -219,31 +267,40 @@ public class JwtService implements InitializingBean {
     static Claims parseSignedClaims(String token, String currentKey, String previousKey) {
         return parseSignedClaims(token, currentKey, previousKey,
                 previousKey != null && (previousKey == previousSecretKey ? previousKeyIsLegacy : isLegacyKey(previousKey)),
-                acceptLegacyKey);
+                legacyKeyMode);
+    }
+
+    static Claims parseSignedClaims(String token, String currentKey, String previousKey,
+                                    boolean previousIsLegacy, boolean acceptLegacy) {
+        return parseSignedClaims(token, currentKey, previousKey, previousIsLegacy,
+                acceptLegacy ? LegacyKeyMode.LOG : LegacyKeyMode.REFUSE);
     }
 
     /**
      * previousIsLegacy: the previous key is the old public key. Then a token that verifies only
-     * with it is accepted when acceptLegacy is true (logged as JWT_LEGACY_KEY_ACCEPTED) and
-     * rejected as a bad signature when it is false (logged as JWT_LEGACY_KEY_REFUSED).
+     * with it is accepted in modes accept and log (log writes JWT_LEGACY_KEY_ACCEPTED) and
+     * rejected as a bad signature in mode refuse (logged as JWT_LEGACY_KEY_REFUSED).
      */
     static Claims parseSignedClaims(String token, String currentKey, String previousKey,
-                                    boolean previousIsLegacy, boolean acceptLegacy) {
+                                    boolean previousIsLegacy, LegacyKeyMode mode) {
         try {
             return parseWith(token, currentKey);
         } catch (SignatureException signedWithAnotherKey) {
             if (previousKey == null) {
                 throw signedWithAnotherKey;
             }
-            if (previousIsLegacy && !acceptLegacy) {
+            if (previousIsLegacy && mode == LegacyKeyMode.REFUSE) {
                 Claims refused;
                 try {
                     refused = parseWith(token, previousKey);
                 } catch (RuntimeException notLegacyOrExpired) {
                     throw signedWithAnotherKey;
                 }
-                LoggerFactory.getLogger(JwtService.class).info("JWT_LEGACY_KEY_REFUSED user={} service={}",
-                        userIdOf(refused), serviceName);
+                if (dueForLog(legacyKeyRefusedLoggedAt, userIdOf(refused), LEGACY_KEY_LOG_INTERVAL_MS)) {
+                    LoggerFactory.getLogger(JwtService.class).info(
+                            "JWT_LEGACY_KEY_REFUSED user={} service={} kind={} exp={}",
+                            userIdOf(refused), serviceName, tokenKind(refused), expiryDay(refused));
+                }
                 throw signedWithAnotherKey;
             }
             Claims claims;
@@ -253,7 +310,9 @@ public class JwtService implements InitializingBean {
                 throw signedWithAnotherKey;
             }
             if (previousIsLegacy) {
-                noteLegacyKeyUse(claims);
+                if (mode == LegacyKeyMode.LOG) {
+                    noteLegacyKeyUse(claims);
+                }
             } else {
                 notePreviousKeyUse(claims);
             }
@@ -289,7 +348,23 @@ public class JwtService implements InitializingBean {
             return;
         }
         LoggerFactory.getLogger(JwtService.class)
-                .info("JWT_LEGACY_KEY_ACCEPTED user={} service={}", userId, serviceName);
+                .info("JWT_LEGACY_KEY_ACCEPTED user={} service={} kind={} exp={}", userId, serviceName,
+                        tokenKind(claims), expiryDay(claims));
+    }
+
+    /**
+     * "refresh" for a token shaped like the ones RefreshTokenService stores (no authorities
+     * claim), "access" otherwise. Lets the log tell a session token apart from a refresh token
+     * sent as a bearer.
+     */
+    static String tokenKind(Claims claims) {
+        return claims.get("authorities") == null && claims.get("permissions") == null ? "refresh" : "access";
+    }
+
+    /** Expiry day (UTC, yyyy-MM-dd) of the token, "-" when it has none. */
+    static String expiryDay(Claims claims) {
+        Date exp = claims.getExpiration();
+        return exp == null ? "-" : exp.toInstant().toString().substring(0, 10);
     }
 
     private static boolean dueForLog(Map<String, Long> loggedAt, String userId, long intervalMs) {

@@ -126,4 +126,47 @@ class JwtServiceTwoKeyTest {
         assertEquals("u-10", JwtService.parseSignedClaims(tokenSignedWith(PREVIOUS, "u-10", 60_000), CURRENT, PREVIOUS)
                 .get("user"));
     }
+
+    @Test
+    void legacyKeyModeDefaultsToLog() {
+        assertEquals(JwtService.LegacyKeyMode.LOG, JwtService.legacyKeyMode);
+    }
+
+    @Test
+    void legacyKeyModeParsesEachValueAndFallsBackToTheBooleanSetting() {
+        assertEquals(JwtService.LegacyKeyMode.ACCEPT, JwtService.LegacyKeyMode.resolve("accept", false));
+        assertEquals(JwtService.LegacyKeyMode.LOG, JwtService.LegacyKeyMode.resolve(" LOG ", false));
+        assertEquals(JwtService.LegacyKeyMode.REFUSE, JwtService.LegacyKeyMode.resolve("refuse", true));
+        assertEquals(JwtService.LegacyKeyMode.REFUSE, JwtService.LegacyKeyMode.resolve("enforce", true));
+        assertEquals(JwtService.LegacyKeyMode.LOG, JwtService.LegacyKeyMode.resolve("", true));
+        assertEquals(JwtService.LegacyKeyMode.REFUSE, JwtService.LegacyKeyMode.resolve(null, false));
+        assertEquals(JwtService.LegacyKeyMode.LOG, JwtService.LegacyKeyMode.resolve("bogus", true));
+    }
+
+    @Test
+    void legacyKeyModeAcceptAndLogAcceptRefuseRejects() {
+        String token = tokenSignedWith(PREVIOUS, "u-11", 60_000);
+        assertEquals("u-11", JwtService.parseSignedClaims(token, CURRENT, PREVIOUS, true, JwtService.LegacyKeyMode.ACCEPT)
+                .get("user"));
+        assertEquals("u-11", JwtService.parseSignedClaims(token, CURRENT, PREVIOUS, true, JwtService.LegacyKeyMode.LOG)
+                .get("user"));
+        assertThrows(SignatureException.class,
+                () -> JwtService.parseSignedClaims(token, CURRENT, PREVIOUS, true, JwtService.LegacyKeyMode.REFUSE));
+        // Refuse never touches tokens signed with the current key.
+        assertEquals("u-12", JwtService.parseSignedClaims(tokenSignedWith(CURRENT, "u-12", 60_000), CURRENT, PREVIOUS,
+                true, JwtService.LegacyKeyMode.REFUSE).get("user"));
+    }
+
+    @Test
+    void tokenKindTellsRefreshTokensFromAccessTokens() {
+        Claims refreshShaped = JwtService.parseSignedClaims(tokenSignedWith(CURRENT, "u-13", 60_000), CURRENT, null);
+        assertEquals("refresh", JwtService.tokenKind(refreshShaped));
+        String access = Jwts.builder()
+                .setClaims(Map.of("user", "u-14", "authorities", Map.of(), "permissions", List.of()))
+                .setExpiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(CURRENT)), SignatureAlgorithm.HS256)
+                .compact();
+        assertEquals("access", JwtService.tokenKind(JwtService.parseSignedClaims(access, CURRENT, null)));
+        assertEquals(10, JwtService.expiryDay(refreshShaped).length());
+    }
 }

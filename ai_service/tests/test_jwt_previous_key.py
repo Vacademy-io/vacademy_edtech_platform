@@ -116,3 +116,31 @@ def test_legacy_key_is_refused_when_the_setting_is_off(monkeypatch, caplog):
 def test_settings_without_the_legacy_field_accept_as_before(monkeypatch):
     _as_legacy(monkeypatch, PREVIOUS)
     assert security._decode_jwt_token(_token(PREVIOUS), _settings(PREVIOUS))["user"] == "u-1"
+
+
+def _staged_mode(mode, previous=PREVIOUS):
+    staged = _staged(previous)
+    staged.jwt_legacy_key_mode = mode
+    return staged
+
+
+def test_legacy_key_mode_refuse_rejects_and_accept_stays_quiet(monkeypatch, caplog):
+    _as_legacy(monkeypatch, PREVIOUS)
+    security._legacy_key_logged_at.clear()
+    with caplog.at_level(logging.INFO):
+        assert security._decode_jwt_token(_token(PREVIOUS, user="u-m1"), _staged_mode("refuse")) is None
+        assert security._decode_jwt_token(_token(PREVIOUS, user="u-m2"), _staged_mode("accept"))["user"] == "u-m2"
+        assert security._decode_jwt_token(_token(PREVIOUS, user="u-m3"), _staged_mode("log"))["user"] == "u-m3"
+    assert "JWT_LEGACY_KEY_REFUSED user=u-m1 service=ai_service" in caplog.text
+    assert "JWT_LEGACY_KEY_ACCEPTED user=u-m2" not in caplog.text
+    assert "JWT_LEGACY_KEY_ACCEPTED user=u-m3 service=ai_service kind=" in caplog.text
+    # Refuse never touches the current key.
+    assert security._decode_jwt_token(_token(CURRENT), _staged_mode("refuse"))["user"] == "u-1"
+
+
+def test_legacy_key_mode_blank_follows_the_boolean_setting():
+    from app.config import legacy_key_mode
+    assert legacy_key_mode(_staged()) == "log"
+    assert legacy_key_mode(_staged(accept_legacy=False)) == "refuse"
+    assert legacy_key_mode(_staged_mode("ENFORCE")) == "refuse"
+    assert legacy_key_mode(_staged_mode("nonsense")) == "log"

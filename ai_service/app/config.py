@@ -51,6 +51,16 @@ def is_legacy_jwt_key(key: Optional[str]) -> bool:
     return hashlib.sha256(key.strip().encode("utf-8")).hexdigest() == LEGACY_JWT_KEY_SHA256
 
 
+def legacy_key_mode(settings) -> str:
+    """accept | log | refuse for tokens that verify only with the old public key."""
+    mode = (getattr(settings, "jwt_legacy_key_mode", "") or "").strip().lower()
+    if mode == "enforce":
+        mode = "refuse"
+    if mode in ("accept", "log", "refuse"):
+        return mode
+    return "log" if bool(getattr(settings, "jwt_accept_legacy_key", True)) else "refuse"
+
+
 def _env_flag(name: str, default: bool) -> bool:
     raw = (os.getenv(name) or "").strip().lower()
     if not raw:
@@ -305,6 +315,11 @@ class Settings(BaseSettings):
     # true (today's behaviour); each use logs JWT_LEGACY_KEY_ACCEPTED. Same setting as
     # security.jwt.accept-legacy-key on the Java services.
     jwt_accept_legacy_key: bool = _env_flag("SECURITY_JWT_ACCEPT_LEGACY_KEY", True)
+    # accept | log | refuse, as security.jwt.legacy-key-mode on the Java services: accept =
+    # accepted without a per-use line, log = accepted with JWT_LEGACY_KEY_ACCEPTED (default),
+    # refuse = rejected with JWT_LEGACY_KEY_REFUSED. Blank = follow
+    # SECURITY_JWT_ACCEPT_LEGACY_KEY (true = log, false = refuse).
+    jwt_legacy_key_mode: str = os.getenv("SECURITY_JWT_LEGACY_KEY_MODE", "").strip().lower()
 
     @field_validator("jwt_secret_key", mode="before")
     @classmethod
@@ -500,8 +515,9 @@ def check_jwt_key_at_startup(settings: "Settings") -> None:
     if any(is_legacy_jwt_key(k) for k in [previous, *accepted]):
         log.warning("The old public key is configured for verification; tokens signed with it are %s on "
                     "service=ai_service (SECURITY_JWT_ACCEPT_LEGACY_KEY=%s).",
-                    "accepted" if settings.jwt_accept_legacy_key else "refused",
+                    "refused" if legacy_key_mode(settings) == "refuse" else "accepted",
                     str(settings.jwt_accept_legacy_key).lower())
+        log.info("Old-key tokens: SECURITY_JWT_LEGACY_KEY_MODE=%s on service=ai_service.", legacy_key_mode(settings))
 
 
 @lru_cache(maxsize=1)
