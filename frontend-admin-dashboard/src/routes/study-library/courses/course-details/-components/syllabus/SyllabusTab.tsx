@@ -11,6 +11,7 @@ import {
     ListChecks,
     PencilSimple,
     PushPin,
+    Sparkle,
     Stack,
     WarningCircle,
 } from '@phosphor-icons/react';
@@ -26,6 +27,7 @@ import {
     fetchBatchStudents,
     fetchClassLog,
     fetchToMark,
+    useSyllabusSettings,
     type OverdueUnit,
     syllabusError,
     syllabusKeys,
@@ -44,6 +46,9 @@ import { CoveredDialog } from './CoveredDialog';
 import { SyllabusEditorDialog } from './SyllabusEditorDialog';
 import { SheetImportDialog } from './SheetImportDialog';
 import { FromChaptersDialog } from './FromChaptersDialog';
+import { AiDraftDialog } from './AiDraftDialog';
+import { LessonNotesView } from './LessonNotesView';
+import { getUserId } from '@/utils/userDetails';
 import { PinDialog } from './PinDialog';
 import { ClassSheetDialog } from './ClassSheetDialog';
 import { StudentStatusChip, StudentSyllabusPanel } from './StudentSyllabusPanel';
@@ -73,9 +78,11 @@ export function SyllabusTab({ packageSessionId }: Props) {
         enabled: !!packageSessionId,
     });
 
+    const settings = useSyllabusSettings();
     const [editorOpen, setEditorOpen] = useState(false);
     const [importOpen, setImportOpen] = useState<'syllabus' | 'start-dates' | null>(null);
     const [chaptersOpen, setChaptersOpen] = useState(false);
+    const [aiOpen, setAiOpen] = useState(false);
     const [datesOpen, setDatesOpen] = useState(false);
     const [breaksOpen, setBreaksOpen] = useState(false);
     const [covered, setCovered] = useState<{ open: boolean; target: ClassTarget }>({ open: false, target: null });
@@ -136,6 +143,13 @@ export function SyllabusTab({ packageSessionId }: Props) {
                 onOpenChange={setChaptersOpen}
                 packageSessionId={packageSessionId}
             />
+            <AiDraftDialog
+                open={aiOpen}
+                onOpenChange={setAiOpen}
+                packageId={data.batch.package_id}
+                levelId={data.batch.level_id}
+                levelName={levelName}
+            />
             {data.syllabus && (
                 <>
                     <PlanDatesDialog
@@ -186,7 +200,7 @@ export function SyllabusTab({ packageSessionId }: Props) {
                                 One syllabus serves every batch of this level. Each batch then gets its own dated plan.
                             </p>
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             <SetupCard
                                 icon={<PencilSimple className="size-5" />}
                                 title="Write it here"
@@ -207,6 +221,13 @@ export function SyllabusTab({ packageSessionId }: Props) {
                                 body="Turn this batch's chapters and slides into a syllabus."
                                 action="Build from chapters"
                                 onClick={() => setChaptersOpen(true)}
+                            />
+                            <SetupCard
+                                icon={<Sparkle className="size-5" />}
+                                title="Draft from a document"
+                                body="Upload the syllabus PDF; AI lays it out as units and portions for you to check."
+                                action="Draft with AI"
+                                onClick={() => setAiOpen(true)}
                             />
                         </div>
                     </div>
@@ -271,6 +292,7 @@ export function SyllabusTab({ packageSessionId }: Props) {
                     <TabsTrigger value="students">Students</TabsTrigger>
                     <TabsTrigger value="log">Class log</TabsTrigger>
                     <TabsTrigger value="to-mark">To mark</TabsTrigger>
+                    {settings.data?.lesson_notes && <TabsTrigger value="notes">Lesson notes</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="plan">
                     <PlanTimeline data={data} packageSessionId={packageSessionId} onPin={setPinUnit} />
@@ -284,6 +306,15 @@ export function SyllabusTab({ packageSessionId }: Props) {
                 <TabsContent value="to-mark">
                     <ToMarkView packageSessionId={packageSessionId} onMark={openCovered} />
                 </TabsContent>
+                {settings.data?.lesson_notes && (
+                    <TabsContent value="notes">
+                        <LessonNotesView
+                            packageSessionId={packageSessionId}
+                            units={data.units ?? []}
+                            currentUserId={getUserId() ?? null}
+                        />
+                    </TabsContent>
+                )}
             </Tabs>
             {dialogs}
         </div>
