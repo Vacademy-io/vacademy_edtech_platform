@@ -193,6 +193,7 @@ export const QUESTION_SLIDE_MY_RESULT = `${BASE_URL}/admin-core-service/learner-
 export const CBE_QUESTION_SLIDE_SUBMIT = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/question-slide/cbe/submit`;
 export const CBE_QUESTION_SLIDE_MY_ATTEMPTS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/question-slide/cbe/my-attempts`;
 export const INIT_STUDY_LIBRARY = `${BASE_URL}/admin-core-service/v1/learner-study-library/init-details`;
+export const INIT_STUDY_LIBRARY_PUBLIC = `${BASE_URL}/admin-core-service/open/v1/learner-study-library/init-details`;
 export const MODULES_WITH_CHAPTERS = `${BASE_URL}/admin-core-service/open/v1/learner-study-library/modules-with-chapters`;
 export const MODULES_WITH_CHAPTERS_PRIVATE = `${BASE_URL}/admin-core-service/v1/learner-study-library/modules-with-chapters`;
 export const CHAPTERS_WITH_SLIDES = `${BASE_URL}/admin-core-service/open/v1/learner-study-library/chapters-with-slides`;

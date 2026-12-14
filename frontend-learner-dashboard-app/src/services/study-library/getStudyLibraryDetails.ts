@@ -1,6 +1,6 @@
 // services/study-library/getStudyLibraryDetails.ts
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
-import { INIT_STUDY_LIBRARY } from "@/constants/urls";
+import { INIT_STUDY_LIBRARY, INIT_STUDY_LIBRARY_PUBLIC } from "@/constants/urls";
 import { useStudyLibraryStore, SubjectType } from "@/stores/study-library/use-study-library-store";
 import { getInstituteId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import { queryOptions } from "@tanstack/react-query";
@@ -19,6 +19,21 @@ export const fetchStudyLibraryDetails = async (packageSessionId: string): Promis
       packageSessionId: packageSessionId,
     },
   });
+  return response.data;
+};
+
+/**
+ * The subjects of a package session from the open outline route, for pages a
+ * learner sees before joining. The signed-in route above serves members of the
+ * package session only.
+ */
+export const fetchStudyLibraryDetailsPublic = async (
+  packageSessionId: string,
+): Promise<SubjectType[]> => {
+  const response = await authenticatedAxiosInstance.get(
+    INIT_STUDY_LIBRARY_PUBLIC,
+    { params: { packageSessionId } },
+  );
   return response.data;
 };
 

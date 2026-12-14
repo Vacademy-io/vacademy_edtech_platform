@@ -48,6 +48,7 @@ import {
   fetchSlidesByPackageSession,
   Slide,
 } from "@/hooks/study-library/use-slides";
+import { fetchSlidesByChapterId as fetchSlideOutlineByChapterId } from "@/hooks/study-library/use-slides-public";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -226,6 +227,23 @@ const ContentCardDescription = ({
   );
 };
 
+/**
+ * Which endpoints the outline reads from.
+ * - "enrolled": the signed-in learner routes (full slides, progress, drip).
+ * - "outline": the open outline routes the public course page uses, for a
+ *   learner without a membership in this package session. The signed-in
+ *   content routes refuse those learners once their enrolment check enforces.
+ * - "pending": enrolment not known yet; nothing is loaded until it is.
+ */
+export type CourseContentAccess = "enrolled" | "outline" | "pending";
+
+/** At most this many per-chapter outline requests at once. */
+const OUTLINE_SLIDE_FETCH_CONCURRENCY = 6;
+
+const isForbiddenError = (error: unknown): boolean =>
+  (error as { response?: { status?: number } } | null)?.response?.status ===
+  403;
+
 export const CourseStructureDetails = ({
   selectedSession,
   selectedLevel,
@@ -234,6 +252,7 @@ export const CourseStructureDetails = ({
   packageSessionId,
   selectedTab,
   isEnrolledInCourse,
+  contentAccess = "enrolled",
   contentOnly,
   chapterOpensFirstSlide,
   contentCardImageFit = "cover",
@@ -252,6 +271,9 @@ export const CourseStructureDetails = ({
   packageSessionId: string;
   selectedTab: string;
   isEnrolledInCourse?: boolean;
+  /** Which endpoints to load the outline from (see CourseContentAccess).
+   *  Defaults to "enrolled", the behaviour before this prop existed. */
+  contentAccess?: CourseContentAccess;
   /** "contentOnly" course-details layout: this card is the whole page, so the
    *  tab strip collapses to Content Structure regardless of what the tab
    *  settings say. See EnrolledCourseLayout in student-display-settings. */
@@ -639,6 +661,45 @@ export const CourseStructureDetails = ({
   >({});
   const [isModulesLoading, setIsModulesLoading] = useState<boolean>(false);
   const queryClient = useQueryClient();
+
+  // The last settled access. Enrolment can read as loading again later (a
+  // refresh after focus), and the outline already on screen should not be
+  // thrown away for that; only a settled change reloads it.
+  const [access, setAccess] = useState<CourseContentAccess>(contentAccess);
+  useEffect(() => {
+    if (contentAccess !== "pending") setAccess(contentAccess);
+  }, [contentAccess]);
+  const outlineOnly = access === "outline";
+
+  // Per-chapter slide list. Learners in this package session read the
+  // signed-in list (progress, drip rules); everyone else reads the open
+  // outline: titles, types, order and lengths, which is all this list shows
+  // to a learner who cannot open the slides. Separate cache keys, since the
+  // two answers differ in shape.
+  const slidesQueryFor = useCallback(
+    (chapterId: string) =>
+      outlineOnly
+        ? {
+            queryKey: ["slides-outline", chapterId],
+            queryFn: async () =>
+              (await fetchSlideOutlineByChapterId(chapterId)) as unknown as Slide[],
+          }
+        : {
+            queryKey: ["slides", chapterId],
+            queryFn: () => fetchSlidesByChapterId(chapterId),
+          },
+    [outlineOnly],
+  );
+
+  // A settled change of access (for example enrolment found after the first
+  // load) drops the slides read the other way so they are read again.
+  const loadedAccessRef = useRef<CourseContentAccess>(access);
+  useEffect(() => {
+    if (loadedAccessRef.current === access) return;
+    loadedAccessRef.current = access;
+    setSlidesMap({});
+    setSlidesLoadingStatus({});
+  }, [access]);
 
   // Chapter id -> server-computed percentage, flattened from the loaded modules.
   const chapterPercentById = useMemo(() => {
@@ -1256,8 +1317,7 @@ export const CourseStructureDetails = ({
 
       try {
         const raw = await queryClient.fetchQuery({
-          queryKey: ["slides", chapterId],
-          queryFn: () => fetchSlidesByChapterId(chapterId),
+          ...slidesQueryFor(chapterId),
           staleTime: 15_000,
         });
         // Normalize both response shapes (bare array | { data: [...] }) to Slide[]
@@ -1272,7 +1332,7 @@ export const CourseStructureDetails = ({
         slidesRequestsRef.current.delete(key);
       }
     },
-    [queryClient],
+    [queryClient, slidesQueryFor],
   );
 
   /**
@@ -1295,8 +1355,7 @@ export const CourseStructureDetails = ({
       if (!slides) {
         try {
           const raw = await queryClient.fetchQuery({
-            queryKey: ["slides", chapterId],
-            queryFn: () => fetchSlidesByChapterId(chapterId),
+            ...slidesQueryFor(chapterId),
             staleTime: 15_000,
           });
           slides = Array.isArray(raw)
@@ -1324,12 +1383,14 @@ export const CourseStructureDetails = ({
     // state); referencing it here would defeat the memo, and it is stable in
     // behaviour, so it is deliberately not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [slidesMap, slideEvaluations, queryClient]
+    [slidesMap, slideEvaluations, queryClient, slidesQueryFor]
   );
 
   const loadAllSlidesBulk = useCallback(
     async (chapterIds: string[]): Promise<boolean> => {
-      if (!packageSessionId) return false;
+      // The bulk route is a signed-in content route; the outline has no bulk
+      // form, so outline readers take the per-chapter path.
+      if (!packageSessionId || outlineOnly) return false;
       // Mark requested chapters as loading so the open-chapter effect doesn't
       // start parallel per-chapter fetches while the bulk request is in flight.
       setSlidesLoadingStatus((prev) => {
@@ -1382,7 +1443,7 @@ export const CourseStructureDetails = ({
         return false;
       }
     },
-    [packageSessionId, queryClient],
+    [packageSessionId, queryClient, outlineOnly],
   );
 
   const loadAllSlidesBulkRef = useRef(loadAllSlidesBulk);
@@ -1394,8 +1455,10 @@ export const CourseStructureDetails = ({
     return useMutation({
       mutationFn: async ({
         subjects: currentSubjects,
+        outlineOnly: readOutline,
       }: {
         subjects: SubjectType[];
+        outlineOnly: boolean;
       }) => {
         // Ensure packageSessionId is available for all course depths
         if (!packageSessionId) {
@@ -1418,13 +1481,33 @@ export const CourseStructureDetails = ({
                 "MODULES_WITH_CHAPTERS_RESOLVED",
                 subject.id,
                 packageSessionId,
+                readOutline ? "outline" : "enrolled",
               ],
               queryFn: async () => {
-                // For depth 5 courses, try using the public endpoint first
-                let r = await fetchModulesWithChapters(
-                  subject.id,
-                  packageSessionId,
-                );
+                // Not in this package session: the open outline only.
+                if (readOutline) {
+                  return fetchModulesWithChaptersPublic(
+                    subject.id,
+                    packageSessionId,
+                  );
+                }
+                let r;
+                try {
+                  r = await fetchModulesWithChapters(
+                    subject.id,
+                    packageSessionId,
+                  );
+                } catch (error) {
+                  // Refused by the enrolment check (the local enrolment list
+                  // was out of date): show the outline instead of nothing.
+                  if (isForbiddenError(error)) {
+                    return fetchModulesWithChaptersPublic(
+                      subject.id,
+                      packageSessionId,
+                    );
+                  }
+                  throw error;
+                }
                 // Fallback: if private returns empty, try public once (for ALL tab/unenrolled visibility)
                 if (Array.isArray(r) && r.length === 0) {
                   try {
@@ -1476,17 +1559,20 @@ export const CourseStructureDetails = ({
     }
     // Explicit user refresh (pull-to-refresh): drop the cached modules/slides
     // so the reload below actually hits the network.
+    if (access === "pending") return;
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: ["MODULES_WITH_CHAPTERS_RESOLVED"],
       }),
       queryClient.invalidateQueries({ queryKey: ["slides"] }),
+      queryClient.invalidateQueries({ queryKey: ["slides-outline"] }),
     ]);
     // Refresh by reloading modules
     try {
       setIsModulesLoading(true);
       const modulesMap = await fetchModules({
         subjects: getSubjectDetails(courseData, selectedSession, selectedLevel),
+        outlineOnly,
       });
       setSubjectModulesMap(modulesMap);
 
@@ -4255,7 +4341,7 @@ export const CourseStructureDetails = ({
   useEffect(() => {
     // Use effectiveSubjects (form or course-init) so we call modules-with-chapters as soon as we have packageSessionId + subjects
     const subjects = effectiveSubjects;
-    const fetchKey = `${packageSessionId}:${subjects.map((s) => s.id).join(",")}`;
+    const fetchKey = `${access}:${packageSessionId}:${subjects.map((s) => s.id).join(",")}`;
 
     // Skip if level not selected, no packageSessionId, or already fetched this exact combo
     if (
@@ -4267,6 +4353,14 @@ export const CourseStructureDetails = ({
       return;
     }
 
+    // Enrolment not known yet: wait (with the loading skeleton) rather than
+    // guess which endpoints to read.
+    if (access === "pending") {
+      setIsModulesLoading(true);
+      return;
+    }
+    const readOutline = access === "outline";
+
     // Increment generation so any in-flight fetch becomes stale
     const generation = ++fetchGenerationRef.current;
 
@@ -4274,7 +4368,10 @@ export const CourseStructureDetails = ({
       handleLoadingChangeRef.current(true);
       setIsModulesLoading(true);
       try {
-        const modulesMap = await fetchModulesRef.current({ subjects });
+        const modulesMap = await fetchModulesRef.current({
+          subjects,
+          outlineOnly: readOutline,
+        });
 
         // Discard result if a newer fetch was started while this one was in-flight
         if (generation !== fetchGenerationRef.current) return;
@@ -4337,6 +4434,24 @@ export const CourseStructureDetails = ({
           });
         });
         void (async () => {
+          if (readOutline) {
+            // No bulk outline route: per chapter, a few at a time.
+            const queue = [...allChapterIds];
+            const worker = async () => {
+              while (queue.length > 0) {
+                if (generation !== fetchGenerationRef.current) return;
+                const chapterId = queue.shift();
+                if (chapterId) await getSlidesWithChapterIdRef.current(chapterId);
+              }
+            };
+            await Promise.all(
+              Array.from(
+                { length: Math.min(OUTLINE_SLIDE_FETCH_CONCURRENCY, queue.length) },
+                worker,
+              ),
+            );
+            return;
+          }
           const bulkLoaded = await loadAllSlidesBulkRef.current(allChapterIds);
           if (!bulkLoaded) {
             allChapterIds.forEach((chapterId) => {
@@ -4367,6 +4482,7 @@ export const CourseStructureDetails = ({
     selectedLevel,
     subjectsKeyForCurrentSelection,
     effectiveSubjects,
+    access,
   ]);
 
   // Keep studyLibraryData in sync with effective subjects (form or course-init) so UI shows the list
