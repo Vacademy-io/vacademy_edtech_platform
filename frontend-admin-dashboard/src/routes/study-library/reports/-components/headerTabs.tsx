@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import BatchReports from './batch/batchReports';
 import LeaderboardReports from './leaderboard/LeaderboardReports';
+import SyllabusReports from './syllabus/SyllabusReports';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -52,9 +54,13 @@ export default function HeaderTabs() {
     // for disabled institutes while the query resolves).
     const showLeaderboard = badgesEnabled === true;
 
+    // Syllabus tab: only for institutes with syllabus tracking switched on.
+    const { enabled: showSyllabus, isLoading: syllabusGateLoading } = useSyllabusTrackingGate();
+
     useEffect(() => {
         if (!showLeaderboard && selectedTab === 'LEADERBOARD') setSelectedTab('BATCH');
-    }, [showLeaderboard, selectedTab]);
+        if (!syllabusGateLoading && !showSyllabus && selectedTab === 'SYLLABUS') setSelectedTab('BATCH');
+    }, [showLeaderboard, selectedTab, showSyllabus, syllabusGateLoading]);
 
     const settingsMutation = useMutation({ mutationFn: fetchInstituteSetting });
     const { isPending } = settingsMutation;
@@ -194,6 +200,17 @@ export default function HeaderTabs() {
                                 {t('tabs.leaderboard')}
                             </TabsTrigger>
                         )}
+                        {showSyllabus && (
+                            <TabsTrigger
+                                value="SYLLABUS"
+                                className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'SYLLABUS'
+                                        ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
+                                        : 'border-none bg-transparent'
+                                    }`}
+                            >
+                                Syllabus
+                            </TabsTrigger>
+                        )}
                     </TabsList>
                     <div className="w-full sm:w-auto">
                         <MyButton
@@ -213,6 +230,11 @@ export default function HeaderTabs() {
                 {showLeaderboard && (
                     <TabsContent value="LEADERBOARD">
                         <LeaderboardReports></LeaderboardReports>
+                    </TabsContent>
+                )}
+                {showSyllabus && (
+                    <TabsContent value="SYLLABUS">
+                        <SyllabusReports />
                     </TabsContent>
                 )}
             </Tabs>

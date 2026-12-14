@@ -22,7 +22,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
  * learner side; date and day-wise rules are enforced as soon as they are saved.
  */
 export const isProgressRule = (rule: DripConditionRule): boolean =>
-    rule.type !== 'date_based' && rule.type !== 'relative_date';
+    rule.type !== 'date_based' && rule.type !== 'relative_date' && rule.type !== 'batch_unit_complete';
 
 /**
  * Generate a unique ID for drip conditions
@@ -77,6 +77,10 @@ export const formatDripRule = (rule: DripConditionRule): string => {
         case 'sequential': {
             const seqParams = rule.params as { threshold: number };
             return `Previous item completed ≥ ${seqParams.threshold}%`;
+        }
+        case 'batch_unit_complete': {
+            const unitParams = rule.params as { unit_title?: string };
+            return `When the batch completes ${unitParams.unit_title || 'a unit'}`;
         }
         default:
             return 'Custom rule';
@@ -308,6 +312,11 @@ const validateRule = (rule: DripConditionRule, index: number): string[] => {
             }
             break;
         }
+        case 'batch_unit_complete': {
+            const unitParams = rule.params as { unit_id?: string };
+            if (!unitParams.unit_id) errors.push(`${prefix} Choose the unit the batch must complete`);
+            break;
+        }
     }
 
     return errors;
@@ -328,6 +337,8 @@ export const getRuleTypeDisplayName = (type: DripConditionRuleType): string => {
             return 'Prerequisite';
         case 'sequential':
             return 'Sequential';
+        case 'batch_unit_complete':
+            return 'When the batch completes a unit';
         default:
             return type;
     }
@@ -378,6 +389,8 @@ export const createDefaultRule = (type: DripConditionRuleType): DripConditionRul
                     threshold: 100,
                 },
             };
+        case 'batch_unit_complete':
+            return { type: 'batch_unit_complete', params: { unit_id: '' } };
     }
 };
 

@@ -87,7 +87,8 @@ export type DripConditionRuleType =
     | 'relative_date'
     | 'completion_based'
     | 'prerequisite'
-    | 'sequential';
+    | 'sequential'
+    | 'batch_unit_complete';
 export type DripConditionMetric = 'average_of_last_n' | 'average_of_all';
 /** What a day-wise rule counts day 1 from. */
 export type DripAnchor = 'enrollment' | 'session_start';
@@ -128,12 +129,20 @@ export interface SequentialParams {
     threshold: number; // 0-100
 }
 
+/** Opens once the learner's batch has taught every portion of a syllabus unit. */
+export interface BatchUnitCompleteParams {
+    unit_id: string;
+    /** Stored for the learner's lock message. */
+    unit_title?: string;
+}
+
 export type DripConditionRuleParams =
     | DateBasedParams
     | RelativeDateParams
     | CompletionBasedParams
     | PrerequisiteParams
-    | SequentialParams;
+    | SequentialParams
+    | BatchUnitCompleteParams;
 
 export interface DripConditionRule {
     type: DripConditionRuleType;

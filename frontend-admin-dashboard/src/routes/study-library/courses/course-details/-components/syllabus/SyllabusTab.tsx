@@ -26,6 +26,7 @@ import {
     fetchBatchStudents,
     fetchClassLog,
     fetchToMark,
+    type OverdueUnit,
     syllabusError,
     syllabusKeys,
     unmarkTaught,
@@ -747,7 +748,8 @@ function ToMarkView({ packageSessionId, onMark }: { packageSessionId: string; on
             />
         );
     }
-    if (q.data.classes.length === 0) {
+    const overdue = q.data.overdue_units ?? [];
+    if (q.data.classes.length === 0 && overdue.length === 0) {
         return (
             <Notice
                 title="All caught up"
@@ -756,13 +758,50 @@ function ToMarkView({ packageSessionId, onMark }: { packageSessionId: string; on
         );
     }
     return (
+        <div className="space-y-4">
+            {overdue.length > 0 && <OverdueUnits units={overdue} />}
+            {q.data.classes.length > 0 ? (
+                <div className="space-y-2">
+                    <p className="text-caption text-neutral-500">
+                        Classes from the last 14 days that nobody has marked yet.
+                    </p>
+                    <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200">
+                        {q.data.classes.map((c) => (
+                            <ClassRow key={c.schedule_id} c={c} names={names} onMark={onMark} />
+                        ))}
+                    </ul>
+                </div>
+            ) : (
+                <p className="text-caption text-neutral-500">Every class from the last 14 days has been marked.</p>
+            )}
+        </div>
+    );
+}
+
+function OverdueUnits({ units }: { units: OverdueUnit[] }) {
+    return (
         <div className="space-y-2">
+            <p className="text-subtitle font-semibold text-neutral-800">Behind plan</p>
             <p className="text-caption text-neutral-500">
-                Classes from the last 14 days that nobody has marked yet.
+                These were planned to be finished already. Mark what was covered in class, or move the dates on
+                the Plan tab.
             </p>
-            <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200">
-                {q.data.classes.map((c) => (
-                    <ClassRow key={c.schedule_id} c={c} names={names} onMark={onMark} />
+            <ul className="divide-y divide-neutral-100 rounded-md border border-warning-200 bg-warning-50">
+                {units.map((u) => (
+                    <li key={u.unit_id} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <p className="truncate text-body font-medium text-neutral-800">{u.title}</p>
+                            <p className="text-caption text-neutral-600">
+                                Planned to end {fmtDate(u.planned_end)} · {u.portions_left}{' '}
+                                {u.portions_left === 1 ? 'portion' : 'portions'} left
+                            </p>
+                        </div>
+                        <StatusChip
+                            text={`${u.days_late} ${u.days_late === 1 ? 'day' : 'days'} late`}
+                            textSize="text-caption"
+                            status="WARNING"
+                        />
+                    </li>
                 ))}
             </ul>
         </div>

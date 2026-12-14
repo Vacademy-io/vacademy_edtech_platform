@@ -32,6 +32,8 @@ import {
     getRuleTypeDisplayName,
     isProgressRule,
 } from '@/utils/drip-conditions';
+import type { BatchUnitCompleteParams } from '@/types/course-settings';
+import { BatchUnitRuleField, useBatchUnitRuleAvailable } from './syllabus/BatchUnitRuleField';
 
 const RULE_TYPES = [
     'relative_date',
@@ -99,6 +101,11 @@ export function ContentDripConditionDialog({
     enforcing = false,
 }: ContentDripConditionDialogProps) {
     const { t } = useTranslation('studyLibraryContentDripConditionDialog');
+    const unitRuleOn = useBatchUnitRuleAvailable();
+    const ruleTypes = useMemo<readonly DripConditionRule['type'][]>(
+        () => (unitRuleOn ? [...RULE_TYPES, 'batch_unit_complete'] : RULE_TYPES),
+        [unitRuleOn]
+    );
     const conditions = useMemo(
         () => (Array.isArray(dripConditions) ? dripConditions : []),
         [dripConditions]
@@ -392,10 +399,21 @@ export function ContentDripConditionDialog({
                 );
             }
 
+            case 'batch_unit_complete':
+                return (
+                    <BatchUnitRuleField
+                        packageId={packageId}
+                        value={rule.params as BatchUnitCompleteParams}
+                        onChange={(params) => setRule({ type: 'batch_unit_complete', params })}
+                    />
+                );
             default:
                 return null;
         }
     };
+
+    const missingUnit =
+        rule.type === 'batch_unit_complete' && !(rule.params as BatchUnitCompleteParams).unit_id;
 
     return (
         <MyDialog
@@ -455,7 +473,7 @@ export function ContentDripConditionDialog({
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {RULE_TYPES.map((type) => (
+                            {(ruleTypes.includes(rule.type) ? ruleTypes : [...ruleTypes, rule.type]).map((type) => (
                                 <SelectItem key={type} value={type}>
                                     {getRuleTypeDisplayName(type)}
                                 </SelectItem>
@@ -515,7 +533,7 @@ export function ContentDripConditionDialog({
                         <MyButton buttonType="secondary" onClick={onClose} disabled={saving}>
                             {t('cancel')}
                         </MyButton>
-                        <MyButton onClick={handleSave} disabled={saving || !itemId}>
+                        <MyButton onClick={handleSave} disabled={saving || !itemId || missingUnit}>
                             {saving ? t('saving') : t('save')}
                         </MyButton>
                     </div>
