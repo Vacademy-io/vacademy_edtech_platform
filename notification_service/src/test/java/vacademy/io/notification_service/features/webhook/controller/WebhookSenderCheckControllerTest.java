@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -176,6 +177,20 @@ class WebhookSenderCheckControllerTest {
                 .contentType(MediaType.APPLICATION_JSON).content(WATI_BODY)).andExpect(status().isOk());
         mvc.perform(post("/notification-service/webhook/v1/wati/WATI_CH/incoming").header("X-Webhook-Token", "wati-token")
                 .contentType(MediaType.APPLICATION_JSON).content(WATI_BODY)).andExpect(status().isOk());
+    }
+
+    @Test
+    void watiTokenInPathEnforced() throws Exception {
+        MockMvc mvc = wati("enforce");
+        mvc.perform(post("/notification-service/webhook/v1/wati/WATI_CH/t/wrong")
+                .contentType(MediaType.APPLICATION_JSON).content(WATI_BODY)).andExpect(status().isUnauthorized());
+        verify(processor, never()).processEvent(any());
+
+        mvc.perform(post("/notification-service/webhook/v1/wati/WATI_CH/t/wati-token")
+                .contentType(MediaType.APPLICATION_JSON).content(WATI_BODY)).andExpect(status().isOk());
+        mvc.perform(post("/notification-service/webhook/v1/wati/WATI_CH/t/wati-token/incoming")
+                .contentType(MediaType.APPLICATION_JSON).content(WATI_BODY)).andExpect(status().isOk());
+        verify(processor, times(2)).processEvent(any());
     }
 
     @Test
