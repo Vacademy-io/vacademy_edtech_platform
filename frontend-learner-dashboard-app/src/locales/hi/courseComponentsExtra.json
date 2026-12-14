@@ -100,6 +100,10 @@
             "accessible": "{{count}} {{term}}",
             "locked": "{{count}} लॉक",
             "hidden": "{{count}} छिपे हुए"
+        },
+        "batchUnit": {
+            "opensWhen": "आपके बैच द्वारा {{unit}} पूरा होने पर खुलेगा",
+            "previousUnit": "पिछली यूनिट"
         }
     },
     "systemAlertsBar": {

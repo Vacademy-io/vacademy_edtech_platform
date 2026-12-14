@@ -100,6 +100,10 @@
             "accessible": "{{count}} {{term}}",
             "locked": "{{count}} locked",
             "hidden": "{{count}} hidden"
+        },
+        "batchUnit": {
+            "opensWhen": "Opens when your batch completes {{unit}}",
+            "previousUnit": "the previous unit"
         }
     },
     "systemAlertsBar": {

@@ -504,8 +504,13 @@ function Slides() {
     () => ({
       enrollmentDate: dripSchedule.enrollmentDate,
       sessionStartDate: dripSchedule.sessionStartDate,
+      batchUnlockedUnitIds: dripSchedule.batchUnlockedUnitIds,
     }),
-    [dripSchedule.enrollmentDate, dripSchedule.sessionStartDate],
+    [
+      dripSchedule.enrollmentDate,
+      dripSchedule.sessionStartDate,
+      dripSchedule.batchUnlockedUnitIds,
+    ],
   );
 
   const { condition: slideCondition } = useDripConditions(

@@ -57,13 +57,17 @@ export type DripConditionTarget = "subject" | "module" | "chapter" | "slide";
  * - `completion_based`: Unlock based on performance metrics (average scores)
  * - `prerequisite`: Unlock after completing specific chapters/slides
  * - `sequential`: Unlock after completing the previous item in sequence
+ * - `batch_unit_complete`: Unlock once the learner's BATCH has finished a
+ *   syllabus unit (staff marked every portion taught). A batch-level fact —
+ *   never the learner's own progress, never date-based.
  */
 export type DripConditionRuleType =
   | "date_based"
   | "relative_date"
   | "completion_based"
   | "prerequisite"
-  | "sequential";
+  | "sequential"
+  | "batch_unit_complete";
 
 /**
  * What a `relative_date` rule counts its days from
@@ -173,6 +177,18 @@ export interface SequentialParams {
 }
 
 /**
+ * Parameters for batch-unit unlock rules
+ * Content unlocks when the learner's batch has completed a syllabus unit
+ */
+export interface BatchUnitCompleteParams {
+  /** The syllabus unit the batch must complete */
+  unit_id: string;
+
+  /** Unit name, stored for the learner-facing lock message */
+  unit_title?: string;
+}
+
+/**
  * Union type of all possible rule parameter types
  * Used for type-safe handling of different rule parameter structures
  */
@@ -181,7 +197,8 @@ export type DripConditionRuleParams =
   | RelativeDateParams
   | CompletionBasedParams
   | PrerequisiteParams
-  | SequentialParams;
+  | SequentialParams
+  | BatchUnitCompleteParams;
 
 // ============================================================================
 // Rule and Condition Interfaces
@@ -502,6 +519,15 @@ export function isSequentialParams(
   return "requires_previous" in params && "threshold" in params;
 }
 
+/**
+ * Type guard to check if params are BatchUnitCompleteParams
+ */
+export function isBatchUnitCompleteParams(
+  params: DripConditionRuleParams
+): params is BatchUnitCompleteParams {
+  return "unit_id" in params;
+}
+
 // ============================================================================
 // Constants
 // ============================================================================
@@ -526,6 +552,7 @@ export const CONTENT_RULE_TYPES: readonly DripConditionRuleType[] = [
   "completion_based",
   "prerequisite",
   "sequential",
+  "batch_unit_complete",
 ] as const;
 
 /**

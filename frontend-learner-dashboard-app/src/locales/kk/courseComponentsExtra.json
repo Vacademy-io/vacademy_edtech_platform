@@ -100,6 +100,10 @@
             "accessible": "{{count}} {{term}}",
             "locked": "{{count}} құлыпталған",
             "hidden": "{{count}} жасырылған"
+        },
+        "batchUnit": {
+            "opensWhen": "Тобыңыз {{unit}} аяқтағанда ашылады",
+            "previousUnit": "алдыңғы бөлім"
         }
     },
     "systemAlertsBar": {

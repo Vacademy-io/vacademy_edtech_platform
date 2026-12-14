@@ -251,3 +251,88 @@ def test_settings_row_switch_uses_truthiness():
     parsed = drip.parse_course_settings_drip_conditions(blob)
     assert parsed.enabled is False and parsed.row_path_enabled is True
     assert drip.parse_course_settings_drip_conditions(None) == drip.EMPTY_SETTINGS
+
+
+# ── Python-only: batch_unit_complete inputs ──────────────────────────────────
+
+UNIT = {"behavior": "lock", "rules": [{"type": "batch_unit_complete",
+                                       "params": {"unit_id": "u1", "unit_title": "Algebra"}}]}
+
+
+def test_batch_unit_rules_read_the_batch_fact_in_time_exact_mode():
+    # The batch fact is not the learner's progress: time_exact keeps it.
+    done = drip.ProgressData(item_index=2, batch_unlocked_unit_ids=("u1",))
+    assert not drip.evaluate_drip_condition(UNIT, done, NOW, mode=drip.MODE_TIME_EXACT).is_locked
+    pending = drip.ProgressData(item_index=2, batch_unlocked_unit_ids=())
+    result = drip.evaluate_drip_condition(UNIT, pending, NOW, mode=drip.MODE_TIME_EXACT)
+    assert result.is_locked and result.failed_rules[0].rule_type == "batch_unit_complete"
+    assert not drip.evaluate_drip_condition(UNIT, drip.ProgressData(item_index=2), NOW,
+                                            mode=drip.MODE_TIME_EXACT).is_locked
+
+
+@pytest.mark.parametrize("blob, on", [
+    (None, False), ("", False), ("{broken", False), ("[]", False),
+    (json.dumps({"setting": {}}), False),
+    (json.dumps({"setting": {"SYLLABUS_TRACKING_SETTING": {"data": {"enabled": "true"}}}}), False),
+    (json.dumps({"setting": {"SYLLABUS_TRACKING_SETTING": {"data": {"enabled": False}}}}), False),
+    (json.dumps({"setting": {"SYLLABUS_TRACKING_SETTING": {"key": "SYLLABUS_TRACKING_SETTING",
+                                                           "data": {"enabled": True}}}}), True),
+    (json.dumps({"SYLLABUS_TRACKING_SETTING": {"data": {"enabled": True}}}), True),
+])
+def test_syllabus_tracking_switch(blob, on):
+    assert drip.syllabus_tracking_enabled(blob) is on
+
+
+class _FakeResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def mappings(self):
+        return self._rows
+
+
+class _FakeDb:
+    def __init__(self, rows=None, fail=False):
+        self.rows, self.fail, self.nested = rows or [], fail, 0
+
+    def begin_nested(self):
+        db = self
+
+        class _Savepoint:
+            def __enter__(self):
+                db.nested += 1
+
+            def __exit__(self, *exc):
+                return False
+        return _Savepoint()
+
+    def execute(self, _sql, params):
+        if self.fail:
+            raise RuntimeError("relation batch_unit_unlock does not exist")
+        return _FakeResult([r for r in self.rows if r["package_session_id"] in params["ps"]])
+
+
+ON = json.dumps({"setting": {"SYLLABUS_TRACKING_SETTING": {"data": {"enabled": True}}}})
+
+
+def test_load_batch_unlocked_units():
+    from app.services.course_knowledge import access
+
+    rows = [{"package_session_id": "ps1", "unit_id": "u1"}, {"package_session_id": "ps1", "unit_id": "u2"}]
+    db = _FakeDb(rows)
+    assert access.load_batch_unlocked_units(db, "inst", ["ps1", "ps2"], ON) == {"ps1": ("u1", "u2"), "ps2": ()}
+    assert db.nested == 1
+    # Tracking off: unknown, and no query at all.
+    off = _FakeDb(rows, fail=True)
+    assert access.load_batch_unlocked_units(off, "inst", ["ps1"], None) is None
+    # A failed lookup is unknown too: never lock over it.
+    assert access.load_batch_unlocked_units(_FakeDb(fail=True), "inst", ["ps1"], ON) is None
+
+
+def test_batch_unit_hint_uses_the_rule_message():
+    from app.services.course_knowledge import access
+
+    judged = access._Judged(drip.evaluate_drip_condition(
+        UNIT, drip.ProgressData(item_index=2, batch_unlocked_unit_ids=()), NOW))
+    hint = access._unlock_hint([judged], drip.resolve_tz("UTC"), NOW, access._VisibleNames([]))
+    assert hint == "Opens when your batch completes Algebra"

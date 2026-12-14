@@ -102,6 +102,8 @@ export const STUDENT_DETAIL_EDIT = `${BASE_URL}/admin-core-service/learner/info/
 export const LEARNER_PROFILE_CUSTOM_FIELDS = `${BASE_URL}/admin-core-service/learner/info/v1/custom-fields`;
 /** Per-enrollment detail: carries the learner's enrollment date for one batch. */
 export const LEARNER_BATCH_DETAIL = `${BASE_URL}/admin-core-service/learner/info/v1/batch-details`;
+/** Syllabus units the learner's batch has completed (drip `batch_unit_complete` rules). */
+export const LEARNER_SYLLABUS_UNLOCKED_UNITS = `${BASE_URL}/admin-core-service/syllabus/learner/v1/unlocked-units`;
 // Learner self-service payment method (saved card + billing details)
 export const LEARNER_PAYMENT_METHOD_SUMMARY = `${BASE_URL}/admin-core-service/learner/payment-method/v1/summary`;
 export const LEARNER_PAYMENT_METHOD_SETUP_INTENT = `${BASE_URL}/admin-core-service/learner/payment-method/v1/stripe/setup-intent`;

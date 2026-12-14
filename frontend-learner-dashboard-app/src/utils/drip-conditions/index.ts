@@ -39,6 +39,7 @@ export type {
   DripConditionTarget,
   DripAnchor,
   RelativeDateParams,
+  BatchUnitCompleteParams,
 } from "./types";
 
 export {
@@ -46,6 +47,8 @@ export {
   enforceableCondition,
   parseCourseSettingsDripConditions,
   TIME_RULE_TYPES,
+  BATCH_RULE_TYPES,
+  ALWAYS_ENFORCED_RULE_TYPES,
 } from "./resolveDripCondition";
 export type {
   ResolvedDripConditions,

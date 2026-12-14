@@ -19,7 +19,10 @@ Drip is evaluated exactly as the learner app does (drip.py is the port):
   mirrored so the AI is never looser than the app;
 - chapter index = course-wide order (subject, module, chapter); subjects and
   modules are evaluated on rolled-up percentages through the settings path only;
-- cascade: a hidden parent hides its lessons, a locked parent locks them.
+- cascade: a hidden parent hides its lessons, a locked parent locks them;
+- batch_unit_complete rules read batch_unit_unlock for the enrolment's batch,
+  only when SYLLABUS_TRACKING_SETTING.data.enabled is on; tracking off or a
+  failed lookup leaves those rules satisfied (the app does the same).
 Any exception while evaluating an item locks it (fail closed, never open).
 
 No admin_core HTTP call: admin_core computes no lock state and its enrolment
@@ -107,6 +110,15 @@ _ENROLMENTS_SQL = text(
 )
 
 _SETTINGS_SQL = text("SELECT setting_json FROM institutes WHERE id = :i")
+
+# Syllabus units each batch has finished teaching (batch_unit_complete rules).
+_BATCH_UNITS_SQL = text(
+    """
+    SELECT package_session_id, unit_id
+    FROM batch_unit_unlock
+    WHERE institute_id = :i AND package_session_id IN :ps
+    """
+).bindparams(bindparam("ps", expanding=True))
 
 _PROGRESS_SQL = text(
     """
@@ -369,10 +381,36 @@ def _compute(db: Session, user_id: str, institute_id: str, tz_name: str, mode: s
     outline = tree.learner_course_outline(db, ps_ids)
     settings_raw = db.execute(_SETTINGS_SQL, {"i": institute_id}).scalar()
     progress = load_progress(db, user_id, rows, outline) if mode == drip.MODE_MIRROR else LearnerProgress()
+    batch_units = load_batch_unlocked_units(db, institute_id, ps_ids, settings_raw)
     return build_scope(
         user_id=user_id, institute_id=institute_id, tz_name=tz_name, mode=mode, now=now,
         enrolments=enrolments, rows=rows, outline=outline, settings_raw=settings_raw, progress=progress,
+        batch_unlocked_units=batch_units,
     )
+
+
+def load_batch_unlocked_units(db: Session, institute_id: str, ps_ids: Sequence[str],
+                              settings_raw: Any) -> Optional[Dict[str, Tuple[str, ...]]]:
+    """Completed syllabus units per batch, or None when syllabus tracking is
+    off or the lookup failed (batch_unit_complete rules then pass). A batch
+    with no row maps to () — its unit rules lock. Runs in a savepoint so a
+    missing table never aborts the caller's session."""
+    try:
+        if not drip.syllabus_tracking_enabled(settings_raw):
+            return None
+    except Exception:  # noqa: BLE001 - unreadable blob = off
+        return None
+    out: Dict[str, List[str]] = {ps: [] for ps in ps_ids}
+    try:
+        with db.begin_nested():
+            for i in range(0, len(ps_ids), _IN_BATCH):
+                chunk = list(ps_ids[i:i + _IN_BATCH])
+                for r in db.execute(_BATCH_UNITS_SQL, {"i": institute_id, "ps": chunk}).mappings():
+                    out.setdefault(r["package_session_id"], []).append(r["unit_id"])
+    except Exception as exc:  # noqa: BLE001 - never lock material over a failed lookup
+        logger.warning("course_kb.batch_units_unreadable institute=%s error=%s", institute_id, type(exc).__name__)
+        return None
+    return {ps: tuple(units) for ps, units in out.items()}
 
 
 def load_enrolments(db: Session, user_id: str, institute_id: str) -> List[Enrolment]:
@@ -482,7 +520,10 @@ def build_scope(
     outline: Sequence[tree.OutlineRow],
     settings_raw: Any,
     progress: LearnerProgress,
+    batch_unlocked_units: Optional[Mapping[str, Sequence[str]]] = None,
 ) -> ResolvedScope:
+    """batch_unlocked_units: completed syllabus units per package_session_id;
+    None = syllabus tracking off / unknown (batch_unit_complete rules pass)."""
     zone = ZoneInfo(tz_name)
     try:
         settings = drip.parse_course_settings_drip_conditions(settings_raw)
@@ -513,6 +554,8 @@ def build_scope(
         judged = _judge_batch(
             enrolment, ps_rows, outline_by_ps.get(enrolment.package_session_id, []), settings, progress,
             now=now, zone=zone, mode=mode,
+            batch_unlocked_unit_ids=(None if batch_unlocked_units is None
+                                     else tuple(batch_unlocked_units.get(enrolment.package_session_id, ()))),
         )
         for r in ps_rows:
             if r.is_assessment:
@@ -574,10 +617,14 @@ def _judge_batch(
     now: datetime,
     zone,
     mode: str,
+    batch_unlocked_unit_ids: Optional[Sequence[str]] = None,
 ) -> _BatchJudgement:
     package_id = enrolment.package_id
     package_drip = next((r.package_drip_condition_json for r in ps_rows if r.package_drip_condition_json), None)
-    anchors = {"enrollment_date": enrolment.enrolled_date, "session_start_date": enrolment.start_date}
+    # Facts shared by every item of this batch: the time anchors and the
+    # syllabus units the batch has completed.
+    anchors = {"enrollment_date": enrolment.enrolled_date, "session_start_date": enrolment.start_date,
+               "batch_unlocked_unit_ids": batch_unlocked_unit_ids}
     apply_rules = settings.apply_configured_rules
 
     def configured(level: str, level_id: str) -> Any:
@@ -794,6 +841,8 @@ def _unlock_hint(locked: Sequence[_Judged], zone, now: datetime, names: _Visible
             elif rule.rule_type == "sequential":
                 previous = names.of(j.previous)
                 phrases.append(f"After you finish {previous}" if previous else HINT_EARLIER)
+            elif rule.rule_type in drip.BATCH_RULE_TYPES:
+                phrases.append(rule.message or HINT_NOT_YET)
             elif rule.rule_type == "prerequisite":
                 titles = [t for t in (names.any_of(i) for i in rule.pending_ids) if t]
                 titles = list(dict.fromkeys(titles))
@@ -811,6 +860,6 @@ __all__ = [
     "DEFAULT_TZ", "CACHE_TTL_SECONDS", "STATE_OPEN", "STATE_COMING_UP",
     "TIER_CURRENT_SLIDE", "TIER_CURRENT_CHAPTER", "TIER_CURRENT_BATCH", "TIER_OTHER",
     "SLIDE_PERCENT_OPERATIONS", "Entry", "ResolvedScope", "Enrolment", "LearnerProgress",
-    "normalize_tz", "cache_key", "invalidate_cache", "resolve_scope", "apply_hints",
+    "normalize_tz", "cache_key", "invalidate_cache", "resolve_scope", "apply_hints", "load_batch_unlocked_units",
     "staff_preview_scope", "load_enrolments", "load_progress", "build_scope", "format_unlock_date",
 ]

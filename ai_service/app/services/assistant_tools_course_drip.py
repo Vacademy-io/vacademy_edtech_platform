@@ -40,8 +40,12 @@ DRIP_ACTIONS = ("set_rules", "schedule", "remove_rules")
 
 LEVELS = ("package", "chapter", "slide")
 BEHAVIORS = ("lock", "hide", "both")
-RULE_TYPES = ("date_based", "relative_date", "completion_based", "prerequisite", "sequential")
+RULE_TYPES = ("date_based", "relative_date", "completion_based", "prerequisite", "sequential",
+              "batch_unit_complete")
 TIME_RULES = ("date_based", "relative_date")
+# Rules enforced whatever 'apply configured rules' says: time rules plus the
+# batch-level syllabus rule (course_knowledge/drip.py ALWAYS_ENFORCED_RULE_TYPES).
+ALWAYS_ENFORCED_RULES = TIME_RULES + ("batch_unit_complete",)
 
 COURSE_SETTINGS_PATH = "/settings?selectedTab=course"
 
@@ -67,8 +71,11 @@ DRIP_EDIT_SCHEMA: Dict[str, Any] = {
             "  sequential      {requires_previous: true, threshold: 0-100 (% of the previous item completed)}\n"
             "  prerequisite    {required_chapters?: [id], required_slides?: [id], threshold: 0-100}\n"
             "  completion_based {metric: average_of_last_n|average_of_all, count?: int (for last_n), threshold: 0-100}\n"
-            "All rules of one item must pass. Time rules always apply; progress rules (sequential, prerequisite, "
-            "completion_based) apply only when the institute enables 'apply configured rules' in course settings."
+            "  batch_unit_complete {unit_id: syllabus unit id, unit_title?: string}: locked until the learner's batch "
+            "has finished teaching that syllabus unit (only when syllabus tracking is on for the institute)\n"
+            "All rules of one item must pass. Time rules and batch_unit_complete always apply; progress rules "
+            "(sequential, prerequisite, completion_based) apply only when the institute enables 'apply configured "
+            "rules' in course settings."
         ),
         "parameters": {
             "type": "object",
@@ -150,6 +157,18 @@ def validate_rule(rule: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
             return None, "unlock_time must be HH:mm"
         out["unlock_time"] = utime
         return {"type": rtype, "params": out}, None
+    if rtype == "batch_unit_complete":
+        unit_id = params.get("unit_id")
+        if not isinstance(unit_id, str) or not unit_id.strip():
+            return None, "batch_unit_complete needs unit_id (the syllabus unit's id)"
+        out = {"unit_id": unit_id.strip()}
+        title = params.get("unit_title")
+        if title is not None:
+            if not isinstance(title, str):
+                return None, "unit_title must be a string"
+            if title.strip():
+                out["unit_title"] = title.strip()
+        return {"type": rtype, "params": out}, None
     t = threshold()
     if t is None:
         return None, "threshold must be an integer 0-100"
@@ -215,6 +234,8 @@ def describe_rule(rule: Dict[str, Any], names: Dict[str, str]) -> str:
     if t == "prerequisite":
         req = [names.get(x, x) for x in (p.get("required_chapters") or []) + (p.get("required_slides") or [])]
         return f"after {p.get('threshold', 100)}% of {', '.join(req)}"
+    if t == "batch_unit_complete":
+        return f"after the batch completes {p.get('unit_title') or p.get('unit_id')}"
     if t == "completion_based":
         scope = f"last {p.get('count')} items" if p.get("metric") == "average_of_last_n" else "all previous items"
         return f"after an average of {p.get('threshold')}% on {scope}"
@@ -256,9 +277,9 @@ def switch_notes(block: Dict[str, Any], used_types: List[str]) -> List[str]:
             "Drip is switched OFF for this institute, so these rules are saved but not enforced. An admin can "
             f"turn it on under Settings → Course → Drip conditions ({COURSE_SETTINGS_PATH}). It is institute-wide, "
             "so this tool never switches it.")
-    if any(t not in TIME_RULES for t in used_types) and block.get("applyConfiguredRules") is not True:
+    if any(t not in ALWAYS_ENFORCED_RULES for t in used_types) and block.get("applyConfiguredRules") is not True:
         notes.append(
-            "Progress rules (sequential / prerequisite / completion) are saved but only time rules are enforced "
+            "Progress rules (sequential / prerequisite / completion) are saved but only time and batch-unit rules are enforced "
             "until 'Apply configured rules' is turned on in Settings → Course. That switch is institute-wide and "
             "never changed from here.")
     return notes

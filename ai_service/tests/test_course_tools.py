@@ -22,6 +22,7 @@ from app.services import course_content as cc  # noqa: E402
 from app.services.assistant_tool_registry import ASSISTANT_TOOLS, ToolContext, is_tool_allowed  # noqa: E402
 from app.services.assistant_tools_course_drip import (  # noqa: E402
     execute_course_drip_edit,
+    switch_notes,
     upsert_conditions,
     validate_rule,
 )
@@ -447,6 +448,23 @@ def test_rule_validation_mirrors_dashboard():
     assert validate_rule({"type": "completion_based", "params": {"metric": "average_of_last_n", "threshold": 50}})[1]
     rule, problem = validate_rule({"type": "sequential", "params": {"threshold": 100}})
     assert problem is None and rule == {"type": "sequential", "params": {"requires_previous": True, "threshold": 100}}
+
+
+def test_batch_unit_rule_needs_a_unit_id():
+    for params in ({}, {"unit_id": ""}, {"unit_id": "   "}, {"unit_id": 7}):
+        assert validate_rule({"type": "batch_unit_complete", "params": params})[1], params
+    assert validate_rule({"type": "batch_unit_complete", "params": {"unit_id": "u1", "unit_title": 3}})[1]
+    rule, problem = validate_rule({"type": "batch_unit_complete", "params": {"unit_id": " u1 ", "unit_title": " Algebra "}})
+    assert problem is None and rule == {"type": "batch_unit_complete",
+                                        "params": {"unit_id": "u1", "unit_title": "Algebra"}}
+    rule, problem = validate_rule({"type": "batch_unit_complete", "params": {"unit_id": "u1", "unit_title": ""}})
+    assert problem is None and rule == {"type": "batch_unit_complete", "params": {"unit_id": "u1"}}
+
+
+def test_batch_unit_rules_need_no_apply_configured_rules_switch():
+    block = {"enabled": True, "applyConfiguredRules": False}
+    assert switch_notes(block, ["batch_unit_complete", "relative_date"]) == []
+    assert switch_notes(block, ["batch_unit_complete", "sequential"])
 
 
 def test_upsert_replaces_rules_on_the_same_item_only():

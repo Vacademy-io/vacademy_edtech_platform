@@ -34,7 +34,8 @@ export interface ResolvedDripConditions {
    * Honouring them automatically would take content away from learners who
    * have had it open for months. An admin has to turn this on per institute.
    *
-   * Time rules (`date_based`, `relative_date`) are NOT behind this flag — see
+   * Time rules (`date_based`, `relative_date`) and batch rules
+   * (`batch_unit_complete`) are NOT behind this flag — see
    * enforceableCondition.
    */
   applyConfiguredRules: boolean;
@@ -104,16 +105,34 @@ export const TIME_RULE_TYPES: readonly DripConditionRuleType[] = [
 ];
 
 /**
+ * Rules that read a fact about the learner's batch, not the learner's own
+ * progress: "the batch has finished teaching unit X". New, so no dormant
+ * legacy copies exist, and an admin who sets one expects it to hold.
+ */
+export const BATCH_RULE_TYPES: readonly DripConditionRuleType[] = [
+  "batch_unit_complete",
+];
+
+/**
+ * Rules enforced whatever `applyConfiguredRules` says. Mirrored in
+ * ai_service/app/services/course_knowledge/drip.py ALWAYS_ENFORCED_RULE_TYPES.
+ */
+export const ALWAYS_ENFORCED_RULE_TYPES: readonly DripConditionRuleType[] = [
+  ...TIME_RULE_TYPES,
+  ...BATCH_RULE_TYPES,
+];
+
+/**
  * The part of a saved condition this institute actually enforces.
  *
- * Time rules always apply. Every legacy date rule in production is already in
+ * Time rules and batch rules (ALWAYS_ENFORCED_RULE_TYPES) always apply. Every legacy date rule in production is already in
  * the past (checked Sep 2026), so enforcing them changes nothing for existing
  * learners, and a future-dated one is exactly what the admin just asked for —
  * "unlock on the 19th" saving without locking anything was reported as a bug.
  *
  * Progress rules stay behind `applyConfiguredRules`: those are the dormant
  * legacy rules that would lock content under learners mid-course. Until the
- * institute opts in, a mixed condition is narrowed to its time rules (AND of
+ * institute opts in, a mixed condition is narrowed to its always-enforced rules (AND of
  * fewer rules only ever unlocks more), and a progress-only condition is
  * dropped entirely.
  */
@@ -124,7 +143,7 @@ export function enforceableCondition(
   if (!condition) return null;
   if (applyConfiguredRules) return condition;
   const rules = (condition.rules ?? []).filter((rule) =>
-    TIME_RULE_TYPES.includes(rule.type)
+    ALWAYS_ENFORCED_RULE_TYPES.includes(rule.type)
   );
   if (rules.length === 0) return null;
   return rules.length === condition.rules.length
