@@ -54,7 +54,11 @@
       "home": "सभी फ़ोल्डर",
       "pathLabel": "फ़ोल्डर पथ",
       "subfolderCount_one": "{{count}} फ़ोल्डर",
-      "subfolderCount_other": "{{count}} फ़ोल्डर"
+      "subfolderCount_other": "{{count}} फ़ोल्डर",
+      "live": "{{count}} लाइव",
+      "upcoming": "{{count}} आगामी",
+      "liveNowTitle": "अभी लाइव",
+      "moreLive": "{{count}} और लाइव हैं। उन्हें ढूँढने के लिए लाइव लिखे फ़ोल्डर खोलें।"
     }
   },
   "card": {

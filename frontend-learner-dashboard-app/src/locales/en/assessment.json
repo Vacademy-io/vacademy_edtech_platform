@@ -54,7 +54,11 @@
       "home": "All folders",
       "pathLabel": "Folder path",
       "subfolderCount_one": "{{count}} folder",
-      "subfolderCount_other": "{{count}} folders"
+      "subfolderCount_other": "{{count}} folders",
+      "live": "{{count}} live",
+      "upcoming": "{{count}} upcoming",
+      "liveNowTitle": "Live now",
+      "moreLive": "And {{count}} more live. Open a folder marked Live to find them."
     }
   },
   "card": {
