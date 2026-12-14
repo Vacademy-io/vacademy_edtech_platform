@@ -24,7 +24,10 @@ final class ClientErrorText {
                     + "|violates [a-z -]*constraint|duplicate key value|\\brelation \""
                     + "|\\borg\\.(hibernate|postgresql|springframework)\\."
                     + "|\\bjava\\.(lang|util|sql|time)\\.|\\bvacademy\\.io\\.[a-z_]+\\."
-                    + "|Cannot (invoke|read field|assign field) \"",
+                    + "|Cannot (invoke|read field|assign field) \""
+                    // Server file paths and file-system errors ("... at: /app/docs/x.md").
+                    + "|(^|[\\s:'\"(=])/(app|tmp|home|root|usr|var|opt|etc|srv|data|mnt|workspace)/\\S"
+                    + "|\\bjava\\.(io|nio)\\.|No such file or directory|NoSuchFileException|FileNotFoundException",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern DUPLICATE_KEY =
             Pattern.compile("duplicate key|violates unique constraint", Pattern.CASE_INSENSITIVE);
