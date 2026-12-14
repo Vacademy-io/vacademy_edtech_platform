@@ -264,6 +264,11 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    @Override
+    public String signedGetUrlUntil(String key, Date expiresAt) {
+        return signedGetUrl(key, expiresAt);
+    }
+
     /**
      * A time-limited GET link for a stored object: the private CDN when configured, else an S3
      * presign. Signed against the bucket that actually holds the object: a SERVICE_UPLOAD object
