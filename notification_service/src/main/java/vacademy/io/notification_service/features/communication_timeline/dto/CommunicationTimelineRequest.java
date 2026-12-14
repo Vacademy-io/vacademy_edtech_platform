@@ -22,6 +22,9 @@ public class CommunicationTimelineRequest {
     /** Phone number — used as channelId for WhatsApp logs. */
     private String phone;
 
+    /** When set, rows another institute sent are dropped (staged by MessageHistoryInstituteFilter). */
+    private String restrictToInstituteId;
+
     /**
      * Filter by channels: EMAIL, WHATSAPP, PUSH, SMS. Null or empty = all channels.
      */

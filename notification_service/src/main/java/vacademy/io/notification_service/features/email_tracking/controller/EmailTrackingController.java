@@ -56,6 +56,8 @@ public class EmailTrackingController {
             
             UserEmailTrackingRequest request = UserEmailTrackingRequest.builder()
                 .userId(userId)
+                .restrictToInstituteId(user != null && userId.equals(user.getUserId()) ? null
+                        : (vacademy.io.notification_service.config.MessageHistoryInstituteFilter.applies(user, clientId) ? clientId : null))
                 .source(source)
                 .sourceId(sourceId)
                 .fromDate(fromDate != null ? LocalDateTime.parse(fromDate) : null)
@@ -96,6 +98,7 @@ public class EmailTrackingController {
             
             UserEmailTrackingRequest request = UserEmailTrackingRequest.builder()
                 .email(email)
+                .restrictToInstituteId(vacademy.io.notification_service.config.MessageHistoryInstituteFilter.applies(user, clientId) ? clientId : null)
                 .source(source)
                 .sourceId(sourceId)
                 .fromDate(fromDate != null ? LocalDateTime.parse(fromDate) : null)
@@ -129,7 +132,8 @@ public class EmailTrackingController {
         try {
             log.info("Fetching tracking details for email: {}", emailId);
             
-            UserEmailTrackingResponse response = emailTrackingService.getEmailTracking(emailId);
+            UserEmailTrackingResponse response = emailTrackingService.getEmailTracking(emailId,
+                    vacademy.io.notification_service.config.MessageHistoryInstituteFilter.applies(user, clientId) ? clientId : null);
             return ResponseEntity.ok(response);
             
         } catch (IllegalArgumentException e) {
@@ -157,7 +161,8 @@ public class EmailTrackingController {
             log.info("Fetching full event history for email: {}", emailId);
             
             List<UserEmailTrackingResponse.EmailTrackingStatus> events = 
-                emailTrackingService.getEmailEventHistory(emailId);
+                emailTrackingService.getEmailEventHistory(emailId,
+                    vacademy.io.notification_service.config.MessageHistoryInstituteFilter.applies(user, clientId) ? clientId : null);
             
             return ResponseEntity.ok(events);
             
@@ -184,6 +189,7 @@ public class EmailTrackingController {
         
         try {
             log.info("Searching emails with request: {}", request);
+            request.setRestrictToInstituteId(vacademy.io.notification_service.config.MessageHistoryInstituteFilter.applies(user, clientId) ? clientId : null);
             
             Page<UserEmailTrackingResponse> response = emailTrackingService.getUserEmails(request);
             return ResponseEntity.ok(response);
