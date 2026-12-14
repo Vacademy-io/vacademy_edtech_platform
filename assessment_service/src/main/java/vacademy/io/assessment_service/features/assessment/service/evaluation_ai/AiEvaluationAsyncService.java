@@ -471,11 +471,11 @@ public class AiEvaluationAsyncService {
                 try {
                         String url = mediaClient
                                         .get()
-                                        .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                                         .uri(uriBuilder -> uriBuilder
                                                         .path("/media-service/public/get-public-url")
                                                         .queryParam("fileId", fileId)
                                                         .build())
+                                        .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                                         .retrieve()
                                         .bodyToMono(String.class)
                                         .block();
