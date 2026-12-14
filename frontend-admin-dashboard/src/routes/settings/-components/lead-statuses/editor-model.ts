@@ -38,6 +38,7 @@ function toRow(s: LeadStatus): EditorRow {
         show_in_filter: s.show_in_filter !== false,
         is_system: s.is_system,
         require_child: !!s.require_child,
+        warn_on_change: !!s.warn_on_change,
     };
 }
 

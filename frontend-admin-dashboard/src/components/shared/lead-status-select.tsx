@@ -12,6 +12,7 @@ import { groupedStatusRows } from '@/components/shared/leads/lead-status-tree';
 import { cn } from '@/lib/utils';
 import { useAdmissionCourseGuard } from '@/components/shared/leads/admission-course-guard';
 import { serverRefusal } from '@/components/shared/leads/services/admission-check';
+import { useLeadStatusWarning } from '@/components/shared/leads/lead-status-warning';
 
 const normalize = (v: string) => v.trim().toUpperCase().replace(/\s+/g, '_');
 
@@ -48,6 +49,7 @@ export function LeadStatusSelect({
     const [open, setOpen] = useState(false);
     const [isUpdating, setIsUpdating] = useState(false);
     const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const { confirmStatusWarning, statusWarningDialog } = useLeadStatusWarning();
 
     const chipStatuses = statuses.map((s) => ({
         key: s.status_key,
@@ -81,6 +83,9 @@ export function LeadStatusSelect({
             return;
         }
         setOpen(false);
+        // The institute's own warning for leaving the current status or entering the new one.
+        const current = statuses.find((s) => s.id === activeId) ?? null;
+        if (!(await confirmStatusWarning({ from: [current], to: status }))) return;
         // Moving someone with no course or fee plan to the admission status asks first
         // (or explains why it can't), when the institute has that rule switched on.
         if (!(await confirmAdmission([responseId], status))) return;
@@ -101,6 +106,7 @@ export function LeadStatusSelect({
             {/* Clicks in the dialog stay out of row / cell handlers (e.g. opening the side view). */}
             <div className="contents" onClick={(e) => e.stopPropagation()}>
                 {admissionDialog}
+                {statusWarningDialog}
             </div>
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>

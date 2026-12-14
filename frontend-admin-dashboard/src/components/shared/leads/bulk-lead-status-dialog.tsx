@@ -25,6 +25,7 @@ import {
     type BulkLeadStatusResult,
 } from './services/bulk-lead-status';
 import { useAdmissionCourseGuard } from './admission-course-guard';
+import { useLeadStatusWarning } from './lead-status-warning';
 import { groupedStatusRows } from './lead-status-tree';
 
 interface BulkLeadStatusDialogProps {
@@ -33,6 +34,11 @@ interface BulkLeadStatusDialogProps {
     instituteId: string;
     /** audience_response ids — the row identity in the list, not user ids. */
     responseIds: string[];
+    /**
+     * Current status key (or label) of each selected lead, for the warning shown when leads
+     * leave a status. Optional: without it only the target status's warning is shown.
+     */
+    currentStatusKeys?: (string | null)[];
     /** The institute's status catalog; inactive entries are filtered out here. */
     statuses: LeadStatus[];
     /** Fired after a run that actually moved something (refetch + clear selection). */
@@ -44,12 +50,14 @@ export const BulkLeadStatusDialog = ({
     onOpenChange,
     instituteId,
     responseIds,
+    currentStatusKeys,
     statuses,
     onSuccess,
 }: BulkLeadStatusDialogProps) => {
     const [statusId, setStatusId] = useState<string>('');
     const [checking, setChecking] = useState(false);
     const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const { confirmStatusWarning, statusWarningDialog } = useLeadStatusWarning();
 
     const options = statuses
         .filter((s) => s.is_active !== false)
@@ -106,8 +114,26 @@ export const BulkLeadStatusDialog = ({
     // Moving people with no course or fee plan to the admission status asks first (or says
     // who will be left alone), when the institute has that rule switched on.
     const submit = async () => {
-        setChecking(true);
         const target = options.find((s) => s.id === statusId);
+        // The institute's own warnings for the statuses being left and the one being entered.
+        // Inactive statuses still count: leads can sit on a retired status with a warning.
+        const current = (currentStatusKeys ?? []).map((key) =>
+            key
+                ? (statuses.find((s) => s.status_key === key) ??
+                  statuses.find((s) => s.label === key) ??
+                  null)
+                : null
+        );
+        if (
+            !(await confirmStatusWarning({
+                from: current,
+                to: target,
+                count: responseIds.length,
+            }))
+        ) {
+            return;
+        }
+        setChecking(true);
         const proceed = await confirmAdmission(responseIds, target).finally(() =>
             setChecking(false)
         );
@@ -144,6 +170,7 @@ export const BulkLeadStatusDialog = ({
         >
             <div className="flex flex-col gap-4 p-4">
                 {admissionDialog}
+                {statusWarningDialog}
                 <div className="flex items-start gap-3 rounded-md border border-primary-200 bg-primary-50 p-3">
                     <ArrowsLeftRight
                         weight="fill"
