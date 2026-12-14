@@ -37,6 +37,9 @@ public interface IssuedCertificateRepository extends JpaRepository<IssuedCertifi
     Optional<IssuedCertificate> findFirstByUserIdAndPackageSessionIdAndCertificateTypeOrderByIssuedAtDesc(
             String userId, String packageSessionId, String certificateType);
 
+    /** Every certificate issued in one batch, for the admin's bulk re-render. */
+    List<IssuedCertificate> findByPackageSessionIdAndInstituteId(String packageSessionId, String instituteId);
+
     Optional<IssuedCertificate> findFirstByUserIdAndPackageSessionIdOrderByIssuedAtDesc(
             String userId, String packageSessionId);
 

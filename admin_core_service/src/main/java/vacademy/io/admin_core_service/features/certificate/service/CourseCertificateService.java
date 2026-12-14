@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
@@ -40,6 +42,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Admin-facing certificate management for one course: settings, dashboard,
@@ -66,6 +70,14 @@ public class CourseCertificateService {
     private final CertificateCriteriaEvaluator criteriaEvaluator;
     private final CertificateCriteriaDao criteriaDao;
     private final InstituteAccessValidator instituteAccessValidator;
+    private final PlatformTransactionManager transactionManager;
+
+    /** One worker, so a bulk re-render never competes with itself or floods PDF rendering. */
+    private final ExecutorService regenerateWorker = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "certificate-bulk-regenerate");
+        t.setDaemon(true);
+        return t;
+    });
 
     // ---------------------------------------------------------------- settings
 
@@ -370,6 +382,16 @@ public class CourseCertificateService {
      */
     public String issueForLearner(CustomUserDetails user, String instituteId, String packageSessionId,
                                   String userId, boolean regenerate, String courseName, boolean force) {
+        return issueForLearner(user, instituteId, packageSessionId, userId, regenerate, courseName, force, true);
+    }
+
+    /**
+     * @param notify false skips the "certificate is ready" email; only the admin's bulk
+     *               re-render passes it. Everything else keeps sending.
+     */
+    public String issueForLearner(CustomUserDetails user, String instituteId, String packageSessionId,
+                                  String userId, boolean regenerate, String courseName, boolean force,
+                                  boolean notify) {
         var mapping = mappingRepository.findByUserIdAndPackageSessionIdAndInstituteId(userId, packageSessionId, instituteId)
                 .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND, "Learner is not enrolled in this batch"));
         // Skipping the rule is a staff decision. This controller is reachable with any
@@ -383,6 +405,9 @@ public class CourseCertificateService {
         }
         boolean alreadyIssued = StringUtils.hasText(mapping.getAutomatedCompletionCertificateFileId());
         boolean bypassCriteria = staff && (force || (regenerate && alreadyIssued));
+        // Skipping the email is a staff decision too: a learner (or anyone else) calling this
+        // endpoint with notify=false still gets the email, exactly as before.
+        boolean sendEmail = notify || !staff;
         if (force) {
             log.info("Certificate issued past the course rule by {} for user {} in batch {}",
                     user != null ? user.getUserId() : null, userId, packageSessionId);
@@ -394,8 +419,69 @@ public class CourseCertificateService {
                 .build();
         return instituteCertificateManager
                 .generateAutomatedCourseCompletionCertificate(user, userId, packageSessionId, instituteId, request,
-                        bypassCriteria)
+                        bypassCriteria, sendEmail)
                 .getBody();
+    }
+
+    /** Pause between two re-renders, so a big batch never floods PDF rendering. */
+    static final long BULK_PAUSE_MS = 700;
+
+    /**
+     * Re-renders every certificate already issued in a batch against the current template, in
+     * the background, keeping each learner's number, QR code and issue date. Staff only.
+     *
+     * <p>Meant for a design change (a new font, a new layout) on certificates already in
+     * learners' hands, so it is quiet by default: no "certificate is ready" email unless the
+     * caller asks for one with {@code notify=true}. A learner who holds no certificate is
+     * never issued one here.
+     *
+     * @param userIds optional: only these learners (those without a certificate are skipped)
+     * @return how many certificates were queued
+     */
+    public int regenerateBatch(CustomUserDetails user, String instituteId, String packageSessionId,
+                               List<String> userIds, boolean notify) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        java.util.Set<String> only = isEmpty(userIds) ? null : new java.util.HashSet<>(userIds);
+        List<String> targets = new ArrayList<>();
+        for (IssuedCertificate c : issuedCertificateRepository
+                .findByPackageSessionIdAndInstituteId(packageSessionId, instituteId)) {
+            boolean courseCompletion = c.getCertificateType() == null
+                    || CertificateTypeEnum.COURSE_COMPLETION.name().equals(c.getCertificateType());
+            if (courseCompletion && (only == null || only.contains(c.getUserId()))
+                    && !targets.contains(c.getUserId())) {
+                targets.add(c.getUserId());
+            }
+        }
+        if (targets.isEmpty()) {
+            return 0;
+        }
+        log.info("Bulk certificate re-render queued by {} for {} learners in batch {} (notify={})",
+                user.getUserId(), targets.size(), packageSessionId, notify);
+        regenerateWorker.submit(() -> {
+            int done = 0;
+            int failed = 0;
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            for (String targetUserId : targets) {
+                try {
+                    tx.executeWithoutResult(status -> issueForLearner(
+                            user, instituteId, packageSessionId, targetUserId, true, null, false, notify));
+                    done++;
+                } catch (Exception e) {
+                    failed++;
+                    log.warn("Bulk certificate re-render failed for user {} in batch {}",
+                            targetUserId, packageSessionId, e);
+                }
+                try {
+                    Thread.sleep(BULK_PAUSE_MS);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            log.info("Bulk certificate re-render finished for batch {}: {} done, {} failed",
+                    packageSessionId, done, failed);
+        });
+        return targets.size();
     }
 
     /**
