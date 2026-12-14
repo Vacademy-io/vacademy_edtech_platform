@@ -60,9 +60,7 @@
             "subfolderCount_many": "{{count}} папок",
             "subfolderCount_other": "{{count}} папки",
             "live": "{{count}} идёт",
-            "upcoming": "{{count}} скоро",
-            "liveNowTitle": "Идёт сейчас",
-            "moreLive": "Ещё идёт: {{count}}. Откройте папку с отметкой, чтобы найти их."
+            "upcoming": "{{count}} скоро"
         }
     },
     "card": {

@@ -58,9 +58,7 @@
       "subfolderCount_many": "{{count}} dossiers",
       "subfolderCount_other": "{{count}} dossiers",
       "live": "{{count}} en direct",
-      "upcoming": "{{count}} à venir",
-      "liveNowTitle": "En direct maintenant",
-      "moreLive": "Et {{count}} autre(s) en direct. Ouvrez un dossier marqué En direct pour les trouver."
+      "upcoming": "{{count}} à venir"
     }
   },
   "card": {
