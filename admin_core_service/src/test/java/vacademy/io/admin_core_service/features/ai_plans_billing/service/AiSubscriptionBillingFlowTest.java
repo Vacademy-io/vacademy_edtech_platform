@@ -131,11 +131,13 @@ class AiSubscriptionBillingFlowTest {
         assertEquals("PAID", charge.get("status"));
         verify(f.invoiceService).generateInvoice(pp.getId());
         verify(f.documentMail, times(1)).sendInvoiceEmail(any());
+        verify(f.purchaseAlerts, times(1)).paid(any(), any(), any());
 
         // order.paid / a Razorpay retry: no second /paid, invoice or email.
         f.deliver(f.capturedEvent(pp.getId(), "pay_1", PRO_TOTAL, null, null));
         assertEquals(1, f.ai.calls.stream().filter(c -> c.startsWith("paid:")).count());
         verify(f.documentMail, times(1)).sendInvoiceEmail(any());
+        verify(f.purchaseAlerts, times(1)).paid(any(), any(), any());
     }
 
     @Test
@@ -411,6 +413,7 @@ class AiSubscriptionBillingFlowTest {
         assertNotNull(second.getRefundRequestedAt());
         assertEquals(List.of("pay_2:" + PRO_TOTAL), f.refunds);
         verify(f.invoiceService, never()).generateInvoice(second.getId());
+        verify(f.purchaseAlerts, times(1)).paid(any(), any(), any()); // the first payment only
 
         // Retried webhook: no second refund.
         f.deliver(f.capturedEvent(second.getId(), "pay_2", PRO_TOTAL, null, null));

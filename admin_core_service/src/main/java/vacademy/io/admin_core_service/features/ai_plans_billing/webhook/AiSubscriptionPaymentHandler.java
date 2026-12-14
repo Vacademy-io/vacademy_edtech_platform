@@ -31,6 +31,7 @@ import vacademy.io.admin_core_service.features.platform_billing.service.Platform
 import vacademy.io.admin_core_service.features.platform_billing.service.PlatformDocumentMailService;
 import vacademy.io.admin_core_service.features.platform_billing.service.PlatformInvoiceService;
 import vacademy.io.admin_core_service.features.platform_billing.service.SubscriptionPaymentHandler;
+import vacademy.io.admin_core_service.features.product_config.service.ProductPurchaseAlertService;
 import vacademy.io.common.logging.SentryLogger;
 
 import java.time.Instant;
@@ -90,6 +91,7 @@ public class AiSubscriptionPaymentHandler implements SubscriptionPaymentHandler 
     private final PlatformPaymentRepository paymentRepository;
     private final PlatformInvoiceRepository invoiceRepository;
     private final AiPlansBillingMailer mailer;
+    private final ProductPurchaseAlertService purchaseAlerts;
     private final TransactionTemplate tx;
 
     public AiSubscriptionPaymentHandler(
@@ -104,6 +106,7 @@ public class AiSubscriptionPaymentHandler implements SubscriptionPaymentHandler 
             PlatformPaymentRepository paymentRepository,
             PlatformInvoiceRepository invoiceRepository,
             AiPlansBillingMailer mailer,
+            ProductPurchaseAlertService purchaseAlerts,
             PlatformTransactionManager transactionManager) {
         this.client = client;
         this.payments = payments;
@@ -116,6 +119,7 @@ public class AiSubscriptionPaymentHandler implements SubscriptionPaymentHandler 
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
         this.mailer = mailer;
+        this.purchaseAlerts = purchaseAlerts;
         this.tx = new TransactionTemplate(transactionManager);
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -301,20 +305,39 @@ public class AiSubscriptionPaymentHandler implements SubscriptionPaymentHandler 
             documentMail.sendInvoiceEmail(invoice);
         }
         if (invoice != null) {
+            alertTeam(p, items, invoice);
             issueMissingCreditNotes(platformPaymentId);
         }
         return invoice;
     }
 
+    static final String DATA_PURCHASE_ALERTED = "purchaseAlertedAt";
+
+    /** Tells the product's team about the purchase, once per payment. Never in the way of the invoice. */
+    private void alertTeam(PlatformPayment p, List<PlatformPaymentItem> items, PlatformInvoice invoice) {
+        try {
+            if (claim(p.getId(), DATA_PURCHASE_ALERTED)) {
+                purchaseAlerts.paid(p, items, invoice);
+            }
+        } catch (RuntimeException e) {
+            log.warn("[ai-plans-billing] purchase alert for payment {} failed: {}", p.getId(), e.getMessage());
+        }
+    }
+
     /** True for exactly one caller per payment. */
     boolean claimInvoiceEmail(String platformPaymentId) {
+        return claim(platformPaymentId, DATA_INVOICE_EMAILED);
+    }
+
+    /** True for exactly one caller per payment and marker: the marker is written under the payment's row lock. */
+    private boolean claim(String platformPaymentId, String marker) {
         Boolean claimed = tx.execute(s -> paymentRepository.findByIdForUpdate(platformPaymentId).map(row -> {
             Map<String, Object> data = payments.paymentData(row);
-            if (data.get(DATA_INVOICE_EMAILED) != null) {
+            if (data.get(marker) != null) {
                 return false;
             }
             row.setPaymentSpecificData(payments.mergeJson(row.getPaymentSpecificData(),
-                    Map.of(DATA_INVOICE_EMAILED, Instant.now().toString())));
+                    Map.of(marker, Instant.now().toString())));
             paymentRepository.save(row);
             return true;
         }).orElse(false));
