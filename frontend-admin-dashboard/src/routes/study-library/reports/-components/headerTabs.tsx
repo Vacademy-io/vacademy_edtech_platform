@@ -25,6 +25,14 @@ import { getBadgesEnabled } from '@/routes/settings/-services/badges-settings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { toast } from 'sonner';
 
+const emptyRoleSetting = (): RoleSetting => ({
+    comma_separated_communication_types: '',
+    learner_progress_report: { daily: false, weekly: false, monthly: false },
+    batch_progress_report: { daily: false, weekly: false, monthly: false },
+    comma_separated_email_ids: null,
+    comma_separated_mobile_number: null,
+});
+
 const reportTypes = [
     ReportDurationEnum.DAILY,
     ReportDurationEnum.WEEKLY,
@@ -170,6 +178,12 @@ export default function HeaderTabs() {
                 },
                 onError: (error) => {
                     console.error('Error:', error);
+                    // Start from everything off rather than leaving the checkboxes dead.
+                    toast.error(t('toast.loadFailed'));
+                    setSettingDetails({
+                        learner_setting: emptyRoleSetting(),
+                        parent_setting: emptyRoleSetting(),
+                    });
                 },
             });
         }
