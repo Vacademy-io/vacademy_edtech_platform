@@ -6,6 +6,8 @@ import { getLiveSessionSettings } from '@/services/live-session-settings';
 import { fetchPendingFeedback, pendingFeedbackKey } from '@/services/live-class-feedback';
 import { ClassFeedbackDialog } from './ClassFeedbackDialog';
 import { HOSTED_CLASS_ENDED_EVENT, type HostedClassEnded } from './hostedClassWatch';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
+import { ClassSheetDialog } from '@/routes/study-library/courses/course-details/-components/syllabus/ClassSheetDialog';
 
 /** Query parameter of the presenter's exit link; the backend sets it (BbbMeetingManager.HOST_FEEDBACK_PARAM). */
 const FOCUS_PARAM = 'classFeedback';
@@ -62,6 +64,11 @@ export function PendingClassFeedbackHost() {
         staleTime: 0,
     });
 
+    // Syllabus tracking: with tutor feedback off, the "what did this class cover?" sheet opens on its own
+    // (with it on, the feedback form carries it). Asked only when an exit link names a class.
+    const syllabus = useSyllabusTrackingGate(!!focusId);
+    const [sheetFor, setSheetFor] = useState<string | null>(null);
+
     // Forget the link once there is nothing to show: the class is handled (saved, skipped) or was never
     // ours to answer, the switch is off, or a request failed. It must not linger in the address and
     // reopen the form on a later reload, since the form is offered once.
@@ -70,12 +77,17 @@ export function PendingClassFeedbackHost() {
         const handled = !!focused && !focused.some((c) => c.schedule_id === focusId);
         const switchedOff = !!settings && settings.tutorFeedbackEnabled !== true;
         if (handled || switchedOff || settingsFailed || focusedFailed) {
+            if (syllabus.isLoading) return; // decide once the syllabus switch is known
+            if (syllabus.enabled && !handled) setSheetFor(focusId);
             clearFocusedClass();
             setFocusId(null);
         }
-    }, [focusId, focused, settings, settingsFailed, focusedFailed]);
+    }, [focusId, focused, settings, settingsFailed, focusedFailed, syllabus.isLoading, syllabus.enabled]);
 
     const next = focusId ? (focused ?? []).find((c) => c.schedule_id === focusId) : undefined;
+    if (instituteId && !next && sheetFor) {
+        return <ClassSheetDialog open onOpenChange={(o) => !o && setSheetFor(null)} scheduleId={sheetFor} />;
+    }
     if (!instituteId || !next) return null;
 
     return (

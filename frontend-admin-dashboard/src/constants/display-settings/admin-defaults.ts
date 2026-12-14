@@ -324,6 +324,8 @@ const ADMIN_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         liveSessionTab: true,
         // Read-only, like Live Sessions.
         academicActivityTab: true,
+        // Appears only while syllabus tracking is switched on for the institute.
+        syllabusTab: true,
         // Default rendering order. Tabs render left-to-right by ascending number.
         // The keys match `StudentSideViewTabId` and the side-view's category strings.
         tabOrders: {

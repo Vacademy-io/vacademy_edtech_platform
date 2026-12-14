@@ -822,6 +822,7 @@ export function mergeDisplayWithDefaults(
         onboardingTab: false,
         liveSessionTab: false,
         academicActivityTab: false,
+        syllabusTab: false,
         allowResendMessage: true,
     };
     merged.studentSideView = {
@@ -855,6 +856,8 @@ export function mergeDisplayWithDefaults(
             incoming?.studentSideView?.onboardingTab ?? defStudentSideView.onboardingTab ?? false,
         liveSessionTab:
             incoming?.studentSideView?.liveSessionTab ?? defStudentSideView.liveSessionTab ?? false,
+        syllabusTab:
+            incoming?.studentSideView?.syllabusTab ?? defStudentSideView.syllabusTab ?? false,
         academicActivityTab:
             incoming?.studentSideView?.academicActivityTab ??
             defStudentSideView.academicActivityTab ??

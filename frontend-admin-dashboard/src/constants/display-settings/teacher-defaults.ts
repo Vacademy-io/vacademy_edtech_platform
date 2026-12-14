@@ -329,6 +329,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
         liveSessionTab: true,
         // Read-only, like Live Sessions.
         academicActivityTab: true,
+        // Appears only while syllabus tracking is switched on for the institute.
+        syllabusTab: true,
         tabOrders: {
             overview: 1,
             courses: 2,

@@ -258,6 +258,9 @@ export const syllabusKeys = {
     toMark: (psId: string) => ['syllabus-tracking', 'to-mark', psId] as const,
     covered: (psId: string, date: string, scheduleId: string) =>
         ['syllabus-tracking', 'covered', psId, date, scheduleId] as const,
+    students: (psId: string) => ['syllabus-tracking', 'students', psId] as const,
+    student: (psId: string, userId: string) => ['syllabus-tracking', 'student', psId, userId] as const,
+    classSheet: (scheduleId: string) => ['syllabus-tracking', 'class-sheet', scheduleId] as const,
 };
 
 export const fetchBatchOverview = async (psId: string): Promise<BatchOverview> =>
@@ -402,6 +405,130 @@ export const fetchToMark = async (psId: string): Promise<{ classes: BatchClass[]
         })
     ).data;
 
+// ── Students (phase 2) ───────────────────────────────────────────────────────
+
+export type StudentState = 'ON_TRACK' | 'BEHIND' | 'AHEAD' | 'NOT_STARTED';
+
+export interface StudentStatusRow {
+    user_id: string;
+    full_name: string;
+    joined_on: string | null;
+    state: StudentState;
+    behind: number;
+    behind_slots: number;
+    ahead: number;
+    covered: number;
+    total: number;
+    /** "key|kind|label" when not on the default journey status. */
+    journey_status: string | null;
+    return_check_open: boolean;
+}
+
+export interface BatchStudents {
+    students: StudentStatusRow[];
+    coverage_mode: CoverageMode;
+    slot_unit: 'WEEKS' | 'CLASSES';
+}
+
+export interface CatchUpGroup {
+    unit_id: string;
+    unit: string;
+    portions: { id: string; text: string; due: string | null; taught_to_batch: boolean }[];
+}
+
+export interface StudentSyllabus extends Omit<StudentStatusRow, 'return_check_open'> {
+    coverage_mode: CoverageMode;
+    slot_unit: 'WEEKS' | 'CLASSES';
+    batch: { package_session_id: string; course_name: string; level_name: string; batch_name: string };
+    catch_up: CatchUpGroup[];
+    return_check: { id: string; opened_on: string } | null;
+}
+
+export interface SheetStudent {
+    user_id: string;
+    full_name: string;
+    present: boolean;
+    marks: Record<string, 'DONE' | 'NOT_DONE'>;
+}
+
+export interface SheetBatch {
+    package_session_id: string;
+    course_name: string;
+    level_name: string;
+    batch_name: string;
+    ready: boolean;
+    reason?: string;
+    syllabus_id?: string;
+    coverage_mode?: CoverageMode;
+    covered?: CoveredToday;
+    students?: SheetStudent[];
+}
+
+export interface ClassSheet {
+    schedule_id: string;
+    session_id: string;
+    title: string | null;
+    date: string;
+    start_time: string | null;
+    end_time: string | null;
+    attendance_taken: boolean;
+    batches: SheetBatch[];
+}
+
+export const fetchBatchStudents = async (psId: string): Promise<BatchStudents> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch/students`, {
+            params: { instituteId: inst(), packageSessionId: psId },
+        })
+    ).data;
+
+export const fetchStudentSyllabus = async (psId: string, userId: string): Promise<StudentSyllabus> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch/student`, {
+            params: { instituteId: inst(), packageSessionId: psId, userId },
+        })
+    ).data;
+
+export const markLearners = async (
+    body: {
+        package_session_id: string;
+        session_schedule_id?: string | null;
+        portion_ids: string[];
+        done_user_ids: string[];
+        not_done_user_ids: string[];
+    },
+    source: 'CATCH_UP' | 'GRID' = 'CATCH_UP'
+): Promise<{ saved: number }> =>
+    (
+        await authenticatedAxiosInstance.post(`${API}/batch/learner-marks`, body, {
+            params: { instituteId: inst(), source },
+        })
+    ).data;
+
+export const recordReturnCheck = async (body: {
+    package_session_id: string;
+    id: string;
+    outcome: 'READY' | 'NEEDS_SUPPORT';
+    note: string | null;
+}): Promise<void> => {
+    await authenticatedAxiosInstance.post(`${API}/batch/return-check`, body, { params: { instituteId: inst() } });
+};
+
+export const fetchClassSheet = async (scheduleId: string): Promise<ClassSheet> =>
+    (await authenticatedAxiosInstance.get(`${API}/class/sheet`, { params: { instituteId: inst(), scheduleId } })).data;
+
+export const saveClassSheet = async (body: {
+    session_schedule_id: string;
+    note: string | null;
+    batches: {
+        package_session_id: string;
+        portion_ids: string[];
+        done_user_ids?: string[] | null;
+        not_done_user_ids?: string[] | null;
+    }[];
+}): Promise<{ added: number; removed: number; student_marks: number }> =>
+    (await authenticatedAxiosInstance.post(`${API}/class/save`, body, { params: { instituteId: inst() } })).data;
+
 /** The server's sentence for a failed call (`message`, else ErrorInfo `ex`), else the fallback. */
 export const syllabusError = (error: unknown, fallback: string): string => {
     const body = getBackendErrorBody(error);
@@ -461,7 +588,7 @@ export const saveSyllabusTrackingSettings = async (data: SyllabusTrackingSetting
 };
 
 /** The gate for the course page's Syllabus tab: any failure reads as off. */
-export const useSyllabusTrackingGate = () => {
+export const useSyllabusTrackingGate = (active = true) => {
     const query = useQuery({
         queryKey: syllabusKeys.settings('gate'),
         queryFn: async () => {
@@ -473,6 +600,7 @@ export const useSyllabusTrackingGate = () => {
         },
         staleTime: 5 * 60_000,
         refetchOnWindowFocus: false,
+        enabled: active,
     });
-    return { enabled: Boolean(query.data?.enabled), isLoading: query.isLoading };
+    return { enabled: Boolean(query.data?.enabled), isLoading: active && query.isLoading };
 };

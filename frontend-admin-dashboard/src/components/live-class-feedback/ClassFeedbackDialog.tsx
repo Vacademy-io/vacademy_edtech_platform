@@ -14,6 +14,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { MyButton } from '@/components/design-system/button';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
+import { ClassSheetDialog } from '@/routes/study-library/courses/course-details/-components/syllabus/ClassSheetDialog';
 import {
     fetchFeedbackStudents,
     pendingFeedbackKey,
@@ -104,6 +106,9 @@ export function ClassFeedbackDialog({
         onError: () => toast.error('Could not skip this class. Please try again.'),
     });
 
+    const { enabled: syllabusOn } = useSyllabusTrackingGate();
+    const [coveredOpen, setCoveredOpen] = useState(false);
+
     const anyText = students.some((s) => {
         const v = values[s.user_id];
         return !!(v?.feedback?.trim() || v?.improvement?.trim());
@@ -128,6 +133,16 @@ export function ClassFeedbackDialog({
                 </DialogHeader>
 
                 <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+                    {syllabusOn && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary-200 bg-primary-50 p-3">
+                            <span className="text-body text-neutral-700">
+                                Mark the syllabus portions this class covered. The planned ones come ticked.
+                            </span>
+                            <MyButton buttonType="primary" scale="small" onClick={() => setCoveredOpen(true)}>
+                                What was covered
+                            </MyButton>
+                        </div>
+                    )}
                     <div className="grid gap-2 sm:grid-cols-2">
                         <label className="flex flex-col gap-1 text-caption font-medium">
                             Topics covered (all learners)
@@ -267,6 +282,9 @@ export function ClassFeedbackDialog({
                         {save.isPending ? 'Saving…' : 'Save feedback'}
                     </MyButton>
                 </DialogFooter>
+                {syllabusOn && (
+                    <ClassSheetDialog open={coveredOpen} onOpenChange={setCoveredOpen} scheduleId={cls.schedule_id} />
+                )}
             </DialogContent>
         </Dialog>
     );
