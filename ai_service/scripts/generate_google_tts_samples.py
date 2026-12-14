@@ -219,7 +219,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="Don't synthesize or upload — just report count + cost.")
     parser.add_argument("--languages", default="", help="Comma-separated language keys to limit to (lowercase, e.g. 'afrikaans,korean').")
-    parser.add_argument("--bucket", default="vacademy-media-storage", help="S3 bucket for samples.")
+    parser.add_argument("--bucket", default="vacademy-media-storage-public",
+                        help="S3 bucket for samples (public: the URLs are played anonymously).")
     parser.add_argument("--prefix", default="TTS_SAMPLES/GOOGLE", help="Key prefix within the bucket.")
     parser.add_argument("--skip-existing", default="", help="Path to a Python or JSON file containing an existing {voice_id: url} map; those voices are skipped.")
     parser.add_argument("--output", default="", help="Write the emitted dict to this file instead of stdout.")

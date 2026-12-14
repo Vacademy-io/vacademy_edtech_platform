@@ -985,7 +985,7 @@ class ConcatAudioRequest(BaseModel):
     segments: List[ConcatAudioSegment] = Field(..., description="Ordered list of audio segments")
     crossfade_seconds: float = Field(default=2.0, ge=0.0, le=10.0, description="Crossfade duration between adjacent segments")
     output_key: str = Field(..., description="Destination S3 key for the merged MP3")
-    bucket: Optional[str] = Field(default=None, description="S3 bucket (defaults to AWS_BUCKET_NAME env)")
+    bucket: Optional[str] = Field(default=None, description="S3 bucket (defaults to AWS_S3_PUBLIC_BUCKET env)")
 
 
 class ConcatAudioResponse(BaseModel):
@@ -1015,7 +1015,10 @@ async def concat_audio(request: ConcatAudioRequest, x_render_key: str = Header("
     if shutil.which("ffmpeg") is None:
         raise HTTPException(status_code=500, detail="ffmpeg not installed on render worker")
 
-    bucket = request.bucket or os.environ.get("AWS_BUCKET_NAME", "vacademy-media-storage")
+    # The merged track is played by browsers from a permanent URL, so it belongs in the
+    # public bucket (AWS_BUCKET_NAME is the main/private bucket on this worker).
+    bucket = (request.bucket or os.environ.get("AWS_S3_PUBLIC_BUCKET")
+              or os.environ.get("AWS_BUCKET_NAME") or "vacademy-media-storage-public")
     try:
         import boto3  # type: ignore
     except ImportError:
