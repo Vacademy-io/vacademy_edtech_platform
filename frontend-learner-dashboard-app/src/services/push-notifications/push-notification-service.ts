@@ -329,15 +329,12 @@ class PushNotificationService {
         }
       };
 
-      // Use plain fetch: do not send auth token for push endpoints
-      const response = await fetch(PUSH_REGISTER_URL, {
-        method: 'POST',
+      // Signed in: the server registers a device only for the signed-in user. The
+      // authenticated client refreshes an expired access token first.
+      const { default: authenticatedAxiosInstance } = await import('@/lib/auth/axiosInstance');
+      await authenticatedAxiosInstance.post(PUSH_REGISTER_URL, body, {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
       });
-      if (!response.ok) {
-        throw new Error(`Push token registration failed with status ${response.status}`);
-      }
     } catch (error) {
       console.error('Error registering push token:', error);
     }
@@ -348,7 +345,8 @@ class PushNotificationService {
       const { PUSH_DEACTIVATE_URL } = await import('@/constants/urls');
       const tokenToDeactivate = token || this.currentToken || (await this.getStoredToken());
       if (!tokenToDeactivate) return;
-      // Use plain fetch: do not send auth token for push endpoints
+      // Plain fetch: this runs during logout while the session is being cleared. Holding the
+      // device token itself is what allows turning it off.
       await fetch(`${PUSH_DEACTIVATE_URL}?token=${encodeURIComponent(tokenToDeactivate)}`, {
         method: 'POST'
       });

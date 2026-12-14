@@ -44,10 +44,27 @@ public class PushNotificationController {
     private AnnouncementEventService announcementEventService;
 
     /**
-     * Register FCM token for a user.
-     *
-     * The learner app registers without a token, so a signed-out call is still accepted. When
-     * the caller is signed in, the token can only be registered for that same user.
+     * {@code security.push-register.mode}: {@code log} (default) accepts a signed-out register
+     * call and writes {@code PUSH_REGISTER_WOULD_REFUSE reason=anonymous}; {@code enforce}
+     * answers 401. Older learner app builds register without a token.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.push-register.mode:log}")
+    String pushRegisterMode = "log";
+
+    static boolean isEnforcing(String mode) {
+        return mode != null && "enforce".equalsIgnoreCase(mode.trim());
+    }
+
+    private static String safe(String s) {
+        if (s == null || s.isBlank()) {
+            return "-";
+        }
+        return s.matches("[A-Za-z0-9_-]{1,64}") ? s : "other";
+    }
+
+    /**
+     * Register FCM token for a user. A signed-in caller can only register a device for
+     * themselves; a signed-out call is staged by {@code security.push-register.mode}.
      */
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> registerToken(@AuthenticationPrincipal CustomUserDetails user,
@@ -55,8 +72,13 @@ public class PushNotificationController {
         Map<String, Object> response = new HashMap<>();
 
         if (user == null) {
-            log.info("push_register_anonymous platform={} institute={}",
-                    request.getPlatform(), request.getInstituteId());
+            log.warn("PUSH_REGISTER_WOULD_REFUSE reason=anonymous platform={} institute={}",
+                    safe(request.getPlatform()), safe(request.getInstituteId()));
+            if (isEnforcing(pushRegisterMode)) {
+                response.put("success", false);
+                response.put("message", "Please sign in to turn on notifications for this device");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
         } else if (user.getUserId() == null || !user.getUserId().equals(request.getUserId())) {
             response.put("success", false);
             response.put("message", "A signed-in user can only register a device for themselves");
