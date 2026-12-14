@@ -28,6 +28,7 @@ export const CopyToDialog = ({ openDialog, setOpenDialog }: CopyTo) => {
     const copySlideMutation = useCopySlide();
     const { getPackageSessionId } = useInstituteDetailsStore();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [progress, setProgress] = useState({ done: 0, total: 0 });
 
     const handleCopySlide = async (
         destinations: CopyMoveDestination[],
@@ -48,6 +49,7 @@ export const CopyToDialog = ({ openDialog, setOpenDialog }: CopyTo) => {
         };
 
         setIsSubmitting(true);
+        setProgress({ done: 0, total: destinations.length });
         const failed: CopyMoveDestination[] = [];
         // Sequential: the backend re-orders slides in the target chapter, so
         // parallel copies of the same slide can race on slide_order.
@@ -65,6 +67,7 @@ export const CopyToDialog = ({ openDialog, setOpenDialog }: CopyTo) => {
             } catch {
                 failed.push(destination);
             }
+            setProgress((p) => ({ ...p, done: p.done + 1 }));
         }
         setIsSubmitting(false);
 
@@ -100,7 +103,12 @@ export const CopyToDialog = ({ openDialog, setOpenDialog }: CopyTo) => {
                 leaf="chapter"
                 showPlacementOptions
                 submitLabel={t('dialog.submitLabel')}
-                busyLabel={t('dialog.busyLabel')}
+                bulkBatches
+                busyLabel={
+                    progress.total > 1
+                        ? `${t('dialog.busyLabel')} ${progress.done}/${progress.total}`
+                        : t('dialog.busyLabel')
+                }
                 isSubmitting={isSubmitting}
                 onSubmit={handleCopySlide}
             />
