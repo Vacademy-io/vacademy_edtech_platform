@@ -98,6 +98,13 @@ class AssessmentFolderNestingTest {
         return new Object[]{id, f.getName(), null, null, f.getDisplayOrder(), f.getStatus(), f.getParentId(), count};
     }
 
+    /** The learner query's 10-column row: the 8 above, then live_count and upcoming_count. */
+    private Object[] learnerRow(String id, long count, long live, long upcoming) {
+        AssessmentFolder f = folders.get(id);
+        return new Object[]{id, f.getName(), null, null, f.getDisplayOrder(), f.getStatus(), f.getParentId(), count,
+                live, upcoming};
+    }
+
     private void learnerSees(Object[]... rows) {
         when(folderRepository.findLearnerFolders(eq(INSTITUTE), anyList(), anyList(), any(), anyList()))
                 .thenReturn(List.of(rows));
@@ -352,5 +359,37 @@ class AssessmentFolderNestingTest {
         learnerSees(learnerRow("orphan", 1), learnerRow("a", 1));
         LearnerFolderListResponse top = service.listForLearner(INSTITUTE, nested(null));
         assertEquals(List.of("orphan", "a"), ids(top.getFolders()));
+    }
+
+    @Test
+    @DisplayName("nested: live and upcoming counts roll up from subfolders, like the totals")
+    void learnerNestedLiveCounts() {
+        folder("eng", null, "ACTIVE");
+        folder("gram", "eng", "ACTIVE");
+        folder("maths", null, "ACTIVE");
+        learnerSees(learnerRow("eng", 1, 0, 1), learnerRow("gram", 3, 2, 0), learnerRow("maths", 2, 0, 0));
+
+        LearnerFolderListResponse top = service.listForLearner(INSTITUTE, nested(null));
+        AssessmentFolderDto eng = top.getFolders().get(0);
+        assertEquals(2L, eng.getLiveCount());
+        assertEquals(1L, eng.getUpcomingCount());
+        assertEquals(4L, eng.getTotalCount());
+        AssessmentFolderDto maths = top.getFolders().get(1);
+        assertEquals(0L, maths.getLiveCount());
+        assertEquals(0L, maths.getUpcomingCount());
+
+        LearnerFolderListResponse inEng = service.listForLearner(INSTITUTE, nested("eng"));
+        assertEquals(2L, inEng.getParent().getLiveCount());
+        assertEquals(2L, inEng.getFolders().get(0).getLiveCount());
+    }
+
+    @Test
+    @DisplayName("rows without the two extra columns (admin rows, older callers) leave the counts unset")
+    void learnerRowsWithoutLiveColumns() {
+        folder("eng", null, "ACTIVE");
+        learnerSees(learnerRow("eng", 2));
+        AssessmentFolderDto eng = service.listForLearner(INSTITUTE, nested(null)).getFolders().get(0);
+        assertEquals(0L, eng.getLiveCount());
+        assertEquals(2L, eng.getTotalCount());
     }
 }
