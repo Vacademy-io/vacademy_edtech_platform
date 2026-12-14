@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, GraduationCap } from '@phosphor-icons/react';
 import { Badge } from '@/components/ui/badge';
 import { getPublicUrl } from '@/services/upload_file';
+import { MyButton } from '@/components/design-system/button';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 export interface SubOrgCourse {
     id: string;
@@ -43,9 +47,22 @@ function SubOrgCourseCard({
     learnerCount: number;
 }) {
     const { t } = useTranslation('manageSuborgTeamsSubOrgAnalyticsPanel');
+    const navigate = useNavigate();
     const { getDetailsFromPackageSessionId } = useInstituteDetailsStore();
     const details = getDetailsFromPackageSessionId({ packageSessionId: course.id });
-    const thumbnailId = details?.package_dto?.thumbnail_id;
+    // Same image the Courses tab shows: the course preview image, then the thumbnail.
+    // The institute payload names the thumbnail `thumbnail_file_id`; `thumbnail_id` is
+    // kept as a last fallback for older shapes.
+    const pkg = details?.package_dto as
+        | {
+              course_preview_image_media_id?: string | null;
+              thumbnail_file_id?: string | null;
+              thumbnail_id?: string | null;
+          }
+        | undefined;
+    const thumbnailId =
+        pkg?.course_preview_image_media_id || pkg?.thumbnail_file_id || pkg?.thumbnail_id;
+    const canOpenCourse = !!(details?.package_dto?.id && details?.session?.id && details?.level?.id);
 
     const { data: thumbnailUrl } = useQuery({
         queryKey: ['sub-org-course-thumbnail', thumbnailId],
@@ -88,6 +105,26 @@ function SubOrgCourseCard({
                     <GraduationCap className="size-3.5" />
                     {t('coursesTab.learnerCount', { count: learnerCount })}
                 </p>
+                {canOpenCourse && (
+                    <MyButton
+                        buttonType="primary"
+                        className="w-full text-sm"
+                        onClick={() =>
+                            navigate({
+                                to: '/study-library/courses/course-details',
+                                search: {
+                                    courseId: details!.package_dto.id,
+                                    sessionId: details!.session.id,
+                                    levelId: details!.level.id,
+                                },
+                            })
+                        }
+                    >
+                        {t('coursesTab.viewCourse', {
+                            course: getTerminology(ContentTerms.Course, SystemTerms.Course),
+                        })}
+                    </MyButton>
+                )}
             </div>
         </div>
     );
