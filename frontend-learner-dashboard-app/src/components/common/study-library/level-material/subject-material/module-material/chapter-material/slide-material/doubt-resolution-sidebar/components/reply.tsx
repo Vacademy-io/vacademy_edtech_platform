@@ -4,6 +4,7 @@ import { Doubt } from "../types/get-doubts-type";
 import { CaretDown, CaretRight, GraduationCap } from "@phosphor-icons/react";
 import { formatISODateTimeReadable, formatRelativeTime } from "@/helpers/formatISOTime";
 import { useTranslation } from "react-i18next";
+import { usePrivateMediaHtml } from "@/components/common/private-media/PrivateMedia";
 import { DoubtAuthorMap } from "../hooks/useDoubtAuthors";
 import { DoubtAvatar } from "./DoubtAvatar";
 import { DoubtBadge } from "./DoubtBadge";
@@ -28,6 +29,7 @@ interface ReplyProps {
 
 export const Reply = ({ reply, raiserUserId, viewerUserId, authors = {} }: ReplyProps) => {
     const { t, i18n } = useTranslation("studyContent");
+    const replyHtml = usePrivateMediaHtml(reply.html_text);
     const [showNested, setShowNested] = useState<boolean>(true);
 
     const author = authors[reply.user_id];
@@ -59,7 +61,7 @@ export const Reply = ({ reply, raiserUserId, viewerUserId, authors = {} }: Reply
             </div>
 
             <div
-                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(reply.html_text) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(replyHtml) }}
                 className="rich-text-content doubt-html text-body text-neutral-700"
             />
 

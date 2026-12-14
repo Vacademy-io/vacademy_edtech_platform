@@ -50,6 +50,7 @@ import {
     type FormResponseSaved,
 } from './edit-form-response-dialog';
 import type { StudentTable } from '@/types/student-table-types';
+import { PrivateMediaLink } from '@/components/common/private-media/PrivateMedia';
 
 export interface LeadResponseField {
     id: string;
@@ -261,7 +262,7 @@ const Row = ({
                     <p className="text-2xs font-medium uppercase tracking-wider text-neutral-500">
                         {name}
                     </p>
-                    <a
+                    <PrivateMediaLink
                         href={rawValue!}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -269,7 +270,7 @@ const Row = ({
                     >
                         <span className="truncate">{t('row.viewAttachment')}</span>
                         <ArrowSquareOut className="size-3.5 shrink-0" />
-                    </a>
+                    </PrivateMediaLink>
                 </div>
             </div>
         );

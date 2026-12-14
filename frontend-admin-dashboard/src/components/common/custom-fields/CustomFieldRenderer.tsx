@@ -20,6 +20,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { isUnrestrictedFileTypes, type CustomFieldType } from '@/services/custom-field-settings';
+import { PrivateMediaLink } from '@/components/common/private-media/PrivateMedia';
 
 interface CustomFieldRendererProps {
     type: CustomFieldType | string;
@@ -407,14 +408,14 @@ export const CustomFieldRenderer = ({
                         </div>
                     )}
                     {!isUploading && !uploadedFileName && isValidUrl && (
-                        <a
+                        <PrivateMediaLink
                             href={value}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-xs text-primary-500 underline"
                         >
                             View current file
-                        </a>
+                        </PrivateMediaLink>
                     )}
                     {!isUnrestrictedFileTypes(fileTypes) && (
                         <p className="text-xs text-neutral-500">

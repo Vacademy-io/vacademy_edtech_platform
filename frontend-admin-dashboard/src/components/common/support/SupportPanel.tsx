@@ -46,6 +46,7 @@ import {
     type TicketPriority,
     type TicketStatus,
 } from '@/services/support';
+import { useSignedMediaUrl } from '@/components/common/private-media/PrivateMedia';
 
 const DISCORD_URL = 'https://discord.gg/6WAnpqbsU';
 const TRUSTPILOT_URL = 'https://www.trustpilot.com/review/vacademy.io';
@@ -182,7 +183,13 @@ function AttachmentInput({
 function AttachmentView({ attachment }: { attachment: SupportAttachment }) {
     const name = attachment.fileName ?? '';
     // Only trust http(s) URLs — never render javascript:/data: into href/src.
-    const url = /^https?:\/\//i.test(attachment.url ?? '') ? (attachment.url as string) : '';
+    const rawUrl = /^https?:\/\//i.test(attachment.url ?? '') ? (attachment.url as string) : '';
+    // Older attachments hold a raw private-bucket link: show a short-lived signed one.
+    const { url: signedUrl, isLoading } = useSignedMediaUrl(rawUrl);
+    const url = signedUrl ?? '';
+    if (isLoading) {
+        return <span className="text-xs text-neutral-400">{name || 'attachment'}</span>;
+    }
     if (!url) {
         return name ? <span className="text-xs text-neutral-400">{name}</span> : null;
     }

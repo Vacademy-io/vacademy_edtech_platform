@@ -1,5 +1,6 @@
 import { Waveform } from '@phosphor-icons/react';
 import { type CallActivity, CALL_OUTCOME_LABELS, formatCallDuration } from './call-activity';
+import { PrivateMediaAudio } from '@/components/common/private-media/PrivateMedia';
 
 interface CallRecordingPlayerProps {
     call: CallActivity;
@@ -33,7 +34,7 @@ export const CallRecordingPlayer = ({ call }: CallRecordingPlayerProps) => {
                 <div className="flex items-center gap-2">
                     <Waveform weight="fill" className="size-4 shrink-0 text-teal-600" />
                     {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                    <audio controls src={recording.url} className="h-8 min-w-0 flex-1" />
+                    <PrivateMediaAudio controls src={recording.url} className="h-8 min-w-0 flex-1" />
                 </div>
             )}
             <div className="flex flex-wrap items-center gap-1.5">

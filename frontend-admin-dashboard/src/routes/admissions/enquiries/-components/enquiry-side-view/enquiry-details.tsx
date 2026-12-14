@@ -8,13 +8,20 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { LeadScoreBadge } from '@/components/shared/lead-score-badge';
 import { Warning } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
+import { isPrivateMediaUrl } from '@/lib/private-media';
 
 const InfoRow = ({ label, value }: { label: string; value: string | null | undefined }) => (
     <div className="flex flex-col gap-0.5 border-b border-neutral-100 py-2 last:border-0">
         <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
             {label}
         </span>
-        <span className="text-sm text-neutral-800">{value || '—'}</span>
+        {isPrivateMediaUrl(value) ? (
+            // An uploaded file stored as a private-bucket link: open it through a signed link.
+            <CustomFieldValueDisplay value={value} fieldType="file" className="text-sm" />
+        ) : (
+            <span className="text-sm text-neutral-800">{value || '—'}</span>
+        )}
     </div>
 );
 
