@@ -30,11 +30,42 @@ const FolderImage = ({
   </div>
 );
 
+/** Live first, so the student sees where to go; the admin's order holds inside each group. */
+const liveFirst = <T extends { liveCount: number }>(cards: T[]): T[] =>
+  [...cards].sort((a, b) => Number(b.liveCount > 0) - Number(a.liveCount > 0));
+
+const FolderBadge = ({
+  tone,
+  children,
+}: {
+  tone: "live" | "upcoming";
+  children: React.ReactNode;
+}) => (
+  <span
+    className={cn(
+      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-caption font-medium",
+      tone === "live"
+        ? "border-success-300 bg-success-50 text-success-700"
+        : "border-warning-200 bg-warning-50 text-warning-700"
+    )}
+  >
+    {tone === "live" ? (
+      <span
+        aria-hidden="true"
+        className="size-2 rounded-full bg-success-500 motion-safe:animate-pulse"
+      />
+    ) : null}
+    {children}
+  </span>
+);
+
 /**
- * The institute's assessment folders as cards. Tapping one opens its tests (with the
- * usual Live / Upcoming / Past tabs). Tests in no folder are listed below the cards
- * by the caller, not behind a card of their own. Inside a folder, the same cards show
- * its subfolders (`subfolders` = true: shorter heading, no subtitle).
+ * The institute's assessment folders as rows: the whole name (it wraps), how many tests,
+ * and a Live / Upcoming badge, so a student sees which folder to open without opening
+ * them all. Folders with a live test come first. Tapping one opens its tests (with the
+ * usual Live / Upcoming / Past tabs). Tests in no folder are listed below by the caller,
+ * not behind a row of their own. Inside a folder, the same rows show its subfolders
+ * (`subfolders` = true: shorter heading, no subtitle).
  */
 export const AssessmentFolderGrid = ({
   data,
@@ -46,8 +77,8 @@ export const AssessmentFolderGrid = ({
   subfolders?: boolean;
 }) => {
   const { t } = useTranslation("assessment");
-  const cards = [
-    ...data.folders.map((folder) => ({
+  const cards = liveFirst(
+    data.folders.map((folder) => ({
       id: folder.id,
       name: folder.name,
       description: folder.description,
@@ -55,9 +86,11 @@ export const AssessmentFolderGrid = ({
       // With subfolders, a folder counts every test under it.
       count: folder.total_count ?? folder.assessment_count,
       subfolderCount: folder.subfolder_count ?? 0,
-      icon: <Folder size={40} weight="duotone" />,
-    })),
-  ];
+      // An older server sends no live / upcoming numbers: no badges, original order.
+      liveCount: folder.live_count ?? 0,
+      upcomingCount: folder.upcoming_count ?? 0,
+    }))
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -73,43 +106,62 @@ export const AssessmentFolderGrid = ({
           </p>
         )}
       </div>
-      <div className="grid grid-cols-1 gap-4 xs:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
           <button
             key={card.id}
             type="button"
             onClick={() => onOpen(card.id)}
-            className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            className={cn(
+              "group flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300",
+              card.liveCount > 0
+                ? "border-success-300 bg-success-50 hover:border-success-500"
+                : "border-border hover:border-primary-300"
+            )}
           >
             <FolderImage
               imageUrl={card.imageUrl}
-              icon={card.icon}
-              className="aspect-video w-full"
+              icon={<Folder size={24} weight="duotone" />}
+              className="size-12 shrink-0 rounded-lg"
             />
-            <div className="flex items-center gap-2 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-1 text-body font-semibold text-foreground">
-                  {card.name}
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-body font-semibold text-foreground">
+                {card.name}
+              </p>
+              <p className="text-caption text-muted-foreground">
+                {t("scheduleTest.folders.count", { count: card.count })}
+                {card.subfolderCount > 0
+                  ? ` · ${t("scheduleTest.folders.subfolderCount", {
+                      count: card.subfolderCount,
+                    })}`
+                  : null}
+              </p>
+              {card.liveCount > 0 || card.upcomingCount > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {card.liveCount > 0 ? (
+                    <FolderBadge tone="live">
+                      {t("scheduleTest.folders.live", { count: card.liveCount })}
+                    </FolderBadge>
+                  ) : null}
+                  {card.upcomingCount > 0 ? (
+                    <FolderBadge tone="upcoming">
+                      {t("scheduleTest.folders.upcoming", {
+                        count: card.upcomingCount,
+                      })}
+                    </FolderBadge>
+                  ) : null}
+                </div>
+              ) : null}
+              {card.description ? (
+                <p className="mt-1 line-clamp-2 text-caption text-muted-foreground">
+                  {card.description}
                 </p>
-                <p className="text-caption text-muted-foreground">
-                  {t("scheduleTest.folders.count", { count: card.count })}
-                  {card.subfolderCount > 0
-                    ? ` · ${t("scheduleTest.folders.subfolderCount", {
-                        count: card.subfolderCount,
-                      })}`
-                    : null}
-                </p>
-                {card.description ? (
-                  <p className="mt-1 line-clamp-2 text-caption text-muted-foreground">
-                    {card.description}
-                  </p>
-                ) : null}
-              </div>
-              <CaretRight
-                size={18}
-                className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-              />
+              ) : null}
             </div>
+            <CaretRight
+              size={18}
+              className="mt-1 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+            />
           </button>
         ))}
       </div>

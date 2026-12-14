@@ -198,6 +198,37 @@ class AssessmentFolderNestingPersistenceTest {
     }
 
     @Test
+    @DisplayName("learner list: live and upcoming counts follow the bound times and roll up into parents")
+    void learnerLiveAndUpcomingCounts() {
+        // t2 (in gram) is open now, t4 (in tenses) opens tomorrow, t1 (in eng) closed yesterday.
+        jdbc.update("UPDATE assessment SET bound_start_time = now() AT TIME ZONE 'UTC' - interval '1 hour', "
+                + "bound_end_time = now() AT TIME ZONE 'UTC' + interval '1 hour' WHERE id = 'zz-afn-t2'");
+        jdbc.update("UPDATE assessment SET bound_start_time = now() AT TIME ZONE 'UTC' + interval '1 day', "
+                + "bound_end_time = now() AT TIME ZONE 'UTC' + interval '2 day' WHERE id = 'zz-afn-t4'");
+        jdbc.update("UPDATE assessment SET bound_start_time = now() AT TIME ZONE 'UTC' - interval '2 day', "
+                + "bound_end_time = now() AT TIME ZONE 'UTC' - interval '1 day' WHERE id = 'zz-afn-t1'");
+        entityManager.flush();
+        entityManager.clear();
+
+        Map<String, AssessmentFolderDto> top = learner(true, null).getFolders().stream()
+                .collect(Collectors.toMap(AssessmentFolderDto::getId, f -> f));
+        assertEquals(1L, top.get(eng).getLiveCount());
+        assertEquals(1L, top.get(eng).getUpcomingCount());
+
+        Map<String, AssessmentFolderDto> inEng = learner(true, eng).getFolders().stream()
+                .collect(Collectors.toMap(AssessmentFolderDto::getId, f -> f));
+        assertEquals(1L, inEng.get(gram).getLiveCount());
+        assertEquals(1L, inEng.get(gram).getUpcomingCount());
+
+        // The flat list older apps read carries the folder's own counts.
+        Map<String, AssessmentFolderDto> flat = learner(null, null).getFolders().stream()
+                .collect(Collectors.toMap(AssessmentFolderDto::getId, f -> f));
+        assertEquals(0L, flat.get(eng).getLiveCount());
+        assertEquals(1L, flat.get(gram).getLiveCount());
+        assertEquals(1L, flat.get(tenses).getUpcomingCount());
+    }
+
+    @Test
     @DisplayName("admin list: every folder with its parent, direct counts incl. drafts")
     void adminList() {
         Map<String, AssessmentFolderDto> byId = service.listForAdmin(A).stream()

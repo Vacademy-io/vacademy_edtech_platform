@@ -21,6 +21,10 @@ export interface LearnerAssessmentFolder {
   total_count?: number;
   /** Subfolder-aware list only: subfolders this learner sees inside it. */
   subfolder_count?: number;
+  /** Tests open right now (subfolders included in the nested list). Absent on an older server. */
+  live_count?: number;
+  /** Tests that have not opened yet, counted like live_count. Absent on an older server. */
+  upcoming_count?: number;
 }
 
 export interface LearnerFolderList {

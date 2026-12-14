@@ -37,10 +37,18 @@ public interface AssessmentFolderRepository extends JpaRepository<AssessmentFold
             """, nativeQuery = true)
     List<Object[]> findAdminFolders(@Param("instituteId") String instituteId);
 
-    /** Same columns as findAdminFolders, counting only assessments the learner can open. */
+    /**
+     * Same columns as findAdminFolders, counting only assessments the learner can open, plus
+     * live_count (open now) and upcoming_count (not opened yet), judged like the Live and
+     * Upcoming tabs of the test list.
+     */
     @Query(value = """
             SELECT f.id, f.name, f.description, f.image_url, f.display_order, f.status, f.parent_id,
-                   COUNT(DISTINCT a.id) AS assessment_count
+                   COUNT(DISTINCT a.id) AS assessment_count,
+                   COUNT(DISTINCT CASE WHEN CURRENT_TIMESTAMP AT TIME ZONE 'UTC' BETWEEN a.bound_start_time AND a.bound_end_time
+                                       THEN a.id END) AS live_count,
+                   COUNT(DISTINCT CASE WHEN CURRENT_TIMESTAMP AT TIME ZONE 'UTC' < a.bound_start_time
+                                       THEN a.id END) AS upcoming_count
               FROM assessment_folder f
               JOIN assessment_folder_mapping m ON m.folder_id = f.id
               JOIN assessment a ON a.id = m.assessment_id

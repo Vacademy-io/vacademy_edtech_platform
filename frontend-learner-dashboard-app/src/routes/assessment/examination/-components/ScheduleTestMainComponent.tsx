@@ -26,6 +26,7 @@ import {
   AssessmentFolderGrid,
   AssessmentFolderHeader,
 } from "./AssessmentFolderGrid";
+import { LiveNowSection } from "./LiveNowSection";
 
 const NO_COUNTS: Record<string, number> = {};
 
@@ -427,9 +428,10 @@ export const ScheduleTestMainComponent = ({
   }
 
   if (view.mode === "grid") {
-    // Folder cards first; tests that are in no folder follow in the usual tabs.
+    // Tests open now first, then the folder rows; tests in no folder follow in the usual tabs.
     return (
       <div className="flex flex-col gap-8">
+        <LiveNowSection assessment_types={assessment_types} />
         <AssessmentFolderGrid data={view.data} onOpen={openFolder} />
         {view.data.unfiled_count > 0 ? (
           <AssessmentListView

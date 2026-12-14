@@ -267,16 +267,16 @@ public class AssessmentFolderService {
             if (STATUS_ACTIVE.equals(f.getStatus())) shownIn.put(f.getId(), nearestActiveAncestor(f, byId));
         }
         // A folder's total = its own tests + every test in the folders shown under it.
-        Map<String, Long> total = new HashMap<>();
-        for (Map.Entry<String, Long> entry : direct.entrySet()) {
-            if (entry.getValue() <= 0 || !shownIn.containsKey(entry.getKey())) continue;
-            Set<String> seen = new HashSet<>();
-            String current = entry.getKey();
-            while (current != null && seen.add(current)) {
-                total.merge(current, entry.getValue(), Long::sum);
-                current = shownIn.get(current);
-            }
+        // Live and upcoming roll up the same way, so a folder shows what is inside its subfolders.
+        Map<String, Long> total = rollUp(direct, shownIn);
+        Map<String, Long> directLive = new HashMap<>();
+        Map<String, Long> directUpcoming = new HashMap<>();
+        for (AssessmentFolderDto dto : withTests) {
+            directLive.put(dto.getId(), dto.getLiveCount() == null ? 0L : dto.getLiveCount());
+            directUpcoming.put(dto.getId(), dto.getUpcomingCount() == null ? 0L : dto.getUpcomingCount());
         }
+        Map<String, Long> live = rollUp(directLive, shownIn);
+        Map<String, Long> upcoming = rollUp(directUpcoming, shownIn);
         Map<String, Long> subfolders = new HashMap<>();
         for (Map.Entry<String, String> entry : shownIn.entrySet()) {
             if (entry.getValue() != null && total.getOrDefault(entry.getKey(), 0L) > 0) {
@@ -288,17 +288,17 @@ public class AssessmentFolderService {
         for (AssessmentFolder f : byId.values()) {
             if (!shownIn.containsKey(f.getId()) || total.getOrDefault(f.getId(), 0L) <= 0) continue;
             if (!Objects.equals(shownIn.get(f.getId()), parentId)) continue;
-            children.add(learnerDto(f, direct, total, subfolders));
+            children.add(learnerDto(f, direct, total, live, upcoming, subfolders));
         }
 
         AssessmentFolderDto parent = null;
         List<AssessmentFolderDto> path = new ArrayList<>();
         if (parentId != null && shownIn.containsKey(parentId) && total.getOrDefault(parentId, 0L) > 0) {
-            parent = learnerDto(byId.get(parentId), direct, total, subfolders);
+            parent = learnerDto(byId.get(parentId), direct, total, live, upcoming, subfolders);
             Set<String> seen = new HashSet<>(Set.of(parentId));
             String current = shownIn.get(parentId);
             while (current != null && seen.add(current)) {
-                path.add(0, learnerDto(byId.get(current), direct, total, subfolders));
+                path.add(0, learnerDto(byId.get(current), direct, total, live, upcoming, subfolders));
                 current = shownIn.get(current);
             }
         }
@@ -311,12 +311,33 @@ public class AssessmentFolderService {
                 .build();
     }
 
+    /**
+     * Adds each folder's own number to every folder it is shown inside, up to the top level.
+     * Folders with nothing, or not shown to students, add nothing.
+     */
+    private static Map<String, Long> rollUp(Map<String, Long> own, Map<String, String> shownIn) {
+        Map<String, Long> sums = new HashMap<>();
+        for (Map.Entry<String, Long> entry : own.entrySet()) {
+            if (entry.getValue() <= 0 || !shownIn.containsKey(entry.getKey())) continue;
+            Set<String> seen = new HashSet<>();
+            String current = entry.getKey();
+            while (current != null && seen.add(current)) {
+                sums.merge(current, entry.getValue(), Long::sum);
+                current = shownIn.get(current);
+            }
+        }
+        return sums;
+    }
+
     private AssessmentFolderDto learnerDto(AssessmentFolder f, Map<String, Long> direct, Map<String, Long> total,
+                                           Map<String, Long> live, Map<String, Long> upcoming,
                                            Map<String, Long> subfolders) {
         AssessmentFolderDto dto = toDto(f);
         dto.setAssessmentCount(direct.getOrDefault(f.getId(), 0L));
         dto.setTotalCount(total.getOrDefault(f.getId(), 0L));
         dto.setSubfolderCount(subfolders.getOrDefault(f.getId(), 0L));
+        dto.setLiveCount(live.getOrDefault(f.getId(), 0L));
+        dto.setUpcomingCount(upcoming.getOrDefault(f.getId(), 0L));
         return dto;
     }
 
@@ -424,7 +445,14 @@ public class AssessmentFolderService {
                 .status((String) row[5])
                 .parentId((String) row[6])
                 .assessmentCount(row[7] == null ? 0L : ((Number) row[7]).longValue())
+                // Only the learner query has these two; the admin rows stop at the count.
+                .liveCount(row.length > 9 ? longOrZero(row[8]) : null)
+                .upcomingCount(row.length > 9 ? longOrZero(row[9]) : null)
                 .build();
+    }
+
+    private static long longOrZero(Object value) {
+        return value == null ? 0L : ((Number) value).longValue();
     }
 
     private static void requireInstitute(String instituteId) {
