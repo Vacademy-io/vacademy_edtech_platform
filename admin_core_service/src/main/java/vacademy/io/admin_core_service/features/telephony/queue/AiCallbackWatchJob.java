@@ -61,7 +61,7 @@ public class AiCallbackWatchJob {
         } catch (Exception e) {
             log.warn("Callback watch: timeline note failed: {}", e.getMessage());
         }
-        pointsOfContact.alert(instituteId, userId, "Callback did not connect: " + who,
+        pointsOfContact.alertAiCallback(instituteId, userId, "Callback did not connect: " + who,
                 "<p>" + EngagementPointsOfContact.esc(who) + (phone == null ? "" : " (" + EngagementPointsOfContact.esc(phone) + ")")
                         + " asked to be called back and the AI call the engine scheduled did not connect. "
                         + EngagementPointsOfContact.esc(why) + " Please call them.</p>", "AI_CALLBACK", itemId);
