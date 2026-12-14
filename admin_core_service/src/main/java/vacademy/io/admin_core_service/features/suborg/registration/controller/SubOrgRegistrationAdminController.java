@@ -153,10 +153,14 @@ public class SubOrgRegistrationAdminController {
      * the given institute. Mirrors WhiteLabelService#assertInstituteAccess — the
      * check is bound to THIS instituteId (never to a client-supplied header or a
      * global authority list, which would allow cross-institute access):
-     * 1) root users (platform superadmins) bypass;
+     * 1) root users who are ADMIN here (others only while the root flag is not enforced);
      * 2) an ACTIVE ADMIN role for this institute, resolved via auth_service;
      * 3) fallback: legacy staff-table membership in this institute.
      */
+    /** Absent in tests that build this controller by hand: the root flag then decides as before. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
+
     private void assertInstituteAdmin(CustomUserDetails user, String instituteId) {
         if (user == null) {
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "User authentication required");
@@ -165,9 +169,12 @@ public class SubOrgRegistrationAdminController {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Institute ID is required");
         }
 
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("subOrgRegistrations.instituteAdmin", user,
-                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
+        // The root flag counts for an ADMIN of THIS institute, and for anyone else only while
+        // security.root-flag.enforce is off; otherwise the checks below decide.
+        if (user.isRootUser() && (instituteAccessValidator == null
+                || vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId)
+                || instituteAccessValidator.isPlatformSuperAdmin(user)
+                || instituteAccessValidator.rootFlagAllows(user, instituteId, "root_flag_not_admin"))) {
             return;
         }
 

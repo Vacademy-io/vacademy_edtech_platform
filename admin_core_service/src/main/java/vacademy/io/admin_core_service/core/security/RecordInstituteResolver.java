@@ -214,6 +214,15 @@ public class RecordInstituteResolver {
                 + "JOIN live_session ls ON ls.id = ss.session_id WHERE ss.id IN (:ids)", List.of(scheduleId));
     }
 
+    /** Campaigns (audiences): their institutes. */
+    public List<String> ofAudiences(Collection<String> audienceIds) {
+        List<String> ids = clean(audienceIds);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT a.institute_id FROM audience a WHERE a.id IN (:ids)", ids);
+    }
+
     /** An admission / enquiry response row: the institute of its campaign. */
     public List<String> ofAudienceResponse(String audienceResponseId) {
         if (!StringUtils.hasText(audienceResponseId)) {

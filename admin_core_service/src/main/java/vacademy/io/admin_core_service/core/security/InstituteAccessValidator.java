@@ -164,7 +164,14 @@ public class InstituteAccessValidator {
      * names in the caller's signed token. No lookup. The institute a request names is not
      * compared with the header here - that is the record check ({@link #guardRecord}).
      * A caller that cannot be classified from that data is handled as a staged case: logged as
-     * {@code INSTITUTE_GUARD_WOULD_REFUSE} and decided by {@link #isEnforcedFor}.
+     * {@code INSTITUTE_GUARD_WOULD_REFUSE} and decided by {@link #isEnforcedFor}. A learner role
+     * next to other names is decided by the caller's ACTIVE roles at the institute
+     * ({@link #learnerRoleOverriddenByAssignedRole}, one cached lookup).
+     *
+     * <p>Staged reasons: {@code learner_with_other_authority}, {@code commerce_only},
+     * {@code no_institute_context} (no {@code clientId}), {@code no_role_in_institute}
+     * ({@code clientId} names an institute the caller holds no role in) and
+     * {@code token_roles_unreadable}.
      */
     public void requireStaffPrincipal(String route, CustomUserDetails user) {
         if (user != null && isPlatformSuperAdmin(user)) {
@@ -192,7 +199,10 @@ public class InstituteAccessValidator {
                     roles.removeAll(COMMERCE_ROLE_NAMES);
                     roles.removeAll(LEARNER_ROLE_NAMES);
                     if (!roles.isEmpty()) {
-                        staged = "no_institute_context";
+                        // No authorities: either the request names no institute (no clientId), or
+                        // the caller holds no role in the one it names.
+                        String header = currentClientIdHeader();
+                        staged = header == null || header.isBlank() ? "no_institute_context" : "no_role_in_institute";
                     } else if (commerce) {
                         staged = "commerce_only";
                     } else {
@@ -211,7 +221,7 @@ public class InstituteAccessValidator {
                     } else {
                         refused = "learner_only";
                     }
-                } else if (learner && !overridden) {
+                } else if (learner && !overridden && !learnerRoleOverriddenByAssignedRole(user)) {
                     staged = "learner_with_other_authority";
                 } else {
                     return;
@@ -443,8 +453,13 @@ public class InstituteAccessValidator {
      * changes nothing.
      */
     public static void logRootFlagOnly(String route, CustomUserDetails user, boolean authorityRuleAllows) {
+        logRootFlagOnly(route, user, authorityRuleAllows, "root_flag_only");
+    }
+
+    /** {@link #logRootFlagOnly(String, CustomUserDetails, boolean)} with another reason. */
+    public static void logRootFlagOnly(String route, CustomUserDetails user, boolean authorityRuleAllows, String reason) {
         if (user != null && user.isRootUser() && !authorityRuleAllows) {
-            logWouldDiffer(route, user, "root_flag_only", "allow");
+            logWouldDiffer(route, user, reason, "allow");
         }
     }
 
@@ -779,7 +794,8 @@ public class InstituteAccessValidator {
      *   <li>membership via {@link #validateUserAccess};</li>
      *   <li>A contains a learner role (STUDENT/PARENT/GUARDIAN) and neither ADMIN nor COUNSELLOR
      *       -> deny, whatever else it holds (an admin or counsellor who is also enrolled as a
-     *       learner keeps their access);</li>
+     *       learner keeps their access), unless the caller holds an admin-assigned role there
+     *       ({@link #learnerRoleOverriddenByAssignedRole});</li>
      *   <li>A contains a known staff role -> allow;</li>
      *   <li>else A non-empty -> allow (a custom institute role -- these are staff by construction,
      *       learners are always enrolled with the built-in STUDENT role);</li>
@@ -841,7 +857,7 @@ public class InstituteAccessValidator {
         return request.getMethod() + ":" + path;
     }
 
-    private static void requireStaffAuthorities(CustomUserDetails user) {
+    private void requireStaffAuthorities(CustomUserDetails user) {
         Set<String> authorities = new HashSet<>();
         if (user.getAuthorities() != null) {
             for (GrantedAuthority authority : user.getAuthorities()) {
@@ -851,7 +867,8 @@ public class InstituteAccessValidator {
             }
         }
         boolean learner = authorities.stream().anyMatch(LEARNER_ROLE_NAMES::contains);
-        if (learner && authorities.stream().noneMatch(LEARNER_OVERRIDING_ROLE_NAMES::contains)) {
+        if (learner && authorities.stream().noneMatch(LEARNER_OVERRIDING_ROLE_NAMES::contains)
+                && !learnerRoleOverriddenByAssignedRole(user)) {
             // A learner principal stays a learner even when it also carries TEACHER
             // (self-signup with allowLearnersToCreateCourses) or stray permission names.
             throw new ForbiddenException("Access denied: staff role required");
@@ -867,6 +884,109 @@ public class InstituteAccessValidator {
             return;
         }
         throw new ForbiddenException("Access denied: staff role required");
+    }
+
+    /** ACTIVE role names a user holds at an institute; absent in tests that build this class by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient instituteRoleUserClient;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
+
+    /**
+     * The role names (not permission names) {@code userId} holds ACTIVE at {@code instituteId},
+     * from auth_service (cached for a minute). Empty optional when they cannot be read.
+     */
+    protected java.util.Optional<Set<String>> activeRoleNamesAt(String instituteId, String userId) {
+        if (instituteRoleUserClient == null) {
+            return java.util.Optional.empty();
+        }
+        return instituteRoleUserClient.findRolesOfUser(instituteId, userId);
+    }
+
+    /** Whether the institute lets learners hand themselves TEACHER at signup (course creation by learners). */
+    protected boolean learnersMayCreateCourses(String instituteId) {
+        if (instituteRepository == null) {
+            return true;
+        }
+        try {
+            return instituteRepository.findById(instituteId)
+                    .map(vacademy.io.common.institute.entity.Institute::getSetting)
+                    .map(vacademy.io.admin_core_service.features.institute.utils.InstituteSettingUtils::isAllowLearnersToCreateCoursesEnabled)
+                    .orElse(true);
+        } catch (RuntimeException e) {
+            // Unknown: treat TEACHER as possibly self-assigned.
+            return true;
+        }
+    }
+
+    /** Built-in role names a learner can come to hold without an admin assigning them. */
+    private static final Set<String> SELF_ASSIGNABLE_ROLE_NAMES = Set.of("TEACHER");
+
+    /**
+     * For a principal holding a learner role next to other names: true when the caller also
+     * holds, ACTIVE at the {@code clientId} institute, a role that only an admin hands out, so
+     * the learner role does not make it a learner principal. Such roles are the custom
+     * institute roles (a counsellor or branch role an institute defines, often given to staff
+     * who are also enrolled as learners for the CRM) and EVALUATOR / MENTOR. TEACHER counts only
+     * when the institute does not let learners create courses, because self-signup assigns
+     * {@code [STUDENT, TEACHER]} there.
+     *
+     * <p>The role names come from auth_service, not from the principal: the principal's
+     * authorities mix role names with permission names. A role also has to be among the
+     * principal's authorities (both are minted from the same ACTIVE rows). False when anything
+     * cannot be read.
+     */
+    boolean learnerRoleOverriddenByAssignedRole(CustomUserDetails user) {
+        String institute = currentClientIdHeader();
+        if (user == null || user.getUserId() == null || institute == null || institute.isBlank()) {
+            return false;
+        }
+        Set<String> roles;
+        try {
+            java.util.Optional<Set<String>> found = activeRoleNamesAt(institute, user.getUserId());
+            if (found == null || found.isEmpty()) {
+                return false;
+            }
+            roles = upperCased(found.get());
+        } catch (RuntimeException e) {
+            return false;
+        }
+        roles.removeAll(LEARNER_ROLE_NAMES);
+        roles.removeAll(COMMERCE_ROLE_NAMES);
+        roles.retainAll(authorityNames(user));
+        if (roles.isEmpty()) {
+            return false;
+        }
+        roles.removeAll(SELF_ASSIGNABLE_ROLE_NAMES);
+        if (!roles.isEmpty()) {
+            return true;
+        }
+        return !learnersMayCreateCourses(institute);
+    }
+
+    /**
+     * Non-throwing {@link #requireInstituteStaffOrSuperAdmin}: staff of {@code instituteId}
+     * (the {@code clientId} header names it and the caller holds a staff role there), or an
+     * allowlisted super admin. The root flag is not consulted.
+     */
+    public boolean isStaffOfInstitute(CustomUserDetails user, String instituteId) {
+        try {
+            requireInstituteStaffOrSuperAdmin(user, instituteId);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * For a decision the root flag alone makes for {@code instituteId}: logs
+     * {@code INSTITUTE_GUARD_WOULD_REFUSE} with {@code reason} and returns whether the root
+     * flag still decides ({@code security.root-flag.enforce} off and the institute not in
+     * the enforce list). Call it only after the caller failed the check made without the flag.
+     */
+    public boolean rootFlagAllows(CustomUserDetails user, String instituteId, String reason) {
+        return rootFlagStillAllows(user, instituteId, reason);
     }
 
     /** Same names as CommerceRole.authority() in features/commerce/security. */

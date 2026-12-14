@@ -1,6 +1,7 @@
 import { GET_CAMPAIGN_USERS } from '@/constants/urls';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { clientIdHeader } from '@/constants/helper';
 import type { LeadCustomFieldFilter } from './get-lead-custom-field-values';
 import { applyDataPrivacy } from '@/lib/privacy/data-privacy';
 
@@ -137,6 +138,8 @@ export const fetchCampaignLeads = async (
             headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${accessToken}`,
+                // Plain fetch skips the shared client, which names the institute for the server.
+                ...clientIdHeader(),
             },
             body: JSON.stringify({
                 audience_id: payload.audience_id,

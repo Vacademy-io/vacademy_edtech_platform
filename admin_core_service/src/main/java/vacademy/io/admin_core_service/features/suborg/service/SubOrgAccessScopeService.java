@@ -112,7 +112,8 @@ public class SubOrgAccessScopeService {
         if (user == null || !StringUtils.hasText(user.getUserId())) {
             return null;
         }
-        if (user.isRootUser() && rootFlagSeesAllBranches(user, parentInstituteId)) {
+        if (user.isRootUser() && rootFlagSeesAllBranches(user, parentInstituteId)
+                && rootFlagCoversInstitute(user, parentInstituteId)) {
             logRootFlagDecision("subOrgScope.visibleSubOrgs", user, parentInstituteId, null, false, false);
             return null;
         }
@@ -233,7 +234,8 @@ public class SubOrgAccessScopeService {
                 ? parentInstituteId
                 : resolveParentInstituteId(subOrgId);
 
-        if (user.isRootUser() && rootFlagSeesAllBranches(user, instituteId)) {
+        if (user.isRootUser() && rootFlagSeesAllBranches(user, instituteId)
+                && rootFlagCoversInstitute(user, instituteId)) {
             logRootFlagDecision("subOrgScope.canAccessSubOrg", user, parentInstituteId, subOrgId, false, false);
             return;
         }
@@ -405,7 +407,8 @@ public class SubOrgAccessScopeService {
                 allowed = assigned.isEmpty() ? unassignedOk
                         : assignedAllowed || (subOrgId != null && assigned.contains(subOrgId));
             }
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly(route, user, allowed);
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly(route, user, allowed,
+                    "root_flag_branch_scope");
         } catch (RuntimeException e) {
             // logging only
         }
@@ -431,6 +434,27 @@ public class SubOrgAccessScopeService {
             log.warn("resolveParentInstituteId({}) failed: {}", subOrgId, e.getMessage());
         }
         return null;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
+
+    /**
+     * Whether the root flag may stand in for an institute-level decision about
+     * {@code instituteId}: the caller is staff of that institute (the request is made in it and
+     * the caller holds a staff role there), or {@code security.root-flag.enforce} is still off
+     * for it (logged as {@code INSTITUTE_GUARD_WOULD_REFUSE reason=root_flag_other_institute}).
+     * When false the caller is decided like a caller without the flag. True when the validator
+     * is absent (tests that build this class by hand).
+     */
+    public boolean rootFlagCoversInstitute(CustomUserDetails user, String instituteId) {
+        if (instituteAccessValidator == null || isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        if (StringUtils.hasText(instituteId) && instituteAccessValidator.isStaffOfInstitute(user, instituteId)) {
+            return true;
+        }
+        return instituteAccessValidator.rootFlagAllows(user, instituteId, "root_flag_other_institute");
     }
 
     /** Whether the root flag still grants every branch of {@code instituteId} to this caller. */

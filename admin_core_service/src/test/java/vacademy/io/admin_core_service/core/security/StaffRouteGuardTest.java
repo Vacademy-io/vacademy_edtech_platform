@@ -309,4 +309,19 @@ class StaffRouteGuardTest {
     void superAdminOnly() {
         assertThrows(ForbiddenException.class, () -> guard.stagedSuperAdmin("r", teacher));
     }
+
+    @Test
+    @DisplayName("institute details: a member of the parent reads a sub-organization linked under it")
+    void parentMemberReadsSubOrgDetails() {
+        when(records.ofSubOrg("so-1")).thenReturn(List.of(OWN));
+        when(records.ofSubOrg("so-9")).thenReturn(List.of(OTHER));
+        when(records.ofSubOrg(OTHER)).thenReturn(List.of());
+        assertDoesNotThrow(() -> guard.stagedMemberOfInstituteOrParent("r", learner, OWN));
+        assertDoesNotThrow(() -> guard.stagedMemberOfInstituteOrParent("r", teacher, "so-1"));
+        assertDoesNotThrow(() -> guard.stagedMemberOfInstituteOrParent("r", learner, "so-1"));
+        assertThrows(ForbiddenException.class, () -> guard.stagedMemberOfInstituteOrParent("r", teacher, "so-9"));
+        assertThrows(ForbiddenException.class, () -> guard.stagedMemberOfInstituteOrParent("r", teacher, OTHER));
+        // The plain member rule is unchanged.
+        assertThrows(ForbiddenException.class, () -> guard.stagedMemberOfInstitute("r", teacher, "so-1"));
+    }
 }
