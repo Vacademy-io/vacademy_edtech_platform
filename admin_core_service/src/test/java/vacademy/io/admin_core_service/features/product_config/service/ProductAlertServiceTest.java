@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.notification.dto.UnifiedSendReque
 import vacademy.io.admin_core_service.features.notification_service.service.NotificationService;
 import vacademy.io.admin_core_service.features.product_config.dto.AlertResultDTO;
 import vacademy.io.admin_core_service.features.product_config.dto.ProductSettingsDTO;
+import vacademy.io.admin_core_service.features.product_config.dto.PurchaseEventDTO;
 import vacademy.io.admin_core_service.features.product_config.dto.SignupEventDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -122,5 +123,56 @@ class ProductAlertServiceTest {
     void registeringNeedsTheBusinessAccountId() {
         assertThrows(VacademyException.class, () -> service.registerTemplate("evalezy", null));
         verifyNoInteractions(whatsApp);
+    }
+
+    private final PurchaseEventDTO purchase = PurchaseEventDTO.builder().instituteId("i1")
+            .instituteName("Sun\nrise <b>School</b>").email("a@s.in").phone("919876543210").location("Pune, Maharashtra")
+            .kind("New purchase").plan("Starter").amount("₹29,500").paidOn("15 Dec 2026").invoiceNumber("VT/2627/I00012").build();
+
+    @Test
+    void aPurchaseGoesToEveryRecipientWithTheEightVariables() {
+        when(whatsApp.sendTemplate(anyString(), anyString(), anyString(), anyList())).thenReturn(null);
+        AlertResultDTO result = service.purchaseCompleted("evalezy", purchase);
+        assertEquals(4, result.getDeliveries().size());
+        assertTrue(result.getDeliveries().stream().allMatch(AlertResultDTO.Delivery::isSent));
+        verify(notifications, times(2)).sendUnified(any());
+        ArgumentCaptor<List<String>> variables = ArgumentCaptor.forClass(List.class);
+        verify(whatsApp).sendTemplate(eq("919000000001"), eq("product_purchase_alert"), eq("en"), variables.capture());
+        assertEquals(List.of("Evalezy", "New purchase", "Sun rise <b>School</b>", "a@s.in", "919876543210", "Starter",
+                "₹29,500", "15 Dec 2026"), variables.getValue());
+    }
+
+    @Test
+    void thePurchaseMailEscapesAndCarriesTheInvoice() {
+        product.setSignupAlertWhatsapp(null);
+        service.purchaseCompleted("evalezy", purchase);
+        ArgumentCaptor<UnifiedSendRequest> mail = ArgumentCaptor.forClass(UnifiedSendRequest.class);
+        verify(notifications, times(2)).sendUnified(mail.capture());
+        String body = mail.getValue().getOptions().getEmailBody();
+        assertTrue(body.contains("&lt;b&gt;School"), body);
+        assertTrue(body.contains(">Amount paid</td><td>₹29,500<"), body);
+        assertTrue(body.contains(">Invoice</td><td>VT/2627/I00012<"), body);
+        String subject = mail.getValue().getOptions().getEmailSubject();
+        assertEquals("Evalezy purchase: Sun rise <b>School</b>, Starter, ₹29,500", subject);
+    }
+
+    @Test
+    void aFailedPurchaseAlertNeverThrows() {
+        when(products.get("evalezy")).thenThrow(new RuntimeException("db down"));
+        assertTrue(service.purchaseCompleted("evalezy", purchase).getDeliveries().isEmpty());
+    }
+
+    @Test
+    void thePurchaseTemplateMustUseAllEightVariables() {
+        product.setWhatsappWabaId("waba1");
+        assertThrows(VacademyException.class, () -> service.registerPurchaseTemplate("evalezy", "Paid {{1}} {{2}}"));
+        assertThrows(VacademyException.class, () -> service.registerPurchaseTemplate("evalezy",
+                ProductAlertService.PURCHASE_BODY + " {{9}}"));
+        when(whatsApp.findTemplate("waba1", "product_purchase_alert", "en")).thenReturn(
+                vacademy.io.admin_core_service.features.product_config.dto.AlertTemplateDTO.builder()
+                        .name("product_purchase_alert").language("en").status("PENDING").build());
+        assertEquals("PENDING", service.registerPurchaseTemplate("evalezy", null).getStatus());
+        verify(whatsApp).createTemplate(eq("waba1"), eq("product_purchase_alert"), eq("en"),
+                eq(ProductAlertService.PURCHASE_BODY), anyList());
     }
 }
