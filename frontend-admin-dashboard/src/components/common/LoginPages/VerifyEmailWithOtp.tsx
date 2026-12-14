@@ -1,3 +1,4 @@
+import { uniformAuthAnswer } from '@/lib/auth/uniform-auth-answer';
 // File: verifyEmailWithOtp.ts
 import { createRoot } from 'react-dom/client';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -73,11 +74,11 @@ function VerifyEmailWithOtpModal({ resolve }: { resolve: (verifiedEmail: string 
             // unknown properties, so the previous payload bound a null email and the request could
             // only fail. institute_id picks the sender address and branding for the OTP mail.
             const instituteId = getCachedInstituteBranding()?.instituteId;
-            await axios.post(REQUEST_OTP, {
+            const sent = await axios.post(REQUEST_OTP, {
                 email: localEmail,
                 ...(instituteId && { institute_id: instituteId }),
             });
-            toast.success('OTP sent to email');
+            toast.success(uniformAuthAnswer(sent.data) ?? 'OTP sent to email');
             setStep('otp');
             setOtpArr(Array(6).fill(''));
             setTimeout(() => otpRefs.current[0]?.focus(), 100);

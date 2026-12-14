@@ -1,3 +1,4 @@
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
@@ -95,8 +96,8 @@ const PostRegistrationOTPVerify = ({
   const sendOtp = async () => {
     setIsSending(true);
     try {
-      await axios.post(REQUEST_OTP, { email, institute_id: instituteId });
-      toast.success(t("otpVerify.toast.otpSentTo", { email }));
+      const sent = await axios.post(REQUEST_OTP, { email, institute_id: instituteId });
+      toast.success(uniformAuthAnswer(sent.data) ?? t("otpVerify.toast.otpSentTo", { email }));
       startCooldown();
     } catch {
       toast.error(t("otpVerify.toast.sendFailed"));

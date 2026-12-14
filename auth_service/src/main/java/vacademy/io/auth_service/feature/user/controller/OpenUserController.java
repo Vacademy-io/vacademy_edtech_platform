@@ -18,12 +18,23 @@ public class OpenUserController {
     @Autowired
     private UserOperationService userOperationService;
 
+    @Autowired(required = false)
+    private UniformAuthResponses uniformAuthResponses;
+
+    /**
+     * With security.auth.uniform-responses on, every address gets the same 404: the portals'
+     * sign-up only uses this to decide "not enrolled here", which is what they conclude for an
+     * existing account as well (the answer never carries the password they would need), and
+     * services look users up through the signed /auth-service/internal/user/by-email instead.
+     */
     @PostMapping("/by-email")
     public ResponseEntity<UserDTO> findUserByEmail(@RequestParam String emailId){
         UserDTO user = userOperationService.findUserByEmail(emailId);
         if (Objects.isNull(user)){
-            // Not covered by security.auth.uniform-responses: sign-up uses the 404 to decide.
             UniformAuthResponses.logUnknownAccount("open_lookup_by_email");
+            return ResponseEntity.notFound().build();
+        }
+        if (UniformAuthResponses.isOn(uniformAuthResponses)) {
             return ResponseEntity.notFound().build();
         }
         // Open route: the stored password is never part of this answer. The internal

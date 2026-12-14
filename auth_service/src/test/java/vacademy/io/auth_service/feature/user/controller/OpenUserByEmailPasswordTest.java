@@ -57,4 +57,23 @@ class OpenUserByEmailPasswordTest {
         assertEquals(404, response.getStatusCode().value());
         assertNull(response.getBody());
     }
+
+    @Test
+    void withUniformAnswersAKnownEmailGetsTheSame404AsAnUnknownOne() {
+        UserOperationService service = mock(UserOperationService.class);
+        UserDTO found = new UserDTO();
+        found.setId("acc-1");
+        when(service.findUserByEmail("asha@example.com")).thenReturn(found);
+        OpenUserController controller = new OpenUserController();
+        ReflectionTestUtils.setField(controller, "userOperationService", service);
+        ReflectionTestUtils.setField(controller, "uniformAuthResponses",
+                new vacademy.io.auth_service.feature.auth.service.UniformAuthResponses(true, 0));
+
+        ResponseEntity<UserDTO> known = controller.findUserByEmail("asha@example.com");
+        ResponseEntity<UserDTO> unknown = controller.findUserByEmail("nobody@example.com");
+
+        assertEquals(404, known.getStatusCode().value());
+        assertNull(known.getBody());
+        assertEquals(unknown.getStatusCode(), known.getStatusCode());
+    }
 }

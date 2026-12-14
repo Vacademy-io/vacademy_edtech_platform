@@ -1,5 +1,7 @@
 package vacademy.io.notification_service.features.announcements.client;
 
+import java.nio.charset.StandardCharsets;
+import java.net.URLEncoder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -265,25 +267,18 @@ public class AuthServiceClient {
         }
         
         try {
-            String url = UriComponentsBuilder.fromHttpUrl(authServiceBaseUrl + "/auth-service/open/user-details/by-email")
-                    .queryParam("emailId", email.trim())
-                    .toUriString();
+            // The signed internal lookup: the open by-email route may answer every address the
+            // same way (auth-service security.auth.uniform-responses).
+            String route = "/auth-service/internal/user/by-email?email="
+                    + URLEncoder.encode(email.trim(), StandardCharsets.UTF_8);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequestWithEncodedRoute(
+                    clientName, HttpMethod.GET.name(), authServiceBaseUrl, route, null);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<String> entity = new HttpEntity<>(headers);
-
-            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    entity,
-                    new ParameterizedTypeReference<Map<String, Object>>() {}
-            );
-
-            Map<String, Object> userData = response.getBody();
-            if (userData == null) {
+            if (response.getBody() == null) {
                 return null;
             }
+            Map<String, Object> userData = objectMapper.readValue(
+                    response.getBody(), new TypeReference<Map<String, Object>>() {});
             
             // Convert Map to User object
             User user = new User();
