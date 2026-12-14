@@ -303,6 +303,25 @@ public interface StudentSessionInstituteGroupMappingRepository
       @Param("packageSessionIds") List<String> packageSessionIds);
 
   /**
+   * Live membership (same rule as {@link #existsActiveMembership}) in any package session the
+   * chapter is mapped to. A chapter can be shared by several batches; membership in one is enough.
+   */
+  @Query(value = """
+      SELECT EXISTS (
+          SELECT 1 FROM chapter_package_session_mapping cpsm
+          JOIN student_session_institute_group_mapping m
+            ON m.package_session_id = cpsm.package_session_id
+          WHERE cpsm.chapter_id = :chapterId
+            AND m.user_id = :userId
+            AND m.status = 'ACTIVE'
+            AND (m.type IS NULL OR m.type NOT IN ('ABANDONED_CART', 'PAYMENT_FAILED'))
+      )
+      """, nativeQuery = true)
+  boolean existsActiveMembershipForChapter(
+      @Param("userId") String userId,
+      @Param("chapterId") String chapterId);
+
+  /**
    * [status, type] of every mapping this user has in the package session. Only says why a
    * learner without a live membership ({@link #existsActiveMembership}) was not let in.
    */

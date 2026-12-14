@@ -259,6 +259,96 @@ class LearnerContentAccessGuardTest {
         assertTrue(wouldRefuseLines().isEmpty());
     }
 
+    // ---- invite placeholder (subject list) ----
+
+    @Test
+    @DisplayName("Subject list: a learner with a row in the course's invite placeholder may read it")
+    void invitePlaceholderWithRow() {
+        when(packageSessions.findStatusByPackageSessionId(PS)).thenReturn(Optional.of("INVITED"));
+        when(memberships.findStatusAndTypeByUserIdAndPackageSessionId("u1", PS))
+                .thenReturn(List.<Object[]>of(new Object[]{"DELETED", null}));
+        when(memberships.findStatusAndTypeByUserIdAndPackageSessionId("u2", PS))
+                .thenReturn(List.<Object[]>of(new Object[]{"INVITED", null}));
+        LearnerContentAccessGuard guard = guard("enforce");
+        assertDoesNotThrow(() -> guard.requireEnrolledOrInvitePlaceholder(ROUTE, user("u1", false, "STUDENT"), PS));
+        assertDoesNotThrow(() -> guard.requireEnrolledOrInvitePlaceholder(ROUTE, user("u2", false, "STUDENT"), PS));
+        // The other routes return course content and never take the placeholder exception.
+        assertThrows(ForbiddenException.class, () -> guard.requireEnrolled(
+                "GET /v1/learner-study-library/modules-with-chapters", user("u1", false, "STUDENT"), PS));
+    }
+
+    @Test
+    @DisplayName("Subject list: no row in the placeholder, or a real batch, is still refused")
+    void invitePlaceholderNeedsARow() {
+        when(packageSessions.findStatusByPackageSessionId(PS)).thenReturn(Optional.of("INVITED"));
+        LearnerContentAccessGuard guard = guard("enforce");
+        assertThrows(ForbiddenException.class,
+                () -> guard.requireEnrolledOrInvitePlaceholder(ROUTE, user("stranger", false, "STUDENT"), PS));
+
+        when(packageSessions.findStatusByPackageSessionId("ps-real")).thenReturn(Optional.of("ACTIVE"));
+        when(packageSessions.findInstituteIdByPackageSessionId("ps-real")).thenReturn(Optional.of(INSTITUTE));
+        when(memberships.findStatusAndTypeByUserIdAndPackageSessionId("u1", "ps-real"))
+                .thenReturn(List.<Object[]>of(new Object[]{"DELETED", null}));
+        assertThrows(ForbiddenException.class,
+                () -> guard.requireEnrolledOrInvitePlaceholder(ROUTE, user("u1", false, "STUDENT"), "ps-real"));
+    }
+
+    // ---- chapter routes ----
+
+    private static final String SLIDES_ROUTE = "GET /v1/learner-study-library/slides";
+    private static final String CHAPTER = "ch-1";
+
+    @Test
+    @DisplayName("Chapter: a member of any batch the chapter is in may read its slides")
+    void chapterMember() {
+        when(memberships.existsActiveMembershipForChapter("u1", CHAPTER)).thenReturn(true);
+        assertDoesNotThrow(() -> guard("enforce").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), CHAPTER));
+        verifyNoInteractions(validator);
+    }
+
+    @Test
+    @DisplayName("Chapter: a non-member is refused under enforce and logged with the chapter under log")
+    void chapterNonMember() {
+        when(packageSessions.findInstituteIdsByChapterId(CHAPTER)).thenReturn(List.of(INSTITUTE));
+        assertThrows(ForbiddenException.class,
+                () -> guard("enforce").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), CHAPTER));
+        assertDoesNotThrow(() -> guard("log").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), CHAPTER));
+        List<String> lines = wouldRefuseLines();
+        assertEquals(1, lines.size());
+        assertEquals("CONTENT_GUARD_WOULD_REFUSE reason=chapter_not_enrolled route=" + SLIDES_ROUTE + " user="
+                + LearnerContentAccessGuard.userHash("u1") + " institute=" + INSTITUTE
+                + " package_session=- chapter=" + CHAPTER, lines.get(0));
+    }
+
+    @Test
+    @DisplayName("Chapter: staff of any institute owning a batch with the chapter may read it")
+    void chapterStaff() {
+        when(packageSessions.findInstituteIdsByChapterId(CHAPTER)).thenReturn(List.of("inst-a", INSTITUTE));
+        CustomUserDetails admin = user("admin-1", false, "ADMIN");
+        doNothing().when(validator).requireInstituteStaffOrSuperAdmin(admin, INSTITUTE);
+        assertDoesNotThrow(() -> guard("enforce").requireChapterAccess(SLIDES_ROUTE, admin, CHAPTER));
+    }
+
+    @Test
+    @DisplayName("Chapter: a chapter in no batch, no chapter id, or mode off is let through")
+    void chapterUnmappedOrOff() {
+        when(packageSessions.findInstituteIdsByChapterId("orphan")).thenReturn(List.of());
+        assertDoesNotThrow(() -> guard("enforce").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), "orphan"));
+        assertDoesNotThrow(() -> guard("enforce").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), ""));
+        guard("off").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), CHAPTER);
+        assertTrue(wouldRefuseLines().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Chapter: a failing lookup never changes the response under log")
+    void chapterLookupFailure() {
+        when(memberships.existsActiveMembershipForChapter(anyString(), anyString()))
+                .thenThrow(new IllegalStateException("db down"));
+        assertDoesNotThrow(() -> guard("log").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), CHAPTER));
+        assertThrows(IllegalStateException.class,
+                () -> guard("enforce").requireChapterAccess(SLIDES_ROUTE, user("u1", false, "STUDENT"), CHAPTER));
+    }
+
     @Test
     @DisplayName("User hash: 12 hex characters of sha256, stable")
     void userHash() {

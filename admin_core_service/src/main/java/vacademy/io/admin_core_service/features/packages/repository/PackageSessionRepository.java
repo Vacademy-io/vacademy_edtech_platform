@@ -43,6 +43,18 @@ public interface PackageSessionRepository extends JpaRepository<PackageSession, 
     Optional<String> findInstituteIdByPackageSessionId(
             @Param("packageSessionId") String packageSessionId);
 
+    /** The package session's status (e.g. ACTIVE, INVITED for a course's invite placeholder). */
+    @Query(value = "SELECT ps.status FROM package_session ps WHERE ps.id = :packageSessionId", nativeQuery = true)
+    Optional<String> findStatusByPackageSessionId(@Param("packageSessionId") String packageSessionId);
+
+    /** Institutes owning any package session the chapter is (or was) mapped to. */
+    @Query(value = "SELECT DISTINCT pi.institute_id " +
+            "FROM chapter_package_session_mapping cpsm " +
+            "JOIN package_session ps ON ps.id = cpsm.package_session_id " +
+            "JOIN package_institute pi ON pi.package_id = ps.package_id " +
+            "WHERE cpsm.chapter_id = :chapterId", nativeQuery = true)
+    List<String> findInstituteIdsByChapterId(@Param("chapterId") String chapterId);
+
     /**
      * Paginated query to fetch package sessions by institute with optional filters.
      * Supports filtering by session ID, level ID, package ID, status, and search.
