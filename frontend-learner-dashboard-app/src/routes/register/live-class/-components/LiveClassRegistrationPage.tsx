@@ -496,8 +496,15 @@ export default function LiveClassRegistrationPage() {
           // from that explicit click — never automatically.
           toast.success(t("liveClass.page.toast.spotReserved"));
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Paid registration failed:", error);
+        // Already registered with this email/phone: the server no longer hands the
+        // existing registration to a signed-out caller; the personal join link does.
+        if (error?.response?.status === 409) {
+          setIsUserAlreadyRegistered(true);
+          setAlreadyRegisteredEmail(email);
+          toast.info(t("liveClass.page.toast.useJoinLink"));
+        }
       }
       return;
     }
@@ -566,6 +573,8 @@ export default function LiveClassRegistrationPage() {
               );
               setSessionDetails(sessionDetailResponse);
             }
+          } else {
+            toast.info(t("liveClass.page.toast.useJoinLink"));
           }
         } catch (recoveryError) {
           console.error("Failed to recover existing registration:", recoveryError);

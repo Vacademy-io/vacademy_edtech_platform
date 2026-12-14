@@ -301,6 +301,14 @@ public class LiveSessionPaymentService {
         return "•••••••" + digits.substring(digits.length() - 4);
     }
 
+    /** The id of this session's registration for the given email or phone, if one already exists. */
+    public Optional<String> existingRegistrationId(String sessionId, String email, String mobileNumber) {
+        if (!StringUtils.hasText(sessionId)) {
+            return Optional.empty();
+        }
+        return findRegistrationByIdentity(sessionId, email, mobileNumber).map(SessionGuestRegistration::getId);
+    }
+
     private Optional<SessionGuestRegistration> findRegistrationByIdentity(
             String sessionId, String email, String mobileNumber) {
         if (StringUtils.hasText(email)) {
