@@ -56,9 +56,7 @@
       "subfolderCount_one": "{{count}} folder",
       "subfolderCount_other": "{{count}} folders",
       "live": "{{count}} live",
-      "upcoming": "{{count}} upcoming",
-      "liveNowTitle": "Live now",
-      "moreLive": "And {{count}} more live. Open a folder marked Live to find them."
+      "upcoming": "{{count}} upcoming"
     }
   },
   "card": {
