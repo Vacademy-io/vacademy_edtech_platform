@@ -87,9 +87,26 @@ public class CourseCertificateController {
             @RequestParam String userId,
             @RequestParam(defaultValue = "false") boolean regenerate,
             @RequestParam(required = false) String courseName,
-            @RequestParam(defaultValue = "false") boolean force) {
+            @RequestParam(defaultValue = "false") boolean force,
+            @RequestParam(defaultValue = "true") boolean notify) {
         return ResponseEntity.ok(courseCertificateService
-                .issueForLearner(user, instituteId, packageSessionId, userId, regenerate, courseName, force));
+                .issueForLearner(user, instituteId, packageSessionId, userId, regenerate, courseName, force, notify));
+    }
+
+    /**
+     * Re-render every certificate already issued in a batch (optionally only some learners)
+     * against the current template, in the background. Keeps each number, QR code and issue
+     * date, and sends no email unless {@code notify=true}.
+     */
+    @PostMapping("/regenerate-batch")
+    public ResponseEntity<String> regenerateBatch(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestParam String instituteId,
+            @RequestParam String packageSessionId,
+            @RequestParam(required = false) List<String> userIds,
+            @RequestParam(defaultValue = "false") boolean notify) {
+        int queued = courseCertificateService.regenerateBatch(user, instituteId, packageSessionId, userIds, notify);
+        return ResponseEntity.ok("Re-rendering " + queued + " certificates in the background");
     }
 
     /**
