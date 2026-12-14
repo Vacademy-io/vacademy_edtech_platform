@@ -24,6 +24,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { getBadgesEnabled } from '@/routes/settings/-services/badges-settings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { toast } from 'sonner';
+import { AutoReportSettings, DEFAULT_AUTO_REPORT_SCHEDULE } from './autoReportSettings';
 
 const emptyRoleSetting = (): RoleSetting => ({
     comma_separated_communication_types: '',
@@ -183,6 +184,7 @@ export default function HeaderTabs() {
                     setSettingDetails({
                         learner_setting: emptyRoleSetting(),
                         parent_setting: emptyRoleSetting(),
+                        schedule: DEFAULT_AUTO_REPORT_SCHEDULE,
                     });
                 },
             });
@@ -262,6 +264,14 @@ export default function HeaderTabs() {
                 {!isPending && (
                     <div className="flex flex-col gap-10">
                         <div className="flex h-[350px] flex-col gap-10 overflow-y-scroll pr-2">
+                            {settingDetails && (
+                                <AutoReportSettings
+                                    value={settingDetails.schedule ?? DEFAULT_AUTO_REPORT_SCHEDULE}
+                                    onChange={(schedule) =>
+                                        setSettingDetails({ ...settingDetails, schedule })
+                                    }
+                                />
+                            )}
                             <div className="flex flex-col gap-10">
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                                     <Checkbox
