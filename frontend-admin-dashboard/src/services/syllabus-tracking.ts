@@ -1,0 +1,478 @@
+/**
+ * Syllabus tracking: a course level's syllabus, each batch's plan on its calendar, and what each
+ * batch was taught. Replaces the old Planning and Activity tabs.
+ *
+ * Off per institute until Settings → Syllabus tracking is switched on
+ * (SYLLABUS_TRACKING_SETTING.enabled); `useSyllabusTrackingGate` is the gate for the course tab.
+ * Every call is staff-only on the server; teachers limited to their batches get 403 elsewhere.
+ */
+import { useQuery } from '@tanstack/react-query';
+import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { BASE_URL, GET_INSITITUTE_SETTINGS } from '@/constants/urls';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { getBackendErrorBody } from '@/lib/report-api-error';
+
+const API = `${BASE_URL}/admin-core-service/syllabus/v1`;
+
+// ── Types ────────────────────────────────────────────────────────────────────
+
+export type Pacing = 'WEEKS' | 'CLASSES';
+export type CoverageMode = 'FROM_ATTENDANCE' | 'TEACHER_MARKS';
+
+export interface PortionNode {
+    id: string | null;
+    text: string;
+    taught_batches?: number;
+}
+
+export interface UnitNode {
+    id: string | null;
+    title: string;
+    length: number | null;
+    children: UnitNode[];
+    portions: PortionNode[];
+}
+
+export interface SyllabusView {
+    id: string;
+    package_id: string;
+    level_id: string;
+    name: string;
+    pacing: Pacing;
+    coverage_mode: CoverageMode;
+    labels: [string, string, string];
+    alert_depth: 'TOP' | 'ALL';
+    units: UnitNode[];
+}
+
+export interface PlanUnit {
+    id: string;
+    parent_id: string | null;
+    depth: number;
+    title: string;
+    length: number | null;
+    start: string | null;
+    end: string | null;
+    first: number | null;
+    last: number | null;
+    pinned_start: string | null;
+    portions_total: number;
+    portions_taught: number;
+}
+
+export interface PlanPortion {
+    id: string;
+    unit_id: string;
+    text: string;
+    due: string | null;
+    slot: number | null;
+    taught_on: string | null;
+    taught_by: string | null;
+    source: string | null;
+    session_schedule_id: string | null;
+}
+
+export interface BatchStatus {
+    state: 'NOT_STARTED' | 'ON_SCHEDULE' | 'BEHIND' | 'AHEAD';
+    behind_portions: number;
+    ahead_portions: number;
+    behind_slots: number;
+    slot_unit: 'WEEKS' | 'CLASSES';
+    due_portions: number;
+    taught_portions: number;
+    total_portions: number;
+    current_slot: number | null;
+}
+
+export interface BatchBreak {
+    id: string;
+    from_date: string;
+    to_date: string;
+    reason: string | null;
+}
+
+export interface BatchOverview {
+    today: string;
+    batch: {
+        package_session_id: string;
+        package_id: string;
+        level_id: string;
+        course_name: string;
+        level_name: string | null;
+        batch_name: string | null;
+    };
+    can_edit_syllabus: boolean;
+    syllabus: {
+        id: string;
+        name: string;
+        pacing: Pacing;
+        coverage_mode: CoverageMode;
+        labels: [string, string, string];
+    } | null;
+    plan: {
+        id: string;
+        start_date: string;
+        end_date: string | null;
+        week_offset: number;
+        last_date: string | null;
+        spare_weeks: number;
+        missing_classes: number;
+        past_end: boolean;
+    } | null;
+    units?: PlanUnit[];
+    portions?: PlanPortion[];
+    status?: BatchStatus | null;
+    breaks?: BatchBreak[];
+    holidays?: { date: string; name: string }[];
+}
+
+export interface SuggestedPortion {
+    id: string;
+    text: string;
+    unit: string;
+    due: string | null;
+}
+
+export interface CoveredToday {
+    date: string;
+    period_start: string;
+    period_end: string;
+    this_class: SuggestedPortion[];
+    planned: SuggestedPortion[];
+    earlier: SuggestedPortion[];
+    next: SuggestedPortion[];
+    note?: string | null;
+    marked?: boolean;
+}
+
+export interface BatchClass {
+    schedule_id: string;
+    session_id: string;
+    title: string | null;
+    date: string;
+    start_time: string;
+    end_time: string | null;
+    teacher_ids: string | null;
+    batch_count: number;
+    present?: number;
+    covered?: string[];
+    marked?: boolean;
+    note?: string | null;
+    marked_by?: string | null;
+}
+
+export interface ClassLog {
+    classes: BatchClass[];
+    without_class: {
+        taught_on: string;
+        marked_by_name: string | null;
+        covered: string;
+        portions: number;
+        source: string;
+    }[];
+    days: number;
+}
+
+export interface RowError {
+    row: number;
+    message: string;
+}
+
+export interface LevelSummary {
+    level_id: string;
+    level_name: string;
+    units: number;
+    lowest_units: number;
+    portions: number;
+    total_length: number;
+    replaces_existing: boolean;
+}
+
+export interface ImportResult {
+    dry_run: boolean;
+    levels: LevelSummary[];
+    errors: RowError[];
+    created_ids: string[];
+}
+
+export interface ImportRow {
+    level: string;
+    path: string;
+    length: string;
+    portion: string;
+}
+
+export interface StartDateRow {
+    batch: string;
+    start_date: string;
+    end_date: string;
+    week_offset: string;
+}
+
+export interface StartDatesResult {
+    dry_run: boolean;
+    creates: number;
+    updates: number;
+    errors: RowError[];
+    rows: {
+        row: number;
+        package_session_id: string;
+        batch_name: string;
+        start_date: string;
+        end_date: string | null;
+        week_offset: number;
+        action: 'CREATE' | 'UPDATE';
+    }[];
+}
+
+export interface CourseLevelSyllabus {
+    level_id: string;
+    level_name: string;
+    batches: number;
+    syllabus: {
+        id: string;
+        name: string;
+        pacing: Pacing;
+        units: number;
+        portions: number;
+        total_length: number;
+        plans: number;
+    } | null;
+}
+
+// ── Calls ────────────────────────────────────────────────────────────────────
+
+const inst = () => {
+    const id = getCurrentInstituteId();
+    if (!id) throw new Error('No institute selected');
+    return id;
+};
+
+export const syllabusKeys = {
+    all: ['syllabus-tracking'] as const,
+    settings: (where: string) => ['syllabus-tracking', 'settings', where] as const,
+    batch: (psId: string) => ['syllabus-tracking', 'batch', psId] as const,
+    course: (packageId: string) => ['syllabus-tracking', 'course', packageId] as const,
+    syllabus: (id: string) => ['syllabus-tracking', 'syllabus', id] as const,
+    classLog: (psId: string) => ['syllabus-tracking', 'class-log', psId] as const,
+    toMark: (psId: string) => ['syllabus-tracking', 'to-mark', psId] as const,
+    covered: (psId: string, date: string, scheduleId: string) =>
+        ['syllabus-tracking', 'covered', psId, date, scheduleId] as const,
+};
+
+export const fetchBatchOverview = async (psId: string): Promise<BatchOverview> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch`, {
+            params: { instituteId: inst(), packageSessionId: psId },
+        })
+    ).data;
+
+export const fetchCourseSyllabi = async (
+    packageId: string
+): Promise<{ levels: CourseLevelSyllabus[]; can_edit: boolean }> =>
+    (await authenticatedAxiosInstance.get(`${API}/course`, { params: { instituteId: inst(), packageId } }))
+        .data;
+
+export const fetchSyllabus = async (syllabusId: string): Promise<SyllabusView> =>
+    (await authenticatedAxiosInstance.get(`${API}/syllabus`, { params: { instituteId: inst(), syllabusId } }))
+        .data;
+
+export const createSyllabus = async (body: {
+    package_id: string;
+    level_id: string;
+    name: string;
+    pacing: Pacing;
+    coverage_mode?: CoverageMode;
+    labels: string[];
+}): Promise<SyllabusView> =>
+    (await authenticatedAxiosInstance.post(`${API}/syllabus`, body, { params: { instituteId: inst() } })).data;
+
+export const saveSyllabus = async (
+    syllabusId: string,
+    body: Omit<SyllabusView, 'id' | 'package_id' | 'level_id'>
+): Promise<SyllabusView> =>
+    (
+        await authenticatedAxiosInstance.put(`${API}/syllabus`, body, {
+            params: { instituteId: inst(), syllabusId },
+        })
+    ).data;
+
+export const deleteSyllabus = async (syllabusId: string): Promise<void> => {
+    await authenticatedAxiosInstance.delete(`${API}/syllabus`, { params: { instituteId: inst(), syllabusId } });
+};
+
+export const importSyllabusSheet = async (
+    packageId: string,
+    body: { pacing: Pacing; coverage_mode?: CoverageMode; labels: string[]; rows: ImportRow[] },
+    dryRun: boolean
+): Promise<ImportResult> =>
+    (
+        await authenticatedAxiosInstance.post(`${API}/import`, body, {
+            params: { instituteId: inst(), packageId, dryRun },
+        })
+    ).data;
+
+export const buildFromChapters = async (psId: string, dryRun: boolean): Promise<ImportResult> =>
+    (
+        await authenticatedAxiosInstance.post(`${API}/from-chapters`, null, {
+            params: { instituteId: inst(), packageSessionId: psId, dryRun },
+        })
+    ).data;
+
+export const setBatchPlan = async (body: {
+    package_session_id: string;
+    start_date: string;
+    end_date: string | null;
+    week_offset: number;
+}): Promise<BatchOverview> =>
+    (await authenticatedAxiosInstance.put(`${API}/batch/plan`, body, { params: { instituteId: inst() } })).data;
+
+export const pinUnit = async (body: {
+    package_session_id: string;
+    unit_id: string;
+    date: string | null;
+}): Promise<BatchOverview> =>
+    (await authenticatedAxiosInstance.post(`${API}/batch/pin`, body, { params: { instituteId: inst() } })).data;
+
+export const addBatchBreak = async (body: {
+    package_session_id: string;
+    from_date: string;
+    to_date: string;
+    reason: string;
+}): Promise<BatchOverview> =>
+    (await authenticatedAxiosInstance.post(`${API}/batch/break`, body, { params: { instituteId: inst() } })).data;
+
+export const deleteBatchBreak = async (psId: string, breakId: string): Promise<BatchOverview> =>
+    (
+        await authenticatedAxiosInstance.delete(`${API}/batch/break`, {
+            params: { instituteId: inst(), packageSessionId: psId, breakId },
+        })
+    ).data;
+
+export const importStartDates = async (
+    body: { package_id: string | null; rows: StartDateRow[] },
+    dryRun: boolean
+): Promise<StartDatesResult> =>
+    (
+        await authenticatedAxiosInstance.post(`${API}/batch/start-dates`, body, {
+            params: { instituteId: inst(), dryRun },
+        })
+    ).data;
+
+export const fetchCoveredToday = async (
+    psId: string,
+    date: string,
+    scheduleId?: string
+): Promise<CoveredToday> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch/covered-today`, {
+            params: { instituteId: inst(), packageSessionId: psId, date, scheduleId: scheduleId || undefined },
+        })
+    ).data;
+
+export const markTaught = async (body: {
+    package_session_id: string;
+    session_schedule_id: string | null;
+    taught_on: string | null;
+    portion_ids: string[];
+    note: string | null;
+}): Promise<{ added: number; removed: number; already_taught: number }> =>
+    (await authenticatedAxiosInstance.post(`${API}/batch/taught`, body, { params: { instituteId: inst() } })).data;
+
+export const unmarkTaught = async (psId: string, portionIds: string[]): Promise<{ removed: number }> =>
+    (
+        await authenticatedAxiosInstance.post(
+            `${API}/batch/untaught`,
+            { package_session_id: psId, portion_ids: portionIds },
+            { params: { instituteId: inst() } }
+        )
+    ).data;
+
+export const fetchClassLog = async (psId: string): Promise<ClassLog> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch/class-log`, {
+            params: { instituteId: inst(), packageSessionId: psId },
+        })
+    ).data;
+
+export const fetchToMark = async (psId: string): Promise<{ classes: BatchClass[] }> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch/to-mark`, {
+            params: { instituteId: inst(), packageSessionId: psId },
+        })
+    ).data;
+
+/** The server's sentence for a failed call (`message`, else ErrorInfo `ex`), else the fallback. */
+export const syllabusError = (error: unknown, fallback: string): string => {
+    const body = getBackendErrorBody(error);
+    return body?.message?.trim() || body?.ex?.trim() || fallback;
+};
+
+// ── Institute switch ─────────────────────────────────────────────────────────
+
+export const SYLLABUS_TRACKING_SETTING_KEY = 'SYLLABUS_TRACKING_SETTING';
+const SAVE_SETTING_URL = GET_INSITITUTE_SETTINGS.replace('/get', '/save-setting');
+
+export interface SyllabusTrackingSettings {
+    enabled: boolean;
+    show_covered_to_students: boolean;
+    default_coverage_mode: CoverageMode;
+    admin_alert_after_days: number;
+}
+
+export const SYLLABUS_TRACKING_DEFAULTS: SyllabusTrackingSettings = {
+    enabled: false,
+    show_covered_to_students: false,
+    default_coverage_mode: 'FROM_ATTENDANCE',
+    admin_alert_after_days: 14,
+};
+
+const fetchRawSetting = async (instituteId: string): Promise<Record<string, unknown> | null> => {
+    const res = await authenticatedAxiosInstance.get(GET_INSITITUTE_SETTINGS, {
+        params: { instituteId, settingKey: SYLLABUS_TRACKING_SETTING_KEY },
+    });
+    const data = res.data?.data;
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+};
+
+/** Throws on failure: the Settings page must show an error, not a false "off". */
+export const fetchSyllabusTrackingSettingsStrict = async (): Promise<SyllabusTrackingSettings> => {
+    const instituteId = getCurrentInstituteId();
+    if (!instituteId) return SYLLABUS_TRACKING_DEFAULTS;
+    const d = (await fetchRawSetting(instituteId)) ?? {};
+    const days = Number(d.admin_alert_after_days);
+    return {
+        enabled: d.enabled === true,
+        show_covered_to_students: d.show_covered_to_students === true,
+        default_coverage_mode: d.default_coverage_mode === 'TEACHER_MARKS' ? 'TEACHER_MARKS' : 'FROM_ATTENDANCE',
+        admin_alert_after_days: Number.isFinite(days) && days >= 1 ? Math.round(days) : 14,
+    };
+};
+
+/** Read-before-save: fields written by other screens (or a newer app) are kept. */
+export const saveSyllabusTrackingSettings = async (data: SyllabusTrackingSettings): Promise<void> => {
+    const instituteId = inst();
+    const current = await fetchRawSetting(instituteId);
+    await authenticatedAxiosInstance.post(
+        SAVE_SETTING_URL,
+        { setting_name: 'Syllabus tracking', setting_data: { ...(current ?? {}), ...data } },
+        { params: { instituteId, settingKey: SYLLABUS_TRACKING_SETTING_KEY } }
+    );
+};
+
+/** The gate for the course page's Syllabus tab: any failure reads as off. */
+export const useSyllabusTrackingGate = () => {
+    const query = useQuery({
+        queryKey: syllabusKeys.settings('gate'),
+        queryFn: async () => {
+            try {
+                return await fetchSyllabusTrackingSettingsStrict();
+            } catch {
+                return SYLLABUS_TRACKING_DEFAULTS;
+            }
+        },
+        staleTime: 5 * 60_000,
+        refetchOnWindowFocus: false,
+    });
+    return { enabled: Boolean(query.data?.enabled), isLoading: query.isLoading };
+};

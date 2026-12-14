@@ -13,6 +13,8 @@ export enum TabType {
     QUIZ_RESULTS = 'QUIZ_RESULTS',
     LIVE_SESSION = 'LIVE_SESSION',
     /** Daily engagement: scheduled tasks on the learner home page for this batch. */
+    /** Syllabus tracking: the batch's plan, what was taught, the class log (SYLLABUS_TRACKING_SETTING). */
+    SYLLABUS = 'SYLLABUS',
     ENGAGEMENT = 'ENGAGEMENT',
     PULSE = 'PULSE',
     REPORTS = 'REPORTS',
@@ -43,6 +45,7 @@ export const tabs = [
         label: `${getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession)}s`,
         value: 'LIVE_SESSION',
     },
+    { label: 'Syllabus', value: 'SYLLABUS' },
     { label: 'Engagement', value: 'ENGAGEMENT' },
     { label: 'Pulse', value: 'PULSE' },
     { label: 'Reports', value: 'REPORTS' },
@@ -75,6 +78,7 @@ export function buildTabs(t: TFunction): { label: string; value: string }[] {
             label: `${getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession)}s`,
             value: 'LIVE_SESSION',
         },
+        { label: t(`${NAMESPACE}:tabs.syllabus`), value: 'SYLLABUS' },
         { label: t(`${NAMESPACE}:tabs.engagement`), value: 'ENGAGEMENT' },
         { label: t(`${NAMESPACE}:tabs.pulse`), value: 'PULSE' },
         { label: t(`${NAMESPACE}:tabs.reports`), value: 'REPORTS' },

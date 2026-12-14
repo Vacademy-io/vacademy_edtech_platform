@@ -28,6 +28,7 @@ import EnrolmentBreakSettings from '../-components/EnrolmentBreakSettings';
 import OneOffDueSettings from '../-components/OneOffDueSettings';
 import JourneyStatusSettings from '../-components/JourneyStatusSettings';
 import SyllabusProgressSettings from '../-components/SyllabusProgressSettings';
+import SyllabusTrackingSettings from '../-components/SyllabusTrackingSettings';
 import TeacherScopeSettings from '../-components/TeacherScopeSettings';
 import PaymentReminderSettings from '../-components/PaymentReminderSettings';
 import OnboardingSettings from '../-components/OnboardingSettings';
@@ -368,6 +369,13 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             tab: SettingsTabs.SyllabusProgress,
             value: 'Syllabus Progress',
             component: SyllabusProgressSettings,
+            domain: 'LMS',
+            group: 'Learner Experience',
+        },
+        {
+            tab: SettingsTabs.SyllabusTracking,
+            value: 'Syllabus Tracking',
+            component: SyllabusTrackingSettings,
             domain: 'LMS',
             group: 'Learner Experience',
         },

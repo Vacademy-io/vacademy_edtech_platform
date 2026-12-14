@@ -213,6 +213,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
             { id: 'LIVE_SESSION', order: 6, visible: false },
             // Daily engagement (2026-11): order 8.5 kept as-is so saved orders still line up
             // saved orders. Listed so teachers can find it and admins can move or hide it.
+            // Syllabus tracking (2026-12): shown only while SYLLABUS_TRACKING_SETTING is on.
+            { id: 'SYLLABUS', order: 7, visible: true },
             { id: 'ENGAGEMENT', order: 8.5, visible: true },
             { id: 'PULSE', order: 9, visible: true },
             { id: 'REPORTS', order: 10, visible: true },

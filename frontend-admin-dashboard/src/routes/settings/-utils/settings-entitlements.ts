@@ -118,6 +118,7 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     [SettingsTabs.JourneyStatus]: [...FINANCE, ...LMS_SIDE],
     // Per-learner progress through a course stage's syllabus week blocks (SYLLABUS_PROGRESS_SETTING).
     [SettingsTabs.SyllabusProgress]: ['lms.batches', 'lms.courses', 'lms.course_planning'],
+    [SettingsTabs.SyllabusTracking]: ['lms.batches', 'lms.courses', 'lms.course_planning'],
     // Membership payment reminder schedule + calendar-month billing (FEE_REMINDER_SETTING).
     [SettingsTabs.PaymentReminders]: FINANCE,
     [SettingsTabs.Invoice]: FINANCE,

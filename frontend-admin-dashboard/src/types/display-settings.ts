@@ -91,6 +91,7 @@ export type CourseDetailsTabId =
     | 'ASSESSMENT'
     | 'QUIZ_RESULTS'
     | 'LIVE_SESSION'
+    | 'SYLLABUS'
     | 'ENGAGEMENT'
     | 'PULSE'
     | 'REPORTS'
