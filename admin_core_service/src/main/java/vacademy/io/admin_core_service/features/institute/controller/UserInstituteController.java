@@ -65,7 +65,7 @@ public class UserInstituteController {
     public ResponseEntity<InstituteInfoDTO> getInstituteDetailsNonBatches(
             @PathVariable String instituteId,
             @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
-        staffRouteGuard.stagedMemberOfInstitute("institute.detailsNonBatches", user, instituteId);
+        staffRouteGuard.stagedMemberOfInstituteOrParent("institute.detailsNonBatches", user, instituteId);
         InstituteInfoDTO instituteInfoDTO = instituteInitManager.getInstituteDetails(instituteId, false);
         return ResponseEntity.ok(instituteInfoDTO);
     }

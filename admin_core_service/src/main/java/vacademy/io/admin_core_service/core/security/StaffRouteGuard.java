@@ -179,6 +179,29 @@ public class StaffRouteGuard {
                 validator::requireInstituteMemberOrSuperAdmin, null);
     }
 
+    /**
+     * {@link #stagedMemberOfInstitute}, where a member of the parent institute (the request's
+     * {@code clientId}) may also read a sub-organization linked under it. For the basic
+     * details of a branch: its name and logo in the institute switcher and the branch views.
+     */
+    public void stagedMemberOfInstituteOrParent(String route, CustomUserDetails user, String instituteId) {
+        validator.guardRecord(route, user, () -> selfOrParentOfSubOrg(instituteId),
+                validator::requireInstituteMemberOrSuperAdmin, null);
+    }
+
+    /**
+     * {@code instituteId}, or - when it is a sub-organization linked under the institute the
+     * request is made in ({@code clientId}) - that parent institute.
+     */
+    private List<String> selfOrParentOfSubOrg(String instituteId) {
+        String own = validator.clientInstituteId();
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(own) || own.equals(instituteId)) {
+            return named(instituteId);
+        }
+        List<String> parents = records.ofSubOrg(instituteId);
+        return parents != null && parents.contains(own) ? List.of(own) : named(instituteId);
+    }
+
     /** Staged: staff of {@code instituteId}, or a member of it holding the PARENT role. */
     public void stagedStaffOrParentOfInstitute(String route, CustomUserDetails user, String instituteId) {
         validator.guardRecord(route, user, () -> named(instituteId), (caller, institute) -> {

@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { clientIdHeader } from '@/constants/helper';
 import { UPDATE_ENQUIRY_STATUS } from '@/constants/urls';
 
 export type EnquiryStatus =
@@ -87,6 +88,8 @@ export const updateEnquiryStatus = async (payload: UpdateEnquiryStatusPayload): 
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
+            // Plain fetch skips the shared client, which names the institute for the server.
+            ...clientIdHeader(),
         },
         body: JSON.stringify(payload),
     });

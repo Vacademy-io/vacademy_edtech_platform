@@ -72,6 +72,10 @@ public class AudienceController {
     @Autowired
     private AdmissionCourseRuleService admissionCourseRuleService;
 
+    /** Absent in tests that build this controller by hand. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     /**
      * Returns the candidate counsellors a caller is allowed to assign a lead
      * to: COUNSELLOR-role users only. A hierarchy-scoped caller (holds the
@@ -357,6 +361,26 @@ public class AudienceController {
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
             @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
+
+        // Staged: staff of the institute the request names and of every campaign it lists. The
+        // per-campaign list names only the campaign, so its institute is the campaign's.
+        if (staffRouteGuard != null) {
+            staffRouteGuard.stagedStaffOf("POST:/admin-core-service/v1/audience/leads", user, () -> {
+                java.util.Set<String> institutes = new java.util.LinkedHashSet<>();
+                if (filterDTO.getInstituteId() != null && !filterDTO.getInstituteId().isBlank()) {
+                    institutes.add(filterDTO.getInstituteId());
+                }
+                java.util.List<String> audiences = new java.util.ArrayList<>();
+                if (filterDTO.getAudienceId() != null) {
+                    audiences.add(filterDTO.getAudienceId());
+                }
+                if (filterDTO.getAudienceIds() != null) {
+                    audiences.addAll(filterDTO.getAudienceIds());
+                }
+                institutes.addAll(staffRouteGuard.records().ofAudiences(audiences));
+                return institutes;
+            }, null);
+        }
 
         // Set pagination from request params
         if (filterDTO.getPage() == null) {

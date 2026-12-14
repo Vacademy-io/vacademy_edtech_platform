@@ -1,6 +1,7 @@
 import { GET_ENQUIRY_DETAILS } from '@/constants/urls';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { clientIdHeader } from '@/constants/helper';
 
 export interface EnquiryDetailParent {
     id: string;
@@ -79,6 +80,8 @@ export const fetchEnquiryDetails = async (enquiryId: string): Promise<EnquiryDet
         method: 'GET',
         headers: {
             Authorization: `Bearer ${accessToken}`,
+            // Plain fetch skips the shared client, which names the institute for the server.
+            ...clientIdHeader(),
             'Content-Type': 'application/json',
         },
     });

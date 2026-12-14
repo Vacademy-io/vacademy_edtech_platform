@@ -144,8 +144,9 @@ public class SubOrgController {
     /**
      * Assert the caller may read this institute's sub-org data. Mirrors
      * SubOrgRegistrationAdminController#assertInstituteAdmin — bound to THIS instituteId:
-     * root users bypass; else an ACTIVE ADMIN role for this institute; else legacy staff
-     * membership. Prevents cross-institute enumeration of admin PII via a spoofed id.
+     * root users who are staff of this institute pass (others only while the root flag is
+     * not enforced, see SubOrgAccessScopeService#rootFlagCoversInstitute); else an ACTIVE
+     * ADMIN role for this institute; else legacy staff membership. Prevents cross-institute enumeration of admin PII via a spoofed id.
      */
     private void assertInstituteAdmin(CustomUserDetails user, String instituteId) {
         if (user == null) {
@@ -154,9 +155,9 @@ public class SubOrgController {
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Institute ID is required");
         }
-        if (user.isRootUser()) {
-            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("subOrgs.instituteAdmin", user,
-                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
+        // The root flag counts for staff of THIS institute (they read the branch list today), and
+        // for anyone else only while security.root-flag.enforce is off; otherwise the checks below.
+        if (user.isRootUser() && subOrgAccessScopeService.rootFlagCoversInstitute(user, instituteId)) {
             return;
         }
         // Roles live in auth_service's DB (admin_core has no user_role table); a failed
