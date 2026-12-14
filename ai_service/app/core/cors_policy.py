@@ -9,7 +9,13 @@ This middleware sits outside it and checks the Origin of cross-origin requests:
     looked up through admin-core's public resolve endpoint and cached, the same
     lookup auth-service uses for login return URLs (OAuthReturnUrlPolicy);
   * the installed apps' own origins, exactly (CORS_APP_ORIGINS);
-  * any other loopback origin only when CORS_ALLOW_LOCALHOST is true (local dev).
+  * a browser extension (chrome-extension://...) on the lead-agent extension
+    paths only (EXTENSION_PATH_MARK): the extension sends its own token header
+    and no cookies (credentials: 'omit');
+  * any other loopback origin (a local dev server): with CORS_ALLOW_LOCALHOST
+    true, as any allowed origin; otherwise answered WITHOUT
+    Access-Control-Allow-Credentials, so a page on localhost can call with a
+    bearer header but never with the browser's cookies.
 
 CORS_STRICT_MODE:
   * ``log`` (default): nothing changes. An origin enforce mode would refuse is
@@ -39,7 +45,7 @@ Scope = Dict[str, Any]
 
 DEFAULT_PLATFORM_DOMAINS = (
     "vacademy.io,vacademy.ai,vimotion.ai,vidyayatan.com,voomsales.com,"
-    "examezy.com,evalezy.com,tutezy.ai,telleo.ai"
+    "examezy.com,evalezy.com,tutezy.ai,telleo.ai,letstalkvet.com"
 )
 # Capacitor on iOS and Android (http://localhost on builds before Capacitor 6), and Electron.
 DEFAULT_APP_ORIGINS = (
@@ -47,6 +53,9 @@ DEFAULT_APP_ORIGINS = (
 )
 RESOLVE_PATH = "/admin-core-service/public/domain-routing/v1/resolve"
 DEMO_GUIDE_PATH_MARK = "/demo-guide/v1"
+EXTENSION_PATH_MARK = "/lead-agent/v1/ext/"
+EXTENSION_SCHEMES = ("chrome-extension://", "moz-extension://")
+LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 KNOWN_TTL_S = 600
 UNKNOWN_TTL_S = 60
 MAX_CACHE_ENTRIES = 5000
@@ -104,6 +113,13 @@ class OriginPolicy:
     def is_platform_host(self, host: str) -> bool:
         return any(host == d or host.endswith("." + d) for d in self.platform_domains)
 
+    def is_loopback_dev_origin(self, origin: Optional[str]) -> bool:
+        """A loopback origin that is not an installed app's exact origin (a local dev server)."""
+        if not origin or origin.strip().lower() in self.app_origins:
+            return False
+        parsed = self._parse(origin)
+        return parsed is not None and parsed[1] in LOOPBACK_HOSTS
+
     def quick_decision(self, origin: Optional[str]) -> Optional[bool]:
         """True/False when known without a network call; None when the host needs the lookup."""
         if origin and origin.strip().lower() in self.app_origins:
@@ -112,7 +128,7 @@ class OriginPolicy:
         if parsed is None:
             return False
         scheme, host = parsed
-        if host in ("localhost", "127.0.0.1", "::1"):
+        if host in LOOPBACK_HOSTS:
             return self.allow_localhost
         if scheme != "https":
             return False
@@ -196,6 +212,21 @@ def _header(scope: Scope, name: bytes) -> Optional[str]:
     return None
 
 
+def _is_extension_call(origin: str, path: str) -> bool:
+    return EXTENSION_PATH_MARK in path and origin.strip().lower().startswith(EXTENSION_SCHEMES)
+
+
+def _without_credentials(send: Callable) -> Callable:
+    """Drops Access-Control-Allow-Credentials, so the browser keeps cookie-carrying responses from the page."""
+    async def wrapped(message: Dict[str, Any]) -> None:
+        if message.get("type") == "http.response.start":
+            message = dict(message)
+            message["headers"] = [(k, v) for k, v in message.get("headers") or []
+                                  if k.lower() != b"access-control-allow-credentials"]
+        await send(message)
+    return wrapped
+
+
 def _same_origin(origin: str, scope: Scope) -> bool:
     host = _header(scope, b"host")
     if not host:
@@ -239,8 +270,13 @@ class StagedCorsMiddleware:
             return
         path = scope.get("path") or ""
         origin = _header(scope, b"origin")
-        if origin is None or DEMO_GUIDE_PATH_MARK in path or _same_origin(origin, scope):
+        if origin is None or DEMO_GUIDE_PATH_MARK in path or _same_origin(origin, scope) \
+                or _is_extension_call(origin, path):
             await self.app(scope, receive, send)
+            return
+        if not self.policy.allow_localhost and self.policy.is_loopback_dev_origin(origin):
+            # Local dev server: allowed, but never with credentials (cookies) when enforcing.
+            await self.app(scope, receive, _without_credentials(send) if self.enforce else send)
             return
         if not self.enforce:
             decision = self.policy.quick_decision(origin)
