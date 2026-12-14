@@ -78,7 +78,8 @@
         "heading": "{{term}} ({{count}})",
         "noScopedInvites": "कोई सक्रिय स्कोप्ड आमंत्रण नहीं — शिक्षार्थी पहुंच नहीं है।",
         "learnerCount_one": "{{count}} शिक्षार्थी",
-        "learnerCount_other": "{{count}} शिक्षार्थी"
+        "learnerCount_other": "{{count}} शिक्षार्थी",
+        "viewCourse": "{{course}} देखें"
     },
     "learnersTab": {
         "heading": "शिक्षार्थी ({{count}})",
