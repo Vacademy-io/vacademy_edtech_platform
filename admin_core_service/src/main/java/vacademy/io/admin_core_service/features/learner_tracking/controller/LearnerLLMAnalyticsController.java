@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.slide.entity.Slide;
 import vacademy.io.admin_core_service.features.slide.repository.SlideRepository;
 import vacademy.io.admin_core_service.features.learner_tracking.service.ActivityLogProcessorService;
 import vacademy.io.admin_core_service.features.learner_tracking.service.AssessmentAnalysisState;
+import vacademy.io.admin_core_service.features.learner_tracking.service.AttemptAnalysisMatch;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LLMActivityAnalyticsService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -339,13 +340,17 @@ public class LearnerLLMAnalyticsController {
         @Operation(summary = "Internal: Get processed logs (HMAC auth, no JWT)")
         public ResponseEntity<?> getProcessedLogsInternal(
                         @RequestParam("userId") String userId,
-                        @RequestParam(value = "sourceId", required = false) String sourceId) {
+                        @RequestParam(value = "sourceId", required = false) String sourceId,
+                        // Optional: leave out analyses written for another attempt (a re-attempt's
+                        // report must not show the earlier attempt's analysis while its own is queued).
+                        @RequestParam(value = "attemptId", required = false) String attemptId) {
                 try {
                         if (sourceId == null || sourceId.isEmpty()) {
                                 return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "sourceId required"));
                         }
                         List<ActivityLog> activityLogs = activityLogRepository.findByUserIdAndSourceIdAndStatusProcessed(userId, sourceId);
                         List<ProcessedActivityLogItem> items = activityLogs.stream()
+                                        .filter(al -> AttemptAnalysisMatch.matches(al.getRawJson(), attemptId))
                                         .map(al -> ProcessedActivityLogItem.builder()
                                                         .id(al.getId())
                                                         .userId(al.getUserId())
