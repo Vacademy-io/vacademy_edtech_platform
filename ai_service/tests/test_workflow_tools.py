@@ -622,3 +622,41 @@ async def test_sync_whatsapp_templates_groups_by_status(backend):
     assert res["templates_by_status"] == {"APPROVED": ["welcome_wa"], "PENDING": ["pending_wa"]}
     _, _, params, _ = backend.raw[0]
     assert params == {"instituteId": INST}
+
+
+# ── HTTP_REQUEST / UPDATE_RECORD steps (ASSISTANT_WORKFLOW_RISKY_NODES) ──
+def _with_http_step():
+    wf = good_workflow()
+    wf["nodes"].append({"id": "h", "name": "Call out", "node_type": "HTTP_REQUEST",
+                        "config": {"method": "POST", "url": "https://hooks.example.com/x"}})
+    wf["edges"].append({"source_node_id": "e", "target_node_id": "h"})
+    return wf
+
+
+@pytest.mark.asyncio
+async def test_risky_steps_are_refused_by_default(backend, monkeypatch):
+    monkeypatch.delenv("ASSISTANT_WORKFLOW_RISKY_NODES", raising=False)
+    res = await run(execute_workflows_edit, {"action": "create_draft", "workflow": _with_http_step(),
+                                             "admin_confirmed_risky_steps": True})
+    assert res["error"] == "validation_failed" and res["saved"] is False
+    assert any("HTTP_REQUEST" in e["message"] for e in res["errors"])
+    assert not backend.created
+
+
+@pytest.mark.asyncio
+async def test_confirm_policy_saves_only_after_the_admin_said_yes(backend, monkeypatch):
+    monkeypatch.setenv("ASSISTANT_WORKFLOW_RISKY_NODES", "confirm")
+    res = await run(execute_workflows_edit, {"action": "create_draft", "workflow": _with_http_step()})
+    assert res["error"] == "needs_admin_confirmation"
+    assert res["steps"][0]["target"] == {"method": "POST", "url": "https://hooks.example.com/x"}
+    assert not backend.created
+    res = await run(execute_workflows_edit, {"action": "create_draft", "workflow": _with_http_step(),
+                                             "admin_confirmed_risky_steps": True})
+    assert res["created"] is True and len(backend.created) == 1
+
+
+@pytest.mark.asyncio
+async def test_allow_policy_keeps_the_old_behaviour(backend, monkeypatch):
+    monkeypatch.setenv("ASSISTANT_WORKFLOW_RISKY_NODES", "allow")
+    res = await run(execute_workflows_edit, {"action": "create_draft", "workflow": _with_http_step()})
+    assert res["created"] is True

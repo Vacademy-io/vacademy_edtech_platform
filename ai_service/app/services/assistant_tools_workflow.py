@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
@@ -99,6 +100,35 @@ NODE_TYPES = (
     "COMBOT", "DELAY", "FILTER", "AGGREGATE", "CONDITION", "LOOP", "MERGE", "SCHEDULE_TASK",
     "UPDATE_RECORD", "SEND_PUSH_NOTIFICATION", "CALL_AI", "SET_LEAD_STATUS", "SET_LEAD_TIER",
 )
+#: Steps that call out of the platform (HTTP_REQUEST) or write records directly
+#: (UPDATE_RECORD). What the assistant may do with them is set by
+#: ASSISTANT_WORKFLOW_RISKY_NODES:
+#:   refuse  (default) — never in a draft saved from here; the admin adds them in the builder;
+#:   confirm — saved only with admin_confirmed_risky_steps=true, after the admin has been shown
+#:             each step's target and said yes;
+#:   allow   — as any other step.
+RISKY_NODE_TYPES = ("HTTP_REQUEST", "UPDATE_RECORD")
+RISKY_NODE_POLICIES = ("refuse", "confirm", "allow")
+
+
+def risky_node_policy() -> str:
+    raw = (os.getenv("ASSISTANT_WORKFLOW_RISKY_NODES") or "").strip().lower()
+    return raw if raw in RISKY_NODE_POLICIES else "refuse"
+
+
+def risky_steps(dto: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Each HTTP_REQUEST / UPDATE_RECORD node with what it would reach, for the admin to see."""
+    out: List[Dict[str, Any]] = []
+    for n in dto.get("nodes") or []:
+        if n.get("node_type") not in RISKY_NODE_TYPES:
+            continue
+        cfg = n.get("config") if isinstance(n.get("config"), dict) else {}
+        target = {k: cfg[k] for k in ("method", "url", "endpoint", "entity", "entityType", "table", "recordType", "fields")
+                  if k in cfg and cfg[k] not in (None, "", [], {})}
+        out.append({"node_id": n.get("id"), "name": n.get("name"), "node_type": n.get("node_type"), "target": target})
+    return out
+
+
 #: trigger.event_applied_type → which `context` kind its event_ids come from.
 APPLIED_TYPE_KIND = {
     "PACKAGE_SESSION": "batches",
@@ -236,6 +266,9 @@ WORKFLOWS_EDIT_SCHEMA: Dict[str, Any] = {
                     }, "required": ["type", "text"]},
                 },
                 "submit": {"type": "boolean", "description": "create_whatsapp_template: submit to Meta for approval right away (default true)."},
+                "admin_confirmed_risky_steps": {"type": "boolean", "description": (
+                    "create_draft / update_draft: set true ONLY after the admin, in this conversation, was shown "
+                    "every HTTP_REQUEST / UPDATE_RECORD step with its target and said yes. Never set it on your own.")},
             },
             "required": ["action"],
         },
@@ -1085,6 +1118,17 @@ async def check_workflow(ctx: ToolContext, raw: Any, *, workflow_id: Optional[st
     lint_errors, lint_warnings = lint_workflow(dto)
     errors += lint_errors
     warnings += lint_warnings
+    policy = risky_node_policy()
+    for step in risky_steps(dto) if policy != "allow" else []:
+        if policy == "refuse":
+            errors.append({"node_id": step["node_id"], "field": "node_type", "severity": "ERROR",
+                           "message": f"{step['node_type']} steps are not drafted from the assistant. Leave this step out "
+                                      "and tell the admin to add it in the automation builder (editor_url), where they see "
+                                      "exactly what it calls or changes."})
+        else:
+            warnings.append({"node_id": step["node_id"], "field": "node_type",
+                             "message": f"{step['node_type']} reaches {step['target'] or 'an unspecified target'} — "
+                                        "show this to the admin and save only after they say yes."})
     _template_check(dto, await load_templates(ctx), errors, warnings)
     await _entity_check(ctx, dto, errors, warnings)
     server = await _admin_core_json(ctx, "POST", "/admin-core-service/v1/workflow/validate", body=dto, timeout=30.0)
@@ -1369,6 +1413,19 @@ def _validation_result(check: Dict[str, Any], saved: bool) -> Dict[str, Any]:
     return out
 
 
+def _risky_unconfirmed(args: Dict[str, Any], dto: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """confirm policy: the draft is saved only once the admin has approved these steps."""
+    if risky_node_policy() != "confirm" or args.get("admin_confirmed_risky_steps") is True:
+        return None
+    steps = risky_steps(dto)
+    if not steps:
+        return None
+    return _err("needs_admin_confirmation", steps=steps,
+                message=("This automation calls out of the platform or changes records directly. Show the admin "
+                         "each step and its target, ask them to confirm, and only after they say yes call again "
+                         "with admin_confirmed_risky_steps=true. Nothing has been saved."))
+
+
 async def _action_validate(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
     if args.get("workflow") is None:
         return _err("missing_argument", action="validate", needs=["workflow"])
@@ -1383,6 +1440,9 @@ async def _action_create_draft(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
     if not check["ok"]:
         return {"error": "validation_failed", **_validation_result(check, saved=False)}
     dto = check["dto"]
+    unconfirmed = _risky_unconfirmed(args, dto)
+    if unconfirmed:
+        return unconfirmed
     data = await _admin_core_json(ctx, "POST", "/admin-core-service/v1/workflow",
                                   params={"userId": ctx.principal.user_id}, body=dto, timeout=45.0)
     workflow_id = _s(data.get("id")) if isinstance(data, dict) and not data.get("error") else ""
@@ -1416,6 +1476,9 @@ async def _action_update_draft(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
     if not check["ok"]:
         return {"error": "validation_failed", **_validation_result(check, saved=False)}
     dto = check["dto"]
+    unconfirmed = _risky_unconfirmed(args, dto)
+    if unconfirmed:
+        return unconfirmed
     data = await _admin_core_json(ctx, "PUT", f"/admin-core-service/v1/workflow/{workflow_id}",
                                   params={"userId": ctx.principal.user_id}, body=dto, timeout=45.0)
     if not isinstance(data, dict) or data.get("error"):
