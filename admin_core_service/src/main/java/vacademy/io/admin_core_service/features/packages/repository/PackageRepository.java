@@ -1028,6 +1028,8 @@ public interface PackageRepository extends JpaRepository<PackageEntity, String> 
                     CAST(:name AS text) IS NULL OR
                     LOWER(p.package_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')) OR
                     LOWER(l.level_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')) OR
+                    LOWER(ps.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')) OR
+                    EXISTS (SELECT 1 FROM session sn WHERE sn.id = ps.session_id AND LOWER(sn.session_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%'))) OR
                     EXISTS (
                         SELECT 1 FROM unnest(string_to_array(p.comma_separated_tags, ',')) AS tag
                         WHERE LOWER(tag) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%'))
@@ -1093,6 +1095,8 @@ public interface PackageRepository extends JpaRepository<PackageEntity, String> 
                                 CAST(:name AS text) IS NULL OR
                                 LOWER(p.package_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')) OR
                                 LOWER(l.level_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')) OR
+                                LOWER(ps.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')) OR
+                                EXISTS (SELECT 1 FROM session sn WHERE sn.id = ps.session_id AND LOWER(sn.session_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%'))) OR
                                 EXISTS (
                                     SELECT 1 FROM unnest(string_to_array(p.comma_separated_tags, ',')) AS tag
                                     WHERE LOWER(tag) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%'))
