@@ -80,6 +80,27 @@ public class SuperAdminProductController {
         return alerts.registerTemplate(productKey, body.getBody());
     }
 
+    @GetMapping("/{productKey}/purchase-alert-template")
+    public AlertTemplateDTO purchaseAlertTemplate(@RequestAttribute("user") CustomUserDetails user,
+            @PathVariable String productKey) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return alerts.purchaseTemplate(productKey);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/{productKey}/purchase-alert-template")
+    public AlertTemplateDTO registerPurchaseAlertTemplate(@RequestAttribute("user") CustomUserDetails user,
+            @PathVariable String productKey, @RequestBody(required = false) AlertTemplateDTO body) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return alerts.registerPurchaseTemplate(productKey, body == null ? null : body.getBody());
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/{productKey}/purchase-alert/test")
+    public AlertResultDTO testPurchaseAlert(@RequestAttribute("user") CustomUserDetails user,
+            @PathVariable String productKey) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return alerts.sendPurchaseTest(productKey);
+    }
+
     @org.springframework.web.bind.annotation.PostMapping("/{productKey}/signup-alert/test")
     public AlertResultDTO testAlert(@RequestAttribute("user") CustomUserDetails user,
             @PathVariable String productKey) {

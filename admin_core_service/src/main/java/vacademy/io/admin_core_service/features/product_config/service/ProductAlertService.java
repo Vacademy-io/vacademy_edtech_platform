@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.notification_service.service.Noti
 import vacademy.io.admin_core_service.features.product_config.dto.AlertResultDTO;
 import vacademy.io.admin_core_service.features.product_config.dto.AlertTemplateDTO;
 import vacademy.io.admin_core_service.features.product_config.dto.ProductSettingsDTO;
+import vacademy.io.admin_core_service.features.product_config.dto.PurchaseEventDTO;
 import vacademy.io.admin_core_service.features.product_config.dto.SignupEventDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -42,6 +43,20 @@ public class ProductAlertService {
     static final int VARIABLE_COUNT = 7;
     private static final List<String> SAMPLES = List.of("Evalezy", "Rahul Sharma", "Sunrise School",
             "rahul@example.com", "919876543210", "Email OTP", "8 Nov 2026");
+
+    /** The purchase alert: one approved template for every product, same recipients as the sign-up alert. */
+    static final String PURCHASE_TEMPLATE = "product_purchase_alert";
+    static final String PURCHASE_BODY = "New {{1}} purchase ({{2}}).\n\n"
+            + "Institute: {{3}}\n"
+            + "Email: {{4}}\n"
+            + "Phone: {{5}}\n"
+            + "Plan: {{6}}\n"
+            + "Amount paid: {{7}}\n"
+            + "Paid on: {{8}}\n\n"
+            + "Automatic alert from your product settings.";
+    static final int PURCHASE_VARIABLE_COUNT = 8;
+    private static final List<String> PURCHASE_SAMPLES = List.of("Evalezy", "New purchase", "Sunrise School",
+            "rahul@example.com", "919876543210", "Starter", "Rs 29,500", "8 Nov 2026");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\d+)}}");
     private static final int MAX_VARIABLE_LENGTH = 200;
 
@@ -68,7 +83,7 @@ public class ProductAlertService {
             String subject = oneLine(product.getDisplayName()) + " sign-up started, not finished: " + oneLine(who);
             String html = mailBody(product, shown).replace("<strong>New ", "<strong>Unfinished ");
             for (String to : split(product.getSignupAlertEmails())) {
-                result.add("EMAIL", to, sendMail(product, shown, to, subject, html));
+                result.add("EMAIL", to, sendMail(product, shown.getInstituteId(), to, subject, html));
             }
             List<String> variables = variables(product, shown);
             for (String to : split(product.getSignupAlertWhatsapp())) {
@@ -79,6 +94,57 @@ public class ProductAlertService {
             log.warn("[signup-alert] unfinished sign-up of {} not reported: {}", productKey, e.getMessage());
             return new AlertResultDTO();
         }
+    }
+
+    /**
+     * A plan was paid for: mail and WhatsApp to the same people as the sign-up alert, saying who
+     * paid for what and how much. Never throws.
+     */
+    public AlertResultDTO purchaseCompleted(String productKey, PurchaseEventDTO event) {
+        try {
+            return sendPurchase(products.get(productKey), event, false);
+        } catch (Exception e) {
+            log.warn("[purchase-alert] purchase for product {} not reported: {}", productKey, e.getMessage());
+            return new AlertResultDTO();
+        }
+    }
+
+    /** A sample purchase alert to the saved recipients, to check the setup end to end. */
+    public AlertResultDTO sendPurchaseTest(String productKey) {
+        PurchaseEventDTO sample = PurchaseEventDTO.builder()
+                .instituteName("Test institute").email("test@example.com").phone("919876543210")
+                .location("Pune, Maharashtra").kind("New purchase").plan("Test plan").amount("Rs 0")
+                .paidOn("-").invoiceNumber("-").build();
+        return sendPurchase(products.get(productKey), sample, true);
+    }
+
+    public AlertTemplateDTO purchaseTemplate(String productKey) {
+        ProductSettingsDTO product = products.get(productKey);
+        String language = language(product);
+        if (!StringUtils.hasText(product.getWhatsappWabaId())) {
+            return AlertTemplateDTO.builder().name(PURCHASE_TEMPLATE).language(language).body(PURCHASE_BODY)
+                    .status("NOT_REGISTERED").build();
+        }
+        AlertTemplateDTO found = meta(() -> whatsApp.findTemplate(product.getWhatsappWabaId(), PURCHASE_TEMPLATE, language));
+        if (found.getBody() == null) {
+            found.setBody(PURCHASE_BODY);
+        }
+        return found;
+    }
+
+    public AlertTemplateDTO registerPurchaseTemplate(String productKey, String body) {
+        ProductSettingsDTO product = products.get(productKey);
+        if (!StringUtils.hasText(product.getWhatsappWabaId())) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Save the WhatsApp Business Account id first");
+        }
+        String text = StringUtils.hasText(body) ? body.trim() : PURCHASE_BODY;
+        requireAllVariables(text, PURCHASE_VARIABLE_COUNT);
+        String language = language(product);
+        meta(() -> {
+            whatsApp.createTemplate(product.getWhatsappWabaId(), PURCHASE_TEMPLATE, language, text, PURCHASE_SAMPLES);
+            return null;
+        });
+        return purchaseTemplate(productKey);
     }
 
     /** A sample alert to the saved recipients, to check the setup end to end. */
@@ -127,16 +193,21 @@ public class ProductAlertService {
 
     /** {{1}} to {{7}}, each at least once and nothing else: alerts always send all seven. */
     static void requireAllVariables(String body) {
-        boolean[] seen = new boolean[VARIABLE_COUNT + 1];
+        requireAllVariables(body, VARIABLE_COUNT);
+    }
+
+    /** {{1}} to {{count}}, each at least once and nothing else. */
+    static void requireAllVariables(String body, int count) {
+        boolean[] seen = new boolean[count + 1];
         Matcher matcher = PLACEHOLDER.matcher(body);
         while (matcher.find()) {
             int n = Integer.parseInt(matcher.group(1));
-            if (n < 1 || n > VARIABLE_COUNT) {
-                throw new VacademyException(HttpStatus.BAD_REQUEST, "Only {{1}} to {{7}} can be used");
+            if (n < 1 || n > count) {
+                throw new VacademyException(HttpStatus.BAD_REQUEST, "Only {{1}} to {{" + count + "}} can be used");
             }
             seen[n] = true;
         }
-        for (int n = 1; n <= VARIABLE_COUNT; n++) {
+        for (int n = 1; n <= count; n++) {
             if (!seen[n]) {
                 throw new VacademyException(HttpStatus.BAD_REQUEST, "The message must use {{" + n + "}}");
             }
@@ -149,7 +220,7 @@ public class ProductAlertService {
                 + oneLine(event.getInstituteName());
         String html = mailBody(product, event);
         for (String to : split(product.getSignupAlertEmails())) {
-            result.add("EMAIL", to, sendMail(product, event, to, subject, html));
+            result.add("EMAIL", to, sendMail(product, event.getInstituteId(), to, subject, html));
         }
         List<String> variables = variables(product, event);
         for (String to : split(product.getSignupAlertWhatsapp())) {
@@ -161,10 +232,51 @@ public class ProductAlertService {
         return result;
     }
 
-    private String sendMail(ProductSettingsDTO product, SignupEventDTO event, String to, String subject, String html) {
+    private AlertResultDTO sendPurchase(ProductSettingsDTO product, PurchaseEventDTO event, boolean test) {
+        AlertResultDTO result = new AlertResultDTO();
+        String subject = (test ? "[Test] " : "") + oneLine(product.getDisplayName()) + " purchase: "
+                + oneLine(event.getInstituteName()) + ", " + oneLine(event.getPlan()) + ", " + oneLine(event.getAmount());
+        String html = purchaseMailBody(product, event);
+        for (String to : split(product.getSignupAlertEmails())) {
+            result.add("EMAIL", to, sendMail(product, event.getInstituteId(), to, subject, html));
+        }
+        List<String> variables = purchaseVariables(product, event);
+        for (String to : split(product.getSignupAlertWhatsapp())) {
+            result.add("WHATSAPP", to, sendWhatsApp(product, to, PURCHASE_TEMPLATE, variables));
+        }
+        result.getDeliveries().stream().filter(d -> !d.isSent()).forEach(d ->
+                log.warn("[purchase-alert] {} {} not sent for product {}: {}", d.getChannel(), mask(d.getTo()),
+                        product.getProductKey(), d.getError()));
+        return result;
+    }
+
+    private static String purchaseMailBody(ProductSettingsDTO product, PurchaseEventDTO event) {
+        StringBuilder rows = new StringBuilder();
+        row(rows, "Type", event.getKind());
+        row(rows, "Institute", event.getInstituteName());
+        row(rows, "Email", event.getEmail());
+        row(rows, "Phone", event.getPhone());
+        row(rows, "Location", event.getLocation());
+        row(rows, "Plan", event.getPlan());
+        row(rows, "Amount paid", event.getAmount());
+        row(rows, "Paid on", event.getPaidOn());
+        row(rows, "Invoice", event.getInvoiceNumber());
+        return "<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#111\">"
+                + "<p><strong>New " + HtmlUtils.htmlEscape(valueOr(product.getDisplayName())) + " purchase</strong></p>"
+                + "<table cellpadding=\"6\" style=\"border-collapse:collapse\">" + rows + "</table></div>";
+    }
+
+    /** In the order of PURCHASE_BODY: product, type, institute, email, phone, plan, amount, paid on. */
+    static List<String> purchaseVariables(ProductSettingsDTO product, PurchaseEventDTO event) {
+        return List.of(variable(product.getDisplayName()), variable(event.getKind()), variable(event.getInstituteName()),
+                variable(event.getEmail()), variable(event.getPhone()), variable(event.getPlan()),
+                variable(event.getAmount()), variable(event.getPaidOn()));
+    }
+
+    private String sendMail(ProductSettingsDTO product, String instituteId, String to, String subject, String html) {
         try {
             notifications.sendUnified(UnifiedSendRequest.builder()
-                    .instituteId(event.getInstituteId() != null ? event.getInstituteId() : "")
+                    .instituteId(instituteId != null ? instituteId : "")
                     .channel("EMAIL")
                     .recipients(List.of(UnifiedSendRequest.Recipient.builder().email(to).build()))
                     .options(UnifiedSendRequest.SendOptions.builder()
@@ -183,8 +295,12 @@ public class ProductAlertService {
     }
 
     private String sendWhatsApp(ProductSettingsDTO product, String to, List<String> variables) {
+        return sendWhatsApp(product, to, templateName(product), variables);
+    }
+
+    private String sendWhatsApp(ProductSettingsDTO product, String to, String template, List<String> variables) {
         try {
-            return whatsApp.sendTemplate(to, templateName(product), language(product), variables);
+            return whatsApp.sendTemplate(to, template, language(product), variables);
         } catch (Exception e) {
             return "WhatsApp could not be reached";
         }

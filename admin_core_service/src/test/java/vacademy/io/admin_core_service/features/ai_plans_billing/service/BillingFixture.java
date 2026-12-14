@@ -125,6 +125,8 @@ class BillingFixture {
     final PlatformCreditNoteRepository creditNoteRepo = mock(PlatformCreditNoteRepository.class);
     final PlatformDocumentMailService documentMail = mock(PlatformDocumentMailService.class);
     final AiPlansBillingMailer mailer = mock(AiPlansBillingMailer.class);
+    final vacademy.io.admin_core_service.features.product_config.service.ProductPurchaseAlertService purchaseAlerts =
+            mock(vacademy.io.admin_core_service.features.product_config.service.ProductPurchaseAlertService.class);
     final InstituteRepository instituteRepo = mock(InstituteRepository.class);
     final ReturnUrlPolicy returnUrls = mock(ReturnUrlPolicy.class);
     final RazorpayPaymentManager razorpayManager = mock(RazorpayPaymentManager.class);
@@ -262,7 +264,8 @@ class BillingFixture {
                 new TaxResolver(), brand, mandateStore, instituteRepo, tm);
         paymentService.setClock(clock);
         handler = new AiSubscriptionPaymentHandler(api, paymentService, mandateStore, gateway, invoiceService, creditNotes,
-                creditNoteRepo, documentMail, paymentRepo, invoiceRepo, mailer, tm);
+                creditNoteRepo, documentMail, paymentRepo, invoiceRepo, mailer,
+                purchaseAlerts, tm);
         ObjectProvider<SubscriptionPaymentHandler> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(handler);
         webhook = new PlatformRazorpayWebHookService(mock(WebHookService.class), config, paymentRepo, itemRepo,
