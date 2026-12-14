@@ -67,6 +67,9 @@ public class JourneyStatusService {
     private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard breakGuard;
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakSettings breakSettings;
+    /** Tells other features (syllabus return check) about a change; they act only after commit. */
+    @Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher events;
 
     /** Rule outcomes of a staff change on this thread (for the bulk result); set by setManualWithOutcomes. */
     private static final ThreadLocal<Map<String, Integer>> OUTCOMES = new ThreadLocal<>();
@@ -459,6 +462,10 @@ public class JourneyStatusService {
                     extraMeta, extraLines);
         }
         enforceRules(instituteId, cfg, userId, packageSessionId, toKey, actorId);
+        if (events != null && !toKey.equals(fromKey)) {
+            events.publishEvent(new JourneyStatusChangedEvent(instituteId, userId, packageSessionId, fromKey,
+                    cfg.kindOf(fromKey), toKey, cfg.kindOf(toKey), source));
+        }
         return true;
     }
 

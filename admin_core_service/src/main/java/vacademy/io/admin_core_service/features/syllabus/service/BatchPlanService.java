@@ -187,6 +187,10 @@ public class BatchPlanService {
         return s;
     }
 
+    int currentSlotOf(Computed c, LocalDate today) {
+        return currentSlot(c, today);
+    }
+
     /** The teaching week today is in (WEEKS), or how many planned classes are already past (CLASSES). */
     private int currentSlot(Computed c, LocalDate today) {
         if (c.weeks()) {

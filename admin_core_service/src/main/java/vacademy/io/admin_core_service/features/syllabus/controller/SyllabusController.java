@@ -5,6 +5,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.syllabus.service.BatchPlanService;
+import vacademy.io.admin_core_service.features.syllabus.service.LearnerCoverageService;
 import vacademy.io.admin_core_service.features.syllabus.service.SyllabusAccess;
 import vacademy.io.admin_core_service.features.syllabus.service.SyllabusAccess.Batch;
 import vacademy.io.admin_core_service.features.syllabus.service.SyllabusDtos.*;
@@ -30,6 +31,7 @@ public class SyllabusController {
     private final SyllabusService syllabusService;
     private final BatchPlanService planService;
     private final TeacherScopeService teacherScopeService;
+    private final LearnerCoverageService coverageService;
 
     // ---------------------------------------------------------------- syllabus (course + level)
 
@@ -196,5 +198,73 @@ public class SyllabusController {
                                                       @RequestAttribute("user") CustomUserDetails user) {
         Batch b = access.requireBatch(user, instituteId, packageSessionId);
         return ResponseEntity.ok(Map.of("classes", planService.toMark(b, instituteId)));
+    }
+
+    // ---------------------------------------------------------------- students (staff only)
+
+    @GetMapping("/batch/students")
+    public ResponseEntity<Map<String, Object>> students(@RequestParam("instituteId") String instituteId,
+                                                        @RequestParam("packageSessionId") String packageSessionId,
+                                                        @RequestAttribute("user") CustomUserDetails user) {
+        Batch b = access.requireBatch(user, instituteId, packageSessionId);
+        return ResponseEntity.ok(coverageService.students(b, instituteId));
+    }
+
+    @GetMapping("/batch/student")
+    public ResponseEntity<Map<String, Object>> student(@RequestParam("instituteId") String instituteId,
+                                                       @RequestParam("packageSessionId") String packageSessionId,
+                                                       @RequestParam("userId") String userId,
+                                                       @RequestAttribute("user") CustomUserDetails user) {
+        Batch b = access.requireBatch(user, instituteId, packageSessionId);
+        return ResponseEntity.ok(coverageService.student(b, instituteId, userId));
+    }
+
+    /** Catch-up tick-off and the student grid: DONE / NOT_DONE marks for some students and portions. */
+    @PostMapping("/batch/learner-marks")
+    public ResponseEntity<Map<String, Object>> learnerMarks(@RequestParam("instituteId") String instituteId,
+                                                            @RequestParam(value = "source", required = false) String source,
+                                                            @RequestBody LearnerMarksRequest req,
+                                                            @RequestAttribute("user") CustomUserDetails user) {
+        Batch b = access.requireBatch(user, instituteId, req.packageSessionId());
+        String src = "GRID".equals(source) ? "GRID" : "CATCH_UP";
+        return ResponseEntity.ok(coverageService.mark(b, instituteId, req, src, user.getUserId(), user.getFullName()));
+    }
+
+    @PostMapping("/batch/learner-marks/clear")
+    public ResponseEntity<Map<String, Object>> clearMarks(@RequestParam("instituteId") String instituteId,
+                                                          @RequestBody ClearMarksRequest req,
+                                                          @RequestAttribute("user") CustomUserDetails user) {
+        Batch b = access.requireBatch(user, instituteId, req.packageSessionId());
+        return ResponseEntity.ok(Map.of("removed", coverageService.clearMarks(b, req.userIds(), req.portionIds())));
+    }
+
+    @PostMapping("/batch/return-check")
+    public ResponseEntity<Map<String, Object>> returnCheck(@RequestParam("instituteId") String instituteId,
+                                                           @RequestBody ReturnCheckRequest req,
+                                                           @RequestAttribute("user") CustomUserDetails user) {
+        Batch b = access.requireBatch(user, instituteId, req.packageSessionId());
+        coverageService.recordReturnCheck(b, req, user.getUserId(), user.getFullName());
+        return ResponseEntity.ok(Map.of("saved", true));
+    }
+
+    // ---------------------------------------------------------------- the after-class sheet (one class, every batch)
+
+    @GetMapping("/class/sheet")
+    public ResponseEntity<Map<String, Object>> classSheet(@RequestParam("instituteId") String instituteId,
+                                                          @RequestParam("scheduleId") String scheduleId,
+                                                          @RequestAttribute("user") CustomUserDetails user) {
+        access.requireStaff(user, instituteId);
+        var scope = teacherScopeService.scopeFor(user, instituteId);
+        return ResponseEntity.ok(coverageService.classSheet(instituteId, scheduleId, scope::allowsBatch));
+    }
+
+    @PostMapping("/class/save")
+    public ResponseEntity<Map<String, Object>> classSave(@RequestParam("instituteId") String instituteId,
+                                                         @RequestBody ClassSaveRequest req,
+                                                         @RequestAttribute("user") CustomUserDetails user) {
+        access.requireStaff(user, instituteId);
+        var scope = teacherScopeService.scopeFor(user, instituteId);
+        return ResponseEntity.ok(coverageService.saveClass(instituteId, req, scope::allowsBatch, user.getUserId(),
+                user.getFullName()));
     }
 }
