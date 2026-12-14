@@ -145,6 +145,48 @@ public class LoginCodeService {
         return codes;
     }
 
+    /**
+     * As {@link #mintMany}, by username (case-insensitive): for senders that know only the
+     * username a link is built from. Keys of the answer are the usernames as asked.
+     */
+    @Transactional
+    public Map<String, String> mintManyByUsername(String instituteId, Collection<String> usernames,
+                                                  Integer expiresInDays, String createdBy) {
+        if (isBlank(instituteId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "institute_id is required");
+        }
+        int days = checkedDays(expiresInDays);
+        List<String> asked = usernames == null ? List.of()
+                : usernames.stream().filter(u -> !isBlank(u)).map(String::trim).distinct().toList();
+        if (asked.size() > MAX_BATCH) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "At most " + MAX_BATCH + " usernames per call");
+        }
+        if (asked.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> userIdByLowerName = new LinkedHashMap<>();
+        for (Object[] row : codeRepository.findLearnersByUsernames(
+                asked.stream().map(u -> u.toLowerCase(java.util.Locale.ROOT)).distinct().toList(), instituteId)) {
+            userIdByLowerName.putIfAbsent(String.valueOf(row[1]).toLowerCase(java.util.Locale.ROOT), String.valueOf(row[0]));
+        }
+        Instant now = clock.instant();
+        Map<String, String> codes = new LinkedHashMap<>();
+        List<LearnerLoginCode> rows = new ArrayList<>();
+        for (String username : asked) {
+            String userId = userIdByLowerName.get(username.toLowerCase(java.util.Locale.ROOT));
+            if (userId == null) {
+                continue;
+            }
+            String code = newCode();
+            codes.put(username, code);
+            rows.add(newRow(code, userId, instituteId, now, days, LearnerLoginCode.VIA_INTERNAL, createdBy));
+        }
+        codeRepository.saveAll(rows);
+        log.info("login-code: minted {} of {} asked by username institute={} by={} days={}",
+                rows.size(), asked.size(), instituteId, createdBy, days);
+        return codes;
+    }
+
     private static int checkedDays(Integer expiresInDays) {
         int days = expiresInDays == null ? DEFAULT_TTL_DAYS : expiresInDays;
         if (days < 1 || days > MAX_TTL_DAYS) {

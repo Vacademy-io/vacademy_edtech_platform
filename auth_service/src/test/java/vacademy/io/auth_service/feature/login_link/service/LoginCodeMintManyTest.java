@@ -60,4 +60,22 @@ class LoginCodeMintManyTest {
                 () -> service.mintMany("inst", java.util.stream.IntStream.rangeClosed(0, 1000).mapToObj(String::valueOf).toList(), 7, "x"));
         verifyNoInteractions(rows);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void byUsernameCodesAreKeyedAsAskedAndOnlyForLearners() {
+        service.setClock(Clock.fixed(NOW, ZoneOffset.UTC));
+        when(rows.findLearnersByUsernames(List.of("asha", "stranger"), "inst"))
+                .thenReturn(List.<Object[]>of(new Object[]{"u-1", "asha"}));
+
+        Map<String, String> codes = service.mintManyByUsername("inst", List.of("Asha", "stranger", " Asha "), 30,
+                "notification_service");
+
+        assertEquals(List.of("Asha"), List.copyOf(codes.keySet()));
+        ArgumentCaptor<List<LearnerLoginCode>> saved = ArgumentCaptor.forClass(List.class);
+        verify(rows).saveAll(saved.capture());
+        assertEquals(1, saved.getValue().size());
+        assertEquals("u-1", saved.getValue().get(0).getUserId());
+        assertEquals(LoginCodeService.sha256Hex(codes.get("Asha")), saved.getValue().get(0).getCodeHash());
+    }
 }

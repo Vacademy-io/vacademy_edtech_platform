@@ -181,4 +181,94 @@ class LearnerAuthManagerTrustedLoginTest {
         assertEquals("${security.trusted-login.block-staff-accounts:false}",
                 field.getAnnotation(org.springframework.beans.factory.annotation.Value.class).value());
     }
+
+    // ── Links without a login code: grace window ─────────────────────────────
+
+    private void codelessUntil(String lastDay, String today) {
+        ReflectionTestUtils.setField(manager, "trustedLoginCodelessUntil", lastDay);
+        manager.trustedLoginClock = java.time.Clock.fixed(java.time.Instant.parse(today + "T12:00:00Z"),
+                java.time.ZoneOffset.UTC);
+    }
+
+    private List<String> codelessLines() {
+        return logs.list.stream().map(ILoggingEvent::getFormattedMessage)
+                .filter(m -> m.startsWith("TRUSTED_LOGIN_CODELESS")).toList();
+    }
+
+    @Test
+    void linkWithoutCodeSignsInAndIsLoggedWhenNoEndIsSet() {
+        when(eligibility.nonLearnerAccess(account)).thenReturn(List.of());
+        codelessUntil("", "2027-03-01");
+
+        assertEquals("access", login().getAccessToken());
+        assertEquals(List.of("TRUSTED_LOGIN_CODELESS: allowed=true user=u-1 instituteId=null route=LIVE_CLASS until=-"),
+                codelessLines());
+    }
+
+    @Test
+    void linkWithoutCodeSignsInThroughTheLastDay() {
+        when(eligibility.nonLearnerAccess(account)).thenReturn(List.of());
+        codelessUntil("2026-12-31", "2026-12-31");
+
+        assertEquals("access", login().getAccessToken());
+        assertEquals(List.of("TRUSTED_LOGIN_CODELESS: allowed=true user=u-1 instituteId=null route=LIVE_CLASS until=2026-12-31"),
+                codelessLines());
+    }
+
+    @Test
+    void linkWithoutCodeIsRefusedAfterTheLastDay() {
+        when(eligibility.nonLearnerAccess(account)).thenReturn(List.of());
+        codelessUntil("2026-12-31", "2027-01-01");
+
+        VacademyException refused = assertThrows(VacademyException.class, this::login);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, refused.getStatus());
+        assertEquals("This login link is invalid or has expired.", refused.getMessage());
+        verify(userRepository, never()).findByUsername(any());
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+        assertEquals(1, codelessLines().size());
+        assertTrue(codelessLines().get(0).startsWith("TRUSTED_LOGIN_CODELESS: allowed=false"));
+    }
+
+    @Test
+    void anUnreadableEndDateKeepsLinksWithoutCodeWorking() {
+        when(eligibility.nonLearnerAccess(account)).thenReturn(List.of());
+        codelessUntil("31-12-2026", "2027-06-01");
+
+        assertEquals("access", login().getAccessToken());
+    }
+
+    @Test
+    void codeIsHonouredForAnInstituteThatDoesNotRequireCodes() {
+        codelessUntil("2026-12-31", "2027-01-01");
+        when(loginCodeService.instituteOf("good-code-0123456789")).thenReturn(Optional.of("inst-1"));
+        when(loginCodeService.requiresCode("inst-1")).thenReturn(false);
+        when(loginCodeService.redeem("good-code-0123456789", null, null, "203.0.113.9")).thenReturn(Optional.of(account));
+
+        JwtResponseDto tokens = manager.loginByUsernameTrusted(null, null, "good-code-0123456789", null, "203.0.113.9");
+
+        assertEquals("access", tokens.getAccessToken());
+        assertEquals(List.of(), codelessLines());
+    }
+
+    @Test
+    void aCodeThatNoLongerWorksIsRefused() {
+        when(loginCodeService.instituteOf("old-code-0123456789")).thenReturn(Optional.of("inst-1"));
+        when(loginCodeService.redeem(any(), any(), any(), any())).thenReturn(Optional.empty());
+
+        VacademyException refused = assertThrows(VacademyException.class,
+                () -> manager.loginByUsernameTrusted("asha", null, "old-code-0123456789", null, "203.0.113.9"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, refused.getStatus());
+    }
+
+    @Test
+    void anUnknownCodeFallsBackToTheUsernameLink() {
+        when(eligibility.nonLearnerAccess(account)).thenReturn(List.of());
+        when(loginCodeService.instituteOf(any())).thenReturn(Optional.empty());
+
+        assertEquals("access", manager.loginByUsernameTrusted("asha", null, "unknown-code-012345", "LIVE_CLASS",
+                "203.0.113.9").getAccessToken());
+        assertEquals(1, codelessLines().size());
+    }
 }

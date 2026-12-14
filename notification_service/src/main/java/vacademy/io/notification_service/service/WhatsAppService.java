@@ -45,6 +45,14 @@ public class WhatsAppService {
     private final InstituteInternalService internalService;
     private final WatiService watiService; // kept for WATI bulk sends (WatiMessageProvider is single-message)
 
+    // Optional (unit tests build this class without it): adds login codes to learner links.
+    private vacademy.io.notification_service.features.login_link.LoginLinkStamper loginLinkStamper;
+
+    @Autowired(required = false)
+    public void setLoginLinkStamper(vacademy.io.notification_service.features.login_link.LoginLinkStamper stamper) {
+        this.loginLinkStamper = stamper;
+    }
+
     @Autowired
     public WhatsAppService(CombotMessageProvider combotMessageProvider,
                            WatiService watiService,
@@ -275,6 +283,15 @@ public class WhatsAppService {
             if (bodyParams == null || bodyParams.isEmpty()) {
                 log.info("TEST allowlist active and no recipients matched; skipping sends");
                 return List.of();
+            }
+
+            // Passwordless learner links in the template get the learner's login code.
+            if (loginLinkStamper != null) {
+                vacademy.io.notification_service.features.login_link.LoginLinkStamper.WhatsAppParams stamped =
+                        loginLinkStamper.stampWhatsApp(instituteId, templateName, languageCode, bodyParams,
+                                buttonUrlParams);
+                bodyParams = stamped.bodyParams();
+                buttonUrlParams = stamped.buttonUrlParams();
             }
 
             // Route to provider
