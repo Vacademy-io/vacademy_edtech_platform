@@ -21,7 +21,8 @@ import java.util.Map;
  *
  * <p>Setting {@code SYLLABUS_TRACKING_SETTING} (per institute, off when absent):
  * {@code {"enabled": false, "show_covered_to_students": false, "default_coverage_mode": "FROM_ATTENDANCE",
- * "admin_alert_after_days": 14}}.
+ * "admin_alert_after_days": 14, "lesson_notes": false, "lesson_note_approval": true,
+ * "show_covered_to_parents": false}}.
  *
  * <p>Staff only, never the root flag (learners carry it). Admins (ADMIN authority or platform super
  * admin) see every batch; when "Teachers see only their assigned batches" is on, a teacher reads and
@@ -40,7 +41,8 @@ public class SyllabusAccess {
     private final TeacherScopeService teacherScopeService;
 
     public record Settings(boolean enabled, boolean showCoveredToStudents, String defaultCoverageMode,
-                           int adminAlertAfterDays) {}
+                           int adminAlertAfterDays, boolean lessonNotes, boolean lessonNoteApproval,
+                           boolean showCoveredToParents) {}
 
     public record Batch(String packageSessionId, String packageId, String levelId, String sessionId, String courseName,
                         String levelName, String batchName) {}
@@ -62,7 +64,9 @@ public class SyllabusAccess {
         String mode = data.path("default_coverage_mode").asText("FROM_ATTENDANCE");
         return new Settings(data.path("enabled").asBoolean(false), data.path("show_covered_to_students").asBoolean(false),
                 "TEACHER_MARKS".equals(mode) ? "TEACHER_MARKS" : "FROM_ATTENDANCE",
-                Math.max(1, data.path("admin_alert_after_days").asInt(14)));
+                Math.max(1, data.path("admin_alert_after_days").asInt(14)),
+                data.path("lesson_notes").asBoolean(false), data.path("lesson_note_approval").asBoolean(true),
+                data.path("show_covered_to_parents").asBoolean(false));
     }
 
     /** Staff of the institute with the feature on. */
