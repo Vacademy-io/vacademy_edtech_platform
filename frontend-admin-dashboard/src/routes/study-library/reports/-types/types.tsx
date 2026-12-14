@@ -362,9 +362,21 @@ export interface RoleSetting {
     comma_separated_mobile_number: string | null;
 }
 
+/** When and how the reports go out automatically (institute settings only). */
+export interface AutoReportSchedule {
+    enabled: boolean;
+    /** 0 to 23, in timezone. */
+    hour: number;
+    timezone: string;
+    email_type: string;
+    whatsapp_template: string | null;
+    whatsapp_language: string;
+}
+
 export interface InstituteSettingResponse {
     learner_setting: RoleSetting;
     parent_setting: RoleSetting;
+    schedule?: AutoReportSchedule;
 }
 
 export enum RoleSettingEnum {

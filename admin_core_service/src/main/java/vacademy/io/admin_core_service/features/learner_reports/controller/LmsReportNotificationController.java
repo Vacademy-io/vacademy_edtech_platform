@@ -5,16 +5,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vacademy.io.admin_core_service.features.learner_reports.service.LmsReportNotificationSchedulerService;
+import vacademy.io.admin_core_service.features.learner_reports.service.AutoLearnerReportService;
 
 @RestController
 @RequestMapping("/admin-core-service/learner-management/notification")
 public class LmsReportNotificationController {
 
     @Autowired
-    private LmsReportNotificationSchedulerService lmsReportNotificationSchedulerService;
+    private AutoLearnerReportService autoLearnerReportService;
 
-    /** Report mails are sent by platform operations. */
+    /**
+     * Report mails are sent by platform operations: the latest window now, for institutes that
+     * switched automatic reports on. The hourly AutoLearnerReportJob sends them on its own.
+     */
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
@@ -24,7 +27,7 @@ public class LmsReportNotificationController {
             vacademy.io.common.auth.model.CustomUserDetails user) {
         staffRouteGuard.staff("reportNotifications.daily", user);
         staffRouteGuard.stagedSuperAdmin("reportNotifications.daily", user);
-        return ResponseEntity.ok(lmsReportNotificationSchedulerService.sendDailyReport());
+        return ResponseEntity.ok(autoLearnerReportService.sendNow("daily"));
     }
 
     @PostMapping("/send-weekly-report")
@@ -33,7 +36,7 @@ public class LmsReportNotificationController {
             vacademy.io.common.auth.model.CustomUserDetails user) {
         staffRouteGuard.staff("reportNotifications.weekly", user);
         staffRouteGuard.stagedSuperAdmin("reportNotifications.weekly", user);
-        return ResponseEntity.ok(lmsReportNotificationSchedulerService.sendWeeklyReport());
+        return ResponseEntity.ok(autoLearnerReportService.sendNow("weekly"));
     }
 
     @PostMapping("/send-monthly-report")
@@ -42,6 +45,6 @@ public class LmsReportNotificationController {
             vacademy.io.common.auth.model.CustomUserDetails user) {
         staffRouteGuard.staff("reportNotifications.monthly", user);
         staffRouteGuard.stagedSuperAdmin("reportNotifications.monthly", user);
-        return ResponseEntity.ok(lmsReportNotificationSchedulerService.sendMonthly());
+        return ResponseEntity.ok(autoLearnerReportService.sendNow("monthly"));
     }
 }
