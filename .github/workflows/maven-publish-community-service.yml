@@ -72,6 +72,7 @@ jobs:
         env:
           ECR_REGISTRY: public.ecr.aws/e0x1f4p4
           IMAGE_TAG: ${{ github.event.inputs.image_tag || 'latest' }}
+          GIT_SHA: ${{ github.sha }}
           REPOSITORY: community-service/community-service-repo
           GITHUB_TOKEN: ${{ secrets.JAVA_TOKEN }}
           ACCESS_GITHUB_USERNAME: ${{ secrets.ACCESS_GITHUB_USERNAME }}
@@ -85,8 +86,10 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           docker build -t $ECR_REGISTRY/$REPOSITORY:$IMAGE_TAG . --build-arg GITHUB_TOKEN=${GITHUB_TOKEN} --build-arg ACCESS_GITHUB_USERNAME=${ACCESS_GITHUB_USERNAME} --build-arg JAVA_TOKEN=${JAVA_TOKEN} --build-arg SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN}
+          docker tag $ECR_REGISTRY/$REPOSITORY:$IMAGE_TAG $ECR_REGISTRY/$REPOSITORY:$GIT_SHA
           docker push $ECR_REGISTRY/$REPOSITORY:$IMAGE_TAG
-          echo "Docker Image Link = $ECR_REGISTRY/$REPOSITORY:$IMAGE_TAG"
+          docker push $ECR_REGISTRY/$REPOSITORY:$GIT_SHA
+          echo "Docker Image Link = $ECR_REGISTRY/$REPOSITORY:$GIT_SHA"
 
       # KUBECONFIG is sourced from the Hetzner k3s prod cluster (see /etc/rancher/k3s/k3s.yaml on the control-plane node)
 
@@ -132,11 +135,19 @@ jobs:
             INTERNAL_SERVICE_TOKEN=${{ secrets.INTERNAL_SERVICE_TOKEN }} \
             BBB_GITHUB_REPO=Vacademy-io/vacademy_edtech_platform
 
-      - name: Restart deployment
+      - name: Roll out the freshly-built image by its immutable :<sha> tag
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         id: restart-deployment
         env:
           DEPLOYMENT_NAME: community-service
           NAMESPACE: default
+          ECR_REGISTRY: public.ecr.aws/e0x1f4p4
+          REPOSITORY: community-service/community-service-repo
+          GIT_SHA: ${{ github.sha }}
         run: |
-          kubectl rollout restart deployment $DEPLOYMENT_NAME --namespace $NAMESPACE
+          # The exact :<sha>, not `rollout restart` of :latest: the running image is then the
+          # build of this commit, and the deployment names it. Same pattern as auth-service.
+          CONTAINER=$(kubectl get deployment "$DEPLOYMENT_NAME" --namespace "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].name}')
+          kubectl set image deployment/"$DEPLOYMENT_NAME" --namespace "$NAMESPACE" \
+            "$CONTAINER"=$ECR_REGISTRY/$REPOSITORY:$GIT_SHA
+          kubectl rollout status deployment "$DEPLOYMENT_NAME" --namespace "$NAMESPACE" --timeout=600s
