@@ -124,8 +124,8 @@ public class LMSReportSettingService {
         NotificationType learnerType = isParent ? NotificationType.LEARNER_PROGRESS_REPORT_FOR_PARENT : NotificationType.LEARNER_PROGRESS_REPORT;
         NotificationType batchType = isParent ? NotificationType.BATCH_PROGRESS_REPORT_FOR_PARENT : NotificationType.BATCH_PROGRESS_REPORT;
 
-        NotificationSetting learnerSetting = getNotificationSettingBySourceAndSourceIdAndType(source, sourceId, learnerType.name());
-        NotificationSetting batchSetting = getNotificationSettingBySourceAndSourceIdAndType(source, sourceId, batchType.name());
+        NotificationSetting learnerSetting = settingOrEmpty(source, sourceId, learnerType.name());
+        NotificationSetting batchSetting = settingOrEmpty(source, sourceId, batchType.name());
 
         return LmsReportNotificationSettingDTO.ReportNotificationSetting.builder()
                 .commaSeparatedCommunicationTypes(learnerSetting.getCommaSeparatedCommunicationTypes())
@@ -142,6 +142,20 @@ public class LMSReportSettingService {
                 .weekly(setting.getWeekly())
                 .monthly(setting.getMonthly())
                 .build();
+    }
+
+    /** The saved setting, or one with everything off when none was saved yet (saving creates it). */
+    private NotificationSetting settingOrEmpty(String source, String sourceId, String type) {
+        return notificationSettingRepository
+                .findBySourceAndSourceIdAndTypeAndStatusIn(source, sourceId, type, List.of(NotificationSettingStatusEnum.ACTIVE.name()))
+                .orElseGet(() -> {
+                    NotificationSetting empty = new NotificationSetting();
+                    empty.setDaily(false);
+                    empty.setWeekly(false);
+                    empty.setMonthly(false);
+                    empty.setCommaSeparatedCommunicationTypes("");
+                    return empty;
+                });
     }
 
     public NotificationSetting getNotificationSettingBySourceAndSourceIdAndType(String source, String sourceId, String type) {

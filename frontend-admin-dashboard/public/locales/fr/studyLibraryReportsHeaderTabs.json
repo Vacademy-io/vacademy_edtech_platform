@@ -16,6 +16,7 @@
     "saveChanges": "Enregistrer les modifications",
     "toast": {
         "settingsUpdated": "Paramètres mis à jour !",
-        "updateFailed": "Échec de la mise à jour"
+        "updateFailed": "Échec de la mise à jour",
+        "loadFailed": "Impossible de charger les paramètres enregistrés : tout commence décoché."
     }
 }
