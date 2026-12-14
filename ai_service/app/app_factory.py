@@ -420,6 +420,13 @@ def create_app() -> FastAPI:
     app.add_middleware(_demo_read_only.DemoReadOnlyMiddleware, base_path=settings.api_base_path)
     app.add_exception_handler(_demo_read_only.DemoReadOnlyRefused, _demo_read_only.refused_handler)
 
+    # HTTPException answers keep messages meant for people and drop internals
+    # (SQL, paths, tracebacks); 5xx get a plain sentence + a log reference.
+    # ERROR_DETAIL_SANITIZE=false restores the raw details.
+    from starlette.exceptions import HTTPException as _StarletteHTTPException
+    from .core.error_detail import sanitized_http_exception_handler
+    app.add_exception_handler(_StarletteHTTPException, sanitized_http_exception_handler)
+
     # CORS
     allow_origins = [o.strip() for o in settings.cors_allow_origins.split(",") if o.strip()]
     allow_methods = [m.strip() for m in settings.cors_allow_methods.split(",") if m.strip()]

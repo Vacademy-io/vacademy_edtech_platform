@@ -72,4 +72,20 @@ class ClientErrorTextTest {
         assertEquals("Seats are full",
                 handler.handleExceptionForOthers(request, new VacademyException("Seats are full")).getBody().ex());
     }
+
+    @Test
+    void serverFilePathsAreReplaced() {
+        for (String message : new String[]{
+                "Failed to generate API doc embeddings: Could not find admin_apis.md file at: /app/docs/admin_apis.md",
+                "Embeddings file not found: /tmp/embeddings/api.json",
+                "java.nio.file.NoSuchFileException: x.json",
+                "open failed: No such file or directory"}) {
+            assertEquals(ClientErrorText.GENERIC, ClientErrorText.of(message), message);
+        }
+        for (String message : new String[]{"See https://help.example.com/app/guide", "Use the /data page",
+                "Invite expired on 01/02/2026"}) {
+            assertEquals(message, ClientErrorText.of(message), message);
+        }
+    }
 }
+

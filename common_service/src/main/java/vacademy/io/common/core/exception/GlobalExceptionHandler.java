@@ -153,7 +153,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorInfo> handleAuthenticationRefused(HttpServletRequest req, AuthenticationException ex) {
         log.info("Authentication refused ({}): {}", ex.getClass().getSimpleName(), ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NETWORK_AUTHENTICATION_REQUIRED).body(new ErrorInfo(req.getRequestURL().toString(), ex.getLocalizedMessage(), String.valueOf(ex.getMessage()), new Date()));
+        // Messages written for people ("Invalid OTP!") pass unchanged; driver/ORM/JVM text from a
+        // failed lookup underneath (wrapped in InternalAuthenticationServiceException) does not.
+        String text = ClientErrorText.of(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NETWORK_AUTHENTICATION_REQUIRED).body(new ErrorInfo(req.getRequestURL().toString(), text, String.valueOf(text), new Date()));
     }
 
     @ExceptionHandler(RuntimeException.class)

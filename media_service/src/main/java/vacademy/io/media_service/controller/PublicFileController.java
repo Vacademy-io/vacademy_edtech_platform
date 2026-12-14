@@ -27,6 +27,8 @@ import vacademy.io.media_service.service.FileService;
 @RequestMapping("/media-service/public")
 public class PublicFileController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PublicFileController.class);
+
     @Autowired
     private FileService fileService;
 
@@ -98,8 +100,10 @@ public class PublicFileController {
         try {
             return ResponseEntity.ok(fileService.uploadFile(file));
         } catch (Exception e) {
+            // The cause (storage errors, paths) goes to the log, not to the caller.
+            log.error("Public file upload failed: {}", e.toString());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error uploading file: " + e.getMessage());
+                    .body("Error uploading file. Please try again.");
         }
     }
 
