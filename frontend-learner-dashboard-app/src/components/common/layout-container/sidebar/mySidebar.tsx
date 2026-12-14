@@ -423,9 +423,12 @@ export const MySidebar = ({
     if (!chatEnabled) return tabs.filter((t) => t.id !== "chat");
     if (tabs.some((t) => t.id === "chat")) return tabs;
     const dashboardIndex = tabs.findIndex((t) => t.id === "dashboard");
+    // No label here: this runs once inside an effect, so a t() call could bake
+    // in the raw key before the layoutCommonA namespace has loaded. The label
+    // comes from labelByTabId at render time, which follows loading and
+    // language switches.
     const chatTab: StudentSidebarTabConfig = {
       id: "chat",
-      label: t("sidebar.tabs.inAppMessages"),
       route: "/chat",
       order: 0,
       visible: true,
