@@ -82,4 +82,15 @@ class ShortLinkDestinationGuardTest {
         assertEquals("evil.test", ShortLinkDestinationGuard.hostOf("https://good.com@evil.test/"));
         assertNull(ShortLinkDestinationGuard.hostOf("no-scheme.com/x"));
     }
+
+    @Test
+    void platformFileHostsPassInEnforceModeWithoutInstitute() {
+        ShortLinkDestinationGuard g = new ShortLinkDestinationGuard("enforce", "vacademy.io",
+                "https://cdn-files.example.net, public-files.s3.amazonaws.com, .s3.amazonaws.com", hosts);
+        assertDoesNotThrow(() -> g.check("https://cdn-files.example.net/TRAINING/v.mp4", null, false));
+        assertDoesNotThrow(() -> g.check("https://public-files.s3.amazonaws.com/a.pdf", null, false));
+        // An unset bucket name must not let every bucket through.
+        assertThrows(VacademyException.class, () -> g.check("https://other.s3.amazonaws.com/a", null, false));
+        assertThrows(VacademyException.class, () -> g.check("https://other-cdn.example.net/a", null, false));
+    }
 }

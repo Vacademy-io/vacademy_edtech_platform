@@ -40,15 +40,37 @@ public class ShortLinkDestinationGuard {
     private final List<String> platformDomains;
     private final InstituteLinkHosts instituteLinkHosts;
 
+    public ShortLinkDestinationGuard(String mode, String platformDomains, InstituteLinkHosts instituteLinkHosts) {
+        this(mode, platformDomains, "", instituteLinkHosts);
+    }
+
+    /**
+     * @param platformFileUrls the platform's own public file addresses (the public CDN base URL
+     *                         and the public bucket host), comma separated. Shared file links,
+     *                         such as a training video, point there.
+     */
     @Autowired
     public ShortLinkDestinationGuard(@Value("${security.short-link.destination-check.mode:log}") String mode,
                                      @Value("${security.short-link.platform-domains:vacademy.io}") String platformDomains,
+                                     @Value("${security.short-link.platform-file-urls:}") String platformFileUrls,
                                      InstituteLinkHosts instituteLinkHosts) {
         this.enforce = "enforce".equals(mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT));
-        this.platformDomains = Arrays.stream((platformDomains == null ? "" : platformDomains).split(","))
+        java.util.List<String> domains = new java.util.ArrayList<>(Arrays.stream((platformDomains == null ? "" : platformDomains).split(","))
                 .map(s -> s.trim().toLowerCase(Locale.ROOT))
                 .filter(s -> !s.isEmpty())
-                .toList();
+                .toList());
+        for (String entry : (platformFileUrls == null ? "" : platformFileUrls).split(",")) {
+            String e = entry.trim();
+            if (e.isEmpty()) {
+                continue;
+            }
+            String host = e.contains("://") ? hostOf(e) : normalizeHost(e);
+            // A bare suffix (".s3.amazonaws.com" from an unset bucket name) would cover every bucket.
+            if (host != null && !host.startsWith(".") && host.contains(".")) {
+                domains.add(host);
+            }
+        }
+        this.platformDomains = java.util.List.copyOf(domains);
         this.instituteLinkHosts = instituteLinkHosts;
     }
 
