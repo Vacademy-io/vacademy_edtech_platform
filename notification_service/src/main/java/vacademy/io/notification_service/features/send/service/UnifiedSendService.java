@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.notification_service.features.chatbot_flow.entity.NotificationTemplate;
 import vacademy.io.notification_service.features.chatbot_flow.repository.NotificationTemplateRepository;
+import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import vacademy.io.notification_service.features.announcements.client.AdminCoreServiceClient;
 import vacademy.io.notification_service.features.announcements.service.UserAnnouncementPreferenceService;
 import vacademy.io.notification_service.features.firebase_notifications.service.PushNotificationService;
@@ -53,6 +54,13 @@ public class UnifiedSendService implements SendChannelRouter {
     private final AdminCoreServiceClient adminCoreServiceClient;
     private final EmailBillingGate emailBillingGate;
     private final BlockedEmailStore blockedEmailStore;
+
+    /**
+     * Numbers that replied STOP to an institute, by phone. Field-injected (not in the constructor) so the
+     * many tests that build this service by hand are untouched; a null store simply skips the check.
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    private WhatsAppOptOutStore whatsAppOptOutStore;
 
     /**
      * Files of already-sent emails, for {@code resendAttachmentsOfLogId}. Setter-injected and
@@ -365,6 +373,19 @@ public class UnifiedSendService implements SendChannelRouter {
                                 "raw.phone", LogMask.phone(r.getPhone()),
                                 "layer", "4-unified-send"
                         ));
+                continue;
+            }
+
+            // A number that replied STOP is refused whether or not it matches a user account: the
+            // reply is matched to a user only through phone custom fields, which a sign-up lead from a
+            // product list does not have, so the per-user flag below would never be set for it.
+            if (isPhoneOptedOut(request.getInstituteId(), phone)) {
+                log.info("Skipping WhatsApp to {}: replied STOP", LogMask.phone(phone));
+                results.add(UnifiedSendResponse.RecipientResult.builder()
+                        .phone(phone).success(false)
+                        .status("SKIPPED_OPT_OUT")
+                        .error("This number replied STOP to this institute")
+                        .build());
                 continue;
             }
 
@@ -1284,5 +1305,16 @@ public class UnifiedSendService implements SendChannelRouter {
     private String sanitizePhone(String phone) {
         if (phone == null) return null;
         return phone.replaceAll("[^0-9]", "");
+    }
+
+    /** True when this number replied STOP to the institute. A lookup failure never blocks a send. */
+    private boolean isPhoneOptedOut(String instituteId, String phone) {
+        if (whatsAppOptOutStore == null || instituteId == null || phone == null || phone.isEmpty()) return false;
+        try {
+            return whatsAppOptOutStore.isOptedOut(instituteId, phone);
+        } catch (Exception e) {
+            log.warn("WhatsApp opt-out lookup failed for institute {}: {}", instituteId, e.getMessage());
+            return false;
+        }
     }
 }
