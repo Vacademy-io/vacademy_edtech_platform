@@ -217,7 +217,8 @@
                 "phoneRequired": "A mobile number is required for this {{liveSession}}",
                 "registrationSuccess": "Registration successful",
                 "spotReserved": "Spot reserved — complete your payment to confirm your registration",
-                "alreadyRegistered": "You're already registered for this {{session}}"
+                "alreadyRegistered": "You're already registered for this {{session}}",
+                "useJoinLink": "You're already registered. Please open the join link we sent you to enter the class."
             }
         },
         "hooks": {

@@ -4,6 +4,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import vacademy.io.admin_core_service.core.security.OpenRouteGuard;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import vacademy.io.common.exceptions.VacademyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -44,7 +47,12 @@ public class GetRegistrationData {
     }
 
     @PostMapping("/register-guest-user")
-    ResponseEntity<String> registerGuestUser(@RequestBody GuestRegistrationRequestDTO requestDTO){
+    ResponseEntity<String> registerGuestUser(@RequestBody GuestRegistrationRequestDTO requestDTO,
+                                             HttpServletRequest request){
+        if (requestDTO != null && refuseExistingRegistration(REGISTER_GUEST_ROUTE, request,
+                requestDTO.getSessionId(), requestDTO.getEmail(), requestDTO.getMobileNumber())) {
+            throw alreadyRegistered();
+        }
         return ResponseEntity.ok(registrationService.saveGuestUserDetails(requestDTO));
     }
 
@@ -78,7 +86,11 @@ public class GetRegistrationData {
      */
     @PostMapping("/register-and-pay")
     ResponseEntity<LiveSessionRegistrationPaymentResponseDTO> registerAndPay(
-            @RequestBody PaidLiveSessionRegistrationRequestDTO requestDTO) {
+            @RequestBody PaidLiveSessionRegistrationRequestDTO requestDTO, HttpServletRequest request) {
+        if (requestDTO != null && refuseExistingRegistration(REGISTER_AND_PAY_ROUTE, request,
+                requestDTO.getSessionId(), requestDTO.getEmail(), requestDTO.getMobileNumber())) {
+            throw alreadyRegistered();
+        }
         return ResponseEntity.ok(liveSessionPaymentService.registerAndInitiate(requestDTO, null));
     }
 
@@ -102,6 +114,44 @@ public class GetRegistrationData {
     }
 
     static final String CHECK_EMAIL_ROUTE = "/live-session/check-email-registration";
+    static final String REGISTER_GUEST_ROUTE = "/live-session/register-guest-user";
+    static final String REGISTER_AND_PAY_ROUTE = "/live-session/register-and-pay";
+
+    /**
+     * {@code security.guest-registration-reuse.mode}: an anonymous register call for an email or
+     * phone that is already registered for the session answers with that existing registration
+     * id (and, on the free form, rewrites its answers). The id is what admits the guest, so
+     * knowing someone's email is enough to take their seat. {@code log} (default) writes
+     * {@code OPEN_ROUTE_WOULD_REFUSE ... reason=returns_existing_registration} and answers as
+     * before; {@code enforce} answers 409 "already registered" and changes nothing, and the
+     * guest uses the personal join link sent to them. Separate from
+     * {@code security.open-routes.mode} because a returning guest on a new device is refused.
+     */
+    @Value("${security.guest-registration-reuse.mode:log}")
+    String guestRegistrationReuseMode = "log";
+
+    boolean refuseExistingRegistration(String route, HttpServletRequest request,
+                                       String sessionId, String email, String mobileNumber) {
+        if (openRouteGuard.signedInUser() != null || openRouteGuard.isInternalClient(request)) {
+            return false;
+        }
+        Optional<String> existing;
+        try {
+            existing = liveSessionPaymentService.existingRegistrationId(sessionId, email, mobileNumber);
+        } catch (Exception e) {
+            return false;
+        }
+        if (existing.isEmpty()) {
+            return false;
+        }
+        openRouteGuard.wouldRefuse(route, "returns_existing_registration", null);
+        return "enforce".equalsIgnoreCase(guestRegistrationReuseMode == null ? "" : guestRegistrationReuseMode.trim());
+    }
+
+    private static VacademyException alreadyRegistered() {
+        return new VacademyException(HttpStatus.CONFLICT,
+                "You are already registered for this class. Please use the join link sent to you.");
+    }
     static final String PAYMENT_INFO_ROUTE = "/live-session/payment-info";
 
     /**

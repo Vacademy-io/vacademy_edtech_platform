@@ -50,4 +50,37 @@ class OpenLiveSessionRoutesTest {
         assertNotNull(GuestController.withoutHostLink(session("zoho")).getProviderHostUrl());
         assertNotNull(GuestController.withoutHostLink(session("ZOHO_MEETING")).getProviderHostUrl());
     }
+
+    private static GetRegistrationData registrationRoutes(String mode, java.util.Optional<String> existing) {
+        GetRegistrationData controller = new GetRegistrationData(null);
+        controller.openRouteGuard = new OpenRouteGuard("log");
+        controller.liveSessionPaymentService = org.mockito.Mockito.mock(
+                vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService.class);
+        org.mockito.Mockito.when(controller.liveSessionPaymentService.existingRegistrationId(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(existing);
+        controller.guestRegistrationReuseMode = mode;
+        return controller;
+    }
+
+    @Test
+    void existingRegistrationIsOnlyLoggedInLogMode() {
+        var controller = registrationRoutes("log", java.util.Optional.of("reg-1"));
+        assertFalse(controller.refuseExistingRegistration(GetRegistrationData.REGISTER_GUEST_ROUTE,
+                null, "s-1", "a@example.com", null));
+    }
+
+    @Test
+    void existingRegistrationIsRefusedWhenEnforcing() {
+        var controller = registrationRoutes("enforce", java.util.Optional.of("reg-1"));
+        assertTrue(controller.refuseExistingRegistration(GetRegistrationData.REGISTER_AND_PAY_ROUTE,
+                null, "s-1", "a@example.com", null));
+    }
+
+    @Test
+    void newRegistrationIsNeverRefused() {
+        var controller = registrationRoutes("enforce", java.util.Optional.empty());
+        assertFalse(controller.refuseExistingRegistration(GetRegistrationData.REGISTER_GUEST_ROUTE,
+                null, "s-1", "new@example.com", null));
+    }
 }
