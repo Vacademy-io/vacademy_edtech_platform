@@ -25,6 +25,8 @@ import java.util.concurrent.TimeUnit;
 @RequestMapping("/community-service/engage/admin")
 public class AdminSessionController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AdminSessionController.class);
+
     /**
      * Named with "token" so the shared Sentry scrubber and request logging redact them like any
      * other credential.
@@ -206,8 +208,56 @@ public class AdminSessionController {
      */
     private void requirePresenterKey(String sessionId, String headerKey, String queryKey) {
         String presented = headerKey != null ? headerKey : queryKey;
-        if (!presenterKeyService.allows(sessionId, PresenterKeyService.hash(presented))) {
+        if (presenterKeyService.hasKey(sessionId)) {
+            if (!presenterKeyService.allows(sessionId, PresenterKeyService.hash(presented))) {
+                throw new PresenterKeyRejectedException();
+            }
+            return;
+        }
+        // A session with no key (made by /create, or lost to a restart) used to let anyone
+        // drive it. Its presenter is a signed-in admin: a bearer token, or ?token= on the
+        // EventSource stream that cannot send headers.
+        if (unkeyedSessionCallerKnown()) {
+            return;
+        }
+        log.warn("PRESENTER_KEY_WOULD_REFUSE reason=unkeyed_anonymous");
+        if (unkeyedSessionsEnforced()) {
             throw new PresenterKeyRejectedException();
+        }
+    }
+
+    /**
+     * {@code security.presenter-key.unkeyed-mode}: {@code log} (default) lets an anonymous caller
+     * drive a session that has no presenter key and writes {@code PRESENTER_KEY_WOULD_REFUSE};
+     * {@code enforce} answers 403.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.presenter-key.unkeyed-mode:log}")
+    String unkeyedMode = "log";
+
+    boolean unkeyedSessionsEnforced() {
+        return unkeyedMode != null && "enforce".equalsIgnoreCase(unkeyedMode.trim());
+    }
+
+    static boolean unkeyedSessionCallerKnown() {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()
+                && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+            return true;
+        }
+        org.springframework.web.context.request.RequestAttributes attrs =
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (!(attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra)) {
+            return false;
+        }
+        String token = sra.getRequest().getParameter("token");
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        try {
+            return vacademy.io.common.auth.service.JwtService.parseSignedClaims(token.trim()).get("user") != null;
+        } catch (Exception e) {
+            return false;
         }
     }
 
