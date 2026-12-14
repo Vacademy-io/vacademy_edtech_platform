@@ -44,7 +44,6 @@ public class ApplicationSecurityConfig {
             "/admin-core-service/institute/v1/internal/create",
             "/admin-core-service/learner/v1/details/**",
             "/admin-core-service/actuator/**",
-            "/admin-core-service/v1/report/alert/**",
             "/admin-core-service/learner-invitation-response/**",
             "/admin-core-service/live-session/register-guest-user/**",
             "/admin-core-service/live-session/get-earliest-schedule-id/**",
@@ -57,11 +56,9 @@ public class ApplicationSecurityConfig {
             // register/live-class + waiting-room pages). NOTE: this is a sibling of
             // /guest/**, so the wildcard above does NOT cover it — keep it explicit.
             "/admin-core-service/live-session/mark-guest-attendance/**",
-            "/admin-core-service/course/ai/v1/**",
             "/admin-core-service/payments/webhook/callback/**",
             "/admin-core-service/v1/learner/enroll/**",
             "/admin-core-service/v2/learner/enroll/**",
-            "/admin-core-service/workflow/schedule/**",
             "/admin-core-service/payments/user-plan/**/status/**",
             "/admin-core-service/llm-analytics/**",
             "/admin-core-service/v1/llm-analytics/**",
