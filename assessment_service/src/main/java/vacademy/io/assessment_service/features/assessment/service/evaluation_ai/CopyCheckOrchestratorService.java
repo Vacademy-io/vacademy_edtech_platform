@@ -56,6 +56,9 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class CopyCheckOrchestratorService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders mediaCallerHeaders;
+
     private final AiEvaluationProcessRepository processRepository;
     private final QuestionWiseMarksRepository questionWiseMarksRepository;
     private final AiQuestionEvaluationService aiQuestionEvaluationService;
@@ -886,6 +889,7 @@ public class CopyCheckOrchestratorService {
                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .build()
                     .get()
+                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .uri(uriBuilder -> uriBuilder
                             .path("/media-service/public/get-public-url")
                             .queryParam("fileId", fileId)

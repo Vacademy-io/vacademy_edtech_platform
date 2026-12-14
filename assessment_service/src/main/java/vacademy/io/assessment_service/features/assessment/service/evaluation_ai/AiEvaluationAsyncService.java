@@ -46,6 +46,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AiEvaluationAsyncService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders mediaCallerHeaders;
+
         private final AiEvaluationProcessRepository aiEvaluationProcessRepository;
         private final QuestionWiseMarksRepository questionWiseMarksRepository;
         private final StudentAttemptRepository studentAttemptRepository;
@@ -468,6 +471,7 @@ public class AiEvaluationAsyncService {
                 try {
                         String url = mediaClient
                                         .get()
+                                        .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                                         .uri(uriBuilder -> uriBuilder
                                                         .path("/media-service/public/get-public-url")
                                                         .queryParam("fileId", fileId)

@@ -85,6 +85,9 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class CopyIntakeService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders mediaCallerHeaders;
+
     private final AiCopyIntakeBatchRepository batchRepository;
     private final AiCopyIntakeItemRepository itemRepository;
     private final AssessmentRepository assessmentRepository;
@@ -1173,6 +1176,7 @@ public class CopyIntakeService {
                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .build()
                     .get()
+                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .uri(b -> b.path("/media-service/public/get-public-url").queryParam("fileId", fileId).build())
                     .retrieve()
                     .bodyToMono(String.class)

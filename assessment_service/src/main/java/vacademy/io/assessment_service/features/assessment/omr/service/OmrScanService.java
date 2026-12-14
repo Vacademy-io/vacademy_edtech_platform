@@ -70,6 +70,9 @@ import java.util.*;
 @RequiredArgsConstructor
 public class OmrScanService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders mediaCallerHeaders;
+
     public static final int MAX_FILES_PER_BATCH = 300;
     public static final int MAX_PAGES_PER_FILE = 400;
     /** Pages per ai_service call (its own cap is 25). */
@@ -740,6 +743,7 @@ public class OmrScanService {
                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .build()
                     .get()
+                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .uri(b -> b.path("/media-service/public/get-public-url").queryParam("fileId", fileId).build())
                     .retrieve()
                     .bodyToMono(String.class)
