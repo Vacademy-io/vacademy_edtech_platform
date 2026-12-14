@@ -43,6 +43,23 @@ public interface OtpRepository extends JpaRepository<EmailOtp, String> {
             + "< :maxFailures", nativeQuery = true)
     int takeVerifyAttempt(@Param("id") String id, @Param("maxFailures") int maxFailures);
 
+    /** As {@link #takeVerifyAttempt}, but never for a code that has already been used. */
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query(value = "UPDATE email_otp SET is_verified = 'fail:' || ("
+            + "CASE WHEN is_verified LIKE 'fail:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END + 1) "
+            + "WHERE id = :id AND (is_verified IS NULL OR is_verified <> 'true') AND "
+            + "(CASE WHEN is_verified LIKE 'fail:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END) "
+            + "< :maxFailures", nativeQuery = true)
+    int takeVerifyAttemptUnused(@Param("id") String id, @Param("maxFailures") int maxFailures);
+
+    /** Marks the code used; 1 for the first caller, 0 when it was already used. */
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query(value = "UPDATE email_otp SET is_verified = 'true' WHERE id = :id "
+            + "AND (is_verified IS NULL OR is_verified <> 'true')", nativeQuery = true)
+    int consumeVerified(@Param("id") String id);
+
     /** Marks the code as verified (also clears the wrong-entry count). */
     @Modifying(clearAutomatically = true)
     @Transactional
