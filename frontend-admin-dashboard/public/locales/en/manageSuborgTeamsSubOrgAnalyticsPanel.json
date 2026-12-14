@@ -78,7 +78,8 @@
         "heading": "{{term}} ({{count}})",
         "noScopedInvites": "No active scoped invites — no learner access.",
         "learnerCount_one": "{{count}} learner",
-        "learnerCount_other": "{{count}} learners"
+        "learnerCount_other": "{{count}} learners",
+        "viewCourse": "View {{course}}"
     },
     "learnersTab": {
         "heading": "Learners ({{count}})",
