@@ -82,6 +82,25 @@ public class ChannelMappingController {
         return ResponseEntity.ok(mappings);
     }
 
+    /**
+     * The business name and number the institute's WhatsApp messages go from, for the
+     * "Send from" line on send screens. Empty when the line is not set up or the provider
+     * will not say: the screen then shows what it has. Never returns credentials.
+     */
+    @GetMapping("/sender-profile")
+    public ResponseEntity<Map<String, String>> senderProfile(@RequestParam String instituteId,
+            @AuthenticationPrincipal CustomUserDetails user,
+            @RequestHeader(value = "clientId", required = false) String clientId) {
+        InstituteStaffAccess.requireStaff(user, clientId, instituteId);
+        CombotMessageProvider.SenderProfile profile = combotMessageProvider.senderProfile(instituteId);
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        if (profile != null) {
+            if (profile.businessName() != null) out.put("businessName", profile.businessName());
+            if (profile.number() != null) out.put("number", profile.number());
+        }
+        return ResponseEntity.ok(out);
+    }
+
     @DeleteMapping("/{channelId}")
     public ResponseEntity<Void> deleteMapping(@PathVariable String channelId) {
         mappingRepository.deleteById(channelId);

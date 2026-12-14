@@ -36,15 +36,28 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         boolean isExpired() { return System.currentTimeMillis() - fetchedAt > CONFIG_TTL_MS; }
     }
 
+    /** Business name and number per institute, as Meta shows them. TTL = 30 minutes. */
+    private final Map<String, CachedProfile> profileCache = new ConcurrentHashMap<>();
+    private static final long PROFILE_TTL_MS = 30 * 60 * 1000;
+
+    private record CachedProfile(SenderProfile profile, long fetchedAt) {
+        boolean isExpired() { return System.currentTimeMillis() - fetchedAt > PROFILE_TTL_MS; }
+    }
+
+    /** The WhatsApp line messages go from: the business name and number people see. */
+    public record SenderProfile(String businessName, String number) {}
+
     /** Evict cached config for an institute (called when provider settings change). */
     public void evictConfig(String instituteId) {
         configCache.remove(instituteId);
+        profileCache.remove(instituteId);
         log.info("Evicted COMBOT/META config cache for institute {}", instituteId);
     }
 
     /** Evict all cached configs. */
     public void evictAllConfigs() {
         configCache.clear();
+        profileCache.clear();
         log.info("Evicted all COMBOT/META config caches");
     }
 
@@ -321,6 +334,51 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
             log.warn("Could not parse message id from provider response: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * The business name and number of the institute's Meta or Com.bot WhatsApp line, read from
+     * the phone number itself. Null when the line is not set up or the provider will not say;
+     * a miss is cached too, so a send screen opening never waits on a failing lookup twice.
+     */
+    public SenderProfile senderProfile(String instituteId) {
+        CachedProfile cached = profileCache.get(instituteId);
+        if (cached != null && !cached.isExpired()) {
+            return cached.profile();
+        }
+        SenderProfile profile = fetchSenderProfile(resolveConfig(instituteId));
+        profileCache.put(instituteId, new CachedProfile(profile, System.currentTimeMillis()));
+        return profile;
+    }
+
+    private SenderProfile fetchSenderProfile(ProviderConfig config) {
+        if (config == null || isBlank(config.apiUrl) || isBlank(config.apiKey) || isBlank(config.phoneNumberId)) {
+            return null;
+        }
+        String url = config.apiUrl + "/" + config.phoneNumberId + "?fields=display_phone_number,verified_name";
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + config.apiKey);
+        try {
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
+                    new HttpEntity<>(headers), String.class);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                return null;
+            }
+            JsonNode body = objectMapper.readTree(response.getBody());
+            String name = body.path("verified_name").asText("").trim();
+            String number = body.path("display_phone_number").asText("").trim();
+            if (name.isEmpty() && number.isEmpty()) {
+                return null;
+            }
+            return new SenderProfile(name.isEmpty() ? null : name, number.isEmpty() ? null : number);
+        } catch (Exception e) {
+            log.warn("Could not read the WhatsApp business name and number: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     private ProviderConfig resolveConfig(String instituteId) {

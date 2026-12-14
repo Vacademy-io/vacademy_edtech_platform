@@ -163,6 +163,22 @@ export async function getChannelMappings(): Promise<ChannelMapping[]> {
     return response.data;
 }
 
+/** The business name and number WhatsApp messages go from (Meta / Com.bot lines). */
+export interface WhatsAppSenderProfile {
+    businessName?: string;
+    number?: string;
+}
+
+export async function getWhatsAppSenderProfile(): Promise<WhatsAppSenderProfile> {
+    const instituteId = getInstituteId();
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: `${CHANNEL_MAPPING_BASE}/sender-profile`,
+        params: { instituteId },
+    });
+    return response.data ?? {};
+}
+
 export async function createChannelMapping(mapping: {
     channelId: string;
     channelType: string;
