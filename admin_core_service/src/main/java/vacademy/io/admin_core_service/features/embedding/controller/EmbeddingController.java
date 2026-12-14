@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.embedding.dto.*;
 import vacademy.io.admin_core_service.features.embedding.service.ApiDocEmbeddingService;
 import vacademy.io.admin_core_service.features.embedding.service.EmbeddingService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.List;
 
@@ -29,6 +30,8 @@ public class EmbeddingController {
     public ResponseEntity<EmbeddingResponse> generateEmbedding(
             @Valid @RequestBody EmbeddingRequest request,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Generating embedding for text of length: {}", request.getText().length());
 
@@ -42,6 +45,8 @@ public class EmbeddingController {
             @Valid @RequestBody EmbeddingRequest request,
             @RequestParam(value = "filename", required = false) String filename,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Generating and storing embedding with filename: {}", filename);
 
@@ -54,6 +59,8 @@ public class EmbeddingController {
     public ResponseEntity<EmbeddingFileContent> loadEmbedding(
             @PathVariable String filename,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Loading embedding from file: {}", filename);
 
@@ -65,6 +72,8 @@ public class EmbeddingController {
     @Operation(summary = "List all stored embeddings", description = "Returns a list of all stored embedding filenames")
     public ResponseEntity<List<String>> listStoredEmbeddings(
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Listing all stored embeddings");
 
@@ -77,6 +86,8 @@ public class EmbeddingController {
     public ResponseEntity<List<EmbeddingResponse>> batchGenerateEmbeddings(
             @RequestBody List<EmbeddingRequest> requests,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Batch generating {} embeddings", requests.size());
 
@@ -94,6 +105,8 @@ public class EmbeddingController {
     public ResponseEntity<ApiDocEmbeddingResult> generateApiDocEmbeddings(
             @RequestBody(required = false) ApiDocEmbeddingRequest request,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Generating API documentation embeddings");
 
@@ -110,6 +123,8 @@ public class EmbeddingController {
     public ResponseEntity<ApiDocEmbeddingResult> updateApiDocEmbeddings(
             @RequestBody(required = false) ApiDocEmbeddingRequest request,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Updating API documentation embeddings (force regenerate)");
 
@@ -126,6 +141,8 @@ public class EmbeddingController {
     @Operation(summary = "Load API documentation embeddings", description = "Loads the stored API documentation embeddings file")
     public ResponseEntity<ApiDocEmbeddingsFile> loadApiDocEmbeddings(
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Loading API documentation embeddings");
 
@@ -138,6 +155,8 @@ public class EmbeddingController {
     public ResponseEntity<ApiDocEmbeddingsFile.ApiEmbedding> getApiEmbedding(
             @PathVariable String apiName,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Getting embedding for API: {}", apiName);
 
@@ -150,6 +169,8 @@ public class EmbeddingController {
     public ResponseEntity<List<ApiDocEmbeddingsFile.ApiEmbedding>> searchApis(
             @RequestParam String query,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // No client uses these routes; they spend the platform embedding key and read/write server files.
+        SuperAdminAuthUtil.requireSuperAdmin(userDetails);
 
         log.info("[Embedding-API] Searching APIs with query: {}", query);
 
