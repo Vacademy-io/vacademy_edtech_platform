@@ -619,7 +619,51 @@ public class BatchPlanService {
                     .addValue("s", scheduleId).addValue("ps", batch.packageSessionId())
                     .addValue("note", note.isEmpty() ? null : note).addValue("user", userId).addValue("name", userName));
         }
+        if (added > 0) recordCompletedUnits(batch, instituteId);
         return Map.of("added", added, "removed", removed, "already_taught", portionIds.size() - added);
+    }
+
+    /**
+     * Units whose every portion is now taught for the batch, recorded the first time (batch_unit_unlock).
+     * Material unlocked by "When the batch completes a unit" reads this, so it stays open after an unmark.
+     * Returns the units newly completed.
+     */
+    public List<String> recordCompletedUnits(Batch batch, String instituteId) {
+        Computed c = compute(batch);
+        if (c == null) return List.of();
+        List<String> done = new ArrayList<>();
+        unitCounts(c).forEach((unitId, n) -> {
+            if (n[0] > 0 && n[0] == n[1]) done.add(unitId);
+        });
+        List<String> added = new ArrayList<>();
+        for (String unitId : done) {
+            int n = jdbc.update("""
+                    INSERT INTO batch_unit_unlock (id, institute_id, package_session_id, unit_id)
+                    VALUES (:id, :inst, :ps, :u) ON CONFLICT (package_session_id, unit_id) DO NOTHING
+                    """, new MapSqlParameterSource("id", UUID.randomUUID().toString()).addValue("inst", instituteId)
+                    .addValue("ps", batch.packageSessionId()).addValue("u", unitId));
+            if (n > 0) added.add(unitId);
+        }
+        return added;
+    }
+
+    /** unit → {portions in it (with descendants), portions taught}. */
+    Map<String, int[]> unitCounts(Computed c) {
+        Map<String, int[]> counts = new HashMap<>();
+        Map<String, UnitRow> unitById = new HashMap<>();
+        c.units().forEach(u -> unitById.put(u.id(), u));
+        for (PortionRow p : c.portions()) {
+            UnitRow u = unitById.get(p.unitId());
+            if (u == null) continue;
+            List<String> chain = new ArrayList<>(u.ancestors());
+            chain.add(u.id());
+            for (String id : chain) {
+                int[] n = counts.computeIfAbsent(id, k -> new int[2]);
+                n[0]++;
+                if (c.taught().containsKey(p.id())) n[1]++;
+            }
+        }
+        return counts;
     }
 
     /** Unmarks portions for a batch. The taught rows go; an audit entry keeps who did it. */
