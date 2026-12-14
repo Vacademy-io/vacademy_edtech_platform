@@ -26,6 +26,7 @@ import type { LeadActionHandlers } from './lead-actions';
 import { LeadCard } from './lead-card';
 import { LeadStatusBoardColumn, type BoardColumnSort } from './lead-status-board-column';
 import { useAdmissionCourseGuard } from './admission-course-guard';
+import { useLeadStatusWarning } from './lead-status-warning';
 import { serverRefusal } from './services/admission-check';
 import { childStatusesOf, requiresChildPick } from './lead-status-tree';
 
@@ -106,6 +107,7 @@ export function LeadStatusBoard({
     // Per-column sort, keyed by status_key. Defaults to newest-first.
     const [columnSorts, setColumnSorts] = useState<Record<string, BoardColumnSort>>({});
     const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const { confirmStatusWarning, statusWarningDialog } = useLeadStatusWarning();
     const [childPick, setChildPick] = useState<ChildPick | null>(null);
 
     // Small leaf chip on cards that sit on a sub-status of their (stage) column.
@@ -165,6 +167,14 @@ export function LeadStatusBoard({
     /** Optimistically moves the card to column `toKey` and saves `target` as its status. */
     const moveCard = async (vm: LeadCardVM, fromKey: string, toKey: string, target: LeadStatus) => {
         if (!vm.responseId) return;
+        // The institute's own warning for leaving the card's status or entering the new one.
+        const currentKey = vm.leadStatusKey ?? vm.leadStatus ?? null;
+        const current = currentKey
+            ? (catalog.find((s) => s.status_key === currentKey) ??
+              catalog.find((s) => s.label === currentKey) ??
+              null)
+            : null;
+        if (!(await confirmStatusWarning({ from: [current], to: target }))) return;
         // A drop on the admission status for someone with no course or fee plan asks first
         // (or explains why it can't), when the institute has that rule switched on.
         if (!(await confirmAdmission([vm.responseId], target))) return;
@@ -257,6 +267,7 @@ export function LeadStatusBoard({
                 ) : null}
             </DragOverlay>
             {admissionDialog}
+            {statusWarningDialog}
             <MyDialog
                 heading={childPick ? `Pick a reason under ${childPick.stage.label}` : ''}
                 open={!!childPick}
