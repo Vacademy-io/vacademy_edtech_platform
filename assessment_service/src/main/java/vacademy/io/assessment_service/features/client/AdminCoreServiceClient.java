@@ -60,9 +60,20 @@ public class AdminCoreServiceClient {
      * Returns null if not found or not yet processed.
      */
     public String getProcessedAIReport(String userId, String assessmentId) {
+        return getProcessedAIReport(userId, assessmentId, null);
+    }
+
+    /**
+     * The AI analysis written for this attempt (or one that names no attempt). Never the
+     * analysis of the learner's other attempt: a re-attempt's report would print the old
+     * attempt's score and rank in its summary while its own analysis is still queued.
+     * A null attemptId means any attempt (newest first).
+     */
+    public String getProcessedAIReport(String userId, String assessmentId, String attemptId) {
         try {
             String route = "/admin-core-service/llm-analytics/internal/processed-logs?userId="
-                    + userId + "&sourceId=" + assessmentId;
+                    + userId + "&sourceId=" + assessmentId
+                    + (attemptId != null && !attemptId.isBlank() ? "&attemptId=" + attemptId : "");
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
                     clientName, "GET", adminCoreServiceBaseUrl, route, null);
 

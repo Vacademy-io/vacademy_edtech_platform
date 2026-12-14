@@ -817,8 +817,10 @@ public class LearnerReportService {
      */
     public ResponseEntity<byte[]> getAiReportPdf(CustomUserDetails user, String assessmentId, String attemptId, String instituteId) {
         try {
-            // Fetch processed AI report from admin-core-service
-            String processedJson = adminCoreServiceClient.getProcessedAIReport(user.getUserId(), assessmentId);
+            // The attempt first: the AI analysis must be the one written for it, never the
+            // learner's other attempt's (a re-attempt's report printed the old score in its summary).
+            String resolvedAttemptId = resolveAiReportAttempt(user.getUserId(), assessmentId, attemptId);
+            String processedJson = adminCoreServiceClient.getProcessedAIReport(user.getUserId(), assessmentId, resolvedAttemptId);
             if (processedJson == null || processedJson.isEmpty()) {
                 throw new VacademyException("AI report not yet available for this assessment");
             }
@@ -840,7 +842,6 @@ public class LearnerReportService {
             // Get comparison data (rank, percentile, class avg, leaderboard)
             // If attemptId not provided, resolve from registration
             StudentComparisonDto comparison = null;
-            String resolvedAttemptId = resolveAiReportAttempt(user.getUserId(), assessmentId, attemptId);
 
             if (aiReportPdfService.isEnabled() && resolvedAttemptId != null && !resolvedAttemptId.isEmpty()) {
                 try {
@@ -922,13 +923,14 @@ public class LearnerReportService {
     /** The checks every on-screen AI report goes through: report exists, attempt is the learner's own and released. */
     private <T> T onScreenAiReport(CustomUserDetails user, String assessmentId, String attemptId, OnScreenRender<T> render) {
         try {
-            String processedJson = adminCoreServiceClient.getProcessedAIReport(user.getUserId(), assessmentId);
-            if (processedJson == null || processedJson.isEmpty()) {
-                throw new VacademyException("AI report not yet available for this assessment");
-            }
             String resolvedAttemptId = resolveAiReportAttempt(user.getUserId(), assessmentId, attemptId);
             if (resolvedAttemptId == null || resolvedAttemptId.isEmpty()) {
                 throw new VacademyException("No attempt found for this assessment");
+            }
+            // Only the analysis written for this attempt: another attempt's would contradict the score.
+            String processedJson = adminCoreServiceClient.getProcessedAIReport(user.getUserId(), assessmentId, resolvedAttemptId);
+            if (processedJson == null || processedJson.isEmpty()) {
+                throw new VacademyException("AI report not yet available for this assessment");
             }
             if (!aiReportPdfService.isEnabled()) {
                 throw new VacademyException("The on-screen AI report is not available");

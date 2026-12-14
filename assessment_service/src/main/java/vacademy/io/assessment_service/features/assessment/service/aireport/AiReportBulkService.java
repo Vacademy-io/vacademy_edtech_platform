@@ -145,15 +145,23 @@ public class AiReportBulkService {
 
     private void handle(Job job, Assessment assessment, String attemptId, String userId, AtomicInteger budget) {
         try {
-            String existing = adminCore.getProcessedAIReport(userId, assessment.getId());
+            String existing = adminCore.getProcessedAIReport(userId, assessment.getId(), attemptId);
             boolean has = existing != null && !existing.isBlank();
             if (has) job.alreadyHad.incrementAndGet();
             else job.missing.incrementAndGet();
             if (has && !job.regenerateAll) return;
-            if (job.dryRun || budget.decrementAndGet() < 0) return;
+            if (job.dryRun) return;
 
             StudentAttempt attempt = attempts.findById(attemptId).orElse(null);
             if (attempt == null) throw new IllegalStateException("attempt not found");
+            // This attempt's own analysis is still queued from its submit: making another
+            // now would charge the institute twice for it.
+            if (!has && attempt.getSubmitTime() != null
+                    && adminCore.assessmentAnalysisState(userId, assessment.getId(), attempt.getSubmitTime().getTime() - 60_000L)
+                            == AdminCoreServiceClient.AnalysisState.PENDING) {
+                return;
+            }
+            if (budget.decrementAndGet() < 0) return;
             String instituteId = attempt.getRegistration() != null ? attempt.getRegistration().getInstituteId() : null;
             // Rebuild the raw log exactly as submit does, then generate it now.
             Map<String, Object> data = enrichment.buildEnrichedAssessmentData(attempt, assessment.getId(), assessment.getName(),
