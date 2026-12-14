@@ -264,6 +264,8 @@ export const syllabusKeys = {
     reportCompletion: (instituteId: string) => ['syllabus-tracking', 'report-completion', instituteId] as const,
     reportBehind: (instituteId: string) => ['syllabus-tracking', 'report-behind', instituteId] as const,
     reportPlan: (psId: string) => ['syllabus-tracking', 'report-plan', psId] as const,
+    lessonNotes: (psId: string) => ['syllabus-tracking', 'lesson-notes', psId] as const,
+    lessonNotesToReview: (instituteId: string) => ['syllabus-tracking', 'lesson-notes-to-review', instituteId] as const,
 };
 
 export const fetchBatchOverview = async (psId: string): Promise<BatchOverview> =>
@@ -558,6 +560,9 @@ export interface SyllabusTrackingSettings {
     show_covered_to_students: boolean;
     default_coverage_mode: CoverageMode;
     admin_alert_after_days: number;
+    show_covered_to_parents: boolean;
+    lesson_notes: boolean;
+    lesson_note_approval: boolean;
 }
 
 export const SYLLABUS_TRACKING_DEFAULTS: SyllabusTrackingSettings = {
@@ -565,6 +570,9 @@ export const SYLLABUS_TRACKING_DEFAULTS: SyllabusTrackingSettings = {
     show_covered_to_students: false,
     default_coverage_mode: 'FROM_ATTENDANCE',
     admin_alert_after_days: 14,
+    show_covered_to_parents: false,
+    lesson_notes: false,
+    lesson_note_approval: true,
 };
 
 const fetchRawSetting = async (instituteId: string): Promise<Record<string, unknown> | null> => {
@@ -586,6 +594,9 @@ export const fetchSyllabusTrackingSettingsStrict = async (): Promise<SyllabusTra
         show_covered_to_students: d.show_covered_to_students === true,
         default_coverage_mode: d.default_coverage_mode === 'TEACHER_MARKS' ? 'TEACHER_MARKS' : 'FROM_ATTENDANCE',
         admin_alert_after_days: Number.isFinite(days) && days >= 1 ? Math.round(days) : 14,
+        show_covered_to_parents: d.show_covered_to_parents === true,
+        lesson_notes: d.lesson_notes === true,
+        lesson_note_approval: d.lesson_note_approval !== false,
     };
 };
 
@@ -682,3 +693,120 @@ export const fetchPlanVsDelivered = async (psId: string): Promise<PlanVsDelivere
             params: { instituteId: inst(), packageSessionId: psId },
         })
     ).data;
+
+// ── AI draft and lesson notes (phase 4) ──────────────────────────────────────
+
+export interface AiSyllabusDraft {
+    labels: string[];
+    pacing: Pacing;
+    rows: ImportRow[];
+    units: number;
+    portions: number;
+    trimmed: boolean;
+}
+
+/** Draft a syllabus for one level from a document. Nothing is saved; the rows go through the sheet import. */
+export const draftSyllabusWithAi = async (
+    packageId: string,
+    levelId: string,
+    pacing: Pacing,
+    file: File
+): Promise<AiSyllabusDraft> => {
+    const form = new FormData();
+    form.append('file', file);
+    return (
+        await authenticatedAxiosInstance.post(`${API}/ai-draft`, form, {
+            params: { instituteId: inst(), packageId, levelId, pacing },
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 200_000,
+        })
+    ).data;
+};
+
+export type LessonNoteStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CHANGES_REQUESTED';
+
+export interface LessonNote {
+    unit_id: string;
+    body: string;
+    status: LessonNoteStatus;
+    author_user_id: string | null;
+    author_name: string | null;
+    submitted_at: string | null;
+    reviewer_name: string | null;
+    reviewed_at: string | null;
+    review_comment: string | null;
+    updated_at: string;
+}
+
+export interface BatchLessonNotes {
+    enabled: boolean;
+    approval: boolean;
+    can_review: boolean;
+    notes: LessonNote[];
+}
+
+export interface LessonNoteToReview {
+    package_session_id: string;
+    unit_id: string;
+    unit: string;
+    author_name: string | null;
+    submitted_at: string;
+    body: string;
+    package_id: string;
+    course: string;
+    level: string | null;
+    batch: string | null;
+}
+
+export const fetchLessonNotes = async (psId: string): Promise<BatchLessonNotes> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/batch/lesson-notes`, {
+            params: { instituteId: inst(), packageSessionId: psId },
+        })
+    ).data;
+
+export const saveLessonNote = async (body: {
+    package_session_id: string;
+    unit_id: string;
+    body: string;
+    submit: boolean;
+}): Promise<LessonNote> =>
+    (await authenticatedAxiosInstance.post(`${API}/batch/lesson-note`, body, { params: { instituteId: inst() } }))
+        .data;
+
+export const deleteLessonNote = async (psId: string, unitId: string): Promise<void> => {
+    await authenticatedAxiosInstance.delete(`${API}/batch/lesson-note`, {
+        params: { instituteId: inst(), packageSessionId: psId, unitId },
+    });
+};
+
+export const reviewLessonNote = async (body: {
+    package_session_id: string;
+    unit_id: string;
+    approve: boolean;
+    comment?: string;
+}): Promise<LessonNote> =>
+    (
+        await authenticatedAxiosInstance.post(`${API}/batch/lesson-note/review`, body, {
+            params: { instituteId: inst() },
+        })
+    ).data;
+
+export const fetchLessonNotesToReview = async (): Promise<LessonNoteToReview[]> =>
+    (await authenticatedAxiosInstance.get(`${API}/lesson-notes/to-review`, { params: { instituteId: inst() } })).data
+        .notes;
+
+/** Full settings, shared cache with the gate (same query key). */
+export const useSyllabusSettings = () =>
+    useQuery({
+        queryKey: syllabusKeys.settings('gate'),
+        queryFn: async () => {
+            try {
+                return await fetchSyllabusTrackingSettingsStrict();
+            } catch {
+                return SYLLABUS_TRACKING_DEFAULTS;
+            }
+        },
+        staleTime: 5 * 60_000,
+        refetchOnWindowFocus: false,
+    });

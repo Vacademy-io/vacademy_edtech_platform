@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { CalendarCheck, ChalkboardTeacher, ListChecks } from '@phosphor-icons/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { MyInput } from '@/components/design-system/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,7 +38,13 @@ const Explainer = ({ icon, title, points }: { icon: React.ReactNode; title: stri
 );
 
 const same = (a: Settings, b: Settings) =>
-    a.enabled === b.enabled && a.default_coverage_mode === b.default_coverage_mode;
+    a.enabled === b.enabled &&
+    a.default_coverage_mode === b.default_coverage_mode &&
+    a.show_covered_to_students === b.show_covered_to_students &&
+    a.show_covered_to_parents === b.show_covered_to_parents &&
+    a.lesson_notes === b.lesson_notes &&
+    a.lesson_note_approval === b.lesson_note_approval &&
+    a.admin_alert_after_days === b.admin_alert_after_days;
 
 export default function SyllabusTrackingSettings() {
     const queryClient = useQueryClient();
@@ -123,8 +130,68 @@ export default function SyllabusTrackingSettings() {
                                         </span>
                                     </label>
                                 </RadioGroup>
+                                <p className="text-caption text-neutral-500">Each syllabus can change this.</p>
+                            </div>
+                            <div className="space-y-3">
+                                <Label className="text-subtitle font-semibold text-neutral-800">
+                                    What students and parents see
+                                </Label>
+                                <ToggleRow
+                                    id="syllabus-covered-students"
+                                    checked={settings.show_covered_to_students}
+                                    onChange={(v) => setSettings((prev) => ({ ...prev, show_covered_to_students: v }))}
+                                    label="Show students what their batch covered"
+                                    hint="A Covered in class tab on the course page: dates and portions only, never whether anyone is behind."
+                                />
+                                <ToggleRow
+                                    id="syllabus-covered-parents"
+                                    checked={settings.show_covered_to_parents}
+                                    onChange={(v) => setSettings((prev) => ({ ...prev, show_covered_to_parents: v }))}
+                                    label="Show parents what their child's batch covered"
+                                    hint="Adds Covered in class to the parent portal, with the same dates and portions."
+                                />
+                            </div>
+                            <div className="space-y-3">
+                                <Label className="text-subtitle font-semibold text-neutral-800">Lesson notes</Label>
+                                <ToggleRow
+                                    id="syllabus-lesson-notes"
+                                    checked={settings.lesson_notes}
+                                    onChange={(v) => setSettings((prev) => ({ ...prev, lesson_notes: v }))}
+                                    label="Let teachers write a lesson note for each planned unit"
+                                    hint="Teachers add their plan for a unit on the batch's Syllabus tab."
+                                />
+                                <ToggleRow
+                                    id="syllabus-lesson-approval"
+                                    checked={settings.lesson_note_approval}
+                                    disabled={!settings.lesson_notes}
+                                    onChange={(v) => setSettings((prev) => ({ ...prev, lesson_note_approval: v }))}
+                                    label="Lesson notes need approval"
+                                    hint="An admin or the course's head of department approves each note or asks for changes. Heads of department come from Departments."
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label
+                                    htmlFor="syllabus-admin-days"
+                                    className="text-subtitle font-semibold text-neutral-800"
+                                >
+                                    Tell admins when a unit is this many days late
+                                </Label>
+                                <MyInput
+                                    id="syllabus-admin-days"
+                                    inputType="number"
+                                    input={String(settings.admin_alert_after_days)}
+                                    onChangeFunction={(e) => {
+                                        const n = Math.round(Number(e.target.value));
+                                        setSettings((prev) => ({
+                                            ...prev,
+                                            admin_alert_after_days: Number.isFinite(n) && n >= 1 ? Math.min(n, 365) : 1,
+                                        }));
+                                    }}
+                                    className="w-32"
+                                />
                                 <p className="text-caption text-neutral-500">
-                                    Each syllabus can change this. Per-student tracking arrives in the next release.
+                                    Teachers get a bell alert the morning after a unit passes its planned end; admins
+                                    get one after this many days.
                                 </p>
                             </div>
                         </>
@@ -176,6 +243,34 @@ export default function SyllabusTrackingSettings() {
                     </div>
                 </CardContent>
             </Card>
+        </div>
+    );
+}
+
+function ToggleRow({
+    id,
+    checked,
+    onChange,
+    label,
+    hint,
+    disabled = false,
+}: {
+    id: string;
+    checked: boolean;
+    onChange: (v: boolean) => void;
+    label: string;
+    hint: string;
+    disabled?: boolean;
+}) {
+    return (
+        <div className="flex items-start gap-3">
+            <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} className="mt-0.5" />
+            <div className="space-y-0.5">
+                <Label htmlFor={id} className={disabled ? 'text-neutral-400' : 'cursor-pointer'}>
+                    {label}
+                </Label>
+                <p className="text-caption text-neutral-500">{hint}</p>
+            </div>
         </div>
     );
 }

@@ -21,7 +21,14 @@ import {
     type BehindRow,
     type CompletionRow,
     type PlanVsDeliveredRow,
+    type LessonNoteToReview,
+    fetchLessonNotesToReview,
+    reviewLessonNote,
+    useSyllabusSettings,
 } from '@/services/syllabus-tracking';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { fmtDate } from '@/routes/study-library/courses/course-details/-components/syllabus/format';
 import { buildReportCsv, csvFileName, downloadCsv } from '../../-utils/reportCsv';
 import { exportSyllabusPdf } from '../../-utils/exportSyllabusPdf';
@@ -144,14 +151,19 @@ function ExportButtons({ onCsv, onPdf, disabled }: { onCsv: () => void; onPdf: (
     );
 }
 
+type ReportTab = 'completion' | 'behind' | 'notes';
+
 export default function SyllabusReports() {
-    const [tab, setTab] = useState<'completion' | 'behind'>('completion');
+    const [tab, setTab] = useState<ReportTab>('completion');
+    const settings = useSyllabusSettings();
+    const notesOn = settings.data?.lesson_notes === true && settings.data?.lesson_note_approval !== false;
     return (
         <div className="space-y-4 py-4">
-            <Tabs value={tab} onValueChange={(v) => setTab(v as 'completion' | 'behind')}>
+            <Tabs value={tab} onValueChange={(v) => setTab(v as ReportTab)}>
                 <TabsList>
                     <TabsTrigger value="completion">Batch completion</TabsTrigger>
                     <TabsTrigger value="behind">Students behind</TabsTrigger>
+                    {notesOn && <TabsTrigger value="notes">Lesson notes to review</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="completion" className="space-y-4">
                     <CompletionReport />
@@ -159,6 +171,11 @@ export default function SyllabusReports() {
                 <TabsContent value="behind" className="space-y-4">
                     <BehindReport />
                 </TabsContent>
+                {notesOn && (
+                    <TabsContent value="notes" className="space-y-4">
+                        <ReviewQueue />
+                    </TabsContent>
+                )}
             </Tabs>
         </div>
     );
@@ -582,5 +599,148 @@ function BehindReport() {
                 </>
             )}
         </>
+    );
+}
+
+// ── Lesson notes to review ───────────────────────────────────────────────────
+
+function ReviewQueue() {
+    const instituteId = getCurrentInstituteId() ?? '';
+    const q = useQuery({
+        queryKey: syllabusKeys.lessonNotesToReview(instituteId),
+        queryFn: fetchLessonNotesToReview,
+    });
+    const [open, setOpen] = useState<LessonNoteToReview | null>(null);
+    if (q.isError) return <ErrorBox message={syllabusError(q.error, 'Please try again.')} onRetry={() => q.refetch()} />;
+    if (q.isLoading) return <div className="h-32 animate-pulse rounded-md bg-neutral-100" aria-busy="true" />;
+    const rows = q.data ?? [];
+    return (
+        <>
+            <ReportHeader
+                title="Lesson notes to review"
+                chips={
+                    <span className="text-caption text-neutral-500">
+                        Notes teachers submitted for the courses you review, oldest first
+                    </span>
+                }
+            />
+            {rows.length === 0 ? (
+                <EmptyBox title="Nothing to review" body="Submitted lesson notes for your courses appear here." />
+            ) : (
+                <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200 bg-white">
+                    {rows.map((r) => (
+                        <li key={`${r.package_session_id}-${r.unit_id}`}>
+                            <button
+                                type="button"
+                                onClick={() => setOpen(r)}
+                                className="flex w-full flex-col gap-1 p-3 text-left hover:bg-neutral-50 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                                <span className="min-w-0">
+                                    <span className="block truncate text-body font-medium text-neutral-800">
+                                        {r.unit}
+                                    </span>
+                                    <span className="block truncate text-caption text-neutral-500">
+                                        {[r.course, r.level, r.batch].filter(Boolean).join(' · ')}
+                                    </span>
+                                </span>
+                                <span className="text-caption text-neutral-500">
+                                    {r.author_name ?? 'A teacher'} · {fmtDate(r.submitted_at?.slice(0, 10))}
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {open && <ReviewDialog note={open} onClose={() => setOpen(null)} />}
+        </>
+    );
+}
+
+function ReviewDialog({ note, onClose }: { note: LessonNoteToReview; onClose: () => void }) {
+    const queryClient = useQueryClient();
+    const [asking, setAsking] = useState(false);
+    const [comment, setComment] = useState('');
+    const review = useMutation({
+        mutationFn: (approve: boolean) =>
+            reviewLessonNote({
+                package_session_id: note.package_session_id,
+                unit_id: note.unit_id,
+                approve,
+                comment: approve ? undefined : comment,
+            }),
+        onSuccess: (n) => {
+            queryClient.invalidateQueries({ queryKey: ['syllabus-tracking', 'lesson-notes-to-review'] });
+            queryClient.invalidateQueries({ queryKey: syllabusKeys.lessonNotes(note.package_session_id) });
+            toast.success(n.status === 'APPROVED' ? 'Lesson note approved' : 'Changes asked');
+            onClose();
+        },
+        onError: (e) => toast.error(syllabusError(e, 'The review could not be saved')),
+    });
+    return (
+        <MyDialog
+            heading={`Lesson note: ${note.unit}`}
+            open
+            onOpenChange={(o) => !o && !review.isPending && onClose()}
+            dialogWidth="max-w-2xl"
+            footer={
+                <div className="flex w-full flex-wrap justify-end gap-2">
+                    {asking ? (
+                        <>
+                            <MyButton buttonType="secondary" scale="medium" onClick={() => setAsking(false)}>
+                                Back
+                            </MyButton>
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                disable={review.isPending || !comment.trim()}
+                                onClick={() => review.mutate(false)}
+                            >
+                                Send to the teacher
+                            </MyButton>
+                        </>
+                    ) : (
+                        <>
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                disable={review.isPending}
+                                onClick={() => setAsking(true)}
+                            >
+                                Ask for changes
+                            </MyButton>
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                disable={review.isPending}
+                                onClick={() => review.mutate(true)}
+                            >
+                                Approve
+                            </MyButton>
+                        </>
+                    )}
+                </div>
+            }
+        >
+            <div className="space-y-3">
+                <p className="text-caption text-neutral-500">
+                    {[note.course, note.level, note.batch].filter(Boolean).join(' · ')} · by{' '}
+                    {note.author_name ?? 'a teacher'}
+                </p>
+                <div className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-md border border-neutral-200 bg-neutral-50 p-3 text-body text-neutral-800">
+                    {note.body}
+                </div>
+                {asking && (
+                    <div className="space-y-1">
+                        <Label htmlFor="review-comment">What should change?</Label>
+                        <Textarea
+                            id="review-comment"
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            rows={4}
+                        />
+                    </div>
+                )}
+            </div>
+        </MyDialog>
     );
 }
