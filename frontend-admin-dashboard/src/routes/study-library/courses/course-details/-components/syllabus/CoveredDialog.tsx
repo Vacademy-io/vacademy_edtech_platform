@@ -186,7 +186,7 @@ export function CoveredDialog({ open, onOpenChange, packageSessionId, classInfo 
     );
 }
 
-function PortionGroup({
+export function PortionGroup({
     title,
     items,
     picked,

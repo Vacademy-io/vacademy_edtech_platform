@@ -65,6 +65,8 @@ import {
 } from '@/constants/display-settings/student-side-view-tabs';
 import { ProfileQuickContact } from './profile-ui';
 import { GroupedNavRail } from './grouped-nav-rail';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
+import { StudentSyllabusTab } from '@/routes/study-library/courses/course-details/-components/syllabus/StudentSyllabusTab';
 import { SECTION_REGISTRY } from './nav-groups';
 import { useSideViewTabHistory } from './use-side-view-tab-history';
 
@@ -104,6 +106,7 @@ function orderedVisibleTabIds(settings: StudentSideViewSettings): StudentSideVie
         'parent',
         'onboarding',
         'liveSession',
+        'syllabus',
         'academicActivity',
     ];
     const orders = settings.tabOrders ?? {};
@@ -249,7 +252,13 @@ export const StudentSidebar = ({
             .filter((n): n is string => !!n);
         return Array.from(new Set(names));
     }, [selectedStudent, instituteDetails]);
-    const [tabSettings, setTabSettings] = useState<StudentSideViewSettings | null>(null);
+    const [rawTabSettings, setTabSettings] = useState<StudentSideViewSettings | null>(null);
+    // The Syllabus tab only exists while syllabus tracking is switched on for the institute.
+    const { enabled: syllabusOn } = useSyllabusTrackingGate();
+    const tabSettings = useMemo(
+        () => (rawTabSettings && !syllabusOn ? { ...rawTabSettings, syllabusTab: false } : rawTabSettings),
+        [rawTabSettings, syllabusOn]
+    );
     /**
      * navStyle — selects between the horizontal tab bar (default) and the
      * grouped left-rail navigation per the Vacademy design handoff.
@@ -941,6 +950,21 @@ export const StudentSidebar = ({
                                               : []
                                     }
                                     learnerName={selectedStudent.full_name}
+                                />
+                            )}
+                        {category === 'syllabus' &&
+                            tabSettings?.syllabusTab &&
+                            !isEnrollRequestStudentList &&
+                            selectedStudent?.user_id && (
+                                <StudentSyllabusTab
+                                    userId={selectedStudent.user_id}
+                                    packageSessionIds={
+                                        selectedStudent.all_package_session_ids?.length
+                                            ? selectedStudent.all_package_session_ids
+                                            : selectedStudent.package_session_id
+                                              ? [selectedStudent.package_session_id]
+                                              : []
+                                    }
                                 />
                             )}
                         {category === 'academicActivity' &&

@@ -107,6 +107,7 @@ const STUDENT_SIDE_VIEW_DEFAULTS: StudentSideViewSettings = {
     workflowsTab: false,
     parentTab: false,
     liveSessionTab: true,
+    syllabusTab: true,
     academicActivityTab: true,
     onboardingTab: false,
 };
@@ -263,6 +264,11 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
             key: 'liveSessionTab',
             label: t('studentSideView.liveSessionTab'),
             defaultValue: STUDENT_SIDE_VIEW_DEFAULTS.liveSessionTab ?? false,
+        },
+        {
+            key: 'syllabusTab',
+            label: 'Syllabus (when syllabus tracking is on)',
+            defaultValue: STUDENT_SIDE_VIEW_DEFAULTS.syllabusTab ?? false,
         },
         {
             key: 'academicActivityTab',

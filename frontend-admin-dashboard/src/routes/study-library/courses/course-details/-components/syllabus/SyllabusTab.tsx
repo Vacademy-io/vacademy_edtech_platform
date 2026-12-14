@@ -23,6 +23,7 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { fetchEligibleOrgUsers } from '@/routes/manage-institute/teams/-services/institute-users-service';
 import {
     fetchBatchOverview,
+    fetchBatchStudents,
     fetchClassLog,
     fetchToMark,
     syllabusError,
@@ -33,6 +34,7 @@ import {
     type BatchStatus,
     type PlanPortion,
     type PlanUnit,
+    type StudentStatusRow,
 } from '@/services/syllabus-tracking';
 import { fmtDate, fmtRange, fmtSlots, fmtTime, statusLine } from './format';
 import { PlanDatesDialog } from './PlanDatesDialog';
@@ -42,6 +44,9 @@ import { SyllabusEditorDialog } from './SyllabusEditorDialog';
 import { SheetImportDialog } from './SheetImportDialog';
 import { FromChaptersDialog } from './FromChaptersDialog';
 import { PinDialog } from './PinDialog';
+import { ClassSheetDialog } from './ClassSheetDialog';
+import { StudentStatusChip, StudentSyllabusPanel } from './StudentSyllabusPanel';
+import { MyDialog } from '@/components/design-system/dialog';
 
 interface Props {
     packageSessionId: string;
@@ -74,6 +79,7 @@ export function SyllabusTab({ packageSessionId }: Props) {
     const [breaksOpen, setBreaksOpen] = useState(false);
     const [covered, setCovered] = useState<{ open: boolean; target: ClassTarget }>({ open: false, target: null });
     const [pinUnit, setPinUnit] = useState<PlanUnit | null>(null);
+    const [sheetId, setSheetId] = useState<string | null>(null);
 
     if (!packageSessionId) {
         return <Notice title="Choose a batch" body="Pick a batch above to see its syllabus plan." />;
@@ -104,7 +110,9 @@ export function SyllabusTab({ packageSessionId }: Props) {
     const data = overview.data;
     const admin = data.can_edit_syllabus;
     const levelName = data.batch.level_name ?? 'this level';
-    const openCovered = (target: ClassTarget) => setCovered({ open: true, target });
+    // A held class opens the class sheet (every batch in it, then students); otherwise the dated sheet.
+    const openCovered = (target: ClassTarget) =>
+        target ? setSheetId(target.scheduleId) : setCovered({ open: true, target: null });
 
     const dialogs = (
         <>
@@ -147,6 +155,11 @@ export function SyllabusTab({ packageSessionId }: Props) {
                         onOpenChange={(o) => setCovered((c) => ({ ...c, open: o }))}
                         packageSessionId={packageSessionId}
                         classInfo={covered.target}
+                    />
+                    <ClassSheetDialog
+                        open={sheetId !== null}
+                        onOpenChange={(o) => !o && setSheetId(null)}
+                        scheduleId={sheetId ?? ''}
                     />
                     <PinDialog
                         open={pinUnit !== null}
@@ -254,11 +267,15 @@ export function SyllabusTab({ packageSessionId }: Props) {
             <Tabs defaultValue="plan">
                 <TabsList>
                     <TabsTrigger value="plan">Plan</TabsTrigger>
+                    <TabsTrigger value="students">Students</TabsTrigger>
                     <TabsTrigger value="log">Class log</TabsTrigger>
                     <TabsTrigger value="to-mark">To mark</TabsTrigger>
                 </TabsList>
                 <TabsContent value="plan">
                     <PlanTimeline data={data} packageSessionId={packageSessionId} onPin={setPinUnit} />
+                </TabsContent>
+                <TabsContent value="students">
+                    <StudentsView packageSessionId={packageSessionId} />
                 </TabsContent>
                 <TabsContent value="log">
                     <ClassLogView packageSessionId={packageSessionId} onMark={openCovered} />
@@ -748,6 +765,101 @@ function ToMarkView({ packageSessionId, onMark }: { packageSessionId: string; on
                     <ClassRow key={c.schedule_id} c={c} names={names} onMark={onMark} />
                 ))}
             </ul>
+        </div>
+    );
+}
+
+// ── Students ─────────────────────────────────────────────────────────────────
+
+type StudentFilter = 'all' | 'behind' | 'return';
+
+function StudentsView({ packageSessionId }: { packageSessionId: string }) {
+    const q = useQuery({
+        queryKey: syllabusKeys.students(packageSessionId),
+        queryFn: () => fetchBatchStudents(packageSessionId),
+    });
+    const [filter, setFilter] = useState<StudentFilter>('all');
+    const [open, setOpen] = useState<StudentStatusRow | null>(null);
+    if (q.isLoading) return <div className="h-32 animate-pulse rounded-md bg-neutral-100" aria-busy="true" />;
+    if (q.isError || !q.data) {
+        return (
+            <Notice
+                tone="danger"
+                title="The students could not be loaded"
+                body={syllabusError(q.error, 'Please try again.')}
+                action={
+                    <MyButton buttonType="secondary" scale="small" onClick={() => q.refetch()}>
+                        Try again
+                    </MyButton>
+                }
+            />
+        );
+    }
+    const all = q.data.students;
+    if (all.length === 0) {
+        return <Notice title="No students" body="This batch has no active students yet." />;
+    }
+    const behind = all.filter((s) => s.behind > 0);
+    const returning = all.filter((s) => s.return_check_open);
+    const shown = filter === 'behind' ? behind : filter === 'return' ? returning : all;
+    const filters: { id: StudentFilter; label: string; n: number }[] = [
+        { id: 'all', label: 'All', n: all.length },
+        { id: 'behind', label: 'Catch-up', n: behind.length },
+        { id: 'return', label: 'Back from a break', n: returning.length },
+    ];
+    return (
+        <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+                {filters.map((f) => (
+                    <MyButton
+                        key={f.id}
+                        buttonType={filter === f.id ? 'primary' : 'secondary'}
+                        scale="small"
+                        onClick={() => setFilter(f.id)}
+                    >
+                        {f.label} ({f.n})
+                    </MyButton>
+                ))}
+                <span className="text-caption text-neutral-500">
+                    {q.data.coverage_mode === 'TEACHER_MARKS'
+                        ? 'Covered when the teacher marks the student.'
+                        : 'Covered when the student attended the class it was taught in.'}
+                </span>
+            </div>
+            {shown.length === 0 ? (
+                <Notice title="Nobody here" body="No student matches this filter." />
+            ) : (
+                <ul className="divide-y divide-neutral-100 rounded-md border border-neutral-200">
+                    {shown.map((s) => (
+                        <li key={s.user_id}>
+                            <button
+                                type="button"
+                                className="flex w-full flex-wrap items-center gap-3 p-3 text-left hover:bg-neutral-50"
+                                onClick={() => setOpen(s)}
+                            >
+                                <span className="min-w-0 flex-1 truncate text-body text-neutral-800">
+                                    {s.full_name || 'Student'}
+                                </span>
+                                {s.return_check_open && (
+                                    <span className="text-caption text-warning-700">Return check</span>
+                                )}
+                                <span className="text-caption text-neutral-500">
+                                    {s.covered}/{s.total}
+                                </span>
+                                <StudentStatusChip row={s} slotUnit={q.data.slot_unit} />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <MyDialog
+                heading={open?.full_name || 'Student'}
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                dialogWidth="max-w-2xl"
+            >
+                {open && <StudentSyllabusPanel packageSessionId={packageSessionId} userId={open.user_id} />}
+            </MyDialog>
         </div>
     );
 }

@@ -77,6 +77,7 @@ public class LearnerCoverageService {
         out.put("joined_on", s.joinedOn());
         out.put("journey_status", journey.statuses(instituteId, batch.packageSessionId(), List.of(userId)).get(userId));
         out.put("coverage_mode", c.syllabus().get("coverage_mode"));
+        out.put("slot_unit", c.weeks() ? "WEEKS" : "CLASSES");
         out.put("batch", Map.of("package_session_id", batch.packageSessionId(), "course_name", nz(batch.courseName()),
                 "level_name", nz(batch.levelName()), "batch_name", nz(batch.batchName())));
 

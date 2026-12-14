@@ -10,7 +10,7 @@
  * StudentCourses, etc.) so there is one source of truth for what each section
  * shows; only the layout differs.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
@@ -45,6 +45,8 @@ function initialsOf(name: string | null | undefined): string {
 
 import { GroupedNavRail } from './grouped-nav-rail';
 import { normalizeTierKey, tierChipStyle, useLeadTiers } from '@/hooks/use-lead-tiers';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
+import { StudentSyllabusTab } from '@/routes/study-library/courses/course-details/-components/syllabus/StudentSyllabusTab';
 import { SECTION_REGISTRY } from './nav-groups';
 
 // Tab body components — same source of truth used by the drawer.
@@ -100,6 +102,7 @@ const DEFAULT_ORDER: StudentSideViewTabId[] = [
     'parent',
     'onboarding',
     'liveSession',
+    'syllabus',
     'academicActivity',
 ];
 
@@ -140,7 +143,13 @@ export const StudentProfileOverlay = () => {
     const leadSettings = useLeadSettings();
     const parentSettings = useParentSettings();
     const onboardingSettings = useOnboardingSettings();
-    const [tabSettings, setTabSettings] = useState<StudentSideViewSettings | null>(null);
+    const [rawTabSettings, setTabSettings] = useState<StudentSideViewSettings | null>(null);
+    // The Syllabus section only exists while syllabus tracking is switched on for the institute.
+    const { enabled: syllabusOn } = useSyllabusTrackingGate();
+    const tabSettings = useMemo(
+        () => (rawTabSettings && !syllabusOn ? { ...rawTabSettings, syllabusTab: false } : rawTabSettings),
+        [rawTabSettings, syllabusOn]
+    );
     const [activeSection, setActiveSection] = useState<SectionId>('overview');
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [faceLoader, setFaceLoader] = useState(false);
@@ -306,6 +315,19 @@ export const StudentProfileOverlay = () => {
                         subjectFullName={selectedStudent.full_name}
                         subjectEmail={selectedStudent.email}
                         subjectMobileNumber={selectedStudent.mobile_number}
+                    />
+                );
+            case 'syllabus':
+                return (
+                    <StudentSyllabusTab
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        packageSessionIds={
+                            selectedStudent.all_package_session_ids?.length
+                                ? selectedStudent.all_package_session_ids
+                                : selectedStudent.package_session_id
+                                  ? [selectedStudent.package_session_id]
+                                  : []
+                        }
                     />
                 );
             case 'liveSession':

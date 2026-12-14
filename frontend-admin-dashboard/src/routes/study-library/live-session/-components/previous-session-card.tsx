@@ -14,6 +14,7 @@ import {
     DownloadSimple,
     FilmSlate,
     GlobeHemisphereWest,
+    ListChecks,
     Trash,
 } from '@phosphor-icons/react';
 import {
@@ -58,6 +59,8 @@ import { SendMessageDialog } from '@/routes/manage-students/students-list/-compo
 import { SendEmailDialog } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/bulk-actions/send-email-dialog';
 import { useDialogStore } from '@/routes/manage-students/students-list/-hooks/useDialogStore';
 import { StudentTable } from '@/types/student-table-types';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
+import { ClassSheetDialog } from '@/routes/study-library/courses/course-details/-components/syllabus/ClassSheetDialog';
 import { BulkActionInfo } from '@/routes/manage-students/students-list/-types/bulk-actions-types';
 
 interface PreviousSessionCardProps {
@@ -77,6 +80,9 @@ export default function PreviousSessionCard({
     const { t: tCard } = useTranslation('studyLibraryLiveSessionCard');
     const [openDialog, setOpenDialog] = useState<boolean>(false);
     const [openDeleteDialog, setOpenDeleteDialog] = useState<boolean>(false);
+    // Syllabus tracking: "what did this class cover?" for every batch in it.
+    const { enabled: syllabusOn } = useSyllabusTrackingGate();
+    const [openCovered, setOpenCovered] = useState<boolean>(false);
     const [scheduledSessionDetails, setScheduleSessionDetails] =
         useState<SessionDetailsResponse | null>(null);
     const [isAttendanceExporting, setIsAttendanceExporting] = useState<boolean>(false);
@@ -487,6 +493,15 @@ export default function PreviousSessionCard({
                                 <FilmSlate size={16} />
                                 {t('actions.viewRecordings')}
                             </DropdownMenuItem>
+                            {syllabusOn && session.schedule_id ? (
+                                <DropdownMenuItem
+                                    className="cursor-pointer gap-2"
+                                    onClick={() => setOpenCovered(true)}
+                                >
+                                    <ListChecks size={16} />
+                                    Mark what was covered
+                                </DropdownMenuItem>
+                            ) : null}
                             {canDelete && session.schedule_id ? (
                                 <>
                                     <DropdownMenuSeparator />
@@ -764,6 +779,14 @@ export default function PreviousSessionCard({
                     timeRangeLabel={timeRangeLabel ?? session.start_time}
                     isRecurring={session.recurrence_type !== 'once'}
                     term={liveSessionTerm}
+                />
+            ) : null}
+
+            {syllabusOn && session.schedule_id ? (
+                <ClassSheetDialog
+                    open={openCovered}
+                    onOpenChange={setOpenCovered}
+                    scheduleId={session.schedule_id}
                 />
             ) : null}
 
