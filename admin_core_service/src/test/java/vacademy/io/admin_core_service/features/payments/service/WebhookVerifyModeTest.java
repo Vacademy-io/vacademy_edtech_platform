@@ -195,4 +195,87 @@ class WebhookVerifyModeTest {
         assertEquals("SUCCESS", applied.getBody());
         verify(paymentLogService).updatePaymentLogsForWebhook("MP1", "PHONEPE", "PAID", "inst-owner");
     }
+
+    // ── Signature problems never lose a real payment ─────────────────────────
+
+    private static final String CASHFREE_FAILED = "{\"type\":\"PAYMENT_FAILED_WEBHOOK\",\"data\":{"
+            + "\"order\":{\"order_id\":\"order_123\",\"order_amount\":499.0},"
+            + "\"payment\":{\"payment_status\":\"FAILED\"}}}";
+
+    @Test
+    @DisplayName("Cashfree enforce: a paid claim with a bad signature is applied when Cashfree confirms it")
+    void cashfreeEnforceBadSignatureStillConfirmedByGateway() {
+        when(verifier.cashfreeMode()).thenReturn(Mode.ENFORCE);
+        when(verifier.verifyCashfree("order_123", PaymentStatusEnum.PAID))
+                .thenReturn(new Outcome(Result.OK, "inst-owner", "PAID"));
+        when(verifier.checkCashfreeSignature(any(), any(), any(), any(), any()))
+                .thenReturn(PaymentWebhookVerifier.SignatureResult.MISMATCH);
+
+        ResponseEntity<String> response = cashfreeService.processWebHook(CASHFREE_PAID, "bad", "123", "inst-request");
+
+        assertEquals("SUCCESS", response.getBody());
+        verify(paymentLogService).updatePaymentLogsForWebhook("order_123", "CASHFREE", "PAID", "inst-owner");
+    }
+
+    @Test
+    @DisplayName("Cashfree enforce: a forged paid claim is not applied whatever its signature")
+    void cashfreeEnforceForgedPaidNotApplied() {
+        when(verifier.cashfreeMode()).thenReturn(Mode.ENFORCE);
+        when(verifier.verifyCashfree("order_123", PaymentStatusEnum.PAID))
+                .thenReturn(new Outcome(Result.STATUS_MISMATCH, "inst-owner", "ACTIVE"));
+        when(verifier.checkCashfreeSignature(any(), any(), any(), any(), any()))
+                .thenReturn(PaymentWebhookVerifier.SignatureResult.MISMATCH);
+
+        ResponseEntity<String> response = cashfreeService.processWebHook(CASHFREE_PAID, "bad", "123", "inst-request");
+
+        assertEquals("IGNORED", response.getBody());
+        verify(paymentLogService, never()).updatePaymentLogsForWebhook(anyString(), anyString(), anyString(), anyString());
+        verify(paymentLogService, never()).updatePaymentLogsByOrderId(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("Cashfree enforce: a failure claim is applied only when correctly signed")
+    void cashfreeEnforceFailureNeedsSignature() {
+        when(verifier.cashfreeMode()).thenReturn(Mode.ENFORCE);
+        when(verifier.verifyCashfree("order_123", PaymentStatusEnum.FAILED))
+                .thenReturn(new Outcome(Result.OK, "inst-owner", "ACTIVE"));
+        when(verifier.checkCashfreeSignature(any(), any(), any(), any(), any()))
+                .thenReturn(PaymentWebhookVerifier.SignatureResult.MISMATCH);
+
+        ResponseEntity<String> unsigned = cashfreeService.processWebHook(CASHFREE_FAILED, "bad", "123", "inst-request");
+
+        assertEquals("IGNORED", unsigned.getBody());
+        verify(paymentLogService, never()).updatePaymentLogsForWebhook(anyString(), anyString(), anyString(), anyString());
+
+        when(verifier.checkCashfreeSignature(any(), any(), any(), any(), any()))
+                .thenReturn(PaymentWebhookVerifier.SignatureResult.MATCH);
+        ResponseEntity<String> signed = cashfreeService.processWebHook(CASHFREE_FAILED, "good", "123", "inst-request");
+
+        assertEquals("SUCCESS", signed.getBody());
+        verify(paymentLogService).updatePaymentLogsForWebhook("order_123", "CASHFREE", "FAILED", "inst-owner");
+    }
+
+    @Test
+    @DisplayName("PhonePe: a wrong Authorization header is no longer refused; PhonePe's status API decides")
+    void phonePeBadAuthorizationIsConfirmedWithTheGateway() {
+        when(verifier.phonePeMode()).thenReturn(Mode.LOG);
+        when(gatewayService.findInstitutePaymentGatewaySpecifData("PHONEPE", "inst-request"))
+                .thenReturn(Map.of("webhookUsername", "u", "webhookPassword", "p"));
+        when(verifier.verifyPhonePe("MP1", PaymentStatusEnum.PAID))
+                .thenReturn(new Outcome(Result.OK, "inst-owner", "COMPLETED"));
+
+        ResponseEntity<String> response = phonePeService.processWebHook(PHONEPE_PAID, "wrong", "inst-request");
+
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals("SUCCESS", response.getBody());
+        verify(paymentLogService).updatePaymentLogsForWebhook("MP1", "PHONEPE", "PAID", "inst-owner");
+        verify(paymentLogService, never()).updatePaymentLogsByOrderId(anyString(), anyString(), anyString());
+
+        when(verifier.verifyPhonePe("MP1", PaymentStatusEnum.PAID))
+                .thenReturn(new Outcome(Result.STATUS_MISMATCH, "inst-owner", "PENDING"));
+        ResponseEntity<String> forged = phonePeService.processWebHook(PHONEPE_PAID, null, "inst-request");
+
+        assertEquals("IGNORED", forged.getBody());
+        verify(paymentLogService, never()).updatePaymentLogsByOrderId(anyString(), anyString(), anyString());
+    }
 }

@@ -130,20 +130,31 @@ public class PhonePeWebHookService {
             return ResponseEntity.status(400).body("Missing instituteId");
         }
 
-        // Step 4: Verify the SHA256(username:password) signature PhonePe sends in
-        // the Authorization header — but only when webhook credentials have been
-        // configured for this institute (opt-in). If none are set we skip, so
-        // existing setups without credentials keep working unchanged.
-        if (verifySignature && !isSignatureAcceptable(authHeader, instituteId)) {
-            webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED, "Signature verification failed");
-            return ResponseEntity.status(401).body("Invalid webhook signature");
+        // Step 4: Check the SHA256(username:password) value PhonePe sends in the
+        // Authorization header, when webhook credentials are configured for this
+        // institute (opt-in). A delivery that fails the check is not refused: its claim
+        // is applied only if PhonePe's status API confirms it (the enforced path), so a
+        // forged webhook changes nothing and a real payment with a header problem is
+        // still confirmed.
+        SignatureCheck signature = verifySignature ? checkSignature(authHeader, instituteId)
+                : SignatureCheck.NOT_CHECKED;
+        boolean unsigned = signature == SignatureCheck.MISMATCH || signature == SignatureCheck.MISSING
+                || signature == SignatureCheck.ERROR;
+        if (signature != SignatureCheck.NOT_CHECKED) {
+            if (unsigned) {
+                log.warn("WEBHOOK_SIGNATURE vendor=PHONEPE orderId={} result={} action=gateway_check",
+                        merchantOrderId, signature.name().toLowerCase());
+            } else {
+                log.info("WEBHOOK_SIGNATURE vendor=PHONEPE orderId={} result={}", merchantOrderId,
+                        signature.name().toLowerCase());
+            }
         }
 
         log.info("Processing PhonePe webhook for instituteId: {}, orderId: {} (webhookId={})", instituteId,
                 merchantOrderId, webhookId);
 
         // Step 5: Handle events
-        EventResult handled = handleEvent(webhookId, payload, webhookDTO, instituteId);
+        EventResult handled = handleEvent(webhookId, payload, webhookDTO, instituteId, unsigned);
         if (handled.notApplied() != null) {
             return handled.notApplied();
         }
@@ -177,10 +188,11 @@ public class PhonePeWebHookService {
     /**
      * Applies a completed/failed event to the order's payment logs. In log mode this is the
      * previous handling, unchanged, and the read-back is left for after processing; in enforce
-     * mode the event is applied only when PhonePe confirms it.
+     * mode, and for a delivery whose Authorization header failed the check, the event is
+     * applied only when PhonePe's status API confirms it.
      */
     private EventResult handleEvent(String webhookId, String payload, PhonePeWebHookDTO webhookDTO,
-            String instituteId) {
+            String instituteId, boolean unsigned) {
         String event = webhookDTO.getEvent();
         String merchantOrderId = webhookDTO.getPayload().getMerchantOrderId();
         String state = webhookDTO.getPayload().getState();
@@ -205,7 +217,7 @@ public class PhonePeWebHookService {
         }
 
         PaymentWebhookVerifier.Mode mode = webhookVerifier.phonePeMode();
-        if (mode != PaymentWebhookVerifier.Mode.ENFORCE) {
+        if (mode != PaymentWebhookVerifier.Mode.ENFORCE && !unsigned) {
             paymentLogService.updatePaymentLogsByOrderId(merchantOrderId, claimed.name(), instituteId);
             return new EventResult(null, claimed);
         }
@@ -233,17 +245,18 @@ public class PhonePeWebHookService {
         return EventResult.DONE;
     }
 
+    /** Result of the Authorization header check. */
+    enum SignatureCheck { MATCH, MISMATCH, MISSING, NO_SECRET, ERROR, NOT_CHECKED }
+
     /**
-     * Validates the PhonePe webhook Authorization header, which is
+     * Checks the PhonePe webhook Authorization header, which is
      * {@code SHA256(username:password)} (hex) of the credentials configured on
      * both the PhonePe dashboard and our gateway mapping.
      *
-     * <p>Opt-in: if no webhook credentials are configured for the institute we
-     * return {@code true} (skip), preserving behaviour for setups that haven't
-     * set them yet. When credentials ARE configured, a missing or mismatched
-     * header is rejected.
+     * <p>Opt-in: NO_SECRET when no webhook credentials are configured for the
+     * institute (the webhook is handled as before).
      */
-    private boolean isSignatureAcceptable(String authHeader, String instituteId) {
+    private SignatureCheck checkSignature(String authHeader, String instituteId) {
         try {
             Map<String, Object> gatewayData = institutePaymentGatewayMappingService
                     .findInstitutePaymentGatewaySpecifData(PaymentGateway.PHONEPE.name(), instituteId);
@@ -253,13 +266,13 @@ public class PhonePeWebHookService {
             if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
                 log.warn("No PhonePe webhook credentials configured for institute {} — skipping signature verification",
                         instituteId);
-                return true;
+                return SignatureCheck.NO_SECRET;
             }
 
             if (!StringUtils.hasText(authHeader)) {
                 log.error("PhonePe webhook missing Authorization header but credentials are configured for institute {}",
                         instituteId);
-                return false;
+                return SignatureCheck.MISSING;
             }
 
             String input = username + ":" + password;
@@ -275,11 +288,11 @@ public class PhonePeWebHookService {
             if (!matches) {
                 log.error("PhonePe webhook signature mismatch for institute {}", instituteId);
             }
-            return matches;
+            return matches ? SignatureCheck.MATCH : SignatureCheck.MISMATCH;
 
         } catch (Exception e) {
             log.error("Error verifying PhonePe webhook signature for institute {}", instituteId, e);
-            return false;
+            return SignatureCheck.ERROR;
         }
     }
 
