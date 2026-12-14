@@ -3,7 +3,8 @@
         "outline": "Outline",
         "contentStructure": "Content Structure",
         "assessment": "Assessment",
-        "courseDiscussion": "{{course}} Discussion"
+        "courseDiscussion": "{{course}} Discussion",
+        "coveredInClass": "Covered in class"
     },
     "progress": {
         "percentCompleted": "{{percent}}% completed",

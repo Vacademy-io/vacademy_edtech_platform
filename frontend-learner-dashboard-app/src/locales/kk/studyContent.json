@@ -3,7 +3,8 @@
         "outline": "Жоспар",
         "contentStructure": "Мазмұн құрылымы",
         "assessment": "Бағалау",
-        "courseDiscussion": "{{course}}: талқылау"
+        "courseDiscussion": "{{course}}: талқылау",
+        "coveredInClass": "Сабақта өтілгені"
     },
     "progress": {
         "percentCompleted": "{{percent}}% аяқталды",

@@ -60,5 +60,11 @@
         "blocksDone_other": "{{count}} апталық блоктың {{done}} аяқталды · {{percent}}%",
         "morePoints_one": "+тағы {{count}} тақырып",
         "morePoints_other": "+тағы {{count}} тақырып"
+    },
+    "covered": {
+        "summary": "Әзірге {{total}} бөлімнің {{covered}} өтілді",
+        "syllabusName": "Оқу бағдарламасы: {{name}}",
+        "emptyTitle": "Әзірге ештеңе өтілді деп белгіленбеген.",
+        "emptyBody": "Мұғалім сабақта не өтілгенін белгілегенде, ол осында күн бойынша көрсетіледі."
     }
 }

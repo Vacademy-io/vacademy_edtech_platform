@@ -3,7 +3,8 @@
         "outline": "Структура",
         "contentStructure": "Структура контента",
         "assessment": "Оценивание",
-        "courseDiscussion": "Обсуждение: {{course}}"
+        "courseDiscussion": "Обсуждение: {{course}}",
+        "coveredInClass": "Пройдено на занятиях"
     },
     "progress": {
         "percentCompleted": "Пройдено {{percent}}%",

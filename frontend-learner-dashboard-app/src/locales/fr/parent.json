@@ -58,7 +58,8 @@
       "seeProgress": "Voir les leçons",
       "upcoming": "{{count}} à venir",
       "seeClasses": "Voir le programme"
-    }
+    },
+    "syllabusCovered": "Vu en classe"
   },
   "account": {
     "logout": "Se déconnecter",
@@ -727,5 +728,10 @@
       "journeyTimeline": "Chronologie du parcours",
       "current": "En cours"
     }
+  },
+  "syllabusCovered": {
+    "summary": "Ce que la classe de {{name}} a vu, et quand.",
+    "offTitle": "Votre établissement n'a pas activé cette fonction",
+    "offBody": "Quand votre établissement commencera à noter ce qui est vu en classe, cela apparaîtra ici."
   }
 }

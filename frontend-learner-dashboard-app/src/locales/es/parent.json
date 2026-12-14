@@ -58,7 +58,8 @@
       "seeProgress": "Ver lecciones",
       "upcoming": "{{count}} próximas",
       "seeClasses": "Ver horario"
-    }
+    },
+    "syllabusCovered": "Visto en clase"
   },
   "account": {
     "logout": "Cerrar sesión",
@@ -717,5 +718,10 @@
       "journeyTimeline": "Cronología del proceso",
       "current": "Actual"
     }
+  },
+  "syllabusCovered": {
+    "summary": "Lo que ha visto la clase de {{name}} y cuándo.",
+    "offTitle": "Tu centro aún no ha activado esta función",
+    "offBody": "Cuando tu centro empiece a registrar lo que se ve en clase, aparecerá aquí."
   }
 }

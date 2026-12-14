@@ -3,7 +3,8 @@
         "outline": "Plan",
         "contentStructure": "Structure du contenu",
         "assessment": "Évaluation",
-        "courseDiscussion": "Discussion sur le {{course}}"
+        "courseDiscussion": "Discussion sur le {{course}}",
+        "coveredInClass": "Vu en classe"
     },
     "progress": {
         "percentCompleted": "{{percent}} % terminé",

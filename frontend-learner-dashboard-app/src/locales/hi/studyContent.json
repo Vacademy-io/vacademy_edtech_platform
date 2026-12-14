@@ -3,7 +3,8 @@
         "outline": "रूपरेखा",
         "contentStructure": "सामग्री संरचना",
         "assessment": "मूल्यांकन",
-        "courseDiscussion": "{{course}} चर्चा"
+        "courseDiscussion": "{{course}} चर्चा",
+        "coveredInClass": "कक्षा में पढ़ाया गया"
     },
     "progress": {
         "percentCompleted": "{{percent}}% पूर्ण",

@@ -104,6 +104,10 @@ export const LEARNER_PROFILE_CUSTOM_FIELDS = `${BASE_URL}/admin-core-service/lea
 export const LEARNER_BATCH_DETAIL = `${BASE_URL}/admin-core-service/learner/info/v1/batch-details`;
 /** Syllabus units the learner's batch has completed (drip `batch_unit_complete` rules). */
 export const LEARNER_SYLLABUS_UNLOCKED_UNITS = `${BASE_URL}/admin-core-service/syllabus/learner/v1/unlocked-units`;
+// Syllabus portions this learner's batch covered, by date ("Covered in class" tab).
+// Answers {shown:false} when the institute has syllabus tracking off; 403 if the
+// caller is not in that batch.
+export const LEARNER_SYLLABUS_COVERED = `${BASE_URL}/admin-core-service/syllabus/learner/v1/covered`;
 // Learner self-service payment method (saved card + billing details)
 export const LEARNER_PAYMENT_METHOD_SUMMARY = `${BASE_URL}/admin-core-service/learner/payment-method/v1/summary`;
 export const LEARNER_PAYMENT_METHOD_SETUP_INTENT = `${BASE_URL}/admin-core-service/learner/payment-method/v1/stripe/setup-intent`;
@@ -498,3 +502,5 @@ export const PARENT_PORTAL_CHILD_BADGES = (childUserId: string) =>
   `${PARENT_PORTAL_V1}/children/${childUserId}/badges`;
 export const PARENT_PORTAL_CHILD_CERTIFICATES = (childUserId: string) =>
   `${PARENT_PORTAL_V1}/children/${childUserId}/certificates`;
+export const PARENT_PORTAL_CHILD_SYLLABUS_COVERED = (childUserId: string) =>
+  `${PARENT_PORTAL_V1}/children/${childUserId}/syllabus-covered`;
