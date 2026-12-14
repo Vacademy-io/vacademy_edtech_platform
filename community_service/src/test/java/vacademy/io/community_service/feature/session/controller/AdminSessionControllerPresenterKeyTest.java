@@ -72,6 +72,7 @@ class AdminSessionControllerPresenterKeyTest {
 
     private NotificationService notifications;
     private PresenterKeyService presenterKeys;
+    private AdminSessionController admin;
     private MockMvc mvc;
 
     @BeforeEach
@@ -98,7 +99,7 @@ class AdminSessionControllerPresenterKeyTest {
         ReflectionTestUtils.setField(sessions, "persistenceService", mock(LiveSessionPersistenceService.class));
         ReflectionTestUtils.setField(sessions, "broadcastExecutor", broadcasts);
 
-        AdminSessionController admin = new AdminSessionController();
+        admin = new AdminSessionController();
         ReflectionTestUtils.setField(admin, "liveSessionService", sessions);
         presenterKeys = spy(new PresenterKeyService());
         ReflectionTestUtils.setField(admin, "presenterKeyService", presenterKeys);
@@ -116,6 +117,7 @@ class AdminSessionControllerPresenterKeyTest {
 
     @AfterEach
     void tearDown() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
         heartbeats.shutdownNow();
         broadcasts.shutdownNow();
     }
@@ -157,6 +159,24 @@ class AdminSessionControllerPresenterKeyTest {
         String id = plainSession();
 
         mvc.perform(control("/start", id).header(KEY_HEADER, "anything")).andExpect(status().isOk());
+    }
+
+    @Test
+    void enforcingRefusesAnonymousControlOfASessionWithoutKey() throws Exception {
+        String id = plainSession();
+        admin.unkeyedMode = "enforce";
+
+        mvc.perform(control("/start", id)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void enforcingLetsASignedInPresenterDriveASessionWithoutKey() throws Exception {
+        String id = plainSession();
+        admin.unkeyedMode = "enforce";
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("admin", null, List.of()));
+
+        mvc.perform(control("/start", id)).andExpect(status().isOk());
     }
 
     @Test

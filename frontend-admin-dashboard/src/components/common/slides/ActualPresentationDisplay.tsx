@@ -2,6 +2,8 @@
 // @ts-nocheck
 'use client';
 
+import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
 import React, { useState, useEffect, useRef } from 'react';
 import { SlideRenderer } from './SlideRenderer'; // Assuming SlideRenderer is in the same directory
 import { LiveSessionActionBar } from './components/LiveSessionActionBar';
@@ -138,8 +140,10 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
         setSseStatus('connecting');
         setParticipantsList([]);
         console.log(`[ActualPresentationDisplay] SSE init. Session ID: ${sessionId}`);
-        const sseUrl = `${ADMIN_SSE_URL_BASE}${sessionId}`;
-        console.log(`[ActualPresentationDisplay] SSE connecting to: ${sseUrl}`);
+        // EventSource cannot send headers: the presenter proves who they are with ?token=.
+        const accessToken = getTokenFromCookie(TokenKey.accessToken);
+        const sseUrl = `${ADMIN_SSE_URL_BASE}${sessionId}${accessToken ? `?token=${encodeURIComponent(accessToken)}` : ''}`;
+        console.log(`[ActualPresentationDisplay] SSE connecting to session: ${sessionId}`);
         const newEventSource = new EventSource(sseUrl, { withCredentials: true });
         eventSourceRef.current = newEventSource;
 
