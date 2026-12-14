@@ -261,6 +261,9 @@ export const syllabusKeys = {
     students: (psId: string) => ['syllabus-tracking', 'students', psId] as const,
     student: (psId: string, userId: string) => ['syllabus-tracking', 'student', psId, userId] as const,
     classSheet: (scheduleId: string) => ['syllabus-tracking', 'class-sheet', scheduleId] as const,
+    reportCompletion: (instituteId: string) => ['syllabus-tracking', 'report-completion', instituteId] as const,
+    reportBehind: (instituteId: string) => ['syllabus-tracking', 'report-behind', instituteId] as const,
+    reportPlan: (psId: string) => ['syllabus-tracking', 'report-plan', psId] as const,
 };
 
 export const fetchBatchOverview = async (psId: string): Promise<BatchOverview> =>
@@ -398,7 +401,17 @@ export const fetchClassLog = async (psId: string): Promise<ClassLog> =>
         })
     ).data;
 
-export const fetchToMark = async (psId: string): Promise<{ classes: BatchClass[] }> =>
+export interface OverdueUnit {
+    unit_id: string;
+    title: string;
+    planned_end: string;
+    portions_left: number;
+    days_late: number;
+}
+
+export const fetchToMark = async (
+    psId: string
+): Promise<{ classes: BatchClass[]; overdue_units?: OverdueUnit[] }> =>
     (
         await authenticatedAxiosInstance.get(`${API}/batch/to-mark`, {
             params: { instituteId: inst(), packageSessionId: psId },
@@ -604,3 +617,68 @@ export const useSyllabusTrackingGate = (active = true) => {
     });
     return { enabled: Boolean(query.data?.enabled), isLoading: active && query.isLoading };
 };
+
+// ── Reports (phase 3) ────────────────────────────────────────────────────────
+
+export interface CompletionRow {
+    package_session_id: string;
+    course: string;
+    level: string;
+    batch: string;
+    syllabus: string;
+    start_date: string;
+    total: number;
+    taught: number;
+    planned_by_today: number;
+    taught_pct: number;
+    planned_pct: number;
+    state: 'NOT_STARTED' | 'ON_SCHEDULE' | 'BEHIND' | 'AHEAD';
+    behind_portions: number;
+    teacher_ids: string | null;
+}
+
+export interface BehindRow {
+    user_id: string;
+    student: string;
+    package_session_id: string;
+    batch: string;
+    behind: number;
+    behind_slots: number;
+    slot_unit: 'WEEKS' | 'CLASSES';
+    oldest_missing: string | null;
+    last_attended: string | null;
+}
+
+export type PlanRowStatus = 'TAUGHT' | 'OVERDUE' | 'PLANNED';
+
+export interface PlanVsDeliveredRow {
+    unit: string;
+    portion: string;
+    planned: string | null;
+    taught: string | null;
+    taught_by: string | null;
+    days_late: number | null;
+    status: PlanRowStatus;
+}
+
+export interface PlanVsDelivered {
+    ready: boolean;
+    rows: PlanVsDeliveredRow[];
+    batch?: string;
+    syllabus?: string;
+}
+
+export const fetchCompletionReport = async (): Promise<CompletionRow[]> =>
+    (await authenticatedAxiosInstance.get(`${API}/reports/completion`, { params: { instituteId: inst() } })).data
+        .rows;
+
+export const fetchStudentsBehindReport = async (): Promise<BehindRow[]> =>
+    (await authenticatedAxiosInstance.get(`${API}/reports/students-behind`, { params: { instituteId: inst() } }))
+        .data.rows;
+
+export const fetchPlanVsDelivered = async (psId: string): Promise<PlanVsDelivered> =>
+    (
+        await authenticatedAxiosInstance.get(`${API}/reports/plan-vs-delivered`, {
+            params: { instituteId: inst(), packageSessionId: psId },
+        })
+    ).data;

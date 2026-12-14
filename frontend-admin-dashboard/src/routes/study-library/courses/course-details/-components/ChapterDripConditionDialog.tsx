@@ -17,9 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Plus, Trash, Info } from 'phosphor-react';
+import { Plus, Trash, Info } from '@phosphor-icons/react';
 import type { DripCondition, DripConditionRule } from '@/types/course-settings';
 import { formatDripRule } from '@/utils/drip-conditions';
+import type { BatchUnitCompleteParams } from '@/types/course-settings';
+import { BatchUnitRuleField, useBatchUnitRuleAvailable } from './syllabus/BatchUnitRuleField';
 
 // Helper functions to convert between ISO string and local datetime-local format
 function toLocalDateTimeString(isoString: string): string {
@@ -233,6 +235,7 @@ export function ChapterDripConditionDialog({
                                     <ConditionForm
                                         condition={condition}
                                         chapterId={chapterId!}
+                                        packageId={packageId}
                                         onSave={handleSaveCondition}
                                         saving={saving}
                                         allChapters={allChapters}
@@ -292,6 +295,7 @@ export function ChapterDripConditionDialog({
                         {editingConditionId === 'new' && (
                             <ConditionForm
                                 chapterId={chapterId!}
+                                packageId={packageId}
                                 onSave={handleSaveCondition}
                                 saving={saving}
                                 allChapters={allChapters}
@@ -313,6 +317,7 @@ export function ChapterDripConditionDialog({
 interface ConditionFormProps {
     condition?: DripCondition;
     chapterId: string;
+    packageId: string | null;
     onSave: (condition: Omit<DripCondition, 'id'>) => void;
     saving: boolean;
     allChapters?: Array<{ id: string; name: string }>;
@@ -321,11 +326,13 @@ interface ConditionFormProps {
 function ConditionForm({
     condition,
     chapterId,
+    packageId,
     onSave,
     saving,
     allChapters = [],
 }: ConditionFormProps) {
     const { t } = useTranslation('studyLibraryCourseDetailsChapterDripConditionDialog');
+    const unitRuleOn = useBatchUnitRuleAvailable();
     const target = 'chapter';
 
     // Extract first config from array or create default
@@ -367,6 +374,9 @@ function ConditionForm({
                     type: 'sequential',
                     params: { requires_previous: true, threshold: 100 },
                 };
+                break;
+            case 'batch_unit_complete':
+                newRules[index] = { type: 'batch_unit_complete', params: { unit_id: '' } };
                 break;
         }
         setRules(newRules);
@@ -545,6 +555,19 @@ function ConditionForm({
                 );
             }
 
+            case 'batch_unit_complete':
+                return (
+                    <BatchUnitRuleField
+                        packageId={packageId}
+                        value={rule.params as BatchUnitCompleteParams}
+                        onChange={(params) => {
+                            const next = [...rules];
+                            next[index] = { type: 'batch_unit_complete', params };
+                            setRules(next);
+                        }}
+                    />
+                );
+
             default:
                 return null;
         }
@@ -553,6 +576,9 @@ function ConditionForm({
     const handleSubmit = () => {
         // Validate
         const hasEmptyFields = rules.some((rule) => {
+            if (rule.type === 'batch_unit_complete') {
+                return !(rule.params as BatchUnitCompleteParams).unit_id;
+            }
             if (rule.type === 'date_based') {
                 const params = rule.params as { unlock_date: string };
                 return !params.unlock_date;
@@ -632,6 +658,9 @@ function ConditionForm({
                                         </SelectItem>
                                         <SelectItem value="prerequisite">{t('ruleTypes.prerequisite')}</SelectItem>
                                         <SelectItem value="sequential">{t('ruleTypes.sequential')}</SelectItem>
+                                        {(unitRuleOn || rule.type === 'batch_unit_complete') && (
+                                            <SelectItem value="batch_unit_complete">When the batch completes a unit</SelectItem>
+                                        )}
                                     </SelectContent>
                                 </Select>
                             </div>

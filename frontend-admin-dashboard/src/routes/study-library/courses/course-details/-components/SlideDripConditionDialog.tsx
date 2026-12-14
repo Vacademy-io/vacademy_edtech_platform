@@ -16,9 +16,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Plus, Trash, Info } from 'phosphor-react';
+import { Plus, Trash, Info } from '@phosphor-icons/react';
 import type { DripCondition, DripConditionRule } from '@/types/course-settings';
 import { formatDripRule } from '@/utils/drip-conditions';
+import type { BatchUnitCompleteParams } from '@/types/course-settings';
+import { BatchUnitRuleField, useBatchUnitRuleAvailable } from './syllabus/BatchUnitRuleField';
 
 // Helper functions to convert between ISO string and local datetime-local format
 function toLocalDateTimeString(isoString: string): string {
@@ -234,6 +236,7 @@ export function SlideDripConditionDialog({
                                     <ConditionForm
                                         condition={condition}
                                         slideId={slideId!}
+                                        packageId={packageId}
                                         onSave={handleSaveCondition}
                                         saving={saving}
                                         allSlides={allSlides}
@@ -299,6 +302,7 @@ export function SlideDripConditionDialog({
                         {editingConditionId === 'new' && (
                             <ConditionForm
                                 slideId={slideId!}
+                                packageId={packageId}
                                 onSave={handleSaveCondition}
                                 saving={saving}
                                 allSlides={allSlides}
@@ -320,13 +324,15 @@ export function SlideDripConditionDialog({
 interface ConditionFormProps {
     condition?: DripCondition;
     slideId: string;
+    packageId: string | null;
     onSave: (condition: Omit<DripCondition, 'id'>) => void;
     saving: boolean;
     allSlides?: Array<{ id: string; heading: string }>;
 }
 
-function ConditionForm({ condition, slideId, onSave, saving, allSlides = [] }: ConditionFormProps) {
+function ConditionForm({ condition, slideId, packageId, onSave, saving, allSlides = [] }: ConditionFormProps) {
     const { t } = useTranslation('studyLibrarySlideDripConditionDialog');
+    const unitRuleOn = useBatchUnitRuleAvailable();
     const target = 'slide';
 
     // Extract first config from array or create default
@@ -368,6 +374,9 @@ function ConditionForm({ condition, slideId, onSave, saving, allSlides = [] }: C
                     type: 'sequential',
                     params: { requires_previous: true, threshold: 100 },
                 };
+                break;
+            case 'batch_unit_complete':
+                newRules[index] = { type: 'batch_unit_complete', params: { unit_id: '' } };
                 break;
         }
         setRules(newRules);
@@ -542,6 +551,19 @@ function ConditionForm({ condition, slideId, onSave, saving, allSlides = [] }: C
                 );
             }
 
+            case 'batch_unit_complete':
+                return (
+                    <BatchUnitRuleField
+                        packageId={packageId}
+                        value={rule.params as BatchUnitCompleteParams}
+                        onChange={(params) => {
+                            const next = [...rules];
+                            next[index] = { type: 'batch_unit_complete', params };
+                            setRules(next);
+                        }}
+                    />
+                );
+
             default:
                 return null;
         }
@@ -550,6 +572,9 @@ function ConditionForm({ condition, slideId, onSave, saving, allSlides = [] }: C
     const handleSubmit = () => {
         // Validate
         const hasEmptyFields = rules.some((rule) => {
+            if (rule.type === 'batch_unit_complete') {
+                return !(rule.params as BatchUnitCompleteParams).unit_id;
+            }
             if (rule.type === 'date_based') {
                 const params = rule.params as { unlock_date: string };
                 return !params.unlock_date;
@@ -635,6 +660,11 @@ function ConditionForm({ condition, slideId, onSave, saving, allSlides = [] }: C
                                         <SelectItem value="sequential">
                                             {t('ruleTypeSequential')}
                                         </SelectItem>
+                                        {(unitRuleOn || rule.type === 'batch_unit_complete') && (
+                                            <SelectItem value="batch_unit_complete">
+                                                When the batch completes a unit
+                                            </SelectItem>
+                                        )}
                                     </SelectContent>
                                 </Select>
                             </div>
