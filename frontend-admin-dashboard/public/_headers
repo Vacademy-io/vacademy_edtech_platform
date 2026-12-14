@@ -6,11 +6,20 @@
   Content-Type: application/json
 
 # The admin dashboard is shown in frames only by itself and Vacademy's own sites.
+# Content-Security-Policy-Report-Only is REPORT-ONLY (blocks nothing; violations show in
+# the browser console): built from what the app loads, script-src is the list to tighten
+# before enforcing. Referrer-Policy strict-origin: other sites (and players such as
+# YouTube, which need a Referer) see the origin only, never a path or query.
 /*
   Content-Security-Policy: frame-ancestors 'self' https://vacademy.io https://*.vacademy.io
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://code.iconify.design https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://challenges.cloudflare.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://www.youtube.com https://player.vimeo.com https://source.zoom.us https://checkout.razorpay.com https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self' https://vacademy.io https://*.vacademy.io
 
 # Embeddable on any site: the public AI content player, and the demo app the demo stage frames.
 /content/*
   ! Content-Security-Policy
+  ! Content-Security-Policy-Report-Only
 https://demo-app.vacademy.io/*
   ! Content-Security-Policy
+  ! Content-Security-Policy-Report-Only
