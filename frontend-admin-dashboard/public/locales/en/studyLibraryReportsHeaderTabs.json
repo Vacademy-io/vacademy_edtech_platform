@@ -16,6 +16,7 @@
     "saveChanges": "Save Changes",
     "toast": {
         "settingsUpdated": "Settings updated!",
-        "updateFailed": "Failed to update"
+        "updateFailed": "Failed to update",
+        "loadFailed": "Couldn't load the saved settings, so everything starts unticked."
     }
 }
