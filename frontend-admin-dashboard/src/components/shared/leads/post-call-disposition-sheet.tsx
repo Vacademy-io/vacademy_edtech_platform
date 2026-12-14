@@ -55,6 +55,7 @@ import {
 } from './follow-up-fields';
 import { LeadAttributeFields, useLeadAttributeFields } from './lead-attribute-fields';
 import { useAdmissionCourseGuard } from './admission-course-guard';
+import { useLeadStatusWarning } from './lead-status-warning';
 import { serverRefusal } from './services/admission-check';
 import {
     fetchLeadStatuses,
@@ -398,8 +399,12 @@ function PostCallDispositionSheet({
     // Moving someone with no course or fee plan to the admission status asks first (or
     // explains why it can't), when the institute has that rule switched on.
     const { confirmAdmission, admissionDialog } = useAdmissionCourseGuard();
+    const { confirmStatusWarning, statusWarningDialog } = useLeadStatusWarning();
     const save = async () => {
         if (statusChanged && !doneRef.current.status) {
+            // The institute's own warning for leaving the current status or entering the new one.
+            const current = statuses.find((s) => s.id === initialStatusId) ?? null;
+            if (!(await confirmStatusWarning({ from: [current], to: effectiveStatus }))) return;
             if (!(await confirmAdmission([payload.responseId], effectiveStatus))) return;
         }
         saveMutation.mutate();
@@ -670,6 +675,7 @@ function PostCallDispositionSheet({
                 </div>
             </SheetContent>
             {admissionDialog}
+            {statusWarningDialog}
         </Sheet>
     );
 }

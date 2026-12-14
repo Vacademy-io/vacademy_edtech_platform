@@ -10,6 +10,7 @@ import {
     TreeStructure,
     Trash,
     ArrowLineLeft,
+    WarningCircle,
 } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
@@ -80,6 +81,7 @@ export default function StatusRow({
     const hidden = row.show_in_filter === false;
     const color = row.color || DEFAULT_STATUS_COLOR;
     const hasMoveOptions = moveTargets.length > 0 || canMoveToTop;
+    const warns = !!row.warn_on_change;
 
     return (
         <div
@@ -178,6 +180,41 @@ export default function StatusRow({
                 }
             >
                 {hidden ? <EyeSlash className="size-4" /> : <Eye className="size-4" />}
+            </MyButton>
+
+            <MyButton
+                buttonType="text"
+                layoutVariant="icon"
+                scale="small"
+                aria-pressed={warns}
+                aria-label={
+                    warns
+                        ? t('row.warnOnChangeOffAriaLabel', {
+                              defaultValue: 'Stop asking to confirm moves in or out',
+                          })
+                        : t('row.warnOnChangeOnAriaLabel', {
+                              defaultValue: 'Ask to confirm moves in or out',
+                          })
+                }
+                title={
+                    warns
+                        ? t('row.warnOnChangeOnTitle', {
+                              defaultValue:
+                                  'Warning on: counsellors confirm before moving a lead into or out of this status',
+                          })
+                        : t('row.warnOnChangeOffTitle', {
+                              defaultValue:
+                                  'Warn counsellors before they move a lead into or out of this status',
+                          })
+                }
+                onClick={() => onChange({ warn_on_change: !warns })}
+                className={
+                    warns
+                        ? 'shrink-0 !text-warning-500'
+                        : 'shrink-0 !text-neutral-300 hover:!text-warning-500'
+                }
+            >
+                <WarningCircle className="size-4" weight={warns ? 'fill' : 'regular'} />
             </MyButton>
 
             <MyButton

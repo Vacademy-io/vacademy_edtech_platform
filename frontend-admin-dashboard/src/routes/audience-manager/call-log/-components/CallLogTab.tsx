@@ -112,6 +112,10 @@ import { CallHealthCell, CallHealthSheet } from './CallHealth';
 import { Checkbox } from '@/components/ui/checkbox';
 import { LeadStatusSelect } from '@/components/shared/lead-status-select';
 import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import {
+    useLeadStatusWarning,
+    type StatusWarningSource,
+} from '@/components/shared/leads/lead-status-warning';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { BulkAssignCounsellorDialog } from '@/components/shared/leads/bulk-assign-counsellor-dialog';
 import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dialog';
@@ -1055,6 +1059,9 @@ export default function CallLogTab({
                     onClose={() => setBulkDialog('NONE')}
                     statuses={leadStatuses}
                     count={selectedResponseIds.length}
+                    currentStatusKeys={selectedRows.map(
+                        (r) => r.lead_status_key ?? r.lead_status_label ?? null
+                    )}
                     onConfirm={async (statusId) => {
                         const res = await bulkSetLeadStatus(instituteId, [...selected], statusId);
                         setBulkDialog('NONE');
@@ -1325,17 +1332,21 @@ function BulkLeadStatusDialog({
     onClose,
     statuses,
     count,
+    currentStatusKeys,
     onConfirm,
 }: {
     open: boolean;
     onClose: () => void;
-    statuses: { id: string; label: string; color: string }[];
+    statuses: (StatusWarningSource & { id: string; color: string })[];
     count: number;
+    /** Current status key (or label) of each selected lead, for the exit warnings. */
+    currentStatusKeys: (string | null)[];
     onConfirm: (statusId: string) => Promise<void>;
 }) {
     const { t } = useTranslation('audienceManagerCallLogTab');
     const [statusId, setStatusId] = useState('');
     const [busy, setBusy] = useState(false);
+    const { confirmStatusWarning, statusWarningDialog } = useLeadStatusWarning();
     useEffect(() => {
         if (open) setStatusId('');
     }, [open]);
@@ -1352,6 +1363,18 @@ function BulkLeadStatusDialog({
                     scale="medium"
                     disabled={!statusId || busy}
                     onClick={async () => {
+                        // The institute's own warnings for the statuses left and the one entered.
+                        const target = statuses.find((s) => s.id === statusId);
+                        const current = currentStatusKeys.map((key) =>
+                            key
+                                ? (statuses.find((s) => s.status_key === key) ??
+                                  statuses.find((s) => s.label === key) ??
+                                  null)
+                                : null
+                        );
+                        if (!(await confirmStatusWarning({ from: current, to: target, count }))) {
+                            return;
+                        }
                         setBusy(true);
                         try {
                             await onConfirm(statusId);
@@ -1367,6 +1390,7 @@ function BulkLeadStatusDialog({
             }
         >
             <div className="flex flex-col gap-3 py-2">
+                {statusWarningDialog}
                 <Label className="text-xs text-neutral-600">{t('bulkStatusDialog.status')}</Label>
                 <div className="flex flex-wrap gap-2">
                     {statuses.map((s) => (

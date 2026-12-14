@@ -205,6 +205,7 @@ public class LeadStatusService {
                 .groupKey(parent != null ? parent.getStatusKey() : key)
                 // Only a stage can demand a sub-status.
                 .requireChild(parent == null && Boolean.TRUE.equals(dto.getRequireChild()))
+                .warnOnChange(Boolean.TRUE.equals(dto.getWarnOnChange()))
                 .isActive(true)
                 .createdBy(actorUserId)
                 .updatedBy(actorUserId)
@@ -253,6 +254,7 @@ public class LeadStatusService {
             }
             s.setRequireChild(dto.getRequireChild());
         }
+        if (dto.getWarnOnChange() != null) s.setWarnOnChange(dto.getWarnOnChange());
         s.setUpdatedBy(actorUserId);
         s.setUpdatedAt(now);
         LeadStatus saved = leadStatusRepository.save(s);
