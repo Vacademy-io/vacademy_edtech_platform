@@ -632,15 +632,30 @@ const RootComponent = () => {
 
     const setup = async () => {
       listenerHandle = await App.addListener("appUrlOpen", async (event) => {
-        console.log("[OAuth DeepLink] appUrlOpen:", event.url);
+        console.log("[OAuth DeepLink] appUrlOpen");
         try {
           const url = new URL(event.url);
           // In the query, or in the fragment when auth-service puts them there.
           const fragment = new URLSearchParams(url.hash.replace(/^#/, ""));
-          const accessToken =
+          let accessToken =
             url.searchParams.get("accessToken") ?? fragment.get("accessToken");
-          const refreshToken =
+          let refreshToken =
             url.searchParams.get("refreshToken") ?? fragment.get("refreshToken");
+          // Or a one-time code (security.oauth.token-handoff), redeemed here.
+          const { takeOAuthCode, redeemOAuthCode } = await import(
+            "@/lib/auth/oauth-code-handoff"
+          );
+          const { code } = takeOAuthCode(url);
+          if (!accessToken && code) {
+            const { BASE_URL } = await import("@/constants/urls");
+            const redeemed = await redeemOAuthCode(BASE_URL, code);
+            if (redeemed) {
+              accessToken = redeemed.accessToken;
+              refreshToken = redeemed.refreshToken;
+            } else {
+              toast.error("Sign-in expired. Please try again.");
+            }
+          }
 
           if (accessToken && refreshToken) {
             // Close the in-app browser that was opened for OAuth

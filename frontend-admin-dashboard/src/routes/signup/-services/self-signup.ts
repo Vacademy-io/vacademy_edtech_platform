@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { BASE_URL } from '@/constants/urls';
+import { OAUTH_CODE_HANDOFF } from '@/lib/auth/oauth-code-handoff';
 
 const API = `${BASE_URL}/auth-service/v1/self-signup`;
 
@@ -186,6 +187,7 @@ export const startGoogleSignup = (context: SignupContext, buy?: string | null) =
             account_type: 'signup',
             user_type: 'admin',
             product: context.product,
+            ...OAUTH_CODE_HANDOFF,
         })
     );
     window.location.href = `${BASE_URL}/auth-service/oauth2/authorization/google?state=${encodeURIComponent(state)}`;

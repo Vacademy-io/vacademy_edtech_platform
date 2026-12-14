@@ -56,7 +56,6 @@ const AssessmentRegistrationCompleted = ({
   const handleNavigateAssessment = async (replace = false) => {
     try {
       const { value } = await Preferences.get({ key: "accessToken" });
-      console.log("access token after registration before login ", value);
       // Decode token to get user data
       const decodedData = await getTokenDecodedData(value);
       const authorities = decodedData?.authorities;
