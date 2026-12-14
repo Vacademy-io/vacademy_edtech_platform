@@ -187,7 +187,7 @@ export const CopyMoveDestinationPicker = ({
         staleTime: 5 * 60 * 1000,
     });
     const courses = useMemo<CourseWithSessionsType[]>(
-        () => (libraryQuery.data?.length ? libraryQuery.data : (storeLibrary ?? [])),
+        () => (libraryQuery.data?.length ? libraryQuery.data : storeLibrary ?? []),
         [libraryQuery.data, storeLibrary]
     );
 
@@ -288,16 +288,16 @@ export const CopyMoveDestinationPicker = ({
             leaf === 'chapter'
                 ? resolveHidden(moduleHiddenByDepth, modules, (m) => m.module.module_name)
                 : moduleHiddenByDepth
-                  ? (modules.find((m) => isDefaultName(m.module.module_name)) ??
-                    (modules.length === 1 ? modules[0] : undefined))
+                  ? modules.find((m) => isDefaultName(m.module.module_name)) ??
+                    (modules.length === 1 ? modules[0] : undefined)
                   : undefined,
         [leaf, moduleHiddenByDepth, modules]
     );
     const resolvedChapter = useMemo(
         () =>
             leaf === 'chapter' && chapterHiddenByDepth
-                ? (chapters.find((c) => isDefaultName(c.chapter.chapter_name)) ??
-                  (chapters.length === 1 ? chapters[0] : undefined))
+                ? chapters.find((c) => isDefaultName(c.chapter.chapter_name)) ??
+                  (chapters.length === 1 ? chapters[0] : undefined)
                 : undefined,
         [leaf, chapterHiddenByDepth, chapters]
     );
@@ -689,6 +689,68 @@ export const CopyMoveDestinationPicker = ({
         }
     };
 
+    // Module + chapter pickers of the reference (first) batch.
+    const referenceFields = (
+        <>
+            {fixedModuleName && <FixedField label={moduleTerm} value={fixedModuleName} />}
+
+            {showModuleField && (
+                <CascadeField
+                    label={moduleTerm}
+                    placeholder={
+                        modulesQuery.isLoading ? 'Loading…' : `Select ${moduleTerm.toLowerCase()}`
+                    }
+                    value={sel.moduleId}
+                    onChange={setModule}
+                    disabled={!sel.subjectId || modulesQuery.isLoading}
+                    options={toOptions(
+                        modules,
+                        (m) => m.module.id,
+                        (m) => m.module.module_name
+                    )}
+                />
+            )}
+
+            {showLeafField && (
+                <div className="flex w-full flex-col gap-1.5 sm:col-span-2">
+                    <label className="text-body font-medium text-neutral-600">
+                        {leafTerm}
+                        <span className="text-danger-600">*</span>
+                        <span className="ms-1 text-caption font-normal text-neutral-400">
+                            (select one or more)
+                        </span>
+                    </label>
+                    {modulesQuery.isLoading && sel.subjectId ? (
+                        <span className="flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-body text-neutral-400">
+                            <CircleNotch className="size-4 animate-spin" />
+                            Loading {leafTerm.toLowerCase()}s…
+                        </span>
+                    ) : (
+                        <MultiSelect
+                            options={
+                                leaf === 'chapter'
+                                    ? chapters.map((c) => ({
+                                          value: c.chapter.id,
+                                          label: c.chapter.chapter_name,
+                                      }))
+                                    : modules.map((m) => ({
+                                          value: m.module.id,
+                                          label: m.module.module_name,
+                                      }))
+                            }
+                            selected={leafIds}
+                            onChange={setLeafIds}
+                            placeholder={`Select ${leafTerm.toLowerCase()}(s)`}
+                            disabled={leaf === 'chapter' ? !sel.moduleId : !sel.subjectId}
+                            // See CascadeField: inline so the list scrolls inside the dialog.
+                            portal={false}
+                        />
+                    )}
+                </div>
+            )}
+        </>
+    );
+
     return (
         <div className="flex flex-col gap-5">
             {/* Two columns from sm up so the cascade stays short enough to fit
@@ -771,9 +833,9 @@ export const CopyMoveDestinationPicker = ({
                         />
                         {batchKeys.length > 1 && (
                             <p className="text-caption text-neutral-500">
-                                Pick the {chapterTerm.toLowerCase()} for the first one below. The
-                                others start with the same names and get their own picker, so you
-                                can change them where their {chapterTerm.toLowerCase()} differ.
+                                Every one gets its own {chapterTerm.toLowerCase()} picker below.
+                                Pick them for the first one, the others start with the same names
+                                and can be changed where they differ.
                             </p>
                         )}
                     </div>
@@ -825,69 +887,21 @@ export const CopyMoveDestinationPicker = ({
 
                 {fixedSubjectName && <FixedField label={subjectTerm} value={fixedSubjectName} />}
 
-                {fixedModuleName && <FixedField label={moduleTerm} value={fixedModuleName} />}
-
-                {showModuleField && (
-                    <CascadeField
-                        label={moduleTerm}
-                        placeholder={
-                            modulesQuery.isLoading
-                                ? 'Loading…'
-                                : `Select ${moduleTerm.toLowerCase()}`
-                        }
-                        value={sel.moduleId}
-                        onChange={setModule}
-                        disabled={!sel.subjectId || modulesQuery.isLoading}
-                        options={toOptions(
-                            modules,
-                            (m) => m.module.id,
-                            (m) => m.module.module_name
-                        )}
-                    />
-                )}
-
-                {showLeafField && (
-                    <div className="flex w-full flex-col gap-1.5 sm:col-span-2">
-                        <label className="text-body font-medium text-neutral-600">
-                            {leafTerm}
-                            <span className="text-danger-600">*</span>
-                            <span className="ml-1 text-caption font-normal text-neutral-400">
-                                (select one or more)
-                            </span>
-                            {bulk && batchKeys.length > 1 && (
-                                <span className="ms-1 text-caption font-normal text-neutral-500">
-                                    for{' '}
-                                    {batchOptions.find((o) => o.value === batchKeys[0])?.label}
-                                </span>
-                            )}
-                        </label>
-                        {modulesQuery.isLoading && sel.subjectId ? (
-                            <span className="flex h-10 items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-body text-neutral-400">
-                                <CircleNotch className="size-4 animate-spin" />
-                                Loading {leafTerm.toLowerCase()}s…
-                            </span>
-                        ) : (
-                            <MultiSelect
-                                options={
-                                    leaf === 'chapter'
-                                        ? chapters.map((c) => ({
-                                              value: c.chapter.id,
-                                              label: c.chapter.chapter_name,
-                                          }))
-                                        : modules.map((m) => ({
-                                              value: m.module.id,
-                                              label: m.module.module_name,
-                                          }))
-                                }
-                                selected={leafIds}
-                                onChange={setLeafIds}
-                                placeholder={`Select ${leafTerm.toLowerCase()}(s)`}
-                                disabled={leaf === 'chapter' ? !sel.moduleId : !sel.subjectId}
-                                // See CascadeField: inline so the list scrolls inside the dialog.
-                                portal={false}
-                            />
-                        )}
+                {bulk ? (
+                    <div className="flex flex-col gap-2 rounded-md border border-neutral-200 p-3 sm:col-span-2">
+                        <span
+                            className="truncate text-body font-medium text-neutral-700"
+                            title={batchOptions.find((o) => o.value === batchKeys[0])?.label}
+                        >
+                            {batchOptions.find((o) => o.value === batchKeys[0])?.label ??
+                                `Select a ${sessionTerm.toLowerCase()} above`}
+                        </span>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {referenceFields}
+                        </div>
                     </div>
+                ) : (
+                    referenceFields
                 )}
 
                 {bulk &&
@@ -1083,7 +1097,7 @@ export const CopyMoveDestinationPicker = ({
                 disable={!canSubmit}
                 onClick={() => void handleSubmit()}
             >
-                {isSubmitting ? (busyLabel ?? 'Working…') : submitLabel}
+                {isSubmitting ? busyLabel ?? 'Working…' : submitLabel}
             </MyButton>
         </div>
     );
