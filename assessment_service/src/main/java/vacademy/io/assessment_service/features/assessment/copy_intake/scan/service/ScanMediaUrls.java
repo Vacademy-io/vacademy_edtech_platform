@@ -33,11 +33,11 @@ public class ScanMediaUrls {
                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .build()
                     .get()
-                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .uri(b -> b.path("/media-service/public/get-public-url")
                             .queryParam("fileId", fileId)
                             .queryParam("expiryDays", 1)
                             .build())
+                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .retrieve()
                     .bodyToMono(String.class)
                     .block();

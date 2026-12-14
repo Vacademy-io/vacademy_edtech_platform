@@ -889,11 +889,11 @@ public class CopyCheckOrchestratorService {
                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .build()
                     .get()
-                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .uri(uriBuilder -> uriBuilder
                             .path("/media-service/public/get-public-url")
                             .queryParam("fileId", fileId)
                             .build())
+                    .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                     .retrieve()
                     .bodyToMono(String.class)
                     .block();
