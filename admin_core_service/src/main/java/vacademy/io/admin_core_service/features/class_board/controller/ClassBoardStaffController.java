@@ -19,7 +19,9 @@ import vacademy.io.admin_core_service.features.class_board.dto.CreateBoardReques
 import vacademy.io.admin_core_service.features.class_board.dto.SaveSceneRequestDTO;
 import vacademy.io.admin_core_service.features.class_board.dto.SceneSavedDTO;
 import vacademy.io.admin_core_service.features.class_board.dto.UpdateBoardRequestDTO;
+import vacademy.io.admin_core_service.features.class_board.dto.SlideBoardDTO;
 import vacademy.io.admin_core_service.features.class_board.service.ClassBoardService;
+import vacademy.io.admin_core_service.features.class_board.service.SlideBoardsService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -34,9 +36,20 @@ import java.util.List;
 public class ClassBoardStaffController {
 
     private final ClassBoardService service;
+    private final SlideBoardsService slideBoards;
 
-    public ClassBoardStaffController(ClassBoardService service) {
+    public ClassBoardStaffController(ClassBoardService service, SlideBoardsService slideBoards) {
         this.service = service;
+        this.slideBoards = slideBoards;
+    }
+
+    /** The boards this slide is placed on that the caller may see; most recently used first. */
+    @GetMapping("/slide-boards")
+    public ResponseEntity<List<SlideBoardDTO>> slideBoards(
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam("slideId") String slideId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(slideBoards.forStaff(user, instituteId, slideId));
     }
 
     @GetMapping("/boards")

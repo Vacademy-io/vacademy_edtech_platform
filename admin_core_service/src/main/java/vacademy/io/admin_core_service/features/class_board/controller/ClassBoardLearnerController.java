@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.class_board.dto.LearnerBoardItemDTO;
+import vacademy.io.admin_core_service.features.class_board.dto.SlideBoardDTO;
 import vacademy.io.admin_core_service.features.class_board.service.ClassBoardService;
+import vacademy.io.admin_core_service.features.class_board.service.SlideBoardsService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
@@ -23,9 +25,20 @@ import java.util.Map;
 public class ClassBoardLearnerController {
 
     private final ClassBoardService service;
+    private final SlideBoardsService slideBoards;
 
-    public ClassBoardLearnerController(ClassBoardService service) {
+    public ClassBoardLearnerController(ClassBoardService service, SlideBoardsService slideBoards) {
         this.service = service;
+        this.slideBoards = slideBoards;
+    }
+
+    /** The shared boards of the learner's batch that this slide is placed on. */
+    @GetMapping("/slide-boards")
+    public ResponseEntity<List<SlideBoardDTO>> slideBoards(
+            @RequestParam("packageSessionId") String packageSessionId,
+            @RequestParam("slideId") String slideId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(slideBoards.forLearner(user, packageSessionId, slideId));
     }
 
     @GetMapping("/boards")

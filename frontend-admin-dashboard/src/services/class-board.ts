@@ -5,6 +5,7 @@ import {
     ADD_UPDATE_DOCUMENT_SLIDE,
     COPY_SLIDE,
     CLASS_BOARD_STAFF_BOARDS,
+    CLASS_BOARD_STAFF_SLIDE_BOARDS,
     classBoardSceneUrl,
     classBoardUrl,
 } from '@/constants/urls';
@@ -48,6 +49,31 @@ export const fetchClassBoards = async (
     const response = await authenticatedAxiosInstance.get<ClassBoardItem[]>(
         CLASS_BOARD_STAFF_BOARDS,
         { params: { instituteId, packageSessionId } }
+    );
+    return Array.isArray(response.data) ? response.data : [];
+};
+
+/** A board that holds a given slide (GET staff/slide-boards). */
+export interface SlideBoardItem {
+    id: string;
+    name: string;
+    /** When the board was last used (saved). */
+    updated_at: string | null;
+    package_session_id?: string | null;
+    batch_name?: string | null;
+}
+
+export const slideBoardsQueryKey = (instituteId: string, slideId: string) =>
+    ['CLASS_BOARD_SLIDE_BOARDS', instituteId, slideId] as const;
+
+/** Boards that hold this slide, most recently used first, limited to what this user may open. */
+export const fetchSlideBoards = async (
+    instituteId: string,
+    slideId: string
+): Promise<SlideBoardItem[]> => {
+    const response = await authenticatedAxiosInstance.get<SlideBoardItem[]>(
+        CLASS_BOARD_STAFF_SLIDE_BOARDS,
+        { params: { instituteId, slideId } }
     );
     return Array.isArray(response.data) ? response.data : [];
 };

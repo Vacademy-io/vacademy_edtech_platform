@@ -376,5 +376,11 @@
         "sourceNoAccess": "Cet élément vient d'une formation à laquelle vous n'avez pas accès : il ne peut pas être copié dans un cours.",
         "nowhereRestricted": "Il n'y a ici aucun cours à vous auquel ajouter.",
         "restrictedHelp": "Vous pouvez ajouter aux cours de vos propres groupes."
+    },
+    "slideBoards": {
+        "button_one": "{{count}} tableau de cours",
+        "button_other": "{{count}} tableaux de cours",
+        "title": "Tableaux de cours avec cette diapositive",
+        "lastUsed": "Dernière utilisation : {{date}}"
     }
 }

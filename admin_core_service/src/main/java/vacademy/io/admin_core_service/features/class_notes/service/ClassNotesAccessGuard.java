@@ -95,6 +95,24 @@ public class ClassNotesAccessGuard {
         return ids.stream().filter(StringUtils::hasText).findFirst().orElse(null);
     }
 
+    /**
+     * Throws unless {@code user} is staff of {@code instituteId}; then the batches whose boards they
+     * may look through: null for an admin of the institute (every batch), otherwise the batches
+     * they teach (their active faculty mappings there), possibly none.
+     */
+    public java.util.Set<String> requireStaffTaughtBatches(CustomUserDetails user, String instituteId) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        if (branchScope.isAdminIn(user, instituteId)) {
+            return null;
+        }
+        return new java.util.HashSet<>(branchScope.grantedBatchIds(user, instituteId));
+    }
+
+    /** The institute that owns the batch, if the batch exists. */
+    public java.util.Optional<String> instituteOfBatch(String packageSessionId) {
+        return packageSessionRepository.findInstituteIdByPackageSessionId(packageSessionId);
+    }
+
     /** True when the caller holds a live membership in the batch. Never throws for a refusal. */
     public boolean isEnrolledLearner(CustomUserDetails user, String packageSessionId) {
         if (user == null || !StringUtils.hasText(user.getUserId()) || !StringUtils.hasText(packageSessionId)) {

@@ -1,7 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
-import { CLASS_BOARD_LEARNER_BOARD, CLASS_BOARD_LEARNER_BOARDS } from "@/constants/urls";
+import {
+  CLASS_BOARD_LEARNER_BOARD,
+  CLASS_BOARD_LEARNER_BOARDS,
+  CLASS_BOARD_LEARNER_SLIDE_BOARDS,
+} from "@/constants/urls";
 
 /** GET /admin-core-service/class-board/v1/learner/boards?packageSessionId= */
 export interface LearnerBoardListItem {
@@ -68,6 +72,41 @@ export function useSharedClassBoards(packageSessionId: string | undefined | null
   return query.data.length ? query.data : EMPTY;
 }
 const EMPTY: LearnerBoardListItem[] = [];
+
+export async function fetchLearnerSlideBoards(
+  packageSessionId: string,
+  slideId: string
+): Promise<LearnerBoardListItem[]> {
+  const { data } = await authenticatedAxiosInstance.get<unknown>(CLASS_BOARD_LEARNER_SLIDE_BOARDS, {
+    params: { packageSessionId, slideId },
+  });
+  if (!Array.isArray(data)) return [];
+  return data.filter(
+    (item): item is LearnerBoardListItem =>
+      !!item && typeof item === "object" && typeof (item as LearnerBoardListItem).id === "string"
+  );
+}
+
+/**
+ * The batch's shared boards that hold this slide, most recently used first, or
+ * an empty list in every "nothing to show" case (as useSharedClassBoards).
+ */
+export function useSlideClassBoards(
+  packageSessionId: string | undefined | null,
+  slideId: string | undefined | null
+): LearnerBoardListItem[] {
+  const online = useIsOnline();
+  const query = useQuery({
+    queryKey: ["class-board-learner-slide-boards", packageSessionId ?? "", slideId ?? ""],
+    queryFn: () => fetchLearnerSlideBoards(packageSessionId as string, slideId as string),
+    enabled: online && !!packageSessionId && !!slideId,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 60 * 1000,
+  });
+  if (!online || !query.isSuccess) return EMPTY;
+  return query.data.length ? query.data : EMPTY;
+}
 
 export function useLearnerBoard(boardId: string | undefined) {
   return useQuery({
