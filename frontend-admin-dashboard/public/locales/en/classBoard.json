@@ -373,5 +373,11 @@
         "sourceNoAccess": "This item comes from a course you do not have access to, so it cannot be copied into a lecture.",
         "nowhereRestricted": "There is no lecture of your own here to add to.",
         "restrictedHelp": "You can add to lectures of your own batches."
+    },
+    "slideBoards": {
+        "button_one": "{{count}} class board",
+        "button_other": "{{count}} class boards",
+        "title": "Class boards with this slide",
+        "lastUsed": "Last used {{date}}"
     }
 }

@@ -77,5 +77,11 @@
         "use": "Use it: tap inside the item",
         "useDone": "Done: back to the board",
         "cardHint": "Your teacher showed this in class."
+    },
+    "slideBoards": {
+        "button_one": "{{count}} class board",
+        "button_other": "{{count}} class boards",
+        "title": "Class boards with this slide",
+        "lastUsed": "Last used {{date}}"
     }
 }

@@ -77,5 +77,11 @@
         "use": "Utiliser : toucher à l'intérieur de l'élément",
         "useDone": "Terminé : retour au tableau",
         "cardHint": "Votre enseignant l'a montré en classe."
+    },
+    "slideBoards": {
+        "button_one": "{{count}} tableau de cours",
+        "button_other": "{{count}} tableaux de cours",
+        "title": "Tableaux de cours avec cette diapositive",
+        "lastUsed": "Dernière utilisation : {{date}}"
     }
 }

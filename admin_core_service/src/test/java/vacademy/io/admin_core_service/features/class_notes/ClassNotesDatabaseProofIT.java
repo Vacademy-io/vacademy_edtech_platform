@@ -1223,4 +1223,24 @@ class ClassNotesDatabaseProofIT {
         assertEquals(recordsBefore, count("SELECT count(*) FROM class_record"));
         assertEquals(sittingsBefore, count("SELECT count(*) FROM class_record_sitting"));
     }
+
+    @Test
+    @Order(99)
+    void thePagesSwitchReachesTheBatchsLearnersOnly() {
+        CustomUserDetails admin = principal("pages-admin-" + run, "ADMIN");
+        CustomUserDetails reader = principal("pages-learner-" + run, "STUDENT");
+        enrol(reader, autoShareBatch, "ACTIVE");
+        assertNull(learnerRecord(reader, autoShareBatch, branchLecture).getPagesView(), "off by default");
+
+        instituteSettingManager.saveGenericSetting(admin, autoShareInst, "CLASS_NOTES_SETTING",
+                new GenericSettingRequest("Class notes", Map.of("autoShareWithLearners", false, "learnerPagesView", true)));
+        LearnerClassRecordDTO none = learnerRecord(reader, autoShareBatch, branchLecture);
+        assertFalse(none.isAvailable(), "no notes yet");
+        assertEquals(Boolean.TRUE, none.getPagesView(), "told even before there are notes");
+        assertUnavailable(learnerRecord(learner1, autoShareBatch, branchLecture));
+        assertNull(learnerRecord(learner1, batch1, branchLecture).getPagesView(), "another institute keeps its view");
+
+        instituteSettingManager.saveGenericSetting(admin, autoShareInst, "CLASS_NOTES_SETTING",
+                new GenericSettingRequest("Class notes", Map.of("autoShareWithLearners", false)));
+    }
 }

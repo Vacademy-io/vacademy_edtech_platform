@@ -33,7 +33,8 @@ import { DocViewer } from "./doc-viewer";
 import { SlideDownloadTypeKey } from "@/constants/slide-download-permission";
 import { SlideDownloadButton, SlideImagesDownloadButton } from "./slide-download-button";
 import PresentationViewer from "./presentation-viewer";
-import DeckPlayer from "./deck-player";
+import DeckView from "./deck-view";
+import { SlideBoardsButton } from "@/components/class-board/slide-boards-button";
 import { CodeEditorSlide } from "./code-editor-slide";
 import { JupyterNotebookSlide } from "./jupyter-notebook-slide";
 import { ScratchProjectSlide } from "./scratch-project-slide";
@@ -1343,14 +1344,11 @@ export const SlideMaterial = ({
               activeItem.document_slide.data ||
               "";
             if (!deckBase) throw new Error("Failed to retrieve presentation URL");
-            // aspect-video gives the player an intrinsic 16:9 height so it never
-            // depends on the parent resolving a height (a pure h-full child
-            // collapses to 0 here, unlike PDF/pdf.js which self-sizes).
+            // DeckView picks the player or, when the institute shows decks as
+            // pages, the stacked pages with class notes.
             setContent(
-              <div className="flex h-full w-full items-center justify-center animate-in fade-in duration-100 motion-reduce:animate-none">
-                <div className="aspect-video w-full overflow-hidden rounded-lg border border-neutral-200">
-                  <DeckPlayer baseUrl={deckBase} slideId={activeItem.id} />
-                </div>
+              <div className="h-full w-full animate-in fade-in duration-100 motion-reduce:animate-none">
+                <DeckView baseUrl={deckBase} slideId={activeItem.id} />
               </div>
             );
           } else if (activeItem.document_slide?.type === "CODE") {
@@ -2003,6 +2001,7 @@ const AskDoubtButton = () => {
   }, []);
   return (
     <>
+      <SlideBoardsButton />
       <NotesButton />
       {enabled && (
         <button

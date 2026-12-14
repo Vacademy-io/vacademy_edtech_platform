@@ -177,6 +177,8 @@ export const USER_PLAN_WITH_PAYMENT_LOGS = (userPlanId: string) =>
   `${BASE_URL}/admin-core-service/v1/user-plan/${encodeURIComponent(userPlanId)}/with-payment-logs`;
 
 export const CLASS_BOARD_LEARNER_BOARDS = `${BASE_URL}/admin-core-service/class-board/v1/learner/boards`;
+/** Boards from the learner's batch that hold a given course slide. */
+export const CLASS_BOARD_LEARNER_SLIDE_BOARDS = `${BASE_URL}/admin-core-service/class-board/v1/learner/slide-boards`;
 export const CLASS_BOARD_LEARNER_BOARD = (boardId: string) =>
   `${CLASS_BOARD_LEARNER_BOARDS}/${encodeURIComponent(boardId)}`;
 export const SUBMIT_SLIDE_ANSWERS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/video-question-slide/add-or-update`;

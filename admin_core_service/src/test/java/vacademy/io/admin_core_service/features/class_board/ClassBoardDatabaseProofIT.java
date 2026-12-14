@@ -36,6 +36,7 @@ import vacademy.io.admin_core_service.features.class_board.dto.CreateBoardReques
 import vacademy.io.admin_core_service.features.class_board.dto.LearnerBoardDTO;
 import vacademy.io.admin_core_service.features.class_board.dto.LearnerBoardItemDTO;
 import vacademy.io.admin_core_service.features.class_board.dto.SaveSceneRequestDTO;
+import vacademy.io.admin_core_service.features.class_board.dto.SlideBoardDTO;
 import vacademy.io.admin_core_service.features.class_board.dto.UpdateBoardRequestDTO;
 import vacademy.io.admin_core_service.features.class_board.repository.ClassBoardRepository;
 import vacademy.io.admin_core_service.features.institute.dto.settings.GenericSettingRequest;
@@ -982,8 +983,10 @@ class ClassBoardDatabaseProofIT {
                 "PUT " + ROOT + "/staff/boards/{boardId}/scene",
                 "PUT " + ROOT + "/staff/boards/{boardId}",
                 "DELETE " + ROOT + "/staff/boards/{boardId}",
+                "GET " + ROOT + "/staff/slide-boards",
                 "GET " + ROOT + "/learner/boards",
-                "GET " + ROOT + "/learner/boards/{boardId}")), mapped);
+                "GET " + ROOT + "/learner/boards/{boardId}",
+                "GET " + ROOT + "/learner/slide-boards")), mapped);
 
         List<String> statuses = new ArrayList<>();
         for (String path : List.of(
@@ -1001,5 +1004,69 @@ class ClassBoardDatabaseProofIT {
         assertTrue(put.statusCode() == 401 || put.statusCode() == 403);
         assertEquals(12, boardRow(boardB).get("version"));
         System.out.println("CLASS_BOARD_PROOF_NO_TOKEN " + statuses);
+    }
+
+    // ------------------------------------------------------- boards under a slide
+
+    /** A board holding the slide once; {@code removed} marks that element as taken off the board. */
+    private static String sceneWithSlide(String slideId, boolean removed) {
+        return "{\"v\":1,\"elements\":[{\"id\":\"x\",\"type\":\"embeddable\",\"isDeleted\":" + removed
+                + ",\"customData\":{\"vboard\":{\"kind\":\"deck\",\"slide_id\":\"" + slideId + "\"}}}],\"files\":{}}";
+    }
+
+    private String boardWith(CustomUserDetails user, String batch, String name, String scene) {
+        String id = create(user, inst, inst, batch, name).getId();
+        saveOk(user, id, scene, 0);
+        return id;
+    }
+
+    private List<String> slideBoardNames(CustomUserDetails user, String slideId) {
+        as(inst);
+        return staff.slideBoards(inst, slideId, user).getBody().stream().map(SlideBoardDTO::getName).toList();
+    }
+
+    private List<String> learnerSlideBoardNames(CustomUserDetails user, String batch, String slideId) {
+        as(inst);
+        return learner.slideBoards(batch, slideId, user).getBody().stream().map(SlideBoardDTO::getName).toList();
+    }
+
+    @Test
+    @Order(15)
+    void aSlideListsTheBoardsItIsPlacedOnForThoseWhoMaySeeThem() {
+        String slide = "slide-" + UUID.randomUUID();
+        String alpha = boardWith(teacherA, batch1, "Alpha " + run, sceneWithSlide(slide, false));
+        boardWith(teacherA, batch1, "Beta " + run, sceneWithSlide("another-" + slide, false));
+        boardWith(teacherA, batch1, "Gamma " + run, sceneWithSlide(slide, true));
+        boardWith(teacherB, batch2, "Delta " + run, sceneWithSlide(slide, false));
+        update(teacherA, alpha, "{\"shared\":true}");
+
+        // Admins: every board holding it, most recently used first; a removed slide and another slide do not count.
+        assertEquals(List.of("Alpha " + run, "Delta " + run), slideBoardNames(otherAdmin, slide));
+        as(inst);
+        SlideBoardDTO first = staff.slideBoards(inst, slide, otherAdmin).getBody().get(0);
+        assertEquals(batch1, first.getPackageSessionId());
+        assertTrue(first.getBatchName().startsWith("Physics"), first.getBatchName());
+        assertNotEquals(null, first.getUpdatedAt());
+
+        // Other staff: the batches they teach, and their own boards.
+        assertEquals(List.of("Alpha " + run), slideBoardNames(branchTeacher, slide));
+        assertEquals(List.of("Alpha " + run), slideBoardNames(teacherA, slide));
+        assertEquals(List.of("Delta " + run), slideBoardNames(teacherB, slide));
+
+        // Learners: their own batch, shared boards only, no batch details.
+        assertEquals(List.of("Alpha " + run), learnerSlideBoardNames(learner1, batch1, slide));
+        as(inst);
+        SlideBoardDTO seen = learner.slideBoards(batch1, slide, learner1).getBody().get(0);
+        assertEquals(null, seen.getPackageSessionId());
+        assertEquals(null, seen.getBatchName());
+        assertEquals(List.of(), learnerSlideBoardNames(learner2, batch2, slide), "Delta is not shared");
+        assertEquals(List.of(), learnerSlideBoardNames(learner2, batch1, slide), "not their batch");
+        assertEquals(List.of(), learnerSlideBoardNames(expiredLearner, batch1, slide));
+
+        // Another institute's staff, and learners on the staff route, are refused.
+        as(otherInst);
+        assertThrows(RuntimeException.class, () -> staff.slideBoards(inst, slide, otherAdmin));
+        as(inst);
+        assertThrows(RuntimeException.class, () -> staff.slideBoards(inst, slide, learner1));
     }
 }

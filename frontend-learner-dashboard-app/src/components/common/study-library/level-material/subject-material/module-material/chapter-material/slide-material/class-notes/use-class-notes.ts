@@ -15,6 +15,8 @@ export interface LearnerClassRecordResponse {
   max_slide_reached?: number | null;
   last_taught_at?: string | number | null;
   ink?: { page_key: number; strokes_json: string }[] | null;
+  /** Present (true) only when the institute shows decks to learners as pages. */
+  pages_view?: boolean | null;
 }
 
 export interface ClassNotes {
@@ -54,16 +56,10 @@ const subscribeOnline = (onChange: () => void) => {
 const isOnlineNow = () => (typeof navigator !== "undefined" ? navigator.onLine !== false : true);
 
 /**
- * The class notes for this deck slide and the learner's current batch, or null.
- *
- * Null covers every "nothing to show" case alike — not shared, not taught yet,
- * still loading, request failed, offline, no batch known — so the player only
- * ever has two states: exactly as it was, or with class notes.
- *
  * The batch is resolved the way the neighbouring slides do it: `sessionId` from
  * the route, then the course the store says is open, then the one cached at login.
  */
-export function useClassNotes(slideId: string | undefined): ClassNotes | null {
+export function useLearnerBatchId(): string | undefined {
   const search = useRouterState({
     select: (state) => state.location.search as Record<string, unknown>,
   });
@@ -77,8 +73,14 @@ export function useClassNotes(slideId: string | undefined): ClassNotes | null {
     queryFn: getPackageSessionId,
     enabled: !fromRoute,
   });
-  const packageSessionId = fromRoute ?? asId(cached.data);
+  return fromRoute ?? asId(cached.data);
+}
 
+/** While the pages view is on, notes are re-read this often so new ink shows up. */
+const PAGES_VIEW_REFRESH_MS = 60_000;
+
+function useLearnerRecordQuery(slideId: string | undefined) {
+  const packageSessionId = useLearnerBatchId();
   const online = useSyncExternalStore(subscribeOnline, isOnlineNow, () => true);
 
   const record = useQuery({
@@ -86,10 +88,37 @@ export function useClassNotes(slideId: string | undefined): ClassNotes | null {
     queryFn: () => fetchLearnerClassRecord(packageSessionId as string, slideId as string),
     enabled: online && !!slideId && !!packageSessionId,
     // Optional extra: a failure just means no class notes, so do not retry or
-    // refetch behind the learner's back while they read.
+    // refetch on focus. Only the pages view polls, so the teacher's newest ink
+    // reaches learners who keep the lesson open.
     retry: false,
     refetchOnWindowFocus: false,
+    refetchInterval: (query) =>
+      query.state.data?.pages_view === true ? PAGES_VIEW_REFRESH_MS : false,
   });
+  return { record, online, packageSessionId };
+}
+
+/**
+ * Whether this deck should open as stacked pages instead of the player:
+ * "loading" until the answer is known (or there is no way to know yet),
+ * then true/false. Any failure, offline, or no batch → false (the player).
+ */
+export function useClassNotesPagesView(slideId: string | undefined): boolean | "loading" {
+  const { record, online, packageSessionId } = useLearnerRecordQuery(slideId);
+  if (!online || !slideId || !packageSessionId) return false;
+  if (record.isPending && record.fetchStatus !== "idle") return "loading";
+  return record.isSuccess && record.data.pages_view === true;
+}
+
+/**
+ * The class notes for this deck slide and the learner's current batch, or null.
+ *
+ * Null covers every "nothing to show" case alike — not shared, not taught yet,
+ * still loading, request failed, offline, no batch known — so the player only
+ * ever has two states: exactly as it was, or with class notes.
+ */
+export function useClassNotes(slideId: string | undefined): ClassNotes | null {
+  const { record, online } = useLearnerRecordQuery(slideId);
 
   const data = record.isSuccess ? record.data : undefined;
   return useMemo(() => {

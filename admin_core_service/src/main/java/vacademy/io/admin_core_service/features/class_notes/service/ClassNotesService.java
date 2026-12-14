@@ -47,6 +47,7 @@ import java.util.UUID;
 public class ClassNotesService {
 
     static final String AUTO_SHARE_NODE = "autoShareWithLearners";
+    static final String PAGES_VIEW_NODE = "learnerPagesView";
     static final int MAX_STROKES_BYTES = 512 * 1024;
     static final int MAX_PAGE_KEY = 5_000;
     static final int RECORD_SITTINGS = 20;
@@ -262,12 +263,18 @@ public class ClassNotesService {
         if (!accessGuard.isEnrolledLearner(user, packageSessionId)) {
             return LearnerClassRecordDTO.unavailable();
         }
+        // An institute switch, not batch data: told to every learner of the batch, notes or not.
+        Boolean pagesView = accessGuard.instituteOfBatch(packageSessionId)
+                .filter(instituteId -> settingOn(instituteId, PAGES_VIEW_NODE)).map(on -> Boolean.TRUE).orElse(null);
         ClassRecord record = recordRepository.findByPackageSessionIdAndSlideId(packageSessionId, slideId)
                 .orElse(null);
         if (record == null || !record.isSharedWithLearners()) {
-            return LearnerClassRecordDTO.unavailable();
+            LearnerClassRecordDTO none = LearnerClassRecordDTO.unavailable();
+            none.setPagesView(pagesView);
+            return none;
         }
         LearnerClassRecordDTO dto = new LearnerClassRecordDTO();
+        dto.setPagesView(pagesView);
         dto.setAvailable(true);
         dto.setTotalSlides(record.getTotalSlides());
         dto.setMaxSlideReached(record.getMaxSlideReached());
@@ -291,13 +298,18 @@ public class ClassNotesService {
      * because the class board starts its boards from the same institute default.
      */
     public boolean autoShareWithLearners(String instituteId) {
+        return settingOn(instituteId, AUTO_SHARE_NODE);
+    }
+
+    /** One true/false node of {@code CLASS_NOTES_SETTING}; false when absent or unreadable. */
+    private boolean settingOn(String instituteId, String node) {
         try {
             Object raw = instituteSettingService.getSettingByInstituteIdAndKey(instituteId,
                     SettingKeyEnums.CLASS_NOTES_SETTING.name());
             if (raw == null) {
                 return false;
             }
-            return objectMapper.valueToTree(raw).path(AUTO_SHARE_NODE).asBoolean(false);
+            return objectMapper.valueToTree(raw).path(node).asBoolean(false);
         } catch (Exception e) {
             log.warn("class_notes.settings_read_failed instituteId={}: {}", instituteId, e.getMessage());
             return false;

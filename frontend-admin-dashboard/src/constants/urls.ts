@@ -2279,6 +2279,8 @@ export const classNotesShareUrl = (recordId: string) =>
 // Class board — a teacher's infinite canvas per batch (many named boards, autosaved).
 export const CLASS_BOARD_BASE = `${BASE_URL}/admin-core-service/class-board/v1`;
 export const CLASS_BOARD_STAFF_BOARDS = `${CLASS_BOARD_BASE}/staff/boards`;
+/** Boards that hold a given course slide (admins: all; teachers: their batches). */
+export const CLASS_BOARD_STAFF_SLIDE_BOARDS = `${CLASS_BOARD_BASE}/staff/slide-boards`;
 export const classBoardUrl = (boardId: string) =>
     `${CLASS_BOARD_STAFF_BOARDS}/${encodeURIComponent(boardId)}`;
 export const classBoardSceneUrl = (boardId: string) =>

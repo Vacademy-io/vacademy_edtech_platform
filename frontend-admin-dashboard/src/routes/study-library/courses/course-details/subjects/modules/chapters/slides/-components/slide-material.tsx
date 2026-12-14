@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { html } from '@yoopta/exports';
 import { SlidesMenuOption } from './slides-menu-options/slides-menu-option';
+import { SlideBoardsButton } from './slide-boards-button';
 import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-plugins-tools';
 import { useRouter, useBlocker } from '@tanstack/react-router';
 import { getPublicUrl } from '@/services/upload_file';
@@ -5113,6 +5114,8 @@ export const SlideMaterial = ({
                                 )}
                             </div>
 
+                            {/* Class boards this slide has been placed on (staff only). */}
+                            <SlideBoardsButton key={activeItem.id} slideId={activeItem.id} />
                             {/* ✅ Doubt Icon Trigger */}
                             {showManageDoubts && (
                                 <MyButton

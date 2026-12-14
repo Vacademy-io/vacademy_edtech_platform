@@ -362,5 +362,11 @@
         "sourceNoAccess": "Este elemento proviene de un curso al que no tienes acceso, así que no se puede copiar en una lección.",
         "nowhereRestricted": "Aquí no hay ninguna lección tuya donde añadir.",
         "restrictedHelp": "Puedes añadir a lecciones de tus propios batches."
+    },
+    "slideBoards": {
+        "button_one": "{{count}} pizarra de clase",
+        "button_other": "{{count}} pizarras de clase",
+        "title": "Pizarras de clase con esta diapositiva",
+        "lastUsed": "Último uso: {{date}}"
     }
 }

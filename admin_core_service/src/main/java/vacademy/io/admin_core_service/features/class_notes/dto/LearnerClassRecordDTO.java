@@ -27,6 +27,12 @@ public class LearnerClassRecordDTO {
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant lastTaughtAt;
     private List<ClassInkDTO> ink;
+    /**
+     * Sent to a learner of the batch whether or not there are notes yet: the institute shows
+     * slide decks as plain pages (each slide fully built) and keeps the notes on them fresh.
+     * {@code CLASS_NOTES_SETTING.learnerPagesView}; absent when off.
+     */
+    private Boolean pagesView;
 
     public static LearnerClassRecordDTO unavailable() {
         return new LearnerClassRecordDTO();
