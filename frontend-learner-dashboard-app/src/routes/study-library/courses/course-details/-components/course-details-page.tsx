@@ -16,7 +16,10 @@ import {
   handleGetCourseInit,
   handleGetCourseDetails,
 } from "../-services/get-course-details";
-import { CourseStructureDetails } from "./course-structure-details";
+import {
+  CourseStructureDetails,
+  type CourseContentAccess,
+} from "./course-structure-details";
 import { DonationDialog } from "@/components/common/donation/DonationDialog";
 import { EnrollmentPaymentDialog } from "./payment-dialogs/EnrollmentPaymentDialog";
 import { EnrollmentPendingApprovalDialog } from "./payment-dialogs/EnrollmentPendingApprovalDialog";
@@ -263,6 +266,23 @@ export const CourseDetailsPage = () => {
     isEnrollmentLoading,
     watchedSessions,
   });
+
+  // Which content endpoints the outline may use for the selected batch. The
+  // signed-in content routes serve only learners with a membership in that
+  // exact package session, so the check is by package-session id, not by
+  // course (a learner in one batch of a course is not in the others). Anyone
+  // else gets the open outline the public course page uses. "pending" holds
+  // the outline back until the enrolment list has loaded, so it never asks
+  // the signed-in routes on a guess.
+  const contentAccess: CourseContentAccess = useMemo(() => {
+    if (isEnrollmentLoading) return "pending";
+    if (!packageSessionIdForCurrentLevel) return "outline";
+    return (enrolledSessions || []).some(
+      (enrolled) => enrolled.id === packageSessionIdForCurrentLevel,
+    )
+      ? "enrolled"
+      : "outline";
+  }, [isEnrollmentLoading, packageSessionIdForCurrentLevel, enrolledSessions]);
 
   // Update course details loading state
   useEffect(() => {
@@ -753,6 +773,7 @@ export const CourseDetailsPage = () => {
                       selectedTab={selectedTab}
                       updateModuleStats={isFun ? funUpdateModuleStats : updateModuleStats}
                       isEnrolledInCourse={isEnrolledInCourse}
+                      contentAccess={contentAccess}
                       contentOnly={contentOnly}
                       chapterOpensFirstSlide={chapterOpensFirstSlide}
                       contentCardImageFit={contentCardImageFit}

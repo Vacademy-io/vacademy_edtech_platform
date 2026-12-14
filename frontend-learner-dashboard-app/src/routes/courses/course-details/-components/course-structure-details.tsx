@@ -2,7 +2,7 @@ import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore
 import { useTranslation } from "react-i18next";
 import { useEffect, useState, useCallback } from "react";
 import { PullToRefreshWrapper } from "@/components/design-system/pull-to-refresh";
-import { fetchStudyLibraryDetails } from "@/services/study-library/getStudyLibraryDetails";
+import { fetchStudyLibraryDetailsPublic } from "@/services/study-library/getStudyLibraryDetails";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toTitleCase } from "@/lib/utils";
 import {
@@ -143,7 +143,7 @@ export const CourseStructureDetails = ({
   const { mutateAsync: fetchModules } = useModulesMutation();
 
   const refreshData = async () => {
-    const data = await fetchStudyLibraryDetails(packageSessionId);
+    const data = await fetchStudyLibraryDetailsPublic(packageSessionId);
     setStudyLibraryData(data);
   };
 
