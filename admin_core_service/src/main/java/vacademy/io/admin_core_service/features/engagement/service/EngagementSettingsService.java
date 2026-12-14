@@ -106,6 +106,11 @@ public class EngagementSettingsService {
                 .from(settingData(instituteId));
     }
 
+    /** Who is emailed when an AI callback did not connect (everyone, unless the institute narrowed it). */
+    public AiCallbackAlertSettings aiCallbackAlerts(String instituteId) {
+        return AiCallbackAlertSettings.from(settingData(instituteId));
+    }
+
     private int intSetting(String instituteId, String key, int fallback, int min, int max) {
         return intFrom(settingData(instituteId), key, fallback, min, max);
     }
