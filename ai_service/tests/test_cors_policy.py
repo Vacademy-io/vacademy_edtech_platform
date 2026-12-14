@@ -112,3 +112,48 @@ def test_mode_defaults_to_log(monkeypatch):
 def test_logged_values_are_one_bounded_line():
     assert cors_policy.clean("a\r\nb") == "a_b"
     assert len(cors_policy.clean("x" * 500)) == 200
+
+
+def _ext_app(mode):
+    app = _app(mode)
+
+    @app.post("/ai-service/lead-agent/v1/ext/claim")
+    def claim():
+        return {"ok": True}
+
+    return app
+
+
+def test_sister_deployment_domain_is_a_platform_domain():
+    assert FakePolicy().quick_decision("https://admin.letstalkvet.com") is True
+
+
+def test_enforce_allows_the_extension_on_its_own_paths_only(caplog):
+    client = TestClient(_ext_app("enforce"))
+    ext = "chrome-extension://oljfnhnlimbljbmcekngaebnjojcjpkm"
+    assert client.post("/ai-service/lead-agent/v1/ext/claim", headers={"Origin": ext}).status_code == 200
+    assert client.get("/ai-service/ping", headers={"Origin": ext}).status_code == 403
+    with caplog.at_level(logging.INFO, logger=cors_policy.__name__):
+        TestClient(_ext_app("log")).post("/ai-service/lead-agent/v1/ext/claim", headers={"Origin": ext})
+    assert not [r for r in caplog.records if "CORS_WOULD_REFUSE" in r.getMessage()]
+
+
+def test_local_dev_server_gets_answers_without_credentials_when_enforcing(caplog):
+    client = TestClient(_app("enforce"))
+    r = client.get("/ai-service/ping", headers={"Origin": "http://localhost:5173"})
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "access-control-allow-credentials" not in r.headers
+    pre = client.options("/ai-service/ping", headers={
+        "Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})
+    assert pre.status_code == 200 and "access-control-allow-credentials" not in pre.headers
+    # The installed apps' exact origins keep credentials.
+    app_origin = client.get("/ai-service/ping", headers={"Origin": "capacitor://localhost"})
+    assert app_origin.headers["access-control-allow-credentials"] == "true"
+    # With the development flag on, local dev keeps credentials too.
+    dev = TestClient(_app("enforce", FakePolicy(allow_localhost=True)))
+    r = dev.get("/ai-service/ping", headers={"Origin": "http://localhost:5173"})
+    assert r.headers["access-control-allow-credentials"] == "true"
+    with caplog.at_level(logging.INFO, logger=cors_policy.__name__):
+        TestClient(_app("log")).get("/ai-service/ping", headers={"Origin": "http://localhost:5173"})
+    assert not [r for r in caplog.records if "CORS_WOULD_REFUSE" in r.getMessage()]

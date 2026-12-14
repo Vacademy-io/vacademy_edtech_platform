@@ -128,4 +128,39 @@ class StagedCorsFilterTest {
         assertEquals("a_b", StagedCorsFilter.clean("a\r\nb"));
         assertEquals(200, StagedCorsFilter.clean("x".repeat(500)).length());
     }
+
+    @Test
+    void sisterDeploymentDomainIsAPlatformDomain() {
+        assertEquals(Optional.of(true), policy().quickDecision("https://admin.letstalkvet.com"));
+    }
+
+    @Test
+    void localDevServerIsAnsweredWithoutCredentialsWhenEnforcing() throws Exception {
+        StagedCorsFilter filter = new StagedCorsFilter(policy(), "enforce");
+        jakarta.servlet.FilterChain cors = (req, res) -> {
+            jakarta.servlet.http.HttpServletResponse r = (jakarta.servlet.http.HttpServletResponse) res;
+            r.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+            r.setHeader("Access-Control-Allow-Credentials", "true");
+        };
+        FakeRequest request = new FakeRequest("GET", "/community-service/v1/x");
+        request.header("Origin", "http://localhost:5173");
+        FakeResponse dev = new FakeResponse();
+        filter.doFilter(request.proxy(), dev.proxy(), cors);
+        assertEquals(200, dev.status);
+        assertEquals("http://localhost:5173", dev.headers.get("Access-Control-Allow-Origin"));
+        assertFalse(dev.headers.containsKey("Access-Control-Allow-Credentials"));
+
+        // The installed apps' exact origins keep credentials.
+        FakeRequest app = new FakeRequest("GET", "/community-service/v1/x");
+        app.header("Origin", "capacitor://localhost");
+        FakeResponse appResponse = new FakeResponse();
+        filter.doFilter(app.proxy(), appResponse.proxy(), cors);
+        assertEquals("true", appResponse.headers.get("Access-Control-Allow-Credentials"));
+
+        // With the development flag on, so does the dev server.
+        StagedCorsFilter devFlag = new StagedCorsFilter(policy(true, "x.example.com", new AtomicInteger()), "enforce");
+        FakeResponse flagged = new FakeResponse();
+        devFlag.doFilter(request.proxy(), flagged.proxy(), cors);
+        assertEquals("true", flagged.headers.get("Access-Control-Allow-Credentials"));
+    }
 }

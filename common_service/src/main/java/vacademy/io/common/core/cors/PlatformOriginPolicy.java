@@ -26,7 +26,8 @@ import java.util.concurrent.TimeUnit;
  * through admin-core's public resolve endpoint and cached, the same lookup auth-service's
  * OAuthReturnUrlPolicy uses for login return URLs. The installed apps' own origins (Capacitor
  * and Electron shells, listed exactly) are allowed. Any other loopback origin, such as a local
- * dev server, only when the development flag is on.
+ * dev server, only when the development flag is on; without it StagedCorsFilter still answers it,
+ * but without Access-Control-Allow-Credentials (see {@link #isLoopbackDevOrigin}).
  *
  * <p>Not a Spring bean: a service that wants it creates one (see StagedCorsFilter).
  */
@@ -36,7 +37,7 @@ public class PlatformOriginPolicy {
 
     /** Platform and brand domains; any subdomain of one is allowed. */
     public static final String DEFAULT_PLATFORM_DOMAINS =
-            "vacademy.io,vacademy.ai,vimotion.ai,vidyayatan.com,voomsales.com,examezy.com,evalezy.com,tutezy.ai,telleo.ai";
+            "vacademy.io,vacademy.ai,vimotion.ai,vidyayatan.com,voomsales.com,examezy.com,evalezy.com,tutezy.ai,telleo.ai,letstalkvet.com";
 
     /**
      * Origins the installed apps send: Capacitor on iOS (capacitor://localhost) and Android
@@ -120,6 +121,18 @@ public class PlatformOriginPolicy {
             return Optional.of(cached.known());
         }
         return Optional.empty();
+    }
+
+    /**
+     * A loopback origin that is not one of the installed apps' exact origins, i.e. a local dev
+     * server, while the development flag is off.
+     */
+    public boolean isLoopbackDevOrigin(String origin) {
+        if (allowLocalhost || origin == null || appOrigins.contains(origin.trim().toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        URI uri = parse(origin);
+        return uri != null && isLoopback(normalize(uri.getHost()));
     }
 
     /** Full decision; may call admin-core (2 s timeouts) when the host is not cached. */

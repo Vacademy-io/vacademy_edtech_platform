@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponseWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.cors.CorsUtils;
@@ -25,7 +26,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>{@code enforce}: such a request is answered 403 before it reaches the service, as
  *       Spring answers a CORS request its configuration does not allow.</li>
  * </ul>
- * Same-origin requests and requests without an Origin header are never touched.
+ * Same-origin requests and requests without an Origin header are never touched. A local dev
+ * server's origin (loopback, development flag off) is let through in both modes; when enforcing,
+ * its answers carry no Access-Control-Allow-Credentials, so the browser never hands a
+ * cookie-carrying response to such a page.
  */
 public class StagedCorsFilter extends OncePerRequestFilter {
 
@@ -57,6 +61,10 @@ public class StagedCorsFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        if (policy.isLoopbackDevOrigin(origin)) {
+            chain.doFilter(request, enforce ? new WithoutCredentials(response) : response);
+            return;
+        }
         if (!enforce) {
             Optional<Boolean> quick = policy.quickDecision(origin);
             if (quick.isEmpty()) {
@@ -75,6 +83,29 @@ public class StagedCorsFilter extends OncePerRequestFilter {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.addHeader("Vary", "Origin");
         response.getWriter().write("Invalid CORS request");
+    }
+
+    /** Drops Access-Control-Allow-Credentials from whatever the CORS handling behind sets. */
+    static final class WithoutCredentials extends HttpServletResponseWrapper {
+        private static final String HEADER = "Access-Control-Allow-Credentials";
+
+        WithoutCredentials(HttpServletResponse response) {
+            super(response);
+        }
+
+        @Override
+        public void setHeader(String name, String value) {
+            if (!HEADER.equalsIgnoreCase(name)) {
+                super.setHeader(name, value);
+            }
+        }
+
+        @Override
+        public void addHeader(String name, String value) {
+            if (!HEADER.equalsIgnoreCase(name)) {
+                super.addHeader(name, value);
+            }
+        }
     }
 
     private static boolean isCrossOrigin(HttpServletRequest request) {
