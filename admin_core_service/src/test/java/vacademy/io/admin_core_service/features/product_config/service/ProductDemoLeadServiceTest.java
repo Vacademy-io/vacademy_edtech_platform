@@ -270,4 +270,36 @@ class ProductDemoLeadServiceTest {
         assertThrows(VacademyException.class, () -> service.backfill("evalezy", tooMany));
         verifyNoInteractions(audienceService);
     }
+
+    @Test
+    void aNewSignUpStartsTheListsLeadSubmittedAutomations() {
+        assertEquals("lead-1", service.capture("evalezy", demo()));
+        verify(audienceService).fireLeadSubmissionWorkflow("lead-1");
+    }
+
+    @Test
+    void aRepeatSignUpDoesNotStartThemAgain() {
+        when(audienceService.submitLeadToAutoList(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn("You are already captured as a lead for this campaign");
+        service.capture("evalezy", demo());
+        verify(audienceService, never()).fireLeadSubmissionWorkflow(any());
+    }
+
+    @Test
+    void aFailingAutomationNeverChangesWhatTheCaptureReports() {
+        doThrow(new RuntimeException("workflow engine down")).when(audienceService).fireLeadSubmissionWorkflow("lead-1");
+        assertEquals("lead-1", service.capture("evalezy", demo()));
+    }
+
+    @Test
+    void aBackfilledLeadGetsNoWelcome() {
+        when(jdbc.queryForList(anyString(), eq("ws-9"), eq("evalezy")))
+                .thenReturn(List.of(institute("owner@academy.in", "LEAD")));
+        when(authService.getUsersByInstituteAndRoles(anyString(), any())).thenReturn(List.of());
+
+        service.backfill("evalezy", List.of("ws-9"));
+
+        verify(audienceService).submitLeadToAutoList(any(), any(), any(), any(), any(), any(), any());
+        verify(audienceService, never()).fireLeadSubmissionWorkflow(any());
+    }
 }
