@@ -388,7 +388,7 @@ public class CourseCertificateService {
                     user != null ? user.getUserId() : null, userId, packageSessionId);
         }
         CertificationGenerationRequest request = CertificationGenerationRequest.builder()
-                .completionDate(new Date())
+                .completionDate(completionDateFor(regenerate && alreadyIssued, userId, packageSessionId))
                 .courseName(courseName)
                 .regenerate(regenerate)
                 .build();
@@ -396,6 +396,27 @@ public class CourseCertificateService {
                 .generateAutomatedCourseCompletionCertificate(user, userId, packageSessionId, instituteId, request,
                         bypassCriteria)
                 .getBody();
+    }
+
+    /**
+     * The date printed on the certificate. A re-render of a certificate the learner already holds
+     * keeps the date it was issued on, as the note on {@link #issueForLearner} says; only a first
+     * issue is stamped with today. Without this, regenerating a certificate to fix its layout
+     * silently changed the date printed on it to the day of the regenerate.
+     */
+    private Date completionDateFor(boolean reRender, String userId, String packageSessionId) {
+        if (!reRender) {
+            return new Date();
+        }
+        Optional<IssuedCertificate> existing = issuedCertificateRepository
+                .findFirstByUserIdAndPackageSessionIdOrderByIssuedAtDesc(userId, packageSessionId)
+                .filter(c -> c.getCertificateType() == null
+                        || CertificateTypeEnum.COURSE_COMPLETION.name().equals(c.getCertificateType()));
+        return originalOrToday(existing);
+    }
+
+    static Date originalOrToday(Optional<IssuedCertificate> existing) {
+        return existing.map(IssuedCertificate::getIssuedAt).orElseGet(Date::new);
     }
 
     /** Re-send the certificate email for an already-issued certificate. */
