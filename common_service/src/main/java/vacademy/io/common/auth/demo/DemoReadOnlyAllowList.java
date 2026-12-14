@@ -200,6 +200,10 @@ public final class DemoReadOnlyAllowList {
         // Tags and entities filter
         read("POST", "/community-service/get-entity");
 
+        // ───── media-service ─────
+        // Signed view links for stored private files (reads only)
+        read("POST", "/media-service/private-media/sign");
+
         // ───── notification-service ─────
         // Messaging analytics queries
         read("POST", "/notification-service/analytics/completion-cohort");
