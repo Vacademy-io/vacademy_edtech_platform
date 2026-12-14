@@ -38,9 +38,8 @@ export const WhatsAppSenderLine = () => {
             <span className="min-w-0 break-words">
                 {isLoading
                     ? 'Loading…'
-                    : data?.number
-                      ? `${data.number} (${provider})`
-                      : `Your WhatsApp (${provider})`}
+                    : [data?.businessName, data?.number].filter(Boolean).join(' · ') ||
+                      `Your WhatsApp (${provider})`}
             </span>
         </div>
     );

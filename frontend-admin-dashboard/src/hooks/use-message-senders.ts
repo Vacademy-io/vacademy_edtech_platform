@@ -4,10 +4,21 @@ import { getEmailConfigurations } from '@/services/email-configuration-service';
 import {
     getChannelMappings,
     getWhatsAppProviderStatus,
+    getWhatsAppSenderProfile,
     type ChannelMapping,
+    type WhatsAppSenderProfile,
 } from '@/services/whatsapp-provider-service';
 
 const STALE_TIME = 5 * 60 * 1000;
+
+/**
+ * The number saved on the line's mapping. Setup saves the phone number ID there when it has
+ * no number, and an ID means nothing to the person sending, so that is not shown.
+ */
+const savedNumber = (mapping?: ChannelMapping) => {
+    const shown = mapping?.displayChannelNumber?.trim();
+    return shown && shown !== mapping?.channelId ? shown : undefined;
+};
 
 /** The institute's email senders (Settings → Notification). */
 export const useEmailSenders = (enabled = true) =>
@@ -21,13 +32,17 @@ export const useEmailSenders = (enabled = true) =>
 export interface WhatsAppAccount {
     connected: boolean;
     provider: string;
+    /** The verified business name people see on the chat. */
+    businessName?: string;
     number?: string;
 }
 
 /**
  * The WhatsApp account messages go from. An institute sends everything from its one active
  * account; templates and replies belong to that number, so it is shown rather than chosen.
- * Only the provider name and number leave this query: the response also carries credentials.
+ * Only the provider name, business name and number leave this query: the status response
+ * also carries credentials. Meta and Com.bot lines are asked for their business name and
+ * number; WATI keeps the number it was set up with.
  */
 export const useWhatsAppAccount = (enabled = true) =>
     useQuery({
@@ -37,6 +52,10 @@ export const useWhatsAppAccount = (enabled = true) =>
                 getWhatsAppProviderStatus(),
                 getChannelMappings().catch((): ChannelMapping[] => []),
             ]);
+            const profile: WhatsAppSenderProfile =
+                (status.activeProvider ?? '').toUpperCase() === 'WATI'
+                    ? {}
+                    : await getWhatsAppSenderProfile().catch((): WhatsAppSenderProfile => ({}));
             const active = status.providers?.find((p) => p.name === status.activeProvider);
             const credentials = active?.credentials ?? {};
             const channelId =
@@ -52,8 +71,10 @@ export const useWhatsAppAccount = (enabled = true) =>
                         !!(active as { configured?: boolean }).configured ||
                         Object.values(credentials).some((v) => !!v?.trim())),
                 provider: status.activeProvider,
+                businessName: profile.businessName,
                 number:
-                    mappings.find((m) => m.channelId === channelId)?.displayChannelNumber ||
+                    profile.number ||
+                    savedNumber(mappings.find((m) => m.channelId === channelId)) ||
                     credentials.whatsappNumber ||
                     undefined,
             };
