@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.manager.AdminOAuth2Manager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerOAuth2Manager;
+import vacademy.io.auth_service.feature.auth.oauth_handoff.OAuthHandoffCodeStore;
 import vacademy.io.auth_service.feature.util.LogMask;
 import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 
@@ -27,7 +28,9 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler {
@@ -68,11 +71,31 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
     @Value("${security.oauth.tokens-in-fragment:false}")
     private boolean tokensInFragment;
 
+    /**
+     * How the tokens reach the portal after a social login. Env SECURITY_OAUTH_TOKEN_HANDOFF.
+     * <ul>
+     *   <li>{@code legacy} (default): tokens on the return URL, in the query (or the fragment
+     *       with tokens-in-fragment), as before.</li>
+     *   <li>{@code client}: a one-time code ({@code oauthCode}, redeemed at
+     *       /auth-service/public/v1/oauth/redeem) when the portal asked for one in its state
+     *       ({@code "handoff":"code"}); portals that did not ask get the legacy form.</li>
+     *   <li>{@code code}: always the one-time code. Only once every portal that uses social login
+     *       redeems codes.</li>
+     * </ul>
+     * If the code cannot be stored, the legacy form is used, so the login still completes.
+     */
+    @Value("${security.oauth.token-handoff:legacy}")
+    private String tokenHandoff = "legacy";
+
+    @Autowired(required = false)
+    private OAuthHandoffCodeStore handoffCodes;
+
     private static class DecodedState {
         String fromUrl;
         String instituteId;
         String userType; // "learner" | "admin"
         String accountType; // "signup" | "login"
+        String handoff; // "code" when the portal redeems one-time codes
     }
 
     @Override
@@ -213,6 +236,10 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 result.accountType = stateNode.get("accountType").asText(null);
             }
 
+            if (stateNode.has("handoff")) {
+                result.handoff = stateNode.get("handoff").asText(null);
+            }
+
         } catch (Exception e) {
             log.warn("Failed to decode or parse the state parameter. Error: {}. Using fallback URL.", e.getMessage());
         }
@@ -284,7 +311,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 JwtResponseDto existing = getTokenByUserTypeAndUserEmail(userType, userInfo.name, email,
                         userInfo.instituteId, userInfo.sub, userInfo.providerId);
                 if (existing != null) {
-                    redirectWithTokens(response, redirectUrl, existing);
+                    redirectWithTokens(response, redirectUrl, existing, encodedState);
                     return;
                 }
             }
@@ -303,7 +330,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         if (jwtResponseDto != null) {
             // User found, redirect with tokens
             log.debug("Learner user found, redirecting with tokens");
-            redirectWithTokens(response, redirectUrl, jwtResponseDto);
+            redirectWithTokens(response, redirectUrl, jwtResponseDto, encodedState);
         } else {
             // New learner user, return user data for registration
             log.debug("New learner user, returning user data for registration");
@@ -331,7 +358,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
         if (jwtResponseDto != null) {
             log.info("Successfully generated tokens for user '{}'. Redirecting with tokens.", LogMask.email(email));
-            redirectWithTokens(response, redirectUrl, jwtResponseDto);
+            redirectWithTokens(response, redirectUrl, jwtResponseDto, encodedState);
         } else {
             // Attempt guarded auto-signup for learners only when we have instituteId and email
             boolean isLearner = "learner".equalsIgnoreCase(userType);
@@ -354,7 +381,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                     );
                     if (autoSignupJwt != null) {
                         log.info("Auto-signup succeeded for learner '{}'. Redirecting with tokens.", LogMask.email(email));
-                        redirectWithTokens(response, redirectUrl, autoSignupJwt);
+                        redirectWithTokens(response, redirectUrl, autoSignupJwt, encodedState);
                         return;
                     } else {
                         log.warn("Auto-signup skipped or not allowed by policy for learner '{}'. Falling back to signup handoff.", LogMask.email(email));
@@ -513,8 +540,8 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             boolean emailVerifiedByProvider) {
     }
 
-    private void redirectWithTokens(HttpServletResponse response, String redirectUrl, JwtResponseDto jwtResponseDto)
-            throws IOException {
+    private void redirectWithTokens(HttpServletResponse response, String redirectUrl, JwtResponseDto jwtResponseDto,
+                                    String encodedState) throws IOException {
         // Session limit exceeded — redirect with error so frontend can show the popup
         if (jwtResponseDto.isSessionLimitExceeded()) {
             log.info("Session limit exceeded during OAuth2 login. Redirecting with session_limit_exceeded flag.");
@@ -526,12 +553,41 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             return;
         }
 
+        if (useCode(encodedState)) {
+            Optional<String> code = handoffCodes == null ? Optional.empty()
+                    : handoffCodes.issue(jwtResponseDto.getAccessToken(), jwtResponseDto.getRefreshToken());
+            if (code.isPresent()) {
+                log.info("Redirecting after login success to base URL: {} (one-time code)", redirectUrl);
+                response.sendRedirect(codeRedirectUrl(redirectUrl, code.get()));
+                return;
+            }
+            log.warn("OAUTH_HANDOFF_FALLBACK reason=code_not_stored");
+        }
+
         log.info("Redirecting after login success to base URL: {} (tokens omitted)", redirectUrl);
         String tokenizedRedirectUrl = tokenizedRedirectUrl(redirectUrl,
                 URLEncoder.encode(jwtResponseDto.getAccessToken(), StandardCharsets.UTF_8),
                 URLEncoder.encode(jwtResponseDto.getRefreshToken(), StandardCharsets.UTF_8));
 
         response.sendRedirect(tokenizedRedirectUrl);
+    }
+
+    /** Whether this login's tokens go out as a one-time code (security.oauth.token-handoff). */
+    boolean useCode(String encodedState) {
+        String mode = tokenHandoff == null ? "" : tokenHandoff.trim().toLowerCase(Locale.ROOT);
+        if ("code".equals(mode)) {
+            return true;
+        }
+        return "client".equals(mode) && "code".equalsIgnoreCase(decodeState(encodedState, null).handoff);
+    }
+
+    /** The return URL with the one-time code in its query (native app hand-offs read the query). */
+    static String codeRedirectUrl(String redirectUrl, String code) {
+        int hash = redirectUrl.indexOf('#');
+        String base = hash < 0 ? redirectUrl : redirectUrl.substring(0, hash);
+        String fragment = hash < 0 ? "" : redirectUrl.substring(hash);
+        String separator = base.contains("?") ? "&" : "?";
+        return base + separator + "oauthCode=" + URLEncoder.encode(code, StandardCharsets.UTF_8) + fragment;
     }
 
     /**

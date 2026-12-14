@@ -1,3 +1,4 @@
+import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
 import { motion } from "framer-motion";
 import { FcGoogle } from "react-icons/fc"; // design-lint-ignore: Google brand logo
 import { EnterpriseSsoButton } from "@/components/common/auth/login/enterprise-sso-button";
@@ -551,6 +552,7 @@ export function ModularDynamicLoginContainer({
       if (isNativeOAuthRequired()) {
         // Native: redirect back to the public learner route (deep link will catch it)
         stateObj.from = `${redirectOrigin}/login/oauth/learner`;
+        Object.assign(stateObj, OAUTH_CODE_HANDOFF);
       } else {
         // Web: redirect back to the static popup handler
         stateObj.from = `${redirectOrigin}/oauth-popup-handler.html?popup=1`;

@@ -43,6 +43,7 @@ import { repairSessionInstituteState } from "@/lib/auth/session-institute";
 import { useInstituteDetailsStore } from "@/stores/study-library/useInstituteDetails";
 import { Capacitor } from "@capacitor/core";
 import { BASE_URL } from "@/constants/urls";
+import { completeOAuthCodeHandoff } from "@/lib/auth/oauth-code-handoff";
 import { installLearnerRum, type RumRouter } from "@/lib/perf/learner-rum";
 import { withinSentryBudget } from "@/lib/sentry-budget";
 
@@ -340,7 +341,14 @@ const renderApp = () => {
 // Saved institute state is read synchronously during the first render, so check
 // it first. Never let this hold the app back: past the limit, render regardless.
 const INSTITUTE_STATE_CHECK_LIMIT_MS = 1500;
-void Promise.race([
-  repairSessionInstituteState(),
-  new Promise((resolve) => setTimeout(resolve, INSTITUTE_STATE_CHECK_LIMIT_MS)),
-]).finally(renderApp);
+// Social sign-in by one-time code: swap ?oauthCode= for the tokens before the
+// sign-in route reads them (its own timeout bounds the wait).
+void completeOAuthCodeHandoff(BASE_URL)
+  .catch(() => false)
+  .then(() =>
+    Promise.race([
+      repairSessionInstituteState(),
+      new Promise((resolve) => setTimeout(resolve, INSTITUTE_STATE_CHECK_LIMIT_MS)),
+    ]),
+  )
+  .finally(renderApp);

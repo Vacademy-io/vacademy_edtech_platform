@@ -408,8 +408,10 @@ export class ElectronCapacitorApp {
     const checkForTokens = (_event: any, navUrl: string) => {
       try {
         const parsed = new URL(navUrl);
-        const accessToken = parsed.searchParams.get('accessToken');
-        const refreshToken = parsed.searchParams.get('refreshToken');
+        // In the query, or in the fragment when auth-service puts them there.
+        const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+        const accessToken = parsed.searchParams.get('accessToken') ?? fragment.get('accessToken');
+        const refreshToken = parsed.searchParams.get('refreshToken') ?? fragment.get('refreshToken');
         const error = parsed.searchParams.get('error');
 
         if (accessToken && refreshToken) {

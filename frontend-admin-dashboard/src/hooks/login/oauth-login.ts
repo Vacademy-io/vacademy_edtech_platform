@@ -1,3 +1,4 @@
+import { OAUTH_CODE_HANDOFF } from '@/lib/auth/oauth-code-handoff';
 import { toast } from 'sonner';
 import { BASE_URL } from '@/constants/urls';
 
@@ -17,6 +18,7 @@ export const handleOAuthLogin = (provider: OAuthProvider, options: OAuthLoginOpt
             from: `${window.location.origin}/login/oauth/redirect?assess=${assess}&lms=${lms}`,
             account_type: isSignup ? 'signup' : 'login',
             user_type: 'admin',
+            ...OAUTH_CODE_HANDOFF,
         };
 
         const base64State = btoa(JSON.stringify(stateObj));

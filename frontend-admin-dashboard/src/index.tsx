@@ -60,6 +60,8 @@ import { rememberComponentStack } from '@/lib/error-component-stack';
 import { initNative, isNative, getPlatform, shouldForceVimShell, getFlavor } from '@/native';
 import { hostProduct } from '@/lib/product-host';
 import { withinSentryBudget } from '@/lib/sentry-budget';
+import { completeOAuthCodeHandoff } from '@/lib/auth/oauth-code-handoff';
+import { BASE_URL } from '@/constants/urls';
 
 // Recover stale tabs whose cached chunk URLs 404 after a new deploy.
 // Must run before React renders so failures during the first lazy import
@@ -400,6 +402,9 @@ if (!rootElement.innerHTML) {
             titleStore.setGlobalTitle('Admin Dashboard');
         }
     };
+
+    // Social sign-in by one-time code: swap ?oauthCode= for the tokens before any page reads the address.
+    await completeOAuthCodeHandoff(BASE_URL);
 
     await initializeBranding();
 

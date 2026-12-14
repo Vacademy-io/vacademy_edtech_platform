@@ -1,3 +1,4 @@
+import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { isIOSNative, shouldHideThirdPartyLogin } from "@/utils/ios-iap-compliance";
@@ -998,6 +999,9 @@ export function LoginForm({
         account_type: "login",
         user_type: "learner",
         isModalLogin: false, // Flag to indicate this is a page login
+        // One-time code instead of tokens on the return URL; not in Electron,
+        // whose shell reads the tokens off the redirect itself.
+        ...(Capacitor.getPlatform() === "electron" ? {} : OAUTH_CODE_HANDOFF),
       };
 
       // Include institute_id if resolved from domain routing

@@ -97,6 +97,21 @@ export function readArrivalTokens(destination?: string): ArrivalTokens {
   return NONE;
 }
 
+/**
+ * Hands over tokens that did not come on the address (a redeemed one-time
+ * sign-in code, see oauth-code-handoff.ts), for this path, as the inline
+ * script in index.html does for address tokens.
+ */
+export function holdArrivalTokens(tokens: { accessToken: string; refreshToken: string }): void {
+  if (typeof window === "undefined") return;
+  carried = { ...tokens, path: window.location.pathname, at: Date.now() };
+  try {
+    window.sessionStorage.setItem(HELD_KEY, JSON.stringify(carried));
+  } catch {
+    // Memory only: a reload before the sign-in finishes starts it again.
+  }
+}
+
 /** Call once the tokens are used, before leaving the page. */
 export function clearArrivalTokens(): void {
   carried = null;

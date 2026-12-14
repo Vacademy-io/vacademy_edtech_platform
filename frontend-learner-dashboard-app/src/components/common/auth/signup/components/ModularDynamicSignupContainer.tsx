@@ -1,3 +1,4 @@
+import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { isIOSNative, shouldHideThirdPartyLogin } from "@/utils/ios-iap-compliance";
@@ -395,7 +396,9 @@ export function ModularDynamicSignupContainer({
         redirectTo: studyLibraryUrl,
         currentUrl,
         isModalSignup: true,
-      } as const;
+        // The native route redeems a one-time code; the popup page reads tokens.
+        ...(isNativeOAuthRequired() ? OAUTH_CODE_HANDOFF : {}),
+      };
 
       const base64State = btoa(JSON.stringify(stateObj));
       const signupUrl = `${LOGIN_URL_GOOGLE_GITHUB}/${provider}?state=${encodeURIComponent(

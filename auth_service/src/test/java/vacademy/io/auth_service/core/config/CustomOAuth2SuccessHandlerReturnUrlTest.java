@@ -153,4 +153,31 @@ class CustomOAuth2SuccessHandlerReturnUrlTest {
         assertThat(handler.tokenizedRedirectUrl("https://x.vacademy.io/#/login", "a", "r"))
                 .isEqualTo("https://x.vacademy.io/#/login?accessToken=a&refreshToken=r");
     }
+
+    private static String state(String json) {
+        return Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void theOneTimeCodeIsUsedOnlyWhenTheSettingAndThePortalAgree() {
+        String asks = state("{\"from\":\"https://learner.vacademy.io/login\",\"handoff\":\"code\"}");
+        String silent = state("{\"from\":\"https://learner.vacademy.io/login\"}");
+
+        assertThat(handler.useCode(asks)).isFalse(); // default: legacy
+        ReflectionTestUtils.setField(handler, "tokenHandoff", "client");
+        assertThat(handler.useCode(asks)).isTrue();
+        assertThat(handler.useCode(silent)).isFalse();
+        assertThat(handler.useCode(null)).isFalse();
+        ReflectionTestUtils.setField(handler, "tokenHandoff", "code");
+        assertThat(handler.useCode(silent)).isTrue();
+    }
+
+    @Test
+    void theCodeGoesInTheQueryBeforeAnyFragment() {
+        assertThat(CustomOAuth2SuccessHandler.codeRedirectUrl("https://learner.vacademy.io/login", "c1"))
+                .isEqualTo("https://learner.vacademy.io/login?oauthCode=c1");
+        assertThat(CustomOAuth2SuccessHandler.codeRedirectUrl("https://x.vacademy.io/login?a=1#/x", "c1"))
+                .isEqualTo("https://x.vacademy.io/login?a=1&oauthCode=c1#/x");
+    }
 }
+
