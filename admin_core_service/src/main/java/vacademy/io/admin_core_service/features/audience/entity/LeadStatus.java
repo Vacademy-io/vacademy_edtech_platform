@@ -85,6 +85,11 @@ public class LeadStatus {
     @Builder.Default
     private Boolean requireChild = false;
 
+    /** The CRM asks the user to confirm before moving a lead into or out of this status. */
+    @Column(name = "warn_on_change", nullable = false)
+    @Builder.Default
+    private Boolean warnOnChange = false;
+
     /** Every insert path (seeding, imports, disposition/AI seeding) gets a group_key without setting one. */
     @PrePersist
     void defaultGroupKey() {

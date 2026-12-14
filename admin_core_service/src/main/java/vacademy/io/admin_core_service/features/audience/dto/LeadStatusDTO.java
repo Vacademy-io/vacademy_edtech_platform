@@ -38,6 +38,8 @@ public class LeadStatusDTO {
     private String groupKey;
     /** Manual changes must pick a sub-status of this stage. Null on update = unchanged. */
     private Boolean requireChild;
+    /** Confirm before a lead is moved into or out of this status. Null on update = unchanged. */
+    private Boolean warnOnChange;
     /** Read-only: active leads currently on this status (usage endpoint only). */
     private Long leadCount;
     /** Audit trail — who created / last changed / deleted the row (read-only). */
@@ -60,6 +62,7 @@ public class LeadStatusDTO {
                 .parentId(s.getParentId())
                 .groupKey(s.getGroupKey() != null ? s.getGroupKey() : s.getStatusKey())
                 .requireChild(s.getRequireChild())
+                .warnOnChange(Boolean.TRUE.equals(s.getWarnOnChange()))
                 .createdBy(s.getCreatedBy())
                 .updatedBy(s.getUpdatedBy())
                 .deletedBy(s.getDeletedBy())
