@@ -1305,68 +1305,6 @@
    ]
   },
   {
-   "id": "lesson-planning",
-   "title": {
-    "en": "Plan lessons for a batch",
-    "hi": "Batch के लिए पाठ योजना बनाना",
-    "kn": "Batch ಗಾಗಿ ಪಾಠ ಯೋಜನೆ ತಯಾರಿಸುವುದು",
-    "fr": "Planifier les leçons d'un groupe"
-   },
-   "about": "How to create a lesson plan for a batch: choose the interval, date, batch and subject, fill the lesson template and optionally share the plan with learners.",
-   "audiences": [],
-   "steps": [
-    {
-     "go": "/planning/planning/create",
-     "spot": {
-      "sel": "h2",
-      "text": "Create Planning"
-     },
-     "say": {
-      "en": "Teachers plan their lessons here. Open Course Planning and click Create Planning to reach this form.",
-      "hi": "शिक्षक अपने पाठों की योजना यहाँ बनाते हैं। Course Planning खोलकर Create Planning पर क्लिक करने से यह फ़ॉर्म खुलता है।",
-      "kn": "ಶಿಕ್ಷಕರು ತಮ್ಮ ಪಾಠಗಳನ್ನು ಇಲ್ಲಿ ಯೋಜಿಸುತ್ತಾರೆ. Course Planning ತೆರೆದು Create Planning ಕ್ಲಿಕ್ ಮಾಡಿದರೆ ಈ ಫಾರ್ಮ್ ಬರುತ್ತದೆ.",
-      "fr": "Les enseignants planifient leurs leçons ici. Ouvrez Course Planning et cliquez sur Create Planning pour arriver à ce formulaire."
-     }
-    },
-    {
-     "spot": {
-      "sel": "label",
-      "text": "Interval"
-     },
-     "say": {
-      "en": "Choose the interval, such as weekly, then the date, the batch and the subject the plan is for.",
-      "hi": "अंतराल चुनिए, जैसे weekly, फिर तारीख़, batch और वह विषय जिसके लिए योजना है।",
-      "kn": "ಅವಧಿ ಆರಿಸಿ, ಉದಾಹರಣೆಗೆ weekly, ನಂತರ ದಿನಾಂಕ, batch ಮತ್ತು ಯೋಜನೆ ಯಾವ ವಿಷಯಕ್ಕೆ ಎಂದು ಆರಿಸಿ.",
-      "fr": "Choisissez l'intervalle, par exemple weekly, puis la date, le groupe et la matière concernés."
-     }
-    },
-    {
-     "spot": {
-      "sel": "button",
-      "text": "Add Row"
-     },
-     "say": {
-      "en": "Fill in the template: each row is a lesson with its objectives, materials, activities and notes. Add Row adds another lesson.",
-      "hi": "Template भरिए: हर पंक्ति एक पाठ है, उसके उद्देश्य, सामग्री, गतिविधियाँ और notes के साथ। Add Row से एक और पाठ जुड़ता है।",
-      "kn": "Template ತುಂಬಿ: ಪ್ರತಿ ಸಾಲು ಒಂದು ಪಾಠ, ಅದರ ಉದ್ದೇಶಗಳು, ಸಾಮಗ್ರಿ, ಚಟುವಟಿಕೆಗಳು ಮತ್ತು notes ಜೊತೆ. Add Row ಇನ್ನೊಂದು ಪಾಠ ಸೇರಿಸುತ್ತದೆ.",
-      "fr": "Remplissez le modèle : chaque ligne est une leçon avec ses objectifs, son matériel, ses activités et ses notes. Add Row ajoute une leçon."
-     }
-    },
-    {
-     "spot": {
-      "sel": "label",
-      "text": "Share with learner"
-     },
-     "say": {
-      "en": "Turn on Share with learner if students should see the plan too, and attach files if you need to.",
-      "hi": "अगर विद्यार्थियों को भी योजना दिखानी है तो Share with learner चालू कीजिए, और ज़रूरत हो तो फ़ाइलें जोड़िए।",
-      "kn": "ವಿದ್ಯಾರ್ಥಿಗಳೂ ಯೋಜನೆ ನೋಡಬೇಕಿದ್ದರೆ Share with learner ಆನ್ ಮಾಡಿ, ಬೇಕಿದ್ದರೆ ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಿ.",
-      "fr": "Activez Share with learner si les élèves doivent aussi voir le plan, et joignez des fichiers si besoin."
-     }
-    }
-   ]
-  },
-  {
    "id": "lms-dashboard",
    "title": {
     "en": "The LMS dashboard",
@@ -5386,10 +5324,6 @@
   {
    "route": "/lms-dashboard",
    "label": "LMS dashboard"
-  },
-  {
-   "route": "/planning/planning",
-   "label": "Teaching plans"
   },
   {
    "route": "/engagement",

@@ -1331,21 +1331,9 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         category: 'LMS',
         subItems: [
             {
-                subItem: sidebarT('sidebar:curriculumTimelinePlanner'),
-                subItemLink: '/planning/planning',
-                subItemId: 'curriculum-planner',
-            },
-            {
                 subItem: sidebarT('sidebar:aiLecturePlanning'),
                 subItemLink: '/ai-center/ai-tools/vsmart-lecture',
                 subItemId: 'ai-lecture-planning',
-            },
-            {
-                subItem: sidebarT('sidebar:logCourseProgress', {
-                    term: getTerminology(ContentTerms.Course, SystemTerms.Course),
-                }),
-                subItemLink: '/planning/activity-logs',
-                subItemId: 'log-course-progress',
             },
             {
                 // Shown only when Settings → Syllabus progress is on (gated in mySidebar).

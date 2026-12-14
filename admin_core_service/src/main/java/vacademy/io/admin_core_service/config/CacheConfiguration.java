@@ -96,11 +96,8 @@ public class CacheConfiguration {
                                 caffeineCache3mBuilder().build());
                 CaffeineCache myFiles = new CaffeineCache(
                                 "myFiles",
-                                caffeineCache1mBuilder().build()); // Planning Logs cache
-                CaffeineCache planningLogsList = new CaffeineCache(
-                                "planningLogsList",
-                                caffeineCache1mBuilder().build()); // Membership Details cache (user plan subscription
-                // details)
+                                caffeineCache1mBuilder().build());
+                // Membership Details cache (user plan subscription details)
                 CaffeineCache membershipDetails = new CaffeineCache(
                                 "membershipDetails",
                                 caffeineCache2mBuilder().build());
@@ -224,7 +221,6 @@ public class CacheConfiguration {
                                 systemFileAccess,
                                 systemFileList,
                                 myFiles,
-                                planningLogsList,
                                 membershipDetails,
                                 userPlanById,
                                 userPlanWithPaymentLogs,

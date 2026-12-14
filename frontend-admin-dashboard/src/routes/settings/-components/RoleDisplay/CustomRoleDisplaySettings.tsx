@@ -1348,8 +1348,6 @@ export default function CustomRoleDisplaySettings({
                             'ASSESSMENT',
                             'QUIZ_RESULTS',
                             'LIVE_SESSION',
-                            'PLANNING',
-                            'ACTIVITY',
                             'ENGAGEMENT',
                             'PULSE',
                             'REPORTS',
@@ -1422,8 +1420,6 @@ export default function CustomRoleDisplaySettings({
                                                         // admin-defaults.ts for why a tie is worse.
                                                         QUIZ_RESULTS: 5.5,
                                                         LIVE_SESSION: 6,
-                                                        PLANNING: 7,
-                                                        ACTIVITY: 8,
                                                         ENGAGEMENT: 8.5,
                                                         PULSE: 9,
                                                         REPORTS: 10,

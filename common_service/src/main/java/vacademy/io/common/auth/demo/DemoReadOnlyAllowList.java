@@ -128,8 +128,6 @@ public final class DemoReadOnlyAllowList {
         read("POST", "/admin-core-service/v1/payment-option/get-payment-options");
         // Payment plan markdown lookup
         read("POST", "/admin-core-service/v1/payment-plan/markdown/lookup");
-        // Planning logs: list
-        read("POST", "/admin-core-service/planning-logs/v1/list");
         // Domain routing lookup used when the app boots
         read("POST", "/admin-core-service/public/domain-routing/v1/resolve");
         // Ratings: lists

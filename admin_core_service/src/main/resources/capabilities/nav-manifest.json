@@ -2045,34 +2045,10 @@
       },
       "sub_tabs": [
         {
-          "id": "curriculum-planner",
-          "label": "Curriculum timeline Planner",
-          "route": "/planning/planning",
-          "order": 1,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
-        },
-        {
           "id": "ai-lecture-planning",
           "label": "AI Lecture planning",
           "route": "/ai-center/ai-tools/vsmart-lecture",
-          "order": 2,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
-        },
-        {
-          "id": "log-course-progress",
-          "label": "Log Course Progress",
-          "route": "/planning/activity-logs",
-          "order": 3,
+          "order": 1,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -2084,7 +2060,7 @@
           "id": "syllabus-progress",
           "label": "Syllabus Progress",
           "route": "/syllabus-progress",
-          "order": 4,
+          "order": 2,
           "admin_only": false,
           "also_in": [],
           "default_visible": {

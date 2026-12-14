@@ -60,7 +60,6 @@ const LABEL_KEYS: Record<string, string> = {
   "assessment-center": "playBottomNav.labels.assessmentCenter",
   referral: "playBottomNav.labels.referral",
   attendance: "playBottomNav.labels.attendance",
-  planning: "playBottomNav.labels.planning",
 };
 
 // Short labels for bottom nav (max ~6 chars). Keyed by the FULL English
@@ -75,7 +74,6 @@ const SHORT_LABEL_KEYS: Record<string, string> = {
   "Assessment Centre": "playBottomNav.labels.assessmentCenter",
   "Referral": "playBottomNav.labels.referral",
   "Attendance": "playBottomNav.labels.attendance",
-  "Planning": "playBottomNav.labels.planning",
   "Sub-Org Learners": "playBottomNav.labels.subOrgLearners",
 };
 
