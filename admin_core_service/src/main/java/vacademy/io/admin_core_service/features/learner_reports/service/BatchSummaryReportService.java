@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.institute.service.setting.Institu
 import vacademy.io.admin_core_service.features.institute_learner.entity.Student;
 import vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
+import vacademy.io.admin_core_service.features.learner_reports.dto.AutoReportSettingConfig;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportAiContent;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportSettingConfig;
 import vacademy.io.admin_core_service.features.learner_reports.dto.BatchReportSettingConfig.BatchReportSection;
@@ -1559,7 +1560,7 @@ public class BatchSummaryReportService {
         }
     }
 
-    private static Set<String> parentMobiles(Student s) {
+    static Set<String> parentMobiles(Student s) {
         Set<String> out = new LinkedHashSet<>();
         for (String m : new String[]{s.getParentsMobileNumber(), s.getParentToMotherMobileNumber(), s.getGuardianMobile()}) {
             if (StringUtils.hasText(m)) out.add(m.trim());
@@ -1678,17 +1679,28 @@ public class BatchSummaryReportService {
     private boolean sendEmail(String to, String userId, String subject, String body, byte[] pdf, String fileName,
                               String instituteId, BatchSummaryReportDTO report, Map<String, String> variables,
                               String emailType) {
+        return sendEmailFiles(to, userId, subject, body, Map.of(fileName, pdf), instituteId, report, variables,
+                emailType);
+    }
+
+    private boolean sendEmailFiles(String to, String userId, String subject, String body, Map<String, byte[]> files,
+                                   String instituteId, BatchSummaryReportDTO report, Map<String, String> variables,
+                                   String emailType) {
         try {
-            AttachmentUsersDTO.AttachmentDTO attachment = new AttachmentUsersDTO.AttachmentDTO();
-            attachment.setAttachmentName(fileName);
-            attachment.setAttachment(Base64.getEncoder().encodeToString(pdf));
+            List<AttachmentUsersDTO.AttachmentDTO> attachments = new ArrayList<>();
+            files.forEach((name, bytes) -> {
+                AttachmentUsersDTO.AttachmentDTO attachment = new AttachmentUsersDTO.AttachmentDTO();
+                attachment.setAttachmentName(name);
+                attachment.setAttachment(Base64.getEncoder().encodeToString(bytes));
+                attachments.add(attachment);
+            });
             AttachmentUsersDTO recipient = new AttachmentUsersDTO();
             recipient.setChannelId(to);
             recipient.setUserId(userId);
             Map<String, String> placeholders = new HashMap<>(variables);
             placeholders.put("email", to);
             recipient.setPlaceholders(placeholders);
-            recipient.setAttachments(List.of(attachment));
+            recipient.setAttachments(attachments);
             UnifiedSendResponse response = notificationService.sendAttachmentEmailViaUnified(List.of(AttachmentNotificationDTO.builder()
                     .subject(subject)
                     .body(body)
@@ -1696,7 +1708,7 @@ public class BatchSummaryReportService {
                     .emailType(emailType)
                     .source("BATCH_REPORT")
                     .sourceId(report.getPackageSessionId())
-                    .attachmentName(fileName)
+                    .attachmentName(files.keySet().iterator().next())
                     .users(List.of(recipient))
                     .build()), instituteId);
             // A blocked, unsubscribed or failed recipient comes back as not accepted.
@@ -1704,6 +1716,143 @@ public class BatchSummaryReportService {
         } catch (Exception e) {
             log.warn("[batch-summary] email to {} failed: {}", to, e.getMessage());
             return false;
+        }
+    }
+
+    // ── automatic learner and parent reports (AutoLearnerReportService) ─────────
+
+    /** One reader's copy: which reports, by which channels, to which addresses. */
+    public record AutoCopy(boolean learnerReport, boolean batchReport, boolean email, boolean whatsApp,
+                           Set<String> emails, Set<String> phones) {
+        boolean wanted() {
+            return (learnerReport || batchReport)
+                    && ((email && !emails.isEmpty()) || (whatsApp && !phones.isEmpty()));
+        }
+    }
+
+    /** A learner's own copy and their parents' copy; either may be null. */
+    public record AutoLearner(AutoCopy toLearner, AutoCopy toParent) {
+    }
+
+    public record AutoResult(int sent, int failed, List<String> notes) {
+    }
+
+    /**
+     * Sends one batch's automatic reports: the learner's own report (as Generate report makes it
+     * for a parent) and a batch copy that names no other learner, by email with both attached and
+     * by WhatsApp with one in the document header. {@code plan} says who gets what per learner.
+     */
+    public AutoResult deliverAutomatic(String instituteId, BatchSummaryReportRequest request, String cadence,
+                                       AutoReportSettingConfig config,
+                                       java.util.function.BiFunction<String, Student, AutoLearner> plan) {
+        BatchSummaryReportDTO report = summarize(instituteId, request, null);
+        List<String> notes = new ArrayList<>();
+        List<BatchSummaryReportDTO.LearnerRow> learners = nonNull(report.getLearners());
+        if (learners.isEmpty()) return new AutoResult(0, 0, notes);
+
+        Map<String, Student> students = new HashMap<>();
+        for (Student s : studentRepository.findByUserIdIn(learners.stream()
+                .map(BatchSummaryReportDTO.LearnerRow::getUserId).filter(Objects::nonNull).toList())) {
+            // A learner can have several student rows; keep one that carries contact details.
+            Student existing = students.get(s.getUserId());
+            if (existing == null || !StringUtils.hasText(existing.getEmail())) students.put(s.getUserId(), s);
+        }
+
+        String batchId = report.getPackageSessionId();
+        String suffix = joinNonBlank(" · ", report.getBatchName(), dateLabel(report));
+        String emailType = StringUtils.hasText(config.getEmailType()) ? config.getEmailType().trim() : "UTILITY_EMAIL";
+        boolean whatsAppReady = StringUtils.hasText(config.getWhatsappTemplate());
+        boolean india = defaultsToIndia(instituteId);
+        byte[] batchPdf = null;
+        String batchUrl = null;
+        int sent = 0, failed = 0, noTemplate = 0;
+        List<UnifiedSendRequest.Recipient> whatsApp = new ArrayList<>();
+
+        for (BatchSummaryReportDTO.LearnerRow learner : learners) {
+            AutoLearner who = plan.apply(learner.getUserId(), students.get(learner.getUserId()));
+            if (who == null) continue;
+            byte[] childPdf = null;
+            String childUrl = null;
+            for (AutoCopy copy : java.util.Arrays.asList(who.toLearner(), who.toParent())) {
+                if (copy == null || !copy.wanted()) continue;
+                try {
+                    if (copy.learnerReport() && childPdf == null) {
+                        childPdf = toPdf(renderHtml(report, learner, null, List.of()), batchId);
+                    }
+                    if (copy.batchReport() && batchPdf == null) {
+                        batchPdf = toPdf(renderBatchCopy(report), batchId);
+                    }
+                    if (copy.email() && !copy.emails().isEmpty()) {
+                        Map<String, byte[]> files = new LinkedHashMap<>();
+                        if (copy.learnerReport()) files.put(fileName(learner.getFullName(), "progress-report"), childPdf);
+                        if (copy.batchReport()) files.put(fileName(report.getBatchName(), "batch-report"), batchPdf);
+                        String subject = cadence + " progress report for " + learner.getFullName() + ": " + suffix;
+                        String body = emailBody(report, copy.learnerReport() ? learner : null);
+                        Map<String, String> vars = templateVariables(report, learner, learner.getFullName(), null);
+                        for (String to : copy.emails()) {
+                            if (sendEmailFiles(to, null, subject, body, files, instituteId, report, vars, emailType)) sent++;
+                            else failed++;
+                        }
+                    }
+                    if (copy.whatsApp() && !copy.phones().isEmpty()) {
+                        if (!whatsAppReady) {
+                            noTemplate++;
+                            continue;
+                        }
+                        // WhatsApp carries one document: the learner's own report when it is wanted.
+                        String url;
+                        if (copy.learnerReport()) {
+                            if (childUrl == null) childUrl = uploadPdf(childPdf, fileName(learner.getFullName(), "progress-report"));
+                            url = childUrl;
+                        } else {
+                            if (batchUrl == null) batchUrl = uploadPdf(batchPdf, fileName(report.getBatchName(), "batch-report"));
+                            url = batchUrl;
+                        }
+                        if (url == null) {
+                            failed += copy.phones().size();
+                            continue;
+                        }
+                        for (String raw : copy.phones()) {
+                            String phone = PhoneCountryUtil.normalizePhone(raw, india);
+                            if (!StringUtils.hasText(phone)) continue;
+                            whatsApp.add(UnifiedSendRequest.Recipient.builder()
+                                    .phone(phone)
+                                    .userId(learner.getUserId())
+                                    .name(learner.getFullName())
+                                    .variables(templateVariables(report, learner, learner.getFullName(), url))
+                                    .build());
+                        }
+                    }
+                } catch (Exception e) {
+                    failed++;
+                    log.warn("[batch-summary] automatic report of learner {} failed: {}", learner.getUserId(), e.getMessage());
+                }
+            }
+        }
+        if (!whatsApp.isEmpty()) {
+            BatchSummaryReportRequest template = new BatchSummaryReportRequest();
+            template.setTemplateName(config.getWhatsappTemplate());
+            template.setLanguageCode(config.getWhatsappLanguage());
+            BatchSummaryReportDTO.SendResult result = whatsAppSend(instituteId, report, template, whatsApp,
+                    AUDIENCE_PARENTS, 0, notes);
+            sent += result.getSent();
+            failed += result.getSkipped();
+        }
+        if (noTemplate > 0) {
+            notes.add(noTemplate + " WhatsApp copies were not sent: no WhatsApp template is chosen in the report settings.");
+        }
+        return new AutoResult(sent, failed, notes);
+    }
+
+    /** The batch copy for a learner or parent: batch-wide sections only, no other learner named. */
+    private String renderBatchCopy(BatchSummaryReportDTO r) {
+        List<String> all = r.getSections();
+        r.setSections((all == null ? BatchReportSettingConfig.ALL_SECTIONS : all).stream()
+                .filter(s -> !BatchReportSection.NAMES_LEARNERS.contains(s)).toList());
+        try {
+            return renderHtml(r, null, null, List.of());
+        } finally {
+            r.setSections(all);
         }
     }
 
@@ -1717,7 +1866,7 @@ public class BatchSummaryReportService {
         return (base.isEmpty() ? fallback : base + "-" + fallback) + ".pdf";
     }
 
-    private static Set<String> parentEmails(Student s) {
+    static Set<String> parentEmails(Student s) {
         Set<String> out = new LinkedHashSet<>();
         for (String e : new String[]{s.getParentsEmail(), s.getParentsToMotherEmail(), s.getGuardianEmail()}) {
             if (StringUtils.hasText(e) && e.contains("@")) out.add(e.trim().toLowerCase(Locale.ROOT));
