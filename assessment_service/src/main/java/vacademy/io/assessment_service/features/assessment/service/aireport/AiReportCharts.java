@@ -118,7 +118,7 @@ final class AiReportCharts {
         s.append(text(px + pillW / 2, pillY + 17.5, "You · " + num(student), 13.5, 700, p.onBrand, "middle"));
         s.append("<path d=\"M").append(f(xc - 6)).append(' ').append(f(pillY + 26)).append(" L").append(f(xc + 6)).append(' ')
                 .append(f(pillY + 26)).append(" L").append(f(xc)).append(' ').append(f(pillY + 33)).append(" Z\" fill=\"").append(p.brand).append("\"/>");
-        s.append(text(x0 - 4, h - 6, "Marks out of " + num(max) + " · students in each range", 12, 400, MUTED, "start"));
+        s.append(text(x0 - 4, h - 6, "Marks out of " + num(max) + " · learners in each range", 12, 400, MUTED, "start"));
         return svg(w, h, s);
     }
 

@@ -49,7 +49,7 @@ class AiReportHtmlBuilderV2Test {
         AiReportModel m = model("Riya Verma", "ENR-001", ai());
         String html = new AiReportHtmlBuilderV2().build(m);
 
-        assertThat(html).contains("Riya's result", "Enrollment no. ENR-001", "Top quarter of 20 students",
+        assertThat(html).contains("Riya's result", "Enrollment no. ENR-001", "Top quarter of 20 learners",
                 "Marks by section", "Where you stand", "Every answer", "Topic mastery", "Bloom", "Speed vs accuracy",
                 "Mistakes explained", "This week's plan", "Flashcards", "Progress",
                 // everything the normal report has
