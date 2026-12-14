@@ -111,7 +111,8 @@ public class CommunicationTimelineService {
         // Map to DTOs
         Map<String, WhatsAppTemplateRenderer.InstituteTemplates> templateCache = templateRenderer.newCache();
         WhatsAppMessageOriginResolver.Cache originCache = originResolver != null ? originResolver.newCache() : null;
-        List<UnifiedCommunicationDTO> dtos = logs.getContent().stream()
+        List<UnifiedCommunicationDTO> dtos = vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                .filter("communications/user", logs.getContent(), request.getRestrictToInstituteId()).stream()
                 .map(nl -> mapToDTO(nl, latestEmailEvents, allEmailEvents, templateCache, originCache))
                 .collect(Collectors.toList());
 
@@ -661,7 +662,8 @@ public class CommunicationTimelineService {
 
         Map<String, WhatsAppTemplateRenderer.InstituteTemplates> templateCache = templateRenderer.newCache();
         WhatsAppMessageOriginResolver.Cache originCache = originResolver != null ? originResolver.newCache() : null;
-        List<UnifiedCommunicationDTO> dtos = logs.getContent().stream()
+        List<UnifiedCommunicationDTO> dtos = vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                .filter("communications/by-channel", logs.getContent(), request.getRestrictToInstituteId()).stream()
                 .map(nl -> mapToDTO(nl, latestEmailEvents, allEmailEvents, templateCache, originCache))
                 .collect(Collectors.toList());
 

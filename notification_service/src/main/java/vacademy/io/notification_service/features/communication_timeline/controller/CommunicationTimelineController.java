@@ -51,6 +51,9 @@ public class CommunicationTimelineController {
 
             CommunicationTimelineRequest request = CommunicationTimelineRequest.builder()
                     .userId(userId)
+                    .restrictToInstituteId(user != null && userId.equals(user.getUserId()) ? null
+                            : (vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                                    .applies(user, clientId) ? clientId : null))
                     .page(page)
                     .size(size)
                     .channels(channels)
@@ -100,6 +103,8 @@ public class CommunicationTimelineController {
             CommunicationTimelineRequest request = CommunicationTimelineRequest.builder()
                     .email(email)
                     .phone(phone)
+                    .restrictToInstituteId(vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                            .applies(user, clientId) ? clientId : null)
                     .page(page)
                     .size(size)
                     .channels(channels)

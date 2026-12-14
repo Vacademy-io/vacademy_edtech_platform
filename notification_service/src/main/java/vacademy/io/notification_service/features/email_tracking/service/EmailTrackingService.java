@@ -61,7 +61,8 @@ public class EmailTrackingService {
             log.info("Found {} emails for the request", emailLogs.getTotalElements());
             
             // Convert to response DTOs with tracking information
-            List<UserEmailTrackingResponse> responses = emailLogs.getContent().stream()
+            List<UserEmailTrackingResponse> responses = vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                .filter("email-tracking", emailLogs.getContent(), request.getRestrictToInstituteId()).stream()
                 .map(this::mapToTrackingResponse)
                 .collect(Collectors.toList());
             
@@ -258,6 +259,12 @@ public class EmailTrackingService {
      */
     @Transactional(readOnly = true)
     public UserEmailTrackingResponse getEmailTracking(String emailId) {
+        return getEmailTracking(emailId, null);
+    }
+
+    /** @param restrictToInstituteId when set, another institute's message is answered as not found */
+    @Transactional(readOnly = true)
+    public UserEmailTrackingResponse getEmailTracking(String emailId, String restrictToInstituteId) {
         log.info("Fetching tracking details for email: {}", emailId);
         
         try {
@@ -266,6 +273,10 @@ public class EmailTrackingService {
             
             if (!"EMAIL".equals(emailLog.getNotificationType())) {
                 throw new IllegalArgumentException("Invalid email ID - not an EMAIL type log");
+            }
+            if (vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                    .hideSingle("email-tracking/id", emailLog, restrictToInstituteId)) {
+                throw new IllegalArgumentException("Email not found with ID: " + emailId);
             }
             
             return mapToTrackingResponse(emailLog);
@@ -281,6 +292,12 @@ public class EmailTrackingService {
      */
     @Transactional(readOnly = true)
     public List<UserEmailTrackingResponse.EmailTrackingStatus> getEmailEventHistory(String emailId) {
+        return getEmailEventHistory(emailId, null);
+    }
+
+    /** @param restrictToInstituteId when set, another institute's message is answered as not found */
+    @Transactional(readOnly = true)
+    public List<UserEmailTrackingResponse.EmailTrackingStatus> getEmailEventHistory(String emailId, String restrictToInstituteId) {
         log.info("Fetching full event history for email: {}", emailId);
         
         try {
@@ -290,6 +307,10 @@ public class EmailTrackingService {
             
             if (!"EMAIL".equals(emailLog.getNotificationType())) {
                 throw new IllegalArgumentException("Invalid email ID - not an EMAIL type log");
+            }
+            if (vacademy.io.notification_service.config.MessageHistoryInstituteFilter
+                    .hideSingle("email-tracking/id", emailLog, restrictToInstituteId)) {
+                throw new IllegalArgumentException("Email not found with ID: " + emailId);
             }
             
             // Get all events for this email (not just the latest)
