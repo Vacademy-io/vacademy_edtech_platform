@@ -85,4 +85,27 @@ public final class SyllabusDtos {
 
     public record UntaughtRequest(@JsonProperty("package_session_id") String packageSessionId,
                                   @JsonProperty("portion_ids") List<String> portionIds) {}
+
+    // ---------------------------------------------------------------- phase 2: students
+
+    public record LearnerMarksRequest(@JsonProperty("package_session_id") String packageSessionId,
+                                      @JsonProperty("session_schedule_id") String sessionScheduleId,
+                                      @JsonProperty("portion_ids") List<String> portionIds,
+                                      @JsonProperty("done_user_ids") List<String> doneUserIds,
+                                      @JsonProperty("not_done_user_ids") List<String> notDoneUserIds) {}
+
+    public record ClearMarksRequest(@JsonProperty("package_session_id") String packageSessionId,
+                                    @JsonProperty("user_ids") List<String> userIds,
+                                    @JsonProperty("portion_ids") List<String> portionIds) {}
+
+    public record ClassBatchSave(@JsonProperty("package_session_id") String packageSessionId,
+                                 @JsonProperty("portion_ids") List<String> portionIds,
+                                 @JsonProperty("done_user_ids") List<String> doneUserIds,
+                                 @JsonProperty("not_done_user_ids") List<String> notDoneUserIds) {}
+
+    public record ClassSaveRequest(@JsonProperty("session_schedule_id") String sessionScheduleId, String note,
+                                   List<ClassBatchSave> batches) {}
+
+    public record ReturnCheckRequest(@JsonProperty("package_session_id") String packageSessionId, String id,
+                                     String outcome, String note) {}
 }
