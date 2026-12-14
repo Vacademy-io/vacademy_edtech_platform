@@ -31,10 +31,18 @@ public class EngagementPointsOfContact {
 
     @Autowired @Lazy private AuthService authService;
     @Autowired @Lazy private NotificationService notificationService;
+    @Autowired @Lazy private EngagementSettingsService settingsService;
     @PersistenceContext private EntityManager em;
 
     /** Admins of the institute, plus the counsellor assigned to {@code leadUserId} when given. */
     public List<UserDTO> recipients(String instituteId, String leadUserId) {
+        return resolve(instituteId, leadUserId).people();
+    }
+
+    /** The people behind an alert and why each is on it: {@code adminIds} are admins, {@code counsellorId} is the lead's own. */
+    private record Audience(List<UserDTO> people, java.util.Set<String> adminIds, String counsellorId) {}
+
+    private Audience resolve(String instituteId, String leadUserId) {
         Map<String, UserDTO> byId = new LinkedHashMap<>();
         try {
             for (UserDTO u : authService.requireUsersByInstituteAndRoles(instituteId, List.of("ADMIN"))) {
@@ -43,6 +51,7 @@ public class EngagementPointsOfContact {
         } catch (Exception e) {
             log.warn("Alert: could not resolve admins of {}: {}", instituteId, e.getMessage());
         }
+        java.util.Set<String> adminIds = new java.util.HashSet<>(byId.keySet());
         String counsellor = assignedCounsellor(instituteId, leadUserId);
         if (counsellor != null && !byId.containsKey(counsellor)) {
             try {
@@ -53,7 +62,7 @@ public class EngagementPointsOfContact {
                 log.warn("Alert: could not resolve counsellor {}: {}", counsellor, e.getMessage());
             }
         }
-        return new ArrayList<>(byId.values());
+        return new Audience(new ArrayList<>(byId.values()), adminIds, counsellor);
     }
 
     /**
@@ -76,6 +85,26 @@ public class EngagementPointsOfContact {
     public int alert(String instituteId, String leadUserId, String title, String htmlBody,
                      String sourceKind, String sourceId) {
         return send(recipients(instituteId, leadUserId), instituteId, title, htmlBody, sourceKind, sourceId);
+    }
+
+    /**
+     * The "AI callback did not connect" alert. Same people as {@link #alert}, minus whoever the
+     * institute has left out: a whole role (admins or the lead's counsellor) or named individuals
+     * (see {@link AiCallbackAlertSettings}). Someone left out gets neither the email nor the bell.
+     */
+    public int alertAiCallback(String instituteId, String leadUserId, String title, String htmlBody,
+                               String sourceKind, String sourceId) {
+        Audience audience = resolve(instituteId, leadUserId);
+        AiCallbackAlertSettings rules = settingsService.aiCallbackAlerts(instituteId);
+        List<UserDTO> told = audience.people().stream()
+                .filter(u -> rules.tells(u.getId(), audience.adminIds().contains(u.getId()),
+                        u.getId().equals(audience.counsellorId())))
+                .toList();
+        if (told.isEmpty()) {
+            log.info("Alert '{}' for institute {}: everyone is muted or switched off, nobody emailed", title, instituteId);
+            return 0;
+        }
+        return send(told, instituteId, title, htmlBody, sourceKind, sourceId);
     }
 
     /**
