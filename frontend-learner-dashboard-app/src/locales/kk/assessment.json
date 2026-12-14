@@ -54,7 +54,11 @@
             "home": "Барлық қалталар",
             "pathLabel": "Қалта жолы",
             "subfolderCount_one": "{{count}} қалта",
-            "subfolderCount_other": "{{count}} қалта"
+            "subfolderCount_other": "{{count}} қалта",
+            "live": "{{count}} тікелей",
+            "upcoming": "{{count}} алда",
+            "liveNowTitle": "Қазір тікелей",
+            "moreLive": "Тағы {{count}} тест тікелей. Оларды табу үшін «тікелей» белгісі бар қалтаны ашыңыз."
         }
     },
     "card": {

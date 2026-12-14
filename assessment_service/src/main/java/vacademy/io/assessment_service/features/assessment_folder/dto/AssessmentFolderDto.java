@@ -29,4 +29,13 @@ public class AssessmentFolderDto {
     /** Learner nested list only: subfolders the learner sees inside this folder. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Long subfolderCount;
+    /**
+     * Learner list only: tests open right now (bound_start_time to bound_end_time) in this folder.
+     * In the nested list it includes every folder under it.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Long liveCount;
+    /** Learner list only: tests that have not opened yet, counted like liveCount. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Long upcomingCount;
 }
