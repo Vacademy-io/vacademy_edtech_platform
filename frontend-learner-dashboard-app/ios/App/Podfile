@@ -123,6 +123,10 @@ target 'e-CBSPD' do
   capacitor_pods
 end
 
+target 'Prepper' do
+  capacitor_pods
+end
+
 post_install do |installer|
   assertDeploymentTarget(installer)
 end
