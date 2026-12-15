@@ -30,6 +30,8 @@
     "build:win:ssdc:fast": "./build-windows-fast.sh",
     "build:win:sevencs": "./build-windows-seven-cs.sh",
     "build:win:shikshanation": "./build-windows-shikshanation.sh",
+    "build:win:m1": "./build-windows-m1.sh",
+    "build:mas:m1": "./build-mas-m1.sh",
     "build:mas:shikshanation": "npm run build && electron-builder build --mac mas -c ./electron-builder.shikshanation-mas.json --publish never"
   },
   "dependencies": {

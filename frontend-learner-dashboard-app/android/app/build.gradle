@@ -293,6 +293,17 @@ android {
 			resValue "string", "app_name", "Prepper"
 			manifestPlaceholders.DEEP_LINK_HOST = "lms.preppergurukul.com"
 		}
+		// M1 learner app (student.m1world.org)
+		m1 {
+			dimension "client"
+			applicationId "com.m1world.app"
+			// Play automatic protection rejects bundles below minSdk 24.
+			minSdkVersion 24
+			versionCode 1
+			versionName "1.0.0"
+			resValue "string", "app_name", "M1 World"
+			manifestPlaceholders.DEEP_LINK_HOST = "student.m1world.org"
+		}
 	}
 }
 
