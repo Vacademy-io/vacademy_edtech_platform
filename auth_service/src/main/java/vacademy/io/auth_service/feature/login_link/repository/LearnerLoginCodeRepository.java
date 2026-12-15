@@ -60,6 +60,15 @@ public interface LearnerLoginCodeRepository extends JpaRepository<LearnerLoginCo
     List<Object[]> findLearnersByUsernames(@Param("usernames") Collection<String> usernames,
                                            @Param("instituteId") String instituteId);
 
+    /** Deletes up to {@code limit} codes that expired before {@code before}; the code no longer works anyway. */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            DELETE FROM learner_login_code WHERE id IN (
+                SELECT id FROM learner_login_code WHERE expires_at < :before ORDER BY expires_at LIMIT :limit)
+            """, nativeQuery = true)
+    int deleteExpiredBefore(@Param("before") Instant before, @Param("limit") int limit);
+
     @Modifying
     @Transactional
     @Query("UPDATE LearnerLoginCode c SET c.useCount = c.useCount + 1, c.lastUsedAt = :now, c.lastUsedIp = :ip WHERE c.id = :id")

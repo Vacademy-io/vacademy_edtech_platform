@@ -232,4 +232,27 @@ class LoginLinkStamperTest {
         assertEquals(html, stamper.stampText(INSTITUTE, html, "email"));
         assertEquals(List.of(), stamper.asked);
     }
+
+    @Test
+    void aChatbotPutsACodeOnlyOnTheContactsOwnLink() {
+        when(repo.findByInstituteIdAndNameAndLanguage(eq(INSTITUTE), eq("access"), any())).thenReturn(Optional.of(
+                template("Hi {{1}}, https://x.org/go/{{2}}", "[{\"url\":\"https://x.org/go/{{1}}\"}]")));
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        Map<String, Object> asha = Map.of("user", Map.of("username", "Asha"));
+
+        assertEquals(List.of("asha", "asha?lc=CODE-asha"),
+                stamper.stampOwnLinks(INSTITUTE, "access", "en", List.of("asha", "asha"), asha));
+        assertEquals("asha?lc=CODE-asha", stamper.stampOwnButton(INSTITUTE, "access", "en", "asha", asha));
+        assertEquals(List.of("x", "asha?lc=CODE-asha"), stamper.stampOwnLinks(INSTITUTE, "access", "en",
+                List.of("x", "asha"), Map.of("username", "asha")));
+
+        stamper.asked.clear();
+        List<String> typed = List.of("x", "ravi.k@x.com");
+        assertEquals(typed, stamper.stampOwnLinks(INSTITUTE, "access", "en", typed, asha));
+        assertEquals(List.of("https://x.org/go/ravi.k@x.com"), stamper.stampOwnLinks(INSTITUTE, "other", "en",
+                List.of("https://x.org/go/ravi.k@x.com"), asha));
+        assertEquals(typed, stamper.stampOwnLinks(INSTITUTE, "access", "en", typed, null));
+        assertEquals("ravi.k@x.com", stamper.stampOwnButton(INSTITUTE, "access", "en", "ravi.k@x.com", asha));
+        assertEquals(List.of(), stamper.asked, "no code is even made for anyone else");
+    }
 }
