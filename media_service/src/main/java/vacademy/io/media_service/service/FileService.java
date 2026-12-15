@@ -77,4 +77,19 @@ public interface FileService {
      * HeadObject ETag the first time a given file is asked about here.
      */
     List<OfflineAssetDetailsDTO> getOfflineAssetDetails(List<String> fileIds);
+
+    /**
+     * As {@link #getPublicUrl(String, boolean)}; a file still only in the private bucket is
+     * copied to the public one only when {@code mayPublish} accepts it. The URL is the same.
+     */
+    String getPublicUrl(String id, boolean callerTrusted, java.util.function.Predicate<vacademy.io.media_service.entity.FileMetadata> mayPublish);
+
+    /** As {@link #acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest)}, copying only when {@code mayPublish} accepts the file. */
+    FileDetailsDTO acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest acknowledgeRequest,
+            java.util.function.Predicate<vacademy.io.media_service.entity.FileMetadata> mayPublish);
+
+    java.util.Optional<vacademy.io.media_service.entity.FileMetadata> findMetadata(String id);
+
+    /** True when the object is in the public bucket; false when it is not, or could not be checked. */
+    boolean isInPublicBucket(String key);
 }

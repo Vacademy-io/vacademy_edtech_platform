@@ -33,6 +33,9 @@ public class PublicFileController {
     private FileService fileService;
 
     @Autowired
+    private vacademy.io.media_service.security.MediaFileReadGuard readGuard;
+
+    @Autowired
     private ClientAuthenticationService clientAuthenticationService;
 
     @PostMapping("/get-signed-url")
@@ -55,7 +58,8 @@ public class PublicFileController {
         // Generate permanent public URL without expiry. A file still only in the private
         // bucket is copied to the public one; for anonymous callers that copy is staged
         // behind MediaPublicCopyGuard.
-        String url = fileService.getPublicUrl(fileId, isTrustedCaller(httpRequest));
+        String url = fileService.getPublicUrl(fileId, isTrustedCaller(httpRequest),
+                readGuard.mayPublish("public/get-public-url", httpRequest));
 
         return ResponseEntity.ok(url);
     }
@@ -79,8 +83,16 @@ public class PublicFileController {
     private static final int MAX_PUBLIC_EXPIRY_DAYS = 7;
 
     @GetMapping("/get-details/id")
-    public ResponseEntity<FileDetailsDTO> getFileDetailsById(@RequestParam String fileId, @RequestParam Integer expiryDays) throws FileDownloadException {
+    public ResponseEntity<FileDetailsDTO> getFileDetailsById(@RequestParam String fileId, @RequestParam Integer expiryDays,
+            HttpServletRequest httpRequest) throws FileDownloadException {
         expiryDays = Math.max(1, Math.min(expiryDays, MAX_PUBLIC_EXPIRY_DAYS));
+        boolean readable = fileService.findMetadata(fileId)
+                .map(file -> readGuard.allow("public/get-details", file, httpRequest,
+                        () -> fileService.isInPublicBucket(file.getKey())))
+                .orElse(true);
+        if (!readable) {
+            throw new DatabaseException("File Not Found");
+        }
         FileDetailsDTO fileDetailsDTO = fileService.getFileDetailsWithExpiryAndId(fileId, expiryDays);
         // AI Evaluation API files are reachable only through the HMAC eval-api endpoints.
         if (EvalApiFileService.isReservedSource(fileDetailsDTO.getSource())) {
