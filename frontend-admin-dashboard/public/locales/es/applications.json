@@ -155,5 +155,14 @@
             "WHATSAPP": "WhatsApp",
             "EMAIL": "Correo"
         }
+    },
+    "afterEnquiry": {
+        "title": "Consulta guardada. ¿Solicitar ahora?",
+        "fill": "Rellenarla ahora",
+        "fillText": "La familia está con usted. Introducen los datos juntos.",
+        "send": "Enviarla a la familia",
+        "sendText": "Reciben su propio enlace y la rellenan en el móvil.",
+        "later": "Más tarde",
+        "notReady": "La consulta está guardada. Ábrala desde la lista de contactos para empezar la solicitud."
     }
 }

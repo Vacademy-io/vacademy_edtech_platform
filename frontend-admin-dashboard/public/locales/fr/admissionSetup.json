@@ -43,5 +43,11 @@
         "title": "Vocabulaire",
         "done": "Votre vocabulaire est en place.",
         "open": "Vérifier et enregistrer"
+    },
+    "messages": {
+        "title": "Messages aux familles",
+        "text": "Invitations, rappels et offres partent tout seuls. Commencez avec des messages prêts.",
+        "done": "Activés",
+        "open": "Choisir les messages"
     }
 }

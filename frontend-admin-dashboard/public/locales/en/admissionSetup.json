@@ -43,5 +43,11 @@
         "title": "Words",
         "done": "Your own words are in place.",
         "open": "Review and save"
+    },
+    "messages": {
+        "title": "Messages to families",
+        "text": "Invitations to apply, reminders and offers go out on their own. Start from ready-made ones.",
+        "done": "On",
+        "open": "Choose messages"
     }
 }

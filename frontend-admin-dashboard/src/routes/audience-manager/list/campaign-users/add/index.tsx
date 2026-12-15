@@ -63,6 +63,7 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { SimilarNameWarning } from '@/components/shared/leads/similar-name-warning';
 import { ContactCodeCheck } from '@/components/audience/ContactCodeCheck';
 import { parseContactVerification } from '@/services/audience-contact-verification';
+import { AfterEnquiryDialog } from '@/components/shared/applications/after-enquiry-dialog';
 import { IntakeChoiceFields } from '@/components/shared/intakes/intake-choice-fields';
 import { useAdmissionSetup } from '@/components/shared/admission-setup/admission-setup';
 import {
@@ -436,6 +437,10 @@ export function AddResponsePage() {
             : openIntakeId,
         programmeIds: listIntake && !listIntake.ask_visitor ? listIntake.programme_ids : [],
     };
+    const [addedLead, setAddedLead] = useState<{
+        responseId: string;
+        interest: InterestChoice;
+    } | null>(null);
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
     const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
 
@@ -655,13 +660,24 @@ export function AddResponsePage() {
             // <ROLE>" audience-access option needs in order to stamp the creator
             // as its counsellor. Without it the creator saves a lead and it
             // immediately drops out of their own list.
-            await submitAudienceLeadAsAdmin(payload, tSubmitLead);
+            const added = await submitAudienceLeadAsAdmin(payload, tSubmitLead);
 
             toast.success(t('toast.success'));
 
             // Invalidate the campaign users query to refresh the list
             queryClient.invalidateQueries({ queryKey: ['campaignUsers'] });
             queryClient.invalidateQueries({ queryKey: ['recent-leads'] });
+
+            // An intake that takes applications now: they may want to apply while they are here.
+            const intake = activeIntakes.find((i) => i.id === interest.intakeId);
+            if (
+                added.response_id &&
+                intake?.applications?.flow_id &&
+                intakeState(intake, localToday()) === 'open'
+            ) {
+                setAddedLead({ responseId: added.response_id, interest });
+                return;
+            }
 
             // Navigate back to the users list
             handleBack();
@@ -877,6 +893,14 @@ export function AddResponsePage() {
                     )}
                 </Card>
             </div>
+            {addedLead && instituteId && (
+                <AfterEnquiryDialog
+                    instituteId={instituteId}
+                    responseId={addedLead.responseId}
+                    interest={addedLead.interest}
+                    onClose={handleBack}
+                />
+            )}
             <AlertDialog
                 open={duplicateBlock !== null}
                 onOpenChange={(open) => {
