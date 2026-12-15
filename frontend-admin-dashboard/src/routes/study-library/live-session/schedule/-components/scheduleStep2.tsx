@@ -34,7 +34,6 @@ import {
     FormFieldRow,
     FormFieldRowHeader,
 } from '@/components/common/custom-fields/FormFieldRow';
-import { MyDialog } from '@/components/design-system/dialog';
 import SelectField from '@/components/design-system/select-field';
 import { AddCustomFieldDialog as SharedAddCustomFieldDialog } from '@/components/common/custom-fields/AddCustomFieldDialog';
 import { FieldRole, classifyFieldRole } from '@/components/common/custom-fields/field-roles';
@@ -42,7 +41,6 @@ import {
     isBuiltInRegistrationField,
     withBuiltInRegistrationFields,
 } from '@/components/common/custom-fields/builtin-registration-fields';
-import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { FieldErrors } from 'react-hook-form';
 import { transformFormToDTOStep2 } from '../../-constants/helper';
 import {
@@ -83,6 +81,7 @@ import {
     type PreviewSessionRow,
     type PreviewRecurrenceBanner,
 } from './LiveSessionPreviewDialog';
+import { StudentPagePreviewDialog } from './student-preview/StudentPagePreviewDialog';
 import {
     Chalkboard,
     LockKey,
@@ -2090,7 +2089,7 @@ export default function ScheduleStep2() {
                                         }}
                                         className="w-full sm:w-auto"
                                     >
-                                        Preview Registration Form
+                                        Preview student page
                                     </MyButton>
                                 </div>
                             </div>
@@ -2452,49 +2451,28 @@ export default function ScheduleStep2() {
                         </div>
                     </SectionCard>
                 </form>
-                {/* Preview Registration Form */}
-                <MyDialog
-                    heading="Preview Registration Form"
-                    onOpenChange={setPreviewDialog}
+                {/* The whole student-end page: chosen template, the class's images and description, and this form. */}
+                <StudentPagePreviewDialog
                     open={previewDialog}
-                >
-                    {fields?.map((testInputFields, idx) => {
-                        return (
-                            <div className="flex flex-col items-start gap-4" key={idx}>
-                                <div className="flex w-full flex-col gap-1.5">
-                                    <h1 className="text-sm">
-                                        {testInputFields.label}
-                                        {testInputFields.required && (
-                                            <span className="text-subtitle text-danger-600">*</span>
-                                        )}
-                                    </h1>
-                                    <CustomFieldRenderer
-                                        type={testInputFields.type}
-                                        name={testInputFields.label}
-                                        value=""
-                                        disabled={true}
-                                        options={testInputFields.options?.map(
-                                            (o) => o.name ?? o.label
-                                        )}
-                                        required={testInputFields.required}
-                                    />
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    <div className="mb-6 flex justify-center">
-                        <MyButton
-                            type="button"
-                            scale="medium"
-                            buttonType="primary"
-                            className="mt-4 w-fit"
-                            disable
-                        >
-                            Register Now
-                        </MyButton>
-                    </div>
-                </MyDialog>
+                    onOpenChange={setPreviewDialog}
+                    sessionId={sessionId}
+                    fields={fields.map((f) => ({
+                        label: f.label,
+                        type: f.type,
+                        required: f.required,
+                        options: f.options?.map((o) => o.name ?? o.label),
+                    }))}
+                    fallback={{
+                        title: step1Data?.title,
+                        subject: step1Data?.subject,
+                        description: step1Data?.description,
+                    }}
+                    payment={{
+                        enabled: !!watch('paymentEnabled'),
+                        price: watch('paymentPrice'),
+                        currency: watch('paymentCurrency'),
+                    }}
+                />
                 <LiveSessionPreviewDialog
                     open={previewOpen}
                     onOpenChange={setPreviewOpen}

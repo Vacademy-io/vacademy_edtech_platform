@@ -1,0 +1,32 @@
+<!-- The standard page students see when no template is chosen: details on the left, registration card on the right -->
+<style>
+.dp{--p:var(--vx-primary,#4f46e5);min-height:100vh;padding:48px 24px;background:linear-gradient(#f5f6ff,#fff 60%,#f5f6ff);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}
+.dp *{box-sizing:border-box}
+.dp-wrap{max-width:1120px;margin:0 auto;display:flex;gap:56px;align-items:center;justify-content:center}
+.dp-info{flex:1 1 0;max-width:540px;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.dp-brand{display:flex;align-items:center;gap:10px;font-weight:600;color:#374151}
+.dp-brand img{height:38px}
+.dp h1{font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin:0;letter-spacing:-.02em}
+.dp-cover{max-width:100%;max-height:340px;border-radius:18px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dp-card{width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;text-align:left;font-size:14.5px;line-height:1.65;color:#4b5563}
+.dp-bar{width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px 18px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;color:#374151}
+.dp-reg{width:420px;flex:none;background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:22px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.dp-reg h2{margin:0 0 4px;font-size:20px}
+.dp-info .vxm-count{width:100%;max-width:340px}
+.dp-price{display:flex;justify-content:space-between;background:color-mix(in srgb,var(--p) 8%,#fff);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:600}
+@media(max-width:900px){.dp-wrap{flex-direction:column;align-items:stretch}.dp-reg{width:100%}}
+</style>
+<div class="dp"><div class="dp-wrap">
+  <div class="dp-info">
+    <div class="dp-brand">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<span>{{institute.name}}</span></div>
+    <h1>{{session.title}}</h1>
+    <div data-vacademy="countdown"></div>
+    {{#session.cover}}<img class="dp-cover" src="{{session.cover}}" alt="">{{/session.cover}}
+    {{#session.description_html}}<div class="dp-card">{{session.description_html}}</div>{{/session.description_html}}
+    <div class="dp-bar"><span>{{label.date}}: <b>{{session.date}}</b></span><span>{{label.time}}: <b>{{session.time}} {{session.timezone}}</b></span></div>
+  </div>
+  <div class="dp-reg">
+    {{#session.price}}<div class="dp-price"><span>{{label.entry}}</span><span>{{session.price}}</span></div>{{/session.price}}
+    <div data-vacademy="registration-form"></div>
+  </div>
+</div></div>
