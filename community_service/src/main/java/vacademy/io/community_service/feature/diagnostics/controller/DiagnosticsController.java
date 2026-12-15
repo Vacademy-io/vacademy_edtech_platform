@@ -1,5 +1,11 @@
 package vacademy.io.community_service.feature.diagnostics.controller;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import vacademy.io.common.exceptions.VacademyException;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +32,7 @@ import vacademy.io.community_service.feature.diagnostics.service.DiagnosticsServ
  * /health and /health/quick stay open for the health dashboard; the detailed views
  * (pods, events, connectivity, database, redis) are for platform super admins.
  */
+@Slf4j
 @RestController
 @RequestMapping("/community-service/diagnostics")
 public class DiagnosticsController {
@@ -41,7 +48,82 @@ public class DiagnosticsController {
      */
     @GetMapping("/health")
     public ResponseEntity<InfrastructureHealthResponse> getInfrastructureHealth() {
-        return ResponseEntity.ok(diagnosticsService.getInfrastructureHealth());
+        InfrastructureHealthResponse full = diagnosticsService.getInfrastructureHealth();
+        return ResponseEntity.ok(showFullHealth() ? full : statusOnly(full));
+    }
+
+    /**
+     * {@code security.diagnostics-health.mode}: pod and node names, internal addresses and events
+     * are for platform super admins; everyone else needs only each part's status. {@code log}
+     * (default) still sends everything and writes {@code DIAGNOSTICS_HEALTH_WOULD_TRIM},
+     * {@code enforce} sends the statuses, {@code off} skips the check.
+     */
+    @Value("${security.diagnostics-health.mode:log}")
+    String healthMode = "log";
+
+    private boolean showFullHealth() {
+        if ("off".equalsIgnoreCase(healthMode)) {
+            return true;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails user) {
+            try {
+                SuperAdminAuthUtil.requireSuperAdmin(user);
+                return true;
+            } catch (VacademyException notSuperAdmin) {
+                // Falls through to the statuses.
+            }
+        }
+        if ("enforce".equalsIgnoreCase(healthMode)) {
+            return false;
+        }
+        log.warn("DIAGNOSTICS_HEALTH_WOULD_TRIM");
+        return true;
+    }
+
+    /** Same shape as the full answer, with names, addresses, logs and events left out. */
+    static InfrastructureHealthResponse statusOnly(InfrastructureHealthResponse full) {
+        InfrastructureHealthResponse out = new InfrastructureHealthResponse();
+        out.setTimestamp(full.getTimestamp());
+        out.setOverallStatus(full.getOverallStatus());
+        var k8s = full.getKubernetesInfrastructure();
+        if (k8s != null) {
+            out.setKubernetesInfrastructure(InfrastructureHealthResponse.KubernetesInfrastructure.builder()
+                    .ingressNginx(statusOnly(k8s.getIngressNginx()))
+                    .certManager(statusOnly(k8s.getCertManager()))
+                    .calicoNetwork(statusOnly(k8s.getCalicoNetwork()))
+                    .coredns(statusOnly(k8s.getCoredns()))
+                    .loadBalancer(k8s.getLoadBalancer() == null ? null
+                            : InfrastructureHealthResponse.LoadBalancerHealth.builder()
+                                    .status(k8s.getLoadBalancer().getStatus()).build())
+                    .build());
+        }
+        if (full.getApplicationServices() != null) {
+            out.setApplicationServices(full.getApplicationServices().stream()
+                    .map(s -> InfrastructureHealthResponse.ServiceHealth.builder()
+                            .name(s.getName()).status(s.getStatus()).responseTimeMs(s.getResponseTimeMs())
+                            .publicHealthEndpoint(s.getPublicHealthEndpoint()).lastCheck(s.getLastCheck()).build())
+                    .toList());
+        }
+        var deps = full.getDependencies();
+        if (deps != null) {
+            out.setDependencies(InfrastructureHealthResponse.DependencyHealth.builder()
+                    .redis(deps.getRedis() == null ? null : InfrastructureHealthResponse.RedisHealth.builder()
+                            .status(deps.getRedis().getStatus()).connected(deps.getRedis().isConnected()).build())
+                    .postgresql(deps.getPostgresql() == null ? null : InfrastructureHealthResponse.DatabaseHealth.builder()
+                            .status(deps.getPostgresql().getStatus())
+                            .connected(deps.getPostgresql().isConnected()).build())
+                    .build());
+        }
+        out.setConnectivityMatrix(List.of());
+        out.setRecentEvents(List.of());
+        return out;
+    }
+
+    private static InfrastructureHealthResponse.ComponentHealth statusOnly(
+            InfrastructureHealthResponse.ComponentHealth full) {
+        return full == null ? null : InfrastructureHealthResponse.ComponentHealth.builder()
+                .status(full.getStatus()).pods(List.of()).build();
     }
 
     /**
