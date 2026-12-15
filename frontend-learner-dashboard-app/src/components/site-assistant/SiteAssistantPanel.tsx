@@ -43,7 +43,12 @@ const FINAL_FAILURES: SiteAssistantErrorCode[] = ["disabled", "not_allowed"];
  * The chat-bubble icon is the placeholder: it shows while the picture downloads (first visit) and
  * stays if the picture fails, then the picture fades in on top of it.
  */
-export const AssistantAvatar: React.FC<{ url: string | null; className?: string }> = ({ url, className }) => {
+export const AssistantAvatar: React.FC<{
+  url: string | null;
+  className?: string;
+  /** Tells the parent whether the picture is up (so a launcher can drop its own accent disc). */
+  onPictureChange?: (shown: boolean) => void;
+}> = ({ url, className, onPictureChange }) => {
   const safe = safeImageUrl(url);
   const [broken, setBroken] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -56,6 +61,12 @@ export const AssistantAvatar: React.FC<{ url: string | null; className?: string 
   }, [safe]);
 
   const showPicture = Boolean(safe) && !broken && loaded;
+
+  // Only report "up" or "failed": a re-mounted launcher (after the chat closes) starts un-loaded for a frame and must not flash the accent disc.
+  useEffect(() => {
+    if (showPicture) onPictureChange?.(true);
+    else if (!safe || broken) onPictureChange?.(false);
+  }, [showPicture, safe, broken, onPictureChange]);
 
   return (
     <span
