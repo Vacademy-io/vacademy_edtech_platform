@@ -24,13 +24,33 @@ export type VariableMappingSource =
     | 'CUSTOM_FIELD'
     | 'SESSION'
     | 'CONTEXT'
-    | 'FIXED';
+    | 'FIXED'
+    | 'REFERRAL';
+
+/**
+ * Fields the REFERRAL source can resolve. These are the keys admin-core-service returns
+ * from `/internal/referral/links-by-phone`, keyed on the caller's phone number, so a member
+ * who taps a referral button gets their own code back.
+ */
+export const REFERRAL_FIELDS = [
+    'referral_code',
+    'short_referral_link',
+    'referral_link',
+    'member_name',
+] as const;
+
+export type ReferralField = (typeof REFERRAL_FIELDS)[number];
 
 export interface VariableMapping {
     name: string;
     source: VariableMappingSource;
     field: string;
     defaultValue: string;
+    /**
+     * REFERRAL only: the enroll invite a referred friend should land on, normally the trial.
+     * Left empty, admin-core-service falls back to the invite the member last enrolled through.
+     */
+    enrollInviteId?: string;
 }
 
 /**

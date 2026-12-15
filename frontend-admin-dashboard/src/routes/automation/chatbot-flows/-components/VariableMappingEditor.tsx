@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { VariableMapping, VariableMappingSource } from '@/types/chatbot-flow/chatbot-flow-types';
+import {
+    ReferralField,
+    VariableMapping,
+    VariableMappingSource,
+} from '@/types/chatbot-flow/chatbot-flow-types';
 import { CustomFieldOption, fetchInstituteCustomFields } from '../-services/chatbot-flow-api';
 import { getInstituteId } from '@/constants/helper';
 
@@ -34,6 +38,20 @@ function buildSourceOptions(t: TFunction): Array<{ value: VariableMappingSource;
         { value: 'SESSION', label: t('sources.session') },
         { value: 'CONTEXT', label: t('sources.context') },
         { value: 'FIXED', label: t('sources.fixed') },
+        { value: 'REFERRAL', label: t('sources.referral') },
+    ];
+}
+
+/**
+ * The REFERRAL source resolves the caller's own referral details by phone number, so a
+ * member who taps a referral button in a campaign gets their code rather than anyone else's.
+ */
+function buildReferralFieldOptions(t: TFunction): Array<{ key: ReferralField; label: string }> {
+    return [
+        { key: 'referral_code', label: t('referralFields.code') },
+        { key: 'short_referral_link', label: t('referralFields.shortLink') },
+        { key: 'referral_link', label: t('referralFields.link') },
+        { key: 'member_name', label: t('referralFields.memberName') },
     ];
 }
 
@@ -49,6 +67,7 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
     const { t } = useTranslation('automationVariableMappingEditor');
     const SYSTEM_FIELD_OPTIONS = buildSystemFieldOptions(t);
     const SOURCE_OPTIONS = buildSourceOptions(t);
+    const REFERRAL_FIELD_OPTIONS = buildReferralFieldOptions(t);
     const instituteId = getInstituteId() || '';
     const [customFields, setCustomFields] = useState<CustomFieldOption[]>(
         customFieldCache?.instituteId === instituteId && customFieldCache.data.length > 0
@@ -143,6 +162,9 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
                             updateRow(idx, {
                                 source: e.target.value as VariableMappingSource,
                                 field: '',
+                                // Cleared with the field so switching away from REFERRAL cannot
+                                // leave a stale invite id on a mapping that no longer uses one.
+                                enrollInviteId: undefined,
                             })
                         }
                         className="w-full rounded border px-1.5 py-1 text-xs"
@@ -204,6 +226,31 @@ export function VariableMappingEditor({ variables, onChange }: VariableMappingEd
                                     </button>
                                 </div>
                             )}
+                        </>
+                    )}
+
+                    {v.source === 'REFERRAL' && (
+                        <>
+                            <select
+                                value={v.field}
+                                onChange={(e) => updateRow(idx, { field: e.target.value })}
+                                className="w-full rounded border px-1.5 py-1 text-xs"
+                            >
+                                <option value="">{t('selectReferralField')}</option>
+                                {REFERRAL_FIELD_OPTIONS.map((o) => (
+                                    <option key={o.key} value={o.key}>
+                                        {o.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <input
+                                type="text"
+                                value={v.enrollInviteId || ''}
+                                onChange={(e) => updateRow(idx, { enrollInviteId: e.target.value })}
+                                placeholder={t('enrollInviteIdPlaceholder')}
+                                className="w-full rounded border px-1.5 py-1 font-mono text-xs"
+                            />
+                            <p className="text-xs text-gray-400">{t('referralHint')}</p>
                         </>
                     )}
 
