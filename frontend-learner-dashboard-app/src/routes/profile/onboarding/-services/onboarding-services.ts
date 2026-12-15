@@ -184,6 +184,8 @@ export interface OnboardingResolvedFieldDTO {
   is_mandatory: boolean | null;
   can_edit: boolean | null;
   value: string | null;
+  /** What they already told the institute when they enquired. Only while nothing is submitted yet. */
+  suggested_value?: string | null;
 }
 
 /** Fields configured for one FORM step, resolved for the caller's own role — see `OnboardingResolvedFieldDTO`. */

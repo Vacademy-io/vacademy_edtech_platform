@@ -297,9 +297,9 @@
         },
         "linkSignIn": {
             "title": "Un paso más para iniciar sesión",
-            "description": "Para abrir este enlace necesitamos comprobar que es usted. Le enviaremos un código de 6 dígitos por correo y seguirá directamente.",
-            "sendCode": "Enviarme un código por correo",
-            "codeSent": "Si este enlace es suyo, hemos enviado un código a la dirección de correo de su cuenta.",
+            "description": "Para abrir este enlace necesitamos comprobar que es usted. Le enviaremos un código de 6 dígitos y seguirá directamente.",
+            "sendCode": "Enviarme un código",
+            "codeSent": "Si este enlace es suyo, hemos enviado un código al correo o al número de WhatsApp de su cuenta.",
             "codeLabel": "Código de 6 dígitos",
             "resend": "Enviar un código nuevo",
             "sendFailed": "No se pudo enviar el código. Inténtelo en unos minutos o inicie sesión de otra forma.",

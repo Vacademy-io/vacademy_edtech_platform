@@ -76,7 +76,9 @@
         "label": "What are you interested in? ({{intake}})",
         "nextLabel": "Choice {{number}} (optional)",
         "notSure": "I am not sure yet",
-        "noOther": "No other choice"
+        "noOther": "No other choice",
+        "choose": "Choose",
+        "applyLabel": "What are you applying for?"
       }
     }
   },
@@ -184,5 +186,25 @@
       "reasonLabel": "Reason (optional)",
       "reasonPlaceholder": "Let the host know why you're cancelling"
     }
+  },
+  "applyPage": {
+    "loading": "Opening your application…",
+    "loadFailed": "We could not open this page",
+    "tryAgain": "Try again",
+    "invalidTitle": "This link does not work",
+    "invalidText": "Check that you opened the whole link, or ask the institute to send it again.",
+    "closedTitle": "Applications are closed",
+    "closedText": "{{institute}} is not taking applications here right now. Contact them if you still want to apply.",
+    "hello": "Hello {{name}}",
+    "helloNoName": "Hello",
+    "open": "Applications for {{intake}} are open. Check your choice and start.",
+    "lastDate": "Last date to apply: {{date}}",
+    "start": "Start my application",
+    "starting": "Starting…",
+    "startFailed": "We could not start your application. Try again in a minute.",
+    "comeBack": "You can stop at any time and come back with this same link.",
+    "appliedTitle": "You have applied",
+    "appliedText": "Continue to see your next step.",
+    "continue": "Continue my application"
   }
 }

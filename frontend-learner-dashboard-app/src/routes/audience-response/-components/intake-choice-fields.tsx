@@ -16,11 +16,14 @@ export function IntakeChoiceFields({
   picked,
   onChange,
   disabled,
+  mustChoose,
 }: {
   choices: IntakeChoices;
   picked: string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
+  /** Applying rather than enquiring: there is no "not sure". */
+  mustChoose?: boolean;
 }) {
   const { t } = useTranslation("liveClassGuest");
   const max = Math.min(choices.max_choices, choices.programmes.length);
@@ -35,23 +38,30 @@ export function IntakeChoiceFields({
           <div key={id} className="flex flex-col gap-1.5">
             <label htmlFor={id} className="text-body font-semibold text-foreground">
               {at === 0
-                ? t("audienceResponse.form.intake.label", { intake: choices.intake_name })
+                ? t(
+                    mustChoose
+                      ? "audienceResponse.form.intake.applyLabel"
+                      : "audienceResponse.form.intake.label",
+                    { intake: choices.intake_name }
+                  )
                 : t("audienceResponse.form.intake.nextLabel", { number: at + 1 })}
             </label>
             <Select
-              value={picked[at] ?? NOT_SURE}
+              value={picked[at] ?? (at === 0 && mustChoose ? "" : NOT_SURE)}
               onValueChange={(v) => onChange(changeChoice(picked, at, v === NOT_SURE ? "" : v))}
               disabled={disabled}
             >
               <SelectTrigger id={id} className="h-10">
-                <SelectValue />
+                <SelectValue placeholder={t("audienceResponse.form.intake.choose")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NOT_SURE}>
-                  {at === 0
-                    ? t("audienceResponse.form.intake.notSure")
-                    : t("audienceResponse.form.intake.noOther")}
-                </SelectItem>
+                {!(at === 0 && mustChoose) && (
+                  <SelectItem value={NOT_SURE}>
+                    {at === 0
+                      ? t("audienceResponse.form.intake.notSure")
+                      : t("audienceResponse.form.intake.noOther")}
+                  </SelectItem>
+                )}
                 {choices.programmes
                   .filter((p) => !earlier.includes(p.id))
                   .map((p) => (

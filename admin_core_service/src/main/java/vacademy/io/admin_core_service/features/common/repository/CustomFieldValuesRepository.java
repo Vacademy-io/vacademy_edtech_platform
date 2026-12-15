@@ -346,4 +346,11 @@ public interface CustomFieldValuesRepository extends JpaRepository<CustomFieldVa
             @Param("customFieldId") String customFieldId,
             @Param("search") String search,
             Pageable pageable);
+
+    /** What a person answered on the institute's enquiry forms, oldest first. */
+    @Query(value = "SELECT v.* FROM custom_field_values v "
+            + "JOIN audience_response ar ON ar.id = v.source_id JOIN audience a ON a.id = ar.audience_id "
+            + "WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.value <> '' "
+            + "AND ar.user_id = :userId AND a.institute_id = :instituteId ORDER BY v.created_at", nativeQuery = true)
+    List<CustomFieldValues> findEnquiryAnswers(@Param("userId") String userId, @Param("instituteId") String instituteId);
 }

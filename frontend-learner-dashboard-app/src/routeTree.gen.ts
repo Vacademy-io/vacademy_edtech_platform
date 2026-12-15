@@ -112,6 +112,7 @@ import { Route as StudyLibraryLiveClassEmbedIndexRouteImport } from './routes/st
 import { Route as StudyLibraryLiveClassClassroomIndexRouteImport } from './routes/study-library/live-class/classroom/index'
 import { Route as StudyLibraryLiveClassUsernameIndexRouteImport } from './routes/study-library/live-class/$username/index'
 import { Route as StudyLibraryCoursesCourseDetailsIndexRouteImport } from './routes/study-library/courses/course-details/index'
+import { Route as ApplyCodeIndexRouteImport } from './routes/apply/$code/index'
 import { Route as PayInvoiceInvoiceIdIndexRouteImport } from './routes/pay/invoice/$invoiceId/index'
 import { Route as ParentChildChildIdIndexRouteImport } from './routes/parent/child/$childId/index'
 import { Route as MyReportsActivityLogIdIndexRouteImport } from './routes/my-reports/activity/$logId/index'
@@ -682,6 +683,12 @@ const StudyLibraryCoursesCourseDetailsIndexRoute =
     path: '/study-library/courses/course-details/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApplyCodeIndexRoute =
+  ApplyCodeIndexRouteImport.update({
+    id: '/apply/$code/',
+    path: '/apply/$code/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PayInvoiceInvoiceIdIndexRoute =
   PayInvoiceInvoiceIdIndexRouteImport.update({
     id: '/pay/invoice/$invoiceId/',
@@ -954,6 +961,7 @@ export interface FileRoutesByFullPath {
   '/m/$mediaId/$phoneNumber': typeof MMediaIdPhoneNumberIndexRoute
   '/my-reports/activity/$logId': typeof MyReportsActivityLogIdIndexRoute
   '/parent/child/$childId/': typeof ParentChildChildIdIndexRoute
+  '/apply/$code': typeof ApplyCodeIndexRoute
   '/pay/invoice/$invoiceId': typeof PayInvoiceInvoiceIdIndexRoute
   '/study-library/courses/course-details': typeof StudyLibraryCoursesCourseDetailsIndexRoute
   '/study-library/live-class/$username': typeof StudyLibraryLiveClassUsernameIndexRoute
@@ -1084,6 +1092,7 @@ export interface FileRoutesByTo {
   '/m/$mediaId/$phoneNumber': typeof MMediaIdPhoneNumberIndexRoute
   '/my-reports/activity/$logId': typeof MyReportsActivityLogIdIndexRoute
   '/parent/child/$childId': typeof ParentChildChildIdIndexRoute
+  '/apply/$code': typeof ApplyCodeIndexRoute
   '/pay/invoice/$invoiceId': typeof PayInvoiceInvoiceIdIndexRoute
   '/study-library/courses/course-details': typeof StudyLibraryCoursesCourseDetailsIndexRoute
   '/study-library/live-class/$username': typeof StudyLibraryLiveClassUsernameIndexRoute
@@ -1217,6 +1226,7 @@ export interface FileRoutesById {
   '/m/$mediaId/$phoneNumber/': typeof MMediaIdPhoneNumberIndexRoute
   '/my-reports/activity/$logId/': typeof MyReportsActivityLogIdIndexRoute
   '/parent/child/$childId/': typeof ParentChildChildIdIndexRoute
+  '/apply/$code/': typeof ApplyCodeIndexRoute
   '/pay/invoice/$invoiceId/': typeof PayInvoiceInvoiceIdIndexRoute
   '/study-library/courses/course-details/': typeof StudyLibraryCoursesCourseDetailsIndexRoute
   '/study-library/live-class/$username/': typeof StudyLibraryLiveClassUsernameIndexRoute
@@ -1351,6 +1361,7 @@ export interface FileRouteTypes {
     | '/m/$mediaId/$phoneNumber'
     | '/my-reports/activity/$logId'
     | '/parent/child/$childId/'
+    | '/apply/$code'
     | '/pay/invoice/$invoiceId'
     | '/study-library/courses/course-details'
     | '/study-library/live-class/$username'
@@ -1481,6 +1492,7 @@ export interface FileRouteTypes {
     | '/m/$mediaId/$phoneNumber'
     | '/my-reports/activity/$logId'
     | '/parent/child/$childId'
+    | '/apply/$code'
     | '/pay/invoice/$invoiceId'
     | '/study-library/courses/course-details'
     | '/study-library/live-class/$username'
@@ -1613,6 +1625,7 @@ export interface FileRouteTypes {
     | '/m/$mediaId/$phoneNumber/'
     | '/my-reports/activity/$logId/'
     | '/parent/child/$childId/'
+    | '/apply/$code/'
     | '/pay/invoice/$invoiceId/'
     | '/study-library/courses/course-details/'
     | '/study-library/live-class/$username/'
@@ -1744,6 +1757,7 @@ export interface RootRouteChildren {
   LeaderboardInstituteInstituteIdIndexRoute: typeof LeaderboardInstituteInstituteIdIndexRoute
   MMediaIdPhoneNumberIndexRoute: typeof MMediaIdPhoneNumberIndexRoute
   MyReportsActivityLogIdIndexRoute: typeof MyReportsActivityLogIdIndexRoute
+  ApplyCodeIndexRoute: typeof ApplyCodeIndexRoute
   PayInvoiceInvoiceIdIndexRoute: typeof PayInvoiceInvoiceIdIndexRoute
   StudyLibraryCoursesCourseDetailsIndexRoute: typeof StudyLibraryCoursesCourseDetailsIndexRoute
   StudyLibraryLiveClassUsernameIndexRoute: typeof StudyLibraryLiveClassUsernameIndexRoute
@@ -2485,6 +2499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyLibraryCoursesCourseDetailsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/apply/$code/': {
+      id: '/apply/$code/'
+      path: '/apply/$code'
+      fullPath: '/apply/$code'
+      preLoaderRoute: typeof ApplyCodeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pay/invoice/$invoiceId/': {
       id: '/pay/invoice/$invoiceId/'
       path: '/pay/invoice/$invoiceId'
@@ -2833,6 +2854,7 @@ const rootRouteChildren: RootRouteChildren = {
     LeaderboardInstituteInstituteIdIndexRoute,
   MMediaIdPhoneNumberIndexRoute: MMediaIdPhoneNumberIndexRoute,
   MyReportsActivityLogIdIndexRoute: MyReportsActivityLogIdIndexRoute,
+  ApplyCodeIndexRoute: ApplyCodeIndexRoute,
   PayInvoiceInvoiceIdIndexRoute: PayInvoiceInvoiceIdIndexRoute,
   StudyLibraryCoursesCourseDetailsIndexRoute:
     StudyLibraryCoursesCourseDetailsIndexRoute,

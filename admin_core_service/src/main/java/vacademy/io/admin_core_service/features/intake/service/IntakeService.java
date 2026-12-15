@@ -100,6 +100,10 @@ public class IntakeService {
         return intakeId + "/" + programmeId;
     }
 
+    public List<Intake> ofInstitute(String instituteId) {
+        return intakes.findByInstituteId(instituteId);
+    }
+
     public Intake get(String intakeId) {
         return intakes.findById(intakeId).orElseThrow(() -> new ResourceNotFoundException("Intake not found"));
     }
@@ -251,6 +255,11 @@ public class IntakeService {
         if (!admissionSetup.asksEveryLead(instituteId)) return IntakeChoicesDTO.NONE;
         Intake intake = admissionSetup.openIntake(instituteId).flatMap(intakes::findById).orElse(null);
         if (intake == null) return IntakeChoicesDTO.NONE;
+        return choicesOf(intake);
+    }
+
+    /** Every course of the intake, as many to pick as one application takes. */
+    public IntakeChoicesDTO choicesOf(Intake intake) {
         List<IntakeProgramme> offered = active(intake.getId());
         if (offered.isEmpty()) return IntakeChoicesDTO.NONE;
         Map<String, String> courses = names("package", "package_name", ids(offered, IntakeProgramme::getPackageId));

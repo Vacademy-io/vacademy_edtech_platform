@@ -98,6 +98,7 @@ const PUBLIC_ROUTES = [
   "/learner-invitation-response",
   "/payment-result",
   "/audience-response",
+  "/apply", // An enquiry's own link to apply for admission
   "/booking-response", // Public Calendly-style booking page
   "/booking-manage", // Public manage-booking page (token link)
   "/sub-org-registration", // Public sub-org self-registration wizard

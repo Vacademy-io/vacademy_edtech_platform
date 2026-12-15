@@ -77,7 +77,9 @@
                 "label": "Qu'est-ce qui vous intéresse ? ({{intake}})",
                 "nextLabel": "Choix {{number}} (facultatif)",
                 "notSure": "Je ne sais pas encore",
-                "noOther": "Pas d'autre choix"
+                "noOther": "Pas d'autre choix",
+                "choose": "Choisir",
+                "applyLabel": "Pour quelle formation postulez-vous ?"
             }
         }
     },
@@ -185,5 +187,25 @@
             "reasonLabel": "Motif (facultatif)",
             "reasonPlaceholder": "Indiquez à l'hôte la raison de votre annulation"
         }
+    },
+    "applyPage": {
+        "loading": "Ouverture de votre candidature…",
+        "loadFailed": "Impossible d'ouvrir cette page",
+        "tryAgain": "Réessayer",
+        "invalidTitle": "Ce lien ne fonctionne pas",
+        "invalidText": "Vérifiez que vous avez ouvert le lien en entier, ou demandez à l'établissement de le renvoyer.",
+        "closedTitle": "Les candidatures sont closes",
+        "closedText": "{{institute}} n'accepte pas de candidatures ici pour le moment. Contactez l'établissement si vous souhaitez toujours postuler.",
+        "hello": "Bonjour {{name}}",
+        "helloNoName": "Bonjour",
+        "open": "Les candidatures pour {{intake}} sont ouvertes. Vérifiez votre choix et commencez.",
+        "lastDate": "Date limite de candidature : {{date}}",
+        "start": "Commencer ma candidature",
+        "starting": "Démarrage…",
+        "startFailed": "Impossible de démarrer votre candidature. Réessayez dans une minute.",
+        "comeBack": "Vous pouvez vous arrêter à tout moment et revenir avec ce même lien.",
+        "appliedTitle": "Vous avez postulé",
+        "appliedText": "Continuez pour voir votre prochaine étape.",
+        "continue": "Continuer ma candidature"
     }
 }

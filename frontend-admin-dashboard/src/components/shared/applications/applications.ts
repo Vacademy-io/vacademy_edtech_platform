@@ -277,6 +277,20 @@ export const startApplication = (body: {
     programme_ids: string[];
 }) => authenticatedAxiosInstance.post(BASE, body);
 
+export interface ApplyLink {
+    intake_id: string;
+    intake_name: string;
+    url: string;
+}
+
+/** Somebody's own links to apply with. Empty for a person who never enquired. */
+export const getApplyLinks = async (instituteId: string, userId: string): Promise<ApplyLink[]> =>
+    (
+        await authenticatedAxiosInstance.post(`${BASE}/people/${userId}/links`, null, {
+            params: { instituteId },
+        })
+    ).data;
+
 export const changeCourses = (applicationId: string, programme_ids: string[]) =>
     authenticatedAxiosInstance.put(`${BASE}/${applicationId}/choices`, { programme_ids });
 

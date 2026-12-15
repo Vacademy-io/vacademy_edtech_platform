@@ -1,11 +1,12 @@
 /** Somebody's applications, above their onboarding. Shows nothing where no intake takes applications. */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PencilSimple, Plus } from '@phosphor-icons/react';
+import { LinkSimple, PencilSimple, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { formatDate } from '@/lib/formatters';
 import { ApplicationStateBadge, ChoiceList } from './application-badges';
 import { ApplicationDialog } from './application-dialog';
+import { ApplyLinkDialog } from './apply-link-dialog';
 import {
     applicationNumber,
     canChangeCourses,
@@ -19,6 +20,7 @@ export function ApplicationCard({ instituteId, userId }: { instituteId: string; 
     const { data: intakes = [] } = useApplicationIntakes(instituteId);
     const { data: applications = [] } = usePersonApplications(instituteId, userId);
     const [dialog, setDialog] = useState<{ application?: Application } | null>(null);
+    const [linkOpen, setLinkOpen] = useState(false);
 
     const open = intakes.filter((i) => i.status === 'ACTIVE' && i.flow_id);
     if (applications.length === 0 && open.length === 0) return null;
@@ -28,9 +30,14 @@ export function ApplicationCard({ instituteId, userId }: { instituteId: string; 
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-body font-semibold text-neutral-900">{t('card.title')}</h3>
                 {open.length > 0 && (
-                    <MyButton buttonType="text" scale="small" onClick={() => setDialog({})}>
-                        <Plus size={14} /> {t('card.add')}
-                    </MyButton>
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                        <MyButton buttonType="text" scale="small" onClick={() => setLinkOpen(true)}>
+                            <LinkSimple size={14} /> {t('link.open')}
+                        </MyButton>
+                        <MyButton buttonType="text" scale="small" onClick={() => setDialog({})}>
+                            <Plus size={14} /> {t('card.add')}
+                        </MyButton>
+                    </div>
                 )}
             </div>
             {applications.length === 0 ? (
@@ -68,6 +75,13 @@ export function ApplicationCard({ instituteId, userId }: { instituteId: string; 
                         <ChoiceList choices={a.choices} />
                     </div>
                 ))
+            )}
+            {linkOpen && (
+                <ApplyLinkDialog
+                    instituteId={instituteId}
+                    userId={userId}
+                    onClose={() => setLinkOpen(false)}
+                />
             )}
             {dialog && (
                 <ApplicationDialog
