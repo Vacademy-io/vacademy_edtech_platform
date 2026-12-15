@@ -400,6 +400,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "चिपका Register बार, चौड़ा बैनर, लेख जैसा विवरण"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "बड़ा कवर और ओवरव्यू, दाईं ओर स्थिर रजिस्ट्रेशन कार्ड"
             }
         },
         "custom": {

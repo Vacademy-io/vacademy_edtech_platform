@@ -128,6 +128,7 @@ export const PUBLIC_PAGE_TEMPLATE_IDS = [
     'split-screen',
     'glass-over-blur',
     'long-read',
+    'course-overview',
 ] as const;
 export type PublicPageTemplateId = (typeof PUBLIC_PAGE_TEMPLATE_IDS)[number];
 

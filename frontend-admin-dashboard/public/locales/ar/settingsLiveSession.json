@@ -394,6 +394,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "شريط تسجيل ثابت ولافتة عريضة ووصف بأسلوب مقال"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "غلاف كبير ونظرة عامة، وبطاقة تسجيل ثابتة على اليمين"
             }
         },
         "custom": {
