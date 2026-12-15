@@ -21,6 +21,18 @@ public interface FcmTokenRepository extends JpaRepository<FcmToken, String> {
 
     Optional<FcmToken> findByUserIdAndDeviceIdAndIsActiveTrue(String userId, String deviceId);
 
+    /** The row of one device of one user, active or not (unique per user and device). */
+    Optional<FcmToken> findByUserIdAndDeviceId(String userId, String deviceId);
+
+    boolean existsByTokenAndIsActiveTrueAndUserIdNot(String token, String userId);
+
+    boolean existsByTokenAndUserId(String token, String userId);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE FcmToken f SET f.isActive = false WHERE f.token = :token AND f.userId = :userId")
+    int deactivateTokenOfUser(@Param("token") String token, @Param("userId") String userId);
+
     @Modifying
     @Transactional
     @Query("UPDATE FcmToken f SET f.isActive = false WHERE f.userId = :userId AND f.deviceId = :deviceId")
