@@ -559,6 +559,25 @@ def test_build_html_page_applies_the_page_contract():
     assert report["headings"][:2] == ["Summer Camp 2027", "Dates"]
 
 
+def test_build_html_page_keeps_template_placeholders_where_an_image_goes():
+    from app.services.assistant_tools_website_edit import build_html_page
+    html_in = (
+        '<div class="t"><img src="{{session.cover}}" alt="">'
+        '<img src="https://images.unsplash.com/photo-9" alt="">'
+        '<div data-vacademy="registration-form"></div><div data-vacademy="countdown"></div>'
+        '<h1>{{session.title}}</h1><p>{{label.about}}</p></div>'
+    )
+    css_in = ".t{background:url('{{session.background}}');color:red}.u{background:url(https://evil.example/a.png)}"
+    page, report = build_html_page("live", html_in, css_in, None, {})
+    props = page["components"][0]["props"]
+    html, css = props["html"], props["css"]
+    assert 'src="{{session.cover}}"' in html                          # a placeholder is kept
+    assert "unsplash" not in html                                     # a foreign address is still removed
+    assert "{{session.title}}" in html and "{{label.about}}" in html
+    assert 'data-vacademy="registration-form"' in html and 'data-vacademy="countdown"' in html
+    assert "{{session.background}}" in css and "evil.example" not in css
+
+
 @pytest.mark.asyncio
 async def test_add_html_page_saves_a_draft_and_audit_flags_unwired_hook(backend):
     out = await run({"action": "add_html_page", "tag_name": "main-site", "route": "Summer Camp!", "html": FULL_DOC})
