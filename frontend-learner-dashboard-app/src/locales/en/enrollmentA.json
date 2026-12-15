@@ -250,6 +250,8 @@
       "percentageSuffix": " ({{percentage}}%)",
       "couponLabel": "Coupon ({{code}}):",
       "totalPrice": "Total Price:",
+      "firstPayment": "First payment:",
+      "recurringReferralNote": "Then {{amount}} per cycle. The referral discount applies to your first payment only.",
       "allPricesIn": "All prices in {{currency}}",
       "free": "Free",
       "months_one": "{{count}} month",
