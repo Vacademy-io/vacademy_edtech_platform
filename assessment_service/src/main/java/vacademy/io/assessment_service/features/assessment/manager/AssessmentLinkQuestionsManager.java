@@ -343,7 +343,7 @@ public class AssessmentLinkQuestionsManager {
      * (same rule as admin_core AuthoringAnswerAccess). Deliberately no root-user bypass:
      * on prod nearly every learner is a "root" user.
      */
-    static boolean hasStaffAuthority(CustomUserDetails user) {
+    public static boolean hasStaffAuthority(CustomUserDetails user) {
         if (user == null || user.getAuthorities() == null) return false;
         Set<String> authorities = new HashSet<>();
         user.getAuthorities().forEach(a -> authorities.add(a.getAuthority() == null ? "" : a.getAuthority().trim().toUpperCase()));
@@ -356,7 +356,7 @@ public class AssessmentLinkQuestionsManager {
      * key, so they never get the learner report-options filter: unchanged behaviour.
      */
     public Map<String, List<AssessmentQuestionPreviewDto>> getQuestionsOfSection(CustomUserDetails user, String assessmentId, String sectionIds) {
-        return getQuestionsOfSection(user, assessmentId, sectionIds, null, false);
+        return getQuestionsOfSection(user, assessmentId, sectionIds, null, false, true);
     }
 
     /**
@@ -368,18 +368,25 @@ public class AssessmentLinkQuestionsManager {
      */
     public Map<String, List<AssessmentQuestionPreviewDto>> getQuestionsOfSectionForCaller(CustomUserDetails user, String assessmentId,
                                                                                           String sectionIds, String instituteId) {
-        return getQuestionsOfSection(user, assessmentId, sectionIds, instituteId, true);
+        return getQuestionsOfSectionForCaller(user, assessmentId, sectionIds, instituteId, true);
+    }
+
+    /** @param staffViewAllowed false = the caller gets the learner view even when they hold a staff role */
+    public Map<String, List<AssessmentQuestionPreviewDto>> getQuestionsOfSectionForCaller(CustomUserDetails user, String assessmentId,
+                                                                                          String sectionIds, String instituteId,
+                                                                                          boolean staffViewAllowed) {
+        return getQuestionsOfSection(user, assessmentId, sectionIds, instituteId, true, staffViewAllowed);
     }
 
     private Map<String, List<AssessmentQuestionPreviewDto>> getQuestionsOfSection(CustomUserDetails user, String assessmentId,
                                                                                   String sectionIds, String instituteId,
-                                                                                  boolean applyReportOptions) {
+                                                                                  boolean applyReportOptions, boolean staffViewAllowed) {
         Map<String, List<AssessmentQuestionPreviewDto>> response = new HashMap<>();
         List<String> sectionIdList = Arrays.asList(sectionIds.split(","));
         List<QuestionAssessmentSectionMapping> mappings = questionAssessmentSectionMappingService.getQuestionAssessmentSectionMappingBySectionIds(sectionIdList);
         // The learner app calls this endpoint too (test report, comparison): a CBE
         // solution / marking scheme goes to staff only.
-        boolean staff = hasStaffAuthority(user);
+        boolean staff = staffViewAllowed && hasStaffAuthority(user);
         // A learner also gets only what the assessment's report options allow: this
         // payload carries the answer key (evaluation_json) and option explanations,
         // which the report screens would otherwise hide only visually.

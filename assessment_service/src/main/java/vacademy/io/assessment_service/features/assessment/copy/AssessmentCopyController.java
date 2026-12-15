@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.copy;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,7 @@ public class AssessmentCopyController {
 
     /** Copies the assessment as a new DRAFT; the original is not changed. */
     @PostMapping("/copy")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<AssessmentCopyResponse> copyAssessment(@RequestAttribute("user") CustomUserDetails user,
                                                                  @RequestParam("assessmentId") String assessmentId,
                                                                  @RequestParam("instituteId") String instituteId,

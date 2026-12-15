@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.question_bank.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ public class AddPublicQuestionPaperController {
     EditQuestionPaperManager editQuestionPaperManager;
 
     @PostMapping("/add")
+    @InstituteStaffRoute(institutes = "#questionRequestBody?.instituteId")
     public ResponseEntity<AddedQuestionPaperResponseDto> addQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionPaperDTO questionRequestBody) {
         try {
             return ResponseEntity.ok(addQuestionPaperFromImportManager.addQuestionPaper(user, questionRequestBody, true));
@@ -34,6 +36,7 @@ public class AddPublicQuestionPaperController {
 
 
     @PostMapping("/update")
+    @InstituteStaffRoute(institutes = "#questionRequestBody?.instituteId", papersChanged = "#questionRequestBody?.id")
     public ResponseEntity<Boolean> updateQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionPaperDTO questionRequestBody) {
         try {
             return ResponseEntity.ok(addQuestionPaperFromImportManager.updateQuestionPaper(user, questionRequestBody, true));
@@ -43,6 +46,7 @@ public class AddPublicQuestionPaperController {
     }
 
     @PostMapping("/add-only-question")
+    @InstituteStaffRoute
     public ResponseEntity<AddQuestionDTO> addPrivateQuestion(@RequestAttribute("user") CustomUserDetails user,
                                                              @RequestHeader(value = "clientId", required = false) String clientId,
                                                              @RequestBody AddQuestionDTO questionRequestBody) {
@@ -61,6 +65,7 @@ public class AddPublicQuestionPaperController {
     }
 
     @PostMapping("delete")
+    @InstituteStaffRoute(papersChanged = "#questionPaperId")
     public ResponseEntity<Boolean> deletePublicQuestionPaper(@RequestAttribute("user") CustomUserDetails user,
                                                              @RequestParam String questionPaperId) {
         try {
@@ -74,6 +79,7 @@ public class AddPublicQuestionPaperController {
 
 
     @PostMapping("public/add-only-question")
+    @InstituteStaffRoute
     public ResponseEntity<AddQuestionDTO> addPublicQuestion(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionDTO questionRequestBody) {
         try {
             return ResponseEntity.ok(addQuestionPaperFromImportManager.addPrivateQuestions(user, questionRequestBody, true, null));

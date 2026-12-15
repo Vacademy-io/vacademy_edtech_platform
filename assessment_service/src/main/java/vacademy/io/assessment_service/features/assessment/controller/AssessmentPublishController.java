@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import vacademy.io.assessment_service.features.assessment.audit.AssessmentAuditClient;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ public class AssessmentPublishController {
 
 
     @PostMapping("/")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<AssessmentSaveResponseDto> publishAssessment(@RequestAttribute("user") CustomUserDetails user,
                                                                        @RequestBody Map<String, String> data,
                                                                        @RequestParam(name = "assessmentId", required = false) String assessmentId,

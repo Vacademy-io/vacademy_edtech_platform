@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.question_bank.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ public class GetQuestionBankController {
     private GetQuestionBankManager getQuestionBankManager;
 
     @PostMapping("/questions/filter")
+    @InstituteStaffRoute(institutes = "#instituteId")
     public ResponseEntity<Page<QuestionDTO>> filterQuestions(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestBody(required = false) QuestionBankFilter filter,

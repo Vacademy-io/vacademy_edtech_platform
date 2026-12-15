@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.proctoring.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +29,7 @@ public class AdminProctoringController {
     }
 
     @GetMapping("/attempt/{attemptId}")
+    @InstituteStaffRoute(institutes = "#instituteId", attempts = "#attemptId")
     public ResponseEntity<AttemptProctorReviewDTO> review(@RequestAttribute("user") CustomUserDetails user,
                                                           @PathVariable("attemptId") String attemptId,
                                                           @RequestParam("instituteId") String instituteId) {
@@ -35,6 +37,7 @@ public class AdminProctoringController {
     }
 
     @PostMapping("/summaries")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptIds")
     public ResponseEntity<List<AttemptProctorSummaryDTO>> summaries(@RequestAttribute("user") CustomUserDetails user,
                                                                     @RequestParam("assessmentId") String assessmentId,
                                                                     @RequestParam("instituteId") String instituteId,

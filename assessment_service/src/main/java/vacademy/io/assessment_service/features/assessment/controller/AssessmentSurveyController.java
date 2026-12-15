@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,7 @@ public class AssessmentSurveyController {
     AssessmentSurveyManager surveyManager;
 
     @GetMapping("/get-overview")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", sections = "#commaSeparatedSectionIds")
     public ResponseEntity<SurveyOverviewDetailDto> getSurveyOverview(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId,
@@ -35,6 +37,7 @@ public class AssessmentSurveyController {
     }
 
     @PostMapping("/individual-response")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#filter?.assessmentIds", sections = "#filter?.sectionIds")
     public ResponseEntity<IndividualAllResponse> getIndividualResponse(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody IndividualResponseRequestFilter filter,
@@ -45,6 +48,7 @@ public class AssessmentSurveyController {
     }
 
     @PostMapping("/respondent-response")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#filter?.assessmentIds", attempts = "#filter?.attemptIds")
     public ResponseEntity<RespondentAllResponse> getRespondentResponse(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody RespondentAllResponseFilter filter,
@@ -55,6 +59,7 @@ public class AssessmentSurveyController {
     }
 
     @GetMapping("/setup")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<List<String>> setupForSurvey(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId,
             @RequestParam("assessmentId") String assessmentId) {
