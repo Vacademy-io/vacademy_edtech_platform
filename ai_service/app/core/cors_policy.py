@@ -12,6 +12,10 @@ This middleware sits outside it and checks the Origin of cross-origin requests:
   * a browser extension (chrome-extension://...) on the lead-agent extension
     paths only (EXTENSION_PATH_MARK): the extension sends its own token header
     and no cookies (credentials: 'omit');
+  * any origin on the visitor side of the site assistant (SITE_ASSISTANT_PATH),
+    a chat widget institutes put on their own websites. It sends no cookies, so
+    an origin not covered above is answered WITHOUT
+    Access-Control-Allow-Credentials. Its admin routes are not included;
   * any other loopback origin (a local dev server): with CORS_ALLOW_LOCALHOST
     true, as any allowed origin; otherwise answered WITHOUT
     Access-Control-Allow-Credentials, so a page on localhost can call with a
@@ -55,6 +59,8 @@ RESOLVE_PATH = "/admin-core-service/public/domain-routing/v1/resolve"
 DEMO_GUIDE_PATH_MARK = "/demo-guide/v1"
 EXTENSION_PATH_MARK = "/lead-agent/v1/ext/"
 EXTENSION_SCHEMES = ("chrome-extension://", "moz-extension://")
+# /sessions and what is below it; /site-assistant/v1/admin is for our own portals only.
+SITE_ASSISTANT_PATH = re.compile(r"^/(?:[^/]+/)?site-assistant/v1/sessions(?:/|$)")
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 KNOWN_TTL_S = 600
 UNKNOWN_TTL_S = 60
@@ -277,6 +283,11 @@ class StagedCorsMiddleware:
         if not self.policy.allow_localhost and self.policy.is_loopback_dev_origin(origin):
             # Local dev server: allowed, but never with credentials (cookies) when enforcing.
             await self.app(scope, receive, _without_credentials(send) if self.enforce else send)
+            return
+        if SITE_ASSISTANT_PATH.match(path):
+            if self.enforce and not await self.policy.is_allowed(origin):
+                send = _without_credentials(send)
+            await self.app(scope, receive, send)
             return
         if not self.enforce:
             decision = self.policy.quick_decision(origin)
