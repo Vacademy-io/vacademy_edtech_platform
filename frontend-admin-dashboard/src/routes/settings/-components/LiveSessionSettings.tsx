@@ -66,6 +66,7 @@ import { DefaultRecordingDestinationPicker } from './DefaultRecordingDestination
 import { InPersonClassesCard } from './InPersonClassesCard';
 import { TeacherPunctualityCard } from './TeacherPunctualityCard';
 import { LiveSessionVisibilityCard } from './LiveSessionVisibilityCard';
+import { PublicPageTemplateCard } from './PublicPageTemplateCard';
 import { CameraBackgroundCard } from './CameraBackgroundCard';
 import { LiveClassWhatsAppTemplatesCard } from './LiveClassWhatsAppTemplatesCard';
 import { getInstituteId } from '@/constants/helper';
@@ -460,6 +461,15 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                             />
                         </CardContent>
                     </Card>
+
+                    {/* Look of the public registration page. `default` keeps today's page, so
+                nothing changes until an admin picks something else. */}
+                    <PublicPageTemplateCard
+                        value={settings.publicPage}
+                        onChange={(publicPage) =>
+                            setSettings((prev) => ({ ...prev, publicPage }))
+                        }
+                    />
 
                     {/* Role-based session visibility. Additive: with nothing configured
                 every role keeps seeing every session, exactly as before. */}

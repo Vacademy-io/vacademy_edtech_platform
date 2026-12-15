@@ -336,5 +336,125 @@
             "LINK": "Ссылка для входа",
             "INSTITUTE_NAME": "Название института"
         }
+    },
+    "publicPage": {
+        "title": "Шаблон публичной страницы",
+        "description": "Как страница регистрации на живой урок выглядит для тех, кто не вошёл в систему.",
+        "mode": {
+            "default": {
+                "title": "Страница по умолчанию",
+                "description": "Страница такой, как сейчас."
+            },
+            "builtin": {
+                "title": "Готовый шаблон",
+                "description": "Выберите один из дизайнов. Данные, изображения и форма берутся из каждого урока."
+            },
+            "custom": {
+                "title": "Мой HTML",
+                "description": "Вставьте свою страницу. Она заполняется для каждого урока."
+            },
+            "site": {
+                "title": "Страница сайта",
+                "description": "Использовать страницу из конструктора сайтов для каждого публичного урока."
+            }
+        },
+        "builtin": {
+            "legend": "Выберите дизайн",
+            "thumbnailAlt": "Предпросмотр: {{name}}",
+            "selected": "Выбрано",
+            "pickOne": "Выберите дизайн, чтобы использовать его."
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "Сведения слева, закреплённая карточка регистрации справа"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "Градиентный блок, карточка формы поверх него"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "Спокойный журнальный стиль с засечками"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "Тёмный, светящийся, крупный обратный отсчёт"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "Билет в стиле посадочного талона"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "Современные плитки"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "Одна колонка, закреплённая панель «Регистрация»"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "Фоновое изображение на всю страницу"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "Весь постер на тёмной сцене"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "Панель изображения на всю высоту, прокручиваемое содержимое"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "Размытый фон из миниатюры, матовая карточка"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "Закреплённая панель «Регистрация», широкий баннер, описание как статья"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "Доступные подстановки",
+            "slotsHint": "Поместите эти два места туда, где должны быть форма регистрации и обратный отсчёт:",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "До {{html}} символов HTML и {{css}} символов CSS."
+        },
+        "site": {
+            "siteLabel": "Название сайта",
+            "sitePlaceholder": "например, main-site",
+            "routeLabel": "Маршрут страницы",
+            "routePlaceholder": "например, live-class",
+            "note": "Создайте страницу в Manage Pages или в конструкторе сайтов, затем укажите здесь название сайта и маршрут."
+        },
+        "wording": {
+            "title": "Тексты",
+            "description": "Оставьте поле пустым, чтобы сохранить стандартный текст.",
+            "keys": {
+                "live_badge": "Метка «В эфире»",
+                "register_heading": "Заголовок регистрации",
+                "register_cta": "Кнопка регистрации",
+                "starts_in": "Заголовок отсчёта",
+                "about": "Заголовок описания",
+                "date": "Подпись даты",
+                "time": "Подпись времени",
+                "entry": "Подпись входа",
+                "admit": "Подпись билета",
+                "place": "Подпись места"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }

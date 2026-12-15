@@ -318,5 +318,125 @@
             "LINK": "Lien pour rejoindre",
             "INSTITUTE_NAME": "Nom de l'établissement"
         }
+    },
+    "publicPage": {
+        "title": "Modèle de la page publique",
+        "description": "Aspect de la page d'inscription d'un cours en direct pour les personnes non connectées.",
+        "mode": {
+            "default": {
+                "title": "Page par défaut",
+                "description": "La page telle qu'elle est aujourd'hui."
+            },
+            "builtin": {
+                "title": "Modèle prêt à l'emploi",
+                "description": "Choisissez l'un des designs. Les détails, images et le formulaire viennent de chaque cours."
+            },
+            "custom": {
+                "title": "Mon propre HTML",
+                "description": "Collez votre propre page. Elle est remplie pour chaque cours."
+            },
+            "site": {
+                "title": "Page du site web",
+                "description": "Utilisez une page créée dans le créateur de site pour chaque cours public."
+            }
+        },
+        "builtin": {
+            "legend": "Choisissez un design",
+            "thumbnailAlt": "Aperçu de {{name}}",
+            "selected": "Sélectionné",
+            "pickOne": "Choisissez un design pour l'utiliser."
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "Détails à gauche, carte d'inscription fixe à droite"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "Bandeau dégradé, carte de formulaire en chevauchement"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "Style magazine sobre à empattements"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "Sombre, lumineux, grand compte à rebours"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "Billet façon carte d'embarquement"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "Tuiles modernes"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "Une colonne, barre S'inscrire fixe"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "L'image de fond remplit la page"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "Affiche entière sur une scène sombre"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "Panneau d'image pleine hauteur, contenu défilant"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "Fond de miniature floutée, carte dépolie"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "Barre S'inscrire fixe, large bannière, description façon article"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "Espaces réservés disponibles",
+            "slotsHint": "Placez ces deux emplacements là où le formulaire d'inscription et le compte à rebours doivent apparaître :",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "Jusqu'à {{html}} caractères de HTML et {{css}} de CSS."
+        },
+        "site": {
+            "siteLabel": "Nom du site",
+            "sitePlaceholder": "ex. main-site",
+            "routeLabel": "Route de la page",
+            "routePlaceholder": "ex. live-class",
+            "note": "Créez la page dans Manage Pages ou avec le créateur de site, puis saisissez ici le nom du site et sa route."
+        },
+        "wording": {
+            "title": "Libellés",
+            "description": "Laissez un champ vide pour garder le libellé standard.",
+            "keys": {
+                "live_badge": "Pastille En direct",
+                "register_heading": "Titre de l'inscription",
+                "register_cta": "Bouton d'inscription",
+                "starts_in": "Titre du compte à rebours",
+                "about": "Titre de la description",
+                "date": "Libellé de la date",
+                "time": "Libellé de l'heure",
+                "entry": "Libellé de l'entrée",
+                "admit": "Libellé du billet",
+                "place": "Libellé du lieu"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }
