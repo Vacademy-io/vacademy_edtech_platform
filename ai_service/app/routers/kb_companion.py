@@ -428,14 +428,13 @@ async def insights(companion_id: str, caller: Caller = Depends(_caller)) -> Dict
 
 # ── learner ──────────────────────────────────────────────────────────────────
 
-@router.get("/learner/companions", summary="Companions assigned to me, with my progress")
-async def my_companions(caller: Caller = Depends(_caller)) -> Dict[str, Any]:
+def _companions_of(caller: Caller, package_id: Optional[str] = None) -> Dict[str, Any]:
     out = []
     with db_session() as db:
         repo = CompanionRepository(db)
         kbr = KbRepository(db)
         trees: Dict[str, List[Dict[str, Any]]] = {}
-        for c in repo.learner_companions(caller.institute_id, caller.user_id):
+        for c in repo.learner_companions(caller.institute_id, caller.user_id, package_id):
             kb = kbr.get_kb(c["knowledge_base_id"], caller.institute_id)
             if not kb or not kbr.is_usable(kb, caller.institute_id):
                 continue
@@ -451,6 +450,16 @@ async def my_companions(caller: Caller = Depends(_caller)) -> Dict[str, Any]:
             out.append({**_companion_public(c), "progress": prog.summary(leaves, rows), "resume": resume,
                         "topics_total": len(scoped)})
     return {"companions": out}
+
+
+@router.get("/learner/companions", summary="Companions assigned to me, with my progress")
+async def my_companions(caller: Caller = Depends(_caller)) -> Dict[str, Any]:
+    return _companions_of(caller)
+
+
+@router.get("/learner/courses/{package_id}/companions", summary="My companions that belong to one course")
+async def my_course_companions(package_id: str, caller: Caller = Depends(_caller)) -> Dict[str, Any]:
+    return _companions_of(caller, package_id)
 
 
 @router.get("/learner/companions/{companion_id}", summary="Topic map, my progress and where to continue")

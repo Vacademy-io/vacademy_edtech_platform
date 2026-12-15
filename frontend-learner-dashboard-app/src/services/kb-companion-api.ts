@@ -220,6 +220,14 @@ export const listMyCompanions = async (): Promise<CompanionSummary[]> => {
   return res.data?.companions ?? [];
 };
 
+/** The learner's companions that belong to one course (its batch, or a linked knowledge base). */
+export const listCourseCompanions = async (courseId: string): Promise<CompanionSummary[]> => {
+  const res = await authenticatedAxiosInstance.get<{ companions: CompanionSummary[] }>(
+    `${BASE}/learner/courses/${enc(courseId)}/companions`,
+  );
+  return res.data?.companions ?? [];
+};
+
 export const getMyCompanion = async (companionId: string): Promise<CompanionDetail> => {
   const res = await authenticatedAxiosInstance.get<CompanionDetail>(
     `${BASE}/learner/companions/${enc(companionId)}`,

@@ -56,6 +56,22 @@ _LEARNER_VISIBLE = """
 """
 
 
+# "Belongs to this course": assigned to one of the course's batches, or built on a
+# knowledge base linked to the course. Narrows _LEARNER_VISIBLE, never widens it.
+_IN_COURSE = """
+    (
+        EXISTS (
+            SELECT 1 FROM kb_companion_assignment ca
+              JOIN package_session ps ON ps.id = ca.target_id
+             WHERE ca.companion_id = c.id AND ca.target_type = 'BATCH' AND ps.package_id = :package_id)
+     OR EXISTS (
+            SELECT 1 FROM course_knowledge_link l
+             WHERE l.knowledge_base_id = c.knowledge_base_id AND l.institute_id = c.institute_id
+               AND l.package_id = :package_id AND l.status = 'ACTIVE')
+    )
+"""
+
+
 def _iso(v: Any) -> Any:
     return v.isoformat() if isinstance(v, datetime) else v
 
@@ -204,13 +220,19 @@ class CompanionRepository:
         return [r[0] for r in rows]
 
     # ── learner access ───────────────────────────────────────────────────────
-    def learner_companions(self, institute_id: str, user_id: str) -> List[Dict[str, Any]]:
+    def learner_companions(self, institute_id: str, user_id: str,
+                           package_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Companions this learner may open; with package_id, only that course's."""
+        params = {"institute_id": institute_id, "user_id": user_id}
+        course = ""
+        if package_id:
+            course, params["package_id"] = f"AND {_IN_COURSE}", package_id
         rows = self.db.execute(text(f"""
             SELECT {_COMPANION_COLS}
               FROM kb_companion c JOIN knowledge_base kb ON kb.id = c.knowledge_base_id
-             WHERE {_LEARNER_VISIBLE}
+             WHERE {_LEARNER_VISIBLE} {course}
              ORDER BY c.created_at
-        """), {"institute_id": institute_id, "user_id": user_id}).fetchall()
+        """), params).fetchall()
         return [_companion_row(r) for r in rows]
 
     def learner_companion(self, companion_id: str, institute_id: str, user_id: str) -> Optional[Dict[str, Any]]:

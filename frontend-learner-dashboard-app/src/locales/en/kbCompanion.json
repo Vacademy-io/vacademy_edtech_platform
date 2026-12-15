@@ -10,6 +10,9 @@
     "review": "Review your topics",
     "openAria": "Open {{name}}"
   },
+  "course": {
+    "title": "Study companion for this course"
+  },
   "modes": {
     "learn": "Learn",
     "practice": "Practice",
