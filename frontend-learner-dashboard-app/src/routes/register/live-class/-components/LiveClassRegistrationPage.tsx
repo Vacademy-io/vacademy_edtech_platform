@@ -52,6 +52,13 @@ import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
 import { isInPersonOnly } from "@/lib/live-class/class-place";
 import { useNameSplit } from "@/hooks/use-name-split";
+import SessionTemplateView from "../-templates/SessionTemplateView";
+import BackgroundMusic from "../-templates/BackgroundMusic";
+import CountdownTimer from "./CountDown";
+import {
+  convertedStartIso,
+  useSessionTemplate,
+} from "../-templates/use-session-template";
 
 export interface InstituteBrandingInfo {
   instituteName: string | null;
@@ -760,32 +767,24 @@ export default function LiveClassRegistrationPage() {
     return checkIdentityRegistration(identity);
   };
 
+  // The institute's chosen page design (Live Session settings). null = the standard page below.
+  const startIso = convertedStartIso(data?.startTime, sessionDetails);
+  const { template, tokens, musicUrl } = useSessionTemplate({
+    config: data?.publicPage,
+    data,
+    sessionDetails,
+    startIso,
+    coverUrl: coverFileUrl,
+    instituteName: instituteBranding.instituteName,
+    instituteLogoUrl: instituteBranding.instituteLogoUrl,
+    hideInstituteName: domainRouting.hideInstituteName === true,
+  });
+
   if (isLoading || resolvingRegistration) return <DashboardLoader />;
 
-  return (
+  // Price banner + payment / registered / registration form. Both layouts show exactly this.
+  const registrationPanel = (
     <>
-      <div className="w-screen min-h-screen bg-gradient-to-b from-primary-50/80 via-white to-primary-50/40 relative overflow-hidden">
-        {/* Decorative background elements. The admin-uploaded cover is shown
-            whole in the session info column: covers are usually posters with
-            text, which a cropped, darkened full-bleed backdrop made unreadable. */}
-        <div className="absolute top-0 end-0 w-blob-lg h-blob-lg bg-primary-100/30 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-        <div className="absolute bottom-0 start-0 w-blob-md h-blob-md bg-primary-100/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/3 pointer-events-none" />
-
-        <div className="relative z-10 w-full min-h-screen p-4 sm:p-8 lg:p-12 flex flex-col lg:flex-row gap-8 lg:gap-14 justify-center items-center max-w-7xl mx-auto">
-          <SessionInfo
-            sessionTitle={data?.sessionTitle}
-            startTime={data?.startTime}
-            lastEntryTime={data?.lastEntryTime}
-            sessionDetails={sessionDetails}
-            instituteName={instituteBranding.instituteName}
-            instituteLogoUrl={instituteBranding.instituteLogoUrl}
-            logoWidthPx={domainRouting.logoWidthPx}
-            logoHeightPx={domainRouting.logoHeightPx}
-            hideInstituteName={domainRouting.hideInstituteName}
-            coverImageUrl={coverFileUrl}
-          />
-
-          <div className="w-full max-w-reg-420 lg:w-blob-sm flex-shrink-0">
             {data?.paymentRequired && !isUserAlreadyRegistered && (
               <div className="mb-3 flex items-center justify-between rounded-xl border border-primary-200 bg-primary-50 px-4 py-3">
                 <span className="text-body font-medium text-foreground">
@@ -842,6 +841,7 @@ export default function LiveClassRegistrationPage() {
               />
             ) : (
               <RegistrationForm
+                embedded={!!template}
                 customFields={data?.customFields || []}
                 verifiedEmail={verifiedEmail}
                 verifiedEmails={verifiedEmails}
@@ -853,9 +853,54 @@ export default function LiveClassRegistrationPage() {
                 onIdentityChange={handleIdentityChange}
               />
             )}
+    </>
+  );
+
+  return (
+    <>
+      {template && tokens ? (
+        <>
+          <SessionTemplateView
+            html={template.html}
+            css={template.css}
+            tokens={tokens}
+            form={registrationPanel}
+            countdown={
+              startIso ? (
+                <CountdownTimer startTime={startIso} showCaption={false} />
+              ) : null
+            }
+          />
+          {musicUrl && <BackgroundMusic src={musicUrl} />}
+        </>
+      ) : (
+      <div className="w-screen min-h-screen bg-gradient-to-b from-primary-50/80 via-white to-primary-50/40 relative overflow-hidden">
+        {/* Decorative background elements. The admin-uploaded cover is shown
+            whole in the session info column: covers are usually posters with
+            text, which a cropped, darkened full-bleed backdrop made unreadable. */}
+        <div className="absolute top-0 end-0 w-blob-lg h-blob-lg bg-primary-100/30 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+        <div className="absolute bottom-0 start-0 w-blob-md h-blob-md bg-primary-100/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/3 pointer-events-none" />
+
+        <div className="relative z-10 w-full min-h-screen p-4 sm:p-8 lg:p-12 flex flex-col lg:flex-row gap-8 lg:gap-14 justify-center items-center max-w-7xl mx-auto">
+          <SessionInfo
+            sessionTitle={data?.sessionTitle}
+            startTime={data?.startTime}
+            lastEntryTime={data?.lastEntryTime}
+            sessionDetails={sessionDetails}
+            instituteName={instituteBranding.instituteName}
+            instituteLogoUrl={instituteBranding.instituteLogoUrl}
+            logoWidthPx={domainRouting.logoWidthPx}
+            logoHeightPx={domainRouting.logoHeightPx}
+            hideInstituteName={domainRouting.hideInstituteName}
+            coverImageUrl={coverFileUrl}
+          />
+
+          <div className="w-full max-w-reg-420 lg:w-blob-sm flex-shrink-0">
+            {registrationPanel}
           </div>
         </div>
       </div>
+      )}
 
       <OtpVerificationDialog
         open={otpChannels.length > 0}
