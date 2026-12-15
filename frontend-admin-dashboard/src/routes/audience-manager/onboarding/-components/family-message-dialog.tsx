@@ -108,7 +108,7 @@ export function FamilyMessageDialog({
                                 inputType="number"
                                 input={days}
                                 onChangeFunction={(e) => setDays(e.target.value)}
-                                className="w-24"
+                                className="w-24 sm:w-24"
                             />
                             {draft.moment === 'STEP' && (
                                 <p className="text-caption text-neutral-500">
@@ -149,7 +149,7 @@ export function FamilyMessageDialog({
                             input={draft.subject}
                             onFocus={() => (field.current = 'subject')}
                             onChangeFunction={(e) => set({ subject: e.target.value })}
-                            className="w-full"
+                            className="w-full sm:w-full"
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
