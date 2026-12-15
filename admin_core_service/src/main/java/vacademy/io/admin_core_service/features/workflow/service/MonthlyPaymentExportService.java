@@ -8,7 +8,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.invoice.dto.PaymentLogInvoiceDTO;
 import vacademy.io.admin_core_service.features.invoice.service.InvoiceBulkExportService;
+import vacademy.io.admin_core_service.features.invoice.service.InvoiceService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.admin_core_service.features.notification_service.utils.StripeInvoiceEmailBody;
 import vacademy.io.admin_core_service.features.user_subscription.dto.BillingSummaryRequestDTO;
@@ -37,6 +39,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -71,6 +74,8 @@ public class MonthlyPaymentExportService {
 
     private static final String DEFAULT_ZONE = "Asia/Kolkata";
     private static final int CSV_PAGE_SIZE = 500;
+    /** InvoiceService.getInvoicesForPaymentLogs silently drops ids past 500, so ask in slices of this. */
+    private static final int INVOICE_LOOKUP_BATCH = 500;
     /** Same ceiling as the browser export (20 x 500); beyond this the CSV says it is partial. */
     private static final int CSV_MAX_PAGES = 20;
 
@@ -90,6 +95,7 @@ public class MonthlyPaymentExportService {
 
     private final PaymentLogService paymentLogService;
     private final InvoiceBulkExportService invoiceBulkExportService;
+    private final InvoiceService invoiceService;
     private final MediaService mediaService;
     private final InstituteRepository instituteRepository;
 
@@ -587,7 +593,8 @@ public class MonthlyPaymentExportService {
             if (rows.isEmpty()) return;
 
             tmp = File.createTempFile("report-payments-", ".csv");
-            Files.writeString(tmp.toPath(), toCsv(rows, window.zone()), StandardCharsets.UTF_8);
+            Files.writeString(tmp.toPath(),
+                    toCsv(rows, window.zone(), invoiceNumbersFor(instituteId, rows)), StandardCharsets.UTF_8);
             String name = "payments-" + window.fileRange() + ".csv";
             out.put("paymentsCsvUrl", uploadAndLink(tmp, name, "text/csv"));
         } catch (Exception e) {
@@ -598,17 +605,55 @@ public class MonthlyPaymentExportService {
         }
     }
 
-    /** Subset of the Manage Payments CSV columns that need no front-end-only lookups. */
+    /**
+     * Invoice number per payment log id, from the same lookup the Manage Payments Invoice column
+     * uses, so a mailed number is the number on screen. Rows that are themselves an invoice carry
+     * theirs inline and are skipped. Best-effort: if the lookup fails the CSV still goes out, with
+     * the Invoice Number column blank, rather than failing the whole report.
+     */
+    private Map<String, String> invoiceNumbersFor(String instituteId, List<PaymentLogWithUserPlanDTO> rows) {
+        Map<String, String> byLog = new HashMap<>();
+        try {
+            List<String> ids = rows.stream()
+                    .filter(r -> r.getInvoice() == null && r.getPaymentLog() != null && r.getPaymentLog().getId() != null)
+                    .map(r -> r.getPaymentLog().getId())
+                    .distinct()
+                    .toList();
+            for (int from = 0; from < ids.size(); from += INVOICE_LOOKUP_BATCH) {
+                List<String> slice = ids.subList(from, Math.min(from + INVOICE_LOOKUP_BATCH, ids.size()));
+                for (PaymentLogInvoiceDTO inv : invoiceService.getInvoicesForPaymentLogs(instituteId, slice)) {
+                    if (inv.getPaymentLogId() != null && str(inv.getInvoiceNumber()) != null) {
+                        byLog.put(inv.getPaymentLogId(), inv.getInvoiceNumber());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[payment-report] invoice numbers unavailable for institute {}: {}", instituteId, e.getMessage());
+        }
+        return byLog;
+    }
+
     static String toCsv(List<PaymentLogWithUserPlanDTO> rows, ZoneId zone) {
+        return toCsv(rows, zone, Map.of());
+    }
+
+    /**
+     * Subset of the Manage Payments CSV columns that need no front-end-only lookups.
+     * {@code invoiceNumbers} maps payment log id to its invoice number; a row that is itself an
+     * invoice uses its own.
+     */
+    static String toCsv(List<PaymentLogWithUserPlanDTO> rows, ZoneId zone, Map<String, String> invoiceNumbers) {
         StringBuilder sb = new StringBuilder('﻿'); // BOM so Excel reads UTF-8 names correctly
         sb.append("Date & Time,User Name,Email,Mobile Number,Amount,Currency,Payment Status,"
-                + "Payment Method,Payment Reference,Course / Membership,Transaction ID\n");
+                + "Payment Method,Payment Reference,Invoice Number,Course / Membership,Transaction ID\n");
         for (PaymentLogWithUserPlanDTO r : rows) {
             PaymentLogDTO log = r.getPaymentLog();
             String status = r.getCurrentPaymentStatus() != null ? r.getCurrentPaymentStatus()
                     : log == null ? "" : nz(log.getPaymentStatus());
             String course = r.getUserPlan() != null && r.getUserPlan().getEnrollInvite() != null
                     ? nz(r.getUserPlan().getEnrollInvite().getName()) : "";
+            String invoiceNumber = r.getInvoice() != null ? nz(r.getInvoice().getInvoiceNumber())
+                    : log == null || log.getId() == null ? "" : nz(invoiceNumbers.get(log.getId()));
             appendRow(sb,
                     log == null ? "" : stamp(log.getCreatedAt() != null ? log.getCreatedAt() : log.getDate(), zone),
                     r.getUser() == null ? "" : nz(r.getUser().getFullName()),
@@ -619,6 +664,7 @@ public class MonthlyPaymentExportService {
                     status,
                     log == null ? "" : nz(log.getVendor()),
                     log == null ? "" : nz(log.getPaymentReference()),
+                    invoiceNumber,
                     course,
                     log == null ? "" : nz(log.getTransactionId()));
         }

@@ -101,6 +101,32 @@ class MonthlyPaymentExportServiceTest {
     }
 
     @Test
+    void csvCarriesTheInvoiceNumberOfEachPaymentAndOfInvoiceRows() {
+        PaymentLogDTO paid = new PaymentLogDTO();
+        paid.setId("log-1");
+        paid.setPaymentAmount(500.0);
+        PaymentLogDTO unlinked = new PaymentLogDTO();
+        unlinked.setId("log-2");
+        unlinked.setPaymentAmount(700.0);
+        PaymentLogWithUserPlanDTO invoiceRow = PaymentLogWithUserPlanDTO.builder()
+                .paymentLog(new PaymentLogDTO())
+                .invoice(vacademy.io.admin_core_service.features.invoice.dto.PaymentLogInvoiceDTO.builder()
+                        .invoiceNumber("INV-9").build())
+                .build();
+
+        String csv = MonthlyPaymentExportService.toCsv(List.of(
+                PaymentLogWithUserPlanDTO.builder().paymentLog(paid).currentPaymentStatus("PAID").build(),
+                PaymentLogWithUserPlanDTO.builder().paymentLog(unlinked).currentPaymentStatus("PAID").build(),
+                invoiceRow), IST, Map.of("log-1", "INV-2026-001"));
+
+        String[] lines = csv.split("\n");
+        assertTrue(lines[0].contains("Payment Reference,Invoice Number,Course / Membership"));
+        assertTrue(lines[1].contains(",INV-2026-001,"));
+        assertTrue(!lines[2].contains("INV-"));
+        assertTrue(lines[3].contains(",INV-9,"));
+    }
+
+    @Test
     void downloadsBlockOnlyShowsLinksThatExistAndEscapesThem() {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("invoiceZipUrl", "https://files.example/a.zip?x=1&y=2");
