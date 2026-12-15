@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
@@ -73,8 +74,12 @@ public class UserAccountAccessGuard {
     @Value("${security.user-reads.same-institute.enforce:false}")
     private boolean sameInstituteReadsEnforced;
 
-    public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository) {
+    private final UserInstituteLinkClient userInstituteLinkClient;
+
+    public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository,
+                                  UserInstituteLinkClient userInstituteLinkClient) {
         this.userInstituteRoleRepository = userInstituteRoleRepository;
+        this.userInstituteLinkClient = userInstituteLinkClient;
     }
 
     /**
@@ -376,7 +381,9 @@ public class UserAccountAccessGuard {
     /**
      * GET /user-details/by-user-id and /user-details/get: the user themselves, or someone who
      * works in an institute. A target with no role row (a lead) can be read by any of them;
-     * that the two share an institute otherwise is the staged part.
+     * that the two share an institute otherwise is the staged part. A lead or learner of an
+     * institute the caller works in shares it even when all their role rows are elsewhere (they
+     * signed up at another institute later); admin-core holds that link.
      */
     public void requireCanReadUser(CustomUserDetails caller, String targetUserId) {
         if (isSelfOrSuperAdmin(caller, targetUserId)) {
@@ -387,7 +394,8 @@ public class UserAccountAccessGuard {
             throw forbidden("You can only view your own details");
         }
         Memberships target = targetMemberships(rows(targetUserId));
-        if (!target.belongs.isEmpty() && target.belongs.stream().noneMatch(callerRoles::worksIn)) {
+        if (!target.belongs.isEmpty() && target.belongs.stream().noneMatch(callerRoles::worksIn)
+                && !userInstituteLinkClient.isHeldByAny(targetUserId, callerRoles.institutesWorkedIn())) {
             refuseOrLog("readUser", caller, String.join(",", target.belongs), "This user is not in your institute");
         }
     }
@@ -501,6 +509,10 @@ public class UserAccountAccessGuard {
         boolean worksIn(String instituteId) {
             return callerRoleNames.getOrDefault(instituteId, Set.of()).stream()
                     .anyMatch(n -> !LEARNER_ROLES.contains(n.toUpperCase(Locale.ROOT)));
+        }
+
+        List<String> institutesWorkedIn() {
+            return callerRoleNames.keySet().stream().filter(this::worksIn).toList();
         }
 
         boolean worksAnywhere() {

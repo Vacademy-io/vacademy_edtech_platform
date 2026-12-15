@@ -7,6 +7,7 @@ import vacademy.io.admin_core_service.features.audience.dto.AudienceOptOutReques
 import vacademy.io.admin_core_service.features.audience.dto.BatchPhoneNumberRequest;
 import vacademy.io.admin_core_service.features.audience.dto.SelfSignupLeadRequestDTO;
 import vacademy.io.admin_core_service.features.audience.dto.UserWithCustomFieldsDTO;
+import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
 import vacademy.io.admin_core_service.features.audience.service.AudienceOptOutService;
 import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 
@@ -21,6 +22,24 @@ public class AudienceInternalController {
 
     @Autowired
     private AudienceOptOutService audienceOptOutService;
+
+    @Autowired
+    private UserLeadProfileRepository userLeadProfileRepository;
+
+    /**
+     * Of {@code instituteIds} (at most 100), the ones that hold this person as a lead, a form
+     * respondent or a learner. auth_service asks before it treats the person as a stranger to a
+     * staff member: leads have no role row at the institute that works on them.
+     */
+    @GetMapping("/user/{userId}/institutes")
+    public ResponseEntity<List<String>> institutesHoldingUser(
+            @PathVariable String userId,
+            @RequestParam("instituteIds") List<String> instituteIds) {
+        List<String> ids = instituteIds.stream().filter(i -> i != null && !i.isBlank()).distinct().limit(100).toList();
+        return ResponseEntity.ok(ids.isEmpty() ? List.of()
+                : userLeadProfileRepository.findInstitutesHoldingUser(userId, ids));
+    }
+
     /**
      * Get converted user IDs for a campaign (for notification service)
      * Used to resolve AUDIENCE recipient type in announcements
