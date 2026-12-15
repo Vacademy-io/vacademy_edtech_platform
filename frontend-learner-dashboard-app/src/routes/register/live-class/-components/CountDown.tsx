@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 
 interface TimerProps {
   startTime: string;
+  /** false = no "Starts in" line; a page template supplies its own heading. */
+  showCaption?: boolean;
 }
 
 const TimeUnit: React.FC<{ value: string; label: string }> = ({
@@ -31,7 +33,10 @@ const TimeSeparator: React.FC = () => (
   </div>
 );
 
-const CountdownTimer: React.FC<TimerProps> = ({ startTime }) => {
+const CountdownTimer: React.FC<TimerProps> = ({
+  startTime,
+  showCaption = true,
+}) => {
   const { t } = useTranslation("registrationA");
   const calculateTimeLeft = () => {
     if (!startTime) return null;
@@ -67,9 +72,11 @@ const CountdownTimer: React.FC<TimerProps> = ({ startTime }) => {
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <p className="text-sm text-gray-500 font-medium tracking-wide">
-        {t("liveClass.countdown.startsIn")}
-      </p>
+      {showCaption && (
+        <p className="text-sm text-gray-500 font-medium tracking-wide">
+          {t("liveClass.countdown.startsIn")}
+        </p>
+      )}
       <div className="flex items-center gap-2 sm:gap-3">
         {timeLeft.days > 0 && (
           <>

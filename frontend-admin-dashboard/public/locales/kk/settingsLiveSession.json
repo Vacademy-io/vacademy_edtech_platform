@@ -334,5 +334,125 @@
             "LINK": "Қосылу сілтемесі",
             "INSTITUTE_NAME": "Институт атауы"
         }
+    },
+    "publicPage": {
+        "title": "Ашық бет үлгісі",
+        "description": "Жүйеге кірмеген адамдарға тікелей сабақтың тіркеу беті қандай көрінеді.",
+        "mode": {
+            "default": {
+                "title": "Әдепкі бет",
+                "description": "Бет бүгінгідей қалады."
+            },
+            "builtin": {
+                "title": "Дайын үлгі",
+                "description": "Дизайндардың бірін таңдаңыз. Мәліметтер, суреттер және пішін әр сабақтан алынады."
+            },
+            "custom": {
+                "title": "Өз HTML-ім",
+                "description": "Өз бетіңізді қойыңыз. Ол әр сабақ үшін өздігінен толтырылады."
+            },
+            "site": {
+                "title": "Сайт беті",
+                "description": "Әр ашық сабақ үшін сайт құрастырушыда жасалған бетті пайдалану."
+            }
+        },
+        "builtin": {
+            "legend": "Дизайнды таңдаңыз",
+            "thumbnailAlt": "{{name}} алдын ала қарау",
+            "selected": "Таңдалды",
+            "pickOne": "Пайдалану үшін дизайнды таңдаңыз."
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "Сол жақта мәліметтер, оң жақта бекітілген тіркеу картасы"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "Градиентті бас блок, оның үстінде пішін картасы"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "Сабырлы серифті журнал стилі"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "Қараңғы, жарқыраған, үлкен кері санақ"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "Отырғызу талонындай билет"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "Заманауи тақтайшалар"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "Бір баған, бекітілген Тіркелу тақтасы"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "Фон суреті бүкіл бетті алады"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "Қараңғы сахнадағы толық постер"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "Толық биіктіктегі сурет панелі, жылжитын мазмұн"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "Бұлыңғыр нобай фоны, мұздақ карта"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "Бекітілген Тіркелу тақтасы, кең баннер, мақалаға ұқсас сипаттама"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "Қолжетімді орынбасарлар",
+            "slotsHint": "Тіркеу пішіні мен кері санақ көрінетін жерге осы екі орынды қойыңыз:",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "{{html}} таңбаға дейін HTML және {{css}} таңбаға дейін CSS."
+        },
+        "site": {
+            "siteLabel": "Сайт атауы",
+            "sitePlaceholder": "мысалы, main-site",
+            "routeLabel": "Бет жолы",
+            "routePlaceholder": "мысалы, live-class",
+            "note": "Бетті Manage Pages ішінде немесе сайт құрастырушымен жасап, сайт атауы мен жолын осында енгізіңіз."
+        },
+        "wording": {
+            "title": "Мәтіндер",
+            "description": "Стандартты мәтінді сақтау үшін өрісті бос қалдырыңыз.",
+            "keys": {
+                "live_badge": "Тікелей эфир белгісі",
+                "register_heading": "Тіркеу тақырыбы",
+                "register_cta": "Тіркелу батырмасы",
+                "starts_in": "Кері санақ тақырыбы",
+                "about": "Сипаттама тақырыбы",
+                "date": "Күн белгісі",
+                "time": "Уақыт белгісі",
+                "entry": "Кіру белгісі",
+                "admit": "Билет белгісі",
+                "place": "Орын белгісі"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }

@@ -104,6 +104,92 @@ export type ClashKind = (typeof CLASH_KINDS)[number];
 export const CLASH_POLICIES = ['OFF', 'WARN', 'BLOCK'] as const;
 export type ClashPolicy = (typeof CLASH_POLICIES)[number];
 
+/**
+ * How the public registration page of a live class looks.
+ *  - default: today's page, unchanged.
+ *  - builtin: one of the ready-made templates (`templateId`).
+ *  - custom: the institute's own HTML + CSS (`customHtml`, `customCss`).
+ *  - site: a page made in the website builder (`siteTag` + `pageRoute`).
+ */
+export const PUBLIC_PAGE_MODES = ['default', 'builtin', 'custom', 'site'] as const;
+export type PublicPageMode = (typeof PUBLIC_PAGE_MODES)[number];
+
+/** Ids of the built-in templates; the learner app ships the markup, the admin app ships the thumbnails. */
+export const PUBLIC_PAGE_TEMPLATE_IDS = [
+    'classic-split',
+    'spotlight-hero',
+    'editorial',
+    'midnight-event',
+    'ticket-pass',
+    'bento-grid',
+    'mobile-first',
+    'full-bleed-photo',
+    'poster-stage',
+    'split-screen',
+    'glass-over-blur',
+    'long-read',
+] as const;
+export type PublicPageTemplateId = (typeof PUBLIC_PAGE_TEMPLATE_IDS)[number];
+
+/** Headings and button texts a template reads as `{{label.<key>}}`; each may be overridden. */
+export const PUBLIC_PAGE_LABEL_KEYS = [
+    'live_badge',
+    'register_heading',
+    'register_cta',
+    'starts_in',
+    'about',
+    'date',
+    'time',
+    'entry',
+    'admit',
+    'place',
+] as const;
+export type PublicPageLabelKey = (typeof PUBLIC_PAGE_LABEL_KEYS)[number];
+
+/** Same caps the learner app's page sanitiser applies. */
+export const PUBLIC_PAGE_HTML_MAX = 200000;
+export const PUBLIC_PAGE_CSS_MAX = 150000;
+
+export interface PublicPageSettings {
+    mode: PublicPageMode;
+    templateId?: string;
+    customHtml?: string;
+    customCss?: string;
+    siteTag?: string;
+    pageRoute?: string;
+    /** Per-label overrides; a missing or blank key keeps the app's own (translated) wording. */
+    labels?: Record<string, string>;
+}
+
+export const DEFAULT_PUBLIC_PAGE: PublicPageSettings = { mode: 'default' };
+
+/** Reads whatever was stored into a well-formed value; anything unrecognised means the default page. */
+export const normalizePublicPage = (raw: unknown): PublicPageSettings => {
+    if (!raw || typeof raw !== 'object') return DEFAULT_PUBLIC_PAGE;
+    const v = raw as Record<string, unknown>;
+    const mode = PUBLIC_PAGE_MODES.find((m) => m === v.mode);
+    if (!mode) return DEFAULT_PUBLIC_PAGE;
+    const text = (x: unknown) => (typeof x === 'string' ? x : undefined);
+    const labels: Record<string, string> | undefined =
+        v.labels && typeof v.labels === 'object'
+            ? Object.fromEntries(
+                  Object.entries(v.labels as Record<string, unknown>).filter(
+                      (entry): entry is [string, string] =>
+                          typeof entry[1] === 'string' && entry[1].trim() !== ''
+                  )
+              )
+            : undefined;
+    return {
+        mode,
+        ...(text(v.templateId) ? { templateId: text(v.templateId) } : {}),
+        ...(text(v.customHtml) ? { customHtml: text(v.customHtml) } : {}),
+        ...(text(v.customCss) ? { customCss: text(v.customCss) } : {}),
+        ...(text(v.siteTag) ? { siteTag: text(v.siteTag) } : {}),
+        ...(text(v.pageRoute) ? { pageRoute: text(v.pageRoute) } : {}),
+        ...(labels && Object.keys(labels).length > 0 ? { labels } : {}),
+    };
+};
+
 /** Whether the institute holds classes in rooms, so the in-person parts of the app apply. */
 export const teachesInPerson = (settings: LiveSessionSettings): boolean =>
     settings.deliveryMode === 'OFFLINE' || settings.deliveryMode === 'HYBRID';
@@ -445,6 +531,11 @@ export interface LiveSessionSettings {
      * here for that message; a message with no template simply isn't sent on WhatsApp.
      */
     whatsappTemplates: Partial<Record<LiveClassWhatsAppMessage, LiveClassWhatsAppTemplate>>;
+    /**
+     * Look of the public (guest) registration page of a live class. Read by the learner app
+     * through the registration-data endpoint; `default` keeps the page exactly as it was.
+     */
+    publicPage: PublicPageSettings;
 }
 
 export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
@@ -536,6 +627,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     deliveryMode: 'ONLINE',
     teacherGraceMinutes: 5,
     whatsappTemplates: {},
+    publicPage: DEFAULT_PUBLIC_PAGE,
 };
 
 // The institute being worked in (selected institute, falling back to the token's first only
@@ -581,6 +673,9 @@ export const getLiveSessionSettings = async (): Promise<LiveSessionSettings> => 
             roleVisibility: partial.roleVisibility ?? {},
             // Replaced wholesale too: un-picking a message's template must remove it.
             whatsappTemplates: partial.whatsappTemplates ?? {},
+            // Normalised so a document saved before this setting existed (or by an older admin
+            // build that dropped the key) reads as the default page, and a saved one is kept.
+            publicPage: normalizePublicPage(partial.publicPage),
         };
     } catch (err) {
         console.error('Failed to load live-session settings, using defaults', err);
