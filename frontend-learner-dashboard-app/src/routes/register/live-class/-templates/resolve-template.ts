@@ -32,3 +32,34 @@ export const resolveTemplate = (
   }
   return null;
 };
+
+const normaliseRoute = (route: string | undefined): string =>
+  (route ?? "").trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+
+interface CataloguePageLike {
+  id?: string;
+  route?: string;
+  components?: { type: string; enabled?: boolean; props?: Record<string, unknown> }[];
+}
+
+/**
+ * The HTML page of a site (made in Manage Pages or by the website tool) that the institute chose for its public
+ * live classes. Null when the site has no such page or the page is not a pasted-HTML page.
+ */
+export const pickSitePageTemplate = (
+  pages: CataloguePageLike[] | undefined,
+  pageRoute: string | undefined,
+): ResolvedTemplate | null => {
+  const want = normaliseRoute(pageRoute);
+  if (!want) return null;
+  const page = pages?.find(
+    (p) => normaliseRoute(p.route) === want || normaliseRoute(p.id) === want,
+  );
+  const component = page?.components?.find(
+    (c) => c.type === "htmlPage" && c.enabled !== false,
+  );
+  const html = component?.props?.html;
+  if (typeof html !== "string" || !html.trim()) return null;
+  const css = component?.props?.css;
+  return { html, css: typeof css === "string" ? css : "" };
+};

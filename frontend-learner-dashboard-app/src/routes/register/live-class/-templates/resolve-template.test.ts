@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveTemplate } from "./resolve-template";
+import { pickSitePageTemplate, resolveTemplate } from "./resolve-template";
 import { BUILTIN_TEMPLATES } from "./builtin-templates";
 
 describe("resolveTemplate", () => {
@@ -31,5 +31,32 @@ describe("resolveTemplate", () => {
   it("ignores an empty custom page and the not-yet-wired website mode", () => {
     expect(resolveTemplate({ mode: "custom", customHtml: "   " })).toBeNull();
     expect(resolveTemplate({ mode: "site", siteTag: "x", pageRoute: "y" })).toBeNull();
+  });
+});
+
+describe("pickSitePageTemplate", () => {
+  const pages = [
+    { id: "home", route: "home", components: [{ type: "heroSection", props: {} }] },
+    {
+      id: "live",
+      route: "live-class",
+      components: [{ type: "htmlPage", enabled: true, props: { html: "<h1>{{session.title}}</h1>", css: ".a{}" } }],
+    },
+  ];
+
+  it("finds an HTML page by route, ignoring slashes and case", () => {
+    expect(pickSitePageTemplate(pages, "/Live-Class/")).toEqual({ html: "<h1>{{session.title}}</h1>", css: ".a{}" });
+  });
+
+  it("returns null for a missing page, a non-HTML page or a blank route", () => {
+    expect(pickSitePageTemplate(pages, "nope")).toBeNull();
+    expect(pickSitePageTemplate(pages, "home")).toBeNull();
+    expect(pickSitePageTemplate(pages, "")).toBeNull();
+    expect(pickSitePageTemplate(undefined, "live-class")).toBeNull();
+  });
+
+  it("skips a disabled HTML page", () => {
+    const off = [{ route: "x", components: [{ type: "htmlPage", enabled: false, props: { html: "<p>a</p>" } }] }];
+    expect(pickSitePageTemplate(off, "x")).toBeNull();
   });
 });

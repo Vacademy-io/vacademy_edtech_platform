@@ -7,7 +7,12 @@ import { hasClassRoom, mapUrl, placeText } from "@/lib/live-class/class-place";
 import type { SessionDetailsResponse } from "@/routes/study-library/live-class/-types/types";
 import { getPublicFileUrl } from "../-hooks/getPublicUrl";
 import type { SessionCustomFieldsResponse } from "../-types/type";
-import { resolveTemplate } from "./resolve-template";
+import { CourseCatalogueService } from "@/routes/$tagName/-services/course-catalogue-service";
+import {
+  pickSitePageTemplate,
+  resolveTemplate,
+  type ResolvedTemplate,
+} from "./resolve-template";
 import {
   buildSessionTokens,
   mergeLabels,
@@ -72,7 +77,40 @@ export function useSessionTemplate({
   hideInstituteName,
 }: Args) {
   const { t } = useTranslation(["registrationA", "classPlace"]);
-  const template = useMemo(() => resolveTemplate(config), [config]);
+  // "Website page": the HTML page of one of the institute's sites, fetched once per visit.
+  const siteTag = config?.mode === "site" ? config.siteTag?.trim() : "";
+  const sitePageRoute = config?.mode === "site" ? config.pageRoute : "";
+  const instituteId = data?.instituteId;
+  const [siteTemplate, setSiteTemplate] = useState<ResolvedTemplate | null>(null);
+  const [siteLoading, setSiteLoading] = useState<boolean>(!!siteTag);
+
+  useEffect(() => {
+    if (!siteTag || !instituteId) {
+      setSiteTemplate(null);
+      setSiteLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setSiteLoading(true);
+    CourseCatalogueService.getCourseCatalogueByTagMemo(instituteId, siteTag)
+      .then((catalogue) => {
+        if (!cancelled) setSiteTemplate(pickSitePageTemplate(catalogue.pages, sitePageRoute));
+      })
+      .catch(() => {
+        if (!cancelled) setSiteTemplate(null); // a site that cannot be read falls back to the standard page
+      })
+      .finally(() => {
+        if (!cancelled) setSiteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [siteTag, sitePageRoute, instituteId]);
+
+  const template = useMemo(
+    () => (config?.mode === "site" ? siteTemplate : resolveTemplate(config)),
+    [config, siteTemplate],
+  );
 
   // Only a template that is actually on screen needs the extra media round trips.
   const thumbnailId = template ? sessionDetails?.thumbnailFileId : null;
@@ -165,7 +203,7 @@ export function useSessionTemplate({
     t,
   ]);
 
-  return { template, tokens, musicUrl };
+  return { template, tokens, musicUrl, loading: siteLoading };
 }
 
 export { TEMPLATE_LABEL_KEYS };
