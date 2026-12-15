@@ -68,6 +68,18 @@ export const useInvalidateNameSplitSetting = () => {
     return () => queryClient.invalidateQueries({ queryKey: NAME_SPLIT_QUERY_KEY });
 };
 
+/**
+ * While names are separate, First Name and Last Name are always required on invite and
+ * audience forms (the server enforces it on save too).
+ */
+export const isAlwaysRequiredNameField = (fieldKey?: string | null, fieldId?: string | null): boolean => {
+    const s = lastKnown;
+    if (!s.enabled) return false;
+    if (fieldId && (fieldId === s.first_name_field_id || fieldId === s.last_name_field_id)) return true;
+    const key = normalizeNameKey(fieldKey);
+    return key === 'fullname' || key === 'firstname' || key === 'lastname';
+};
+
 const PLACEHOLDER_LAST = new Set(['n/a', 'na', '-', '.', 'none', 'null']);
 
 /**

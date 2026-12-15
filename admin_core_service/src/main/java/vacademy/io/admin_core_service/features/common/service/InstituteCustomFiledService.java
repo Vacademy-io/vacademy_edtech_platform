@@ -46,6 +46,10 @@ public class InstituteCustomFiledService {
     private InstituteCustomFieldRepository instituteCustomFieldRepository;
 
     @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.NameSplitSettingService nameSplitSettingService;
+
+    @Autowired
     private CustomFieldRepository customFieldRepository;
 
     @Autowired
@@ -152,7 +156,8 @@ public class InstituteCustomFiledService {
                 instCF = new InstituteCustomField(dto);
                 instCF.setCustomFieldId(cf.getId());
             }
-            
+            keepNameFieldsRequired(instCF);
+
             instCFList.add(instCF);
         }
 
@@ -178,6 +183,28 @@ public class InstituteCustomFiledService {
      * to tolerate historical duplicates that share field_key — we always
      * take the first (most recent by created_at DESC).
      */
+    /**
+     * "Separate first and last name": while it is on, First Name and Last Name stay required
+     * on every invite and audience form, whatever a form's Required switch says.
+     */
+    private void keepNameFieldsRequired(InstituteCustomField mapping) {
+        try {
+            if (nameSplitSettingService == null || mapping == null
+                    || !(CustomFieldTypeEnum.ENROLL_INVITE.name().equals(mapping.getType())
+                            || CustomFieldTypeEnum.AUDIENCE_FORM.name().equals(mapping.getType()))) {
+                return;
+            }
+            var setting = nameSplitSettingService.getSetting(mapping.getInstituteId());
+            if (setting.isEnabled()
+                    && (Objects.equals(mapping.getCustomFieldId(), setting.getFirstNameFieldId())
+                            || Objects.equals(mapping.getCustomFieldId(), setting.getLastNameFieldId()))) {
+                mapping.setIsMandatory(true);
+            }
+        } catch (Exception e) {
+            // never block a form save on this
+        }
+    }
+
     private CustomFields findOrCreateCustomFieldWithLock(String fieldKey, CustomFieldDTO cfDto) {
         List<CustomFields> active = customFieldRepository.findByFieldKeyWithLock(fieldKey,
                 StatusEnum.ACTIVE.name());

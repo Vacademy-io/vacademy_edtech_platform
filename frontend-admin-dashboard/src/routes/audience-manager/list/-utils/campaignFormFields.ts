@@ -10,7 +10,7 @@
  * every one of them has been silently lost at some point.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isLockedNameField } from '@/hooks/use-name-split-setting';
+import { isAlwaysRequiredNameField, isLockedNameField } from '@/hooks/use-name-split-setting';
 import {
     configHoldsOptions,
     isOptionFieldType,
@@ -247,11 +247,12 @@ export const convertExistingCustomFields = (fields?: any[] | string | null) => {
                 // Per-form answer first (that is what this campaign's Required switch writes
                 // and what the public form now reads), master row second.
                 isRequired:
-                    typeof field.is_mandatory === 'boolean'
+                    isAlwaysRequiredNameField(fieldKey, meta.id) ||
+                    (typeof field.is_mandatory === 'boolean'
                         ? field.is_mandatory
                         : typeof meta.isMandatory === 'boolean'
                           ? meta.isMandatory
-                          : field.isRequired ?? true,
+                          : field.isRequired ?? true),
                 key: fieldKey,
                 // Order by the per-form mapping order (individual_order) so the editor
                 // matches what the public form renders. Fall back to the master formOrder

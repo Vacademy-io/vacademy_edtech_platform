@@ -47,6 +47,8 @@ public class NameSplitSettingService {
     static final String FIRST_NAME_LABEL = "First Name";
     static final String LAST_NAME_LABEL = "Last Name";
     static final String FULL_NAME_LABEL = "Full Name";
+    static final String FIRST_NAME_PLACEHOLDER = "Enter your first name";
+    static final String LAST_NAME_PLACEHOLDER = "Enter your last name";
     private static final String CUSTOM_FIELD_SETTING = "CUSTOM_FIELD_SETTING";
 
     private final InstituteRepository instituteRepository;
@@ -108,6 +110,19 @@ public class NameSplitSettingService {
         }
         firstField.setFieldName(enabled ? FIRST_NAME_LABEL
                 : (StringUtils.hasText(previousLabel) ? previousLabel : FULL_NAME_LABEL));
+        // The field's own placeholder ("Enter First Name and Last Name") would tell learners to
+        // type the whole name into First Name; it is swapped while names are separate and
+        // given back when they are not.
+        String previousPlaceholder = current.getFirstNamePreviousPlaceholder();
+        if (enabled) {
+            String ownPlaceholder = readConfigText(firstField.getConfig(), "placeholder");
+            if (!FIRST_NAME_PLACEHOLDER.equals(ownPlaceholder)) {
+                previousPlaceholder = ownPlaceholder;
+            }
+            firstField.setConfig(withRequiredPlaceholder(firstField.getConfig(), FIRST_NAME_PLACEHOLDER));
+        } else {
+            firstField.setConfig(withPlaceholder(firstField.getConfig(), previousPlaceholder));
+        }
         firstField.setIsMandatory(true);
         firstField.setStatus(StatusEnum.ACTIVE.name());
         customFieldRepository.save(firstField);
@@ -119,6 +134,9 @@ public class NameSplitSettingService {
                     keyGenerator.generateFieldKey(LAST_NAME_LABEL, instituteId));
             lastField.setFieldName(LAST_NAME_LABEL);
             lastField.setIsMandatory(true);
+            // Imported fields can carry {"isRequired":false}; form builders read it as the
+            // default when the field is added to a form, so it would land there optional.
+            lastField.setConfig(withRequiredPlaceholder(lastField.getConfig(), LAST_NAME_PLACEHOLDER));
             lastField.setStatus(StatusEnum.ACTIVE.name());
             customFieldRepository.save(lastField);
             Integer order = firstMapping.getIndividualOrder() == null ? null : firstMapping.getIndividualOrder() + 1;
@@ -140,6 +158,7 @@ public class NameSplitSettingService {
                 .firstNameFieldId(firstField.getId())
                 .lastNameFieldId(lastFieldId)
                 .firstNamePreviousLabel(previousLabel)
+                .firstNamePreviousPlaceholder(previousPlaceholder)
                 .build();
         writeSettings(institute, setting);
         log.info("Name split {} for institute {} (first field {}, last field {})",
@@ -218,6 +237,58 @@ public class NameSplitSettingService {
             added++;
         }
         log.info("Name split: added Last Name to {} existing forms of institute {}", added, instituteId);
+    }
+
+    private String readConfigText(String config, String key) {
+        try {
+            if (!StringUtils.hasText(config)) {
+                return null;
+            }
+            JsonNode node = objectMapper.readTree(config);
+            return node.isObject() && node.hasNonNull(key) ? node.get(key).asText() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * The field's config with {@code placeholder} set and any {@code isRequired:false} removed.
+     * A config that is not a JSON object (e.g. a bare option list) is left as it is.
+     */
+    private String withRequiredPlaceholder(String config, String placeholder) {
+        ObjectNode node = configObject(config);
+        if (node == null) {
+            return config;
+        }
+        node.remove("isRequired");
+        node.put("placeholder", placeholder);
+        return node.toString();
+    }
+
+    /** The field's config with {@code placeholder} set, or removed when null. */
+    private String withPlaceholder(String config, String placeholder) {
+        ObjectNode node = configObject(config);
+        if (node == null) {
+            return config;
+        }
+        if (StringUtils.hasText(placeholder)) {
+            node.put("placeholder", placeholder);
+        } else {
+            node.remove("placeholder");
+        }
+        return node.toString();
+    }
+
+    private ObjectNode configObject(String config) {
+        try {
+            if (!StringUtils.hasText(config)) {
+                return objectMapper.createObjectNode();
+            }
+            JsonNode node = objectMapper.readTree(config);
+            return node.isObject() ? (ObjectNode) node : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static NameFieldRoles.Role roleOf(CustomFields field) {
