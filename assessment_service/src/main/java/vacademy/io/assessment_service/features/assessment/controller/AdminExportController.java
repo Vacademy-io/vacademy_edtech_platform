@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,7 @@ public class AdminExportController {
     AnswerCopyExportService answerCopyExportService;
 
     @GetMapping("/csv/leaderboard")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<byte[]> getLeaderboardCsv(@RequestAttribute(name = "user") CustomUserDetails user,
                                                     @RequestParam("assessmentId") String assessmentId,
                                                     @RequestParam("instituteId") String instituteId) {
@@ -35,6 +37,7 @@ public class AdminExportController {
     }
 
     @GetMapping("/pdf/leaderboard")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<InputStreamResource> getLeaderboardPdf(@RequestAttribute(name = "user") CustomUserDetails user,
                                                                  @RequestParam("assessmentId") String assessmentId,
                                                                  @RequestParam("instituteId") String instituteId) {
@@ -42,6 +45,7 @@ public class AdminExportController {
     }
 
     @GetMapping("/csv/marks-rank")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<byte[]> getMarksRankCsv(@RequestAttribute(name = "user") CustomUserDetails user,
                                                   @RequestParam("assessmentId") String assessmentId,
                                                   @RequestParam("instituteId") String instituteId) {
@@ -49,6 +53,7 @@ public class AdminExportController {
     }
 
     @GetMapping("/pdf/marks-rank")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<InputStreamResource> getMarksRankPdf(@RequestAttribute(name = "user") CustomUserDetails user,
                                                                @RequestParam("assessmentId") String assessmentId,
                                                                @RequestParam("instituteId") String instituteId) {
@@ -56,6 +61,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/csv/registered-participants")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<byte[]> getRegisteredCsv(@RequestAttribute("user") CustomUserDetails user,
                                                    @RequestParam(name = "instituteId") String instituteId,
                                                    @RequestParam(name = "assessmentId") String assessmentId,
@@ -64,6 +70,7 @@ public class AdminExportController {
     }
 
     @GetMapping("/csv/registered-participants/columns")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<ResultExportColumnsDto> getRegisteredCsvColumns(@RequestAttribute("user") CustomUserDetails user,
                                                                           @RequestParam(name = "instituteId") String instituteId,
                                                                           @RequestParam(name = "assessmentId") String assessmentId,
@@ -74,6 +81,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/pdf/registered-participants")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<InputStreamResource> getRegisteredPdf(@RequestAttribute("user") CustomUserDetails user,
                                                                 @RequestParam(name = "instituteId") String instituteId,
                                                                 @RequestParam(name = "assessmentId") String assessmentId,
@@ -82,6 +90,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/csv/respondent-list")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", sections = "#sectionId")
     public ResponseEntity<byte[]> getRespondentListCsv(@RequestAttribute("user") CustomUserDetails user,
                                                        @RequestParam(name = "instituteId") String instituteId,
                                                        @RequestParam(name = "sectionId") String sectionId,
@@ -92,6 +101,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/pdf/respondent-list")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", sections = "#sectionId")
     public ResponseEntity<InputStreamResource> getRespondentListPdf(@RequestAttribute("user") CustomUserDetails user,
                                                                     @RequestParam(name = "instituteId") String instituteId,
                                                                     @RequestParam(name = "sectionId") String sectionId,
@@ -102,6 +112,7 @@ public class AdminExportController {
     }
 
     @GetMapping("pdf/question-insights")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", sections = "#sectionIds")
     public ResponseEntity<byte[]> questionInsightsPdf(@RequestAttribute("user") CustomUserDetails user,
                                                       @RequestParam("assessmentId") String assessmentId,
                                                       @RequestParam("instituteId") String instituteId,
@@ -110,6 +121,7 @@ public class AdminExportController {
     }
 
     @GetMapping("pdf/student-report")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<byte[]> studentReportPdf(@RequestAttribute("user") CustomUserDetails user,
                                                    @RequestParam("assessmentId") String assessmentId,
                                                    @RequestParam("attemptId") String attemptId,
@@ -123,6 +135,7 @@ public class AdminExportController {
      * before showing the download so the teacher knows which they are getting.
      */
     @GetMapping("/ai-student-report/status")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<AiStudentReportStatusDto> aiStudentReportStatus(@RequestAttribute("user") CustomUserDetails user,
                                                                           @RequestParam("assessmentId") String assessmentId,
                                                                           @RequestParam("attemptId") String attemptId,
@@ -140,6 +153,7 @@ public class AdminExportController {
      * same attempt reuse the stored analysis and cost nothing.
      */
     @GetMapping("pdf/ai-student-report")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<byte[]> aiStudentReportPdf(@RequestAttribute("user") CustomUserDetails user,
                                                      @RequestParam("assessmentId") String assessmentId,
                                                      @RequestParam("attemptId") String attemptId,
@@ -157,6 +171,7 @@ public class AdminExportController {
      * the teacher sees the price and their balance first.
      */
     @GetMapping("/ai-assessment-report/status")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<Map<String, Object>> aiAssessmentReportStatus(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("assessmentId") String assessmentId,
@@ -182,6 +197,7 @@ public class AdminExportController {
      *                   always free, it was paid for when it was generated
      */
     @GetMapping("pdf/ai-assessment-report")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<byte[]> aiAssessmentReportPdf(@RequestAttribute("user") CustomUserDetails user,
                                                         @RequestParam("assessmentId") String assessmentId,
                                                         @RequestParam("instituteId") String instituteId,
@@ -201,6 +217,7 @@ public class AdminExportController {
      * AI credits, each copy at most once however often it is asked.
      */
     @PostMapping("/ai-assessment-report/analyse-copies")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<Map<String, Object>> analyseCheckedCopies(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("assessmentId") String assessmentId,
@@ -214,6 +231,7 @@ public class AdminExportController {
     // ==================================================================
 
     @PostMapping("/answer-copies")
+    @InstituteStaffRoute(institutes = "#request?.instituteId", assessments = "#request?.assessmentId", attempts = "#request?.attemptIds")
     public ResponseEntity<AnswerCopiesResponse> listAnswerCopies(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestBody AnswerCopiesRequest request) {
@@ -225,6 +243,7 @@ public class AdminExportController {
     // ==================================================================
 
     @PostMapping("/reports/zip/initiate")
+    @InstituteStaffRoute(institutes = "#request?.instituteId", assessments = "#request?.assessmentId", attempts = "#request?.attemptIds")
     public ResponseEntity<ReportZipInitiateResponse> initiateReportZipExport(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestBody ReportZipInitiateRequest request) {
@@ -232,6 +251,7 @@ public class AdminExportController {
     }
 
     @GetMapping("/reports/zip/status")
+    @InstituteStaffRoute(institutes = "#instituteId", exportJobs = "#jobId")
     public ResponseEntity<ReportZipStatusResponse> getReportZipExportStatus(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("jobId") String jobId,
@@ -240,6 +260,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/reports/zip/continue")
+    @InstituteStaffRoute(institutes = "#instituteId", exportJobs = "#jobId")
     public ResponseEntity<ReportZipContinueResponse> continueReportZipExport(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("jobId") String jobId,
@@ -248,6 +269,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/reports/zip/assemble")
+    @InstituteStaffRoute(institutes = "#instituteId", exportJobs = "#jobId")
     public ResponseEntity<ReportZipAssembleResponse> assembleReportZipExport(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("jobId") String jobId,
@@ -256,6 +278,7 @@ public class AdminExportController {
     }
 
     @GetMapping("/reports/zip/recent")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<ReportZipRecentResponse> getRecentReportZipExports(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("assessmentId") String assessmentId,
@@ -265,6 +288,7 @@ public class AdminExportController {
     }
 
     @PostMapping("/reports/zip/cancel")
+    @InstituteStaffRoute(institutes = "#instituteId", exportJobs = "#jobId")
     public ResponseEntity<ReportZipCancelResponse> cancelReportZipExport(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("jobId") String jobId,

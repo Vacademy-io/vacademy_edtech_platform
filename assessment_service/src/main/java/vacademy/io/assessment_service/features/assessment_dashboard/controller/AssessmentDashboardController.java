@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment_dashboard.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,7 @@ public class AssessmentDashboardController {
     private final AssessmentDashboardService dashboardService;
 
     @PostMapping("/insights")
+    @InstituteStaffRoute(institutes = "#request?.instituteId")
     public ResponseEntity<AssessmentDashboardResponse> getInsights(
             @RequestBody AssessmentDashboardRequest request,
             @RequestHeader(value = "clientId", required = false) String clientId,

@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -49,6 +50,7 @@ public class AdminOfflineDataEntryController {
     }
 
     @PostMapping("/submit-responses")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<String> submitOfflineResponses(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestHeader(value = "clientId", required = false) String clientId,
@@ -73,6 +75,7 @@ public class AdminOfflineDataEntryController {
     }
 
     @PostMapping("/attach-files")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<String> attachOfflineFiles(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestHeader(value = "clientId", required = false) String clientId,

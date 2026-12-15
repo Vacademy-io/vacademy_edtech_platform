@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,7 @@ public class AdminReattemptRequestController {
      *                     defaults to every type
      */
     @GetMapping("/list")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<Page<ReattemptRequestDto>> list(@RequestAttribute("user") CustomUserDetails user,
                                                           @RequestParam("instituteId") String instituteId,
                                                           @RequestParam(value = "assessmentId", required = false) String assessmentId,
@@ -50,6 +52,7 @@ public class AdminReattemptRequestController {
      *                     sits on one assessment's tab
      */
     @GetMapping("/pending-count")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<Long> pendingCount(@RequestAttribute("user") CustomUserDetails user,
                                               @RequestParam("instituteId") String instituteId,
                                               @RequestParam(value = "assessmentId", required = false) String assessmentId) {
@@ -61,6 +64,7 @@ public class AdminReattemptRequestController {
      * live attempt) or reject one request; mark a problem report RESOLVED.
      */
     @PostMapping("/{requestId}/review")
+    @InstituteStaffRoute(institutes = "#instituteId", reattemptRequests = "#requestId")
     public ResponseEntity<ReattemptRequestDto> review(@RequestAttribute("user") CustomUserDetails user,
                                                        @PathVariable("requestId") String requestId,
                                                        @RequestParam("instituteId") String instituteId,

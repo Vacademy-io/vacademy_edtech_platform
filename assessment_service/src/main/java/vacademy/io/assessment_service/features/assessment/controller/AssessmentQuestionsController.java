@@ -1,6 +1,8 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
 
+import vacademy.io.assessment_service.core.security.AssessmentInstituteGuard;
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import vacademy.io.assessment_service.features.assessment.service.assessment_get.AssessmentService;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
@@ -29,9 +31,17 @@ public class AssessmentQuestionsController {
     AssessmentAuditClient auditClient;
 
     @Autowired
+    AssessmentInstituteGuard instituteGuard;
+
+    @Autowired
     AssessmentService assessmentService;
 
     @PostMapping("/submit")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId",
+            sections = {"#basicAssessmentDetailsDTO?.updatedSections?.![sectionId]",
+                    "#basicAssessmentDetailsDTO?.deletedSections?.![sectionId]"},
+            questionsUsed = {"#basicAssessmentDetailsDTO?.addedSections?.![questionAndMarking?.![questionId]]",
+                    "#basicAssessmentDetailsDTO?.updatedSections?.![questionAndMarking?.![questionId]]"})
     public ResponseEntity<AssessmentSaveResponseDto> saveQuestionsToAssessment(@RequestAttribute("user") CustomUserDetails user,
                                                                                @RequestBody AddQuestionsAssessmentDetailsDTO basicAssessmentDetailsDTO,
                                                                                @RequestParam(name = "assessmentId", required = false) String assessmentId,
@@ -44,6 +54,7 @@ public class AssessmentQuestionsController {
     }
 
     @GetMapping("/questions-of-sections/full")
+    @InstituteStaffRoute(assessments = "#assessmentId", sections = "#sectionIds")
     public Map<String, List<QuestionDTO>> getFullQuestionsOfSection(@RequestAttribute("user") CustomUserDetails user,
                                                                       @RequestParam(name = "assessmentId", required = false) String assessmentId,
                                                                       @RequestParam(name = "sectionIds", required = false) String sectionIds) {
@@ -51,6 +62,7 @@ public class AssessmentQuestionsController {
     }
 
     @PatchMapping("/edit-questions")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", questionsChanged = "#body?.updatedQuestions?.![id]")
     public ResponseEntity<Boolean> editQuestions(@RequestAttribute("user") CustomUserDetails user,
                                                  @RequestBody EditQuestionPaperDTO body,
                                                  @RequestParam(name = "assessmentId") String assessmentId,
@@ -77,8 +89,18 @@ public class AssessmentQuestionsController {
     public Map<String, List<AssessmentQuestionPreviewDto>> getQuestionsOfSection(@RequestAttribute("user") CustomUserDetails user,
                                                                                  @RequestParam(name = "assessmentId", required = false) String assessmentId,
                                                                                  @RequestParam(name = "sectionIds", required = false) String sectionIds,
-                                                                                 @RequestParam(name = "instituteId", required = false) String instituteId) {
-        return assessmentLinkQuestionsManager.getQuestionsOfSectionForCaller(user, assessmentId, sectionIds, instituteId);
+                                                                                 @RequestParam(name = "instituteId", required = false) String instituteId,
+                                                                                 @RequestHeader(name = "clientId", required = false) String clientId) {
+        // Learners call this route too, so nobody is refused: staff of another institute get the learner view.
+        boolean staffView = !AssessmentLinkQuestionsManager.hasStaffAuthority(user)
+                || instituteGuard.staffViewAllowed("GET/assessment-service/assessment/add-questions/create/v1/questions-of-sections",
+                user, clientId, idsIn(assessmentId), idsIn(sectionIds));
+        return assessmentLinkQuestionsManager.getQuestionsOfSectionForCaller(user, assessmentId, sectionIds, instituteId, staffView);
+    }
+
+    private static List<String> idsIn(String commaSeparated) {
+        return commaSeparated == null ? List.of()
+                : java.util.Arrays.stream(commaSeparated.split(",")).map(String::trim).filter(id -> !id.isEmpty()).toList();
     }
 
 

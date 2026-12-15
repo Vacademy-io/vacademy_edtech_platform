@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,6 +31,7 @@ public class AdminAssessmentGetParticipantsController {
     AssessmentFolderAccessGuard accessGuard;
 
     @GetMapping("/registered-participants")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<List<AssessmentUserRegistration>> assessmentAdminParticipants(@RequestAttribute("user") CustomUserDetails user,
                                                                                         @RequestParam(name = "instituteId", required = false) String instituteId, @RequestParam(name = "assessmentId", required = false) String assessmentId) {
         return assessmentParticipantsManager.assessmentAdminParticipants(user, instituteId, assessmentId);
@@ -51,6 +53,7 @@ public class AdminAssessmentGetParticipantsController {
     }
 
     @PostMapping("/all/respondent-list")
+    @InstituteStaffRoute(assessments = "#assessmentId", sections = "#sectionId")
     public ResponseEntity<RespondentListResponse> respondentList(@RequestAttribute("user") CustomUserDetails user,
                                                                  @RequestParam(name = "assessmentId") String assessmentId,
                                                                  @RequestParam(name = "sectionId") String sectionId,
@@ -62,6 +65,7 @@ public class AdminAssessmentGetParticipantsController {
     }
 
     @GetMapping("/registration-details")
+    @InstituteStaffRoute(registrations = "#registrationId")
     public ResponseEntity<ParticipantRegistrationDetailDto> getParticipantRegistrationDetails(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("registrationId") String registrationId) {

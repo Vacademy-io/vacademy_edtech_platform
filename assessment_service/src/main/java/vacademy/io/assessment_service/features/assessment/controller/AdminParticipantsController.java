@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,6 +34,7 @@ public class AdminParticipantsController {
 
 
     @GetMapping("/get-report-detail")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<StudentReportOverallDetailDto> studentReportDetails(@RequestAttribute("user") CustomUserDetails userDetails,
                                                                               @RequestParam("assessmentId") String assessmentId,
                                                                               @RequestParam("attemptId") String attemptId,
@@ -62,6 +64,7 @@ public class AdminParticipantsController {
     }
 
     @PostMapping("/release-result")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#request?.attemptIds")
     public ResponseEntity<String> releaseResult(@RequestAttribute("user") CustomUserDetails userDetails,
                                                 @RequestHeader(value = "clientId", required = false) String clientId,
                                                 @RequestParam("assessmentId") String assessmentId,
@@ -85,6 +88,7 @@ public class AdminParticipantsController {
     }
 
     @PostMapping("/provide-reattempt")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", registrations = "#request?.registrationIds")
     public ResponseEntity<String> provideReattempt(@RequestAttribute("user") CustomUserDetails userDetails,
                                                    @RequestParam("assessmentId") String assessmentId,
                                                    @RequestParam("instituteId") String instituteId,

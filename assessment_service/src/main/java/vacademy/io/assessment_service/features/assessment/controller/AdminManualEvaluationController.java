@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -96,6 +97,7 @@ public class AdminManualEvaluationController {
     // --- Draft (save-for-later) endpoints: pause & resume manual evaluation ---
 
     @PostMapping("/save/draft")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#attemptId")
     public ResponseEntity<String> saveEvaluationDraft(@RequestAttribute("user") CustomUserDetails userDetails,
                                                       @RequestParam("assessmentId") String assessmentId,
                                                       @RequestParam("instituteId") String instituteId,
@@ -105,18 +107,21 @@ public class AdminManualEvaluationController {
     }
 
     @GetMapping("/get/draft")
+    @InstituteStaffRoute(attempts = "#attemptId")
     public ResponseEntity<EvaluationDraftDto> getEvaluationDraft(@RequestAttribute("user") CustomUserDetails userDetails,
                                                                  @RequestParam("attemptId") String attemptId) {
         return adminManualEvaluationManager.getEvaluationDraft(userDetails, attemptId);
     }
 
     @DeleteMapping("/delete/draft")
+    @InstituteStaffRoute(attempts = "#attemptId")
     public ResponseEntity<String> deleteEvaluationDraft(@RequestAttribute("user") CustomUserDetails userDetails,
                                                         @RequestParam("attemptId") String attemptId) {
         return adminManualEvaluationManager.deleteEvaluationDraft(userDetails, attemptId);
     }
 
     @PostMapping("all/attempts")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<ManualAttemptResponse> getAttempt(@RequestAttribute("user") CustomUserDetails userDetails,
                                                             @RequestBody ManualAttemptFilter filter,
                                                             @RequestParam("assessmentId") String assessmentId,

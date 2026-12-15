@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.controller.assessment_steps;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import vacademy.io.assessment_service.features.assessment.audit.AssessmentAuditClient;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,7 @@ public class AssessmentRegistrationController {
     AssessmentAuditClient auditClient;
 
     @PostMapping("/submit")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<AssessmentSaveResponseDto> saveParticipantsToAssessment(@RequestAttribute("user") CustomUserDetails user,
                                                                                   @RequestBody AssessmentRegistrationsDto basicAssessmentDetailsDTO,
                                                                                   @RequestParam(name = "assessmentId", required = false) String assessmentId,
