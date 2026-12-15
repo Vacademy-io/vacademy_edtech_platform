@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.learner_tracking.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -43,6 +44,7 @@ public class LearnerLLMAnalyticsController {
         private final LLMActivityAnalyticsService llmActivityAnalyticsService;
         private final SlideRepository slideRepository;
         private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+        private final vacademy.io.admin_core_service.core.security.SignedIntakeGuard signedIntakeGuard;
 
         /**
          * The learner's own reports, or staff of an institute the learner is enrolled in. The
@@ -544,7 +546,13 @@ public class LearnerLLMAnalyticsController {
          */
         @PostMapping("/assessment")
         @Operation(summary = "Internal API: Save assessment data from assessment_service", description = "HMAC authenticated endpoint for microservice communication")
-        public ResponseEntity<Map<String, Object>> saveAssessmentData(@RequestBody Map<String, Object> assessmentData) {
+        public ResponseEntity<Map<String, Object>> saveAssessmentData(@RequestBody Map<String, Object> assessmentData,
+                        HttpServletRequest request) {
+                if (!signedIntakeGuard.allows(request)) {
+                        return ResponseEntity.status(401).body(Map.of(
+                                        "success", false,
+                                        "message", "Service credentials required"));
+                }
                 try {
                         llmActivityAnalyticsService.saveAssessmentRawDataFromExternal(assessmentData);
 
