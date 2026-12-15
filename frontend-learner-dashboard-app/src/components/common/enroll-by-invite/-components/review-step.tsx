@@ -398,6 +398,20 @@ const PaidPlanReview = ({
   netPayable = Math.max(0, netPayable);
   const checkoutBreakup = taxBreakup(netPayable, checkoutTax);
 
+  // A referral pricing discount reduces only the FIRST charge (the backend sets
+  // apply_for_cycles = 1 in ReferralRewardService), so the discounted total above is the
+  // first payment, not the ongoing price. Flag it so the summary labels it accordingly
+  // instead of "Total price", which read as the recurring price and contradicted the autopay
+  // consent line that correctly shows the full per-cycle amount.
+  const hasReferralFirstChargeDiscount =
+    couponVerified && !!refereeDiscount && isPricingBenefit(refereeDiscount);
+  const recurringPrice =
+    typeof plan.actual_price === "number"
+      ? plan.actual_price
+      : typeof plan.amount === "number"
+      ? plan.amount
+      : 0;
+
   return (
     <div className="py-4 space-y-4">
       {/* Plan Details Section */}
@@ -522,12 +536,26 @@ const PaidPlanReview = ({
             ))}
 
           <div className="flex justify-between items-center border-t pt-2">
-            <span className="text-gray-600">{t("reviewStep.pricing.totalPrice")}</span>
+            <span className="text-gray-600">
+              {t(
+                hasReferralFirstChargeDiscount
+                  ? "reviewStep.pricing.firstPayment"
+                  : "reviewStep.pricing.totalPrice"
+              )}
+            </span>
             <span className="font-bold text-subtitle text-primary-600">
               {getCurrencySymbol(plan.currency || "")}
               {(checkoutBreakup ? checkoutBreakup.total : netPayable).toFixed(2)}
             </span>
           </div>
+
+          {hasReferralFirstChargeDiscount && (
+            <p className="text-xs text-gray-500">
+              {t("reviewStep.pricing.recurringReferralNote", {
+                amount: `${getCurrencySymbol(plan.currency || "")}${recurringPrice.toFixed(2)}`,
+              })}
+            </p>
+          )}
         </div>
 
         {/* Currency note */}
