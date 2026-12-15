@@ -49,7 +49,7 @@ public class MetaWebhookController {
      * Meta webhook verification endpoint (GET request).
      * Meta sends a GET request to verify the webhook URL during setup.
      */
-    @GetMapping
+    @GetMapping({"", "/t/{pathToken}"})
     public ResponseEntity<String> verifyWebhook(
             @RequestParam(name = "hub.mode", required = false) String mode,
             @RequestParam(name = "hub.verify_token", required = false) String verifyToken,
@@ -76,13 +76,29 @@ public class MetaWebhookController {
      */
     @PostMapping
     public ResponseEntity<Map<String, String>> handleWebhook(
+            @RequestParam(name = WebhookSignatureVerifier.TOKEN_PARAM, required = false) String token,
             @RequestBody(required = false) byte[] body,
             @RequestHeader HttpHeaders headers) {
 
         // The body is taken as raw bytes: the signature covers exactly what Meta sent.
         String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
         log.info("Received Meta webhook: {}", truncatePayload(payload));
-        return processPayload(body, payload, headers, null);
+        return processPayload(body, payload, headers, null, token);
+    }
+
+    /**
+     * Same, with the channel's URL token as a path segment: for a number whose Meta app secret we do
+     * not hold. The token is accepted in place of the signature.
+     */
+    @PostMapping("/t/{pathToken}")
+    public ResponseEntity<Map<String, String>> handleWebhookWithPathToken(
+            @PathVariable String pathToken,
+            @RequestBody(required = false) byte[] body,
+            @RequestHeader HttpHeaders headers) {
+
+        String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
+        log.info("Received Meta webhook (path token): {}", truncatePayload(payload));
+        return processPayload(body, payload, headers, null, pathToken);
     }
 
     /**
@@ -92,12 +108,13 @@ public class MetaWebhookController {
     @PostMapping("/{channelId}")
     public ResponseEntity<Map<String, String>> handleWebhookWithChannel(
             @PathVariable String channelId,
+            @RequestParam(name = WebhookSignatureVerifier.TOKEN_PARAM, required = false) String token,
             @RequestBody(required = false) byte[] body,
             @RequestHeader HttpHeaders headers) {
 
         String payload = body == null ? null : new String(body, StandardCharsets.UTF_8);
         log.info("Received Meta webhook for channel [{}]: {}", channelId, truncatePayload(payload));
-        return processPayload(body, payload, headers, channelId);
+        return processPayload(body, payload, headers, channelId, token);
     }
 
     /**
@@ -120,21 +137,23 @@ public class MetaWebhookController {
             byte[] rawBody,
             String payload,
             HttpHeaders headers,
-            String urlChannelId) {
+            String urlChannelId,
+            String token) {
         try {
-            // Step 1: Verify signature over the raw body, before anything acts on it
+            // Step 1: Every channel in the body must be vouched for, before anything acts on it
             if (!signatureVerifier.isOff()) {
                 List<String> channels = new ArrayList<>();
                 if (urlChannelId != null && !urlChannelId.isBlank()) channels.add(urlChannelId);
+                JsonNode root = null;
                 try {
-                    channels.addAll(WebhookSignatureVerifier.phoneNumberIds(
-                            payload == null ? null : objectMapper.readTree(payload)));
+                    root = payload == null ? null : objectMapper.readTree(payload);
                 } catch (Exception notJson) {
-                    // Parsed (and refused) below; the signature check still runs on the raw bytes.
+                    // Counts as a body that names no channel.
                 }
-                WebhookSignatureVerifier.Result result = signatureVerifier.checkMeta(rawBody,
-                        headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER), channels);
-                if (!signatureVerifier.admit("META", result, channels.isEmpty() ? null : channels.get(0))) {
+                channels.addAll(WebhookSignatureVerifier.phoneNumberIds(root));
+                String presented = token != null ? token : headers.getFirst(WebhookSignatureVerifier.TOKEN_HEADER);
+                if (!signatureVerifier.admitAll(rawBody,
+                        headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER), presented, channels)) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                             .body(Map.of("status", "error", "message", "Signature verification failed"));
                 }

@@ -138,13 +138,111 @@ class WebhookSenderCheckControllerTest {
         verify(processor).processEvent(any());
     }
 
+    // ---------------------------------------------------------------- per-channel staging and URL tokens
+
+    static String sha256(String v) throws Exception {
+        return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(utf8(v)));
+    }
+
+    WebhookSignatureVerifier staged(String logOnly, String urlTokens) {
+        return new WebhookSignatureVerifier(repo, institutes, om, "enforce", "", "verify-me", "refuse", logOnly, urlTokens);
+    }
+
+    MockMvc metaWith(WebhookSignatureVerifier v) {
+        return MockMvcBuilders.standaloneSetup(new MetaWebhookController(new MetaWebhookHandler(om), processor,
+                mock(WhatsAppCallingService.class), om, v)).build();
+    }
+
+    MockMvc combotWith(WebhookSignatureVerifier v) {
+        return MockMvcBuilders.standaloneSetup(new CombotWebhookController(combotService,
+                mock(WhatsAppCallingService.class), om, v)).build();
+    }
+
+    static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder postBody(String url, String body) {
+        return post(url).contentType(MediaType.APPLICATION_JSON).content(utf8(body));
+    }
+
+    static final String META_URL = "/notification-service/webhook/v1/meta";
+    static final String SHARED_URL = "/notification-service/v1/webhook/whatsapp";
+
+    static String change(String phoneNumberId) {
+        return "{\"value\":{\"messaging_product\":\"whatsapp\",\"metadata\":{\"phone_number_id\":\"" + phoneNumberId
+                + "\"},\"statuses\":[{\"id\":\"wamid.1\",\"status\":\"read\"}]}}";
+    }
+
+    static String changes(String... all) {
+        return "{\"entry\":[{\"changes\":[" + String.join(",", all) + "]}]}";
+    }
+
     @Test
-    void metaChannelWithoutSecretIsProcessedInEnforceMode() throws Exception {
+    void channelWithoutSecretIsRefusedInEnforceModeUnlessListed() throws Exception {
         String body = META_BODY.replace("PNID1", "UNMAPPED");
-        meta("enforce").perform(post("/notification-service/webhook/v1/meta").contentType(MediaType.APPLICATION_JSON)
-                        .content(utf8(body)))
-                .andExpect(status().isOk());
+        metaWith(staged("", "")).perform(postBody(META_URL, body)).andExpect(status().isUnauthorized());
+        verify(processor, never()).processEvent(any());
+        metaWith(staged("OTHER, UNMAPPED", "")).perform(postBody(META_URL, body)).andExpect(status().isOk());
         verify(processor).processEvent(any());
+    }
+
+    @Test
+    void aListedChannelDoesNotOpenTheWayForAnother() throws Exception {
+        WebhookSignatureVerifier v = staged("LISTED", "");
+        String unnamed = "{\"value\":{\"messaging_product\":\"whatsapp\",\"statuses\":[{\"id\":\"w\",\"status\":\"read\"}]}}";
+        String hidden = "{\"value\":{\"metadata\":{\"phone_number_id\":\"LISTED\"},\"value\":"
+                + "{\"metadata\":{\"phone_number_id\":\"PNID1\"},\"statuses\":[{\"id\":\"w\",\"status\":\"read\"}]}}}";
+        String simple = "{\"message\":{\"message_status\":\"read\"},\"response\":{\"id\":\"w\"},\"entry\":[{\"changes\":["
+                + change("LISTED") + "]}]}";
+        for (String body : new String[]{changes(change("LISTED"), change("PNID1")), changes(change("PNID1"), change("LISTED")),
+                changes(change("LISTED"), unnamed), changes(hidden), simple}) {
+            combotWith(v).perform(postBody(SHARED_URL, body)).andExpect(status().isUnauthorized());
+            metaWith(v).perform(postBody(META_URL, body)).andExpect(result -> {
+                // The simple format is nothing to the Meta route: it only sees the listed channel.
+                if (!body.equals(simple)) status().isUnauthorized().match(result);
+            });
+        }
+        metaWith(v).perform(postBody(META_URL + "/LISTED", META_BODY)).andExpect(status().isUnauthorized());
+        metaWith(v).perform(postBody(META_URL + "/PNID1", changes(change("LISTED")))).andExpect(status().isUnauthorized());
+        verify(combotService, never()).processMessageStatusFromWebhook(anyMap(), anyMap());
+
+        combotWith(v).perform(postBody(SHARED_URL, changes(change("LISTED")))).andExpect(status().isOk());
+        verify(combotService).processMessageStatusFromWebhook(anyMap(), anyMap());
+    }
+
+    @Test
+    void oneChannelsSecretDoesNotVouchForAnother() throws Exception {
+        String body = changes(change("PNID1"), change("UNMAPPED"));
+        combotWith(staged("", "")).perform(postBody(SHARED_URL, body).header("X-Hub-Signature-256", sign(SECRET, utf8(body))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void urlTokenStandsInForTheSignature() throws Exception {
+        WebhookSignatureVerifier v = staged("", "T1:" + sha256("long-random") + ",WATI_CH:" + sha256("wati-url"));
+        String body = META_BODY.replace("PNID1", "T1");
+        metaWith(v).perform(postBody(META_URL, body)).andExpect(status().isUnauthorized());
+        metaWith(v).perform(postBody(META_URL, body).param("token", "wrong")).andExpect(status().isUnauthorized());
+        metaWith(v).perform(postBody(META_URL + "/t/wrong", body)).andExpect(status().isUnauthorized());
+        // Only for its own channel.
+        metaWith(v).perform(postBody(META_URL + "/t/long-random", META_BODY)).andExpect(status().isUnauthorized());
+        verify(processor, never()).processEvent(any());
+
+        metaWith(v).perform(postBody(META_URL + "/t/long-random", body)).andExpect(status().isOk());
+        metaWith(v).perform(postBody(META_URL, body).param("token", "long-random")).andExpect(status().isOk());
+        // A signature we cannot check does not spoil a valid token.
+        metaWith(v).perform(postBody(META_URL, body).param("token", "long-random").header("X-Hub-Signature-256", "sha256=00"))
+                .andExpect(status().isOk());
+        verify(processor, times(3)).processEvent(any());
+        combotWith(v).perform(postBody(SHARED_URL, body).param("token", "long-random")).andExpect(status().isOk());
+
+        MockMvc wati = MockMvcBuilders.standaloneSetup(new WatiWebhookController(new WatiWebhookHandler(om), processor, v)).build();
+        wati.perform(postBody("/notification-service/webhook/v1/wati/WATI_CH/t/wati-url", WATI_BODY)).andExpect(status().isOk());
+        wati.perform(postBody("/notification-service/webhook/v1/wati/WATI_CH", WATI_BODY)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void handshakeWorksOnThePathTokenUrl() throws Exception {
+        metaWith(staged("", "")).perform(get(META_URL + "/t/anything").param("hub.mode", "subscribe")
+                        .param("hub.challenge", "9").param("hub.verify_token", "verify-me"))
+                .andExpect(status().isOk()).andExpect(content().string("9"));
     }
 
     @Test
@@ -194,10 +292,10 @@ class WebhookSenderCheckControllerTest {
     }
 
     @Test
-    void watiWithoutConfiguredTokenStillWorksInEnforceMode() throws Exception {
+    void watiWithoutConfiguredTokenIsRefusedInEnforceMode() throws Exception {
         wati("enforce").perform(post("/notification-service/webhook/v1/wati/OTHER").contentType(MediaType.APPLICATION_JSON)
-                .content(WATI_BODY)).andExpect(status().isOk());
-        verify(processor).processEvent(any());
+                .content(WATI_BODY)).andExpect(status().isUnauthorized());
+        verify(processor, never()).processEvent(any());
     }
 
     @Test
@@ -282,9 +380,9 @@ class WebhookSenderCheckControllerTest {
     }
 
     @Test
-    void sharedUrlWithoutConfiguredSecretWorksInEnforceMode() throws Exception {
+    void sharedUrlWithoutConfiguredSecretIsRefusedInEnforceMode() throws Exception {
         combot("enforce").perform(post("/notification-service/v1/webhook/whatsapp").contentType(MediaType.APPLICATION_JSON)
-                .content(utf8(combotBody("UNMAPPED")))).andExpect(status().isOk());
-        verify(combotService).processMessageStatusFromWebhook(anyMap(), anyMap());
+                .content(utf8(combotBody("UNMAPPED")))).andExpect(status().isUnauthorized());
+        verify(combotService, never()).processMessageStatusFromWebhook(anyMap(), anyMap());
     }
 }

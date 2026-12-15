@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Strips credentials from the HTTP request attached to every Sentry error and
@@ -86,6 +87,8 @@ public class SentrySensitiveDataScrubber implements EventProcessor {
     }
 
     private static void scrubRequest(Request request) {
+        request.setUrl(redactPathToken(request.getUrl()));
+
         request.setCookies(null);
 
         Map<String, String> headers = request.getHeaders();
@@ -120,6 +123,13 @@ public class SentrySensitiveDataScrubber implements EventProcessor {
             }
         }
         return false;
+    }
+
+    private static final Pattern WEBHOOK_PATH_TOKEN = Pattern.compile("(/webhook/v1/[^?#]*?/t/)[^/?#]+");
+
+    /** A provider webhook URL can carry its token as a path segment ({@code .../t/{token}}). */
+    public static String redactPathToken(String uriOrUrl) {
+        return uriOrUrl == null ? null : WEBHOOK_PATH_TOKEN.matcher(uriOrUrl).replaceAll("$1" + FILTERED);
     }
 
     /**

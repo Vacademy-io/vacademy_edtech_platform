@@ -88,7 +88,7 @@ class WebhookSignatureVerifierTest {
     @Test
     void noSecretConfigured() {
         assertThat(WebhookSignatureVerifier.metaResult(BODY, sign(SECRET, BODY), List.of())).isEqualTo(Result.NO_SECRET);
-        assertThat(verifier("log").checkMeta(BODY, null, List.of("PNID1"))).isEqualTo(Result.NO_SECRET);
+        assertThat(verifier("log").checkMeta(BODY, null, "PNID1")).isEqualTo(Result.NO_SECRET);
     }
 
     @Test
@@ -105,13 +105,13 @@ class WebhookSignatureVerifierTest {
         when(inst.getInstituteByInstituteIdCached("inst-1")).thenReturn(dto);
 
         WebhookSignatureVerifier v = verifier("log", "", "", repo, inst);
-        assertThat(v.checkMeta(BODY, sign(SECRET, BODY), List.of("PNID1"))).isEqualTo(Result.OK);
-        assertThat(v.checkMeta(BODY, sign("other", BODY), List.of("PNID1"))).isEqualTo(Result.BAD);
-        assertThat(v.checkMeta(BODY, null, List.of("PNID1"))).isEqualTo(Result.MISSING);
+        assertThat(v.checkMeta(BODY, sign(SECRET, BODY), "PNID1")).isEqualTo(Result.OK);
+        assertThat(v.checkMeta(BODY, sign("other", BODY), "PNID1")).isEqualTo(Result.BAD);
+        assertThat(v.checkMeta(BODY, null, "PNID1")).isEqualTo(Result.MISSING);
         assertThat(v.secretsFor("PNID1").isMeta()).isTrue();
         assertThat(v.checkWatiToken("wati-token", "PNID1")).isEqualTo(Result.OK);
         // Meta channels are not held to the Com.bot token
-        assertThat(v.checkCombotToken(null, List.of("PNID1"))).isEqualTo(Result.NO_SECRET);
+        assertThat(v.checkCombotToken(null, "PNID1")).isEqualTo(Result.NO_SECRET);
         // looked up once, then cached
         verify(inst, times(1)).getInstituteByInstituteIdCached("inst-1");
     }
@@ -121,8 +121,8 @@ class WebhookSignatureVerifierTest {
         ChannelToInstituteMappingRepository repo = mock(ChannelToInstituteMappingRepository.class);
         when(repo.findById(anyString())).thenReturn(Optional.empty());
         WebhookSignatureVerifier v = verifier("log", "platform-secret", "", repo, mock(InstituteInternalService.class));
-        assertThat(v.checkMeta(BODY, sign("platform-secret", BODY), List.of("PNID1"))).isEqualTo(Result.OK);
-        assertThat(v.checkMeta(BODY, sign(SECRET, BODY), List.of("PNID1"))).isEqualTo(Result.BAD);
+        assertThat(v.checkMeta(BODY, sign("platform-secret", BODY), "PNID1")).isEqualTo(Result.OK);
+        assertThat(v.checkMeta(BODY, sign(SECRET, BODY), "PNID1")).isEqualTo(Result.BAD);
     }
 
     @Test
@@ -131,9 +131,9 @@ class WebhookSignatureVerifierTest {
         when(repo.findById(anyString())).thenReturn(Optional.empty());
         WebhookSignatureVerifier v = verifier("log", " app-one , app-two,,app-one ", "", repo,
                 mock(InstituteInternalService.class));
-        assertThat(v.checkMeta(BODY, sign("app-one", BODY), List.of("PNID1"))).isEqualTo(Result.OK);
-        assertThat(v.checkMeta(BODY, sign("app-two", BODY), List.of())).isEqualTo(Result.OK);
-        assertThat(v.checkMeta(BODY, sign("app-three", BODY), List.of("PNID1"))).isEqualTo(Result.BAD);
+        assertThat(v.checkMeta(BODY, sign("app-one", BODY), "PNID1")).isEqualTo(Result.OK);
+        assertThat(v.checkMeta(BODY, sign("app-two", BODY), null)).isEqualTo(Result.OK);
+        assertThat(v.checkMeta(BODY, sign("app-three", BODY), "PNID1")).isEqualTo(Result.BAD);
         assertThat(WebhookSignatureVerifier.splitSecrets(" a ,b,,a")).containsExactly("a", "b");
         assertThat(WebhookSignatureVerifier.splitSecrets("  ")).isEmpty();
     }
@@ -144,7 +144,7 @@ class WebhookSignatureVerifierTest {
         assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree(BODY))).containsExactly("PNID1");
         String nested = "{\"entry\":[{\"changes\":[{\"value\":{\"value\":{\"metadata\":{\"phone_number_id\":\"N1\"}}}}]}]}";
         assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree(nested))).containsExactly("N1");
-        assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree("{\"message\":{}}"))).isEmpty();
+        assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree("{\"message\":{}}"))).containsExactly("-");
     }
 
     // ---------------------------------------------------------------- tokens
@@ -184,10 +184,10 @@ class WebhookSignatureVerifierTest {
     }
 
     @Test
-    void enforceModeRefusesBadAndMissingButNotNoSecret() {
+    void enforceModeRefusesEverythingWithoutAProof() {
         WebhookSignatureVerifier v = verifier("enforce");
         assertThat(v.admit("META", Result.OK, "PNID1")).isTrue();
-        assertThat(v.admit("META", Result.NO_SECRET, "PNID1")).isTrue();
+        assertThat(v.admit("META", Result.NO_SECRET, "PNID1")).isFalse();
         assertThat(v.admit("META", Result.BAD, "PNID1")).isFalse();
         assertThat(v.admit("WATI", Result.MISSING, "ch")).isFalse();
     }
@@ -197,15 +197,39 @@ class WebhookSignatureVerifierTest {
         ChannelToInstituteMappingRepository repo = mock(ChannelToInstituteMappingRepository.class);
         InstituteInternalService inst = mock(InstituteInternalService.class);
         WebhookSignatureVerifier enforce = new WebhookSignatureVerifier(repo, inst, new ObjectMapper(),
-                "enforce", "", "", "refuse");
+                "enforce", "", "", "refuse", "", "");
         assertThat(enforce.admit("META", Result.NO_SECRET, "X")).isFalse();
         assertThat(enforce.admit("META", Result.OK, "X")).isTrue();
         WebhookSignatureVerifier log = new WebhookSignatureVerifier(repo, inst, new ObjectMapper(),
-                "log", "", "", "refuse");
+                "log", "", "", "refuse", "", "");
         assertThat(log.admit("META", Result.NO_SECRET, "X")).isTrue();
         WebhookSignatureVerifier allow = new WebhookSignatureVerifier(repo, inst, new ObjectMapper(),
-                "enforce", "", "", "allow");
+                "enforce", "", "", "allow", "", "");
         assertThat(allow.admit("META", Result.NO_SECRET, "X")).isTrue();
+    }
+
+    @Test
+    void namedChannelsOfOddBodies() throws Exception {
+        ObjectMapper om = new ObjectMapper();
+        String outerAndInner = "{\"entry\":[{\"changes\":[{\"value\":{\"metadata\":{\"phone_number_id\":\"A\"},"
+                + "\"value\":{\"metadata\":{\"phone_number_id\":\"B\"}}}}]}]}";
+        assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree(outerAndInner))).containsExactly("A", "B");
+        String oneUnnamed = "{\"entry\":[{\"changes\":[{\"value\":{\"metadata\":{\"phone_number_id\":\"A\"}}},"
+                + "{\"value\":{\"statuses\":[{}]}}]}]}";
+        assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree(oneUnnamed))).containsExactly("A", "-");
+        StringBuilder many = new StringBuilder("{\"entry\":[{\"changes\":[");
+        for (int i = 0; i < 40; i++) {
+            many.append(i == 0 ? "" : ",").append("{\"value\":{\"metadata\":{\"phone_number_id\":\"C").append(i).append("\"}}}");
+        }
+        assertThat(WebhookSignatureVerifier.phoneNumberIds(om.readTree(many + "]}]}"))).contains("-").hasSize(22);
+    }
+
+    @Test
+    void urlTokenListSkipsWhatDoesNotParse() {
+        String sha = "a".repeat(64);
+        assertThat(WebhookSignatureVerifier.parseUrlTokens("C1:" + sha + ", C1:" + "b".repeat(64) + ",C2:plain,:" + sha + ",-:" + sha))
+                .containsOnlyKeys("C1").extractingByKey("C1").asList().hasSize(2);
+        assertThat(WebhookSignatureVerifier.parseUrlTokens("")).isEmpty();
     }
 
     @Test
@@ -214,13 +238,6 @@ class WebhookSignatureVerifierTest {
         assertThat(verifier("off").isOff()).isTrue();
         assertThat(verifier("something").mode()).isEqualTo(WebhookSignatureVerifier.Mode.LOG);
         assertThat(verifier("off").admit("META", Result.BAD, null)).isTrue();
-    }
-
-    @Test
-    void worseCombinesResults() {
-        assertThat(Result.worse(Result.OK, Result.NO_SECRET)).isEqualTo(Result.OK);
-        assertThat(Result.worse(Result.OK, Result.MISSING)).isEqualTo(Result.MISSING);
-        assertThat(Result.worse(Result.BAD, Result.MISSING)).isEqualTo(Result.BAD);
     }
 
     @Test
