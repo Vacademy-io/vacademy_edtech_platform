@@ -51,6 +51,7 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
 import { isInPersonOnly } from "@/lib/live-class/class-place";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 export interface InstituteBrandingInfo {
   instituteName: string | null;
@@ -75,6 +76,9 @@ export default function LiveClassRegistrationPage() {
     rid?: string;
   };
   const { data, isLoading } = useSessionCustomFields(sessionId || "");
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(data?.instituteId);
   const { data: earliestScheduleId } = useEarliestScheduleId(sessionId || "");
   const navigate = useNavigate();
   // Logo box / name suppression come from institute_domain_routing, the same

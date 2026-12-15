@@ -1,3 +1,4 @@
+import { normalizeNameKey } from '@/lib/name-split';
 import { ColumnDef, Row } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Trash, UserPlus, ArrowSquareOut } from '@phosphor-icons/react';
@@ -123,7 +124,10 @@ const isNameField = (fieldKey?: string, fieldName?: string): boolean => {
         normalizedKey === 'full_name' ||
         normalizedKey === 'name' ||
         normalizedName === 'full name' ||
-        normalizedName === 'name'
+        normalizedName === 'name' ||
+        // Per-institute keys (full_name_inst_<id>): the default name field, whatever its
+        // label — "First Name" once split names are on.
+        normalizeNameKey(fieldKey) === 'fullname'
     );
 };
 

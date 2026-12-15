@@ -15,6 +15,10 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { error: toastError } }));
 vi.mock('@/services/username-availability', () => ({ checkUsernameAvailability }));
+// "Separate first and last name" off: the row keeps its single Full Name input.
+vi.mock('@/hooks/use-name-split-setting', () => ({
+    useNameSplitSetting: () => ({ setting: { enabled: false }, enabled: false, isLoading: false }),
+}));
 vi.mock('@/services/user-identifier-setting', () => ({
     useUserIdentifierSetting: () => ({ data: 'EMAIL' }),
 }));

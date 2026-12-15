@@ -66,7 +66,22 @@ function toRequestLearner(l: SelectedLearner): SubOrgBulkLearner {
         full_name: l.newUser.full_name?.trim() || undefined,
         mobile_number: l.newUser.mobile_number?.trim() || undefined,
         username: l.newUser.username?.trim() || undefined,
+        username_field_values: answersById(l.newUser.custom_field_values),
     };
+}
+
+/** The row's custom-field answers keyed by field id (First / Last Name ride along here). */
+function answersById(
+    values?: { custom_field_id: string; value?: string | null }[]
+): Record<string, string> | undefined {
+    if (!values || values.length === 0) return undefined;
+    const out: Record<string, string> = {};
+    for (const v of values) {
+        if (v?.custom_field_id && v.value != null && String(v.value).trim() !== '') {
+            out[v.custom_field_id] = String(v.value).trim();
+        }
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**

@@ -46,6 +46,7 @@ import { toast } from "sonner";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { BASE_URL } from "@/constants/urls";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 interface AudienceResponseFormProps {
   campaignData: AudienceCampaignResponse;
@@ -101,6 +102,9 @@ const AudienceResponseForm = ({
 
   const { data: instituteData, isLoading: isInstituteLoading } =
     useSuspenseQuery(handleGetPublicInstituteDetails({ instituteId }));
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(instituteId);
 
   // Convert custom fields
   const formFields = convertAudienceCustomFields(

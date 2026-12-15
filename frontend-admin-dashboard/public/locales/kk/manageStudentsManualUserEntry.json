@@ -63,7 +63,11 @@
         "usernameChecking": "Қолжетімділігі тексерілуде…",
         "usernameAvailable": "Пайдаланушы аты бос",
         "usernameTaken": "Бос емес. Басқа пайдаланушы атын енгізіңіз.",
-        "usernameExisting": "Осы институттағы бар білім алушы — ол тіркеледі"
+        "usernameExisting": "Осы институттағы бар білім алушы — ол тіркеледі",
+        "firstNameLabel": "First Name",
+        "firstNamePlaceholder": "First name",
+        "lastNameLabel": "Last Name",
+        "lastNamePlaceholder": "Last name"
     },
     "extra": {
         "sectionTitle": "Қосымша мәліметтер",

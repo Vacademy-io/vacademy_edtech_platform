@@ -36,7 +36,11 @@
         "usernameChecking": "جارٍ التحقق من التوفر…",
         "usernameAvailable": "اسم المستخدم متاح",
         "usernameTaken": "مستخدم بالفعل. أدخل اسم مستخدم آخر.",
-        "usernameExisting": "متعلم موجود في هذه المؤسسة — سيتم تسجيله هو"
+        "usernameExisting": "متعلم موجود في هذه المؤسسة — سيتم تسجيله هو",
+        "firstNameLabel": "First Name",
+        "firstNamePlaceholder": "First name",
+        "lastNameLabel": "Last Name",
+        "lastNamePlaceholder": "Last name"
     },
     "extra": {
         "sectionTitle": "تفاصيل إضافية",

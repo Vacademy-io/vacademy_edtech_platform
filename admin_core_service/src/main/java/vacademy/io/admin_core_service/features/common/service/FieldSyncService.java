@@ -35,6 +35,31 @@ import java.util.*;
 @Service
 public class FieldSyncService {
 
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.NameSplitSettingService nameSplitSettingService;
+
+    /**
+     * With "Separate first and last name" on, the full name is First + Last. A mapping that
+     * ties the full-name column to the First or Last Name field would copy one half over the
+     * whole (or the whole into one half), so it is skipped.
+     */
+    private boolean isSplitNameFullNameMapping(SystemFieldCustomFieldMapping mapping) {
+        try {
+            if (nameSplitSettingService == null || mapping == null
+                    || !"fullname".equals(vacademy.io.admin_core_service.features.name_split.NameFieldRoles
+                            .normalize(mapping.getSystemFieldName()))) {
+                return false;
+            }
+            var setting = nameSplitSettingService.getSetting(mapping.getInstituteId());
+            return setting.isEnabled()
+                    && (java.util.Objects.equals(mapping.getCustomFieldId(), setting.getFirstNameFieldId())
+                            || java.util.Objects.equals(mapping.getCustomFieldId(), setting.getLastNameFieldId()));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static final Logger logger = LoggerFactory.getLogger(FieldSyncService.class);
 
     @Autowired
@@ -93,6 +118,9 @@ public class FieldSyncService {
             }
 
             for (SystemFieldCustomFieldMapping mapping : mappings) {
+                if (isSplitNameFullNameMapping(mapping)) {
+                    continue; // one half of the name must never overwrite the whole name
+                }
                 String systemFieldKey = buildSyncKey(mapping.getEntityType(), sourceId, 
                                                       "sf:" + mapping.getSystemFieldName());
                 if (isSyncInProgress(systemFieldKey)) {
@@ -156,6 +184,9 @@ public class FieldSyncService {
             }
 
             for (SystemFieldCustomFieldMapping mapping : mappings) {
+                if (isSplitNameFullNameMapping(mapping)) {
+                    continue; // the whole name must never land in the First or Last Name field
+                }
                 String customFieldKey = buildSyncKey(entityType, entityId, 
                                                       "cf:" + mapping.getCustomFieldId());
                 if (isSyncInProgress(customFieldKey)) {

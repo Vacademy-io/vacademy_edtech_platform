@@ -49,6 +49,9 @@ import { getSystemFieldColumnVisibility } from '@/components/design-system/utils
 import { cn } from '@/lib/utils';
 import { useUserIdentifierSetting } from '@/services/user-identifier-setting';
 import { isBlankPhone } from '@/lib/phone-validation';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { composeName, withKnownLast } from '@/lib/name-split';
+import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNameInputs';
 
 // Phone is only mandatory when the institute signs learners in by phone
 // (USER_IDENTIFIER = PHONE). Otherwise a learner without a number must still be
@@ -256,8 +259,17 @@ export const EditStudentDetails = () => {
     // Overview tab uses, so a field hidden there is also hidden here when editing.
     // (Previously this also merged in "Learner's Enrollment" fields, so a field
     // toggled off for the Learner's List still appeared in the edit form.)
+    // Split names: First Name / Last Name are edited in place of Full Name (below), so they
+    // are left out of the custom field list.
+    const { setting: nameSplit } = useNameSplitSetting();
+    const firstNameFieldId = nameSplit.enabled ? nameSplit.first_name_field_id ?? '' : '';
+    const lastNameFieldId = nameSplit.enabled ? nameSplit.last_name_field_id ?? '' : '';
+    const splitNameOn = !!firstNameFieldId && !!lastNameFieldId;
+    const isNameFieldId = (id: string) =>
+        splitNameOn && (id === firstNameFieldId || id === lastNameFieldId);
+
     const customFieldsData = useMemo(() => {
-        const fields = getFieldsForLocation("Learner's List");
+        const fields = getFieldsForLocation("Learner's List").filter((f) => !isNameFieldId(f.id));
 
         const settings = getCustomFieldSettingsFromCache();
         if (!settings) {
@@ -270,7 +282,9 @@ export const EditStudentDetails = () => {
         );
         const filteredGroups = visibleGroups.map((group) => ({
             ...group,
-            fields: group.fields.filter((field) => field.visibility[visibilityKey]),
+            fields: group.fields.filter(
+                (field) => field.visibility[visibilityKey] && !isNameFieldId(field.id)
+            ),
         }));
         const fieldIdsInGroups = new Set(
             filteredGroups.flatMap((group) => group.fields.map((f) => f.id))
@@ -278,7 +292,8 @@ export const EditStudentDetails = () => {
         const individualFields = fields.filter((field) => !fieldIdsInGroups.has(field.id));
 
         return { customFields: fields, fieldGroups: filteredGroups, individualFields };
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [splitNameOn, firstNameFieldId, lastNameFieldId]);
 
     // Full definition of every field the settings know about, keyed by id. The
     // Learner's List lookup (FieldForLocation) drops fieldConfig, which a file
@@ -323,6 +338,7 @@ export const EditStudentDetails = () => {
         const seen = new Set<string>();
         return settings.customFields.filter((field) => {
             if (shownIds.has(field.id) || seen.has(field.id)) return false;
+            if (isNameFieldId(field.id)) return false;
             seen.add(field.id);
             const value = String(stored[field.id] ?? '').trim();
             if (!value) return false;
@@ -362,6 +378,17 @@ export const EditStudentDetails = () => {
                         customFieldsValues[key] = value as string;
                     }
                 });
+            }
+
+            // Split names: First / Last come from the full name, using the stored Last Name
+            // answer when there is one ("Mary Anne Smith" + "Smith" -> "Mary Anne").
+            if (splitNameOn) {
+                const parts = withKnownLast(
+                    s.full_name || selectedStudent.full_name || '',
+                    customFieldsValues[lastNameFieldId]
+                );
+                customFieldsValues[firstNameFieldId] = parts.first;
+                customFieldsValues[lastNameFieldId] = parts.last;
             }
 
             form.reset({
@@ -413,7 +440,7 @@ export const EditStudentDetails = () => {
             setRemovedImage(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedStudent, openDialog, studentDetails]);
+    }, [selectedStudent, openDialog, studentDetails, splitNameOn]);
 
     const handleFileSubmit = async (file: File) => {
         setIsUploading(true);
@@ -449,6 +476,17 @@ export const EditStudentDetails = () => {
 
     const editStudentDetailsMutation = useEditStudentDetails();
     const onSubmit = async (values: EditStudentDetailsFormValues) => {
+        if (splitNameOn) {
+            const first = (values.custom_fields?.[firstNameFieldId] || '').trim();
+            const last = (values.custom_fields?.[lastNameFieldId] || '').trim();
+            if (!first || !last) {
+                form.setError('full_name', {
+                    message: !first ? 'First Name is required' : 'Last Name is required',
+                });
+                return;
+            }
+            values = { ...values, full_name: composeName(first, last) };
+        }
         try {
             const face_file_id = form.getValues('face_file_id') ?? '';
             const payload = { ...values, face_file_id };
@@ -522,7 +560,44 @@ export const EditStudentDetails = () => {
 
     // ── Field cells — declared once, reused inside the layout ────────────────
 
-    const fullNameField = (
+    const fullNameField = splitNameOn ? (
+        <FormField
+            control={form.control}
+            name="custom_fields"
+            render={({ field }) => {
+                const values = field.value || {};
+                const nameError = form.formState.errors.full_name?.message;
+                return (
+                    <FormItem className="w-full sm:w-full">
+                        <FormControl className="w-full sm:w-full">
+                            <FirstLastNameInputs
+                                size="medium"
+                                first={values[firstNameFieldId] || ''}
+                                last={values[lastNameFieldId] || ''}
+                                firstError={!values[firstNameFieldId] ? nameError : undefined}
+                                lastError={
+                                    values[firstNameFieldId] && !values[lastNameFieldId]
+                                        ? nameError
+                                        : undefined
+                                }
+                                onChange={(first, last) => {
+                                    field.onChange({
+                                        ...values,
+                                        [firstNameFieldId]: first,
+                                        [lastNameFieldId]: last,
+                                    });
+                                    form.setValue('full_name', composeName(first, last), {
+                                        shouldDirty: true,
+                                        shouldValidate: true,
+                                    });
+                                }}
+                            />
+                        </FormControl>
+                    </FormItem>
+                );
+            }}
+        />
+    ) : (
         <FormField
             control={form.control}
             name="full_name"

@@ -56,6 +56,10 @@ import java.util.*;
 @Component
 public class StudentRegistrationManager {
 
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     private final InstituteCertificateController instituteCertificateController;
 
     @Autowired
@@ -206,6 +210,10 @@ public class StudentRegistrationManager {
 
     public UserDTO createUserFromAuthService(UserDTO userDTO, String instituteId, boolean isNotify) {
         try {
+            // "Separate first and last name": the account name is First + Last from the answers.
+            if (personNameService != null) {
+                personNameService.applyToUser(userDTO, instituteId);
+            }
             userDTO.setRootUser(true);
             ObjectMapper objectMapper = new ObjectMapper();
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(applicationName,

@@ -57,6 +57,10 @@ public class SubOrgBulkMemberService {
     private final PackageSessionRepository packageSessionRepository;
     private final PackageInstituteRepository packageInstituteRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     public SubOrgBulkMembersResponseDTO addMembers(SubOrgBulkAddMembersRequestDTO request, CustomUserDetails caller) {
         String instituteId = request.getInstituteId();
         String subOrgId = request.getSubOrgId();
@@ -117,6 +121,11 @@ public class SubOrgBulkMemberService {
                 }
                 UserDTO user = existing != null ? enrollableCopy(existing) : enrollableCopy(learner);
                 user.setId(existing != null ? existing.getId() : null);
+                // The row's answers only ride along when names are separate (they build the
+                // account name); otherwise account creation stays exactly as before.
+                if (personNameService == null || !personNameService.isSplitEnabled(instituteId)) {
+                    user.setUsernameFieldValues(null);
+                }
                 var response = subOrgLearnerService.enrollLearnerToSubOrg(SubOrgEnrollRequestDTO.builder()
                         .user(user)
                         .packageSessionId(packageSessionId)
@@ -127,6 +136,12 @@ public class SubOrgBulkMemberService {
                         .build(), caller);
                 if (response != null && response.getUser() != null) {
                     item.userId(response.getUser().getId());
+                    // "Separate first and last name": a new member's First / Last Name answers
+                    // are stored on the account. An existing account keeps its own name.
+                    if (existing == null && personNameService != null) {
+                        personNameService.saveNameAnswersFrom(response.getUser().getId(), instituteId,
+                                learner.getUsernameFieldValues());
+                    }
                 }
                 results.add(item.status(ADDED).message(null).build());
             } catch (VacademyException e) {
@@ -236,6 +251,8 @@ public class SubOrgBulkMemberService {
     /** Only the identity fields add-member needs; never another account's password or roles. */
     private static UserDTO enrollableCopy(UserDTO source) {
         UserDTO user = new UserDTO();
+        // Carried so account creation can build "First Last" from the answers.
+        user.setUsernameFieldValues(source.getUsernameFieldValues());
         user.setEmail(StringUtils.hasText(source.getEmail()) ? source.getEmail().trim().toLowerCase(Locale.ROOT) : null);
         user.setFullName(source.getFullName() != null ? source.getFullName().trim() : null);
         user.setMobileNumber(source.getMobileNumber());

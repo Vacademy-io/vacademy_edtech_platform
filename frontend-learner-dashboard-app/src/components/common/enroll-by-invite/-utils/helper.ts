@@ -80,6 +80,9 @@ interface EnrollInviteData {
   // This is the order the admin sets for THIS invite; the nested master formOrder is
   // shared across every form and must not drive per-form ordering.
   individual_order?: number | null;
+  // Per-form Required flag on the mapping row (institute_custom_fields.is_mandatory).
+  // The admin sets it for THIS invite; the nested master isMandatory is the default.
+  is_mandatory?: boolean | null;
   custom_field: CustomField;
 }
 
@@ -230,7 +233,7 @@ export function convertInviteCustomFields(
           : "",
       config: field.config || "{}",
       status: "ACTIVE",
-      is_mandatory: field.isMandatory,
+      is_mandatory: item.is_mandatory ?? field.isMandatory,
       field_type: field.fieldType,
       created_at: field.createdAt,
       updated_at: field.updatedAt,

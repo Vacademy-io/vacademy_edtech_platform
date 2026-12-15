@@ -43,6 +43,8 @@ import { parseCustomFieldsFromJson } from '../../-utils/lead-bulk-import-utils';
 import { parseFieldOptions } from '../../-utils/parseFieldOptions';
 import { isMultiSelectType } from '../../-utils/format-custom-field-value';
 import { buildIdentitySync, type IdentitySync } from '../../-utils/form-response-identity';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { findNameFields } from '@/lib/name-split';
 import type { LeadResponseField } from './lead-form-response-card';
 
 /** A field in the dialog: an answer, or a form field the lead left blank. */
@@ -187,6 +189,13 @@ export const EditFormResponseDialog = ({
     }, [fields, leadQuery.data, listFormQuery.data]);
 
     const editable = allFields.filter(isEditableResponseField);
+    // Split names: editing First / Last Name renames the lead to "First Last".
+    const { setting: nameSplit } = useNameSplitSetting();
+    const nameFieldIds = useMemo(() => {
+        if (!nameSplit.enabled) return undefined;
+        const { first, last } = findNameFields(editable, nameSplit);
+        return first && last ? { firstId: first.id, lastId: last.id } : undefined;
+    }, [editable, nameSplit]);
     // What each box opened with — a phone box shows its number with a dial code.
     const seeded = useRef<Record<string, string>>({});
     // Whether this opening has been seeded yet (later seeds keep what was typed).
@@ -301,7 +310,7 @@ export const EditFormResponseDialog = ({
                 email: lead.user?.email,
                 mobile: lead.user?.mobile_number,
                 parentMobile: lead.parent_mobile,
-            });
+            }, nameFieldIds);
         } catch {
             toast.error(t('editDialog.updateError'));
             return;

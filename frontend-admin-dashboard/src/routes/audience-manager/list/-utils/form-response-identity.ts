@@ -14,6 +14,8 @@
  * lead — so a non-matching answer stays an answer and nothing else changes.
  */
 
+import { composeNameOnce } from '@/lib/name-split';
+
 export interface FormAnswer {
     id: string;
     rawValue: string | null;
@@ -60,15 +62,27 @@ export const rewritePhoneLike = (stored: string | null | undefined, next: string
     return nd;
 };
 
+/** Split names: the ids of the First Name / Last Name answers on this form. */
+export interface NameSplitIds {
+    firstId?: string | null;
+    lastId?: string | null;
+}
+
 export const buildIdentitySync = (
     answers: FormAnswer[],
     changed: Record<string, string>,
-    identity: LeadIdentity
+    identity: LeadIdentity,
+    nameSplit?: NameSplitIds
 ): IdentitySync => {
     const sync: IdentitySync = { userDetails: {}, invalid: [] };
+    const firstId = nameSplit?.firstId || undefined;
+    const lastId = nameSplit?.lastId || undefined;
+    const splitOn = !!firstId && !!lastId;
 
     answers.forEach((answer) => {
         if (!(answer.id in changed)) return;
+        // Split names: First / Last are recomposed into the lead's name below.
+        if (splitOn && (answer.id === firstId || answer.id === lastId)) return;
         const before = answer.rawValue ?? '';
         const after = (changed[answer.id] ?? '').trim();
 
@@ -104,6 +118,25 @@ export const buildIdentitySync = (
             sync.userDetails.full_name = after;
         }
     });
+
+    // Split names: editing First or Last Name renames the lead to "First Last".
+    if (splitOn && (firstId! in changed || lastId! in changed)) {
+        const valueOf = (id: string) =>
+            id in changed
+                ? (changed[id] ?? '').trim()
+                : (answers.find((a) => a.id === id)?.rawValue ?? '').trim();
+        const first = valueOf(firstId!);
+        const last = valueOf(lastId!);
+        if (!first) {
+            sync.invalid.push({ fieldId: firstId!, kind: 'name' });
+        } else if (lastId! in changed && !last) {
+            sync.invalid.push({ fieldId: lastId!, kind: 'name' });
+        } else {
+            // An older answer may hold the whole name in First Name; never double the last.
+            const full = composeNameOnce(first, last);
+            if (norm(full) !== norm(identity.fullName)) sync.userDetails.full_name = full;
+        }
+    }
 
     // The backend rebuilds the campaign dedupe key from the email AND phone it is
     // sent (sha of "email|phone"), so sending one alone would key the lead on a blank

@@ -19,7 +19,9 @@
         "fathersMobile": "पिता का मोबाइल",
         "fathersEmail": "पिता का ईमेल",
         "mothersMobile": "माता का मोबाइल",
-        "mothersEmail": "माता का ईमेल"
+        "mothersEmail": "माता का ईमेल",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "टेम्पलेट डाउनलोड करें",
