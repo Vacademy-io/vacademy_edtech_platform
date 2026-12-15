@@ -23,7 +23,7 @@ import java.util.Optional;
 
 /**
  * Who sees and decides on applications: whoever the application process gives something to do, and for deciding, whoever
- * may edit its selection step. Admins always. A centre's staff see their own centre's intakes only.
+ * may edit its selection step; in a process without one, admins. Admins always. A centre's staff see their own centre's intakes only.
  */
 @Component
 @RequiredArgsConstructor
@@ -44,7 +44,8 @@ public class ApplicationAccess {
     public ApplicationReader.FlowAccess flow(CustomUserDetails user, String instituteId, String flowId) {
         Optional<OnboardingStep> selection = selectionStep(flowId);
         boolean view = roles.hasAnyGrantInFlow(user, instituteId, flowId);
-        return new ApplicationReader.FlowAccess(view, view && selection.map(s -> canEdit(user, instituteId, s)).orElse(false), selection.isPresent());
+        return new ApplicationReader.FlowAccess(view, view && selection.map(s -> canEdit(user, instituteId, s))
+                .orElseGet(() -> InstituteAccessValidator.isAdminPrincipalOf(user, instituteId) || institutes.isPlatformSuperAdmin(user)), selection.isPresent());
     }
 
     Optional<OnboardingStep> selectionStep(String flowId) {
