@@ -41,12 +41,15 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { SectionCard } from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
 import {
+    BLANKS,
     FAMILY_STEP_TYPES,
     anotherMessage,
     draftOf,
     fetchMessages,
+    fill,
     inOrder,
     inviteDays,
     isChanged,
@@ -54,6 +57,7 @@ import {
     saveMessages,
     startFrom,
     testMessage,
+    type Blank,
     type Channel,
     type DraftMessage,
     type MessageDraft,
@@ -90,6 +94,7 @@ export function FamilyMessagesCard({
     const { t } = useTranslation('admissionMessages');
     const queryClient = useQueryClient();
     const { data: setup } = useAdmissionSetup();
+    const institute = useInstituteDetailsStore((s) => s.instituteDetails?.institute_name);
     const settings = useQuery({
         queryKey: messagesKey(flowId),
         queryFn: () => fetchMessages(flowId),
@@ -194,6 +199,16 @@ export function FamilyMessagesCard({
         }
         return t(`when.${m.moment}`, { count: m.after_days });
     };
+    // What is known is filled in; the rest, such as the course, differs per family.
+    const readable = (m: DraftMessage) =>
+        fill(m.subject, {
+            ...(Object.fromEntries(BLANKS.map((b) => [b, `[${t(`blank.${b}`)}]`])) as Record<
+                Blank,
+                string
+            >),
+            ...(institute ? { institute } : {}),
+            ...(m.moment === 'STEP' ? { step: stepName(m.step_id) } : {}),
+        });
     const addable: { label: string; moment: Moment; step?: OnboardingStepDTO }[] = [
         ...steps
             .filter((s) => FAMILY_STEP_TYPES.includes(s.step_type))
@@ -218,6 +233,7 @@ export function FamilyMessagesCard({
         <MessageRow
             key={m.key}
             message={m}
+            subject={readable(m)}
             when={whenOf(m)}
             whatsapp={saved.whatsapp}
             canTest={!!m.id && !changed}
@@ -513,6 +529,7 @@ function ChooseSet({
 
 function MessageRow({
     message: m,
+    subject,
     when,
     whatsapp,
     canTest,
@@ -523,6 +540,7 @@ function MessageRow({
     onTest,
 }: {
     message: DraftMessage;
+    subject: string;
     when: string;
     whatsapp: string | null;
     canTest: boolean;
@@ -542,14 +560,10 @@ function MessageRow({
     const showApproval = m.on && m.by_whatsapp && whatsapp === 'META' && !!m.id;
     return (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-            <Switch
-                checked={m.on}
-                onCheckedChange={onSwitch}
-                aria-label={`${when}: ${m.subject}`}
-            />
+            <Switch checked={m.on} onCheckedChange={onSwitch} aria-label={`${when}: ${subject}`} />
             <div className={cn('min-w-0 flex-1 basis-52', !m.on && 'opacity-60')}>
                 <p className="text-caption text-neutral-500">{when}</p>
-                <p className="break-words text-body font-medium text-neutral-900">{m.subject}</p>
+                <p className="break-words text-body font-medium text-neutral-900">{subject}</p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-caption text-neutral-500">
                     {m.by_whatsapp && (
                         <span className="inline-flex items-center gap-1">
@@ -659,7 +673,7 @@ function Days({
                 inputType="number"
                 input={Number.isNaN(value) ? '' : String(value)}
                 onChangeFunction={(e) => onChange(parseInt(e.target.value, 10))}
-                className="w-24"
+                className="w-24 sm:w-24"
             />
         </div>
     );
