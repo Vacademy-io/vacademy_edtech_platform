@@ -141,6 +141,7 @@ function launcher() {
       if (!btn) return;
       im.style.cssText = "width:100%;height:100%;border-radius:50%;object-fit:cover";
       btn.textContent = "";
+      btn.style.background = "none"; // the picture brings its own look; no accent disc behind a transparent one
       btn.append(im);
     };
     im.src = av;
