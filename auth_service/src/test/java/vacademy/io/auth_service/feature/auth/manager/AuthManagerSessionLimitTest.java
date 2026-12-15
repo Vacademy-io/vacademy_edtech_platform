@@ -141,4 +141,28 @@ class AuthManagerSessionLimitTest {
         signIn("", null, student("a"), teacher("b"));
         verify(userSessionService).createSession("u1", "b", "admin-access", null);
     }
+
+    @Test
+    void theCodeIsKeptWhenTheDeviceLimitStopsTheSignIn() {
+        limitIsReached();
+        assertTrue(signIn("a", "a", student("a")).isSessionLimitExceeded());
+        verify(notificationService, never()).whatsAppOtpAlreadyUsed(any(), any());
+    }
+
+    @Test
+    void theCodeIsUsedUpByTheSignInThatHandsOutTokens() {
+        signIn("a", "a", student("a"));
+        verify(notificationService).whatsAppOtpAlreadyUsed("910000000000", "123456");
+        verify(notificationService).verifyWhatsAppOTP(org.mockito.ArgumentMatchers.argThat(
+                r -> Boolean.TRUE.equals(r.getForLogin())));
+    }
+
+    @Test
+    void aSecondSignInWithTheSameCodeGetsNoTokensAndLeavesTheFirstAlone() {
+        when(notificationService.whatsAppOtpAlreadyUsed(any(), any())).thenReturn(true);
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                () -> signIn("a", "a", student("a")));
+        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+    }
 }

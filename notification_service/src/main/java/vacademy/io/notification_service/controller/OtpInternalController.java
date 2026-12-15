@@ -36,9 +36,17 @@ public class OtpInternalController {
 
     @PostMapping("/verify-email-otp")
     public ResponseEntity<Boolean> verifyEmailOtp(@RequestBody EmailOTPRequest request) {
-        if (otpService.verifyEmailOtp(request.getOtp(), request.getTo()))
-            return ResponseEntity.ok(true);
-        return ResponseEntity.ok(false);
+        return ResponseEntity.ok(otpService.verifyEmailOtp(request.getOtp(), request.getTo(),
+                Boolean.TRUE.equals(request.getForLogin())));
+    }
+
+    /**
+     * A sign-in that checked its code with {@code forLogin} uses the code up here, just before it
+     * hands out tokens. False = the code has already signed someone in.
+     */
+    @PostMapping("/use-email-otp")
+    public ResponseEntity<Boolean> useEmailOtp(@RequestBody EmailOTPRequest request) {
+        return ResponseEntity.ok(otpService.useEmailOtpForLogin(request.getTo(), request.getOtp()));
     }
 
 }

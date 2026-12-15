@@ -48,6 +48,7 @@ class LearnerAuthManagerPortalScopeTest {
     @Mock AuthenticationManager authenticationManager;
     @Mock vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter loginAttemptLimiter;
     @Mock NotificationService notificationService;
+    @Mock vacademy.io.auth_service.feature.user.service.UserSessionService userSessionService;
     @Mock InstituteSettingsService instituteSettingsService;
     @Mock LearnerPortalAccessGuard guard;
     @Mock PortalUserLookupRepository portalUserLookupRepository;
@@ -143,5 +144,23 @@ class LearnerAuthManagerPortalScopeTest {
         verify(portalUserLookupRepository, never()).findMostRecentByEmailInInstitute(any(), any(), any(), any());
         verify(guard).assertUserBelongsToPortal(org.mockito.ArgumentMatchers.eq("shiksha"),
                 org.mockito.ArgumentMatchers.eq("u-newest"), anyList());
+    }
+
+    @Test
+    void aSecondSignInWithTheSameCodeGetsNoTokensAndLeavesTheFirstAlone() {
+        when(notificationService.verifyOTP(any())).thenReturn(true);
+        when(notificationService.emailOtpAlreadyUsed("kid@example.com", "123456")).thenReturn(true);
+        when(instituteSettingsService.getUserIdentifier(any())).thenReturn("EMAIL");
+        User learner = user("u-1");
+        learner.setRoles(new java.util.HashSet<>());
+        when(userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(anyString(), anyList(), anyList()))
+                .thenReturn(Optional.of(learner));
+        when(guard.appliesTo("shiksha")).thenReturn(false);
+        when(userSessionService.checkSessionLimit(any(), any())).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> manager.loginViaOtp(otpRequest()));
+        assertThrows(RuntimeException.class, () -> manager.loginViaOtpForTenDays(otpRequest()));
+        verify(notificationService, org.mockito.Mockito.times(2)).emailOtpAlreadyUsed("kid@example.com", "123456");
+        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
     }
 }

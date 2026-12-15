@@ -45,7 +45,7 @@ class OtpVerifyAttemptsTest {
             used.incrementAndGet();
             return 1;
         });
-        when(repo.markVerified("otp-1")).thenAnswer(inv -> {
+        when(repo.consumeVerified("otp-1")).thenAnswer(inv -> {
             used.set(0);
             return 1;
         });
@@ -54,13 +54,13 @@ class OtpVerifyAttemptsTest {
     @Test
     void correctCodeVerifiesAndIsMarked() {
         assertTrue(service.verifyEmailOtp("123456", "learner@gmail.com"));
-        verify(repo).markVerified("otp-1");
+        verify(repo).consumeVerified("otp-1");
     }
 
     @Test
     void wrongCodeFailsWithoutMarking() {
         assertFalse(service.verifyEmailOtp("000000", "learner@gmail.com"));
-        verify(repo, never()).markVerified(any());
+        verify(repo, never()).consumeVerified(any());
     }
 
     @Test
@@ -73,7 +73,7 @@ class OtpVerifyAttemptsTest {
     void afterFiveWrongEvenTheCorrectCodeFails() {
         for (int i = 0; i < 5; i++) assertFalse(service.verifyEmailOtp("000000", "learner@gmail.com"));
         assertFalse(service.verifyEmailOtp("123456", "learner@gmail.com"));
-        verify(repo, never()).markVerified(any());
+        verify(repo, never()).consumeVerified(any());
     }
 
     @Test

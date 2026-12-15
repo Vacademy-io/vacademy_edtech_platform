@@ -29,41 +29,75 @@ public interface OtpRepository extends JpaRepository<EmailOtp, String> {
             + "AND created_at > now() - make_interval(mins => :minutes)", nativeQuery = true)
     long countRecentForEmail(@Param("email") String email, @Param("minutes") int minutes);
 
+    Optional<EmailOtp> findTopByEmailAndOtpOrderByCreatedAtDesc(String email, String otp);
+
+    Optional<EmailOtp> findTopByPhoneNumberAndTypeAndOtpOrderByCreatedAtDesc(String phoneNumber, String type, String otp);
+
+    /*
+     * The state of a code lives in is_verified (10 characters), so no extra column is needed:
+     *   false / null   not used yet
+     *   fail:N         not used yet, N wrong entries
+     *   held:N         correct once for a sign-in that has not finished (updated_at = when), N wrong since
+     *   true           used
+     *   used:N         used, N wrong entries since (only checked at all outside enforce mode)
+     */
+    String WRONG = "(CASE WHEN is_verified LIKE '____:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END)";
+    String USED = "(COALESCE(is_verified, '') = 'true' OR COALESCE(is_verified, '') LIKE 'used:%')";
+    String PREFIX = "(CASE WHEN " + USED + " THEN 'used:' WHEN is_verified LIKE 'held:%' THEN 'held:' ELSE 'fail:' END)";
+
     /**
-     * Wrong-entry count kept in {@code is_verified} as {@code "fail:N"} (any other value = 0),
-     * so no extra column is needed. Atomically takes one attempt for this code and returns 1,
-     * or returns 0 when {@code maxFailures} wrong entries have already been used up.
+     * Atomically takes one attempt for this code and returns 1, or returns 0 when
+     * {@code maxFailures} wrong entries have already been used up.
      */
     @Modifying(clearAutomatically = true)
     @Transactional
-    @Query(value = "UPDATE email_otp SET is_verified = 'fail:' || ("
-            + "CASE WHEN is_verified LIKE 'fail:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END + 1) "
-            + "WHERE id = :id AND "
-            + "(CASE WHEN is_verified LIKE 'fail:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END) "
-            + "< :maxFailures", nativeQuery = true)
+    @Query(value = "UPDATE email_otp SET is_verified = " + PREFIX + " || (" + WRONG + " + 1) "
+            + "WHERE id = :id AND " + WRONG + " < :maxFailures", nativeQuery = true)
     int takeVerifyAttempt(@Param("id") String id, @Param("maxFailures") int maxFailures);
 
     /** As {@link #takeVerifyAttempt}, but never for a code that has already been used. */
     @Modifying(clearAutomatically = true)
     @Transactional
-    @Query(value = "UPDATE email_otp SET is_verified = 'fail:' || ("
-            + "CASE WHEN is_verified LIKE 'fail:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END + 1) "
-            + "WHERE id = :id AND (is_verified IS NULL OR is_verified <> 'true') AND "
-            + "(CASE WHEN is_verified LIKE 'fail:%' THEN CAST(substring(is_verified from 6) AS integer) ELSE 0 END) "
-            + "< :maxFailures", nativeQuery = true)
+    @Query(value = "UPDATE email_otp SET is_verified = " + PREFIX + " || (" + WRONG + " + 1) "
+            + "WHERE id = :id AND NOT " + USED + " AND " + WRONG + " < :maxFailures", nativeQuery = true)
     int takeVerifyAttemptUnused(@Param("id") String id, @Param("maxFailures") int maxFailures);
 
     /** Marks the code used; 1 for the first caller, 0 when it was already used. */
     @Modifying(clearAutomatically = true)
     @Transactional
-    @Query(value = "UPDATE email_otp SET is_verified = 'true' WHERE id = :id "
-            + "AND (is_verified IS NULL OR is_verified <> 'true')", nativeQuery = true)
+    @Query(value = "UPDATE email_otp SET is_verified = 'true' WHERE id = :id AND NOT " + USED, nativeQuery = true)
     int consumeVerified(@Param("id") String id);
 
-    /** Marks the code as verified (also clears the wrong-entry count). */
+    /** Marks the code used whatever its state (also clears the wrong-entry count). */
     @Modifying(clearAutomatically = true)
     @Transactional
     @Query(value = "UPDATE email_otp SET is_verified = 'true' WHERE id = :id", nativeQuery = true)
     int markVerified(@Param("id") String id);
+
+    /**
+     * Keeps a correct code for the sign-in it was entered for. The time of the first correct entry
+     * stays in {@code updated_at}, so entering it again does not extend it. 0 when already used.
+     */
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query(value = "UPDATE email_otp SET is_verified = 'held:0', "
+            + "updated_at = CASE WHEN is_verified LIKE 'held:%' THEN updated_at ELSE now() END "
+            + "WHERE id = :id AND NOT " + USED, nativeQuery = true)
+    int holdForLogin(@Param("id") String id);
+
+    /** 1 when the code was first entered correctly more than {@code seconds} ago and is still held. */
+    @Query(value = "SELECT count(*) FROM email_otp WHERE id = :id AND is_verified LIKE 'held:%' "
+            + "AND updated_at < now() - make_interval(secs => :seconds)", nativeQuery = true)
+    long countHeldLongerThan(@Param("id") String id, @Param("seconds") int seconds);
+
+    /** Wrong entries over all codes of this email address created in the last {@code minutes} minutes. */
+    @Query(value = "SELECT COALESCE(SUM(" + WRONG + "), 0) FROM email_otp WHERE lower(email) = lower(:email) "
+            + "AND created_at > now() - make_interval(mins => :minutes)", nativeQuery = true)
+    long countWrongForEmail(@Param("email") String email, @Param("minutes") int minutes);
+
+    /** As {@link #countWrongForEmail}, for WhatsApp codes of a phone number. */
+    @Query(value = "SELECT COALESCE(SUM(" + WRONG + "), 0) FROM email_otp WHERE phone_number = :phone "
+            + "AND created_at > now() - make_interval(mins => :minutes)", nativeQuery = true)
+    long countWrongForPhone(@Param("phone") String phone, @Param("minutes") int minutes);
 
 }

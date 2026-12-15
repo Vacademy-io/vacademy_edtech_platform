@@ -464,7 +464,7 @@ public class AuthManager {
             }
             user = userOptional.get();
         }
-        return generateJwtResponse(authRequestDTO, user);
+        return generateJwtResponse(authRequestDTO, user, false);
     }
 
     private void validateOtp(AuthRequestDto authRequestDTO) {
@@ -476,16 +476,15 @@ public class AuthManager {
                 EmailOTPRequest.builder()
                         .otp(authRequestDTO.getOtp())
                         .to(authRequestDTO.getEmail())
+                        .forLogin(true)
                         .build());
         if (!isValidOtp) {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
     }
 
-    private JwtResponseDto generateJwtResponse(AuthRequestDto authRequestDTO, User user) {
+    private JwtResponseDto generateJwtResponse(AuthRequestDto authRequestDTO, User user, boolean whatsAppCode) {
         String username = user.getUsername();
-
-        refreshTokenService.deleteAllRefreshToken(user);
 
         // Resolve instituteId from request or user's roles
         String jwtInstituteId = authRequestDTO.getInstituteId();
@@ -514,6 +513,16 @@ public class AuthManager {
             }
         }
         // ── END SESSION LIMIT CHECK ──
+
+        // One code, one sign-in. The session limit above returns before this, so that retry still works.
+        boolean alreadyUsed = whatsAppCode
+                ? notificationService.whatsAppOtpAlreadyUsed(authRequestDTO.getPhoneNumber(), authRequestDTO.getOtp())
+                : notificationService.emailOtpAlreadyUsed(authRequestDTO.getEmail(), authRequestDTO.getOtp());
+        if (alreadyUsed) {
+            throw new UsernameNotFoundException("Invalid or expired OTP");
+        }
+        // After the check, so a form sent twice cannot drop the new refresh token.
+        refreshTokenService.deleteAllRefreshToken(user);
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(username, authRequestDTO.getClientName());
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
@@ -663,7 +672,7 @@ public class AuthManager {
             user = userOptional.get();
         }
 
-        return generateJwtResponse(authRequestDTO, user);
+        return generateJwtResponse(authRequestDTO, user, true);
     }
 
     private void validateWhatsAppOtp(AuthRequestDto authRequestDTO) {
@@ -674,6 +683,7 @@ public class AuthManager {
         WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
                 .phoneNumber(authRequestDTO.getPhoneNumber())
                 .otp(authRequestDTO.getOtp())
+                .forLogin(true)
                 .build();
 
         boolean isValidOtp = notificationService.verifyWhatsAppOTP(verifyRequest);
@@ -812,6 +822,7 @@ public class AuthManager {
         WhatsAppOTPVerifyRequest verifyRequest = WhatsAppOTPVerifyRequest.builder()
                 .phoneNumber(authRequestDTO.getPhoneNumber())
                 .otp(authRequestDTO.getOtp())
+                .forLogin(true)
                 .build();
 
         boolean isValidOtp = notificationService.verifyWhatsAppOTP(verifyRequest);
@@ -849,7 +860,7 @@ public class AuthManager {
                 userOptional.get(),
                 List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
-        return generateJwtResponse(authRequestDTO, userOptional.get());
+        return generateJwtResponse(authRequestDTO, userOptional.get(), true);
     }
 
     /**

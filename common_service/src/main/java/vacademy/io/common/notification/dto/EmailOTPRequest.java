@@ -16,4 +16,6 @@ public class EmailOTPRequest {
     private String otp;
     /** A product that mails under its own name (see notification_service's OtpBrand); else null. */
     private String product;
+    /** True: a sign-in that uses the code up itself once it hands out tokens. Null = false. */
+    private Boolean forLogin;
 }

@@ -42,17 +42,55 @@ public class OTPService {
     static final int OTP_WINDOW_MINUTES = 10;
 
     /**
-     * A code that has verified once: {@code log} (default) still accepts it again and logs
-     * OTP_REUSE_WOULD_REFUSE; {@code enforce} refuses it (OTP_REUSE_REFUSED), so each code works
-     * once. Env OTP_SINGLE_USE_MODE.
+     * Codes that have done their job: {@code log} (default) still accepts them again and logs
+     * OTP_REUSE_WOULD_REFUSE; {@code enforce} refuses them (OTP_REUSE_REFUSED). Env OTP_SINGLE_USE_MODE.
+     *
+     * <p>A code checked on its own (sign-up, lead and registration forms) is used by its first correct
+     * entry. A code entered to sign in is used when that sign-in hands out its tokens
+     * ({@link #useEmailOtpForLogin}); until then, for {@link #reuseGraceSeconds} from the first correct
+     * entry, the same code may be entered again, which the "signed in on too many devices" screen needs.
      */
     static volatile boolean singleUseEnforced = false;
+    static volatile int reuseGraceSeconds = 300;
 
     @org.springframework.beans.factory.annotation.Value("${otp.single-use.mode:log}")
     void setSingleUseMode(String mode) {
         singleUseEnforced = "enforce".equalsIgnoreCase(mode == null ? "" : mode.trim());
         log.info("One-time codes: otp.single-use.mode={}", singleUseEnforced ? "enforce" : "log");
     }
+
+    @org.springframework.beans.factory.annotation.Value("${otp.single-use.login-grace-seconds:300}")
+    void setReuseGraceSeconds(int seconds) {
+        reuseGraceSeconds = Math.max(0, seconds);
+    }
+
+    enum LimitMode { OFF, LOG, ENFORCE }
+
+    /**
+     * Wrong entries for one email address or phone number over all its codes, so asking for a new code
+     * does not give new tries: after {@code max-wrong} in {@code window-minutes}, no code of that account
+     * verifies until older ones leave the window. {@code off}, {@code log} (default,
+     * OTP_ACCOUNT_LIMIT_WOULD_REFUSE) or {@code enforce} (OTP_ACCOUNT_LIMIT_REFUSED).
+     */
+    static volatile LimitMode accountLimitMode = LimitMode.LOG;
+    static volatile int accountMaxWrong = 15;
+    static volatile int accountWindowMinutes = 60;
+
+    @Autowired
+    void setAccountLimit(
+            @org.springframework.beans.factory.annotation.Value("${otp.account-limit.mode:log}") String mode,
+            @org.springframework.beans.factory.annotation.Value("${otp.account-limit.max-wrong:15}") int maxWrong,
+            @org.springframework.beans.factory.annotation.Value("${otp.account-limit.window-minutes:60}") int windowMinutes) {
+        String value = mode == null ? "" : mode.trim();
+        accountLimitMode = "enforce".equalsIgnoreCase(value) ? LimitMode.ENFORCE
+                : "off".equalsIgnoreCase(value) ? LimitMode.OFF : LimitMode.LOG;
+        accountMaxWrong = Math.max(MAX_WRONG_ATTEMPTS, maxWrong);
+        accountWindowMinutes = Math.max(1, windowMinutes);
+        log.info("One-time codes: otp.account-limit.mode={} max-wrong={} window-minutes={}", accountLimitMode,
+                accountMaxWrong, accountWindowMinutes);
+    }
+
+    static final String TOO_MANY_WRONG = "Too many wrong codes. Please try again later.";
 
     /** Wrong entries allowed per code; after this the code no longer verifies. */
     public static final int MAX_WRONG_ATTEMPTS = 5;
@@ -70,39 +108,98 @@ public class OTPService {
     /**
      * Checks an entered code against a stored, unexpired OTP. Each check first takes one
      * attempt (atomically, so parallel checks cannot exceed the limit); a correct code gives
-     * the attempt back and marks the OTP verified. Once {@link #MAX_WRONG_ATTEMPTS} wrong
-     * entries are used up, the OTP stops verifying and a new one has to be requested.
+     * the attempt back. Once {@link #MAX_WRONG_ATTEMPTS} wrong entries are used up, the OTP
+     * stops verifying and a new one has to be requested.
+     *
+     * @param forLogin the caller signs the person in and then calls useEmailOtpForLogin /
+     *                 useWhatsAppOtpForLogin; false = this check is the code's only use
      */
-    public static boolean checkCode(OtpRepository otpRepository, EmailOtp storedOtp, String enteredCode) {
+    public static boolean checkCode(OtpRepository otpRepository, EmailOtp storedOtp, String enteredCode,
+            boolean forLogin) {
         boolean enforce = singleUseEnforced;
-        boolean alreadyUsed = "true".equals(storedOtp.getIsVerified());
-        if (alreadyUsed && enforce) {
-            log.warn("OTP_REUSE_REFUSED otp={} service={}", storedOtp.getId(), storedOtp.getService());
+        String id = storedOtp.getId();
+        refuseWhenAccountIsOverLimit(otpRepository, storedOtp);
+
+        String spent = isUsed(storedOtp.getIsVerified()) ? "used"
+                : isHeld(storedOtp.getIsVerified()) && otpRepository.countHeldLongerThan(id, reuseGraceSeconds) > 0
+                        ? "grace_over" : null;
+        if (spent != null && enforce) {
+            logReuse(storedOtp, spent, true);
             return false;
         }
         int attempt = enforce
-                ? otpRepository.takeVerifyAttemptUnused(storedOtp.getId(), MAX_WRONG_ATTEMPTS)
-                : otpRepository.takeVerifyAttempt(storedOtp.getId(), MAX_WRONG_ATTEMPTS);
+                ? otpRepository.takeVerifyAttemptUnused(id, MAX_WRONG_ATTEMPTS)
+                : otpRepository.takeVerifyAttempt(id, MAX_WRONG_ATTEMPTS);
         if (attempt == 0) {
-            log.warn("OTP {} has no attempts left", storedOtp.getId());
+            log.warn("OTP {} has no attempts left", id);
             return false;
         }
-        if (storedOtp.getOtp() != null && storedOtp.getOtp().equals(enteredCode)) {
-            if (enforce) {
-                // Two checks of one code at the same moment: only the first one counts.
-                if (otpRepository.consumeVerified(storedOtp.getId()) == 0) {
-                    log.warn("OTP_REUSE_REFUSED otp={} service={}", storedOtp.getId(), storedOtp.getService());
-                    return false;
-                }
-                return true;
-            }
-            otpRepository.markVerified(storedOtp.getId());
-            if (alreadyUsed) {
-                log.info("OTP_REUSE_WOULD_REFUSE otp={} service={}", storedOtp.getId(), storedOtp.getService());
-            }
+        if (storedOtp.getOtp() == null || !storedOtp.getOtp().equals(enteredCode)) {
+            return false;
+        }
+        // 0 = used in the meantime: of two checks at the same moment only the first one counts.
+        boolean first = (forLogin ? otpRepository.holdForLogin(id) : otpRepository.consumeVerified(id)) > 0;
+        if (first && spent == null) {
             return true;
         }
-        return false;
+        logReuse(storedOtp, spent == null ? "used" : spent, enforce);
+        if (!enforce && !first) {
+            otpRepository.markVerified(id); // gives the attempt back
+        }
+        return !enforce;
+    }
+
+    private static boolean isUsed(String state) {
+        return state != null && (state.equals("true") || state.startsWith("used:"));
+    }
+
+    private static boolean isHeld(String state) {
+        return state != null && state.startsWith("held:");
+    }
+
+    private static void logReuse(EmailOtp otp, String reason, boolean refused) {
+        log.warn("{} otp={} service={} reason={}", refused ? "OTP_REUSE_REFUSED" : "OTP_REUSE_WOULD_REFUSE",
+                otp.getId(), otp.getService(), reason);
+    }
+
+    private static void refuseWhenAccountIsOverLimit(OtpRepository otpRepository, EmailOtp otp) {
+        LimitMode mode = accountLimitMode;
+        if (mode == LimitMode.OFF) {
+            return;
+        }
+        long wrong = StringUtils.hasText(otp.getEmail())
+                ? otpRepository.countWrongForEmail(otp.getEmail(), accountWindowMinutes)
+                : StringUtils.hasText(otp.getPhoneNumber())
+                        ? otpRepository.countWrongForPhone(otp.getPhoneNumber(), accountWindowMinutes) : 0;
+        if (wrong < accountMaxWrong) {
+            return;
+        }
+        boolean refuse = mode == LimitMode.ENFORCE;
+        log.warn("{} otp={} service={} wrong={}", refuse ? "OTP_ACCOUNT_LIMIT_REFUSED"
+                : "OTP_ACCOUNT_LIMIT_WOULD_REFUSE", otp.getId(), otp.getService(), wrong);
+        if (refuse) {
+            throw new VacademyException(TOO_MANY_WRONG);
+        }
+    }
+
+    /**
+     * Called by a sign-in just before it hands out tokens: uses the code up. False when another
+     * sign-in has already used it, and this one must stop (enforce mode only).
+     */
+    public boolean useEmailOtpForLogin(String email, String otp) {
+        return useForLogin(otpRepository, otpRepository.findTopByEmailAndOtpOrderByCreatedAtDesc(email, otp));
+    }
+
+    public static boolean useForLogin(OtpRepository otpRepository, Optional<EmailOtp> stored) {
+        if (stored.isEmpty()) {
+            log.warn("OTP_USE_UNKNOWN_CODE");
+            return !singleUseEnforced;
+        }
+        if (otpRepository.consumeVerified(stored.get().getId()) > 0) {
+            return true;
+        }
+        logReuse(stored.get(), "login_done", singleUseEnforced);
+        return !singleUseEnforced;
     }
 
     public Boolean sendEmailOtp(String to, String subject, String service, String name, String instituteId) {
@@ -162,6 +259,11 @@ public class OTPService {
     }
 
     public Boolean verifyEmailOtp(String otp, String email) {
+        return verifyEmailOtp(otp, email, false);
+    }
+
+    /** @param forLogin see {@link #checkCode} */
+    public Boolean verifyEmailOtp(String otp, String email, boolean forLogin) {
         Optional<EmailOtp> otpOptional = otpRepository.findTopByEmailOrderByCreatedAtDesc(email);
 
         if (otpOptional.isPresent()) {
@@ -181,7 +283,7 @@ public class OTPService {
             }
 
             // Validate OTP
-            if (checkCode(otpRepository, emailOtp, otp)) {
+            if (checkCode(otpRepository, emailOtp, otp, forLogin)) {
                 log.info("EMAIL OTP VERIFIED SUCCESSFULLY - Email: {}", LogMask.email(email));
                 return true;
             } else {
