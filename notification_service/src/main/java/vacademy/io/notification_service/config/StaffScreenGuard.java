@@ -141,7 +141,7 @@ public class StaffScreenGuard implements HandlerInterceptor {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> claimedRoles(HttpServletRequest request) {
+    static Map<String, Object> claimedRoles(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
             return null;

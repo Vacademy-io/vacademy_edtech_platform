@@ -2,8 +2,10 @@ package vacademy.io.notification_service.features.chatbot_flow.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.client.ClientHttpResponse;
@@ -12,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.client.DefaultResponseErrorHandler;
 import org.springframework.web.client.RestTemplate;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.notification_service.config.ChannelSetupGuard;
 import vacademy.io.notification_service.config.InstituteStaffAccess;
 import vacademy.io.notification_service.constants.NotificationConstants;
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.CombotMessageProvider;
@@ -46,11 +49,18 @@ public class ChannelMappingController {
     private final CombotMessageProvider combotMessageProvider;
     private final WatiMessageProvider watiMessageProvider;
     private final vacademy.io.notification_service.features.webhook.security.WebhookSignatureVerifier webhookSignatureVerifier;
+    private final ChannelSetupGuard channelSetupGuard;
+
+    /** Hosts the WATI API may live on: the host itself or any subdomain of it. */
+    @Value("${notification.wati.api-hosts:wati.io}")
+    private List<String> watiApiHosts = List.of("wati.io");
 
     // ==================== CRUD ====================
 
     @PostMapping
-    public ResponseEntity<ChannelToInstituteMapping> createMapping(@RequestBody Map<String, String> body) {
+    public ResponseEntity<ChannelToInstituteMapping> createMapping(@RequestBody Map<String, String> body,
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest request) {
         String channelId = body.get("channelId");
         String channelType = body.get("channelType");
         String displayNumber = body.get("displayChannelNumber");
@@ -59,10 +69,15 @@ public class ChannelMappingController {
         if (channelId == null || instituteId == null) {
             return ResponseEntity.badRequest().build();
         }
+        channelSetupGuard.requireStaffOf(request, user, instituteId);
 
         // Upsert: update if exists, create if not
         ChannelToInstituteMapping mapping = mappingRepository.findById(channelId)
                 .orElse(new ChannelToInstituteMapping());
+        if (mapping.getInstituteId() != null && !mapping.getInstituteId().equals(instituteId)) {
+            // Moving a channel away from an institute needs staff of that institute too.
+            channelSetupGuard.requireStaffOf(request, user, mapping.getInstituteId());
+        }
 
         mapping.setChannelId(channelId);
         mapping.setChannelType(channelType != null ? channelType : "WHATSAPP_COMBOT");
@@ -77,7 +92,10 @@ public class ChannelMappingController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ChannelToInstituteMapping>> getMappings(@RequestParam String instituteId) {
+    public ResponseEntity<List<ChannelToInstituteMapping>> getMappings(@RequestParam String instituteId,
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest request) {
+        channelSetupGuard.requireStaffOf(request, user, instituteId);
         List<ChannelToInstituteMapping> mappings = mappingRepository.findAllByInstituteId(instituteId);
         return ResponseEntity.ok(mappings);
     }
@@ -102,7 +120,11 @@ public class ChannelMappingController {
     }
 
     @DeleteMapping("/{channelId}")
-    public ResponseEntity<Void> deleteMapping(@PathVariable String channelId) {
+    public ResponseEntity<Void> deleteMapping(@PathVariable String channelId,
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest request) {
+        mappingRepository.findById(channelId)
+                .ifPresent(m -> channelSetupGuard.requireStaffOf(request, user, m.getInstituteId()));
         mappingRepository.deleteById(channelId);
         log.info("Channel mapping deleted: channelId={}", channelId);
         return ResponseEntity.noContent().build();
@@ -113,9 +135,14 @@ public class ChannelMappingController {
     /**
      * Register webhook URL with WATI automatically.
      * WATI supports programmatic webhook setup via their API.
+     * Staff of the institute (body {@code instituteId}, else the {@code clientId} header) only. The
+     * API address must be https on a WATI host, and WATI's answer is reported as a status only.
      */
     @PostMapping("/register-webhook/wati")
-    public ResponseEntity<Map<String, Object>> registerWatiWebhook(@RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, Object>> registerWatiWebhook(@RequestBody Map<String, String> body,
+            @AuthenticationPrincipal CustomUserDetails user,
+            @RequestHeader(value = "clientId", required = false) String clientId,
+            HttpServletRequest request) {
         String watiApiUrl = body.get("watiApiUrl");
         String watiApiKey = body.get("watiApiKey");
         String webhookUrl = body.get("webhookUrl");
@@ -123,10 +150,18 @@ public class ChannelMappingController {
         if (watiApiUrl == null || watiApiKey == null || webhookUrl == null) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Missing required fields"));
         }
+        String instituteId = body.get("instituteId");
+        channelSetupGuard.requireStaffOf(request, user,
+                instituteId == null || instituteId.isBlank() ? clientId : instituteId);
+
+        URI setWebhook = watiSetWebhookUri(watiApiUrl, watiApiHosts);
+        if (setWebhook == null) {
+            log.warn("WATI webhook registration skipped: the API address is not https on a WATI host");
+            return ResponseEntity.ok(Map.of("success", false,
+                    "message", "WATI API URL must be an https address on wati.io"));
+        }
 
         try {
-            String url = watiApiUrl + "/api/v2/setWebhook";
-
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("Authorization", "Bearer " + watiApiKey);
@@ -136,24 +171,48 @@ public class ChannelMappingController {
                     "events", List.of("messages", "message_status", "message_template_status_update")
             );
 
-            HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
-            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+            ResponseEntity<String> response = postToWati(setWebhook, new HttpEntity<>(payload, headers));
 
             boolean success = response.getStatusCode().is2xxSuccessful();
-            log.info("WATI webhook registration: url={}, success={}", webhookUrl, success);
+            log.info("WATI webhook registration: status={}", response.getStatusCode().value());
 
             return ResponseEntity.ok(Map.of(
                     "success", success,
-                    "message", success ? "Webhook registered with WATI" : "WATI returned " + response.getStatusCode(),
-                    "response", response.getBody() != null ? response.getBody() : ""
+                    "message", success ? "Webhook registered with WATI"
+                            : "WATI returned HTTP " + response.getStatusCode().value()
             ));
 
         } catch (Exception e) {
-            log.error("Failed to register WATI webhook: {}", e.getMessage());
+            log.error("Failed to register WATI webhook: {}", e.getClass().getSimpleName());
             return ResponseEntity.ok(Map.of(
                     "success", false,
-                    "message", "Failed: " + e.getMessage()
+                    "message", "Could not reach WATI"
             ));
+        }
+    }
+
+    /** Redirects are not followed, so the API key only ever goes to the host that was checked. */
+    ResponseEntity<String> postToWati(URI uri, HttpEntity<Map<String, Object>> request) {
+        return WEBHOOK_CHECK_CLIENT.postForEntity(uri, request, String.class);
+    }
+
+    /** The setWebhook address under {@code apiUrl}, or null when it is not plain https on a WATI host. */
+    static URI watiSetWebhookUri(String apiUrl, List<String> allowedHosts) {
+        try {
+            URI uri = new URI(apiUrl.trim().replaceAll("/+$", ""));
+            String host = uri.getHost();
+            if (host == null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null
+                    || uri.getQuery() != null || uri.getFragment() != null
+                    || (uri.getPort() != -1 && uri.getPort() != 443)) {
+                return null;
+            }
+            String h = host.toLowerCase(java.util.Locale.ROOT);
+            boolean allowed = allowedHosts.stream()
+                    .map(a -> a.trim().toLowerCase(java.util.Locale.ROOT))
+                    .anyMatch(a -> !a.isEmpty() && (h.equals(a) || h.endsWith("." + a)));
+            return allowed ? URI.create(uri + "/api/v2/setWebhook") : null;
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -166,7 +225,9 @@ public class ChannelMappingController {
      * Step 2: POST /{waba-id}/subscribed_apps (subscribe WABA using System User token)
      */
     @PostMapping("/register-webhook/meta")
-    public ResponseEntity<Map<String, Object>> registerMetaWebhook(@RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, Object>> registerMetaWebhook(@RequestBody Map<String, String> body,
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest request) {
         String instituteId = body.get("instituteId");
         String webhookUrl = body.get("webhookUrl");
         String verifyToken = body.getOrDefault("verifyToken", "vacademy_webhook_secret");
@@ -175,6 +236,7 @@ public class ChannelMappingController {
             return ResponseEntity.badRequest().body(Map.of("success", false,
                     "message", "Missing required fields: instituteId, webhookUrl"));
         }
+        channelSetupGuard.requireStaffOf(request, user, instituteId);
 
         List<String> steps = new java.util.ArrayList<>();
 
@@ -317,24 +379,16 @@ public class ChannelMappingController {
             return ResponseEntity.ok(Map.of(
                     "success", success,
                     "message", success ? "Webhook endpoint verified"
-                            : "Verification failed: " + excerpt(response.getBody())
+                            : "Verification failed: HTTP " + response.getStatusCode().value()
             ));
 
         } catch (Exception e) {
             log.info("Webhook self-test could not reach {}: {}", webhookUrl, e.getClass().getSimpleName());
             return ResponseEntity.ok(Map.of(
                     "success", false,
-                    "message", "Endpoint unreachable: " + excerpt(e.getMessage())
+                    "message", "Endpoint unreachable"
             ));
         }
-    }
-
-    /** First 300 characters, so admins still see why their endpoint failed the check. */
-    private static String excerpt(String text) {
-        if (text == null) {
-            return "";
-        }
-        return text.length() <= 300 ? text : text.substring(0, 300) + "…";
     }
 
     /** Self-test client: short timeouts, never follows redirects, 4xx/5xx returned as responses. */
@@ -438,7 +492,10 @@ public class ChannelMappingController {
      * Call this after switching providers or updating credentials.
      */
     @PostMapping("/evict-cache")
-    public ResponseEntity<Map<String, Object>> evictCache(@RequestParam String instituteId) {
+    public ResponseEntity<Map<String, Object>> evictCache(@RequestParam String instituteId,
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest request) {
+        channelSetupGuard.requireStaffOf(request, user, instituteId);
         combotMessageProvider.evictConfig(instituteId);
         watiMessageProvider.evictConfig(instituteId);
         mappingRepository.findAllByInstituteId(instituteId)
