@@ -175,6 +175,32 @@ def test_embed_rejections(api):
     assert embed(api).status_code == 403
 
 
+def look(api, key=EMBED_KEY, origin="https://www.brahmvarchas.org", tag=TAG):
+    headers = {"X-API-Key": key}
+    if origin:
+        headers["Origin"] = origin
+    return api.client.get(f"{BASE}/look", params={"site_tag": tag}, headers=headers)
+
+
+def test_look_gives_only_the_bubble_fields_and_writes_nothing(api):
+    before = len(api.store.convs)
+    r = look(api)
+    assert r.status_code == 200, r.text
+    assert set(r.json()) == {"name", "avatar_url", "accent_color", "position"}
+    assert len(api.store.convs) == before
+    assert ("origin_allowed", INST, "www.brahmvarchas.org") in api.admin_core.calls
+
+
+def test_look_rejections(api):
+    assert look(api, key="vak_pub_" + "b" * 48).status_code == 401
+    assert api.client.get(f"{BASE}/look", params={"site_tag": TAG}, headers={"Origin": "https://www.brahmvarchas.org"}).status_code == 401
+    assert look(api, origin="https://copycat.example.com").status_code == 403
+    assert look(api, origin=None).status_code == 403
+    assert look(api, tag="bad tag!").status_code == 400
+    api.admin_core.catalogues[(INST, TAG)]["globalSettings"]["siteAssistant"]["embed"]["enabled"] = False
+    assert look(api).status_code == 403
+
+
 # ── preview ──────────────────────────────────────────────────────────────
 
 def test_preview_with_staff_jwt_works_even_when_disabled(api):
