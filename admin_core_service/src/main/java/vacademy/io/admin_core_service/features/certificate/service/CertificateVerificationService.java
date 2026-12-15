@@ -49,6 +49,10 @@ public class CertificateVerificationService {
     private final InstituteRepository instituteRepository;
     private final AuthService authService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     /**
      * Shrinks long values to their boxes on the verification document, the same
      * way issued certificates are fitted. Stateless, so built here rather than
@@ -311,9 +315,17 @@ public class CertificateVerificationService {
                 .documentType(resolveDocumentType(certificateConfig))
                 .documentUrl(resolveDocumentUrl(certificateConfig, certificate));
         if (fullDetails && learner != null) {
+            // With "Separate first and last name" on, the learner's own First / Last Name;
+            // otherwise the first and last word of the full name, as before.
+            String instituteId = institute != null ? institute.getId() : null;
+            vacademy.io.admin_core_service.features.name_split.NameParts split =
+                    personNameService != null && personNameService.isSplitEnabled(instituteId)
+                            ? personNameService.resolve(learner.getId(), instituteId, fullName)
+                            : new vacademy.io.admin_core_service.features.name_split.NameParts(
+                                    firstName(fullName), lastName(fullName));
             builder.learnerUsername(learner.getUsername())
-                    .learnerFirstName(firstName(fullName))
-                    .learnerLastName(lastName(fullName))
+                    .learnerFirstName(split.first())
+                    .learnerLastName(split.last())
                     .learnerEmail(learner.getEmail());
         }
         return builder.build();
