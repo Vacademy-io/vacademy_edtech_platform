@@ -58,10 +58,12 @@ public class LeadMergeDao {
      * as N/A mean no last name.
      */
     static String withLastName(String f, String l) {
-        return "CASE WHEN " + l + " IS NULL OR position(' ' in " + f + ") > 0"
+        // Padded with spaces on both sides: it is spliced between text blocks, and a text block
+        // drops the trailing space before its closing delimiter and the indent of its first line.
+        return " CASE WHEN " + l + " IS NULL OR position(' ' in " + f + ") > 0"
                 + " OR lower(" + l + ") IN ('n/a', 'na', '-', '.', 'none', 'null')"
                 + " OR lower(" + f + ") = lower(" + l + ")"
-                + " THEN " + f + " ELSE " + f + " || ' ' || " + l + " END";
+                + " THEN " + f + " ELSE " + f + " || ' ' || " + l + " END ";
     }
 
     /**
