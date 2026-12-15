@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.name_split.NameParts;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -37,6 +38,10 @@ public class LearnerLmsUserSyncService {
 
     private final LearnerLmsConnectionResolver learnerLmsConnectionResolver;
     private final ObjectMapper objectMapper;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
 
     @Async
     public void syncProfileUpdate(String userId, String oldEmail, String newEmail, String newFullName) {
@@ -86,7 +91,7 @@ public class LearnerLmsUserSyncService {
             return;
         }
 
-        ObjectNode payload = buildEditUserPayload(oldEmail, newEmail, newFullName);
+        ObjectNode payload = buildEditUserPayload(userId, oldEmail, newEmail, newFullName);
         if (StringUtils.hasText(newPassword)) {
             payload.put("password", newPassword);
         }
@@ -120,16 +125,20 @@ public class LearnerLmsUserSyncService {
         return learnerLmsConnectionResolver.resolveWordpressConnections(userId);
     }
 
-    private ObjectNode buildEditUserPayload(String oldEmail, String newEmail, String newFullName) {
+    private ObjectNode buildEditUserPayload(String userId, String oldEmail, String newEmail, String newFullName) {
         ObjectNode payload = objectMapper.createObjectNode();
         payload.put("email", oldEmail.trim());
         if (StringUtils.hasText(newEmail) && !newEmail.trim().equalsIgnoreCase(oldEmail.trim())) {
             payload.put("new_email", newEmail.trim());
         }
         if (StringUtils.hasText(newFullName)) {
-            String[] parts = newFullName.trim().split("\\s+", 2);
-            payload.put("first_name", parts[0]);
-            payload.put("last_name", parts.length > 1 ? parts[1] : "");
+            // The stored Last Name when the institute collects names separately, so a
+            // multi-word first name ("Mary Anne") reaches WordPress whole.
+            NameParts parts = personNameService != null
+                    ? personNameService.resolveForAnyInstitute(userId, newFullName)
+                    : NameParts.splitFullName(newFullName);
+            payload.put("first_name", parts.first());
+            payload.put("last_name", parts.last());
         }
         return payload;
     }

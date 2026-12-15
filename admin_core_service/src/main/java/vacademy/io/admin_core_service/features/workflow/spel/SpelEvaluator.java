@@ -34,6 +34,10 @@ public class SpelEvaluator {
      */
     private volatile boolean restricted = true;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     public SpelEvaluator(WorkflowDateFunctions dateFunctions) {
         this.dateFunctions = dateFunctions;
     }
@@ -94,6 +98,9 @@ public class SpelEvaluator {
         // Date helpers: #dates.nextWeekday(...) lets any node compute an anchor date from config
         // using the same strictly-next logic the DELAY node schedules against.
         context.setVariable("dates", dateFunctions);
+        // Name helpers: #names.first(#ctx['user']) / #names.last(...) give the same first and
+        // last name eWay and the payment emails use (stored Last Name when names are separate).
+        context.setVariable("names", new WorkflowNameFunctions(personNameService, contextVars));
         if (extraVars != null) {
             extraVars.forEach(context::setVariable);
         }

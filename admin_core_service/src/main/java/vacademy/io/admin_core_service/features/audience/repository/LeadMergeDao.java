@@ -50,16 +50,43 @@ public class LeadMergeDao {
                                boolean samePhone, boolean sameEmail) {
     }
 
-    /** The person's name on an enquiry: the name column, else the form's full-name answer. */
+    /**
+     * Joins a name answer f and a last-name answer l (both trimmed, l may be NULL). The last
+     * name is added only when the name answer is a single word, as a First Name answer is
+     * (separate first and last name). A name answer that already holds the whole name, as on
+     * older forms and imported leads, reads the same as before. Placeholder last names such
+     * as N/A mean no last name.
+     */
+    static String withLastName(String f, String l) {
+        // Padded with spaces on both sides: it is spliced between text blocks, and a text block
+        // drops the trailing space before its closing delimiter and the indent of its first line.
+        return " CASE WHEN " + l + " IS NULL OR position(' ' in " + f + ") > 0"
+                + " OR lower(" + l + ") IN ('n/a', 'na', '-', '.', 'none', 'null')"
+                + " OR lower(" + f + ") = lower(" + l + ")"
+                + " THEN " + f + " ELSE " + f + " || ' ' || " + l + " END ";
+    }
+
+    /**
+     * The person's name on an enquiry: the name column, else the form name answer plus,
+     * when the form also asks for it, the last-name answer (separate first and last name).
+     */
     static final String NAME_SQL = """
             COALESCE(NULLIF(btrim(ar.parent_name), ''), (
-                SELECT v.value FROM custom_field_values v
-                JOIN custom_fields cf ON cf.id = v.custom_field_id
-                WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
-                  AND left(cf.field_key, 9) = 'full_name'
-                  AND NULLIF(btrim(v.value), '') IS NOT NULL
-                ORDER BY v.updated_at DESC NULLS LAST
-                LIMIT 1))""";
+                SELECT """ + withLastName("f.value", "l.value") + """
+                 FROM (SELECT btrim(v.value) AS value FROM custom_field_values v
+                       JOIN custom_fields cf ON cf.id = v.custom_field_id
+                       WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
+                         AND left(cf.field_key, 9) = 'full_name'
+                         AND NULLIF(btrim(v.value), '') IS NOT NULL
+                       ORDER BY v.updated_at DESC NULLS LAST
+                       LIMIT 1) f
+                 LEFT JOIN (SELECT btrim(v.value) AS value FROM custom_field_values v
+                       JOIN custom_fields cf ON cf.id = v.custom_field_id
+                       WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
+                         AND left(cf.field_key, 9) = 'last_name'
+                         AND NULLIF(btrim(v.value), '') IS NOT NULL
+                       ORDER BY v.updated_at DESC NULLS LAST
+                       LIMIT 1) l ON true))""";
 
     /** A name lower-cased with everything but letters turned into single spaces. */
     static String normalised(String column) {
@@ -297,20 +324,27 @@ public class LeadMergeDao {
                        position(' ' in n) > 0 AS multi
                 FROM q
             ), nf AS MATERIALIZED (
-                SELECT cf.id FROM custom_fields cf
-                WHERE left(cf.field_key, 9) = 'full_name'
+                SELECT cf.id, left(cf.field_key, 9) = 'last_name' AS is_last FROM custom_fields cf
+                WHERE left(cf.field_key, 9) IN ('full_name', 'last_name')
                   AND cf.id IN (SELECT icf.custom_field_id FROM institute_custom_fields icf
                                 WHERE icf.institute_id = ?)
             ), cand AS MATERIALIZED (
                 SELECT ar.id, ar.user_id, ar.submitted_at, ar.parent_mobile, ar.parent_email, ar.lead_status_id,
                        a.campaign_name,
                        COALESCE(NULLIF(btrim(ar.parent_name), ''), (
-                           SELECT v.value FROM custom_field_values v
-                           WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
-                             AND v.custom_field_id IN (SELECT nf.id FROM nf)
-                             AND NULLIF(btrim(v.value), '') IS NOT NULL
-                           ORDER BY v.updated_at DESC NULLS LAST
-                           LIMIT 1)) AS nm
+                           SELECT """ + withLastName("f.value", "l.value") + """
+                            FROM (SELECT btrim(v.value) AS value FROM custom_field_values v
+                                  WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
+                                    AND v.custom_field_id IN (SELECT nf.id FROM nf WHERE NOT nf.is_last)
+                                    AND NULLIF(btrim(v.value), '') IS NOT NULL
+                                  ORDER BY v.updated_at DESC NULLS LAST
+                                  LIMIT 1) f
+                            LEFT JOIN (SELECT btrim(v.value) AS value FROM custom_field_values v
+                                  WHERE v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = ar.id
+                                    AND v.custom_field_id IN (SELECT nf.id FROM nf WHERE nf.is_last)
+                                    AND NULLIF(btrim(v.value), '') IS NOT NULL
+                                  ORDER BY v.updated_at DESC NULLS LAST
+                                  LIMIT 1) l ON true)) AS nm
                 FROM audience_response ar
                 JOIN audience a ON a.id = ar.audience_id AND a.institute_id = ?
                 WHERE ar.audience_status = 'ACTIVE'
