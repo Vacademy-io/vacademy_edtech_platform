@@ -393,6 +393,20 @@ export function EmailLogin({
     },
   });
 
+  // A code signs in once, so a double tap must not send it twice.
+  const verifying = useRef(false);
+  const verifyOnce = (data: { email: string; otp: string }) => {
+    if (verifying.current) return;
+    verifying.current = true;
+    setIsLoading(true);
+    verifyOtpMutation.mutate(data, {
+      onSettled: () => {
+        verifying.current = false;
+        setIsLoading(false);
+      },
+    });
+  };
+
   const handleSessionTerminated = () => {
     // Session was terminated
   };
@@ -403,7 +417,7 @@ export function EmailLogin({
     if (email && otpForm.getValues()) {
       const otpValues = otpForm.getValues();
       const otpString = Array.isArray(otpValues.otp) ? otpValues.otp.join("") : otpValues.otp;
-      verifyOtpMutation.mutate({ email, otp: otpString });
+      verifyOnce({ email, otp: otpString });
     }
   };
 
@@ -416,7 +430,7 @@ export function EmailLogin({
   const onOtpSubmit = () => {
     const otpArray = otpForm.getValues().otp;
     if (otpArray.every((val) => val !== "")) {
-      verifyOtpMutation.mutate({
+      verifyOnce({
         email,
         otp: otpArray.join(""),
       });

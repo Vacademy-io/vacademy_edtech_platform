@@ -206,6 +206,20 @@ export function PhoneLoginForm({
         },
     });
 
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { phone: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
+
     const onPhoneSubmit = (data: PhoneFormValues) => {
         // Clean numeric phone for DB query (phone is validated as required by the
         // form schema, but the type is optional — guard so the build type-checks).
@@ -218,7 +232,7 @@ export function PhoneLoginForm({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== "")) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 phone: phoneDial,
                 otp: otpArray.join(""),
             });

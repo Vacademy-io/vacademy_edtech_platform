@@ -320,6 +320,20 @@ export function PhoneLoginForm({
         },
     });
 
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { phone: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
+
     const handleSessionTerminated = () => {
         // Session was terminated
     };
@@ -329,7 +343,7 @@ export function PhoneLoginForm({
         if (phoneDial) {
             const otpValues = otpForm.getValues();
             const otpString = Array.isArray(otpValues.otp) ? otpValues.otp.join("") : otpValues.otp;
-            verifyOtpMutation.mutate({ phone: phoneDial, otp: otpString });
+            verifyOnce({ phone: phoneDial, otp: otpString });
         }
     };
 
@@ -344,7 +358,7 @@ export function PhoneLoginForm({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== "")) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 phone: phoneDial,
                 otp: otpArray.join(""),
             });

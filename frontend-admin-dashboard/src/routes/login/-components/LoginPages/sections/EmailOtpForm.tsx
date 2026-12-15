@@ -199,6 +199,20 @@ export function EmailLogin({
         },
     });
 
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { email: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
+
     const onEmailSubmit = (data: EmailFormValues) => {
         setEmail(data.email);
         sendOtpMutation.mutate(data.email);
@@ -207,7 +221,7 @@ export function EmailLogin({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== '')) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 email,
                 otp: otpArray.join(''),
             });
