@@ -10,6 +10,7 @@ import vacademy.io.common.exceptions.ForbiddenException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -19,13 +20,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AssessmentInstituteGuardTest {
 
-    private static final String A = "inst-a";
-    private static final String B = "inst-b";
+    private static final String A = "aaaaaaaa-0000-4000-8000-00000000000a";
+    private static final String B = "bbbbbbbb-0000-4000-8000-00000000000b";
 
     private final InstituteRoleLookup roles = mock(InstituteRoleLookup.class);
     private final RecordInstituteChecks records = mock(RecordInstituteChecks.class);
@@ -151,5 +154,67 @@ class AssessmentInstituteGuardTest {
     void staffOfAnotherInstituteLoseTheStaffViewWhenEnforced() {
         when(records.refusal(any(), any(), any())).thenReturn("assessment_not_in_institute");
         assertFalse(guard.staffViewAllowed("r", user("TEACHER"), A, List.of("as-1"), List.of()));
+    }
+
+    private static final List<String> NO_INSTITUTE_ID = Arrays.asList(null, "", " ", "null", "admin", "undefined", A + "x");
+
+    private void staffAt(Map<String, Set<String>> roleRows) {
+        when(roles.activeRolesByInstitute("u-1")).thenReturn(roleRows);
+    }
+
+    private void assertHeader(boolean allowed, String header, String named) {
+        if (allowed) {
+            assertDoesNotThrow(() -> guard.check("r", user(), header, () -> claim(false, named)), "header " + header);
+        } else {
+            assertThrows(ForbiddenException.class,
+                    () -> guard.check("r", user(), header, () -> claim(false, named)), "header " + header);
+        }
+    }
+
+    @Test
+    void withoutAnInstituteIdTheOnlyInstituteTheyWorkInCounts() {
+        staffAt(Map.of(A, Set.of("ADMIN", "STUDENT", "TEACHER"), B, Set.of("STUDENT")));
+        for (String header : NO_INSTITUTE_ID) {
+            assertHeader(true, header, A);
+            assertHeader(false, header, B);
+            assertDoesNotThrow(() -> guard.check("r", user(), header, () -> claim(true)));
+        }
+        verify(records, org.mockito.Mockito.times(NO_INSTITUTE_ID.size())).refusal(org.mockito.ArgumentMatchers.eq(A), any(), any());
+        when(records.refusal(any(), any(), any())).thenReturn("assessment_not_in_institute");
+        assertHeader(false, "admin", A);
+    }
+
+    @Test
+    void severalInstitutesOrNoneAreRefusedAsBefore() {
+        for (Map<String, Set<String>> rows : List.<Map<String, Set<String>>>of(Map.of(),
+                Map.of(A, Set.of("ADMIN"), B, Set.of("Exam cell")),
+                Map.of(A, Set.of("STUDENT", "PARENT")), Map.of(A, Set.of("COMMERCE_ACCOUNTANT")))) {
+            staffAt(rows);
+            NO_INSTITUTE_ID.forEach(header -> assertHeader(false, header, A));
+        }
+        verify(records, never()).refusal(any(), any(), any());
+        when(roles.activeRolesByInstitute("u-1")).thenThrow(new IllegalStateException("down"));
+        assertHeader(false, "admin", A);
+    }
+
+    @Test
+    void aLearnersTeacherRoleCountsByTheSameRuleWithoutAnInstituteId() {
+        staffAt(Map.of(A, Set.of("STUDENT", "TEACHER")));
+        when(roles.learnersMayCreateCourses(A)).thenReturn(true);
+        assertHeader(false, "admin", A);
+        when(roles.learnersMayCreateCourses(A)).thenReturn(false);
+        assertHeader(true, "admin", A);
+        // unknown at one institute: it cannot be said that the other is the only one
+        staffAt(Map.of(A, Set.of("ADMIN"), B, Set.of("STUDENT", "TEACHER")));
+        when(roles.learnersMayCreateCourses(B)).thenThrow(new IllegalStateException("down"));
+        assertHeader(false, "admin", A);
+    }
+
+    @Test
+    void theIdOfAnInstituteTheyDoNotWorkInIsNeverReplaced() {
+        staffAt(Map.of(A, Set.of("ADMIN")));
+        assertHeader(false, B, A);
+        assertHeader(false, B, B);
+        verify(roles, never()).activeRolesByInstitute(any());
     }
 }

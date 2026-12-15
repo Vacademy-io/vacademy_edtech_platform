@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,8 @@ public class InstituteRoleLookup {
     private final InternalClientUtils internalClientUtils;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final Cache<String, Set<String>> roles = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofSeconds(60)).maximumSize(5_000).build();
+    private final Cache<String, Map<String, Set<String>>> memberships = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofSeconds(60)).maximumSize(5_000).build();
     private final Cache<String, Boolean> learnersCreateCourses = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(5)).maximumSize(2_000).build();
@@ -50,6 +53,29 @@ public class InstituteRoleLookup {
                 new TypeReference<>() { });
         Set<String> found = new HashSet<>(byUser == null ? List.of() : byUser.getOrDefault(userId, List.of()));
         roles.put(key, found);
+        return found;
+    }
+
+    /** The user's ACTIVE role names by institute, from the role rows of every institute. Throws when unreadable. */
+    public Map<String, Set<String>> activeRolesByInstitute(String userId) {
+        Map<String, Set<String>> known = memberships.getIfPresent(userId);
+        if (known != null) {
+            return known;
+        }
+        List<Map<String, String>> rows = read(authServerBaseUrl,
+                "/auth-service/internal/v1/user-roles/memberships?userId=" + userId, new TypeReference<>() { });
+        if (rows == null) {
+            throw new IllegalStateException("No answer about the institutes of a user");
+        }
+        Map<String, Set<String>> found = new HashMap<>();
+        for (Map<String, String> row : rows) {
+            String institute = row.get("institute_id");
+            String role = row.get("role_name");
+            if ("ACTIVE".equals(row.get("status")) && institute != null && !institute.isBlank() && role != null) {
+                found.computeIfAbsent(institute, k -> new HashSet<>()).add(role);
+            }
+        }
+        memberships.put(userId, found);
         return found;
     }
 
