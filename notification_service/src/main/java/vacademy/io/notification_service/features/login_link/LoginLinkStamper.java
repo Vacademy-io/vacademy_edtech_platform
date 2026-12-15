@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -193,6 +194,57 @@ public class LoginLinkStamper {
     public WhatsAppParams stampWhatsApp(String instituteId, String templateName, String languageCode,
                                         List<Map<String, Map<String, String>>> bodyParams,
                                         Map<String, String> buttonUrlParams) {
+        return stampWhatsApp(instituteId, templateName, languageCode, bodyParams, buttonUrlParams, username -> true);
+    }
+
+    /**
+     * One message a chatbot sends to a contact, body parameters by position. Only the contact's own
+     * link gets a code: the values may come from what the contact typed, so another learner's link
+     * must never get one.
+     *
+     * @param userDetails what admin_core knows about the contact; without a username nothing is added
+     */
+    public List<String> stampOwnLinks(String instituteId, String templateName, String languageCode,
+                                      List<String> bodyParams, Map<String, Object> userDetails) {
+        if (bodyParams == null || bodyParams.isEmpty()) {
+            return bodyParams;
+        }
+        String own = ownUsername(userDetails);
+        Map<String, String> vars = new HashMap<>();
+        for (int i = 0; i < bodyParams.size(); i++) {
+            vars.put(String.valueOf(i + 1), bodyParams.get(i));
+        }
+        Map<String, String> sent = stampWhatsApp(instituteId, templateName, languageCode,
+                List.of(Map.of("contact", vars)), null, own::equalsIgnoreCase).bodyParams().get(0).get("contact");
+        List<String> out = new ArrayList<>(bodyParams.size());
+        for (int i = 0; i < bodyParams.size(); i++) {
+            out.add(sent.get(String.valueOf(i + 1)));
+        }
+        return out;
+    }
+
+    /** As {@link #stampOwnLinks}, for the value after a URL button's fixed part. */
+    public String stampOwnButton(String instituteId, String templateName, String languageCode, String suffix,
+                                 Map<String, Object> userDetails) {
+        if (!StringUtils.hasText(suffix)) {
+            return suffix;
+        }
+        return stampWhatsApp(instituteId, templateName, languageCode, List.of(Map.of("contact", new HashMap<>())),
+                Map.of("contact", suffix), ownUsername(userDetails)::equalsIgnoreCase).buttonUrlParams().get("contact");
+    }
+
+    private static String ownUsername(Map<String, Object> userDetails) {
+        if (userDetails == null) {
+            return "";
+        }
+        Object username = userDetails.get("user") instanceof Map<?, ?> user ? user.get("username")
+                : userDetails.get("username");
+        return username == null ? "" : username.toString().trim();
+    }
+
+    private WhatsAppParams stampWhatsApp(String instituteId, String templateName, String languageCode,
+                                         List<Map<String, Map<String, String>>> bodyParams,
+                                         Map<String, String> buttonUrlParams, Predicate<String> mayHaveCode) {
         WhatsAppParams unchanged = new WhatsAppParams(bodyParams, buttonUrlParams);
         if (bodyParams == null || bodyParams.isEmpty() || !StringUtils.hasText(templateName)) {
             return unchanged;
@@ -222,6 +274,7 @@ public class LoginLinkStamper {
                 countWithoutCode(instituteId, "whatsapp", usernames.size(), "off");
                 return unchanged;
             }
+            usernames.removeIf(mayHaveCode.negate());
             Map<String, String> found = codesFor(instituteId, usernames);
             int[] missing = {0};
 

@@ -14,6 +14,8 @@ import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlow
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowSession;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeType;
 
+import vacademy.io.notification_service.features.login_link.LoginLinkStamper;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -28,6 +30,10 @@ public class SendTemplateNodeExecutor implements ChatbotNodeExecutor {
     private final ObjectMapper objectMapper;
     private final List<ChatbotMessageProvider> messageProviders;
     private final VariableResolver variableResolver;
+
+    /** Optional so the class can be built without it in tests. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private LoginLinkStamper loginLinkStamper;
 
     @Override
     public boolean canHandle(String nodeType) {
@@ -92,6 +98,9 @@ public class SendTemplateNodeExecutor implements ChatbotNodeExecutor {
             // Recorded before the send so a refused attempt still shows which template it was.
             context.setLastTemplateSend(inboxRecord(templatePayload));
 
+            // After the Inbox record, which must not hold a login code.
+            addLoginCodes(templatePayload, context);
+
             // Send via provider, keeping the message id the status webhooks join on.
             context.setLastProviderMessageId(
                     provider.sendTemplate(context.getPhoneNumber(), templatePayload,
@@ -106,6 +115,23 @@ public class SendTemplateNodeExecutor implements ChatbotNodeExecutor {
                     .success(false)
                     .errorMessage("Failed to send template: " + e.getMessage())
                     .build();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void addLoginCodes(Map<String, Object> payload, FlowExecutionContext context) {
+        if (loginLinkStamper == null) return;
+        String template = (String) payload.get("templateName");
+        String language = (String) payload.get("languageCode");
+        payload.put("bodyParams", loginLinkStamper.stampOwnLinks(context.getInstituteId(), template, language,
+                (List<String>) payload.get("bodyParams"), context.getUserDetails()));
+        List<Map<String, Object>> buttons = (List<Map<String, Object>>) payload.get("buttonConfig");
+        if (buttons == null) return;
+        for (Map<String, Object> button : buttons) {
+            if (button.get("urlSuffix") instanceof String suffix) {
+                button.put("urlSuffix", loginLinkStamper.stampOwnButton(context.getInstituteId(), template, language,
+                        suffix, context.getUserDetails()));
+            }
         }
     }
 
