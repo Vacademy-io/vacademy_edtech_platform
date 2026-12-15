@@ -83,10 +83,15 @@ _ANCHOR_RE = re.compile(r'<a\b([^>]*?)\bhref=["\']([^"\']*)["\']([^>]*)>', re.I)
 _REMOTE_RE = re.compile(r"^(https?:)?//", re.I)
 
 
+# A page template's own placeholder, e.g. {{session.cover}} or {{course.image}}. It is not an address at all: the
+# learner app swaps it for a vetted media URL when the page renders, so it must survive wherever an image goes.
+PAGE_TOKEN_RE = re.compile(r"^\{\{\s*(?:session|course|institute)\.[a-z_]+\s*\}\}$")
+
+
 def _is_local_asset(url: str) -> bool:
     """A path that only resolves inside the uploaded bundle."""
     u = (url or "").strip()
-    if not u or u.startswith("#") or u.startswith("data:"):
+    if not u or u.startswith("#") or u.startswith("data:") or PAGE_TOKEN_RE.match(u):
         return False
     return not _REMOTE_RE.match(u) and not u.startswith("mailto:") and not u.startswith("tel:")
 

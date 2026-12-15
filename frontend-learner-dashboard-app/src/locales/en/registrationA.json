@@ -133,6 +133,19 @@
         }
     },
     "liveClass": {
+        "template": {
+            "liveBadge": "Live session",
+            "registerHeading": "Reserve your seat",
+            "registerCta": "Register",
+            "startsIn": "Starts in",
+            "about": "About this session",
+            "date": "Date",
+            "time": "Time",
+            "entry": "Entry",
+            "admit": "Admit one",
+            "place": "Venue",
+            "free": "Free"
+        },
         "countdown": {
             "startsIn": "Starts in",
             "days": "Days",

@@ -1129,6 +1129,9 @@ _catalog = authoring_catalog
 
 def _is_institute_asset(url: Any) -> bool:
     """Only media we host may be placed: our S3 bucket / CDN, or the media service."""
+    from .html_page_import import PAGE_TOKEN_RE
+    if isinstance(url, str) and PAGE_TOKEN_RE.match(url.strip()):
+        return True
     if not isinstance(url, str) or not url.startswith("http"):
         return False
     from urllib.parse import urlparse
