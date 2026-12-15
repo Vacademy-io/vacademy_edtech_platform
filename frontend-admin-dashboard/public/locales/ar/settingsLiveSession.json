@@ -318,5 +318,125 @@
             "LINK": "رابط الانضمام",
             "INSTITUTE_NAME": "اسم المؤسسة"
         }
+    },
+    "publicPage": {
+        "title": "قالب الصفحة العامة",
+        "description": "شكل صفحة التسجيل في الحصة المباشرة لمن لم يسجّل الدخول.",
+        "mode": {
+            "default": {
+                "title": "الصفحة الافتراضية",
+                "description": "الصفحة كما هي اليوم."
+            },
+            "builtin": {
+                "title": "قالب جاهز",
+                "description": "اختر أحد التصاميم. تأتي التفاصيل والصور والنموذج من كل حصة."
+            },
+            "custom": {
+                "title": "HTML الخاص بي",
+                "description": "الصق صفحتك الخاصة. تُملأ تلقائياً لكل حصة."
+            },
+            "site": {
+                "title": "صفحة من الموقع",
+                "description": "استخدم صفحة أُنشئت في منشئ المواقع لكل حصة عامة."
+            }
+        },
+        "builtin": {
+            "legend": "اختر تصميماً",
+            "thumbnailAlt": "معاينة {{name}}",
+            "selected": "محدّد",
+            "pickOne": "اختر تصميماً لاستخدامه."
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "التفاصيل يساراً وبطاقة تسجيل ثابتة يميناً"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "ترويسة متدرجة وبطاقة نموذج متداخلة"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "مظهر مجلة هادئ بخط ذي زوائد"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "داكن ومتوهج وعدّ تنازلي كبير"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "تذكرة بنمط بطاقة الصعود"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "بلاطات عصرية"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "عمود واحد وشريط تسجيل ثابت"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "صورة الخلفية تملأ الصفحة"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "ملصق كامل على مسرح داكن"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "لوحة صورة بكامل الارتفاع ومحتوى قابل للتمرير"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "خلفية صورة مصغّرة ضبابية وبطاقة مصنفرة"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "شريط تسجيل ثابت ولافتة عريضة ووصف بأسلوب مقال"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "العناصر النائبة المتاحة",
+            "slotsHint": "ضع هذين الموضعين حيث يجب أن يظهر نموذج التسجيل والعدّ التنازلي:",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "حتى {{html}} حرفاً من HTML و{{css}} من CSS."
+        },
+        "site": {
+            "siteLabel": "اسم الموقع",
+            "sitePlaceholder": "مثال: main-site",
+            "routeLabel": "مسار الصفحة",
+            "routePlaceholder": "مثال: live-class",
+            "note": "أنشئ الصفحة في Manage Pages أو بمنشئ المواقع ثم أدخل هنا اسم الموقع ومسارها."
+        },
+        "wording": {
+            "title": "النصوص",
+            "description": "اترك الحقل فارغاً للإبقاء على النص القياسي.",
+            "keys": {
+                "live_badge": "شارة البث المباشر",
+                "register_heading": "عنوان التسجيل",
+                "register_cta": "زر التسجيل",
+                "starts_in": "عنوان العدّ التنازلي",
+                "about": "عنوان الوصف",
+                "date": "تسمية التاريخ",
+                "time": "تسمية الوقت",
+                "entry": "تسمية الدخول",
+                "admit": "تسمية التذكرة",
+                "place": "تسمية المكان"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }

@@ -324,5 +324,125 @@
             "LINK": "जॉइन लिंक",
             "INSTITUTE_NAME": "संस्थान का नाम"
         }
+    },
+    "publicPage": {
+        "title": "सार्वजनिक पेज टेम्पलेट",
+        "description": "जो लोग लॉग इन नहीं हैं, उन्हें लाइव क्लास का रजिस्ट्रेशन पेज कैसा दिखेगा।",
+        "mode": {
+            "default": {
+                "title": "डिफ़ॉल्ट पेज",
+                "description": "पेज जैसा आज है।"
+            },
+            "builtin": {
+                "title": "तैयार टेम्पलेट",
+                "description": "नीचे दिए डिज़ाइन में से एक चुनें। जानकारी, तस्वीरें और फ़ॉर्म हर क्लास से आते हैं।"
+            },
+            "custom": {
+                "title": "मेरा अपना HTML",
+                "description": "अपना पेज पेस्ट करें। यह हर क्लास के लिए अपने-आप भर जाता है।"
+            },
+            "site": {
+                "title": "वेबसाइट पेज",
+                "description": "हर पब्लिक क्लास के लिए वेबसाइट बिल्डर में बना पेज इस्तेमाल करें।"
+            }
+        },
+        "builtin": {
+            "legend": "डिज़ाइन चुनें",
+            "thumbnailAlt": "{{name}} का प्रीव्यू",
+            "selected": "चुना गया",
+            "pickOne": "इस्तेमाल करने के लिए एक डिज़ाइन चुनें।"
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "बाईं ओर जानकारी, दाईं ओर चिपका साइन-अप कार्ड"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "ग्रेडिएंट हीरो, उस पर फ़ॉर्म कार्ड"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "शांत सेरिफ़ मैगज़ीन लुक"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "गहरा, चमकदार, बड़ा काउंटडाउन"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "बोर्डिंग-पास जैसा टिकट"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "आधुनिक टाइल्स"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "एक कॉलम, चिपका Register बार"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "बैकग्राउंड इमेज पूरे पेज पर"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "गहरे मंच पर पूरा पोस्टर"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "पूरी ऊँचाई का इमेज पैनल, स्क्रॉल होता कंटेंट"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "धुँधला थंबनेल बैकड्रॉप, फ्रॉस्टेड कार्ड"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "चिपका Register बार, चौड़ा बैनर, लेख जैसा विवरण"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "उपलब्ध प्लेसहोल्डर",
+            "slotsHint": "ये दो जगहें वहाँ रखें जहाँ साइन-अप फ़ॉर्म और काउंटडाउन दिखना चाहिए:",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "HTML के {{html}} और CSS के {{css}} अक्षर तक।"
+        },
+        "site": {
+            "siteLabel": "साइट का नाम",
+            "sitePlaceholder": "जैसे main-site",
+            "routeLabel": "पेज रूट",
+            "routePlaceholder": "जैसे live-class",
+            "note": "पेज को Manage Pages या वेबसाइट बिल्डर में बनाएँ, फिर उसका साइट नाम और रूट यहाँ भरें।"
+        },
+        "wording": {
+            "title": "शब्द",
+            "description": "मानक शब्द रखने के लिए खाना खाली छोड़ें।",
+            "keys": {
+                "live_badge": "लाइव बैज",
+                "register_heading": "साइन-अप शीर्षक",
+                "register_cta": "रजिस्टर बटन",
+                "starts_in": "काउंटडाउन शीर्षक",
+                "about": "विवरण शीर्षक",
+                "date": "तारीख़ का लेबल",
+                "time": "समय का लेबल",
+                "entry": "प्रवेश का लेबल",
+                "admit": "टिकट का लेबल",
+                "place": "स्थान का लेबल"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }

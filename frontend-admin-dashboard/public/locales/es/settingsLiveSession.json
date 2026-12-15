@@ -335,5 +335,125 @@
             "LINK": "Enlace de acceso",
             "INSTITUTE_NAME": "Nombre del instituto"
         }
+    },
+    "publicPage": {
+        "title": "Plantilla de la página pública",
+        "description": "Cómo ven la página de registro de una clase en vivo las personas que no han iniciado sesión.",
+        "mode": {
+            "default": {
+                "title": "Página predeterminada",
+                "description": "La página tal como es hoy."
+            },
+            "builtin": {
+                "title": "Plantilla lista para usar",
+                "description": "Elige uno de los diseños. Los datos, las imágenes y el formulario salen de cada clase."
+            },
+            "custom": {
+                "title": "Mi propio HTML",
+                "description": "Pega tu propia página. Se completa para cada clase."
+            },
+            "site": {
+                "title": "Página del sitio web",
+                "description": "Usa una página creada en el constructor web para cada clase pública."
+            }
+        },
+        "builtin": {
+            "legend": "Elige un diseño",
+            "thumbnailAlt": "Vista previa de {{name}}",
+            "selected": "Seleccionado",
+            "pickOne": "Elige un diseño para usarlo."
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "Datos a la izquierda, tarjeta de registro fija a la derecha"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "Cabecera con degradado y tarjeta superpuesta"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "Estilo revista, sobrio y con serifa"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "Oscuro, luminoso, cuenta atrás grande"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "Entrada tipo tarjeta de embarque"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "Mosaicos modernos"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "Una columna, barra Registrarse fija"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "La imagen de fondo ocupa toda la página"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "Cartel completo sobre un escenario oscuro"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "Panel de imagen a toda altura, contenido con desplazamiento"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "Fondo de miniatura desenfocada, tarjeta esmerilada"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "Barra Registrarse fija, banner ancho, descripción tipo artículo"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "Marcadores disponibles",
+            "slotsHint": "Coloca estos dos espacios donde deben aparecer el formulario de registro y la cuenta atrás:",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "Hasta {{html}} caracteres de HTML y {{css}} de CSS."
+        },
+        "site": {
+            "siteLabel": "Nombre del sitio",
+            "sitePlaceholder": "p. ej. main-site",
+            "routeLabel": "Ruta de la página",
+            "routePlaceholder": "p. ej. live-class",
+            "note": "Crea la página en Manage Pages o con el constructor web y escribe aquí el nombre del sitio y su ruta."
+        },
+        "wording": {
+            "title": "Textos",
+            "description": "Deja un campo vacío para mantener el texto estándar.",
+            "keys": {
+                "live_badge": "Etiqueta En vivo",
+                "register_heading": "Título del registro",
+                "register_cta": "Botón de registro",
+                "starts_in": "Título de la cuenta atrás",
+                "about": "Título de descripción",
+                "date": "Etiqueta de fecha",
+                "time": "Etiqueta de hora",
+                "entry": "Etiqueta de entrada",
+                "admit": "Etiqueta de entrada (ticket)",
+                "place": "Etiqueta de lugar"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }

@@ -28,6 +28,9 @@ vi.mock('./LiveSessionVisibilityCard', () => ({
 vi.mock('./InPersonClassesCard', () => ({
     InPersonClassesCard: () => <div>inPersonClassesCard</div>,
 }));
+vi.mock('./PublicPageTemplateCard', () => ({
+    PublicPageTemplateCard: () => <div>publicPageTemplateCard</div>,
+}));
 vi.mock('./CameraBackgroundCard', () => ({
     CameraBackgroundCard: () => <div>cameraBackgroundCard</div>,
 }));
@@ -56,6 +59,7 @@ const TABS: Record<string, string[]> = {
         'visibilityCard',
         'disclaimer.title',
         'inPersonClassesCard',
+        'publicPageTemplateCard',
     ],
     'tabs.platforms': ['platforms.title', 'zoomIntegrationCard', 'googleMeetIntegrationCard'],
     'tabs.defaults': [

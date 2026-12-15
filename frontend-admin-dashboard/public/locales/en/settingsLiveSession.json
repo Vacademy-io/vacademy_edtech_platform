@@ -380,5 +380,125 @@
             "INSTITUTE_NAME": "Institute name",
             "PLACE": "Room"
         }
+    },
+    "publicPage": {
+        "title": "Public page template",
+        "description": "How the public registration page of a live class looks to people who are not logged in.",
+        "mode": {
+            "default": {
+                "title": "Default page",
+                "description": "The page as it is today."
+            },
+            "builtin": {
+                "title": "Ready-made template",
+                "description": "Pick one of the designs below. Details, images and the form come from each class."
+            },
+            "custom": {
+                "title": "My own HTML",
+                "description": "Paste your own page. It is filled in for every class."
+            },
+            "site": {
+                "title": "Website page",
+                "description": "Use a page made in the website builder for every public class."
+            }
+        },
+        "builtin": {
+            "legend": "Choose a design",
+            "thumbnailAlt": "Preview of {{name}}",
+            "selected": "Selected",
+            "pickOne": "Pick a design to use it."
+        },
+        "templates": {
+            "classic-split": {
+                "name": "Classic Split",
+                "description": "Details left, sticky sign-up card right"
+            },
+            "spotlight-hero": {
+                "name": "Spotlight Hero",
+                "description": "Gradient hero, form card overlaps it"
+            },
+            "editorial": {
+                "name": "Editorial",
+                "description": "Calm serif magazine look"
+            },
+            "midnight-event": {
+                "name": "Midnight Event",
+                "description": "Dark, glowing, big countdown"
+            },
+            "ticket-pass": {
+                "name": "Ticket Pass",
+                "description": "Boarding-pass style ticket"
+            },
+            "bento-grid": {
+                "name": "Bento Grid",
+                "description": "Modern tiles"
+            },
+            "mobile-first": {
+                "name": "Mobile First",
+                "description": "Single column, sticky Register bar"
+            },
+            "full-bleed-photo": {
+                "name": "Full Bleed Photo",
+                "description": "Background image fills the page"
+            },
+            "poster-stage": {
+                "name": "Poster Stage",
+                "description": "Whole poster on a dark stage"
+            },
+            "split-screen": {
+                "name": "Split Screen",
+                "description": "Full-height image panel, scrolling content"
+            },
+            "glass-over-blur": {
+                "name": "Glass over Blur",
+                "description": "Blurred thumbnail backdrop, frosted card"
+            },
+            "long-read": {
+                "name": "Long Read",
+                "description": "Sticky Register bar, wide banner, article description"
+            }
+        },
+        "custom": {
+            "placeholdersTitle": "Available placeholders",
+            "slotsHint": "Put these two spots where the sign-up form and the countdown should appear:",
+            "htmlLabel": "HTML",
+            "cssLabel": "CSS",
+            "limits": "Up to {{html}} characters of HTML and {{css}} of CSS."
+        },
+        "site": {
+            "siteLabel": "Site name",
+            "sitePlaceholder": "e.g. main-site",
+            "routeLabel": "Page route",
+            "routePlaceholder": "e.g. live-class",
+            "note": "Make the page in Manage Pages or with the website builder, then enter its site name and route here."
+        },
+        "wording": {
+            "title": "Wording",
+            "description": "Leave a field empty to keep the standard wording.",
+            "keys": {
+                "live_badge": "Live badge",
+                "register_heading": "Sign-up heading",
+                "register_cta": "Register button",
+                "starts_in": "Countdown heading",
+                "about": "About heading",
+                "date": "Date label",
+                "time": "Time label",
+                "entry": "Entry label",
+                "admit": "Ticket label",
+                "place": "Venue label"
+            },
+            "defaults": {
+                "live_badge": "Live session",
+                "register_heading": "Reserve your seat",
+                "register_cta": "Register",
+                "starts_in": "Starts in",
+                "about": "About this session",
+                "date": "Date",
+                "time": "Time",
+                "entry": "Entry",
+                "admit": "Admit one",
+                "place": "Venue"
+            }
+        }
     }
 }
