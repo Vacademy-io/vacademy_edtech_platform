@@ -39,15 +39,36 @@ const FAILURE_MESSAGES: SiteAssistantErrorCode[] = ["disabled", "not_allowed", "
 /** Failures a retry cannot fix. */
 const FINAL_FAILURES: SiteAssistantErrorCode[] = ["disabled", "not_allowed"];
 
+/**
+ * The chat-bubble icon is the placeholder: it shows while the picture downloads (first visit) and
+ * stays if the picture fails, then the picture fades in on top of it.
+ */
 export const AssistantAvatar: React.FC<{ url: string | null; className?: string }> = ({ url, className }) => {
   const safe = safeImageUrl(url);
   const [broken, setBroken] = useState(false);
-  if (safe && !broken) {
-    return <img src={safe} alt="" className={cn("rounded-full object-cover", className)} onError={() => setBroken(true)} />;
-  }
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  // A cached image can finish before React attaches onLoad.
+  useEffect(() => {
+    setBroken(false);
+    setLoaded(Boolean(imgRef.current?.complete && imgRef.current.naturalWidth > 0));
+  }, [safe]);
+
   return (
-    <span className={cn("flex items-center justify-center rounded-full bg-primary-500 text-primary-foreground", className)}>
+    <span className={cn("relative flex items-center justify-center overflow-hidden rounded-full bg-primary-500 text-primary-foreground", className)}>
       <ChatCircleDots className="size-1/2" weight="fill" aria-hidden="true" />
+      {safe && !broken && (
+        <img
+          ref={imgRef}
+          src={safe}
+          alt=""
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setBroken(true)}
+          className={cn("absolute inset-0 size-full rounded-full object-cover transition-opacity duration-200", loaded ? "opacity-100" : "opacity-0")}
+        />
+      )}
     </span>
   );
 };

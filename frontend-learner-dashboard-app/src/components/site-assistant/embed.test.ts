@@ -172,7 +172,7 @@ describe("public/site-assistant.js (loader)", () => {
   };
 
   it("stays small", () => {
-    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(7000);
+    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(8000); // was 7000 before the avatar preload + bubble face
   });
 
   it("draws only a launcher on page load: no session (and no conversation row) per page view", async () => {
@@ -205,6 +205,27 @@ describe("public/site-assistant.js (loader)", () => {
     await flush();
     loaderFrame();
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ resume_session_id: "s0" });
+  });
+
+  it("warms the https avatar on session start and keeps it for the next page's launcher; never an http one", async () => {
+    const reply = (avatar_url: string) =>
+      fetchMock.mockImplementationOnce(
+        async () =>
+          new Response(JSON.stringify({ session_id: "s1", token: "t", expires_at: null, assistant: { name: "Ask BV", avatar_url }, history: [] }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      );
+    reply("https://cdn.example/av.png");
+    await boot();
+    expect(JSON.parse(localStorage.getItem("vsa:session:brahm")!).av).toBe("https://cdn.example/av.png");
+
+    delete (window as { __vacademySiteAssistant?: boolean }).__vacademySiteAssistant;
+    document.body.innerHTML = "";
+    localStorage.clear();
+    reply("http://cdn.example/av.png");
+    await boot();
+    expect(JSON.parse(localStorage.getItem("vsa:session:brahm")!).av).toBe("");
   });
 
   it("reopens at once after a 'Take me there' navigation", async () => {
