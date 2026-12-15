@@ -125,7 +125,7 @@ public class SentrySensitiveDataScrubber implements EventProcessor {
         return false;
     }
 
-    private static final Pattern WEBHOOK_PATH_TOKEN = Pattern.compile("(/webhook/v1/[^?#]*?/t/)[^/?#]+");
+    private static final Pattern WEBHOOK_PATH_TOKEN = Pattern.compile("(/(?:webhook/v1|v1/webhook)/[^?#]*?/t/)[^/?#]+");
 
     /** A provider webhook URL can carry its token as a path segment ({@code .../t/{token}}). */
     public static String redactPathToken(String uriOrUrl) {
