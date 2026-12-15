@@ -80,8 +80,13 @@ public class NameSplitSettingService {
         }
     }
 
+    /**
+     * Also clears the public institute-details caches (as every setting save does), so
+     * learner forms on this pod pick the change up at once.
+     */
     @Transactional
-    @CacheEvict(value = CACHE, key = "#instituteId")
+    @CacheEvict(value = {CACHE, "openInstituteDetails", "openInstituteDetailsNonBatches", "instituteById"},
+            key = "#instituteId")
     public NameSplitSetting update(String instituteId, boolean enabled) {
         Institute institute = instituteRepository.findById(instituteId)
                 .orElseThrow(() -> new VacademyException("Institute not found"));
@@ -90,10 +95,19 @@ public class NameSplitSettingService {
                 .findByInstituteIdAndTypeAndTypeIdAndStatusIn(instituteId,
                         CustomFieldTypeEnum.DEFAULT_CUSTOM_FIELD.name(), null, List.of(StatusEnum.ACTIVE.name()));
 
+        NameSplitSetting current = getStoredSetting(institute);
         CustomFields firstField = findDefaultNameField(defaults)
                 .orElseGet(() -> findOrCreateField(instituteId, enabled ? FIRST_NAME_LABEL : FULL_NAME_LABEL,
                         "full_name_inst_" + instituteId));
-        firstField.setFieldName(enabled ? FIRST_NAME_LABEL : FULL_NAME_LABEL);
+        // Remember the label the institute had ("Name", "Student Name") so switching off
+        // gives it back instead of a fixed "Full Name".
+        String previousLabel = current.getFirstNamePreviousLabel();
+        if (enabled && StringUtils.hasText(firstField.getFieldName())
+                && !FIRST_NAME_LABEL.equalsIgnoreCase(firstField.getFieldName().trim())) {
+            previousLabel = firstField.getFieldName().trim();
+        }
+        firstField.setFieldName(enabled ? FIRST_NAME_LABEL
+                : (StringUtils.hasText(previousLabel) ? previousLabel : FULL_NAME_LABEL));
         firstField.setIsMandatory(true);
         firstField.setStatus(StatusEnum.ACTIVE.name());
         customFieldRepository.save(firstField);
@@ -110,8 +124,8 @@ public class NameSplitSettingService {
             Integer order = firstMapping.getIndividualOrder() == null ? null : firstMapping.getIndividualOrder() + 1;
             ensureDefaultMapping(instituteId, lastField.getId(), defaults, order);
             lastFieldId = lastField.getId();
+            addLastNameToExistingForms(instituteId, lastField.getId());
         } else {
-            NameSplitSetting current = getStoredSetting(institute);
             if (StringUtils.hasText(current.getLastNameFieldId())) {
                 customFieldRepository.findById(current.getLastNameFieldId()).ifPresent(lf -> {
                     lf.setIsMandatory(false);
@@ -125,11 +139,90 @@ public class NameSplitSettingService {
                 .enabled(enabled)
                 .firstNameFieldId(firstField.getId())
                 .lastNameFieldId(lastFieldId)
+                .firstNamePreviousLabel(previousLabel)
                 .build();
         writeSettings(institute, setting);
         log.info("Name split {} for institute {} (first field {}, last field {})",
                 enabled ? "enabled" : "disabled", instituteId, firstField.getId(), lastFieldId);
         return setting;
+    }
+
+    private static final List<String> FORM_TYPES = List.of(
+            CustomFieldTypeEnum.ENROLL_INVITE.name(), CustomFieldTypeEnum.AUDIENCE_FORM.name());
+
+    /**
+     * Every invite and audience form that asks for a first name (the default name field, or
+     * any field whose key reads as a name) but has no last-name field gets a required Last
+     * Name right after the name field; later fields move down one place. Without this, forms
+     * created before the switch would collect a first name only.
+     */
+    private void addLastNameToExistingForms(String instituteId, String lastFieldId) {
+        List<InstituteCustomField> mappings = new ArrayList<>();
+        for (String type : FORM_TYPES) {
+            mappings.addAll(instituteCustomFieldRepository.findByInstituteIdAndTypeAndStatus(instituteId, type,
+                    StatusEnum.ACTIVE.name()));
+        }
+        if (mappings.isEmpty()) {
+            return;
+        }
+        java.util.Map<String, CustomFields> fields = new java.util.HashMap<>();
+        customFieldRepository.findAllById(mappings.stream().map(InstituteCustomField::getCustomFieldId)
+                .filter(StringUtils::hasText).distinct().toList()).forEach(f -> fields.put(f.getId(), f));
+
+        java.util.Map<String, List<InstituteCustomField>> forms = new java.util.LinkedHashMap<>();
+        for (InstituteCustomField m : mappings) {
+            if (StringUtils.hasText(m.getTypeId())) {
+                forms.computeIfAbsent(m.getType() + "|" + m.getTypeId(), k -> new ArrayList<>()).add(m);
+            }
+        }
+        int added = 0;
+        for (List<InstituteCustomField> form : forms.values()) {
+            boolean hasLast = form.stream().anyMatch(m -> lastFieldId.equals(m.getCustomFieldId())
+                    || roleOf(fields.get(m.getCustomFieldId())) == NameFieldRoles.Role.LAST);
+            if (hasLast) {
+                continue;
+            }
+            Optional<InstituteCustomField> nameMapping = form.stream()
+                    .filter(m -> roleOf(fields.get(m.getCustomFieldId())) == NameFieldRoles.Role.FIRST)
+                    .min(Comparator.comparingInt(m -> m.getIndividualOrder() == null ? Integer.MAX_VALUE
+                            : m.getIndividualOrder()));
+            if (nameMapping.isEmpty()) {
+                continue;
+            }
+            InstituteCustomField first = nameMapping.get();
+            Integer firstOrder = first.getIndividualOrder();
+            Integer lastOrder = null;
+            if (firstOrder != null) {
+                lastOrder = firstOrder + 1;
+                for (InstituteCustomField m : form) {
+                    if (m != first && m.getIndividualOrder() != null && m.getIndividualOrder() > firstOrder) {
+                        m.setIndividualOrder(m.getIndividualOrder() + 1);
+                    }
+                }
+                instituteCustomFieldRepository.saveAll(form);
+            }
+            InstituteCustomField lastMapping = instituteCustomFieldRepository
+                    .findTopByInstituteIdAndCustomFieldIdAndTypeAndTypeIdAndStatusOrderByCreatedAtDesc(instituteId,
+                            lastFieldId, first.getType(), first.getTypeId(), StatusEnum.DELETED.name())
+                    .orElseGet(() -> InstituteCustomField.builder()
+                            .instituteId(instituteId)
+                            .customFieldId(lastFieldId)
+                            .type(first.getType())
+                            .typeId(first.getTypeId())
+                            .build());
+            lastMapping.setStatus(StatusEnum.ACTIVE.name());
+            lastMapping.setIsMandatory(true);
+            lastMapping.setIndividualOrder(lastOrder);
+            lastMapping.setGroupName(first.getGroupName());
+            instituteCustomFieldRepository.save(lastMapping);
+            added++;
+        }
+        log.info("Name split: added Last Name to {} existing forms of institute {}", added, instituteId);
+    }
+
+    private static NameFieldRoles.Role roleOf(CustomFields field) {
+        return field == null ? NameFieldRoles.Role.NONE
+                : NameFieldRoles.roleOf(field.getFieldKey(), field.getFieldName());
     }
 
     /** The institute's default name field: key full_name..., else name / first_name. */

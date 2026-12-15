@@ -239,10 +239,16 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
                                                             Map<String, Object> paymentGatewaySpecificData) {
         EwayApiResponseDTO.Customer customer = new EwayApiResponseDTO.Customer();
         if (user != null) {
-            vacademy.io.admin_core_service.features.name_split.NameParts name =
-                    customerName(user, request.getInstituteId(), user.getFullName());
-            customer.FirstName = StringUtils.hasText(name.first()) ? name.first() : "Member";
-            customer.LastName = name.last();
+            if (personNameService != null && personNameService.isSplitEnabled(request.getInstituteId())) {
+                vacademy.io.admin_core_service.features.name_split.NameParts name =
+                        customerName(user, request.getInstituteId(), user.getFullName());
+                customer.FirstName = StringUtils.hasText(name.first()) ? name.first() : "Member";
+                customer.LastName = name.last();
+            } else {
+                // Unchanged for institutes without separate names: first word / last word.
+                customer.FirstName = hostedFirstName(user.getFullName());
+                customer.LastName = hostedLastName(user.getFullName());
+            }
             customer.Email = user.getEmail();
         }
         if (!StringUtils.hasText(customer.Email)) {
@@ -552,6 +558,21 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
         }
         String trimmed = fullName.trim();
         return trimmed.split("\\s+").length == 1 ? trimmed + " " + trimmed : trimmed;
+    }
+
+    private String hostedFirstName(String fullName) {
+        if (!StringUtils.hasText(fullName)) {
+            return "Member";
+        }
+        return fullName.trim().split("\\s+")[0];
+    }
+
+    private String hostedLastName(String fullName) {
+        if (!StringUtils.hasText(fullName)) {
+            return "";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        return parts.length > 1 ? parts[parts.length - 1] : "";
     }
 
     /**

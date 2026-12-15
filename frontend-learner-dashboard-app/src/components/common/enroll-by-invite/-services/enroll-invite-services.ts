@@ -21,7 +21,7 @@ import {
   getFieldRenderType,
 } from "../-utils/custom-field-helpers";
 import { format } from "date-fns";
-import { composeFromEntries, nameRoleOf } from "@/lib/name-split";
+import { composeFromEntries, getKnownNameSplit, nameRoleOf } from "@/lib/name-split";
 
 export const getEnrollInviteData = async ({
   instituteId,
@@ -314,9 +314,12 @@ const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
   // With a Last Name field on the form, First Name and Last Name are kept as
   // answers too (they feed eWay, emails and the profile), not only folded into
   // full_name.
-  const hasLastNameField = Object.entries(registrationData).some(
-    ([key, field]) => nameRoleOf({ id: field?.id, key, label: field?.name }) === "LAST"
-  );
+  // Only while "Separate first and last name" is on; otherwise unchanged.
+  const hasLastNameField =
+    getKnownNameSplit().enabled &&
+    Object.entries(registrationData).some(
+      ([key, field]) => nameRoleOf({ id: field?.id, key, label: field?.name }) === "LAST"
+    );
 
   Object.entries(registrationData).forEach(([key, value]) => {
     const lowerKey = key.toLowerCase();

@@ -88,18 +88,16 @@ export const NameSplitToggle: React.FC<NameSplitToggleProps> = ({ onChanged }) =
                                             <strong>Last Name</strong> field will be added.
                                         </p>
                                         <p>
-                                            Forms that already use the name field show it as First
-                                            Name. Add Last Name to existing invite and audience
-                                            forms from their edit screens. Existing learners keep
-                                            their current full name.
+                                            Every invite and audience form that asks for a name
+                                            also gets a required Last Name right after it.
+                                            Existing learners keep their current full name.
                                         </p>
                                     </>
                                 ) : (
                                     <>
                                         <p>
-                                            First Name will be renamed back to{' '}
-                                            <strong>Full Name</strong> and Last Name becomes
-                                            optional.
+                                            First Name gets its previous name back and Last
+                                            Name becomes optional.
                                         </p>
                                         <p>No field, form or answer is removed.</p>
                                     </>

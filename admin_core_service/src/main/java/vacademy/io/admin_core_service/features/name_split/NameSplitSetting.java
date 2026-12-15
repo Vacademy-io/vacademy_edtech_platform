@@ -26,6 +26,8 @@ public class NameSplitSetting {
     private boolean enabled;
     private String firstNameFieldId;
     private String lastNameFieldId;
+    /** The name field's label before the toggle was turned on, restored when it is turned off. */
+    private String firstNamePreviousLabel;
 
     public static NameSplitSetting off() {
         return NameSplitSetting.builder().enabled(false).build();

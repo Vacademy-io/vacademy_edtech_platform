@@ -133,4 +133,7 @@ public interface InstituteCustomFieldRepository extends JpaRepository<InstituteC
         List<String> findActiveCustomFieldIdsForInstitute(
                         @Param("instituteId") String instituteId,
                         @Param("customFieldIds") java.util.Collection<String> customFieldIds);
+
+        /** Every mapping of one form type for an institute, e.g. all ACTIVE ENROLL_INVITE rows. */
+        List<InstituteCustomField> findByInstituteIdAndTypeAndStatus(String instituteId, String type, String status);
 }
