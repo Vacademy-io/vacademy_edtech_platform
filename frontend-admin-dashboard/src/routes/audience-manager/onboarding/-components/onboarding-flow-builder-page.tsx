@@ -57,6 +57,7 @@ import {
     readTaskConfig,
 } from '../-services/step-work-types';
 import { FlowWhoWhenDialog } from './flow-who-when-dialog';
+import { FamilyMessagesCard } from './family-messages-card';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     fetchOnboardingFlow,
@@ -115,7 +116,9 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
     });
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{flowQuery.data?.name ?? t('navHeading.fallback')}</h1>);
+        setNavHeading(
+            <h1 className="text-lg">{flowQuery.data?.name ?? t('navHeading.fallback')}</h1>
+        );
     }, [setNavHeading, flowQuery.data?.name, t]);
 
     const [steps, setSteps] = useState<OnboardingStepDTO[]>([]);
@@ -209,7 +212,9 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
             : key.charAt(0).toUpperCase() + key.slice(1).toLowerCase().replace(/_/g, ' ');
     // Staff and the family filling a step is the usual set-up, so only what differs is worth a line.
     const accessSummary = (access: OnboardingRoleAccess[] | null | undefined) => {
-        const family = (access ?? []).filter((a) => a.role_key === 'STUDENT' || a.role_key === 'PARENT');
+        const family = (access ?? []).filter(
+            (a) => a.role_key === 'STUDENT' || a.role_key === 'PARENT'
+        );
         const others = (access ?? []).filter(
             (a) => a.can_edit && !['ADMIN', 'STUDENT', 'PARENT'].includes(a.role_key)
         );
@@ -220,9 +225,10 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
             .filter(Boolean)
             .join(' · ');
     };
-    const usedBy = (intakesQuery.data ?? [])
-        .filter((i) => i.status !== 'ARCHIVED' && i.applications?.flow_id === flowId)
-        .map((i) => i.name);
+    const usedByIntakes = (intakesQuery.data ?? []).filter(
+        (i) => i.status !== 'ARCHIVED' && i.applications?.flow_id === flowId
+    );
+    const usedBy = usedByIntakes.map((i) => i.name);
     const counts = countsQuery.data;
     const who = describeAudience(flow.audience_rule, ruleOptions, tRules);
     const when = describeStart(flow.start_rule, ruleOptions, tRules);
@@ -231,7 +237,9 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
         <div className="flex flex-col gap-5 p-2">
             <button
                 type="button"
-                onClick={() => navigate({ to: '/audience-manager/onboarding', search: { tab: 'flows' } })}
+                onClick={() =>
+                    navigate({ to: '/audience-manager/onboarding', search: { tab: 'flows' } })
+                }
                 className="flex w-fit items-center gap-1.5 text-caption font-medium text-neutral-500 hover:text-primary-600"
             >
                 <ArrowLeft size={14} /> {t('actions.backToFlows')}
@@ -441,8 +449,8 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                                         : usedBy.length > 0
                                           ? usedBy.join(', ')
                                           : t('flow.startText', {
-                                              learner: terms.learner.toLowerCase(),
-                                          })
+                                                learner: terms.learner.toLowerCase(),
+                                            })
                                 }
                                 trigger
                             />
@@ -452,7 +460,7 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                                     icon={
                                         step.grants_student_role
                                             ? GraduationCap
-                                            : (STEP_TYPE_ICON[step.step_type] ?? ClipboardText)
+                                            : STEP_TYPE_ICON[step.step_type] ?? ClipboardText
                                     }
                                     title={step.step_name}
                                     text={
@@ -508,6 +516,14 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                 </div>
             </div>
 
+            <FamilyMessagesCard
+                flowId={flowId}
+                steps={steps}
+                stages={ruleOptions.statuses}
+                isLive={flow.status === 'ACTIVE'}
+                intakes={usedByIntakes}
+            />
+
             {instituteId && (
                 <StepDialog
                     instituteId={instituteId}
@@ -536,11 +552,15 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t('deleteDialog.description', { stepName: deleteTarget?.step_name ?? '' })}
+                            {t('deleteDialog.description', {
+                                stepName: deleteTarget?.step_name ?? '',
+                            })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={deleting}>{t('actions.cancel')}</AlertDialogCancel>
+                        <AlertDialogCancel disabled={deleting}>
+                            {t('actions.cancel')}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             disabled={deleting}
                             onClick={() => deleteTarget && removeStep(deleteTarget.id)}
@@ -594,7 +614,9 @@ function StatusBadge({ status, t }: { status: string; t: TFunction }) {
               ? 'bg-neutral-100 text-neutral-500'
               : 'bg-warning-50 text-warning-700';
     return (
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-medium ${toneClass}`}>
+        <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-medium ${toneClass}`}
+        >
             {status === 'DRAFT'
                 ? t('statusLabels.draft')
                 : status === 'ACTIVE'
@@ -654,7 +676,13 @@ function stepTypeSummary(t: TFunction, step: OnboardingStepDTO): string {
     });
 }
 
-function Tag({ children, tone = 'primary' }: { children: ReactNode; tone?: 'primary' | 'neutral' | 'info' | 'success' }) {
+function Tag({
+    children,
+    tone = 'primary',
+}: {
+    children: ReactNode;
+    tone?: 'primary' | 'neutral' | 'info' | 'success';
+}) {
     const toneClass =
         tone === 'neutral'
             ? 'bg-neutral-100 text-neutral-600'
@@ -664,7 +692,9 @@ function Tag({ children, tone = 'primary' }: { children: ReactNode; tone?: 'prim
                 ? 'bg-success-50 text-success-700'
                 : 'bg-primary-50 text-primary-700';
     return (
-        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${toneClass}`}>
+        <span
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${toneClass}`}
+        >
             {children}
         </span>
     );

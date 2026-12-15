@@ -142,5 +142,18 @@
         "copyFailed": "Copie impossible. Sélectionnez le lien et copiez-le.",
         "whatsapp": "Envoyer par WhatsApp",
         "message": "Les candidatures pour {{intake}} sont ouvertes. Utilisez ce lien pour postuler : {{url}}"
+    },
+    "messages": {
+        "open": "Messages",
+        "title": "Messages à cette famille",
+        "automatic": "Messages automatiques",
+        "automaticHint": "Désactivez si vous êtes déjà en contact avec eux. Ils ne recevront plus d’invitations, de rappels ni de messages d’offre.",
+        "none": "Rien n’a encore été envoyé.",
+        "loadFailed": "Impossible de charger les messages.",
+        "notSent": "Non envoyé",
+        "channel": {
+            "WHATSAPP": "WhatsApp",
+            "EMAIL": "E-mail"
+        }
     }
 }

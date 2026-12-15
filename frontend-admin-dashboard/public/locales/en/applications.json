@@ -142,5 +142,18 @@
         "copyFailed": "Could not copy. Select the link and copy it.",
         "whatsapp": "Send on WhatsApp",
         "message": "Applications for {{intake}} are open. Use this link to apply: {{url}}"
+    },
+    "messages": {
+        "open": "Messages",
+        "title": "Messages to this family",
+        "automatic": "Automatic messages",
+        "automaticHint": "Switch off if you are already talking to them. They then get no invitations, reminders or offer messages from the admission process.",
+        "none": "Nothing sent yet.",
+        "loadFailed": "Could not load the messages.",
+        "notSent": "Not sent",
+        "channel": {
+            "WHATSAPP": "WhatsApp",
+            "EMAIL": "Email"
+        }
     }
 }

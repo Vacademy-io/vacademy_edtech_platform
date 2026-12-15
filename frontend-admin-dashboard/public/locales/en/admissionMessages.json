@@ -1,0 +1,134 @@
+{
+    "title": "Messages to families",
+    "subtitle": "Choose what is sent on its own, and change the words",
+    "loadFailed": "Could not load the messages.",
+    "retry": "Try again",
+    "saved": "Messages saved",
+    "saveFailed": "Could not save the messages.",
+    "save": "Save",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "unsaved": "You have changes that are not saved.",
+    "unsavedFirst": "Read the messages, switch off what you do not want, then save. Nothing is sent before that.",
+    "startAgain": "Use ready-made messages",
+    "add": "Add a message",
+    "edit": "Edit",
+    "remove": "Remove message",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "sentCount": "Sent: {{count}}",
+    "failedCount": "Not sent: {{count}}",
+    "rules": "Messages go between 9 AM and 8 PM. A reminder stops once the step is done, a family gets at most one reminder a day, and people who opted out get none.",
+    "notLive": "This process is not live yet, so nobody enters it and nothing is sent.",
+    "noWhatsapp": "WhatsApp is not connected. Until it is, messages go by email only.",
+    "otherProvider": "Your WhatsApp provider cannot take new wording from here, so these messages go by email.",
+    "choose": {
+        "text": "Start with messages that are ready. You can read and change every one before anything is sent.",
+        "replace": "This puts ready-made messages in place of the ones you have. Families who already got the old ones may get the new ones too.",
+        "language": "Language families read",
+        "nothingSent": "Nothing is sent until you save.",
+        "school": {
+            "title": "School: written to the parent",
+            "text": "3 invitations to apply, 5 days apart, then messages for each step."
+        },
+        "college": {
+            "title": "University or coaching: written to the student",
+            "text": "4 invitations to apply, 4 days apart, then messages for each step."
+        }
+    },
+    "language": {
+        "en": "English",
+        "hi": "हिन्दी"
+    },
+    "invite": {
+        "title": "Invite to apply",
+        "text": "Every few days, people who enquired get a message with their own link to apply. It stops when they apply.",
+        "intakes": "For enquiries about: {{intakes}}",
+        "noIntake": "No intake uses this process yet, so there is nobody to invite. Choose this process in the intake first.",
+        "noLastDay": "{{intakes}} has no closing date, so the last date reads “to be announced”. Add one to the intake or change the message.",
+        "after": "First one, days after the enquiry",
+        "every": "Then every … days",
+        "badPace": "Use 0 to 90 days for the first one and 1 to 90 days between them.",
+        "stopStages": "Do not send to leads at these stages",
+        "chooseStages": "Choose stages",
+        "stopHint": "Lost and converted leads never get these. A counsellor can also stop them for one family.",
+        "thenStaff": "After the last one, ask the counsellor to call them",
+        "everybody": "Also send to people who already enquired. Open enquiries now: {{count}}"
+    },
+    "steps": {
+        "title": "After they start",
+        "text": "What is sent at each step of this process. These switches work on their own."
+    },
+    "when": {
+        "invite": "Day {{count}} after the enquiry",
+        "inviteOff": "Switched off",
+        "step": "When this opens: {{step}}",
+        "stepLater": "{{step}}: not done after {{count}} days",
+        "OFFER": "When a seat is offered",
+        "OFFER_EXPIRING": "{{count}} days before the offer ends",
+        "ADMITTED": "When the admission is complete"
+    },
+    "moment": {
+        "INVITE": "Invitation to apply",
+        "OFFER": "Seat offered",
+        "OFFER_EXPIRING": "Offer ends soon",
+        "ADMITTED": "Admission complete"
+    },
+    "approval": {
+        "approved": "approved",
+        "waiting": "waiting for approval",
+        "rejected": "not approved",
+        "older": "The earlier wording is sent by WhatsApp until then.",
+        "emailMeanwhile": "It goes by email until WhatsApp approves it.",
+        "nothingMeanwhile": "It is not sent until WhatsApp approves it."
+    },
+    "test": {
+        "open": "Test",
+        "whatsapp": "Send to my WhatsApp",
+        "email": "Send to my email",
+        "sent": "Test sent to {{to}}",
+        "failed": "The test could not be sent."
+    },
+    "editor": {
+        "cancel": "Cancel",
+        "done": "Done",
+        "daysAfter": "Days after the step opens",
+        "daysBefore": "Days before the offer ends",
+        "daysHint": "0 sends it right away. A later one is sent only if the step is still not done.",
+        "bothHint": "WhatsApp is tried first. Email is used when WhatsApp is not possible.",
+        "subject": "Subject",
+        "body": "Message",
+        "insert": "Tap to fill in for each family:",
+        "preview": "What the family sees",
+        "emailSubject": "Email subject:",
+        "approvalHint": "WhatsApp has to approve new or changed words. We ask for it when you save."
+    },
+    "blank": {
+        "name": "Name",
+        "course": "Course",
+        "intake": "Intake",
+        "institute": "Institute name",
+        "last_date": "Last date",
+        "step": "Step",
+        "link": "Link"
+    },
+    "sample": {
+        "name": "Asha",
+        "course": "B.Com",
+        "intake": "Admissions 2027",
+        "institute": "your institute",
+        "last_date": "30 June 2027",
+        "step": "Documents",
+        "link": "https://learner.example.com/apply/…"
+    },
+    "problem": {
+        "subject": "Write a subject.",
+        "body": "Write the message.",
+        "subjectLong": "The subject is too long (150 letters at most).",
+        "bodyLong": "The message is too long (900 letters at most).",
+        "unknown": "One of the parts in double braces is not something we can fill in. Use the buttons below the message.",
+        "link": "Add the link, so that the family can apply.",
+        "whatsapp": "WhatsApp needs words of your own at the start, at the end, and between two filled-in parts.",
+        "channel": "Choose WhatsApp, email or both."
+    }
+}

@@ -1,12 +1,13 @@
 /** Somebody's applications, above their onboarding. Shows nothing where no intake takes applications. */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LinkSimple, PencilSimple, Plus } from '@phosphor-icons/react';
+import { ChatCircleText, LinkSimple, PencilSimple, Plus } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { formatDate } from '@/lib/formatters';
 import { ApplicationStateBadge, ChoiceList } from './application-badges';
 import { ApplicationDialog } from './application-dialog';
 import { ApplyLinkDialog } from './apply-link-dialog';
+import { PersonMessagesDialog } from './person-messages-dialog';
 import {
     applicationNumber,
     canChangeCourses,
@@ -21,24 +22,49 @@ export function ApplicationCard({ instituteId, userId }: { instituteId: string; 
     const { data: applications = [] } = usePersonApplications(instituteId, userId);
     const [dialog, setDialog] = useState<{ application?: Application } | null>(null);
     const [linkOpen, setLinkOpen] = useState(false);
+    const [messagesOpen, setMessagesOpen] = useState(false);
 
     const open = intakes.filter((i) => i.status === 'ACTIVE' && i.flow_id);
     if (applications.length === 0 && open.length === 0) return null;
+    // The processes that may write to this person: those they applied through, or could still.
+    const applied = new Set(applications.map((a) => a.intake_id));
+    const flowIds = [
+        ...new Set(
+            intakes
+                .filter((i) => applied.has(i.id) || open.includes(i))
+                .flatMap((i) => i.flow_id ?? [])
+        ),
+    ];
 
     return (
         <section className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-body font-semibold text-neutral-900">{t('card.title')}</h3>
-                {open.length > 0 && (
-                    <div className="flex flex-wrap items-center justify-end gap-1">
-                        <MyButton buttonType="text" scale="small" onClick={() => setLinkOpen(true)}>
-                            <LinkSimple size={14} /> {t('link.open')}
+                <div className="flex flex-wrap items-center justify-end gap-1">
+                    {flowIds.length > 0 && (
+                        <MyButton
+                            buttonType="text"
+                            scale="small"
+                            onClick={() => setMessagesOpen(true)}
+                        >
+                            <ChatCircleText size={14} /> {t('messages.open')}
                         </MyButton>
-                        <MyButton buttonType="text" scale="small" onClick={() => setDialog({})}>
-                            <Plus size={14} /> {t('card.add')}
-                        </MyButton>
-                    </div>
-                )}
+                    )}
+                    {open.length > 0 && (
+                        <>
+                            <MyButton
+                                buttonType="text"
+                                scale="small"
+                                onClick={() => setLinkOpen(true)}
+                            >
+                                <LinkSimple size={14} /> {t('link.open')}
+                            </MyButton>
+                            <MyButton buttonType="text" scale="small" onClick={() => setDialog({})}>
+                                <Plus size={14} /> {t('card.add')}
+                            </MyButton>
+                        </>
+                    )}
+                </div>
             </div>
             {applications.length === 0 ? (
                 <p className="text-body text-neutral-500">{t('card.none')}</p>
@@ -75,6 +101,13 @@ export function ApplicationCard({ instituteId, userId }: { instituteId: string; 
                         <ChoiceList choices={a.choices} />
                     </div>
                 ))
+            )}
+            {messagesOpen && (
+                <PersonMessagesDialog
+                    flowIds={flowIds}
+                    userId={userId}
+                    onClose={() => setMessagesOpen(false)}
+                />
             )}
             {linkOpen && (
                 <ApplyLinkDialog
