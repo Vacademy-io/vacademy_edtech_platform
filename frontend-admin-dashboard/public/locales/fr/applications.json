@@ -128,5 +128,19 @@
         "confirm": "Clôturer",
         "done": "Clôturées : {{count}}"
     },
-    "noDepartment": "Sans département"
+    "noDepartment": "Sans département",
+    "link": {
+        "open": "Lien de candidature",
+        "title": "Lien pour postuler",
+        "hint": "La famille ouvre ce lien, vérifie la formation et remplit elle-même la candidature. Il est réservé à cette personne.",
+        "loading": "Récupération du lien…",
+        "failed": "Impossible d'obtenir le lien",
+        "retry": "Réessayer",
+        "none": "Aucun lien : cette personne n'a pas fait de demande, aucune rentrée n'accepte de candidatures, ou elle a déjà postulé.",
+        "copy": "Copier le lien",
+        "copied": "Lien copié",
+        "copyFailed": "Copie impossible. Sélectionnez le lien et copiez-le.",
+        "whatsapp": "Envoyer par WhatsApp",
+        "message": "Les candidatures pour {{intake}} sont ouvertes. Utilisez ce lien pour postuler : {{url}}"
+    }
 }

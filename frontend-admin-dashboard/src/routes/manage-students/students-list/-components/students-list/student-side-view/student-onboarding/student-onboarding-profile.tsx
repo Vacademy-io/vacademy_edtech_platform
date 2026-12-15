@@ -793,7 +793,7 @@ function CompleteFormStepDialog({
         if (!fieldsQuery.data) return;
         const seeded: Record<string, string> = {};
         fieldsQuery.data.forEach((f) => {
-            const seed = f.value ?? f.default_value;
+            const seed = f.value ?? f.suggested_value ?? f.default_value;
             if (seed) seeded[f.institute_custom_field_id] = seed;
         });
         setValues((prev) => ({ ...seeded, ...prev }));

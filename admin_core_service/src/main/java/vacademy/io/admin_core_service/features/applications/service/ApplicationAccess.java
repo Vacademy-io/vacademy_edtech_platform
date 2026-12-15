@@ -72,6 +72,13 @@ public class ApplicationAccess {
         return intake;
     }
 
+    /** As {@link #requireIntake}, for leaving out instead of refusing. */
+    public boolean maySee(CustomUserDetails user, Intake intake) {
+        List<String> own = centreIds(user);
+        return (own.isEmpty() || (intake.getSubOrgId() != null && own.contains(intake.getSubOrgId())))
+                && flow(user, intake.getInstituteId(), intake.getApplicationFlowId()).view();
+    }
+
     public AdmissionApplication requireApplication(CustomUserDetails user, String applicationId, boolean decide) {
         AdmissionApplication application = applications.findById(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));

@@ -128,5 +128,19 @@
         "confirm": "Close",
         "done": "Closed: {{count}}"
     },
-    "noDepartment": "No department"
+    "noDepartment": "No department",
+    "link": {
+        "open": "Apply link",
+        "title": "Link to apply",
+        "hint": "The family opens this link, checks the course and fills in the application themselves. It belongs to this person only.",
+        "loading": "Getting the link…",
+        "failed": "Could not get the link",
+        "retry": "Try again",
+        "none": "There is no link: they have no enquiry, no intake is open for applications, or they have applied already.",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy. Select the link and copy it.",
+        "whatsapp": "Send on WhatsApp",
+        "message": "Applications for {{intake}} are open. Use this link to apply: {{url}}"
+    }
 }

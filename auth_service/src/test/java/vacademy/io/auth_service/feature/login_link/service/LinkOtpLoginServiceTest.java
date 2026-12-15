@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.PlatformTransactionManager;
+import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
+import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.login_link.dto.LinkOtpRequest;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
@@ -33,13 +35,14 @@ class LinkOtpLoginServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private final LearnerAuthManager learnerAuth = mock(LearnerAuthManager.class);
+    private final AuthManager auth = mock(AuthManager.class);
     private final List<Runnable> afterTheAnswer = new ArrayList<>();
     private final LinkOtpLoginService service = service("log", 5, 200);
     private final User asha = user("asha", "STUDENT", "asha@example.co.in");
     private final JwtResponseDto tokens = JwtResponseDto.builder().accessToken("access").refreshToken("refresh").build();
 
     private LinkOtpLoginService service(String mode, int perUsername, int perIp) {
-        return new LinkOtpLoginService(users, notifications, learnerAuth, new LinkOtpLimiter(mode, perUsername, perIp),
+        return new LinkOtpLoginService(users, notifications, learnerAuth, auth, new LinkOtpLimiter(mode, perUsername, perIp),
                 mock(PlatformTransactionManager.class), afterTheAnswer::add);
     }
 
@@ -94,6 +97,34 @@ class LinkOtpLoginServiceTest {
         assertEquals(8, afterTheAnswer.size());
         afterTheAnswer.forEach(Runnable::run);
         verifyNoInteractions(notifications);
+    }
+
+    @Test
+    void withoutAnEmailTheCodeGoesByWhatsApp() {
+        asha.setEmail(" ");
+        asha.setMobileNumber("+91 98765 43210");
+        service.sendCode("asha", "inst-1", IP);
+        service.sendCode("asha", null, IP);
+        afterTheAnswer.forEach(Runnable::run);
+        ArgumentCaptor<AuthRequestDto> sent = ArgumentCaptor.forClass(AuthRequestDto.class);
+        // Not for the link that names no institute: there is no number to send from.
+        verify(auth).requestGenericWhatsAppOtp(sent.capture());
+        assertEquals("919876543210", sent.getValue().getPhoneNumber());
+        assertEquals("inst-1", sent.getValue().getInstituteId());
+
+        when(notifications.verifyOTP(any())).thenReturn(true);
+        assertEquals("Invalid OTP!", refused("asha", "123456").getMessage());
+        when(notifications.verifyWhatsAppOTP(any())).thenReturn(true);
+        assertSame(tokens, login("asha", "123456"));
+    }
+
+    @Test
+    void whatsAppCodesAreAlwaysLimited() {
+        asha.setEmail(null);
+        asha.setMobileNumber("919876543210");
+        for (int i = 0; i < 7; i++) service.sendCode("asha", "inst-1", IP);
+        afterTheAnswer.forEach(Runnable::run);
+        verify(auth, times(5)).requestGenericWhatsAppOtp(any());
     }
 
     @Test

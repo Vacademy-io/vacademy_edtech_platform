@@ -50,10 +50,19 @@ public class ApplicationMessages {
             boolean online = intakes.findById(event.intakeId()).map(Intake::isApplicantsFillOnline).orElse(false);
             if (!online || isStudent(event.instituteId(), event.userId())) return;
             authService.addRolesToUserInternal(event.userId(), List.of("STUDENT"), event.instituteId());
+            if (cameByLink(event)) return;
             authService.sendCredToUsers(List.of(event.userId()));
         } catch (Exception e) {
             log.warn("applications.login_not_sent userId={}: {}", event.userId(), e.getMessage());
         }
+    }
+
+    /** They are signed in already, and come back through the same link: a password would only confuse. */
+    private boolean cameByLink(ApplicationOpened event) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM admission_apply_link l JOIN audience_response r ON r.id = l.response_id
+                               WHERE l.intake_id = :intakeId AND r.user_id = :userId AND l.applied_at IS NOT NULL)
+                """, new MapSqlParameterSource("intakeId", event.intakeId()).addValue("userId", event.userId()), Boolean.class));
     }
 
     private boolean isStudent(String instituteId, String userId) {

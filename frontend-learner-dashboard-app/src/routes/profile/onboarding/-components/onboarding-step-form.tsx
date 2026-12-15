@@ -117,10 +117,10 @@ const OnboardingFormStep = ({
   const defaultValues = useMemo(
     () =>
       Object.fromEntries(
-        // A never-answered field falls back to its configured default value.
+        // A never-answered field starts from their enquiry, then from its configured default value.
         editableFields.map((f) => [
           f.institute_custom_field_id,
-          f.value ?? f.default_value ?? "",
+          f.value ?? f.suggested_value ?? f.default_value ?? "",
         ])
       ),
     [editableFields]

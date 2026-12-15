@@ -128,5 +128,19 @@
         "confirm": "Cerrar",
         "done": "Cerradas: {{count}}"
     },
-    "noDepartment": "Sin departamento"
+    "noDepartment": "Sin departamento",
+    "link": {
+        "open": "Enlace de solicitud",
+        "title": "Enlace para solicitar plaza",
+        "hint": "La familia abre este enlace, comprueba el curso y rellena la solicitud. Es solo para esta persona.",
+        "loading": "Obteniendo el enlace…",
+        "failed": "No se pudo obtener el enlace",
+        "retry": "Intentar de nuevo",
+        "none": "No hay enlace: no tiene ninguna consulta, no hay convocatorias abiertas o ya ha presentado su solicitud.",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado",
+        "copyFailed": "No se pudo copiar. Seleccione el enlace y cópielo.",
+        "whatsapp": "Enviar por WhatsApp",
+        "message": "Las solicitudes para {{intake}} están abiertas. Use este enlace para solicitar plaza: {{url}}"
+    }
 }

@@ -570,6 +570,8 @@ public class OnboardingStepInstanceService {
                 .stream()
                 .collect(Collectors.toMap(CustomFieldValues::getCustomFieldId, CustomFieldValues::getValue, (a, b) -> a));
 
+        Map<String, String> enquiryAnswers = valueByCustomFieldId.isEmpty() ? enquiryAnswers(stepInstance) : Map.of();
+
         List<OnboardingResolvedFieldDTO> out = new ArrayList<>();
         for (OnboardingStepFieldConfigDTO fieldConfig : fieldConfigs) {
             if (Boolean.TRUE.equals(fieldConfig.getIsHidden())) continue;
@@ -594,10 +596,18 @@ public class OnboardingStepInstanceService {
                     .isMandatory(fieldConfig.getIsMandatory())
                     .canEdit(access.canEdit)
                     .value(valueByCustomFieldId.get(customFieldId))
+                    .suggestedValue(enquiryAnswers.get(customFieldId))
                     .build());
         }
         out.sort(Comparator.comparing(f -> f.getFieldOrder() == null ? 0 : f.getFieldOrder()));
         return out;
+    }
+
+    private Map<String, String> enquiryAnswers(OnboardingStepInstance stepInstance) {
+        OnboardingInstance run = onboardingInstanceRepository.findById(stepInstance.getOnboardingInstanceId()).orElse(null);
+        if (run == null || run.getSubjectUserId() == null) return Map.of();
+        return customFieldValuesRepository.findEnquiryAnswers(run.getSubjectUserId(), run.getInstituteId()).stream()
+                .collect(Collectors.toMap(CustomFieldValues::getCustomFieldId, CustomFieldValues::getValue, (older, newer) -> newer));
     }
 
     /**

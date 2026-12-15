@@ -455,6 +455,8 @@ export interface OnboardingResolvedFieldDTO {
     /** custom_fields.config JSON verbatim — dropdown/radio options, min/max, allowedFileTypes, … */
     config: string | null;
     default_value: string | null;
+    /** What they already told the institute when they enquired. Only while nothing is submitted yet. */
+    suggested_value?: string | null;
     field_order: number | null;
     is_mandatory: boolean | null;
     can_edit: boolean | null;

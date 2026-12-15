@@ -6,6 +6,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.applications.dto.*;
 import vacademy.io.admin_core_service.features.applications.entity.AdmissionApplication;
+import vacademy.io.admin_core_service.features.applications.link.ApplyLinkUrlDTO;
+import vacademy.io.admin_core_service.features.applications.link.ApplyPageService;
 import vacademy.io.admin_core_service.features.applications.service.ApplicationAccess;
 import vacademy.io.admin_core_service.features.applications.service.ApplicationReader;
 import vacademy.io.admin_core_service.features.applications.service.ApplicationService;
@@ -32,6 +34,7 @@ public class AdmissionApplicationController {
     private final IntakeProgrammeRepository programmes;
     private final InstituteAccessValidator institutes;
     private final OnboardingRoleAccessResolutionService roles;
+    private final ApplyPageService applyPages;
 
     @GetMapping("/intakes")
     public ResponseEntity<List<ApplicationIntakeDTO>> intakes(@RequestAttribute("user") CustomUserDetails user,
@@ -86,6 +89,15 @@ public class AdmissionApplicationController {
         AdmissionApplication started = service.start(intake, request.userId(), request.programmeIds(), user.getUserId());
         return ResponseEntity.ok(Map.of("id", started.getId(), "number", started.getNumber(),
                 "onboarding_instance_id", started.getOnboardingInstanceId()));
+    }
+
+    /** The links somebody who enquired can apply with, one per intake that is open now. */
+    @PostMapping("/people/{userId}/links")
+    public ResponseEntity<List<ApplyLinkUrlDTO>> links(@RequestAttribute("user") CustomUserDetails user,
+                                                       @PathVariable("userId") String userId,
+                                                       @RequestParam("instituteId") String instituteId) {
+        institutes.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        return ResponseEntity.ok(applyPages.urls(instituteId, userId, intake -> access.maySee(user, intake)));
     }
 
     @PutMapping("/{applicationId}/choices")

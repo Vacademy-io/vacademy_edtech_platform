@@ -72,6 +72,14 @@
       },
       "errors": {
         "title": "Complete los campos resaltados"
+      },
+      "intake": {
+        "label": "¿Qué le interesa? ({{intake}})",
+        "nextLabel": "Opción {{number}} (opcional)",
+        "notSure": "Todavía no lo sé",
+        "noOther": "Ninguna otra opción",
+        "choose": "Elegir",
+        "applyLabel": "¿Para qué solicita plaza?"
       }
     }
   },
@@ -179,5 +187,25 @@
       "reasonLabel": "Motivo (opcional)",
       "reasonPlaceholder": "Indique al anfitrión por qué cancela"
     }
+  },
+  "applyPage": {
+    "loading": "Abriendo su solicitud…",
+    "loadFailed": "No pudimos abrir esta página",
+    "tryAgain": "Intentar de nuevo",
+    "invalidTitle": "Este enlace no funciona",
+    "invalidText": "Compruebe que abrió el enlace completo o pida a la institución que se lo envíe de nuevo.",
+    "closedTitle": "Las solicitudes están cerradas",
+    "closedText": "{{institute}} no acepta solicitudes aquí en este momento. Póngase en contacto si todavía desea solicitar plaza.",
+    "hello": "Hola, {{name}}",
+    "helloNoName": "Hola",
+    "open": "Las solicitudes para {{intake}} están abiertas. Compruebe su elección y empiece.",
+    "lastDate": "Último día para solicitar: {{date}}",
+    "start": "Empezar mi solicitud",
+    "starting": "Empezando…",
+    "startFailed": "No pudimos iniciar su solicitud. Inténtelo de nuevo en un minuto.",
+    "comeBack": "Puede parar en cualquier momento y volver con este mismo enlace.",
+    "appliedTitle": "Ya ha enviado su solicitud",
+    "appliedText": "Continúe para ver el siguiente paso.",
+    "continue": "Continuar mi solicitud"
   }
 }

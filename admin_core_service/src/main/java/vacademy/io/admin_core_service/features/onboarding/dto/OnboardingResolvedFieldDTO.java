@@ -37,4 +37,6 @@ public class OnboardingResolvedFieldDTO {
     private Boolean isMandatory;
     private Boolean canEdit;
     private String value;
+    /** What they already told the institute when they enquired, for a form not submitted yet. */
+    private String suggestedValue;
 }
