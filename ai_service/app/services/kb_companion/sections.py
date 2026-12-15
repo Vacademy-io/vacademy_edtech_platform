@@ -8,6 +8,12 @@ heading and the next one.
 Opt-in per chapter, through the source's meta_json:
     {"headings_manual": [...], "lesson_sections": {"end": "Summary"}}
 `end` is an optional heading that closes the last section (summary, exercises).
+Two more optional keys repair a chapter by hand:
+    "moved": [{"from": "...", "to": "...", "section": "<heading>"}]
+        text read out of order (columns on a page): from the first phrase up to
+        the second, it is taken out of where it landed and given to `section`.
+    "rev": {"<heading>": 2}
+        marks that lesson as outdated, so it is written again (and billed again).
 Without the key nothing changes: a changed passage set is a new lesson version,
 which would recompile and re-bill lessons that institutes already have.
 """
@@ -55,8 +61,30 @@ def _heading_at(text: str, title: str) -> Optional[int]:
     return found[-1] if found else None
 
 
+def _phrase_at(text: str, phrase: str, start: int = 0) -> Optional[int]:
+    words = [re.escape(w) for w in phrase.translate(_QUOTES).split()]
+    m = re.compile(r"\s+".join(words)).search(text.translate(_QUOTES), start) if words else None
+    return m.start() if m else None
+
+
+def _spans(text: str, lo: int, hi: int, title: str, moved: List[Dict[str, Any]]) -> List[Tuple[int, int]]:
+    """The section's text ranges in reading order, after the hand repairs."""
+    spans, extra = [(lo, hi)], []
+    for m in moved:
+        a = _phrase_at(text, str(m.get("from") or ""))
+        b = _phrase_at(text, str(m.get("to") or ""), a) if a is not None else None
+        if a is None or b is None or b <= a:
+            continue
+        if m.get("section") == title:
+            extra.append((a, b))
+        spans = [(x, y) for s, e in spans for x, y in ((s, min(e, a)), (max(s, b), e)) if y > x] \
+            if a < hi and b > lo else spans
+    return sorted(spans + extra)
+
+
 def slice_section(chunks: List[Dict[str, Any]], headings: List[str], title: str,
-                  end: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+                  end: Optional[str] = None, moved: Optional[List[Dict[str, Any]]] = None,
+                  rev: Any = None) -> Optional[List[Dict[str, Any]]]:
     """The chunks of `title`'s section, clipped to it. None when the headings
     cannot all be placed in book order (the caller keeps the page-linked chunks)."""
     if title not in headings or not chunks:
@@ -67,11 +95,14 @@ def slice_section(chunks: List[Dict[str, Any]], headings: List[str], title: str,
         return None
     i = headings.index(title)
     lo, hi = marks[i], marks[i + 1] if i + 1 < len(marks) else len(text)
+    spans = _spans(text, lo, hi, title, [m for m in moved or [] if isinstance(m, dict)])
     out = []
     for c, a, b in zip(chunks, starts, [*starts[1:], len(text)]):
-        part = text[max(a, lo):min(b, hi)].strip() if min(b, hi) > max(a, lo) else ""
+        cuts = [(max(a, x), min(b, y)) for x, y in spans if min(b, y) > max(a, x)]
+        part = "\n".join(p for p in (text[x:y].strip() for x, y in cuts) if p)
         if part:
-            out.append({**c, "content_text": part, "clip": f"{max(a, lo)}-{min(b, hi)}"})
+            clip = "+".join(f"{x}-{y}" for x, y in cuts) + (f"#{rev}" if rev else "")
+            out.append({**c, "content_text": part, "clip": clip})
     return out or None
 
 
@@ -89,4 +120,7 @@ def section_chunks(repo, kb: Dict[str, Any], node: Dict[str, Any]) -> Optional[L
         kb_id=kb["id"], institute_id=kb["institute_id"], page_start=1, page_end=100000,
         limit=400, source_id=node["source_id"],
     )
-    return slice_section(chunks, headings, node.get("title") or "", opts.get("end"))
+    title = node.get("title") or ""
+    moved, rev = opts.get("moved"), opts.get("rev")
+    return slice_section(chunks, headings, title, opts.get("end"), moved if isinstance(moved, list) else None,
+                         rev.get(title) if isinstance(rev, dict) else None)

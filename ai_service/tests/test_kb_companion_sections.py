@@ -59,3 +59,19 @@ def test_a_heading_glued_to_a_sentence_counts_only_in_capitals():
     body = "Alpha Part\nText one ends here. BETA PART\nText two. Alpha Part\nmore two.\n"
     got = slice_section([{"chunk_id": "c", "content_text": body}], ["Alpha Part", "Beta Part"], "Beta Part")
     assert got[0]["content_text"].startswith("BETA PART") and "more two" in got[0]["content_text"]
+
+
+def test_text_read_out_of_order_is_given_back_to_its_section():
+    body = "Alpha\nabout alpha. 2. Safety needs text. Fig. 1 end of alpha.\nBeta\n1. Food needs.\nGamma\nlast."
+    moved = [{"from": "2. Safety", "to": "Fig. 1", "section": "Beta"}]
+    args = ([{"chunk_id": "c", "content_text": body}], ["Alpha", "Beta", "Gamma"])
+    alpha, beta = (slice_section(*args, h, moved=moved)[0] for h in ("Alpha", "Beta"))
+    assert "Safety" not in alpha["content_text"] and "end of alpha" in alpha["content_text"]
+    assert "Safety" in beta["content_text"] and "Food" in beta["content_text"]
+    assert "Safety" not in slice_section(*args, "Gamma", moved=moved)[0]["content_text"]
+
+
+def test_rev_changes_only_the_version_mark():
+    a, b = (slice_section(_chunks(), HEADS, "Germ Theory", "Summary", rev=r) for r in (None, 2))
+    assert [c["content_text"] for c in a] == [c["content_text"] for c in b]
+    assert a[0]["clip"] != b[0]["clip"]

@@ -24,9 +24,8 @@ interface RoundQuestion extends PracticeQuestion {
 }
 
 /** A new round: questions in a new order, options shuffled within each. */
-function makeRound(questions: PracticeQuestion[], shuffleOptions: boolean): RoundQuestion[] {
+function makeRound(questions: PracticeQuestion[]): RoundQuestion[] {
   return shuffled(questions).map((q) => {
-    if (!shuffleOptions) return { ...q, roundAnswer: q.answer_index };
     const order = shuffled(q.options.map((_, i) => i));
     return {
       ...q,
@@ -80,7 +79,7 @@ export function PracticeRunner({
   const recorded = useRef(-1);
 
   useEffect(() => {
-    if (questions.length > 0 && round.length === 0) setRound(makeRound(questions, false));
+    if (questions.length > 0 && round.length === 0) setRound(makeRound(questions));
   }, [questions, round.length]);
 
   const correctCount = round.filter((q) => picks[q.id] === q.roundAnswer).length;
@@ -108,7 +107,7 @@ export function PracticeRunner({
   }, [companionId, nodeId, correctCount, round.length, roundNo]);
 
   const tryAgain = () => {
-    setRound(makeRound(questions, true));
+    setRound(makeRound(questions));
     setRoundNo((n) => n + 1);
     setPicks({});
     setPosition(0);
