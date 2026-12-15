@@ -35,6 +35,7 @@ import { fetchAndStoreInstituteDetails } from "@/services/fetchAndStoreInstitute
 import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { identifyUser } from "@/lib/analytics";
+import { RefusedLinkSignIn } from "./RefusedLinkSignIn";
 import { EMAIL_OTP_VERIFICATION_ENABLED } from "@/constants/feature-flags";
 import { useTranslation } from "react-i18next";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
@@ -117,6 +118,7 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
   const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
   const [otpValues, setOtpValues] = useState<string[]>(Array(6).fill(""));
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [refusedUsername, setRefusedUsername] = useState<string | null>(null);
   const navigate = useNavigate();
   const hasCalledInitialAPI = useRef(false);
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -128,6 +130,50 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
       username: urlUsername || "",
     },
   });
+
+  /** Stores the session, then hands over to the page the link was for. */
+  const finishLogin = async (tokens: { accessToken: string; refreshToken: string }) => {
+    await setTokenInStorage(TokenKey.accessToken, tokens.accessToken);
+    await setTokenInStorage(TokenKey.refreshToken, tokens.refreshToken);
+
+    const tokenData = getTokenDecodedData(tokens.accessToken);
+    const userId = tokenData?.user;
+    const resolvedInstituteId = resolveInstituteId(instituteId, tokenData);
+    if (!resolvedInstituteId || !userId) return;
+
+    identifyUser(userId, {
+      username: tokenData?.username,
+      email: tokenData?.email,
+    });
+
+    try {
+      await fetchAndStoreInstituteDetails(resolvedInstituteId, userId);
+      getStudentDisplaySettings(true);
+    } catch (error) {
+      console.error("Error fetching institute details:", error);
+    }
+
+    try {
+      await fetchAndStoreStudentDetails(resolvedInstituteId, userId);
+    } catch {
+      toast.error(t("liveClass.loginForm.toast.studentDetailsFailed"));
+    }
+
+    toast.success(t("liveClass.loginForm.toast.loginSuccessTitle"), {
+      description: resolvedSuccessToastDescription,
+    });
+
+    if (onNavigate) {
+      onNavigate();
+    } else {
+      navigate({
+        to: "/study-library/live-class/$username",
+        params: { username: urlUsername },
+      });
+    }
+
+    onLoginSuccess();
+  };
 
   // Step 1: Get user details by username
   const getUserDetailsMutation = useMutation({
@@ -159,70 +205,15 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
           });
 
           if (response.data.accessToken) {
-            // Store tokens
-            await setTokenInStorage(
-              TokenKey.accessToken,
-              response.data.accessToken
-            );
-            await setTokenInStorage(
-              TokenKey.refreshToken,
-              response.data.refreshToken
-            );
-
-            // Decode token to get user data
-            const tokenData = getTokenDecodedData(response.data.accessToken);
-            const userId = tokenData?.user;
-            const resolvedInstituteId = resolveInstituteId(
-              instituteId,
-              tokenData
-            );
-
-            if (resolvedInstituteId && userId) {
-              identifyUser(userId, {
-                username: tokenData?.username,
-                email: tokenData?.email,
-              });
-
-              try {
-                await fetchAndStoreInstituteDetails(
-                  resolvedInstituteId,
-                  userId
-                );
-                getStudentDisplaySettings(true);
-              } catch (error) {
-                console.error("Error fetching institute details:", error);
-              }
-
-              try {
-                await fetchAndStoreStudentDetails(resolvedInstituteId, userId);
-              } catch {
-                toast.error(t("liveClass.loginForm.toast.studentDetailsFailed"));
-              }
-
-              toast.success(t("liveClass.loginForm.toast.loginSuccessTitle"), {
-                description: resolvedSuccessToastDescription,
-              });
-
-              if (onNavigate) {
-                onNavigate();
-              } else {
-                navigate({
-                  to: "/study-library/live-class/$username",
-                  params: { username: urlUsername },
-                });
-              }
-
-              onLoginSuccess();
-            }
+            await finishLogin(response.data);
           }
         } catch (error) {
           console.error("Trusted login failed:", error);
           // 401 = the institute requires a login code (?lc=) and this link has
           // none, or its code expired. The root route already tried any code.
+          // Asking again cannot help, so offer a one-time code instead.
           if (axios.isAxiosError(error) && error.response?.status === 401) {
-            toast.error(t("liveClass.loginForm.toast.linkExpired"), {
-              description: t("liveClass.loginForm.toast.linkExpiredDescription"),
-            });
+            setRefusedUsername(data.username || urlUsername);
             return;
           }
           toast.error(t("liveClass.loginForm.toast.loginFailedLater"), {
@@ -409,6 +400,16 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
   const onUsernameSubmit = (values: UsernameFormValues) => {
     getUserDetailsMutation.mutate(values.username);
   };
+
+  if (refusedUsername) {
+    return (
+      <RefusedLinkSignIn
+        username={refusedUsername}
+        instituteId={instituteId}
+        onSignedIn={finishLogin}
+      />
+    );
+  }
 
   return (
     <div className="w-full max-w-md mx-auto space-y-6">

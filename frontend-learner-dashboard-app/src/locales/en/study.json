@@ -291,6 +291,17 @@
             "days_one": "{{count}} Day",
             "days_other": "{{count}} Days"
         },
+        "linkSignIn": {
+            "title": "One more step to sign in",
+            "description": "This link needs a quick check that it is you. We will email you a 6-digit code, then take you straight on.",
+            "sendCode": "Email me a code",
+            "codeSentTo": "We sent a 6-digit code to {{address}}",
+            "codeLabel": "6-digit code",
+            "resend": "Send a new code",
+            "sendFailed": "We could not send a code. Try again in a few minutes, or sign in another way.",
+            "useOtherWay": "You are signed in on too many devices. Sign in another way to choose which one to sign out.",
+            "otherWay": "Sign in another way"
+        },
         "loginForm": {
             "continue": "Continue",
             "enterOtp": "Enter OTP",
@@ -306,8 +317,6 @@
                 "emailServiceUnavailable": "Email service is temporarily unavailable.",
                 "invalidUserData": "Invalid user data received",
                 "loggingIn": "Logging in...",
-                "linkExpired": "This login link has expired",
-                "linkExpiredDescription": "Ask for a new link, or sign in with your username and password.",
                 "loginFailedLater": "Login failed. Please try again later.",
                 "loginFailedRetry": "Login failed. Please try again.",
                 "loginSuccessTitle": "Login successful! Redirecting...",
