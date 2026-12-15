@@ -46,6 +46,8 @@ export function useCourseDisplaySettings() {
   const [chapterOpensFirstSlide, setChapterOpensFirstSlide] = useState<
     boolean | undefined
   >(undefined);
+  // Catalogue site whose course template is shown above the content ("" = none).
+  const [catalogueTemplateTag, setCatalogueTemplateTag] = useState("");
   // How Content Structure cards fit their thumbnail. "cover" crops to fill,
   // matching the admin dashboard; "contain" shows the whole artwork.
   const [contentCardImageFit, setContentCardImageFit] =
@@ -67,6 +69,7 @@ export function useCourseDisplaySettings() {
             readDebugEnrolledLayout() ?? cd.enrolledLayout ?? "full"
           );
           setChapterOpensFirstSlide(cd.chapterOpensFirstSlide);
+          setCatalogueTemplateTag((cd.catalogueTemplateTag ?? "").trim());
           setContentCardImageFit(cd.contentCardImageFit ?? "cover");
         }
       })
@@ -80,6 +83,7 @@ export function useCourseDisplaySettings() {
         setShowInstructors(false);
         setEnrolledLayout(readDebugEnrolledLayout() ?? "full");
         setChapterOpensFirstSlide(undefined);
+        setCatalogueTemplateTag("");
         setContentCardImageFit("cover");
       });
   }, []);
@@ -94,6 +98,7 @@ export function useCourseDisplaySettings() {
     showInstructors,
     enrolledLayout,
     chapterOpensFirstSlide,
+    catalogueTemplateTag,
     contentCardImageFit,
   };
 }

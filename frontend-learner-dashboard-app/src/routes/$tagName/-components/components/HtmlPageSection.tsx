@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RouteMatcher } from "../../-services/route-matcher";
 import { useNavigate } from '@tanstack/react-router';
@@ -22,6 +22,13 @@ import { embedUrlOf, previewVideoOf } from '../../$courseId/-utils/course-page-c
 
 /** Fired for data-vacademy="enrol" on a course page; CourseDetailsPage opens its enrolment flow. */
 export const OPEN_COURSE_ENROLLMENT_EVENT = 'openCourseEnrollment';
+
+/**
+ * True where the page is shown to a learner who is already enrolled (the course
+ * template shown inside the enrolled course page): its data-vacademy="enrol"
+ * buttons would offer to buy what they own, so they are hidden.
+ */
+export const HideEnrolButtonsContext = createContext(false);
 
 /**
  * A whole page pasted from elsewhere — ChatGPT/Claude, an agency, an old site.
@@ -71,6 +78,7 @@ export const HtmlPageSection = ({
     courseData?: CourseTokenSource | null;
 }) => {
     const hostRef = useRef<HTMLDivElement>(null);
+    const hideEnrol = useContext(HideEnrolButtonsContext);
     const navigate = useNavigate();
     // Read through a ref so the render effect depends on the page CONTENT only:
     // it now sets state (video mounts), and an unstable `navigate` identity in
@@ -149,6 +157,11 @@ export const HtmlPageSection = ({
                 siteCss: `${PLAIN_VIDEO_PLAYER_CSS}\n${siteCss || ''}`,
                 onAction,
             });
+            if (hideEnrol && host.shadowRoot) {
+                const hide = document.createElement('style');
+                hide.textContent = '[data-vacademy="enrol"]{display:none !important}';
+                host.shadowRoot.appendChild(hide);
+            }
             // Route links get the address their click goes to, so crawlers can follow them.
             if (host.shadowRoot) {
                 addRouteLinkHrefs(host.shadowRoot, (route) => RouteMatcher.pagePath(tagName, route));
@@ -213,7 +226,7 @@ export const HtmlPageSection = ({
             setVideoMounts([]);
             setCourseVideo(null);
         };
-    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey]);
+    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey, hideEnrol]);
 
     return (
         <>
