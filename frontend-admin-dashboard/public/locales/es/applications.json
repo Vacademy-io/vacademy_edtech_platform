@@ -142,5 +142,18 @@
         "copyFailed": "No se pudo copiar. Seleccione el enlace y cópielo.",
         "whatsapp": "Enviar por WhatsApp",
         "message": "Las solicitudes para {{intake}} están abiertas. Use este enlace para solicitar plaza: {{url}}"
+    },
+    "messages": {
+        "open": "Mensajes",
+        "title": "Mensajes a esta familia",
+        "automatic": "Mensajes automáticos",
+        "automaticHint": "Desactívelos si ya habla con ellos. No recibirán invitaciones, recordatorios ni mensajes de oferta del proceso de admisión.",
+        "none": "Aún no se ha enviado nada.",
+        "loadFailed": "No se pudieron cargar los mensajes.",
+        "notSent": "No enviado",
+        "channel": {
+            "WHATSAPP": "WhatsApp",
+            "EMAIL": "Correo"
+        }
     }
 }
