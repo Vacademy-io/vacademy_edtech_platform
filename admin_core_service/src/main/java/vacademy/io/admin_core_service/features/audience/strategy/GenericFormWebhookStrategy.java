@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.audience.dto.ProcessedFormDataDTO;
+import vacademy.io.admin_core_service.features.audience.util.LeadPhone;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.HashMap;
@@ -77,19 +78,11 @@ public class GenericFormWebhookStrategy implements FormWebhookStrategy {
             }
         }
 
-        // Format phone number: append 91 if length is 10
+        // Format phone number: digits with the country code (91 only for a bare Indian mobile)
         if (StringUtils.hasText(phone)) {
-            String cleanedPhone = phone.replaceAll("[^0-9]", "");
-            if (cleanedPhone.length() == 10) {
-                phone = "91" + cleanedPhone;
-                if (phoneFieldName != null) {
-                    formFields.put(phoneFieldName, phone);
-                }
-            } else {
-                phone = cleanedPhone;
-                if (phoneFieldName != null) {
-                    formFields.put(phoneFieldName, phone);
-                }
+            phone = LeadPhone.normalize(phone);
+            if (phoneFieldName != null) {
+                formFields.put(phoneFieldName, phone);
             }
         }
 
