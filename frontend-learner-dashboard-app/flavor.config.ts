@@ -357,4 +357,18 @@ export const flavorConfig: FlavorConfigs = {
     domain: "preppergurukul.com",
     subdomain: "lms",
   },
+
+  // M1 iOS app
+  "io.m1world.app": {
+    appName: "M1 World",
+    domain: "m1world.org",
+    subdomain: "student",
+  },
+
+  // M1 Android app
+  "com.m1world.app": {
+    appName: "M1 World",
+    domain: "m1world.org",
+    subdomain: "student",
+  },
 };
