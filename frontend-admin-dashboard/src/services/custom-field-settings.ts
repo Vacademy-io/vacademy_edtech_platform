@@ -6,6 +6,7 @@ import {
     UPDATE_CUSTOM_FIELD_SETTINGS,
 } from '@/constants/urls';
 import { resolveSystemFieldAccessor } from '@/components/design-system/utils/constants/system-field-columns';
+import { fetchNameSplitSetting } from '@/hooks/use-name-split-setting';
 import { parseFieldOptions } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
 
 const CUSTOM_FIELD_SETTINGS_KEY = 'CUSTOM_FIELD_SETTING';
@@ -1534,6 +1535,22 @@ export const getEnrollmentFormCustomFields = (
         .filter((field) => field.required || field.visibility?.learnerEnrollment === true);
 };
 
+/** Moves the given custom fields into the fixed (non-deletable) bucket. */
+const moveNameFieldsToFixed = (
+    settings: CustomFieldSettingsData,
+    ids: Array<string | null | undefined>
+): void => {
+    const wanted = new Set(ids.filter((id): id is string => !!id));
+    if (wanted.size === 0) return;
+    const moving = settings.customFields.filter((f) => wanted.has(f.id));
+    if (moving.length === 0) return;
+    settings.customFields = settings.customFields.filter((f) => !wanted.has(f.id));
+    moving.forEach((f) => {
+        settings.fixedFields.push({ ...f, canBeDeleted: false });
+    });
+    settings.fixedFields.sort((a, b) => a.order - b.order);
+};
+
 /**
  * Fetch custom field settings from API and update cache
  */
@@ -1545,7 +1562,7 @@ const fetchCustomFieldSettingsFromAPI = async (): Promise<CustomFieldSettingsDat
             throw new Error('Institute ID not found. Please log in again.');
         }
 
-        const [settingsResponse, usageResponse] = await Promise.all([
+        const [settingsResponse, usageResponse, nameSplit] = await Promise.all([
             authenticatedAxiosInstance.get<ApiCustomFieldResponse>(GET_INSITITUTE_SETTINGS, {
                 params: {
                     instituteId,
@@ -1560,6 +1577,8 @@ const fetchCustomFieldSettingsFromAPI = async (): Promise<CustomFieldSettingsDat
                     },
                 }
             ),
+            // Never rejects: off when the request fails.
+            fetchNameSplitSetting(),
         ]);
 
         let settings: CustomFieldSettingsData;
@@ -1646,6 +1665,15 @@ const fetchCustomFieldSettingsFromAPI = async (): Promise<CustomFieldSettingsDat
             setOriginalApiData(apiData);
 
             settings = mapApiResponseToUI(settingsResponse.data);
+
+            // Split names on: First Name / Last Name are the institute's name fields, kept
+            // with the fixed fields (not deletable) whatever their label says.
+            if (nameSplit.enabled) {
+                moveNameFieldsToFixed(settings, [
+                    nameSplit.first_name_field_id,
+                    nameSplit.last_name_field_id,
+                ]);
+            }
 
             // Attach usage data
             if (usageResponse.data && Array.isArray(usageResponse.data)) {

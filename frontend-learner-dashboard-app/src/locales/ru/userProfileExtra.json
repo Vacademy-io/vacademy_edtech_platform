@@ -75,6 +75,10 @@
         "fields": {
             "fullName": "Полное имя*",
             "fullNamePlaceholder": "Введите полное имя",
+            "firstName": "Имя",
+            "firstNamePlaceholder": "Введите имя",
+            "lastName": "Фамилия",
+            "lastNamePlaceholder": "Введите фамилию",
             "gender": "Пол*",
             "genderPlaceholder": "Выберите пол",
             "genderMale": "Мужской",

@@ -19,7 +19,9 @@
         "fathersMobile": "Әкесінің ұялы нөмірі",
         "fathersEmail": "Әкесінің эл. поштасы",
         "mothersMobile": "Анасының ұялы нөмірі",
-        "mothersEmail": "Анасының эл. поштасы"
+        "mothersEmail": "Анасының эл. поштасы",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "Үлгіні жүктеп алу",

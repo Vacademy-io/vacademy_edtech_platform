@@ -19,7 +19,9 @@
         "fathersMobile": "Мобильный отца",
         "fathersEmail": "Эл. почта отца",
         "mothersMobile": "Мобильный матери",
-        "mothersEmail": "Эл. почта матери"
+        "mothersEmail": "Эл. почта матери",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "Скачать шаблон",

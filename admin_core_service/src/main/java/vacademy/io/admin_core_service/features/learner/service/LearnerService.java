@@ -34,6 +34,10 @@ public class LearnerService {
     @Autowired
     private LearnerProfileEditGuard learnerProfileEditGuard;
 
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     public String editLearnerDetails(LearnerDetailsEditDTO learnerDetailsEditDTO, CustomUserDetails user) {
         if (Objects.isNull(learnerDetailsEditDTO)) {
             throw new VacademyException("Invalid request");
@@ -46,6 +50,18 @@ public class LearnerService {
         learnerProfileEditGuard.requireCanEdit(user, learnerDetailsEditDTO.getUserId(), requested);
         Student student = instituteStudentRepository.findTopByUserId(learnerDetailsEditDTO.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
+        // "Separate first and last name": First + Last become the full name, and both answers
+        // are stored on the learner so every form and integration reads the same halves.
+        if (personNameService != null && learnerDetailsEditDTO.getLastName() != null
+                && StringUtils.hasText(learnerDetailsEditDTO.getInstituteId())
+                && personNameService.isSplitEnabled(learnerDetailsEditDTO.getInstituteId())) {
+            String composed = personNameService.saveNameAnswers(learnerDetailsEditDTO.getUserId(),
+                    learnerDetailsEditDTO.getInstituteId(), learnerDetailsEditDTO.getFirstName(),
+                    learnerDetailsEditDTO.getLastName());
+            if (StringUtils.hasText(composed)) {
+                learnerDetailsEditDTO.setFullName(composed);
+            }
+        }
         // Captured before mutation: the LMS sync looks the user up by their
         // CURRENT email on the LMS, and only fires when name/email changed.
         String previousEmail = student.getEmail();

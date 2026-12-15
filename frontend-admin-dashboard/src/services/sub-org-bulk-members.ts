@@ -29,6 +29,11 @@ export interface SubOrgBulkLearner {
     email?: string;
     mobile_number?: string;
     username?: string;
+    /**
+     * The row's custom-field answers, keyed by custom field id. With "Separate first and
+     * last name" on, the server saves the First / Last Name answers for new accounts.
+     */
+    username_field_values?: Record<string, string>;
 }
 
 export interface SubOrgMoveMember {

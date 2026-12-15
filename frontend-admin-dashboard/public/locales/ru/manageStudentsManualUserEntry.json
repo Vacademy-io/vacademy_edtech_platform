@@ -63,7 +63,11 @@
         "usernameChecking": "Проверка доступности…",
         "usernameAvailable": "Имя пользователя свободно",
         "usernameTaken": "Уже занято. Введите другое имя пользователя.",
-        "usernameExisting": "Уже есть учащийся в этом учреждении — он будет зачислен"
+        "usernameExisting": "Уже есть учащийся в этом учреждении — он будет зачислен",
+        "firstNameLabel": "First Name",
+        "firstNamePlaceholder": "First name",
+        "lastNameLabel": "Last Name",
+        "lastNamePlaceholder": "Last name"
     },
     "extra": {
         "sectionTitle": "Дополнительные сведения",

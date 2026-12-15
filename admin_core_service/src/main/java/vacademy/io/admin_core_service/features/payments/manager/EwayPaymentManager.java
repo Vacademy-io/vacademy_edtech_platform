@@ -33,6 +33,12 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
     private final WebHookService webHookService;
     private final PaymentLogService paymentLogService;
 
+    // First/last name for the eWay customer: the learner's stored Last Name when the institute
+    // collects names separately, else the full name split at its first space.
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     public EwayPaymentManager(WebClient.Builder webClientBuilder,WebHookService webHookService,PaymentLogService paymentLogService) {
         this.webClient = webClientBuilder.build();
         this.jsonMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
@@ -90,6 +96,7 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
 
             transaction = createCardTransactionPayload(
                     fullName,
+                    customerName(user, request.getInstituteId(), fullName),
                     email,
                     ewayRequest,
                     (int) CurrencyRegistry.toMinorUnits(request.getAmount(), request.getCurrency()),
@@ -110,7 +117,9 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
     public Map<String, Object> createCustomer(UserDTO user, PaymentInitiationRequestDTO request,
                                               Map<String, Object> paymentGatewaySpecificData) {
 
-        EwayApiResponseDTO.Transaction transaction = createCardTransactionPayload(user.getFullName(), user.getEmail(), request.getEwayRequest(), 0, "CreateTokenCustomer", request.getCurrency());
+        EwayApiResponseDTO.Transaction transaction = createCardTransactionPayload(user.getFullName(),
+                customerName(user, request.getInstituteId(), user.getFullName()), user.getEmail(),
+                request.getEwayRequest(), 0, "CreateTokenCustomer", request.getCurrency());
         EwayApiResponseDTO response = callEwayTransactionApi(transaction, paymentGatewaySpecificData);
 
         if (response.Errors != null || !StringUtils.hasText(response.Customer.TokenCustomerID)) {
@@ -127,7 +136,9 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
     public Map<String, Object> createCustomerForUnknownUser(String email, PaymentInitiationRequestDTO request,
                                                             Map<String, Object> paymentGatewaySpecificData) {
 
-        EwayApiResponseDTO.Transaction transaction = createCardTransactionPayload("Anonymous User", email, request.getEwayRequest(), 0, "CreateTokenCustomer", request.getCurrency());
+        EwayApiResponseDTO.Transaction transaction = createCardTransactionPayload("Anonymous User",
+                customerName(null, null, "Anonymous User"), email,
+                request.getEwayRequest(), 0, "CreateTokenCustomer", request.getCurrency());
         EwayApiResponseDTO
                 response = callEwayTransactionApi(transaction, paymentGatewaySpecificData);
 
@@ -228,8 +239,10 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
                                                             Map<String, Object> paymentGatewaySpecificData) {
         EwayApiResponseDTO.Customer customer = new EwayApiResponseDTO.Customer();
         if (user != null) {
-            customer.FirstName = firstName(user.getFullName());
-            customer.LastName = lastName(user.getFullName());
+            vacademy.io.admin_core_service.features.name_split.NameParts name =
+                    customerName(user, request.getInstituteId(), user.getFullName());
+            customer.FirstName = StringUtils.hasText(name.first()) ? name.first() : "Member";
+            customer.LastName = name.last();
             customer.Email = user.getEmail();
         }
         if (!StringUtils.hasText(customer.Email)) {
@@ -304,22 +317,6 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
                         resp -> Mono.error(new VacademyException("Eway access-code lookup error: " + resp.statusCode())))
                 .bodyToMono(EwayApiResponseDTO.class)
                 .block();
-    }
-
-    private String firstName(String fullName) {
-        if (!StringUtils.hasText(fullName)) {
-            return "Member";
-        }
-        String[] parts = fullName.trim().split("\\s+");
-        return parts[0];
-    }
-
-    private String lastName(String fullName) {
-        if (!StringUtils.hasText(fullName)) {
-            return "";
-        }
-        String[] parts = fullName.trim().split("\\s+");
-        return parts.length > 1 ? parts[parts.length - 1] : "";
     }
 
     /**
@@ -397,12 +394,12 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
         String fullName = user != null && StringUtils.hasText(user.getFullName())
                 ? user.getFullName()
                 : request.getEwayRequest().getCardName();
-        fullName = ensureLastName(fullName);
-        String[] nameParts = StringUtils.hasText(fullName) ? fullName.split("\\s+", 2) : new String[]{""};
+        vacademy.io.admin_core_service.features.name_split.NameParts name =
+                customerName(user, request.getInstituteId(), fullName);
 
         EwayApiResponseDTO.Customer identity = new EwayApiResponseDTO.Customer();
-        identity.FirstName = nameParts[0];
-        identity.LastName = nameParts.length > 1 ? nameParts[1] : "";
+        identity.FirstName = name.first();
+        identity.LastName = name.last();
         identity.Email = StringUtils.hasText(request.getEmail())
                 ? request.getEmail()
                 : (user != null ? user.getEmail() : null);
@@ -557,7 +554,34 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
         return trimmed.split("\\s+").length == 1 ? trimmed + " " + trimmed : trimmed;
     }
 
-    private EwayApiResponseDTO.Transaction createCardTransactionPayload(String fullName, String email, EwayRequestDTO ewayRequest, int amount, String method, String currencyCode) {
+    /**
+     * FirstName/LastName for the eWay customer. Uses the learner's stored Last Name when the
+     * institute collects names separately ("Mary Anne" / "Smith"), otherwise splits the full
+     * name at its first space. A one-word name keeps eWay's required LastName filled by
+     * repeating it ("Jane" / "Jane"), as before.
+     */
+    private vacademy.io.admin_core_service.features.name_split.NameParts customerName(UserDTO user,
+            String instituteId, String fullName) {
+        String full = StringUtils.hasText(fullName) ? fullName
+                : (user != null ? user.getFullName() : null);
+        vacademy.io.admin_core_service.features.name_split.NameParts parts;
+        if (personNameService != null && user != null && StringUtils.hasText(user.getId())) {
+            parts = personNameService.resolve(user.getId(), instituteId, full);
+        } else {
+            parts = vacademy.io.admin_core_service.features.name_split.NameParts.splitFullName(full);
+        }
+        if (!StringUtils.hasText(parts.first()) && StringUtils.hasText(parts.last())) {
+            return new vacademy.io.admin_core_service.features.name_split.NameParts(parts.last(), parts.last());
+        }
+        if (StringUtils.hasText(parts.first()) && !StringUtils.hasText(parts.last())) {
+            return new vacademy.io.admin_core_service.features.name_split.NameParts(parts.first(), parts.first());
+        }
+        return parts;
+    }
+
+    private EwayApiResponseDTO.Transaction createCardTransactionPayload(String fullName,
+            vacademy.io.admin_core_service.features.name_split.NameParts name, String email,
+            EwayRequestDTO ewayRequest, int amount, String method, String currencyCode) {
         fullName = ensureLastName(fullName);
 
         EwayApiResponseDTO.CardDetails cardDetails = new EwayApiResponseDTO.CardDetails();
@@ -571,9 +595,8 @@ public class EwayPaymentManager implements PaymentServiceStrategy {
         customer.CardDetails = cardDetails;
         customer.Email = email;
         customer.Country = ewayRequest.getCountryCode();
-        String[] nameParts = StringUtils.hasText(fullName) ? fullName.split("\\s+", 2) : new String[]{""};
-        customer.FirstName = nameParts[0];
-        customer.LastName = nameParts.length > 1 ? nameParts[1] : "";
+        customer.FirstName = name.first();
+        customer.LastName = name.last();
 
         EwayApiResponseDTO.Transaction transaction = new EwayApiResponseDTO.Transaction();
         transaction.Customer = customer;

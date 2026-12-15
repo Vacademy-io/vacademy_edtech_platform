@@ -25,6 +25,9 @@ import SelectField from '@/components/design-system/select-field';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { composeName, withKnownLast } from '@/lib/name-split';
+import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNameInputs';
 import {
     PencilSimple,
     UserCircle,
@@ -154,7 +157,14 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
     // editable) twice — match by field type/name, then by value as a fallback.
     const digits = (s?: string | null) => (s ?? '').replace(/\D/g, '');
     const norm = (s?: string | null) => (s ?? '').trim().toLowerCase();
+    // Split names: First Name / Last Name answers are edited in place of Full Name.
+    const { setting: nameSplit } = useNameSplitSetting();
+    const firstNameFieldId = nameSplit.enabled ? nameSplit.first_name_field_id ?? '' : '';
+    const lastNameFieldId = nameSplit.enabled ? nameSplit.last_name_field_id ?? '' : '';
+    const splitNameOn = !!firstNameFieldId && !!lastNameFieldId;
+
     const isIdentityMirror = (f: LeadResponseField): boolean => {
+        if (splitNameOn && (f.id === firstNameFieldId || f.id === lastNameFieldId)) return true;
         const fieldType = (f.type ?? '').toLowerCase().trim();
         const n = (f.name ?? '').toLowerCase();
         const v = norm(f.rawValue);
@@ -265,6 +275,22 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
         responseFields.forEach((f) => {
             customFields[f.id] = f.rawValue ?? '';
         });
+        const formCustomFields: Record<string, string> = { ...customFields };
+        if (splitNameOn) {
+            // Stored answers (to send only real changes) and the boxes' values, worked out
+            // from the lead's name and its stored Last Name answer.
+            const answered = leadQuery.data
+                ? recentLeadResponseFields(leadQuery.data)
+                : allResponseFields;
+            const storedFirst =
+                answered.find((f) => f.id === firstNameFieldId)?.rawValue ?? '';
+            const storedLast = answered.find((f) => f.id === lastNameFieldId)?.rawValue ?? '';
+            customFields[firstNameFieldId] = storedFirst;
+            customFields[lastNameFieldId] = storedLast;
+            const parts = withKnownLast(selectedStudent.full_name || storedFirst, storedLast);
+            formCustomFields[firstNameFieldId] = parts.first;
+            formCustomFields[lastNameFieldId] = parts.last;
+        }
         seededCustomFields.current = customFields;
         form.reset(
             {
@@ -274,13 +300,13 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                 guardian_name: selectedStudent.fathers_name || '',
                 guardian_mobile: selectedStudent.father_mobile_number || '',
                 guardian_email: selectedStudent.father_email || '',
-                custom_fields: customFields,
+                custom_fields: formCustomFields,
             },
             { keepDirtyValues: seededThisOpen.current }
         );
         seededThisOpen.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedStudent, openDialog, responseFields]);
+    }, [selectedStudent, openDialog, responseFields, splitNameOn]);
 
     const mutation = useMutation({
         mutationFn: (values: EditLeadFormValues) => {
@@ -351,7 +377,20 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
         },
     });
 
-    const onSubmit = (values: EditLeadFormValues) => mutation.mutate(values);
+    const onSubmit = (values: EditLeadFormValues) => {
+        if (splitNameOn) {
+            const first = (values.custom_fields?.[firstNameFieldId] ?? '').trim();
+            const last = (values.custom_fields?.[lastNameFieldId] ?? '').trim();
+            if (!first || !last) {
+                form.setError('full_name', {
+                    message: !first ? 'First Name is required' : 'Last Name is required',
+                });
+                return;
+            }
+            values = { ...values, full_name: composeName(first, last) };
+        }
+        mutation.mutate(values);
+    };
 
     if (!selectedStudent || !responseId) return null;
 
@@ -414,6 +453,48 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                         title={t('sections.identity.title')}
                         helper={t('sections.identity.helper')}
                     >
+                        {splitNameOn ? (
+                            <FormField
+                                control={form.control}
+                                name="custom_fields"
+                                render={({ field }) => {
+                                    const values = field.value ?? {};
+                                    const nameError = form.formState.errors.full_name?.message;
+                                    return (
+                                        <FormItem>
+                                            <FormControl>
+                                                <FirstLastNameInputs
+                                                    size="medium"
+                                                    first={values[firstNameFieldId] ?? ''}
+                                                    last={values[lastNameFieldId] ?? ''}
+                                                    firstError={
+                                                        !values[firstNameFieldId] ? nameError : undefined
+                                                    }
+                                                    lastError={
+                                                        values[firstNameFieldId] &&
+                                                        !values[lastNameFieldId]
+                                                            ? nameError
+                                                            : undefined
+                                                    }
+                                                    onChange={(first, last) => {
+                                                        field.onChange({
+                                                            ...values,
+                                                            [firstNameFieldId]: first,
+                                                            [lastNameFieldId]: last,
+                                                        });
+                                                        form.setValue(
+                                                            'full_name',
+                                                            composeName(first, last),
+                                                            { shouldDirty: true, shouldValidate: true }
+                                                        );
+                                                    }}
+                                                />
+                                            </FormControl>
+                                        </FormItem>
+                                    );
+                                }}
+                            />
+                        ) : (
                         <FormField
                             control={form.control}
                             name="full_name"
@@ -433,6 +514,7 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                                 </FormItem>
                             )}
                         />
+                        )}
                     </FormCard>
 
                     {/* CONTACT */}

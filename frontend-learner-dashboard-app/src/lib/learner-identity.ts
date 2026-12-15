@@ -1,3 +1,5 @@
+import { composeFromEntries } from './name-split';
+
 
 /**
  * Structurally typed so ANY form shape can feed this — the product-page
@@ -103,7 +105,12 @@ export interface LearnerIdentity {
 export const resolveLearnerIdentity = (values: FieldValue[]): LearnerIdentity => ({
     email: pick(values, EMAIL_KEYS, looksLikeEmail),
     phone: pick(values, PHONE_KEYS, looksLikePhone),
-    name: pick(values, NAME_KEYS, looksLikeName),
+    // A form with a Last Name field (separate first and last name) gives
+    // "First Last"; the First Name field keeps its full_name key, so the key
+    // match alone would return the first name only.
+    name:
+        composeFromEntries(values.map((v) => ({ key: v.key, label: v.name, value: v.value }))) ??
+        pick(values, NAME_KEYS, looksLikeName),
 });
 
 /**

@@ -1,4 +1,6 @@
+import { fetchNameSplitSetting } from '@/hooks/use-name-split-setting';
 import { isBuiltInRegistrationField } from '@/components/common/custom-fields/builtin-registration-fields';
+import { normalizeNameKey } from '@/lib/name-split';
 import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
 import { fetchInstituteDefaultFields } from '@/services/custom-field-mappings';
 import { getInstituteId } from '@/constants/helper';
@@ -120,7 +122,11 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
         const instId = getInstituteId();
         if (!instId) return getDefaultCampaignFields();
 
-        const defaults = await fetchInstituteDefaultFields(instId);
+        // Read alongside the fields so the builder can lock Last Name when names are separate.
+        const [defaults] = await Promise.all([
+            fetchInstituteDefaultFields(instId),
+            fetchNameSplitSetting(),
+        ]);
         if (!defaults || defaults.length === 0) return getDefaultCampaignFields();
 
         // Alias groups: when one variant is seen, mark all aliases as seen
@@ -152,6 +158,10 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
             const key = generateKeyFromName(cf.fieldName);
             if (seenKeys.has(key)) return;
             markSeen(key);
+            // The institute's default name field keeps its full_name key whatever its label
+            // ("First Name" once split names are on), so it still stands for Full Name and
+            // the seed below must not add a second one.
+            if (normalizeNameKey(cf.fieldKey) === 'fullname') markSeen('full_name');
 
             const fieldType = mapFieldType(cf.fieldType || 'text');
             const transformed: CampaignFormCustomField = {

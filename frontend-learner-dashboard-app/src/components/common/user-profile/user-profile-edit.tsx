@@ -41,6 +41,8 @@ import type { Student } from "@/types/user/user-detail";
 import { FormProvider, useForm } from "react-hook-form";
 import { useFileUpload } from "@/hooks/use-file-upload";
 import { useSystemFieldVisibility } from "@/hooks/use-system-field-visibility";
+import { useNameSplit } from "@/hooks/use-name-split";
+import { composeFullName, splitFullName } from "@/lib/name-split";
 import PhoneInputField from "@/components/design-system/phone-input-field";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { useInstituteFeatureStore } from "@/stores/insititute-feature-store";
@@ -108,6 +110,13 @@ export default function EditProfile() {
   // Honor the admin's system-field toggles (Settings → Custom Fields). Fails open.
   const { isFieldVisible } = useSystemFieldVisibility();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // Separate first and last name (Settings → Custom Fields): the name is edited
+  // as First + Last and the server builds the account name from them.
+  const nameSplit = useNameSplit(studentData?.institute_id);
+  const [nameParts, setNameParts] = useState<{ first: string; last: string }>({
+    first: "",
+    last: "",
+  });
 
   const methods = useForm();
   const navigate = useNavigate();
@@ -238,6 +247,7 @@ export default function EditProfile() {
         }
 
         setStudentData(studentDetails);
+        setNameParts(splitFullName(studentDetails.full_name || ""));
 
         setFormData({
           user_id: studentDetails.user_id || "",
@@ -272,6 +282,14 @@ export default function EditProfile() {
     fetchStudentData();
   }, []);
 
+  const handleNamePartChange = (part: "first" | "last", value: string) => {
+    setNameParts((prev) => {
+      const next = { ...prev, [part]: value };
+      setFormData((fd) => ({ ...fd, full_name: composeFullName(next.first, next.last) }));
+      return next;
+    });
+  };
+
   const handleChange = (field: keyof UpdateStudentRequest, value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -293,7 +311,18 @@ export default function EditProfile() {
     setIsLoading(true);
 
     try {
-      await authenticatedAxiosInstance.put(STUDENT_DETAIL_EDIT, formData);
+      await authenticatedAxiosInstance.put(
+        STUDENT_DETAIL_EDIT,
+        nameSplit.enabled
+          ? {
+              ...formData,
+              full_name: composeFullName(nameParts.first, nameParts.last),
+              first_name: nameParts.first.trim(),
+              last_name: nameParts.last.trim(),
+              institute_id: studentData?.institute_id,
+            }
+          : formData
+      );
 
       if (studentData) {
         const updatedStudentData = {
@@ -452,19 +481,50 @@ export default function EditProfile() {
                   </div>
 
                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="full_name" className="text-xs uppercase font-medium text-gray-500">
-                        {t("profileEdit.fields.fullName")}
-                      </Label>
-                      <Input
-                        id="full_name"
-                        value={formData.full_name}
-                        onChange={(e) => handleChange("full_name", e.target.value)}
-                        placeholder={t("profileEdit.fields.fullNamePlaceholder")}
-                        required
-                        className="h-11 bg-gray-50 border-gray-200 focus:bg-white transition-colors"
-                      />
-                    </div>
+                    {nameSplit.enabled ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="first_name" className="text-xs uppercase font-medium text-gray-500">
+                            {t("profileEdit.fields.firstName")}
+                          </Label>
+                          <Input
+                            id="first_name"
+                            value={nameParts.first}
+                            onChange={(e) => handleNamePartChange("first", e.target.value)}
+                            placeholder={t("profileEdit.fields.firstNamePlaceholder")}
+                            required
+                            className="h-11 bg-gray-50 border-gray-200 focus:bg-white transition-colors"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="last_name" className="text-xs uppercase font-medium text-gray-500">
+                            {t("profileEdit.fields.lastName")}
+                          </Label>
+                          <Input
+                            id="last_name"
+                            value={nameParts.last}
+                            onChange={(e) => handleNamePartChange("last", e.target.value)}
+                            placeholder={t("profileEdit.fields.lastNamePlaceholder")}
+                            required
+                            className="h-11 bg-gray-50 border-gray-200 focus:bg-white transition-colors"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label htmlFor="full_name" className="text-xs uppercase font-medium text-gray-500">
+                          {t("profileEdit.fields.fullName")}
+                        </Label>
+                        <Input
+                          id="full_name"
+                          value={formData.full_name}
+                          onChange={(e) => handleChange("full_name", e.target.value)}
+                          placeholder={t("profileEdit.fields.fullNamePlaceholder")}
+                          required
+                          className="h-11 bg-gray-50 border-gray-200 focus:bg-white transition-colors"
+                        />
+                      </div>
+                    )}
 
                     {isFieldVisible("GENDER") && (
                       <div className="space-y-2">

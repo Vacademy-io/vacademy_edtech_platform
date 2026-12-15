@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isLockedNameField, useNameSplitSetting } from '@/hooks/use-name-split-setting';
 import { Controller, useFieldArray } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -215,6 +216,8 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
         'audienceManagerUseCreateAudienceCampaign'
     );
     const { instituteDetails } = useInstituteDetailsStore();
+    // Loads "Separate first and last name" so the builder can lock Last Name while it is on.
+    useNameSplitSetting();
     const isEditMode = Boolean(campaign);
     const editingCampaignId = useMemo(() => getCampaignIdentifier(campaign), [campaign]);
 
@@ -476,7 +479,10 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                     return true;
                 })
                 .map((field, index) => {
-                    const isSeeded = SEEDED.includes(field.key);
+                    // The default name field (and Last Name, with separate names) is locked by
+                    // its key, whatever its label.
+                    const isSeeded =
+                        SEEDED.includes(field.key) || isLockedNameField(field.fieldKey, field._id);
                     return {
                         id: field.id || String(index),
                         type: field.type,
@@ -649,7 +655,11 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                 return true;
                             })
                             .map((field, index) => {
-                                const isSeeded = SEEDED.includes(field.key);
+                                // The default name field (and Last Name, with separate names) is
+                                // locked by its key, whatever its label.
+                                const isSeeded =
+                                    SEEDED.includes(field.key) ||
+                                    isLockedNameField(field.fieldKey, field._id);
                                 return {
                                     id: field.id || String(index),
                                     type: field.type,

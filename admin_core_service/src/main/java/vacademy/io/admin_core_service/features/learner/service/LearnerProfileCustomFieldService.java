@@ -72,6 +72,10 @@ public class LearnerProfileCustomFieldService {
             "name", "fullname", "email", "emailid", "emailaddress",
             "phone", "phonenumber", "mobile", "mobilenumber", "contactnumber");
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.NameSplitSettingService nameSplitSettingService;
+
     private final CustomFieldValuesRepository customFieldValuesRepository;
     private final CustomFieldRepository customFieldRepository;
     private final InstituteCustomFieldRepository instituteCustomFieldRepository;
@@ -176,8 +180,10 @@ public class LearnerProfileCustomFieldService {
             locked.addAll(synced);
         }
 
+        Set<String> nameHalves = splitNameFieldIds(instituteId);
         return customFieldRepository.findAllById(fieldIds).stream()
                 .filter(LearnerProfileCustomFieldService::isShownOnProfile)
+                .filter(field -> !nameHalves.contains(field.getId()))
                 .sorted(profileComparator(profileOrder))
                 .map(field -> LearnerProfileCustomFieldDTO.builder()
                         .customFieldId(field.getId())
@@ -294,6 +300,32 @@ public class LearnerProfileCustomFieldService {
                     .forEach(row -> values.putIfAbsent(row.getCustomFieldId(), row.getValue()));
         }
         return values;
+    }
+
+    /**
+     * With "Separate first and last name" on, First and Last Name are edited as the name on
+     * the main profile form, so they are not listed (or saved) as ordinary profile fields.
+     */
+    private Set<String> splitNameFieldIds(String instituteId) {
+        try {
+            if (nameSplitSettingService == null) {
+                return Set.of();
+            }
+            var setting = nameSplitSettingService.getSetting(instituteId);
+            if (!setting.isEnabled()) {
+                return Set.of();
+            }
+            Set<String> ids = new HashSet<>();
+            if (StringUtils.hasText(setting.getFirstNameFieldId())) {
+                ids.add(setting.getFirstNameFieldId());
+            }
+            if (StringUtils.hasText(setting.getLastNameFieldId())) {
+                ids.add(setting.getLastNameFieldId());
+            }
+            return ids;
+        } catch (Exception e) {
+            return Set.of();
+        }
     }
 
     static boolean isShownOnProfile(CustomFields field) {

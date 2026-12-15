@@ -36,7 +36,11 @@
         "usernameChecking": "Checking availability…",
         "usernameAvailable": "Username is available",
         "usernameTaken": "Already taken. Enter a different username.",
-        "usernameExisting": "Existing learner in this institute — they will be enrolled"
+        "usernameExisting": "Existing learner in this institute — they will be enrolled",
+        "firstNameLabel": "First Name",
+        "firstNamePlaceholder": "First name",
+        "lastNameLabel": "Last Name",
+        "lastNamePlaceholder": "Last name"
     },
     "extra": {
         "sectionTitle": "Additional Details",

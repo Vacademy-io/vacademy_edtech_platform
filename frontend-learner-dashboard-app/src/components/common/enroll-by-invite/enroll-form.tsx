@@ -112,7 +112,9 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
 import { resolveLearnerIdentity } from "@/lib/learner-identity";
+import { nameRoleOf, splitFullName } from "@/lib/name-split";
 import { extractVideoId } from "@/utils/study-library/tracking/extractVideoId";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 // SUBSCRIPTION, FREE, UPFRONT, DONATION
 
@@ -303,6 +305,9 @@ const EnrollByInvite = ({
   });
 
   const { instituteId, inviteCode, ref } = Route.useSearch();
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(instituteId);
 
   // Keep ref in sync with state for referRequest (to avoid closure issues)
   useEffect(() => {
@@ -626,7 +631,27 @@ const EnrollByInvite = ({
             }
           }
 
-          if (prefillData["__smart_name"]) {
+          // Separate first and last name: an invite with First Name + Last Name
+          // fields gets the existing full name split across the two.
+          const smartFirstKey = Object.keys(newDefaultValues).find(
+            (k) =>
+              nameRoleOf({ id: newDefaultValues[k]?.id, key: k, label: newDefaultValues[k]?.name }) ===
+              "FIRST",
+          );
+          const smartLastKey = Object.keys(newDefaultValues).find(
+            (k) =>
+              nameRoleOf({ id: newDefaultValues[k]?.id, key: k, label: newDefaultValues[k]?.name }) ===
+              "LAST",
+          );
+          if (prefillData["__smart_name"] && smartFirstKey && smartLastKey) {
+            const parts = splitFullName(String(prefillData["__smart_name"]));
+            if (!newDefaultValues[smartFirstKey].value) {
+              newDefaultValues[smartFirstKey].value = parts.first;
+            }
+            if (!newDefaultValues[smartLastKey].value) {
+              newDefaultValues[smartLastKey].value = parts.last;
+            }
+          } else if (prefillData["__smart_name"]) {
             const nameKey = Object.keys(newDefaultValues).find(
               (k) =>
                 k.toLowerCase().includes("name") ||

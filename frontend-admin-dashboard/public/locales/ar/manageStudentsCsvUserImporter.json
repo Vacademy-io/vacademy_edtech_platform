@@ -19,7 +19,9 @@
         "fathersMobile": "جوال الأب",
         "fathersEmail": "بريد الأب الإلكتروني",
         "mothersMobile": "جوال الأم",
-        "mothersEmail": "بريد الأم الإلكتروني"
+        "mothersEmail": "بريد الأم الإلكتروني",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "تنزيل القالب",
