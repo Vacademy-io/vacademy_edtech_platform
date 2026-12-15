@@ -130,6 +130,7 @@ describe("public/site-assistant.js (loader)", () => {
     document.head.innerHTML = "";
     localStorage.clear();
     sessionStorage.clear();
+    localStorage.setItem("vsa:look:brahm", JSON.stringify({ at: Date.now() })); // a recent look lookup: tests below opt in to the first-visit request
     const s = document.createElement("script");
     s.setAttribute("src", `${FRAME_ORIGIN}/site-assistant.js`);
     s.setAttribute("data-key", "vak_pub_123");
@@ -172,7 +173,7 @@ describe("public/site-assistant.js (loader)", () => {
   };
 
   it("stays small", () => {
-    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(8000); // was 7000 before the avatar preload + bubble face
+    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(9500); // was 7000 before the avatar preload + bubble face + first-visit look
   });
 
   it("draws only a launcher on page load: no session (and no conversation row) per page view", async () => {
@@ -188,6 +189,72 @@ describe("public/site-assistant.js (loader)", () => {
     await flush();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(loaderFrame()).not.toBeNull();
+  });
+
+  describe("first visit: the bubble's look comes from GET /look (no session)", () => {
+    const lookReply = (avatar_url: string | null = "https://cdn.example/av.png") =>
+      fetchMock.mockImplementationOnce(
+        async () =>
+          new Response(JSON.stringify({ name: "Ask BV", avatar_url, accent_color: "#aa3300", position: "bottom-right" }), { // design-lint-ignore: an institute's accent colour (data)
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      );
+    const firstVisit = () => localStorage.removeItem("vsa:look:brahm");
+
+    it("asks once with the key (GET, no cookies), dresses the bubble and remembers it for the next page", async () => {
+      firstVisit();
+      lookReply();
+      new Function(LOADER)();
+      await flush();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(String(url)).toMatch(/\/ai-service\/site-assistant\/v1\/look\?site_tag=brahm$/);
+      expect(init).toMatchObject({ credentials: "omit", headers: { "X-API-Key": "vak_pub_123" } });
+      expect(init.method).toBeUndefined();
+      const btn = launcherButton()!;
+      expect(btn.getAttribute("aria-label")).toBe("Chat with Ask BV");
+      expect(btn.style.right).toBe("24px");
+      expect(btn.style.left).toBe("");
+      expect(JSON.parse(localStorage.getItem("vsa:look:brahm")!)).toMatchObject({ name: "Ask BV", av: "https://cdn.example/av.png" });
+
+      // next page: nothing is fetched, the saved look dresses the bubble at once
+      delete (window as { __vacademySiteAssistant?: boolean }).__vacademySiteAssistant;
+      document.body.innerHTML = "";
+      new Function(LOADER)();
+      await flush();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(launcherButton()!.getAttribute("aria-label")).toBe("Chat with Ask BV");
+    });
+
+    it("never keeps an http avatar", async () => {
+      firstVisit();
+      lookReply("http://cdn.example/av.png");
+      new Function(LOADER)();
+      await flush();
+      expect(JSON.parse(localStorage.getItem("vsa:look:brahm")!).av).toBe("");
+    });
+
+    it("a failed look keeps the default bubble and is not retried for an hour", async () => {
+      firstVisit();
+      fetchMock.mockImplementationOnce(async () => new Response("{}", { status: 403 }));
+      new Function(LOADER)();
+      await flush();
+      expect(launcherButton()!.getAttribute("aria-label")).toBe("Chat with us");
+      delete (window as { __vacademySiteAssistant?: boolean }).__vacademySiteAssistant;
+      document.body.innerHTML = "";
+      new Function(LOADER)();
+      await flush();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not asked for when this browser already has a chat session saved", async () => {
+      firstVisit();
+      localStorage.setItem("vsa:session:brahm", JSON.stringify({ id: "s0", at: Date.now(), name: "Ask BV" }));
+      new Function(LOADER)();
+      await flush();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 
   it("remembers the assistant's name / colour / side for the next page's launcher", async () => {

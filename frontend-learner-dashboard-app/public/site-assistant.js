@@ -8,16 +8,17 @@ var sc = d.currentScript || [].slice.call(d.querySelectorAll('script[data-key][s
 if (!sc) return;
 w.__vacademySiteAssistant = true;
 var at = function (n) { return sc.getAttribute("data-" + n) || ""; };
-var key = at("key"), site = at("site"), pos = /left/.test(at("position")) ? "left" : "right", origin, api;
+var key = at("key"), site = at("site"), pos = /left/.test(at("position")) ? "left" : "right", origin, api, lookApi;
 if (!key || !site) return warn("data-key and data-site required");
 try {
   origin = new URL(sc.src, L.href).origin;
   var b = new URL(at("api-base") || "https://backend-stage.vacademy.io");
   if (b.protocol !== "https:" && b.hostname !== "localhost") return warn("data-api-base must be https");
   api = b.origin + b.pathname.replace(/\/+$/, "") + "/ai-service/site-assistant/v1/sessions";
+  lookApi = api.replace(/sessions$/, "look") + "?site_tag=" + encodeURIComponent(site);
 } catch (e) { return warn("bad URL"); }
 
-var SKEY = "vsa:session:" + site, RKEY = "vsa:reopen:" + site;
+var SKEY = "vsa:session:" + site, LKEY = "vsa:look:" + site, RKEY = "vsa:reopen:" + site;
 var session, frame, btn, busy, open, href = L.href, overflow = null;
 
 function warn(m) { w.console && console.warn("[site-assistant] " + m); }
@@ -123,28 +124,45 @@ w.addEventListener("popstate", changed);
 w.addEventListener("hashchange", changed);
 setInterval(changed, 1500); // SPA nav
 
-// bubble until first open (no request per page view)
+// bubble until first open (no session per page view). Look: this chat's saved session, else the public /look reply.
+function looks() { try { var l = JSON.parse(get(ls, LKEY) || "null"); return l && typeof l.at == "number" ? l : null; } catch (e) { return null; } }
+function dress(s) {
+  var p = /left|right/.exec(s.pos || ""), av = httpsUrl(s.av);
+  btn.setAttribute("aria-label", "Chat with " + String(s.name || "us").slice(0, 80));
+  btn.style.left = btn.style.right = "";
+  btn.style[p ? p[0] : pos] = "24px";
+  btn.style.background = /^#[0-9a-f]{3,8}$/i.test(s.color) ? s.color : "#2563eb";
+  if (!av) return;
+  var im = new Image(); // face on the bubble once loaded, chat icon until then
+  im.onload = function () {
+    if (!btn) return;
+    im.style.cssText = "width:100%;height:100%;border-radius:50%;object-fit:cover";
+    btn.textContent = "";
+    btn.style.background = "none"; // the picture brings its own look; no accent disc behind a transparent one
+    btn.append(im);
+  };
+  im.src = av;
+}
 function launcher() {
-  var s = saved(), p = /left|right/.exec(s.pos || "");
+  var s = saved(), l = s.id ? null : looks();
   btn = d.createElement("button");
   btn.type = "button";
-  btn.setAttribute("aria-label", "Chat with " + String(s.name || "us").slice(0, 80));
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>';
-  btn.style.cssText = "position:fixed;bottom:24px;" + (p ? p[0] : pos) + ":24px;width:56px;height:56px;border:0;" +
-    "border-radius:50%;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 16px #0004;z-index:2147483000;" +
-    "background:" + (/^#[0-9a-f]{3,8}$/i.test(s.color) ? s.color : "#2563eb");
+  btn.style.cssText = "position:fixed;bottom:24px;width:56px;height:56px;border:0;" +
+    "border-radius:50%;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 16px #0004;z-index:2147483000";
   btn.onclick = start;
+  dress(s.id ? s : l || {});
   d.body.append(btn);
-  var av = httpsUrl(s.av), im = new Image(); // returning visitor: face on the bubble once loaded, chat icon until then
-  if (av) {
-    im.onload = function () {
-      if (!btn) return;
-      im.style.cssText = "width:100%;height:100%;border-radius:50%;object-fit:cover";
-      btn.textContent = "";
-      btn.style.background = "none"; // the picture brings its own look; no accent disc behind a transparent one
-      btn.append(im);
-    };
-    im.src = av;
+  // first visit: ask once for the bubble's look (a day; an hour after a failure), then the face is there from the next page on
+  if (!s.id && (!l || Date.now() - l.at > (l.name || l.av ? 864e5 : 36e5))) {
+    fetch(lookApi, { credentials: "omit", headers: { "X-API-Key": key } }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (j) {
+      var v = { at: Date.now(), name: j.name, color: j.accent_color, pos: j.position, av: httpsUrl(j.avatar_url) };
+      set(ls, LKEY, JSON.stringify(v));
+      if (btn && !frame) dress(v);
+    }, function () { set(ls, LKEY, JSON.stringify({ at: Date.now() })); });
   }
 }
 function start() {
