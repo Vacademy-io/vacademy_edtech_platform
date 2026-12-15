@@ -18,6 +18,7 @@ import vacademy.io.notification_service.features.notification_log.MessageOriginP
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppTemplateRenderer;
 import vacademy.io.notification_service.features.communication_timeline.dto.CommunicationTimelineRequest;
 import vacademy.io.notification_service.features.communication_timeline.dto.UnifiedCommunicationDTO;
+import vacademy.io.notification_service.config.MessageHistoryInstituteFilter;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -70,16 +71,16 @@ public class CommunicationTimelineService {
         List<String> notificationTypes = resolveNotificationTypes(request.getChannels(), request.getDirection());
 
         // Query notification_log
-        Page<NotificationLog> logs;
-        if (request.getFromDate() != null || request.getToDate() != null) {
-            logs = notificationLogRepository.findByUserIdAndTypesAndDateRange(
-                    request.getUserId(), notificationTypes,
-                    request.getFromDate(), request.getToDate(),
-                    pageable);
-        } else {
-            logs = notificationLogRepository.findByUserIdAndNotificationTypeInOrderByNotificationDateDesc(
-                    request.getUserId(), notificationTypes, pageable);
-        }
+        Page<NotificationLog> logs = MessageHistoryInstituteFilter.page("communications/user", notificationLogRepository,
+                MessageHistoryInstituteFilter.Lookup.ofUser(request.getUserId(), notificationTypes,
+                        request.getFromDate(), request.getToDate()),
+                request.getRestrictToInstituteId(), pageable,
+                () -> request.getFromDate() != null || request.getToDate() != null
+                        ? notificationLogRepository.findByUserIdAndTypesAndDateRange(
+                                request.getUserId(), notificationTypes,
+                                request.getFromDate(), request.getToDate(), pageable)
+                        : notificationLogRepository.findByUserIdAndNotificationTypeInOrderByNotificationDateDesc(
+                                request.getUserId(), notificationTypes, pageable));
 
         // Collect EMAIL log IDs for batch enrichment with tracking events
         List<String> emailLogIds = logs.getContent().stream()
@@ -111,8 +112,7 @@ public class CommunicationTimelineService {
         // Map to DTOs
         Map<String, WhatsAppTemplateRenderer.InstituteTemplates> templateCache = templateRenderer.newCache();
         WhatsAppMessageOriginResolver.Cache originCache = originResolver != null ? originResolver.newCache() : null;
-        List<UnifiedCommunicationDTO> dtos = vacademy.io.notification_service.config.MessageHistoryInstituteFilter
-                .filter("communications/user", logs.getContent(), request.getRestrictToInstituteId()).stream()
+        List<UnifiedCommunicationDTO> dtos = logs.getContent().stream()
                 .map(nl -> mapToDTO(nl, latestEmailEvents, allEmailEvents, templateCache, originCache))
                 .collect(Collectors.toList());
 
@@ -610,31 +610,23 @@ public class CommunicationTimelineService {
             fetchWa = fetchWa && wantWhatsApp;
         }
 
-        Page<NotificationLog> logs;
-        boolean hasDateRange = request.getFromDate() != null || request.getToDate() != null;
-
-        if (fetchEmail && fetchWa) {
-            logs = hasDateRange
-                    ? notificationLogRepository.findByEmailAndPhoneChannelsAndDateRange(
-                            email, phone, emailTypes, waTypes,
-                            request.getFromDate(), request.getToDate(), pageable)
-                    : notificationLogRepository.findByEmailAndPhoneChannels(
-                            email, phone, emailTypes, waTypes, pageable);
-        } else if (fetchEmail) {
-            logs = hasDateRange
-                    ? notificationLogRepository.findByChannelIdAndTypesAndDateRange(
-                            email, emailTypes, request.getFromDate(), request.getToDate(), pageable)
-                    : notificationLogRepository.findByChannelIdAndNotificationTypeInOrderByNotificationDateDesc(
-                            email, emailTypes, pageable);
-        } else if (fetchWa) {
-            logs = hasDateRange
-                    ? notificationLogRepository.findByChannelIdAndTypesAndDateRange(
-                            phone, waTypes, request.getFromDate(), request.getToDate(), pageable)
-                    : notificationLogRepository.findByChannelIdAndNotificationTypeInOrderByNotificationDateDesc(
-                            phone, waTypes, pageable);
-        } else {
+        if (!fetchEmail && !fetchWa) {
             return new PageImpl<>(List.of(), pageable, 0);
         }
+        Map<String, List<String>> typesByChannel = new LinkedHashMap<>();
+        if (fetchEmail) {
+            typesByChannel.put(email, emailTypes);
+        }
+        if (fetchWa) {
+            typesByChannel.put(phone, waTypes);
+        }
+        boolean withEmail = fetchEmail;
+        boolean withPhone = fetchWa;
+        Page<NotificationLog> logs = MessageHistoryInstituteFilter.page("communications/by-channel",
+                notificationLogRepository,
+                MessageHistoryInstituteFilter.Lookup.ofChannels(typesByChannel, request.getFromDate(), request.getToDate()),
+                request.getRestrictToInstituteId(), pageable,
+                () -> findByChannel(request, withEmail, withPhone, emailTypes, waTypes, pageable));
 
         List<String> emailLogIds = logs.getContent().stream()
                 .filter(nl -> "EMAIL".equals(nl.getNotificationType()))
@@ -662,11 +654,38 @@ public class CommunicationTimelineService {
 
         Map<String, WhatsAppTemplateRenderer.InstituteTemplates> templateCache = templateRenderer.newCache();
         WhatsAppMessageOriginResolver.Cache originCache = originResolver != null ? originResolver.newCache() : null;
-        List<UnifiedCommunicationDTO> dtos = vacademy.io.notification_service.config.MessageHistoryInstituteFilter
-                .filter("communications/by-channel", logs.getContent(), request.getRestrictToInstituteId()).stream()
+        List<UnifiedCommunicationDTO> dtos = logs.getContent().stream()
                 .map(nl -> mapToDTO(nl, latestEmailEvents, allEmailEvents, templateCache, originCache))
                 .collect(Collectors.toList());
 
         return new PageImpl<>(dtos, pageable, logs.getTotalElements());
+    }
+
+    /** The address's rows from every institute. */
+    private Page<NotificationLog> findByChannel(CommunicationTimelineRequest request, boolean fetchEmail, boolean fetchWa,
+                                                List<String> emailTypes, List<String> waTypes, Pageable pageable) {
+        String email = request.getEmail();
+        String phone = request.getPhone();
+        boolean hasDateRange = request.getFromDate() != null || request.getToDate() != null;
+        if (fetchEmail && fetchWa) {
+            return hasDateRange
+                    ? notificationLogRepository.findByEmailAndPhoneChannelsAndDateRange(
+                            email, phone, emailTypes, waTypes,
+                            request.getFromDate(), request.getToDate(), pageable)
+                    : notificationLogRepository.findByEmailAndPhoneChannels(
+                            email, phone, emailTypes, waTypes, pageable);
+        }
+        if (fetchEmail) {
+            return hasDateRange
+                    ? notificationLogRepository.findByChannelIdAndTypesAndDateRange(
+                            email, emailTypes, request.getFromDate(), request.getToDate(), pageable)
+                    : notificationLogRepository.findByChannelIdAndNotificationTypeInOrderByNotificationDateDesc(
+                            email, emailTypes, pageable);
+        }
+        return hasDateRange
+                ? notificationLogRepository.findByChannelIdAndTypesAndDateRange(
+                        phone, waTypes, request.getFromDate(), request.getToDate(), pageable)
+                : notificationLogRepository.findByChannelIdAndNotificationTypeInOrderByNotificationDateDesc(
+                        phone, waTypes, pageable);
     }
 }
