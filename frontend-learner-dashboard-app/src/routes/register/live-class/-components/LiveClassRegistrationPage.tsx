@@ -769,7 +769,7 @@ export default function LiveClassRegistrationPage() {
 
   // The institute's chosen page design (Live Session settings). null = the standard page below.
   const startIso = convertedStartIso(data?.startTime, sessionDetails);
-  const { template, tokens, musicUrl } = useSessionTemplate({
+  const { template, tokens, musicUrl, loading: templateLoading } = useSessionTemplate({
     config: data?.publicPage,
     data,
     sessionDetails,
@@ -780,7 +780,7 @@ export default function LiveClassRegistrationPage() {
     hideInstituteName: domainRouting.hideInstituteName === true,
   });
 
-  if (isLoading || resolvingRegistration) return <DashboardLoader />;
+  if (isLoading || resolvingRegistration || templateLoading) return <DashboardLoader />;
 
   // Price banner + payment / registered / registration form. Both layouts show exactly this.
   const registrationPanel = (
