@@ -152,7 +152,7 @@ public class LinkOtpLoginService {
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid OTP!");
         }
         log.info("LINK_OTP_LOGIN user={} institute={}", user.get().getId(), request.instituteId());
-        return learnerAuthManager.issueTrustedLoginTokens(user.get());
+        return learnerAuthManager.issueTrustedLoginTokens(user.get(), request.instituteId());
     }
 
     /** An expired code is reported as an error by notification-service; here it is simply not right. */

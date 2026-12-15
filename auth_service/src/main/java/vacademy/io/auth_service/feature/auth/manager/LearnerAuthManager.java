@@ -975,7 +975,7 @@ public class LearnerAuthManager {
                                         });
                         log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via login code from IP {}",
                                         codeUser.getUsername(), codeUser.getId(), requestIP);
-                        return issueTrustedLoginTokens(codeUser);
+                        return issueTrustedLoginTokens(codeUser, loginCodeService.instituteOf(code).orElse(instituteId));
                 }
 
                 // Check if feature is enabled
@@ -1042,7 +1042,7 @@ public class LearnerAuthManager {
                 log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via trusted endpoint from IP {}",
                                 username, user.getId(), requestIP);
 
-                return issueTrustedLoginTokens(user);
+                return issueTrustedLoginTokens(user, instituteId);
         }
 
         /**
@@ -1105,7 +1105,7 @@ public class LearnerAuthManager {
          * Signs in the learner a link names: no device limit, so a class link goes straight on.
          * For callers that have already checked the link, its code or an emailed code.
          */
-        public JwtResponseDto issueTrustedLoginTokens(User user) {
+        public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId) {
                 // Delete existing refresh tokens (same as regular login)
                 refreshTokenService.deleteAllRefreshToken(user);
 
@@ -1120,11 +1120,28 @@ public class LearnerAuthManager {
                 );
 
                 // Generate JWT with 10-day expiry (same as login-otp-ten-days)
+                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(),
+                                permissions, 10);
+                // Where the institute has a device limit, a login without a session row counts as ended.
+                String sessionInstitute = instituteId == null || instituteId.isBlank() ? learnerInstituteOf(user)
+                                : instituteId;
+                if (sessionInstitute != null) {
+                        userSessionService.createSession(user.getId(), sessionInstitute, accessToken, "WEB");
+                }
                 return JwtResponseDto.builder()
-                                .accessToken(jwtService.generateToken(user, user.getRoles().stream().toList(),
-                                                permissions, 10))
+                                .accessToken(accessToken)
                                 .refreshToken(refreshToken.getToken())
                                 .build();
+        }
+
+        /** The institute a learner belongs to when the link names none; null when there is no such role. */
+        private static String learnerInstituteOf(User user) {
+                return user.getRoles().stream()
+                                .filter(r -> r.getRole() != null && "STUDENT".equalsIgnoreCase(r.getRole().getName()))
+                                .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()))
+                                .map(vacademy.io.common.auth.entity.UserRole::getInstituteId)
+                                .filter(id -> id != null && !id.isBlank())
+                                .findFirst().orElse(null);
         }
 
         /**

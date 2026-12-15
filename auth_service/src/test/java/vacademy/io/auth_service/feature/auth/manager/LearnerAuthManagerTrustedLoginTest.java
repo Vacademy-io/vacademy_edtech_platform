@@ -57,6 +57,7 @@ class LearnerAuthManagerTrustedLoginTest {
     @Mock JwtService jwtService;
     @Mock LoginCodeService loginCodeService;
     @Mock TrustedLoginEligibility eligibility;
+    @Mock vacademy.io.auth_service.feature.user.service.UserSessionService sessions;
 
     @InjectMocks LearnerAuthManager manager;
 
@@ -71,6 +72,7 @@ class LearnerAuthManagerTrustedLoginTest {
         UserRole studentRole = new UserRole();
         studentRole.setRole(role);
         studentRole.setStatus("ACTIVE");
+        studentRole.setInstituteId("inst-9");
         User user = User.builder().id("u-1").username("asha").build();
         user.setRoles(new HashSet<>(List.of(studentRole)));
         return user;
@@ -249,6 +251,7 @@ class LearnerAuthManagerTrustedLoginTest {
 
         assertEquals("access", tokens.getAccessToken());
         assertEquals(List.of(), codelessLines());
+        verify(sessions).createSession("u-1", "inst-1", "access", "WEB");
     }
 
     @Test
@@ -260,6 +263,13 @@ class LearnerAuthManagerTrustedLoginTest {
                 () -> manager.loginByUsernameTrusted("asha", null, "old-code-0123456789", null, "203.0.113.9"));
 
         assertEquals(HttpStatus.UNAUTHORIZED, refused.getStatus());
+    }
+
+    @Test
+    void aLinkThatNamesNoInstituteRecordsTheSessionAtTheLearnersOwn() {
+        when(eligibility.nonLearnerAccess(account)).thenReturn(List.of());
+        login();
+        verify(sessions).createSession("u-1", "inst-9", "access", "WEB");
     }
 
     @Test
