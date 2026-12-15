@@ -20,6 +20,7 @@ from ..kb.repository import KbRepository
 from ..kb.retrieval import Citation, KbRetrievalService
 from . import llm, model_choice
 from .lesson import LANG_NAMES
+from .sections import section_chunks
 from .shell import figure_label
 
 logger = logging.getLogger(__name__)
@@ -104,7 +105,8 @@ async def retrieve(db, *, kb: Dict[str, Any], institute_id: str, question: str,
     )
     if node:
         repo = KbRepository(db)
-        local = repo.get_chunks_for_node(kb_id=kb["id"], institute_id=kb["institute_id"], node_id=node["id"], limit=3)
+        local = (section_chunks(repo, kb, node) or repo.get_chunks_for_node(
+            kb_id=kb["id"], institute_id=kb["institute_id"], node_id=node["id"], limit=3))[:3]
         figs = repo.get_figures_by_ids([f for c in local for f in c.get("figure_ids") or []])
         for c in local:
             c["figures"] = [figs[f] for f in c.get("figure_ids") or [] if f in figs]

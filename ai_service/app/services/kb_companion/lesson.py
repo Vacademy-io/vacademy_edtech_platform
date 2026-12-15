@@ -23,6 +23,7 @@ from ..ai_billing import UC, charge_tool, metering_user
 from ..kb.repository import KbRepository
 from . import llm, model_choice
 from .repository import CompanionRepository
+from .sections import section_chunks
 from .shell import KIT_GUIDE, fallback_fragment, figure_label, sanitize_fragment, wrap_card
 
 logger = logging.getLogger(__name__)
@@ -118,7 +119,9 @@ def gather_material(db, kb: Dict[str, Any], node: Dict[str, Any]) -> Material:
     topic, or its page span as the last resort), budgeted, plus its figures."""
     repo = KbRepository(db)
     chunk_inst = kb["institute_id"]   # a PLATFORM library's rows live under the publisher
-    chunks = repo.get_chunks_for_node(kb_id=kb["id"], institute_id=chunk_inst, node_id=node["id"], limit=40)
+    section = section_chunks(repo, kb, node)
+    chunks = section or repo.get_chunks_for_node(
+        kb_id=kb["id"], institute_id=chunk_inst, node_id=node["id"], limit=40)
     if node.get("level") == "topic":
         for sub in _subtopic_ids(db, kb["id"], node["id"]):
             chunks += repo.get_chunks_for_node(kb_id=kb["id"], institute_id=chunk_inst, node_id=sub, limit=20)
@@ -151,7 +154,8 @@ def gather_material(db, kb: Dict[str, Any], node: Dict[str, Any]) -> Material:
 
     pages = [p for c in passages for p in _pages_of(c)]
     return Material(
-        passages=passages, figures=figures, fingerprint=fingerprint_of([c["chunk_id"] for c in passages]),
+        passages=passages, figures=figures,
+        fingerprint=fingerprint_of([c["chunk_id"] + (f"@{c['clip']}" if c.get("clip") else "") for c in passages]),
         source_title=next((c.get("source_title") for c in passages if c.get("source_title")), None),
         page_start=min(pages) if pages else None, page_end=max(pages) if pages else None, chars=used,
     )
