@@ -73,6 +73,10 @@
         "fields": {
             "fullName": "Толық аты-жөні*",
             "fullNamePlaceholder": "Толық аты-жөніңізді енгізіңіз",
+            "firstName": "Аты",
+            "firstNamePlaceholder": "Атыңызды енгізіңіз",
+            "lastName": "Тегі",
+            "lastNamePlaceholder": "Тегіңізді енгізіңіз",
             "gender": "Жынысы*",
             "genderPlaceholder": "Жынысты таңдаңыз",
             "genderMale": "Ер",

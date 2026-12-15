@@ -19,7 +19,9 @@
         "fathersMobile": "Móvil del padre",
         "fathersEmail": "Correo del padre",
         "mothersMobile": "Móvil de la madre",
-        "mothersEmail": "Correo de la madre"
+        "mothersEmail": "Correo de la madre",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "Descargar plantilla",

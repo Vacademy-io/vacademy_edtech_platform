@@ -77,6 +77,10 @@
     "fields": {
       "fullName": "الاسم الكامل*",
       "fullNamePlaceholder": "أدخل اسمك الكامل",
+      "firstName": "الاسم الأول",
+      "firstNamePlaceholder": "أدخل اسمك الأول",
+      "lastName": "اسم العائلة",
+      "lastNamePlaceholder": "أدخل اسم عائلتك",
       "gender": "الجنس*",
       "genderPlaceholder": "اختر الجنس",
       "genderMale": "ذكر",

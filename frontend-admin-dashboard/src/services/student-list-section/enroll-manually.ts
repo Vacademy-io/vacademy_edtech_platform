@@ -30,7 +30,11 @@ export const enrollStudent = async ({
 
         // Get custom field IDs from cache to distinguish system vs custom fields
         const customFieldSettings = getCustomFieldSettingsFromCache();
-        const customFieldIds = new Set(customFieldSettings?.customFields?.map((cf) => cf.id) || []);
+        // Fixed fields too: with split names, First Name / Last Name live there.
+        const customFieldIds = new Set([
+            ...(customFieldSettings?.customFields?.map((cf) => cf.id) || []),
+            ...(customFieldSettings?.fixedFields?.map((cf) => cf.id) || []),
+        ]);
 
         // Build custom_field_values array (ONLY custom fields, NOT system fields)
         const customFieldValues = formData.stepTwoData?.custom_fields

@@ -74,6 +74,10 @@
     "fields": {
       "fullName": "Nom complet*",
       "fullNamePlaceholder": "Saisissez votre nom complet",
+      "firstName": "Prénom",
+      "firstNamePlaceholder": "Saisissez votre prénom",
+      "lastName": "Nom de famille",
+      "lastNamePlaceholder": "Saisissez votre nom de famille",
       "gender": "Genre*",
       "genderPlaceholder": "Sélectionnez un genre",
       "genderMale": "Homme",

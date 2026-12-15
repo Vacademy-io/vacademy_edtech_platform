@@ -63,6 +63,7 @@ import {
 } from '@/components/shared/intakes/intakes';
 import { detectInterestColumns, resolveRowInterest } from '@/components/shared/intakes/import-interest';
 import { useAdmissionSetup } from '@/components/shared/admission-setup/admission-setup';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
 
 const BATCH_SIZE = 1000;
 
@@ -168,6 +169,8 @@ export function LeadBulkImportDialog({
     const [statusHeader, setStatusHeader] = useState<string | null>(null);
     const [stageHeader, setStageHeader] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Split names: the lead's name is built from the First / Last Name columns.
+    const { enabled: splitNames } = useNameSplitSetting();
     const [submitProgress, setSubmitProgress] = useState<{ done: number; total: number } | null>(null);
     const [result, setResult] = useState<BulkSubmitLeadResponse | null>(null);
     const [showErrors, setShowErrors] = useState(false);
@@ -492,7 +495,8 @@ export function LeadBulkImportDialog({
                 const { email, phone, fullName } = extractUserInfoFromRow(
                     pr.raw,
                     headerToFieldId,
-                    customFields
+                    customFields,
+                    splitNames
                 );
 
                 const row: SubmitLeadRequest = {

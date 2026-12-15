@@ -28,6 +28,8 @@ import {
 } from '@/services/custom-field-settings';
 import { useUserIdentifierSetting } from '@/services/user-identifier-setting';
 import { useLearnerUsernamePolicy } from '@/services/student-display-settings';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { composeName, splitFullName } from '@/lib/name-split';
 import { checkUsernameAvailability } from '@/services/username-availability';
 import { getPreferredPhoneCountries } from '@/services/domain-routing';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
@@ -306,6 +308,19 @@ interface VisibleSystemField {
 
 export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }: Props) => {
     const { t } = useTranslation('manageStudentsManualUserEntry');
+    // Split names: First Name / Last Name replace Full Name; both are custom field answers
+    // and full_name is sent as "First Last".
+    const { setting: nameSplit } = useNameSplitSetting();
+    const firstNameFieldId = nameSplit.enabled ? nameSplit.first_name_field_id ?? '' : '';
+    const lastNameFieldId = nameSplit.enabled ? nameSplit.last_name_field_id ?? '' : '';
+    const splitNameOn = !!firstNameFieldId && !!lastNameFieldId;
+    const nameParts = (row: EditableRow) => {
+        const fallback = splitFullName(row.full_name);
+        return {
+            first: row.custom_fields[firstNameFieldId] ?? fallback.first,
+            last: row.custom_fields[lastNameFieldId] ?? fallback.last,
+        };
+    };
     const learnerTerm = getTerminology(RoleTerms.Learner, SystemTerms.Learner);
     const isEditMode = !!editingRow;
     const { data: userIdentifier } = useUserIdentifierSetting();
@@ -466,8 +481,30 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
     const isMissingRequired = (row: EditableRow, cf: CustomField) =>
         cf.required && !row.custom_fields[cf.id]?.trim();
 
+    const updateName = (idx: number, first: string, last: string) => {
+        setRows((prev) =>
+            prev.map((r, i) =>
+                i === idx
+                    ? {
+                          ...r,
+                          full_name: composeName(first, last),
+                          custom_fields: {
+                              ...r.custom_fields,
+                              [firstNameFieldId]: first,
+                              [lastNameFieldId]: last,
+                          },
+                      }
+                    : r
+            )
+        );
+    };
+
     const validate = (row: EditableRow) => {
         if (!row.full_name.trim()) return false;
+        if (splitNameOn) {
+            const { first, last } = nameParts(row);
+            if (!first.trim() || !last.trim()) return false;
+        }
         if (enrollmentCustomFields.some((cf) => isMissingRequired(row, cf))) return false;
         const phone = row.mobile_number?.trim();
         if (phoneRequired) {
@@ -656,6 +693,46 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                     }
                                 />
                             </div>
+                            {splitNameOn ? (
+                                <>
+                                    <div>
+                                        <Label className="mb-1 text-xs text-neutral-500">
+                                            {t('core.firstNameLabel', 'First Name')}{' '}
+                                            <span className="text-danger-500">*</span>
+                                        </Label>
+                                        <Input
+                                            placeholder={t('core.firstNamePlaceholder', 'First name')}
+                                            value={nameParts(row).first}
+                                            onChange={(e) =>
+                                                updateName(idx, e.target.value, nameParts(row).last)
+                                            }
+                                            className={
+                                                submitted && !nameParts(row).first.trim()
+                                                    ? 'border-danger-400'
+                                                    : ''
+                                            }
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label className="mb-1 text-xs text-neutral-500">
+                                            {t('core.lastNameLabel', 'Last Name')}{' '}
+                                            <span className="text-danger-500">*</span>
+                                        </Label>
+                                        <Input
+                                            placeholder={t('core.lastNamePlaceholder', 'Last name')}
+                                            value={nameParts(row).last}
+                                            onChange={(e) =>
+                                                updateName(idx, nameParts(row).first, e.target.value)
+                                            }
+                                            className={
+                                                submitted && !nameParts(row).last.trim()
+                                                    ? 'border-danger-400'
+                                                    : ''
+                                            }
+                                        />
+                                    </div>
+                                </>
+                            ) : (
                             <div>
                                 <Label className="mb-1 text-xs text-neutral-500">
                                     {t('core.fullNameLabel')} <span className="text-danger-500">*</span>
@@ -671,6 +748,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                     }
                                 />
                             </div>
+                            )}
                             <div>
                                 <Label className="mb-1 text-xs text-neutral-500">
                                     {mobileLabel}

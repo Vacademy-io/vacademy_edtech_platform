@@ -21,6 +21,7 @@ import {
   getFieldRenderType,
 } from "../-utils/custom-field-helpers";
 import { format } from "date-fns";
+import { composeFromEntries, getKnownNameSplit, nameRoleOf } from "@/lib/name-split";
 
 export const getEnrollInviteData = async ({
   instituteId,
@@ -203,6 +204,21 @@ const getPhoneField = (registrationData: RegistrationDataType): string => {
  * Uses keyword matching instead of hardcoded keys
  */
 export const getFullNameField = (registrationData: RegistrationDataType): string => {
+  // Separate first and last name: when the form has a Last Name field, the
+  // account name is "First Last". The First Name field keeps its full_name key,
+  // so this must run before the "full" key match below.
+  const composed = composeFromEntries(
+    Object.entries(registrationData).map(([key, field]) => ({
+      id: field?.id,
+      key,
+      label: field?.name,
+      value: field?.value,
+    }))
+  );
+  if (composed) {
+    return composed;
+  }
+
   // First, try to find a single full name field (e.g., "full_name", "Full Name")
   const fullNameEntry = Object.entries(registrationData).find(([key]) => {
     const lowerKey = key.toLowerCase();
@@ -295,6 +311,15 @@ export const getPasswordField = (
  */
 const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
   const keysToExclude: string[] = [];
+  // With a Last Name field on the form, First Name and Last Name are kept as
+  // answers too (they feed eWay, emails and the profile), not only folded into
+  // full_name.
+  // Only while "Separate first and last name" is on; otherwise unchanged.
+  const hasLastNameField =
+    getKnownNameSplit().enabled &&
+    Object.entries(registrationData).some(
+      ([key, field]) => nameRoleOf({ id: field?.id, key, label: field?.name }) === "LAST"
+    );
 
   Object.entries(registrationData).forEach(([key, value]) => {
     const lowerKey = key.toLowerCase();
@@ -312,12 +337,15 @@ const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
     }
 
     // Exclude name-related fields
+    const keepNameAnswer =
+      hasLastNameField && nameRoleOf({ id: value?.id, key, label: value?.name }) !== "NONE";
     if (
-      (lowerKey.includes("name") &&
+      !keepNameAnswer &&
+      ((lowerKey.includes("name") &&
         (lowerKey.includes("full") ||
           lowerKey.includes("first") ||
           lowerKey.includes("last"))) ||
-      lowerKey === "name"
+        lowerKey === "name")
     ) {
       keysToExclude.push(key);
     }

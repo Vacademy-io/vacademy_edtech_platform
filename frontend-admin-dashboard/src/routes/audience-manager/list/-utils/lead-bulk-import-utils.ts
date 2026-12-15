@@ -2,6 +2,7 @@
  * Utilities for bulk CSV lead import.
  */
 
+import { composeNameOnce, roleOfNameField } from '@/lib/name-split';
 import type { TFunction } from 'i18next';
 
 /** This file's own i18n namespace — passed explicitly via `{ ns: NAMESPACE }` so
@@ -365,11 +366,15 @@ export function buildHeaderToFieldIdMap(
 export function extractUserInfoFromRow(
     row: Record<string, string>,
     headerToFieldId: Map<string, string>,
-    customFields: CustomFieldConfig[]
+    customFields: CustomFieldConfig[],
+    /** Split names on: the lead's name is "First Last" from the First / Last Name columns. */
+    splitNames = false
 ): { email: string; phone: string; fullName: string } {
     let email = '';
     let phone = '';
     let fullName = '';
+    let firstName = '';
+    let lastName = '';
 
     const fieldIdToConfig = new Map(customFields.map((f) => [f.id, f]));
 
@@ -406,6 +411,15 @@ export function extractUserInfoFromRow(
         ) {
             fullName = value;
         }
+        if (splitNames) {
+            const role = roleOfNameField(config.fieldKey, config.fieldName);
+            if (role === 'FIRST' && !firstName) firstName = value;
+            else if (role === 'LAST' && !lastName) lastName = value;
+        }
+    }
+
+    if (splitNames && lastName) {
+        fullName = composeNameOnce(firstName || fullName, lastName);
     }
 
     return { email, phone, fullName };

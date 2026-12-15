@@ -29,6 +29,22 @@ import java.util.Optional;
 @Slf4j
 public class AuthService {
 
+    // Lazy: AuthService is injected almost everywhere, so keep it free of a hard
+    // construction-time dependency on the name-split services.
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
+    /**
+     * With "Separate first and last name" on, the account name is "First Last" built from the
+     * form answers carried on the user (usernameFieldValues), whatever full name the client sent.
+     */
+    private void applySplitName(UserDTO userDTO, String instituteId) {
+        if (personNameService != null && userDTO != null) {
+            personNameService.applyToUser(userDTO, instituteId);
+        }
+    }
+
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(AuthService.class);
 
     @Autowired
@@ -199,6 +215,7 @@ public class AuthService {
                     + "?instituteId=" + instituteId
                     + "&isNotify=" + sendCred;
 
+            applySplitName(userDTO, instituteId);
             userDTO.setRootUser(true);
             ObjectMapper objectMapper = new ObjectMapper();
 
@@ -292,6 +309,7 @@ public class AuthService {
                 url += "&loginUrl=" + loginUrl.trim();
             }
 
+            applySplitName(userDTO, instituteId);
             userDTO.setRootUser(true);
             ObjectMapper objectMapper = new ObjectMapper();
 

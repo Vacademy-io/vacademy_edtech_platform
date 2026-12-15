@@ -19,7 +19,9 @@
         "fathersMobile": "Father's Mobile",
         "fathersEmail": "Father's Email",
         "mothersMobile": "Mother's Mobile",
-        "mothersEmail": "Mother's Email"
+        "mothersEmail": "Mother's Email",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "Download Template",

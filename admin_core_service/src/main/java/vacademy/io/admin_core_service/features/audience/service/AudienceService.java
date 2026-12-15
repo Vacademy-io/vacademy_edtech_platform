@@ -114,6 +114,10 @@ public class AudienceService {
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     /** Connected-call status set for the NOT_CONNECTED call-history filter (same set the reports use). */
     @Autowired
     private vacademy.io.admin_core_service.features.intake.service.LeadInterestWriter leadInterestWriter;
@@ -1648,6 +1652,11 @@ public class AudienceService {
             }
 
             if (userDTO != null && StringUtils.hasText(userDTO.getEmail())) {
+                // "Separate first and last name": the lead's name is First + Last from the
+                // answers, whatever full name the client (old app, API, bulk import) sent.
+                if (personNameService != null) {
+                    personNameService.applyToUser(userDTO, instituteId, requestDTO.getCustomFieldValues());
+                }
                 // Call auth_service to create or fetch existing user
                 // sendCred = false (no email notification)
                 ResolvedLeadUser resolved = resolveLeadUser(userDTO, audience.getInstituteId(),

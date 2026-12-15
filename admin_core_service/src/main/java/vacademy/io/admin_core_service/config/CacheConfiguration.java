@@ -182,6 +182,11 @@ public class CacheConfiguration {
                 CaffeineCache parentPortalSettings = new CaffeineCache(
                                 "parentPortalSettings",
                                 caffeineCache2mBuilder().build());
+                // nameSplitSettings: institute NAME_SPLIT_SETTING (first + last name), 2m.
+                // Evicted on write by NameSplitSettingService.update.
+                CaffeineCache nameSplitSettings = new CaffeineCache(
+                                "nameSplitSettings",
+                                caffeineCache2mBuilder().build());
 
                 // lmsConnectionHealth: the dashboard's LMS connection-health sweep, keyed on
                 // instituteId. The widget polls every 60s, so without this each open dashboard
@@ -240,6 +245,7 @@ public class CacheConfiguration {
                                 learnerPackageSlidesStructure,
                                 guardianChildren,
                                 parentPortalSettings,
+                                nameSplitSettings,
                                 lmsConnectionHealth,
                                 catalogPopularityRanks));
 

@@ -80,6 +80,7 @@ import {
 } from '@/services/custom-field-settings';
 import { SystemToCustomFieldMapping } from './SystemToCustomFieldMapping';
 import { CustomFieldDeleteDialog } from './CustomFieldDeleteDialog';
+import { NameSplitToggle } from './NameSplitToggle';
 import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
 
@@ -1470,6 +1471,7 @@ const CustomFieldsSettings: React.FC = () => {
                                 nested groups by selecting existing groups. Use the &quot;Add
                                 Group&quot; button to combine selected items.
                             </p>
+                            <NameSplitToggle onChanged={loadSettings} />
                         </CardHeader>
 
                         <CardContent className="space-y-6">

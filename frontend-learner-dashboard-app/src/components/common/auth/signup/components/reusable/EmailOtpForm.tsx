@@ -32,6 +32,8 @@ import {
 } from "@/constants/urls";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import { ENABLE_OTP_FOR_LOGIN_SIGNUP } from "@/constants/feature-flags";
+import { useNameSplit } from "@/hooks/use-name-split";
+import { SplitNameInput } from "./SplitNameInput";
 
 interface EmailOtpFormData {
   email: string;
@@ -95,6 +97,8 @@ export function EmailOtpForm({
   const [formData, setFormData] = useState<EmailOtpFormData | null>(null);
   const [otpValues, setOtpValues] = useState<string[]>(Array(6).fill(""));
   const domainRouting = useDomainRouting();
+  // Separate first and last name (institute setting): First + Last inputs.
+  const nameSplit = useNameSplit(domainRouting?.instituteId);
 
   const schema = createEmailOtpSchema(
     settings.emailOtpSignupMode,
@@ -378,14 +382,23 @@ export function EmailOtpForm({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-gray-700">
-                      {t("emailInput.fullNameLabel")}
+                      {nameSplit.enabled ? t("emailInput.firstAndLastNameLabel") : t("emailInput.fullNameLabel")}
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        {...field}
-                        placeholder={t("emailInput.enterFullName")}
-                        className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-                      />
+                      {nameSplit.enabled ? (
+                        <SplitNameInput
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        />
+                      ) : (
+                        <Input
+                          {...field}
+                          placeholder={t("emailInput.enterFullName")}
+                          className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                        />
+                      )}
                     </FormControl>
                     <FormMessage />
                   </FormItem>

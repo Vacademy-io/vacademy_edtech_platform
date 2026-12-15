@@ -7,11 +7,13 @@ import { toast } from 'sonner';
 import { useStudentSidebar } from '../-context/selected-student-sidebar-context';
 import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
 import { isBlankPhone } from '@/lib/phone-validation';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
 
 export const useEditStudentDetails = () => {
     const queryClient = useQueryClient();
     const { selectedStudent } = useStudentSidebar();
     const { t } = useTranslation('manageStudentsEditStudentDetailsService');
+    const { setting: nameSplit } = useNameSplitSetting();
     return useMutation({
         mutationFn: (data: EditStudentDetailsFormValues) => {
             // Get custom field IDs from cache to distinguish system vs custom fields
@@ -19,6 +21,11 @@ export const useEditStudentDetails = () => {
             const customFieldIds = new Set(
                 customFieldSettings?.customFields?.map((cf) => cf.id) || []
             );
+            // Split names: the First Name / Last Name answers are saved with the edit.
+            if (nameSplit.enabled) {
+                if (nameSplit.first_name_field_id) customFieldIds.add(nameSplit.first_name_field_id);
+                if (nameSplit.last_name_field_id) customFieldIds.add(nameSplit.last_name_field_id);
+            }
 
             // Build custom_field_values array (ONLY custom fields, NOT system fields)
             const customFieldValues = data.custom_fields

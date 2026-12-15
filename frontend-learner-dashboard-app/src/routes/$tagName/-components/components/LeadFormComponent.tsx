@@ -34,6 +34,7 @@ import { usePostSubmitRedirect } from "@/routes/audience-response/-utils/use-pos
 import { isSpamSubmission } from "../../-utils/website-lead";
 import { emitLeadCaptured, leadIdFromResponse } from "../../-utils/catalogue-tracking";
 import { useSiteT } from "../../-utils/catalogue-locale";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 /**
  * Lead Form — an Audience campaign's form rendered natively on a catalogue
@@ -114,6 +115,9 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
   // Field labels come live from the CRM campaign, so they are translated at
   // display only — keys, ids and the submitted values never are.
   const siteT = useSiteT();
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(instituteId);
   const { data: campaign, isLoading, isError } = useQuery({
     ...handleGetAudienceCampaign({
       instituteId: instituteId || "",
@@ -166,7 +170,9 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
         name: f.custom_field.fieldName,
         type: f.custom_field.fieldType || "text",
         config: f.custom_field.config || "{}",
-        mandatory: !!f.custom_field.isMandatory,
+        // The list's own Required switch (mapping is_mandatory) wins over the
+        // shared field default, as on the standalone audience form.
+        mandatory: !!(f.is_mandatory ?? f.custom_field.isMandatory),
       }));
   }, [campaign]);
 

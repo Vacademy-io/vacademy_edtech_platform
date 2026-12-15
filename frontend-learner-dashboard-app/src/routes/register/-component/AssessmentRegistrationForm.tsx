@@ -76,6 +76,7 @@ import { useInstituteDetails } from "../live-class/-hooks/useInstituteDetails";
 import { useTheme } from "@/providers/theme/theme-provider";
 import { useTranslation } from "react-i18next";
 import { classifyRequestError } from "../-utils/request-error";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 const MetaChip = ({
   icon,
@@ -201,6 +202,9 @@ const AssessmentRegistrationForm = () => {
   // In that case, fetch the public branding payload directly using the
   // institute_id that the assessment-page API already gave us.
   const assessmentInstituteId = data?.institute_id ?? null;
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(assessmentInstituteId);
   const needsBrandingFallback = !instituteDetails && !!assessmentInstituteId;
   const { data: fallbackBranding } = useQuery({
     queryKey: ["public-institute-branding", assessmentInstituteId],
