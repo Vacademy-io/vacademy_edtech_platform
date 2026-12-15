@@ -226,10 +226,37 @@ class WebhookSenderCheckControllerTest {
     }
 
     @Test
-    void combotTestRouteGoesThroughTheSameCheck() throws Exception {
-        combot("enforce").perform(post("/notification-service/v1/webhook/combot/test").contentType(MediaType.APPLICATION_JSON)
-                .content(utf8(combotBody("CB1")))).andExpect(status().isUnauthorized());
-        verify(combotService, never()).processMessageStatusFromWebhook(anyMap(), anyMap());
+    void handshakeNeedsTheTokenInEnforceMode() throws Exception {
+        String url = "/notification-service/v1/webhook/whatsapp";
+        for (String key : new String[]{"challenge", "challange"}) {
+            combot("enforce").perform(get(url).param(key, "123")).andExpect(status().isForbidden());
+            combot("enforce").perform(get(url).param(key, "123").param("token", "wrong"))
+                    .andExpect(status().isForbidden());
+            combot("enforce").perform(get(url).param(key, "123").param("token", "verify-me"))
+                    .andExpect(status().isOk()).andExpect(content().string("123"));
+            combot("log").perform(get(url).param(key, "123")).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void metaHandshakeOnTheSharedUrlNeedsTheTokenInEveryMode() throws Exception {
+        String url = "/notification-service/v1/webhook/whatsapp";
+        for (String mode : new String[]{"log", "enforce", "off"}) {
+            combot(mode).perform(get(url).param("hub.mode", "subscribe").param("hub.challenge", "123")
+                    .param("hub.verify_token", "wrong")).andExpect(status().isForbidden());
+            combot(mode).perform(get(url).param("hub.mode", "subscribe").param("hub.challenge", "123")
+                    .param("hub.verify_token", "verify-me")).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void handshakeAnswerIsPlainText() throws Exception {
+        combot("log").perform(get("/notification-service/v1/webhook/whatsapp").param("challenge", "<b>1</b>")
+                        .accept(MediaType.TEXT_HTML))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN));
+        meta("log").perform(get("/notification-service/webhook/v1/meta").param("hub.mode", "subscribe")
+                        .param("hub.challenge", "<b>1</b>").accept(MediaType.TEXT_HTML))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN));
     }
 
     @Test

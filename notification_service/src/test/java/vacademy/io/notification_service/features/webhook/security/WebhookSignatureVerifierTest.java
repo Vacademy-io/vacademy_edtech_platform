@@ -166,6 +166,11 @@ class WebhookSignatureVerifierTest {
         assertThat(v.checkMetaVerifyToken("nope")).isEqualTo(Result.BAD);
         assertThat(v.checkMetaVerifyToken(null)).isEqualTo(Result.MISSING);
         assertThat(verifier("log").checkMetaVerifyToken("anything")).isEqualTo(Result.NO_SECRET);
+        WebhookSignatureVerifier several = verifier("enforce", "", "one, two", repo, mock(InstituteInternalService.class));
+        assertThat(several.admitHandshake("meta", "one")).isTrue();
+        assertThat(several.admitHandshake("meta", "two")).isTrue();
+        assertThat(several.admitHandshake("meta", "three")).isFalse();
+        assertThat(several.admitHandshake("meta", null)).isFalse();
     }
 
     // ---------------------------------------------------------------- modes
