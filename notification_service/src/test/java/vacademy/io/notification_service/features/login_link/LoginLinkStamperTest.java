@@ -137,4 +137,65 @@ class LoginLinkStamperTest {
         assertSame(body, out.bodyParams());
         assertEquals(List.of(), stamper.asked);
     }
+
+    @Test
+    void linksWithoutASchemeGetTheCodeToo() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        assertEquals("<a href=\"me.example.org/study-library/live-class/asha?lc=CODE-asha\">Join</a>",
+                stamper.stampText(INSTITUTE, "<a href=\"me.example.org/study-library/live-class/asha\">Join</a>", "email"));
+        assertEquals("Join: learn.example.co.in/go/ravi.k@x.com?lc=CODE-ravi.k_x.com.",
+                stamper.stampText(INSTITUTE, "Join: learn.example.co.in/go/ravi.k@x.com.", "email"));
+    }
+
+    @Test
+    void textThatOnlyLooksLikeALinkIsLeftAlone() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        for (String text : List.of("notes/go/asha", "a@me.example.org/go/asha", "/study-library/live-class/asha",
+                "me.example.org/go/asha/more", "custom://me.example.org/go/asha")) {
+            assertEquals(text, stamper.stampText(INSTITUTE, text, "email"));
+        }
+        assertEquals(List.of(), stamper.asked);
+    }
+
+    @Test
+    void aLongBodyWithoutLinksIsQuick() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        String body = "<img src=\"data:image/png;base64," + "iVBORw0KGgo/AAAAN+a.b.c-d".repeat(80_000) + "\">"
+                + "<a href=\"me.example.org/go/asha\">x</a>";
+        String out = org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(5),
+                () -> stamper.stampText(INSTITUTE, body, "email"));
+        assertEquals(body.length() + "?lc=CODE-asha".length(), out.length());
+    }
+
+    @Test
+    void whatsAppParameterHoldingTheWholeLinkGetsTheCode() {
+        FakeStamper stamper = new FakeStamper(repo, "*"); // template not known here
+        List<Map<String, Map<String, String>>> body = List.of(Map.of("919800000001", new HashMap<>(Map.of(
+                "1", "asha", "6", "https://me.example.org/study-library/live-class/asha"))));
+
+        LoginLinkStamper.WhatsAppParams out = stamper.stampWhatsApp(INSTITUTE, "daily", "en", body, null);
+
+        Map<String, String> sent = out.bodyParams().get(0).get("919800000001");
+        assertEquals("asha", sent.get("1"), "a name is not a link");
+        assertEquals("https://me.example.org/study-library/live-class/asha?lc=CODE-asha", sent.get("6"));
+    }
+
+    @Test
+    void buttonSuffixThatBringsTheRouteGetsTheCode() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        List<Map<String, Map<String, String>>> body = List.of(Map.of("919800000001", new HashMap<>(Map.of("1", "Asha"))));
+        LoginLinkStamper.WhatsAppParams out = stamper.stampWhatsApp(INSTITUTE, "daily", "en", body,
+                Map.of("919800000001", "study-library/live-class/asha"));
+        assertEquals("study-library/live-class/asha?lc=CODE-asha", out.buttonUrlParams().get("919800000001"));
+    }
+
+    @Test
+    void aTemplateStoredWithoutALanguageIsFound() {
+        when(repo.findByInstituteIdAndName(INSTITUTE, "synced"))
+                .thenReturn(List.of(template("Join https://me.example.org/go/{{2}}", null)));
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        List<Map<String, Map<String, String>>> body = List.of(Map.of("919800000001", new HashMap<>(Map.of("2", "asha"))));
+        LoginLinkStamper.WhatsAppParams out = stamper.stampWhatsApp(INSTITUTE, "synced", "en", body, null);
+        assertEquals("asha?lc=CODE-asha", out.bodyParams().get(0).get("919800000001").get("2"));
+    }
 }

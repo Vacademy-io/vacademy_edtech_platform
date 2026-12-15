@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.util.UriComponentsBuilder;
+import vacademy.io.admin_core_service.features.login_link.LoginLinkCodes;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 
 import java.net.URI;
@@ -19,8 +20,10 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -136,5 +139,39 @@ class ShortLinkIntegrationServiceTest {
                 uri.getRawQuery());
         String received = UriComponentsBuilder.fromUri(uri).build().getQueryParams().getFirst("newDestinationUrl");
         assertEquals(destination, URLDecoder.decode(received, StandardCharsets.UTF_8));
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode askedFor(String destination) {
+        mediaServiceAnswers(ResponseEntity.ok("{\"absoluteUrl\":\"https://u.example.com/s/x\"}"));
+        assertEquals("https://u.example.com/s/x",
+                service.getOrCreateShortLink("LIVE_CLASS_JOIN", "user-1", destination, "inst-1", "sb910000000000"));
+        ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+        verify(internalClientUtils).makeHmacRequest(anyString(), anyString(), anyString(), anyString(), body.capture());
+        return new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(body.getValue());
+    }
+
+    @Test
+    @DisplayName("a learner's link is shortened with its login code, under a name nobody can guess")
+    void learnerLinkGetsItsCodeAndARandomName() {
+        LoginLinkCodes codes = mock(LoginLinkCodes.class);
+        ReflectionTestUtils.setField(service, "loginLinkCodes", codes);
+        String link = "https://learn.example.com/study-library/live-class/asha";
+        when(codes.codeForLink(link, "inst-1")).thenReturn("SECRET-CODE");
+
+        var asked = askedFor(link);
+
+        assertEquals(link + "?lc=SECRET-CODE", asked.path("destinationUrl").asText());
+        assertTrue(asked.path("shortCode").asText().matches("[A-Za-z0-9]{16}"));
+        assertTrue(asked.path("sourceId").asText().matches("user-1:[0-9a-f]{32}"));
+    }
+
+    @Test
+    @DisplayName("any other link, and a learner without a code, is shortened as before")
+    void linkWithoutACodeIsShortenedAsBefore() {
+        ReflectionTestUtils.setField(service, "loginLinkCodes", mock(LoginLinkCodes.class));
+        var asked = askedFor("https://learn.example.com/study-library/live-class/asha");
+        assertEquals("https://learn.example.com/study-library/live-class/asha", asked.path("destinationUrl").asText());
+        assertEquals("sb910000000000", asked.path("shortCode").asText());
+        assertEquals("user-1", asked.path("sourceId").asText());
     }
 }
