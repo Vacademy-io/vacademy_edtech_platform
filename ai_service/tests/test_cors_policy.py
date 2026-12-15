@@ -157,3 +157,66 @@ def test_local_dev_server_gets_answers_without_credentials_when_enforcing(caplog
     with caplog.at_level(logging.INFO, logger=cors_policy.__name__):
         TestClient(_app("log")).get("/ai-service/ping", headers={"Origin": "http://localhost:5173"})
     assert not [r for r in caplog.records if "CORS_WOULD_REFUSE" in r.getMessage()]
+
+
+WIDGET = "/ai-service/site-assistant/v1/sessions"
+SCHOOL_SITE = "https://www.school-website.example"
+
+
+def _widget_app(mode):
+    app = _app(mode)
+
+    @app.post(WIDGET)
+    def open_chat():
+        return {"id": "s1"}
+
+    @app.post(WIDGET + "/{session_id}/messages")
+    def ask(session_id: str):
+        return {"id": session_id}
+
+    @app.get("/ai-service/site-assistant/v1/admin/conversations")
+    def conversations():
+        return []
+
+    return app
+
+
+def test_enforce_lets_the_site_assistant_work_on_any_website_without_credentials(caplog):
+    client = TestClient(_widget_app("enforce"))
+    with caplog.at_level(logging.INFO, logger=cors_policy.__name__):
+        for path in (WIDGET, WIDGET + "/s1/messages"):
+            pre = client.options(path, headers={
+                "Origin": SCHOOL_SITE, "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type"})
+            assert pre.status_code == 200
+            assert pre.headers["access-control-allow-origin"] == SCHOOL_SITE
+            assert "access-control-allow-credentials" not in pre.headers
+            r = client.post(path, headers={"Origin": SCHOOL_SITE})
+            assert r.status_code == 200
+            assert r.headers["access-control-allow-origin"] == SCHOOL_SITE
+            assert "access-control-allow-credentials" not in r.headers
+    assert "CORS_REFUSED" not in caplog.text
+
+
+def test_known_portals_keep_credentials_on_the_site_assistant():
+    client = TestClient(_widget_app("enforce"))
+    r = client.post(WIDGET, headers={"Origin": "https://dash.vacademy.io"})
+    assert r.headers["access-control-allow-credentials"] == "true"
+
+
+def test_enforce_still_refuses_other_site_assistant_paths():
+    client = TestClient(_widget_app("enforce"))
+    for path in ("/ai-service/site-assistant/v1/admin/conversations", WIDGET + "-export",
+                 "/ai-service/other/site-assistant/v1/sessions"):
+        r = client.get(path, headers={"Origin": SCHOOL_SITE})
+        assert r.status_code == 403, path
+        assert "access-control-allow-origin" not in r.headers
+
+
+def test_log_mode_does_not_report_the_site_assistant(caplog):
+    client = TestClient(_widget_app("log"))
+    with caplog.at_level(logging.INFO, logger=cors_policy.__name__):
+        # an origin known to be refused without a lookup
+        r = client.post(WIDGET, headers={"Origin": "http://school-website.example"})
+    assert r.status_code == 200
+    assert "CORS_WOULD_REFUSE" not in caplog.text
