@@ -67,7 +67,7 @@ class LinkOtpLoginServiceTest {
             when(users.findUserByUsernameAndInstituteId(u.getUsername(), "inst-1")).thenReturn(Optional.of(u));
             when(users.findByUsername(u.getUsername())).thenReturn(Optional.of(u));
         }
-        when(learnerAuth.issueTrustedLoginTokens(any())).thenReturn(tokens);
+        when(learnerAuth.issueTrustedLoginTokens(any(), any())).thenReturn(tokens);
     }
 
     private JwtResponseDto login(String username, String otp) {
@@ -143,7 +143,7 @@ class LinkOtpLoginServiceTest {
         verify(notifications).verifyOTP(checked.capture());
         assertEquals("asha@example.co.in", checked.getValue().getTo());
         assertEquals("123456", checked.getValue().getOtp());
-        verify(learnerAuth).issueTrustedLoginTokens(asha);
+        verify(learnerAuth).issueTrustedLoginTokens(org.mockito.ArgumentMatchers.eq(asha), any());
     }
 
     @Test
