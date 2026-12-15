@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.applications.messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.audience.entity.LeadFollowup;
 import vacademy.io.admin_core_service.features.audience.repository.LeadFollowupRepository;
 import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
@@ -82,7 +83,7 @@ public class MessageRunner {
             if (m.isByEmail()) byEmail.add(m.getId());
         }
         if (!byWhatsApp.isEmpty() || !byEmail.isEmpty()) {
-            for (DueMessages.Enquiry e : due.invitations(plan, byWhatsApp, byEmail, now, AT_ONCE)) {
+            for (DueMessages.Enquiry e : named(due.invitations(plan, byWhatsApp, byEmail, now, AT_ONCE))) {
                 Message message = byId.get(e.messageId());
                 if (message == null || !reminded.add(e.userId())) continue;
                 deliver(plan, message, e.subjectKey(), e.userId(), id -> send(id, plan, message,
@@ -93,6 +94,16 @@ public class MessageRunner {
             String staffMessage = "STAFF:" + plan.getFlowId();
             due.unanswered(plan, staffMessage, now, AT_ONCE).forEach(e -> handToStaff(plan, staffMessage, e, now));
         }
+    }
+
+    /** Most enquiries have the name on the account only. */
+    private List<DueMessages.Enquiry> named(List<DueMessages.Enquiry> enquiries) {
+        List<String> nameless = enquiries.stream().filter(e -> !StringUtils.hasText(e.name())).map(DueMessages.Enquiry::userId).distinct().toList();
+        if (nameless.isEmpty()) return enquiries;
+        Map<String, String> names = authService.getUsersFromAuthServiceByUserIds(nameless).stream()
+                .filter(u -> StringUtils.hasText(u.getFullName())).collect(Collectors.toMap(UserDTO::getId, UserDTO::getFullName, (a, b) -> a));
+        return enquiries.stream().map(e -> StringUtils.hasText(e.name()) ? e : new DueMessages.Enquiry(e.messageId(), e.responseId(),
+                e.intakeId(), e.subjectKey(), e.userId(), names.get(e.userId()), e.phone(), e.email())).toList();
     }
 
     private void aboutRun(MessagePlan plan, Message message, DueMessages.Step d, Set<String> reminded) {

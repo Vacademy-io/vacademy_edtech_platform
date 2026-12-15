@@ -54,6 +54,8 @@ class ApplyPageServiceTest {
         when(interests.byLead(any())).thenReturn(Map.of());
         person.setId("u");
         person.setUsername("asha");
+        person.setRoles(List.of());
+        person.setRootUser(true); // as nearly every account
         when(auth.getUsersFromAuthServiceByUserIds(anyList())).thenReturn(List.of(person));
         when(links.apply("code", List.of("p"))).thenReturn(new ApplyLinks.Applied("u", 7));
         UserWithJwtDTO tokens = new UserWithJwtDTO();
@@ -86,8 +88,7 @@ class ApplyPageServiceTest {
         person.setRoles(List.of("STUDENT"));
         assertThat(service.apply("code", List.of("p")).accessToken()).isNull();
 
-        person.setRoles(List.of());
-        person.setRootUser(true);
+        person.setRoles(null); // not known
         assertThat(service.apply("code", List.of("p")).accessToken()).isNull();
 
         verify(auth, never()).generateJwtTokensWithUser(any(), any());
