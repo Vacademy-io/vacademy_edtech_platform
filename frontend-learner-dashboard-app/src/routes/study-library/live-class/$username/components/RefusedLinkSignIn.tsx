@@ -16,12 +16,12 @@ interface RefusedLinkSignInProps {
 
 /**
  * Shown when a passwordless link no longer signs in by itself: a one-time code goes to the
- * learner the link names, and after it they go on to the page the link was for. Only a masked
- * address is shown, since anyone may have opened the link.
+ * learner the link names, and after it they go on to the page the link was for. The answer
+ * is the same for every link, so the page cannot say whether a code really went out.
  */
 export const RefusedLinkSignIn = ({ username, instituteId, onSignedIn }: RefusedLinkSignInProps) => {
   const { t } = useTranslation("study");
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -46,9 +46,9 @@ export const RefusedLinkSignIn = ({ username, instituteId, onSignedIn }: Refused
 
   const sendCode = () =>
     run(async () => {
-      const response = await axios.post(LINK_OTP_REQUEST, { username, institute_id: instituteId });
+      await axios.post(LINK_OTP_REQUEST, { username, institute_id: instituteId });
       setCode("");
-      setSentTo(String(response.data?.sent_to ?? ""));
+      setSent(true);
     }, t("liveClass.linkSignIn.sendFailed"));
 
   const signIn = () =>
@@ -78,13 +78,11 @@ export const RefusedLinkSignIn = ({ username, instituteId, onSignedIn }: Refused
       <div className="space-y-2">
         <h2 className="text-2xl font-semibold text-gray-900">{t("liveClass.linkSignIn.title")}</h2>
         <p className="text-sm text-gray-600">
-          {sentTo === null
-            ? t("liveClass.linkSignIn.description")
-            : t("liveClass.linkSignIn.codeSentTo", { address: sentTo })}
+          {sent ? t("liveClass.linkSignIn.codeSent") : t("liveClass.linkSignIn.description")}
         </p>
       </div>
 
-      {sentTo === null ? (
+      {!sent ? (
         <Button className="w-full h-11" onClick={sendCode} disabled={busy}>
           {t("liveClass.linkSignIn.sendCode")}
         </Button>
