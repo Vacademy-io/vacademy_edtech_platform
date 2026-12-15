@@ -83,6 +83,7 @@ import { AudienceFormTemplateShell } from "./audience-form-template-shell";
 import { usePostSubmitRedirect } from "../-utils/use-post-submit-redirect";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 interface AudienceResponseFormProps {
   campaignData: AudienceCampaignResponse;
@@ -151,6 +152,9 @@ const AudienceResponseForm = ({
   const { t } = useTranslation("liveClassGuest");
   // Never blocks the form: while this loads, or if it fails, the form is simply without the question.
   const { data: intakeChoices } = useQuery(intakeChoicesQuery(instituteId, audienceId));
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(instituteId);
   const [pickedProgrammes, setPickedProgrammes] = useState<string[]>([]);
   const domainRouting = useDomainRouting();
   const { setInstituteDetails } = useInstituteDetailsStore();

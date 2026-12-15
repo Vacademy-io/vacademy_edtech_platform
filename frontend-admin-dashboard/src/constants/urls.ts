@@ -1285,6 +1285,7 @@ export const ONBOARDING_STEP_INSTANCES_BASE = `${BASE_URL}/admin-core-service/on
 export const ONBOARDING_STEP_FEATURE_FIELDS = `${BASE_URL}/admin-core-service/common/custom-fields/feature-fields`;
 export const UPDATE_CUSTOM_FIELD_SETTINGS = `${BASE_URL}/admin-core-service/institute/v1/custom-field/create-or-update`;
 export const GET_CUSTOM_FIELD_LIST_WITH_USAGE = `${BASE_URL}/admin-core-service/institute/v1/custom-field/list-with-usage`;
+export const NAME_SPLIT_SETTING_URL = `${BASE_URL}/admin-core-service/institute/v1/custom-field/name-split`;
 // Message Templates
 export const MESSAGE_TEMPLATE_BASE = `${BASE_URL}/admin-core-service/institute/template/v1`;
 export const CREATE_MESSAGE_TEMPLATE = `${MESSAGE_TEMPLATE_BASE}/create`;

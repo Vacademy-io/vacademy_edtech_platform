@@ -63,7 +63,11 @@
         "usernameChecking": "Comprobando disponibilidad…",
         "usernameAvailable": "El nombre de usuario está disponible",
         "usernameTaken": "Ya está en uso. Introduce otro nombre de usuario.",
-        "usernameExisting": "Estudiante existente en esta institución: se le inscribirá"
+        "usernameExisting": "Estudiante existente en esta institución: se le inscribirá",
+        "firstNameLabel": "First Name",
+        "firstNamePlaceholder": "First name",
+        "lastNameLabel": "Last Name",
+        "lastNamePlaceholder": "Last name"
     },
     "extra": {
         "sectionTitle": "Detalles adicionales",

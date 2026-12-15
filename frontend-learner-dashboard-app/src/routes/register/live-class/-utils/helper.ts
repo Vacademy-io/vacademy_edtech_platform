@@ -4,6 +4,7 @@ import {
   getFieldRenderType,
   FieldRenderType,
 } from "@/components/common/enroll-by-invite/-utils/custom-field-helpers";
+import { composeFromEntries } from "@/lib/name-split";
 
 export interface GuestRegistrationRequestDTO {
   session_id: string;
@@ -145,8 +146,7 @@ export const transformToPaidRegistrationDTO = (
   customFields: CustomField[]
 ): PaidRegistrationRequestDTO => {
   const base = transformToGuestRegistrationDTO(formValues, sessionId, customFields);
-  const fullName =
-    extractFieldValue(formValues, customFields, "full_name", "name") || "";
+  const fullName = extractLearnerName(formValues, customFields);
   return { ...base, full_name: fullName };
 };
 
@@ -187,6 +187,24 @@ const extractFieldValue = (
   return undefined;
 };
 
+// The registrant's name: "First Last" when the form has a Last Name field
+// (separate first and last name; the First Name field keeps its full_name key),
+// otherwise the single name field as before.
+const extractLearnerName = (
+  formValues: RegistrationFormValues,
+  customFields: CustomField[]
+): string =>
+  composeFromEntries(
+    customFields.map((f) => ({
+      id: f.id,
+      key: f.fieldKey,
+      label: f.fieldName,
+      value: formValues[f.fieldKey],
+    }))
+  ) ??
+  extractFieldValue(formValues, customFields, "full_name", "name") ??
+  "";
+
 export const transformToCollectPublicUserDataDTO = (
   formValues: RegistrationFormValues,
   sessionId: string,
@@ -194,8 +212,7 @@ export const transformToCollectPublicUserDataDTO = (
 ): CollectPublicUserDataDTO => {
   const email =
     extractFieldValue(formValues, customFields, "email", "email_address") || "";
-  const fullName =
-    extractFieldValue(formValues, customFields, "full_name", "name") || "";
+  const fullName = extractLearnerName(formValues, customFields);
 
   const dto: CollectPublicUserDataDTO = {
     user_dto: {

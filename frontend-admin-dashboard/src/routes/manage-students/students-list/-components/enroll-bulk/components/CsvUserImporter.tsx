@@ -15,6 +15,8 @@ import {
 import { useUserIdentifierSetting } from '@/services/user-identifier-setting';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { parse, isValid } from 'date-fns';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { composeName } from '@/lib/name-split';
 
 // ─── System field definitions ───────────────────────────────────
 // These map 1-to-1 with the backend NewUserDTO snake_case field names.
@@ -150,6 +152,12 @@ interface Props {
 
 export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
     const { t } = useTranslation('manageStudentsCsvUserImporter');
+    // Split names: the CSV carries first_name + last_name; full_name is built from them and
+    // both are saved as the institute's First Name / Last Name answers.
+    const { setting: nameSplit } = useNameSplitSetting();
+    const firstNameFieldId = nameSplit.enabled ? nameSplit.first_name_field_id ?? '' : '';
+    const lastNameFieldId = nameSplit.enabled ? nameSplit.last_name_field_id ?? '' : '';
+    const splitNameOn = !!firstNameFieldId && !!lastNameFieldId;
     const fileRef = useRef<HTMLInputElement>(null);
     const [preview, setPreview] = useState<NewUserRow[]>([]);
     const [errors, setErrors] = useState<string[]>([]);
@@ -180,9 +188,27 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
         const isColVisible = (csvKey: string) => systemVisibility[csvKey] !== false;
 
         // Core columns: keep required ones always; gate the optional ones (e.g. address, pin code)
-        const cols: CsvColumnDef[] = buildCoreColumns(t, phoneRequired).filter(
-            (col) => col.required || isColVisible(col.csvKey)
-        );
+        const cols: CsvColumnDef[] = buildCoreColumns(t, phoneRequired)
+            .filter((col) => col.required || isColVisible(col.csvKey))
+            // Split names: first_name + last_name columns instead of full_name.
+            .flatMap((col) =>
+                splitNameOn && col.csvKey === 'full_name'
+                    ? [
+                          {
+                              csvKey: 'first_name',
+                              label: t('columns.firstName', 'First Name'),
+                              required: true,
+                              sample: 'John',
+                          },
+                          {
+                              csvKey: 'last_name',
+                              label: t('columns.lastName', 'Last Name'),
+                              required: true,
+                              sample: 'Doe',
+                          },
+                      ]
+                    : [col]
+            );
 
         // Add optional system columns that aren't toggled off
         for (const col of buildOptionalSystemColumns(t)) {
@@ -224,7 +250,7 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
         }
 
         return { allColumns: cols, customFieldColumns: cfCols };
-    }, [settings, phoneRequired, t]);
+    }, [settings, phoneRequired, t, splitNameOn]);
 
     const REQUIRED_HEADERS = allColumns.filter((c) => c.required).map((c) => c.csvKey);
 
@@ -327,7 +353,17 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                             return;
                         }
                     }
-                    if (!row.full_name?.trim()) {
+                    if (splitNameOn) {
+                        const missing = !row.first_name?.trim()
+                            ? 'first_name'
+                            : !row.last_name?.trim()
+                              ? 'last_name'
+                              : null;
+                        if (missing) {
+                            errs.push(t('errors.rowFieldRequired', { rowNum, field: missing }));
+                            return;
+                        }
+                    } else if (!row.full_name?.trim()) {
                         errs.push(t('errors.rowFieldRequired', { rowNum, field: 'full_name' }));
                         return;
                     }
@@ -345,6 +381,13 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
                         if (val) {
                             customFieldValues.push({ custom_field_id: cfId, value: val });
                         }
+                    }
+
+                    if (splitNameOn) {
+                        customFieldValues.push(
+                            { custom_field_id: firstNameFieldId, value: row.first_name!.trim() },
+                            { custom_field_id: lastNameFieldId, value: row.last_name!.trim() }
+                        );
                     }
 
                     // Parse payment_date to ISO format (yyyy-MM-dd) for the backend
@@ -371,7 +414,9 @@ export const CsvUserImporter = ({ onImport, onPaymentInfoDetected }: Props) => {
 
                     rows.push({
                         email: row.email?.trim() || '',
-                        full_name: row.full_name.trim(),
+                        full_name: splitNameOn
+                            ? composeName(row.first_name, row.last_name)
+                            : row.full_name!.trim(),
                         mobile_number: row.mobile_number?.trim() || undefined,
                         username: row.username?.trim() || undefined,
                         password: row.password?.trim() || undefined,

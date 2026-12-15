@@ -47,6 +47,10 @@ import java.util.stream.Collectors;
 @Service
 public class PaymentNotificatonService {
 
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     /** Locale-pinned so month names read identically regardless of the host JVM locale. */
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
@@ -219,6 +223,7 @@ public class PaymentNotificatonService {
                 invoiceNumber, courseName, paymentLog, invoicePdfBytes, orderAmounts);
         Map<String, String> variables = withReceiptAliases(
                 sendUniqueLinkService.buildVariablesMap(template, templateVars), courseTagResolver.tagsFor(paymentLog));
+        variables.putAll(nameVariables(userDTO, instituteId));
 
         String emailBody = applyVariables(template.getContent(), variables);
         String subject = StringUtils.hasText(template.getSubject())
@@ -577,6 +582,23 @@ public class PaymentNotificatonService {
      * (the course's tags, e.g. "Vet Course"; blank when it has none). Keys the variables map
      * already holds are left alone.
      */
+    /**
+     * {{first_name}} / {{last_name}} (and camelCase twins) for the payer: the stored Last Name
+     * when the institute collects names separately, else the full name split at its first space.
+     */
+    private Map<String, String> nameVariables(UserDTO userDTO, String instituteId) {
+        vacademy.io.admin_core_service.features.name_split.NameParts name = personNameService != null
+                ? personNameService.resolve(userDTO, instituteId)
+                : vacademy.io.admin_core_service.features.name_split.NameParts.splitFullName(
+                        userDTO != null ? userDTO.getFullName() : null);
+        Map<String, String> out = new HashMap<>();
+        out.put("first_name", name.first());
+        out.put("firstName", name.first());
+        out.put("last_name", name.last());
+        out.put("lastName", name.last());
+        return out;
+    }
+
     static Map<String, String> withReceiptAliases(Map<String, String> variables, String courseTags) {
         Map<String, String> out = new HashMap<>(variables != null ? variables : Map.of());
         String amount = out.getOrDefault("amount", "");

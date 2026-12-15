@@ -1,6 +1,7 @@
 import { GET_AUDIENCE_CAMPAIGN, SUBMIT_AUDIENCE_LEAD } from "@/constants/urls";
 import axios from "axios";
 import { isNullOrEmptyOrUndefined } from "@/lib/utils";
+import { composeFromEntries } from "@/lib/name-split";
 
 export interface AudienceCampaignResponse {
   id: string;
@@ -36,6 +37,8 @@ export interface InstituteCustomField {
   individual_order: number;
   group_internal_order: number;
   status: string;
+  /** This list's Required switch (mapping is_mandatory); null = use the field default. */
+  is_mandatory?: boolean | null;
 }
 
 export interface CustomField {
@@ -126,6 +129,21 @@ const getPhoneFromFormValues = (
 const getFullNameFromFormValues = (
   formValues: Record<string, { value: string; [key: string]: any }>
 ): string => {
+  // Separate first and last name: with a Last Name field on the form the
+  // account name is "First Last". The First Name field keeps its full_name
+  // key, so this runs before the "full" key match below.
+  const composed = composeFromEntries(
+    Object.entries(formValues).map(([key, field]) => ({
+      id: field?.id ?? field?.custom_field_id,
+      key,
+      label: field?.name ?? field?.label ?? field?.field_name,
+      value: field?.value,
+    }))
+  );
+  if (composed) {
+    return composed;
+  }
+
   // First, try to find a single full name field
   const fullNameEntry = Object.entries(formValues).find(([key]) => {
     const lowerKey = key.toLowerCase();

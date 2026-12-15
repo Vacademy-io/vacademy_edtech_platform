@@ -73,6 +73,10 @@
     "fields": {
       "fullName": "Full Name*",
       "fullNamePlaceholder": "Enter your full name",
+      "firstName": "First Name",
+      "firstNamePlaceholder": "Enter your first name",
+      "lastName": "Last Name",
+      "lastNamePlaceholder": "Enter your last name",
       "gender": "Gender*",
       "genderPlaceholder": "Select gender",
       "genderMale": "Male",

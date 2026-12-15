@@ -26,6 +26,7 @@ import type {
   ProductPageData,
   ProductPageStep,
 } from "../-types/product-page-types";
+import { useNameSplit } from "@/hooks/use-name-split";
 
 interface ProductPageShellProps {
   productPageCode: string;
@@ -85,6 +86,9 @@ export const ProductPageShell = ({
     useProductPageStore();
   const gtmFired = useRef(false);
   const initialized = useRef(false);
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(instituteId);
   const navigate = useNavigate();
   const router = useRouter();
   const canGoBack = useCanGoBack();

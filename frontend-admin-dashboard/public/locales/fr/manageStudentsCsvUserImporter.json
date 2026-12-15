@@ -19,7 +19,9 @@
         "fathersMobile": "Mobile du père",
         "fathersEmail": "E-mail du père",
         "mothersMobile": "Mobile de la mère",
-        "mothersEmail": "E-mail de la mère"
+        "mothersEmail": "E-mail de la mère",
+        "firstName": "First Name",
+        "lastName": "Last Name"
     },
     "template": {
         "downloadTitle": "Télécharger le modèle",

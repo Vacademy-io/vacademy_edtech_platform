@@ -10,6 +10,7 @@ import {
   FieldRenderType,
 } from "@/components/common/enroll-by-invite/-utils/custom-field-helpers";
 import { isBlankPhone, isValidPhoneValue } from "@/lib/phone-validation";
+import { composeFromEntries } from "@/lib/name-split";
 
 /**
  * Builds the zod schema for a custom field's `value`. Phone fields get
@@ -209,6 +210,15 @@ const looksLikePhone = (value: string): boolean => {
 
 /** The learner's name from the registration answers, or "" when the form has none. */
 export function learnerNameFrom(data: DynamicSchemaData): string {
+  // "First Last" when the form also asks for a Last Name.
+  const composed = composeFromEntries(
+    Object.entries(data ?? {}).map(([key, field]) => ({
+      key,
+      label: (field as { name?: string } | undefined)?.name,
+      value: (field as { value?: unknown } | undefined)?.value,
+    }))
+  );
+  if (composed) return composed;
   for (const key of LEARNER_NAME_KEYS) {
     const value = filledValue(data, key);
     if (value) return value;

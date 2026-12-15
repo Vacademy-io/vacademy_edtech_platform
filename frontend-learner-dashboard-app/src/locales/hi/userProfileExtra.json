@@ -73,6 +73,10 @@
     "fields": {
       "fullName": "पूरा नाम*",
       "fullNamePlaceholder": "अपना पूरा नाम दर्ज करें",
+      "firstName": "पहला नाम",
+      "firstNamePlaceholder": "अपना पहला नाम दर्ज करें",
+      "lastName": "उपनाम",
+      "lastNamePlaceholder": "अपना उपनाम दर्ज करें",
       "gender": "लिंग*",
       "genderPlaceholder": "लिंग चुनें",
       "genderMale": "पुरुष",

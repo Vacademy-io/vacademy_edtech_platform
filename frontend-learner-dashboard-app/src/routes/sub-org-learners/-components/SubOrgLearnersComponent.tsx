@@ -25,6 +25,8 @@ import {
 } from "@/hooks/use-preferred-phone-countries";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, RoleTerms, SystemTerms } from "@/types/naming-settings";
+import { composeFromEntries } from '@/lib/name-split';
+import { useNameSplit } from '@/hooks/use-name-split';
 
 interface SubOrgLearnersComponentProps {
   adminMappings: AdminMappings[];
@@ -59,6 +61,9 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [instituteCustomFields, setInstituteCustomFields] = useState<InstituteCustomField[]>([]);
+  // Separate first and last name: load the institute setting so the name
+  // helpers on submit know whether to build "First Last".
+  useNameSplit(adminMappings[0]?.institute_id);
   const [loadingCustomFields, setLoadingCustomFields] = useState(false);
   const lastFetchedInviteRef = useRef<string | null>(null);
   const [isTerminateDialogOpen, setIsTerminateDialogOpen] = useState(false);
@@ -269,6 +274,18 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
     if (nameField)  full_name     = formData[nameField.custom_field.fieldKey] || '';
     if (emailField) email         = formData[emailField.custom_field.fieldKey] || '';
     if (phoneField) mobile_number = formData[phoneField.custom_field.fieldKey] || '';
+
+    // Separate first and last name: the First Name field keeps its full_name
+    // key, so with a Last Name field on the form the account name is "First Last".
+    const composedName = composeFromEntries(
+      instituteCustomFields.map((f) => ({
+        id: f.custom_field.id,
+        key: f.custom_field.fieldKey,
+        label: f.custom_field.fieldName,
+        value: formData[f.custom_field.fieldKey],
+      }))
+    );
+    if (composedName) full_name = composedName;
 
     // Fallback for split-name forms (institutes using First Name + Last Name
     // instead of a single combined Full Name field).
