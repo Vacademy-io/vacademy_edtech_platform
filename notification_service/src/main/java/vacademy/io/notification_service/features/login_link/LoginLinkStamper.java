@@ -80,7 +80,7 @@ public class LoginLinkStamper {
      */
     static final Pattern ROUTE_LINK = Pattern.compile(
             "((?:https?://[^\\s\"'<>()]+?"
-                    + "|(?<![A-Za-z0-9._%+\\-@/:])(?:[A-Za-z0-9\\-]{1,63}\\.){1,6}[A-Za-z]{2,24}(?::[0-9]{1,5})?)"
+                    + "|(?<![A-Za-z0-9._%+\\-@/:*])(?:\\*\\.)?(?:[A-Za-z0-9\\-]{1,63}\\.){1,6}[A-Za-z]{2,24}(?::[0-9]{1,5})?)"
                     + "/" + ROUTES + "/)" + USERNAME_AND_QUERY);
 
     /** A button suffix that brings the route itself: {@code study-library/live-class/asha}. */
@@ -174,7 +174,7 @@ public class LoginLinkStamper {
                 } else {
                     String query = m.group(3);
                     replacement = m.group(1) + m.group(2)
-                            + (query == null ? "?lc=" + code : query + (query.length() > 1 ? "&" : "") + "lc=" + code);
+                            + (query == null ? "?lc=" + code : query + (query.length() < 2 ? "" : query.contains("&amp;") ? "&amp;" : "&") + "lc=" + code);
                 }
             }
             m.appendReplacement(out, Matcher.quoteReplacement(replacement));
