@@ -17,7 +17,8 @@
         "customField": "Custom Field",
         "session": "Session Variable",
         "context": "Context (phone, instituteId, …)",
-        "fixed": "Fixed Value"
+        "fixed": "Fixed Value",
+        "referral": "Referral (member’s own code)"
     },
     "emptyState": "No mappings yet. Add one to resolve a {{placeholder}} from user data with a fallback default.",
     "placeholderName": "placeholderName",
@@ -37,5 +38,14 @@
     "defaultValuePlaceholder": "Default (used when value is missing)",
     "addVariable": "Add Variable",
     "noInstituteId": "No instituteId available",
-    "loadCustomFieldsFailed": "Failed to load custom fields"
+    "loadCustomFieldsFailed": "Failed to load custom fields",
+    "referralFields": {
+        "code": "Referral code",
+        "shortLink": "Short share link",
+        "link": "Full share link",
+        "memberName": "Member name"
+    },
+    "selectReferralField": "— Select referral field —",
+    "enrollInviteIdPlaceholder": "Enroll invite ID (optional)",
+    "referralHint": "Resolved from the phone that messaged you. Leave the invite blank to use the one the member joined through."
 }
