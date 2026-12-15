@@ -394,6 +394,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "Barre S'inscrire fixe, large bannière, description façon article"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "Grande couverture et présentation, carte d'inscription fixe à droite"
             }
         },
         "custom": {

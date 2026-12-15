@@ -411,6 +411,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "Barra Registrarse fija, banner ancho, descripción tipo artículo"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "Portada grande y resumen, tarjeta de registro fija a la derecha"
             }
         },
         "custom": {
