@@ -4,126 +4,171 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
+import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.login_link.dto.LinkOtpRequest;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
-import vacademy.io.auth_service.feature.user.service.UserSessionService;
-import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.Role;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
-import vacademy.io.common.auth.repository.UserPermissionRepository;
 import vacademy.io.common.auth.repository.UserRepository;
-import vacademy.io.common.auth.service.JwtService;
-import vacademy.io.common.auth.service.RefreshTokenService;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class LinkOtpLoginServiceTest {
 
+    private static final String IP = "192.0.2.1";
+
     private final UserRepository users = mock(UserRepository.class);
     private final NotificationService notifications = mock(NotificationService.class);
-    private final UserSessionService sessions = mock(UserSessionService.class);
-    private final RefreshTokenService refreshTokens = mock(RefreshTokenService.class);
-    private final JwtService jwt = mock(JwtService.class);
-    private final LinkOtpLoginService service = new LinkOtpLoginService(users, notifications, sessions, refreshTokens,
-            mock(UserPermissionRepository.class), jwt);
-    private final User asha = user("STUDENT");
+    private final LearnerAuthManager learnerAuth = mock(LearnerAuthManager.class);
+    private final List<Runnable> afterTheAnswer = new ArrayList<>();
+    private final LinkOtpLoginService service = service("log", 5, 200);
+    private final User asha = user("asha", "STUDENT", "asha@example.co.in");
+    private final JwtResponseDto tokens = JwtResponseDto.builder().accessToken("access").refreshToken("refresh").build();
 
-    private static User user(String roleName) {
+    private LinkOtpLoginService service(String mode, int perUsername, int perIp) {
+        return new LinkOtpLoginService(users, notifications, learnerAuth, new LinkOtpLimiter(mode, perUsername, perIp),
+                mock(PlatformTransactionManager.class), afterTheAnswer::add);
+    }
+
+    private static User user(String username, String roleName, String email) {
         Role role = new Role();
         role.setName(roleName);
         UserRole userRole = new UserRole();
         userRole.setRole(role);
         userRole.setInstituteId("inst-1");
         User u = new User();
-        u.setId("u-1");
-        u.setUsername("asha");
-        u.setEmail("asha@example.co.in");
+        u.setId("id-" + username);
+        u.setUsername(username);
+        u.setEmail(email);
         u.setRoles(Set.of(userRole));
         return u;
     }
 
     @BeforeEach
     void setUp() {
-        when(users.findUserByUsernameAndInstituteId("asha", "inst-1")).thenReturn(Optional.of(asha));
-        when(sessions.checkSessionLimit(any(), any())).thenReturn(Optional.empty());
-        RefreshToken token = new RefreshToken();
-        token.setToken("refresh");
-        when(refreshTokens.createRefreshToken(any(), any())).thenReturn(token);
-        when(jwt.generateLearnerPortalToken(any(), any(), any(), anyInt())).thenReturn("access");
+        for (User u : List.of(asha, user("boss", "ADMIN", "boss@example.com"), user("nomail", "STUDENT", null),
+                user("blank", "STUDENT", " "))) {
+            when(users.findUserByUsernameAndInstituteId(u.getUsername(), "inst-1")).thenReturn(Optional.of(u));
+            when(users.findByUsername(u.getUsername())).thenReturn(Optional.of(u));
+        }
+        when(learnerAuth.issueTrustedLoginTokens(any())).thenReturn(tokens);
     }
 
-    private JwtResponseDto login(String otp) {
-        return service.login(new LinkOtpRequest("asha", "inst-1", otp, "web", "WEB"));
+    private JwtResponseDto login(String username, String otp) {
+        return service.login(new LinkOtpRequest(username, "inst-1", otp));
+    }
+
+    private VacademyException refused(String username, String otp) {
+        return assertThrows(VacademyException.class, () -> login(username, otp));
     }
 
     @Test
-    void theCodeGoesToTheLearnerAndOnlyAMaskedAddressComesBack() {
-        assertEquals("a***@e***.in", service.sendCode("asha", "inst-1"));
+    void theCodeGoesToTheLearnerAfterTheAnswer() {
+        service.sendCode("asha", "inst-1", IP);
+        verifyNoInteractions(users, notifications);
+        afterTheAnswer.forEach(Runnable::run);
         ArgumentCaptor<EmailOTPRequest> sent = ArgumentCaptor.forClass(EmailOTPRequest.class);
         verify(notifications).sendOtp(sent.capture(), eq("inst-1"));
         assertEquals("asha@example.co.in", sent.getValue().getTo());
     }
 
     @Test
-    void theRightCodeSignsInThatLearner() {
+    void otherAccountsAreAnsweredTheSameAndGetNoMail() {
+        for (String username : List.of("nobody", "boss", "nomail", "blank")) {
+            service.sendCode(username, "inst-1", IP);
+            service.sendCode(username, null, IP);
+        }
+        assertEquals(8, afterTheAnswer.size());
+        afterTheAnswer.forEach(Runnable::run);
+        verifyNoInteractions(notifications);
+    }
+
+    @Test
+    void aFailedMailIsNotSeenByTheCaller() {
+        when(notifications.sendOtp(any(), any())).thenThrow(new VacademyException("mail is down"));
+        service.sendCode("asha", " ", IP);
+        assertDoesNotThrow(() -> afterTheAnswer.get(0).run());
+        verify(notifications).sendOtp(any(), isNull());
+    }
+
+    @Test
+    void theRightCodeSignsInThatLearnerAsTheLinkWould() {
         when(notifications.verifyOTP(any())).thenReturn(true);
-        JwtResponseDto answer = login(" 123456 ");
-        assertEquals("access", answer.getAccessToken());
-        assertEquals("refresh", answer.getRefreshToken());
+        assertSame(tokens, login("asha", " 123456 "));
         ArgumentCaptor<EmailOTPRequest> checked = ArgumentCaptor.forClass(EmailOTPRequest.class);
         verify(notifications).verifyOTP(checked.capture());
         assertEquals("asha@example.co.in", checked.getValue().getTo());
         assertEquals("123456", checked.getValue().getOtp());
-        verify(jwt).generateLearnerPortalToken(eq(asha), any(), any(), eq(10));
-        verify(sessions).createSession("u-1", "inst-1", "access", "WEB");
+        verify(learnerAuth).issueTrustedLoginTokens(asha);
     }
 
     @Test
-    void aWrongOrMissingCodeGivesNothing() {
+    void everyOtherSignInGetsTheSameRefusal() {
         when(notifications.verifyOTP(any())).thenReturn(false);
-        for (String otp : new String[]{"000000", "", null}) {
-            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(VacademyException.class, () -> login(otp)).getStatus());
+        for (String username : List.of("asha", "nobody", "boss", "nomail", "blank")) {
+            for (String otp : new String[]{"000000", "", null}) {
+                VacademyException e = refused(username, otp);
+                assertEquals(HttpStatus.UNAUTHORIZED, e.getStatus());
+                assertEquals("Invalid OTP!", e.getMessage());
+            }
         }
-        verifyNoInteractions(jwt, refreshTokens);
+        // One check each, known or not.
+        verify(notifications, times(5)).verifyOTP(any());
+
+        // Even if the check said yes, or the code has expired.
+        doReturn(true).when(notifications).verifyOTP(any());
+        assertEquals("Invalid OTP!", refused("nobody", "123456").getMessage());
+        assertEquals("Invalid OTP!", refused("boss", "123456").getMessage());
+        doThrow(new VacademyException("OTP has expired. Please request a new one.")).when(notifications).verifyOTP(any());
+        VacademyException expired = refused("asha", "123456");
+        assertEquals(HttpStatus.UNAUTHORIZED, expired.getStatus());
+        assertEquals("Invalid OTP!", expired.getMessage());
+        verifyNoInteractions(learnerAuth);
     }
 
     @Test
-    void theDeviceLimitStillApplies() {
-        when(notifications.verifyOTP(any())).thenReturn(true);
-        when(sessions.checkSessionLimit("u-1", "inst-1")).thenReturn(Optional.of(List.of()));
-        JwtResponseDto answer = login("123456");
-        assertTrue(answer.isSessionLimitExceeded());
-        assertNull(answer.getAccessToken());
-        verifyNoInteractions(jwt, refreshTokens);
+    void requestsAreLimitedPerUsernameWhetherOrNotItExists() {
+        LinkOtpLoginService enforced = service("enforce", 2, 100);
+        for (String username : List.of("asha", "nobody")) {
+            enforced.sendCode(username, "inst-1", IP);
+            enforced.sendCode(username.toUpperCase(), null, "192.0.2.2");
+            assertEquals(HttpStatus.TOO_MANY_REQUESTS, assertThrows(VacademyException.class,
+                    () -> enforced.sendCode(username, "inst-1", "192.0.2.3")).getStatus());
+        }
+        assertEquals(4, afterTheAnswer.size());
     }
 
     @Test
-    void withoutAnInstituteOnlyALearnerAccountIsFound() {
-        when(users.findByUsername("boss")).thenReturn(Optional.of(user("ADMIN")));
-        when(users.findByUsername("asha")).thenReturn(Optional.of(asha));
-        assertEquals(HttpStatus.NOT_FOUND,
-                assertThrows(VacademyException.class, () -> service.sendCode("boss", null)).getStatus());
-        assertEquals("a***@e***.in", service.sendCode("asha", " "));
-        verify(notifications, times(1)).sendOtp(any(), isNull());
+    void requestsAreLimitedPerNetwork() {
+        LinkOtpLoginService enforced = service("enforce", 5, 2);
+        enforced.sendCode("a", "inst-1", IP);
+        enforced.sendCode("b", "inst-1", IP);
+        assertThrows(VacademyException.class, () -> enforced.sendCode("c", "inst-1", IP));
+        enforced.sendCode("c", "inst-1", "192.0.2.2");
+        assertEquals(3, afterTheAnswer.size());
     }
 
     @Test
-    void anAccountWithoutAnEmailIsToldApart() {
-        asha.setEmail(null);
-        assertEquals(HttpStatus.CONFLICT,
-                assertThrows(VacademyException.class, () -> service.sendCode("asha", "inst-1")).getStatus());
-        verifyNoInteractions(notifications);
+    void theLimitsOnlyCountUnlessEnforced() {
+        for (String mode : new String[]{"log", "off", "", null}) {
+            LinkOtpLoginService counted = service(mode, 1, 1);
+            for (int i = 0; i < 3; i++) {
+                counted.sendCode("asha", "inst-1", IP);
+            }
+        }
+        assertEquals(12, afterTheAnswer.size());
     }
 }

@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.login_link.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.login_link.dto.LinkOtpRequest;
 import vacademy.io.auth_service.feature.login_link.service.LinkOtpLoginService;
+import vacademy.io.auth_service.feature.panel.service.PanelRateLimiter;
 
 import java.util.Map;
 
@@ -18,11 +20,16 @@ import java.util.Map;
 public class LinkOtpLoginController {
 
     private final LinkOtpLoginService service;
+    private final PanelRateLimiter clientIps;
 
-    /** Emails a code to the learner and answers {@code {"sent_to": "r***@e***.com"}}. */
+    /**
+     * Emails a code to the learner the link names. Always the same answer, for any username. Pages
+     * loaded before this one show {@code sent_to} after "We sent a 6-digit code to".
+     */
     @PostMapping("/request")
-    public Map<String, String> request(@RequestBody LinkOtpRequest body) {
-        return Map.of("sent_to", service.sendCode(body.username(), body.instituteId()));
+    public Map<String, String> request(@RequestBody LinkOtpRequest body, HttpServletRequest http) {
+        service.sendCode(body.username(), body.instituteId(), clientIps.clientIp(http));
+        return Map.of("sent_to", "the address on your account");
     }
 
     @PostMapping("/login")

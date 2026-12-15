@@ -299,7 +299,7 @@
             "title": "Encore une étape pour vous connecter",
             "description": "Pour ouvrir ce lien, nous devons vérifier que c'est bien vous. Nous vous enverrons un code à 6 chiffres par e-mail, puis vous continuerez directement.",
             "sendCode": "M'envoyer un code par e-mail",
-            "codeSentTo": "Nous avons envoyé un code à 6 chiffres à {{address}}",
+            "codeSent": "Si ce lien est le vôtre, nous avons envoyé un code à l'adresse e-mail de votre compte.",
             "codeLabel": "Code à 6 chiffres",
             "resend": "Envoyer un nouveau code",
             "sendFailed": "Impossible d'envoyer le code. Réessayez dans quelques minutes ou connectez-vous autrement.",

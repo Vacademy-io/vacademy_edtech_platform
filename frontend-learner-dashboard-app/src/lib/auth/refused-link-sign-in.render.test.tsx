@@ -7,7 +7,7 @@ import { RefusedLinkSignIn } from "@/routes/study-library/live-class/$username/c
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { address?: string }) => (values?.address ? `${key} ${values.address}` : key),
+    t: (key: string) => key,
   }),
 }));
 
@@ -51,11 +51,13 @@ describe("RefusedLinkSignIn", () => {
     onSignedIn.mockClear();
   });
 
-  it("sends a code, shows only the masked address and signs in once", async () => {
+  it("sends a code, says the same for any link and signs in once", async () => {
     expect(post).not.toHaveBeenCalled();
-    post.mockResolvedValueOnce({ data: { sent_to: "a***@e***.in" } });
+    post.mockResolvedValueOnce({ data: { sent_to: "the address on your account" } });
     await click(button("sendCode"));
-    expect(host.textContent).toContain("a***@e***.in");
+    expect(host.textContent).toContain("linkSignIn.codeSent");
+    expect(host.textContent).not.toContain("the address on your account");
+    expect(host.querySelector("a")!.textContent).toContain("otherWay");
 
     post.mockResolvedValue({ data: { accessToken: "a", refreshToken: "r" } });
     await typeCode("12 34 56");
@@ -68,7 +70,7 @@ describe("RefusedLinkSignIn", () => {
   });
 
   it("a wrong code can be tried again", async () => {
-    post.mockResolvedValueOnce({ data: { sent_to: "a***@e***.in" } });
+    post.mockResolvedValueOnce({ data: { sent_to: "the address on your account" } });
     await click(button("sendCode"));
     post.mockRejectedValueOnce(new Error("401"));
     await typeCode("000000");
@@ -79,7 +81,7 @@ describe("RefusedLinkSignIn", () => {
   });
 
   it("always leaves the normal sign-in, which comes back to this link", async () => {
-    post.mockRejectedValueOnce(new Error("409"));
+    post.mockRejectedValueOnce(new Error("429"));
     await click(button("sendCode"));
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("sendFailed");
     expect(host.querySelector("a")!.getAttribute("href")).toBe(

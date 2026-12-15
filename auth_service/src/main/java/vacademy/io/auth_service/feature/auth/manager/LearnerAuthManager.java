@@ -1092,7 +1092,11 @@ public class LearnerAuthManager {
                 return trustedLoginBlockStaffAccounts;
         }
 
-        private JwtResponseDto issueTrustedLoginTokens(User user) {
+        /**
+         * Signs in the learner a link names: no device limit, so a class link goes straight on.
+         * For callers that have already checked the link, its code or an emailed code.
+         */
+        public JwtResponseDto issueTrustedLoginTokens(User user) {
                 // Delete existing refresh tokens (same as regular login)
                 refreshTokenService.deleteAllRefreshToken(user);
 
