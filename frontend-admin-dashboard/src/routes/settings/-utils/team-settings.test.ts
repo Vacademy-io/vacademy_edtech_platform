@@ -51,7 +51,16 @@ describe('which side menu a settings page keeps', () => {
         const noMarketing = { isGroupOpen: (g: string) => g !== 'MARKETING' };
         expect(menuFor('integrations', 'MARKETING', noMarketing)).toBe('CRM');
         expect(menuFor('gtmSettings', undefined, noMarketing)).toBe('SETTINGS');
-        expect(menuFor('integrations', 'MARKETING', { canOpen: false })).toBe('SETTINGS');
+    });
+    it('keeps a custom tab’s own menu for someone without Settings access', () => {
+        // Marketing Head: a custom tab opens /settings?selectedTab=integrations&menu=CRM.
+        expect(menuFor('integrations', 'CRM', { canOpen: false })).toBe('CRM');
+        // Never the full list: the caller falls back to the route's own group.
+        expect(menuFor('integrations', undefined, { canOpen: false })).toBeNull();
+        expect(menuFor('integrations', 'ALL', { canOpen: false })).toBeNull();
+        expect(
+            menuFor('integrations', 'CRM', { canOpen: false, isGroupOpen: () => false })
+        ).toBeNull();
     });
 });
 

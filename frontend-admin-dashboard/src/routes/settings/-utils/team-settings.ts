@@ -161,8 +161,12 @@ export function settingsMenuFor({
     menu?: SettingsMenu;
     canOpen: boolean;
     isGroupOpen: (group: SidebarCategory) => boolean;
-}): SidebarCategory | 'SETTINGS' {
-    if (!canOpen || menu === SETTINGS_MENU_ALL) return 'SETTINGS';
+}): SidebarCategory | 'SETTINGS' | null {
+    // Someone without Settings access can still land on a settings screen through a
+    // custom tab in their own menu. They keep that menu and never get the full
+    // settings list (null: no settings menu, the caller falls back to the route's own group).
+    if (!canOpen) return menu && menu !== SETTINGS_MENU_ALL && isGroupOpen(menu) ? menu : null;
+    if (menu === SETTINGS_MENU_ALL) return 'SETTINGS';
     if (menu && isGroupOpen(menu)) return menu;
     return teamsOfSettingsTab(tab).find(isGroupOpen) ?? 'SETTINGS';
 }
