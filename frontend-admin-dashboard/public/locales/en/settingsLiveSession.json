@@ -456,6 +456,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "Sticky Register bar, wide banner, article description"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "Large cover and overview, sticky sign-up card on the right"
             }
         },
         "custom": {

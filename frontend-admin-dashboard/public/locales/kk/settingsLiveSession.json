@@ -410,6 +410,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "Бекітілген Тіркелу тақтасы, кең баннер, мақалаға ұқсас сипаттама"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "Үлкен мұқаба мен шолу, оң жағында тіркелу картасы"
             }
         },
         "custom": {

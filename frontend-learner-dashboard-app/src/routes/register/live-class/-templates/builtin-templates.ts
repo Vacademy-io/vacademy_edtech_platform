@@ -18,6 +18,7 @@ import posterStage from "./designs/poster-stage.html?raw";
 import splitScreen from "./designs/split-screen.html?raw";
 import glassOverBlur from "./designs/glass-over-blur.html?raw";
 import longRead from "./designs/long-read.html?raw";
+import courseOverview from "./designs/course-overview.html?raw";
 
 export const BUILTIN_TEMPLATE_IDS = [
   "classic-split",
@@ -32,6 +33,7 @@ export const BUILTIN_TEMPLATE_IDS = [
   "split-screen",
   "glass-over-blur",
   "long-read",
+  "course-overview",
 ] as const;
 
 export type BuiltinTemplateId = (typeof BUILTIN_TEMPLATE_IDS)[number];
@@ -49,6 +51,7 @@ const SOURCES: Record<BuiltinTemplateId, string> = {
   "split-screen": splitScreen,
   "glass-over-blur": glassOverBlur,
   "long-read": longRead,
+  "course-overview": courseOverview,
 };
 
 const STYLE_RE = /<style>([\s\S]*?)<\/style>/g;
