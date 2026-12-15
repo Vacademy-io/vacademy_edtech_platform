@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,8 @@ export const SiteAssistantWidget: React.FC<Props> = ({
   const open = useStore(controller.store, (s) => s.open);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(open);
+  // Same look as the embed loader's bubble: the picture alone, no accent disc behind it.
+  const [pictureShown, setPictureShown] = useState(false);
 
   // Return focus to the launcher when the panel closes.
   useEffect(() => {
@@ -85,14 +87,15 @@ export const SiteAssistantWidget: React.FC<Props> = ({
       aria-haspopup="dialog"
       aria-expanded={false}
       className={cn(
-        "flex size-14 items-center justify-center rounded-full bg-primary-500 text-primary-foreground shadow-lg transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 active:scale-95",
+        "flex size-14 items-center justify-center rounded-full text-primary-foreground shadow-lg transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 active:scale-95",
+        pictureShown ? "bg-transparent" : "bg-primary-500",
         variant === "hosted"
           ? cn("site-assistant-launcher fixed z-catalogue-fixed", sideClass, launcherOffsetClassName)
           : cn("absolute bottom-3", side === "start" ? "start-3" : "end-3"),
       )}
       data-stack={stackLevel}
     >
-      <AssistantAvatar url={display.avatarUrl} className="size-12" />
+      <AssistantAvatar url={display.avatarUrl} className="size-full" onPictureChange={setPictureShown} />
     </button>
   );
 
