@@ -2927,6 +2927,14 @@ const EnrollByInvite = ({
                       {getSelectedPaymentPrice(enrollmentData.selectedPayment)}
                     </span>{" "}
                     {t("autopay.consentTrial.willBeChargedCycle")}
+                    {referRequest ? (
+                      <>
+                        {" "}
+                        <span className="font-semibold">
+                          {t("autopay.consentTrial.referralFirstChargeNote")}
+                        </span>
+                      </>
+                    ) : null}
                   </>
                 ) : (
                   <>

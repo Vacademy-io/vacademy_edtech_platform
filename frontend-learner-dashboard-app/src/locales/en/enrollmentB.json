@@ -51,7 +51,8 @@
       "trialDaysLabel": "{{days}}-day free trial",
       "fromDay": ". From day",
       "listSeparator": ",",
-      "willBeChargedCycle": "will be charged each billing cycle to my saved payment method, unless I cancel before that."
+      "willBeChargedCycle": "will be charged each billing cycle to my saved payment method, unless I cancel before that.",
+      "referralFirstChargeNote": "Your referral discount is applied to your first charge."
     },
     "consentAutoRenew": {
       "agreePrefix": "I agree to auto-renewal:",
