@@ -31,6 +31,27 @@ public interface UserLeadProfileRepository extends JpaRepository<UserLeadProfile
 
     List<UserLeadProfile> findByUserIdInAndInstituteId(List<String> userIds, String instituteId);
 
+    /**
+     * Of {@code instituteIds}, the ones that hold this person as a lead, a form respondent (or the
+     * student a guardian's form names) or an enrolled learner. Wider than auth_service's role rows:
+     * a lead keeps no role row at the institute that captured it.
+     */
+    @Query(value = """
+            SELECT p.institute_id FROM user_lead_profile p
+             WHERE p.user_id = :userId AND p.institute_id IN (:instituteIds)
+            UNION
+            SELECT a.institute_id FROM audience_response r JOIN audience a ON a.id = r.audience_id
+             WHERE r.user_id = :userId AND a.institute_id IN (:instituteIds)
+            UNION
+            SELECT a.institute_id FROM audience_response r JOIN audience a ON a.id = r.audience_id
+             WHERE r.student_user_id = :userId AND a.institute_id IN (:instituteIds)
+            UNION
+            SELECT m.institute_id FROM student_session_institute_group_mapping m
+             WHERE m.user_id = :userId AND m.institute_id IN (:instituteIds)
+            """, nativeQuery = true)
+    List<String> findInstitutesHoldingUser(@Param("userId") String userId,
+                                           @Param("instituteIds") java.util.Collection<String> instituteIds);
+
     Page<UserLeadProfile> findByInstituteId(String instituteId, Pageable pageable);
 
     /** Find profiles by institute + tier (HOT, WARM, COLD). */

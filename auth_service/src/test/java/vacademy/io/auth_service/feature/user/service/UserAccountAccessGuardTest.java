@@ -1,6 +1,7 @@
 package vacademy.io.auth_service.feature.user.service;
 
 import org.junit.jupiter.api.Test;
+import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
@@ -37,7 +38,8 @@ class UserAccountAccessGuardTest {
     private static final String B = "inst-b";
 
     private final UserInstituteRoleRepository repo = mock(UserInstituteRoleRepository.class);
-    private final UserAccountAccessGuard guard = new UserAccountAccessGuard(repo);
+    private final UserInstituteLinkClient links = mock(UserInstituteLinkClient.class);
+    private final UserAccountAccessGuard guard = new UserAccountAccessGuard(repo, links);
     private final Map<String, List<InstituteRoleRow>> rows = new HashMap<>();
     private final Map<String, UserRoleRow> rowsById = new HashMap<>();
 
@@ -518,6 +520,19 @@ class UserAccountAccessGuardTest {
         enforceSameInstitute();
         assertThrows(VacademyException.class, () -> guard.requireCanSearchUsers(caller("teacher"), B));
         assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("teacher"), "elsewhere"));
+    }
+
+    @Test
+    void aLeadOfTheCallersInstituteCanBeReadEvenWhenTheirRolesAreElsewhere() {
+        role("counsellor", A, "COUNSELLOR");
+        role("counsellor", B, "STUDENT");
+        role("lead", "inst-c", "ADMIN");
+        enforceSameInstitute();
+        when(links.isHeldByAny("lead", List.of(A))).thenReturn(true);
+        guard.requireCanReadUser(caller("counsellor"), "lead");
+        // Only institutes the caller works in are asked about; being a learner at B gives nothing.
+        when(links.isHeldByAny("lead", List.of(A))).thenReturn(false);
+        assertThrows(VacademyException.class, () -> guard.requireCanReadUser(caller("counsellor"), "lead"));
     }
 
     @Test
