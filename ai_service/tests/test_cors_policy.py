@@ -161,6 +161,7 @@ def test_local_dev_server_gets_answers_without_credentials_when_enforcing(caplog
 
 WIDGET = "/ai-service/site-assistant/v1/sessions"
 SCHOOL_SITE = "https://www.school-website.example"
+LOOK = "/ai-service/site-assistant/v1/look"
 
 
 def _widget_app(mode):
@@ -177,6 +178,10 @@ def _widget_app(mode):
     @app.get("/ai-service/site-assistant/v1/admin/conversations")
     def conversations():
         return []
+
+    @app.get(LOOK)
+    def look():
+        return {"name": "Ask us"}
 
     return app
 
@@ -198,6 +203,16 @@ def test_enforce_lets_the_site_assistant_work_on_any_website_without_credentials
     assert "CORS_REFUSED" not in caplog.text
 
 
+def test_enforce_lets_the_launcher_look_be_read_from_any_website_without_credentials():
+    client = TestClient(_widget_app("enforce"))
+    pre = client.options(LOOK, headers={"Origin": SCHOOL_SITE, "Access-Control-Request-Method": "GET",
+                                        "Access-Control-Request-Headers": "x-api-key"})
+    assert pre.status_code == 200 and pre.headers["access-control-allow-origin"] == SCHOOL_SITE
+    r = client.get(LOOK, headers={"Origin": SCHOOL_SITE})
+    assert r.status_code == 200 and r.headers["access-control-allow-origin"] == SCHOOL_SITE
+    assert "access-control-allow-credentials" not in r.headers
+
+
 def test_known_portals_keep_credentials_on_the_site_assistant():
     client = TestClient(_widget_app("enforce"))
     r = client.post(WIDGET, headers={"Origin": "https://dash.vacademy.io"})
@@ -207,7 +222,7 @@ def test_known_portals_keep_credentials_on_the_site_assistant():
 def test_enforce_still_refuses_other_site_assistant_paths():
     client = TestClient(_widget_app("enforce"))
     for path in ("/ai-service/site-assistant/v1/admin/conversations", WIDGET + "-export",
-                 "/ai-service/other/site-assistant/v1/sessions"):
+                 LOOK + "/x", "/ai-service/other/site-assistant/v1/sessions"):
         r = client.get(path, headers={"Origin": SCHOOL_SITE})
         assert r.status_code == 403, path
         assert "access-control-allow-origin" not in r.headers
