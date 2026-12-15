@@ -412,6 +412,10 @@
             "long-read": {
                 "name": "Long Read",
                 "description": "Закреплённая панель «Регистрация», широкий баннер, описание как статья"
+            },
+            "course-overview": {
+                "name": "Course Overview",
+                "description": "Большая обложка и обзор, фиксированная карточка регистрации справа"
             }
         },
         "custom": {
