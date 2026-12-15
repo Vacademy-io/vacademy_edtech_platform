@@ -58,6 +58,7 @@ import {
 } from '../-services/step-work-types';
 import { FlowWhoWhenDialog } from './flow-who-when-dialog';
 import { FamilyMessagesCard } from './family-messages-card';
+import { LeadStagesCard } from './lead-stages-card';
 import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     fetchOnboardingFlow,
@@ -523,6 +524,8 @@ export function OnboardingFlowBuilderPage({ flowId }: OnboardingFlowBuilderPageP
                 isLive={flow.status === 'ACTIVE'}
                 intakes={usedByIntakes}
             />
+
+            <LeadStagesCard flowId={flowId} steps={steps} />
 
             {instituteId && (
                 <StepDialog
