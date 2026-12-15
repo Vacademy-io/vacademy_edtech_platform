@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { removeTokensAndLogout } from "@/lib/auth/sessionUtility";
+import { getTokenFromStorage, removeTokensAndLogout } from "@/lib/auth/sessionUtility";
+import { TokenKey } from "@/constants/auth/tokens";
 import { pushNotificationService } from "@/services/push-notifications/push-notification-service";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import { useDripConditionStore } from "@/stores/study-library/drip-conditions-store";
@@ -28,7 +29,8 @@ function RouteComponent() {
     let active = true;
     void (async () => {
       clearAll(); // reset in-memory drip-conditions store
-      pushNotificationService.deactivateToken().catch(() => {});
+      const accessToken = await getTokenFromStorage(TokenKey.accessToken).catch(() => null);
+      pushNotificationService.deactivateToken(undefined, accessToken).catch(() => {});
       await removeTokensAndLogout(); // wipes cookies, storage and caches
       if (active) setCleared(true);
     })();

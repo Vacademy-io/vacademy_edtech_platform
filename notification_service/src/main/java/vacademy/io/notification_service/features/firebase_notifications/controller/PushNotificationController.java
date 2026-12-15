@@ -44,12 +44,56 @@ public class PushNotificationController {
     private AnnouncementEventService announcementEventService;
 
     /**
-     * {@code security.push-register.mode}: {@code log} (default) accepts a signed-out register
-     * call and writes {@code PUSH_REGISTER_WOULD_REFUSE reason=anonymous}; {@code enforce}
-     * answers 401. Older learner app builds register without a token.
+     * {@code security.push-register.mode}, for register calls without a sign-in (older learner
+     * app builds send none):
+     * <ul>
+     *   <li>{@code log} (default): accepted, {@code PUSH_REGISTER_WOULD_REFUSE reason=...} is written;</li>
+     *   <li>{@code guard}: accepted unless the token is active for another user
+     *       ({@code token_of_other_user}) or, with {@code security.push-register.anonymous-new-device=refuse},
+     *       the device is not one this user already registered ({@code new_device});</li>
+     *   <li>{@code enforce}: 401 for every call without a sign-in.</li>
+     * </ul>
      */
     @org.springframework.beans.factory.annotation.Value("${security.push-register.mode:log}")
     String pushRegisterMode = "log";
+
+    @org.springframework.beans.factory.annotation.Value("${security.push-register.anonymous-new-device:allow}")
+    String anonymousNewDevice = "allow";
+
+    /**
+     * {@code security.push-deactivate.mode}: {@code log} (default) lets a caller without a
+     * sign-in turn off a device whose token they present and writes
+     * {@code PUSH_DEACTIVATE_WOULD_REFUSE reason=anonymous}; {@code enforce} answers 401. A
+     * signed-in caller only turns off their own registration.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.push-deactivate.mode:log}")
+    String pushDeactivateMode = "log";
+
+    /** Why a register call without a sign-in is worth refusing, most specific reason first. */
+    String anonymousReason(FcmTokenRequest request) {
+        if (fcmTokenRepository.existsByTokenAndIsActiveTrueAndUserIdNot(request.getToken(), request.getUserId())) {
+            return "token_of_other_user";
+        }
+        boolean known = fcmTokenRepository.existsByTokenAndUserId(request.getToken(), request.getUserId())
+                || knownDevice(request).isPresent();
+        return known ? "anonymous" : "new_device";
+    }
+
+    private Optional<FcmToken> knownDevice(FcmTokenRequest request) {
+        return request.getDeviceId() == null || request.getDeviceId().isBlank() ? Optional.empty()
+                : fcmTokenRepository.findByUserIdAndDeviceId(request.getUserId(), request.getDeviceId());
+    }
+
+    private boolean refusesAnonymous(String reason) {
+        if (isEnforcing(pushRegisterMode)) {
+            return true;
+        }
+        if (pushRegisterMode == null || !"guard".equalsIgnoreCase(pushRegisterMode.trim())) {
+            return false;
+        }
+        return "token_of_other_user".equals(reason) || ("new_device".equals(reason)
+                && anonymousNewDevice != null && "refuse".equalsIgnoreCase(anonymousNewDevice.trim()));
+    }
 
     static boolean isEnforcing(String mode) {
         return mode != null && "enforce".equalsIgnoreCase(mode.trim());
@@ -72,9 +116,12 @@ public class PushNotificationController {
         Map<String, Object> response = new HashMap<>();
 
         if (user == null) {
-            log.warn("PUSH_REGISTER_WOULD_REFUSE reason=anonymous platform={} institute={}",
+            String reason = anonymousReason(request);
+            boolean refuse = refusesAnonymous(reason);
+            log.warn("{} reason={} platform={} institute={}",
+                    refuse ? "PUSH_REGISTER_REFUSED" : "PUSH_REGISTER_WOULD_REFUSE", reason,
                     safe(request.getPlatform()), safe(request.getInstituteId()));
-            if (isEnforcing(pushRegisterMode)) {
+            if (refuse) {
                 response.put("success", false);
                 response.put("message", "Please sign in to turn on notifications for this device");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
@@ -86,9 +133,9 @@ public class PushNotificationController {
         }
 
         try {
-            // Check if token already exists for this user/device
-            Optional<FcmToken> existingToken = fcmTokenRepository
-                .findByUserIdAndDeviceIdAndIsActiveTrue(request.getUserId(), request.getDeviceId());
+            // Check if this user/device is already registered. A row turned off at logout is turned
+            // on again: the (user, device) pair is unique, so a second insert would fail.
+            Optional<FcmToken> existingToken = knownDevice(request);
 
             if (existingToken.isPresent()) {
                 // Update existing token
@@ -96,6 +143,7 @@ public class PushNotificationController {
                 token.setToken(request.getToken());
                 token.setPlatform(request.getPlatform());
                 token.setInstituteId(request.getInstituteId());
+                token.setIsActive(true);
                 fcmTokenRepository.save(token);
                 
                 response.put("success", true);
@@ -164,11 +212,26 @@ public class PushNotificationController {
      * Deactivate FCM token
      */
     @PostMapping("/deactivate")
-    public ResponseEntity<Map<String, Object>> deactivateToken(@RequestParam String token) {
+    public ResponseEntity<Map<String, Object>> deactivateToken(@AuthenticationPrincipal CustomUserDetails user,
+                                                               @RequestParam String token) {
         Map<String, Object> response = new HashMap<>();
 
+        if (user == null) {
+            boolean refuse = isEnforcing(pushDeactivateMode);
+            log.warn("{} reason=anonymous", refuse ? "PUSH_DEACTIVATE_REFUSED" : "PUSH_DEACTIVATE_WOULD_REFUSE");
+            if (refuse) {
+                response.put("success", false);
+                response.put("message", "Please sign in to turn off notifications for this device");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+        }
+
         try {
-            fcmTokenRepository.deactivateTokenByToken(token);
+            if (user == null) {
+                fcmTokenRepository.deactivateTokenByToken(token);
+            } else {
+                fcmTokenRepository.deactivateTokenOfUser(token, user.getUserId());
+            }
 
             response.put("success", true);
             response.put("message", "FCM token deactivated successfully");

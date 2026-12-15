@@ -340,16 +340,19 @@ class PushNotificationService {
     }
   }
 
-  async deactivateToken(token?: string): Promise<void> {
+  async deactivateToken(token?: string, accessToken?: string | null): Promise<void> {
     try {
       const { PUSH_DEACTIVATE_URL } = await import('@/constants/urls');
       const tokenToDeactivate = token || this.currentToken || (await this.getStoredToken());
       if (!tokenToDeactivate) return;
-      // Plain fetch: this runs during logout while the session is being cleared. Holding the
-      // device token itself is what allows turning it off.
-      await fetch(`${PUSH_DEACTIVATE_URL}?token=${encodeURIComponent(tokenToDeactivate)}`, {
-        method: 'POST'
-      });
+      // Plain fetch: this runs during logout while the session is being cleared, so the caller
+      // reads the access token first and passes it in.
+      const url = `${PUSH_DEACTIVATE_URL}?token=${encodeURIComponent(tokenToDeactivate)}`;
+      const signedIn = accessToken
+        ? await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } })
+        : null;
+      // No session, or one that has already expired.
+      if (!signedIn?.ok) await fetch(url, { method: 'POST' });
     } catch (err) {
       console.error('Failed to deactivate push token', err);
     }
