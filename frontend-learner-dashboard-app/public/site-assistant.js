@@ -55,10 +55,13 @@ function create(resume) {
   }).then(function (s) {
     if (!s || !s.session_id || !s.token) throw new Error("bad session");
     session = s;
-    var a = s.assistant || {};
-    set(ls, SKEY, JSON.stringify({ id: s.session_id, at: Date.now(), name: a.name, color: a.accent_color, pos: a.position }));
+    var a = s.assistant || {}, av = httpsUrl(a.avatar_url);
+    warmAvatar(av); // downloads while the iframe boots, so the header avatar is already cached
+    set(ls, SKEY, JSON.stringify({ id: s.session_id, at: Date.now(), name: a.name, color: a.accent_color, pos: a.position, av: av }));
   });
 }
+function httpsUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) && u.length < 2e3 ? u : ""; }
+function warmAvatar(u) { if (u) new Image().src = u; }
 
 function post(m) {
   if (!frame || !frame.contentWindow) return;
@@ -132,6 +135,16 @@ function launcher() {
     "background:" + (/^#[0-9a-f]{3,8}$/i.test(s.color) ? s.color : "#2563eb");
   btn.onclick = start;
   d.body.append(btn);
+  var av = httpsUrl(s.av), im = new Image(); // returning visitor: face on the bubble once loaded, chat icon until then
+  if (av) {
+    im.onload = function () {
+      if (!btn) return;
+      im.style.cssText = "width:100%;height:100%;border-radius:50%;object-fit:cover";
+      btn.textContent = "";
+      btn.append(im);
+    };
+    im.src = av;
+  }
 }
 function start() {
   if (busy || frame) return;
