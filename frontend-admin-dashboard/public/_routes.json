@@ -13,6 +13,7 @@
     "/favicon.ico",
     "/robots.txt",
     "/styles.css",
+    "/vendor/*",
     "/firebase-messaging-sw.js",
     "/Cascadia.woff2",
     "/Virgil.woff2",

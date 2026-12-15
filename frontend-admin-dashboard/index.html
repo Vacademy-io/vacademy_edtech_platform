@@ -122,9 +122,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Curated institute fonts (Settings > Appearance font picker). Keep in
          sync with constants/themes/fonts.ts and the learner app's index.html. -->
+    <!-- Loaded without blocking first paint: a plain stylesheet link here holds the
+         whole page blank until Google Fonts answers (display=swap only covers the
+         font files, not this CSS). media=print + onload swaps it in once it arrives;
+         if it never does, the system font stack is used. -->
     <link
         href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Open+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Lexend:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700&family=Playpen+Sans:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet" />
+        rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Open+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Lexend:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700&family=Playpen+Sans:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet" />
+    </noscript>
     <!-- <link
             rel="stylesheet"
             href="https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/dev/index.css"
@@ -228,8 +237,87 @@
             }, true);
         })();
     </script>
-    <!-- jQuery must be loaded BEFORE any bundles for MathQuill compatibility -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <!-- Boot watchdog: if the app has not mounted after WATCHDOG_MS (a stalled
+         request produces no error event, so none of the guards above can see it),
+         show a visible "still loading" notice with Reload / Clear-cache buttons
+         instead of an endless blank page. Removes itself as soon as React mounts.
+         It only ever appends to <html>, so it works even while the parser is
+         blocked on a script. Never touches localStorage/cookies (no sign-out). -->
+    <script>
+        (function () {
+            var WATCHDOG_MS = 15000;
+            var shown = null;
+            function mounted() {
+                var root = document.getElementById('root');
+                return !!(root && root.childNodes.length > 0);
+            }
+            function clearAndReload() {
+                var done = function () { window.location.reload(); };
+                var tasks = [];
+                try {
+                    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                        tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+                            return Promise.all(regs.map(function (r) {
+                                var w = r.active || r.waiting || r.installing;
+                                if (w && !/firebase-messaging-sw\.js$/.test(w.scriptURL)) return r.unregister();
+                            }));
+                        }));
+                    }
+                    if (window.caches && caches.keys) {
+                        tasks.push(caches.keys().then(function (keys) {
+                            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                        }));
+                    }
+                } catch (e) { /* fall through to a plain reload */ }
+                setTimeout(done, 3000); // never strand the user on a hanging cleanup
+                Promise.all(tasks).then(done, done);
+            }
+            function show() {
+                if (shown || mounted()) return;
+                var box = document.createElement('div');
+                box.setAttribute('role', 'alert');
+                box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;' +
+                    'display:flex;justify-content:center;padding:16px;' +
+                    'font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
+                box.innerHTML =
+                    '<div style="max-width:420px;background:#fff;color:#1f2937;border:1px solid #e5e7eb;' +
+                    'border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:16px;">' +
+                    '<div style="font-weight:600;margin-bottom:4px;">Still loading...</div>' +
+                    '<div style="margin-bottom:12px;color:#4b5563;">This is taking longer than usual. ' +
+                    'Check your internet connection, then try reloading.</div>' +
+                    '<button type="button" data-act="reload" style="margin-right:8px;padding:6px 12px;' +
+                    'border-radius:6px;border:0;background:#ed7424;color:#fff;cursor:pointer;">Reload</button>' +
+                    '<button type="button" data-act="clear" style="padding:6px 12px;border-radius:6px;' +
+                    'border:1px solid #d1d5db;background:#fff;color:#1f2937;cursor:pointer;">' +
+                    'Clear cached files &amp; reload</button></div>';
+                box.addEventListener('click', function (e) {
+                    var act = e.target && e.target.getAttribute && e.target.getAttribute('data-act');
+                    if (act === 'reload') window.location.reload();
+                    else if (act === 'clear') clearAndReload();
+                });
+                document.documentElement.appendChild(box);
+                shown = box;
+            }
+            setTimeout(function () {
+                if (mounted()) return;
+                show();
+                // The app may still finish on a slow link: drop the notice when it does.
+                var poll = setInterval(function () {
+                    if (mounted()) {
+                        clearInterval(poll);
+                        if (shown && shown.parentNode) shown.parentNode.removeChild(shown);
+                    }
+                }, 1000);
+            }, WATCHDOG_MS);
+        })();
+    </script>
+    <!-- jQuery must be loaded BEFORE any bundles for MathQuill compatibility.
+         Served from our own origin (public/vendor): the cdnjs copy was a
+         parser-blocking third-party request, so a slow/blocked cdnjs left the
+         whole page blank with a spinning tab and no error. Keep it a classic
+         script before the module entry (MathQuill reads window.jQuery at
+         module-eval time). /vendor/* is excluded in public/_routes.json. -->
+    <script src="/vendor/jquery.min.js"></script>
     <script>
         window.EXCALIDRAW_ASSET_PATH = "/";
     </script>
