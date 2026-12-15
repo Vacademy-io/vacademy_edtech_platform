@@ -159,7 +159,7 @@ const mockCountdown = (): string =>
     '<div class="vxm-count"><div><b>03</b><small>d</small></div><div><b>14</b><small>h</small></div><div><b>22</b><small>m</small></div><div><b>09</b><small>s</small></div></div>';
 
 const splitDesign = (source: string): { html: string; css: string } => ({
-    css: Array.from(source.matchAll(STYLE_RE), (m) => m[1].trim()).join('\n'),
+    css: Array.from(source.matchAll(STYLE_RE), (m) => (m[1] ?? '').trim()).join('\n'),
     html: source.replace(STYLE_RE, '').replace(COMMENT_RE, '').trim(),
 });
 
@@ -225,7 +225,7 @@ export const buildStudentPageHtml = ({ choice, session, fields, primaryColor, la
     for (const [key, value] of Object.entries(mergedLabels)) tokens[`label.${key}`] = value;
 
     const filled = applyTokens(html, tokens).replace(SLOT_RE, (whole, name: string) => {
-        if (name === 'registration-form') return buildMockForm(fields, mergedLabels.register_cta);
+        if (name === 'registration-form') return buildMockForm(fields, mergedLabels.register_cta ?? 'Register');
         if (name === 'countdown') return mockCountdown();
         return whole;
     });
