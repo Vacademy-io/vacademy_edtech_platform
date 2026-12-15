@@ -107,7 +107,7 @@ public class RequestTracingFilter implements Filter {
 
         // Extract request info
         String method = httpRequest.getMethod();
-        String uri = httpRequest.getRequestURI();
+        String uri = SentrySensitiveDataScrubber.redactPathToken(httpRequest.getRequestURI());
         String fullPath = loggablePath(uri, httpRequest.getQueryString());
         String clientIp = getClientIp(httpRequest);
 

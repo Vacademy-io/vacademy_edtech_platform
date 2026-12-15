@@ -85,4 +85,13 @@ class SentrySensitiveDataScrubberTest {
         assertEquals(event, new SentrySensitiveDataScrubber().process(event, new Hint()));
         assertNull(event.getRequest());
     }
+
+    @Test
+    void webhookPathTokenIsFiltered() {
+        org.junit.jupiter.api.Assertions.assertEquals("/x/webhook/v1/meta/t/[Filtered]",
+                SentrySensitiveDataScrubber.redactPathToken("/x/webhook/v1/meta/t/abc"));
+        org.junit.jupiter.api.Assertions.assertEquals("https://h/x/webhook/v1/wati/91/t/[Filtered]/incoming?a=b",
+                SentrySensitiveDataScrubber.redactPathToken("https://h/x/webhook/v1/wati/91/t/abc/incoming?a=b"));
+        org.junit.jupiter.api.Assertions.assertEquals("/x/v1/t/abc", SentrySensitiveDataScrubber.redactPathToken("/x/v1/t/abc"));
+    }
 }

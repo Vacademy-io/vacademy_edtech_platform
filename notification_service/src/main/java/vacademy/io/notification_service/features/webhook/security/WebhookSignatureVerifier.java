@@ -21,7 +21,9 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -45,8 +47,13 @@ import java.util.regex.Pattern;
  *
  * Rollout is staged by {@code notification.webhook-signature.mode}:
  * {@code log} (default) only records the result, {@code enforce} turns away bad or missing proof,
- * {@code off} skips the check. A channel with no secret configured is let through unless
- * {@code notification.webhook-signature.no-secret=refuse} (only read in {@code enforce} mode).
+ * {@code off} skips the check. A channel with no secret configured is refused in {@code enforce}
+ * unless {@code notification.webhook-signature.no-secret=allow}.
+ * <p>
+ * Every channel a body names has to pass on its own: one channel's proof says nothing about another.
+ * {@code notification.webhook-signature.log-only-channels} lists channels that stay log-only in
+ * {@code enforce} mode, and {@code notification.webhook-signature.url-tokens}
+ * ({@code channelId:sha256,...}) gives a channel a token that is accepted in place of a signature.
  */
 @Component
 @Slf4j
@@ -55,6 +62,9 @@ public class WebhookSignatureVerifier {
     public static final String META_SIGNATURE_HEADER = "X-Hub-Signature-256";
     public static final String TOKEN_HEADER = "X-Webhook-Token";
     public static final String TOKEN_PARAM = "token";
+    /** Stands for a part of the body that names no channel. Only a platform secret can vouch for it. */
+    public static final String UNNAMED_CHANNEL = "-";
+    private static final int MAX_CHANNELS = 20;
     public static final String META_CHANNEL_TYPE = "WHATSAPP_META";
 
     public enum Result {
@@ -62,20 +72,6 @@ public class WebhookSignatureVerifier {
 
         String label() {
             return name().toLowerCase(Locale.ROOT);
-        }
-
-        /** Higher means worse. Used to combine the results of several checks. */
-        int severity() {
-            return switch (this) {
-                case NO_SECRET -> 0;
-                case OK -> 1;
-                case MISSING -> 2;
-                case BAD -> 3;
-            };
-        }
-
-        public static Result worse(Result a, Result b) {
-            return a.severity() >= b.severity() ? a : b;
         }
     }
 
@@ -122,6 +118,11 @@ public class WebhookSignatureVerifier {
     @Value("${combot.webhook.verify.token:vacademy_webhook_secret}")
     private String setupVerifyToken;
 
+    /** Channels that are only logged in enforce mode. */
+    private final Set<String> logOnlyChannels;
+    /** channelId -> SHA-256 of each accepted URL token (several while a token is being replaced). */
+    private final Map<String, List<byte[]>> urlTokenHashes;
+
     /** channelId -> secrets. Only answers that came from a real lookup are kept. */
     private final Cache<String, ChannelSecrets> secretsCache = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(5))
@@ -135,15 +136,21 @@ public class WebhookSignatureVerifier {
                                     @Value("${notification.webhook-signature.mode:log}") String mode,
                                     @Value("${whatsapp.meta.app-secret:}") String platformMetaAppSecrets,
                                     @Value("${whatsapp.meta.verify-token:}") String metaVerifyToken,
-                                    @Value("${notification.webhook-signature.no-secret:allow}") String noSecretPolicy) {
+                                    @Value("${notification.webhook-signature.no-secret:refuse}") String noSecretPolicy,
+                                    @Value("${notification.webhook-signature.log-only-channels:}") String logOnlyChannels,
+                                    @Value("${notification.webhook-signature.url-tokens:}") String urlTokens) {
         this.channelMappingRepository = channelMappingRepository;
         this.instituteService = instituteService;
         this.objectMapper = objectMapper;
         this.mode = Mode.parse(mode);
         this.platformMetaAppSecrets = splitSecrets(platformMetaAppSecrets);
         this.metaVerifyTokens = splitSecrets(metaVerifyToken);
-        this.refuseNoSecret = noSecretPolicy != null
-                && "refuse".equals(noSecretPolicy.trim().toLowerCase(Locale.ROOT));
+        this.refuseNoSecret = noSecretPolicy == null
+                || !"allow".equals(noSecretPolicy.trim().toLowerCase(Locale.ROOT));
+        Set<String> logOnly = new LinkedHashSet<>(splitSecrets(logOnlyChannels));
+        logOnly.remove(UNNAMED_CHANNEL);
+        this.logOnlyChannels = Set.copyOf(logOnly);
+        this.urlTokenHashes = parseUrlTokens(urlTokens);
     }
 
     public WebhookSignatureVerifier(ChannelToInstituteMappingRepository channelMappingRepository,
@@ -153,7 +160,7 @@ public class WebhookSignatureVerifier {
                                     String platformMetaAppSecrets,
                                     String metaVerifyToken) {
         this(channelMappingRepository, instituteService, objectMapper, mode, platformMetaAppSecrets,
-                metaVerifyToken, "allow");
+                metaVerifyToken, "refuse", "", "");
     }
 
     public Mode mode() {
@@ -167,28 +174,68 @@ public class WebhookSignatureVerifier {
     // ------------------------------------------------------------------ decisions
 
     /**
-     * Logs one line for the request and says whether it may be processed. Only {@code enforce}
-     * turns anything away: a bad or missing proof, and a channel with no secret when the
-     * no-secret policy is {@code refuse}.
+     * Logs one line for the channel and says whether the request may be processed. Only
+     * {@code enforce} turns anything away: a bad or missing proof, and a channel with no secret
+     * unless the no-secret policy is {@code allow}. Channels on the log-only list always pass.
      */
     public boolean admit(String vendor, Result result, String channelId) {
         if (mode == Mode.OFF) return true;
+        boolean logOnly = mode != Mode.ENFORCE || (channelId != null && logOnlyChannels.contains(channelId));
         log.info("WEBHOOK_SIGNATURE vendor={} result={} channel={} mode={}",
-                vendor, result.label(), safeChannel(channelId), mode.name().toLowerCase(Locale.ROOT));
-        if (mode != Mode.ENFORCE) return true;
+                vendor, result.label(), safeChannel(channelId), logOnly ? "log" : "enforce");
+        if (logOnly) return true;
         if (result == Result.NO_SECRET) return !refuseNoSecret;
         return result != Result.BAD && result != Result.MISSING;
     }
 
     // ------------------------------------------------------------------ Meta
 
-    /** Meta signature check against the secrets of the given channels, then the platform secret. */
-    public Result checkMeta(byte[] rawBody, String signatureHeader, Collection<String> channelIds) {
-        List<String> secrets = new ArrayList<>();
-        for (String channelId : distinct(channelIds)) {
-            String s = secretsFor(channelId).metaAppSecret();
-            if (s != null) secrets.add(s);
+    /**
+     * Decides for a whole Meta-shaped request: every channel in it must be admitted, so a channel
+     * that is log-only, or whose secret the sender knows, does not open the way for another one.
+     */
+    public boolean admitAll(byte[] rawBody, String signatureHeader, String token, Collection<String> channelIds) {
+        if (mode == Mode.OFF) return true;
+        List<String> channels = distinct(channelIds);
+        boolean admitted = true;
+        for (String channelId : channels.isEmpty() ? List.of(UNNAMED_CHANNEL) : channels) {
+            boolean combot = signatureHeader == null && !secretsFor(channelId).isMeta();
+            admitted &= admit(combot ? "COMBOT" : "META",
+                    checkChannel(rawBody, signatureHeader, token, channelId), channelId);
         }
+        return admitted;
+    }
+
+    /** One channel: a valid signature, or the channel's URL token or Com.bot token, is enough. */
+    Result checkChannel(byte[] rawBody, String signatureHeader, String token, String channelId) {
+        if (urlTokenMatches(token, channelId)) return Result.OK;
+        Result meta = checkMeta(rawBody, signatureHeader, channelId);
+        if (meta == Result.OK) return Result.OK;
+        Result combot = checkCombotToken(token, channelId);
+        if (combot != Result.NO_SECRET) return combot;
+        if (meta == Result.NO_SECRET && urlTokenHashes.containsKey(channelId)) {
+            return token == null || token.isBlank() ? Result.MISSING : Result.BAD;
+        }
+        return meta;
+    }
+
+    /** Constant-time comparison of the token's SHA-256 with the ones configured for the channel. */
+    boolean urlTokenMatches(String token, String channelId) {
+        List<byte[]> accepted = channelId == null ? null : urlTokenHashes.get(channelId);
+        if (accepted == null || token == null || token.isBlank()) return false;
+        byte[] given = sha256(token.trim());
+        boolean match = false;
+        for (byte[] hash : accepted) {
+            match |= MessageDigest.isEqual(hash, given);
+        }
+        return match;
+    }
+
+    /** Meta signature check against the channel's own secret, then the platform secrets. */
+    public Result checkMeta(byte[] rawBody, String signatureHeader, String channelId) {
+        List<String> secrets = new ArrayList<>();
+        String own = secretsFor(channelId).metaAppSecret();
+        if (own != null) secrets.add(own);
         secrets.addAll(platformMetaAppSecrets);
         return metaResult(rawBody, signatureHeader, secrets);
     }
@@ -250,18 +297,18 @@ public class WebhookSignatureVerifier {
     // ------------------------------------------------------------------ WATI / Com.bot tokens
 
     public Result checkWatiToken(String providedToken, String channelId) {
-        String token = channelId == null ? null : secretsFor(channelId).watiToken();
+        if (urlTokenMatches(providedToken, channelId)) return Result.OK;
+        String token = secretsFor(channelId).watiToken();
+        if (token == null && channelId != null && urlTokenHashes.containsKey(channelId)) {
+            return providedToken == null || providedToken.isBlank() ? Result.MISSING : Result.BAD;
+        }
         return tokenResult(providedToken, token == null ? List.of() : List.of(token));
     }
 
-    /** Com.bot token check over the given channels that are not Meta channels. */
-    public Result checkCombotToken(String providedToken, Collection<String> channelIds) {
-        List<String> tokens = new ArrayList<>();
-        for (String channelId : distinct(channelIds)) {
-            ChannelSecrets s = secretsFor(channelId);
-            if (!s.isMeta() && s.combotToken() != null) tokens.add(s.combotToken());
-        }
-        return tokenResult(providedToken, tokens);
+    /** Com.bot token check; a Meta channel is not held to it. */
+    public Result checkCombotToken(String providedToken, String channelId) {
+        ChannelSecrets s = secretsFor(channelId);
+        return tokenResult(providedToken, s.isMeta() || s.combotToken() == null ? List.of() : List.of(s.combotToken()));
     }
 
     /** Pure shared-token check: every configured token must be presented (one value may match all). */
@@ -282,7 +329,7 @@ public class WebhookSignatureVerifier {
 
     /** Secrets configured for a channel; NONE when unknown. Never throws. */
     public ChannelSecrets secretsFor(String channelId) {
-        if (channelId == null || channelId.isBlank()) return ChannelSecrets.NONE;
+        if (channelId == null || channelId.isBlank() || UNNAMED_CHANNEL.equals(channelId)) return ChannelSecrets.NONE;
         ChannelSecrets cached = secretsCache.getIfPresent(channelId);
         if (cached != null) return cached;
         try {
@@ -330,20 +377,56 @@ public class WebhookSignatureVerifier {
 
     // ------------------------------------------------------------------ helpers
 
-    /** The phone_number_id of every change in a Meta-shaped body (Com.bot nests one more "value"). */
+    /**
+     * The phone_number_id of every change in a Meta-shaped body. Com.bot nests one more "value" and
+     * the handlers may read either, so both count. A change that names no channel, a body with no
+     * changes, or more channels than any real body has, adds {@link #UNNAMED_CHANNEL}.
+     */
     public static List<String> phoneNumberIds(JsonNode root) {
         Set<String> ids = new LinkedHashSet<>();
-        if (root == null) return List.of();
-        for (JsonNode entry : root.path("entry")) {
-            for (JsonNode change : entry.path("changes")) {
-                JsonNode value = change.path("value");
-                String id = value.path("metadata").path("phone_number_id").asText(null);
-                if (id == null) id = value.path("value").path("metadata").path("phone_number_id").asText(null);
-                if (id != null && !id.isBlank()) ids.add(id);
-                if (ids.size() >= 20) return new ArrayList<>(ids);
+        if (root != null) {
+            for (JsonNode entry : root.path("entry")) {
+                for (JsonNode change : entry.path("changes")) {
+                    JsonNode value = change.path("value");
+                    String outer = value.path("metadata").path("phone_number_id").asText("");
+                    String inner = value.path("value").path("metadata").path("phone_number_id").asText("");
+                    if (!outer.isBlank()) ids.add(outer);
+                    if (!inner.isBlank()) ids.add(inner);
+                    if ((outer.isBlank() && inner.isBlank())
+                            || (value.path("value").isObject() && inner.isBlank())) ids.add(UNNAMED_CHANNEL);
+                    if (ids.size() > MAX_CHANNELS) {
+                        ids.add(UNNAMED_CHANNEL);
+                        return new ArrayList<>(ids);
+                    }
+                }
             }
         }
+        if (ids.isEmpty()) ids.add(UNNAMED_CHANNEL);
         return new ArrayList<>(ids);
+    }
+
+    /** {@code channelId:sha256hex,...}. An entry that does not parse is skipped, without its value in the log. */
+    static Map<String, List<byte[]>> parseUrlTokens(String raw) {
+        Map<String, List<byte[]>> out = new HashMap<>();
+        for (String entry : splitSecrets(raw)) {
+            int colon = entry.lastIndexOf(':');
+            String channel = colon < 1 ? "" : entry.substring(0, colon).trim();
+            String hash = entry.substring(colon + 1).trim().toLowerCase(Locale.ROOT);
+            if (channel.isEmpty() || UNNAMED_CHANNEL.equals(channel) || !hash.matches("[0-9a-f]{64}")) {
+                log.warn("Skipped an entry of notification.webhook-signature.url-tokens: expected channelId:sha256");
+                continue;
+            }
+            out.computeIfAbsent(channel, c -> new ArrayList<>()).add(HexFormat.of().parseHex(hash));
+        }
+        return out;
+    }
+
+    private static byte[] sha256(String value) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     static byte[] hmacSha256(String secret, byte[] body) {

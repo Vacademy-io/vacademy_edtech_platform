@@ -87,27 +87,20 @@ public class CombotWebhookController {
     }
 
     /**
-     * Meta-direct channels are checked with the Meta signature; Com.bot channels with the shared
-     * webhook token (Com.bot does not sign). A request is a Meta one when it carries the signature
-     * header or names a channel set up as WHATSAPP_META.
+     * Every channel the body names must pass: by Meta signature, by the channel's URL token, or for
+     * a Com.bot channel (Com.bot does not sign) by its shared webhook token.
      */
     private boolean isAuthentic(byte[] body, JsonNode root, HttpHeaders headers, String token) {
         if (signatureVerifier.isOff()) return true;
-        List<String> channels = WebhookSignatureVerifier.phoneNumberIds(root);
-        String signature = headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER);
-        boolean meta = signature != null
-                || channels.stream().anyMatch(c -> signatureVerifier.secretsFor(c).isMeta());
-
-        String presented = token != null ? token : headers.getFirst(WebhookSignatureVerifier.TOKEN_HEADER);
-        WebhookSignatureVerifier.Result combotResult = signatureVerifier.checkCombotToken(presented, channels);
-        WebhookSignatureVerifier.Result result = combotResult;
-        String vendor = "COMBOT";
-        if (meta) {
-            WebhookSignatureVerifier.Result metaResult = signatureVerifier.checkMeta(body, signature, channels);
-            result = WebhookSignatureVerifier.Result.worse(metaResult, combotResult);
-            if (result == metaResult) vendor = "META";
+        List<String> channels = new ArrayList<>(WebhookSignatureVerifier.phoneNumberIds(root));
+        if (root.has(CombotWebhookKeys.MESSAGE) && root.has(CombotWebhookKeys.RESPONSE)
+                && !channels.contains(WebhookSignatureVerifier.UNNAMED_CHANNEL)) {
+            // Handled as Com.bot's simple format, which names no channel, whatever else it carries.
+            channels.add(WebhookSignatureVerifier.UNNAMED_CHANNEL);
         }
-        return signatureVerifier.admit(vendor, result, channels.isEmpty() ? null : channels.get(0));
+        String presented = token != null ? token : headers.getFirst(WebhookSignatureVerifier.TOKEN_HEADER);
+        return signatureVerifier.admitAll(body,
+                headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER), presented, channels);
     }
 
     private ResponseEntity<String> processPayload(Map<String, Object> payload) {
