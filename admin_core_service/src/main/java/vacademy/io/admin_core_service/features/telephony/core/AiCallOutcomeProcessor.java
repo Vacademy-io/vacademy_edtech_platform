@@ -165,6 +165,16 @@ public class AiCallOutcomeProcessor {
 
     @Transactional
     public void process(String aiCallResultId) {
+        process(aiCallResultId, true);
+    }
+
+    /**
+     * @param tokenVerified false when the report came in without the webhook secret although one
+     *                      is configured (accepted while the sender check only logs): it is then
+     *                      treated as unauthenticated and must name a call we own.
+     */
+    @Transactional
+    public void process(String aiCallResultId, boolean tokenVerified) {
         // Atomic claim FIRST (status-guarded UPDATE, same transaction): providers
         // retry report POSTs and the webhook runs this synchronously — two requests
         // must not both process the same result (double counsellor-assignment). A
@@ -222,7 +232,7 @@ public class AiCallOutcomeProcessor {
         // the provider in the URL (e.g. /webhook/aavtaar) would dodge a provider-scoped
         // check. Require the capability (owned call) whenever unauthenticated.
         String webhookSecret = configService.getEffectiveWebhookSecret(r.getInstituteId());
-        boolean authenticated = webhookSecret != null && !webhookSecret.isBlank();
+        boolean authenticated = tokenVerified && webhookSecret != null && !webhookSecret.isBlank();
         if (!authenticated && ownedCall == null) {
             log.warn("ai-call outcome: result {} REJECTED — unauthenticated (no webhook secret) and correlationId {} / callUuid {} resolves to no call log owned by institute {} (possible forged report)",
                     r.getId(), r.getCorrelationId(), r.getCallUuid(), r.getInstituteId());
