@@ -31,6 +31,12 @@ public class MessageLog {
         return made == 1 ? id : null;
     }
 
+    /** The subject as this family reads it, for staff looking at what was sent. */
+    void titled(String id, String title) {
+        jdbc.update("UPDATE admission_message_delivery SET title = LEFT(:title, 255) WHERE id = :id",
+                new MapSqlParameterSource("id", id).addValue("title", title));
+    }
+
     void done(String id, MessageSender.Result result) {
         String error = result.error();
         jdbc.update("UPDATE admission_message_delivery SET status = :status, channel = :channel, error = :error WHERE id = :id",

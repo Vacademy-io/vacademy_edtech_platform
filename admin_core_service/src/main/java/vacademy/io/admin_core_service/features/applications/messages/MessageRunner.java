@@ -85,7 +85,7 @@ public class MessageRunner {
             for (DueMessages.Enquiry e : due.invitations(plan, byWhatsApp, byEmail, now, AT_ONCE)) {
                 Message message = byId.get(e.messageId());
                 if (message == null || !reminded.add(e.userId())) continue;
-                deliver(plan, message, e.subjectKey(), e.userId(), () -> sender.send(message, plan.getLanguage(),
+                deliver(plan, message, e.subjectKey(), e.userId(), id -> send(id, plan, message,
                         new MessageSender.Contact(e.phone(), e.email()), values.forEnquiry(plan, e)));
             }
         }
@@ -115,12 +115,12 @@ public class MessageRunner {
     }
 
     private void tell(MessagePlan plan, Message message, String subjectKey, String userId, String runId, String payLink, LocalDate lastDay) {
-        deliver(plan, message, subjectKey, userId, () -> {
+        deliver(plan, message, subjectKey, userId, id -> {
             UserDTO user = authService.getUsersFromAuthServiceByUserIds(List.of(userId)).stream().findFirst().orElse(null);
             if (user == null) return new MessageSender.Result(null, false, "This person has no account");
             // They sign in from the link with a code, which needs the role. Staff may have started this for them.
             authService.addRolesToUserInternal(userId, List.of("STUDENT"), plan.getInstituteId());
-            return sender.send(message, plan.getLanguage(), new MessageSender.Contact(user.getMobileNumber(), user.getEmail()),
+            return send(id, plan, message, new MessageSender.Contact(user.getMobileNumber(), user.getEmail()),
                     values.forRun(plan, runId, userId, user.getFullName(), payLink, lastDay));
         });
     }
@@ -137,12 +137,17 @@ public class MessageRunner {
         return true;
     }
 
-    private void deliver(MessagePlan plan, Message message, String subjectKey, String userId, java.util.function.Supplier<MessageSender.Result> send) {
+    private MessageSender.Result send(String id, MessagePlan plan, Message message, MessageSender.Contact to, Map<String, String> filled) {
+        deliveries.titled(id, MessageTexts.fill(message.getSubject(), filled));
+        return sender.send(message, plan.getLanguage(), to, filled);
+    }
+
+    private void deliver(MessagePlan plan, Message message, String subjectKey, String userId, Function<String, MessageSender.Result> send) {
         String id = deliveries.claim(plan, message.getId(), message.getMoment(), subjectKey, userId, message.getSubject());
         if (id == null) return;
         MessageSender.Result result;
         try {
-            result = send.get();
+            result = send.apply(id);
         } catch (Exception e) {
             log.warn("admission_messages.not_sent messageId={} subject={}: {}", message.getId(), subjectKey, e.getMessage());
             result = new MessageSender.Result(null, false, "Could not be sent");
