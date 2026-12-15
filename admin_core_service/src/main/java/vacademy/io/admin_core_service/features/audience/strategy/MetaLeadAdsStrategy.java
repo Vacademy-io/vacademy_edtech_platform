@@ -19,6 +19,7 @@ import vacademy.io.admin_core_service.features.audience.dto.NormalizedLeadData;
 import vacademy.io.admin_core_service.features.audience.dto.OAuthTokenResult;
 import vacademy.io.admin_core_service.features.audience.dto.PlatformFormField;
 import vacademy.io.admin_core_service.features.audience.dto.WebhookSubscriptionResult;
+import vacademy.io.admin_core_service.features.audience.util.LeadPhone;
 import vacademy.io.admin_core_service.features.audience.entity.FormWebhookConnector;
 import vacademy.io.admin_core_service.features.audience.service.TokenEncryptionService;
 import vacademy.io.common.exceptions.VacademyException;
@@ -440,12 +441,11 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         String rawName = nameField != null ? nameField.getValue() : null;
 
         // Normalize phone: Meta Graph API returns "+919876543210" — strip non-digits,
-        // prepend country code 91 for 10-digit Indian numbers. Rewrite the key that
+        // prepend country code 91 only for a bare 10-digit Indian mobile. Rewrite the key that
         // actually matched, otherwise the raw "+91…" leaks through to the stored
         // custom field value while the user record carries the normalized one.
         if (rawPhone != null && !rawPhone.isBlank()) {
-            String cleaned = rawPhone.replaceAll("[^0-9]", "");
-            String normalizedPhone = cleaned.length() == 10 ? "91" + cleaned : cleaned;
+            String normalizedPhone = LeadPhone.normalize(rawPhone);
             rawPhone = normalizedPhone;
             String phoneKey = phoneField.getKey();
             fields.replaceAll((k, v) -> k.equalsIgnoreCase(phoneKey) ? normalizedPhone : v);
