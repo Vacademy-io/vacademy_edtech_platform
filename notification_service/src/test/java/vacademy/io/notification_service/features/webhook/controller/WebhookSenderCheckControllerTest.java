@@ -232,6 +232,10 @@ class WebhookSenderCheckControllerTest {
                 .andExpect(status().isOk());
         verify(processor, times(3)).processEvent(any());
         combotWith(v).perform(postBody(SHARED_URL, body).param("token", "long-random")).andExpect(status().isOk());
+        combotWith(v).perform(postBody(SHARED_URL + "/t/long-random", body)).andExpect(status().isOk());
+        combotWith(v).perform(postBody(SHARED_URL + "/t/wrong", body)).andExpect(status().isUnauthorized());
+        combotWith(v).perform(get(SHARED_URL + "/t/long-random").param("hub.mode", "subscribe")
+                .param("hub.challenge", "9").param("hub.verify_token", "verify-me")).andExpect(content().string("9"));
 
         MockMvc wati = MockMvcBuilders.standaloneSetup(new WatiWebhookController(new WatiWebhookHandler(om), processor, v)).build();
         wati.perform(postBody("/notification-service/webhook/v1/wati/WATI_CH/t/wati-url", WATI_BODY)).andExpect(status().isOk());

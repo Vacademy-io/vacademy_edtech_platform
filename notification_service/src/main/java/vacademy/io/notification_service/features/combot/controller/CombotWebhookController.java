@@ -34,7 +34,7 @@ public class CombotWebhookController {
     private final ObjectMapper objectMapper;
     private final WebhookSignatureVerifier signatureVerifier;
 
-    @GetMapping("/whatsapp")
+    @GetMapping({"/whatsapp", "/whatsapp/t/{pathToken}"})
     public ResponseEntity<String> verifyWebhook(@RequestParam Map<String, String> params) {
         log.info("Webhook verification request received: keys={}", params.keySet());
 
@@ -61,6 +61,15 @@ public class CombotWebhookController {
     /** Plain text: the value comes from the request. */
     private static ResponseEntity<String> plainText(String challenge) {
         return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(challenge);
+    }
+
+    /** Same, with the channel's URL token as a path segment. */
+    @PostMapping("/whatsapp/t/{pathToken}")
+    public ResponseEntity<String> handleWebhookWithPathToken(
+            @PathVariable String pathToken,
+            @RequestBody(required = false) byte[] body,
+            @RequestHeader HttpHeaders headers) {
+        return handleWebhook(body, headers, pathToken);
     }
 
     @PostMapping("/whatsapp")
