@@ -50,7 +50,15 @@ public class WhatsAppOTPController {
     @PostMapping("/verify-whatsapp-otp")
     public ResponseEntity<Boolean> verifyWhatsAppOtp(@RequestBody WhatsAppOTPVerifyRequest request) {
         log.info("Received request to verify WhatsApp OTP for phone: {}", LogMask.phone(request.getPhoneNumber()));
-        Boolean isValid = whatsAppOTPService.verifyWhatsAppOtp(request.getPhoneNumber(), request.getOtp());
+        Boolean isValid = whatsAppOTPService.verifyWhatsAppOtp(request.getPhoneNumber(), request.getOtp(),
+                Boolean.TRUE.equals(request.getForLogin()));
         return ResponseEntity.ok(isValid);
+    }
+
+    /** As {@link OtpInternalController#useEmailOtp}, for a WhatsApp code. */
+    @PostMapping("/use-whatsapp-otp")
+    public ResponseEntity<Boolean> useWhatsAppOtp(@RequestBody WhatsAppOTPVerifyRequest request) {
+        return ResponseEntity.ok(whatsAppOTPService.useWhatsAppOtpForLogin(request.getPhoneNumber(),
+                request.getOtp()));
     }
 }

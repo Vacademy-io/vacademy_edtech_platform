@@ -153,6 +153,11 @@ public class WhatsAppOTPService {
      * Verify WhatsApp OTP
      */
     public Boolean verifyWhatsAppOtp(String phoneNumber, String otp) {
+        return verifyWhatsAppOtp(phoneNumber, otp, false);
+    }
+
+    /** @param forLogin see {@link OTPService#checkCode} */
+    public Boolean verifyWhatsAppOtp(String phoneNumber, String otp, boolean forLogin) {
         try {
             log.info("Verifying WhatsApp OTP for phone: {}", maskPhoneNumber(phoneNumber));
 
@@ -181,7 +186,7 @@ public class WhatsAppOTPService {
             }
 
             // Validate OTP
-            if (OTPService.checkCode(otpRepository, emailOtp, otp)) {
+            if (OTPService.checkCode(otpRepository, emailOtp, otp, forLogin)) {
                 log.info("OTP verified successfully for phone: {}", maskPhoneNumber(phoneNumber));
                 return true;
             }
@@ -195,6 +200,13 @@ public class WhatsAppOTPService {
             log.error("Exception while verifying WhatsApp OTP: {}", e.getMessage(), e);
             throw new VacademyException("Failed to verify WhatsApp OTP: " + e.getMessage());
         }
+    }
+
+    /** As {@link OTPService#useEmailOtpForLogin}, for a WhatsApp code. */
+    public boolean useWhatsAppOtpForLogin(String phoneNumber, String otp) {
+        return OTPService.useForLogin(otpRepository, otpRepository
+                .findTopByPhoneNumberAndTypeAndOtpOrderByCreatedAtDesc(phoneNumber,
+                        NotificationConstants.OTP_TYPE_WHATSAPP, otp));
     }
 
     /**

@@ -653,7 +653,7 @@ public class LearnerAuthManager {
 
                 boolean isValid = notificationService.verifyOTP(
                                 EmailOTPRequest.builder().otp(authRequestDTO.getOtp()).to(authRequestDTO.getEmail())
-                                                .build());
+                                                .forLogin(true).build());
                 if (!isValid)
                         throw new UsernameNotFoundException("Invalid OTP!");
 
@@ -681,8 +681,6 @@ public class LearnerAuthManager {
                 learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
                                 user.getId(), List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
-                refreshTokenService.deleteAllRefreshToken(user);
-
                 // Resolve instituteId from request or user's roles
                 String otpInstituteId = authRequestDTO.getInstituteId();
                 if (otpInstituteId == null || otpInstituteId.isBlank()) {
@@ -700,6 +698,8 @@ public class LearnerAuthManager {
                                         .build();
                 }
                 // ── END SESSION LIMIT CHECK ──
+                useCode(authRequestDTO);
+                refreshTokenService.deleteAllRefreshToken(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
@@ -718,6 +718,15 @@ public class LearnerAuthManager {
                                 .accessToken(accessToken)
                                 .refreshToken(refreshToken.getToken())
                                 .build();
+        }
+
+        /**
+         * One code, one sign-in: not reached when the session limit stopped it, so that retry still works.
+         * Comes before the old refresh tokens are dropped, so a form sent twice cannot drop the new one.
+         */
+        private void useCode(AuthRequestDto authRequestDTO) {
+                if (notificationService.emailOtpAlreadyUsed(authRequestDTO.getEmail(), authRequestDTO.getOtp()))
+                        throw new UsernameNotFoundException("Invalid OTP!");
         }
 
         /**
@@ -780,7 +789,7 @@ public class LearnerAuthManager {
 
                 boolean isValid = notificationService.verifyOTP(
                                 EmailOTPRequest.builder().otp(authRequestDTO.getOtp()).to(authRequestDTO.getEmail())
-                                                .build());
+                                                .forLogin(true).build());
                 if (!isValid)
                         throw new UsernameNotFoundException("Invalid OTP!");
 
@@ -808,8 +817,6 @@ public class LearnerAuthManager {
                 learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
                                 user.getId(), List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
-                refreshTokenService.deleteAllRefreshToken(user);
-
                 // Resolve instituteId from request or user's roles
                 String tenDayInstituteId = authRequestDTO.getInstituteId();
                 if (tenDayInstituteId == null || tenDayInstituteId.isBlank()) {
@@ -827,6 +834,8 @@ public class LearnerAuthManager {
                                         .build();
                 }
                 // ── END SESSION LIMIT CHECK ──
+                useCode(authRequestDTO);
+                refreshTokenService.deleteAllRefreshToken(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();

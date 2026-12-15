@@ -26,6 +26,9 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotificationService.class);
+
+
     @Autowired
     private InternalClientUtils internalClientUtils;
 
@@ -138,6 +141,33 @@ public class NotificationService {
             return isOtpValid;
         } catch (JsonProcessingException e) {
             throw new VacademyException(e.getMessage());
+        }
+    }
+
+    /**
+     * Uses up the code a sign-in was checked with (sent with {@code forLogin}); call it just before
+     * handing out tokens. True when the code has already signed someone in, so this sign-in must stop.
+     * When notification-service cannot say, the sign-in goes on: the code itself was checked a moment ago.
+     */
+    public boolean emailOtpAlreadyUsed(String email, String otp) {
+        return otpAlreadyUsed(NotificationConstant.USE_EMAIL_OTP,
+                EmailOTPRequest.builder().to(email).otp(otp).build());
+    }
+
+    /** As {@link #emailOtpAlreadyUsed}, for a WhatsApp code. */
+    public boolean whatsAppOtpAlreadyUsed(String phoneNumber, String otp) {
+        return otpAlreadyUsed(NotificationConstant.USE_WHATSAPP_OTP,
+                WhatsAppOTPVerifyRequest.builder().phoneNumber(phoneNumber).otp(otp).build());
+    }
+
+    private boolean otpAlreadyUsed(String route, Object request) {
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName,
+                    HttpMethod.POST.name(), notificationServerBaseUrl, route, request);
+            return response != null && "false".equals(response.getBody() == null ? null : response.getBody().trim());
+        } catch (RuntimeException e) {
+            log.warn("OTP_USE_NOT_RECORDED route={} error={}", route, e.getClass().getSimpleName());
+            return false;
         }
     }
 

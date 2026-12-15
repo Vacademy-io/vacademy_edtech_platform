@@ -1,84 +1,192 @@
 package vacademy.io.notification_service.features.email_otp.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.notification.dto.EmailOTPRequest;
+import vacademy.io.notification_service.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.notification_service.features.email_otp.entity.EmailOtp;
 import vacademy.io.notification_service.features.email_otp.repository.OtpRepository;
 
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** A code works once; a code entered to sign in, once per completed sign-in. */
 class OtpSingleUseTest {
 
-    private final OtpRepository repo = mock(OtpRepository.class);
+    private static final String CODE = "123456";
 
-    private static EmailOtp otp(String state) {
-        EmailOtp otp = EmailOtp.builder().email("a@example.com").service("login").otp("123456").build();
-        otp.setId("otp-1");
-        otp.setIsVerified(state);
-        return otp;
+    private final OtpRepository repo = mock(OtpRepository.class);
+    private final EmailOtp row = EmailOtp.builder().id("otp-1").email("a@example.com").service("login").otp(CODE).build();
+    private boolean heldTooLong;
+
+    /** The repository's updates, on one row. */
+    OtpSingleUseTest() {
+        when(repo.takeVerifyAttempt(anyString(), anyInt())).thenAnswer(i -> take(i.getArgument(1), false));
+        when(repo.takeVerifyAttemptUnused(anyString(), anyInt())).thenAnswer(i -> take(i.getArgument(1), true));
+        when(repo.consumeVerified("otp-1")).thenAnswer(i -> used() ? 0 : set("true"));
+        when(repo.markVerified("otp-1")).thenAnswer(i -> set("true"));
+        when(repo.holdForLogin("otp-1")).thenAnswer(i -> used() ? 0 : set("held:0"));
+        when(repo.countHeldLongerThan(eq("otp-1"), anyInt()))
+                .thenAnswer(i -> heldTooLong && row.getIsVerified().startsWith("held:") ? 1L : 0L);
+    }
+
+    private boolean used() {
+        return row.getIsVerified().equals("true") || row.getIsVerified().startsWith("used:");
+    }
+
+    private int set(String state) {
+        row.setIsVerified(state);
+        return 1;
+    }
+
+    private int take(int max, boolean unusedOnly) {
+        String s = row.getIsVerified();
+        int wrong = s.length() > 5 && s.charAt(4) == ':' ? Integer.parseInt(s.substring(5)) : 0;
+        if ((unusedOnly && used()) || wrong >= max) return 0;
+        return set((used() ? "used:" : s.startsWith("held:") ? "held:" : "fail:") + (wrong + 1));
+    }
+
+    private boolean enter(String code, boolean forLogin) {
+        return OTPService.checkCode(repo, row, code, forLogin);
+    }
+
+    private boolean completeLogin() {
+        return OTPService.useForLogin(repo, Optional.of(row));
+    }
+
+    private static void mode(String mode) {
+        new OTPService().setSingleUseMode(mode);
     }
 
     @AfterEach
     void reset() {
-        new OTPService().setSingleUseMode("log");
+        mode("log");
+        new OTPService().setAccountLimit("log", 15, 60);
     }
 
     @Test
-    void defaultModeIsLog() {
+    void defaultsOnlyLog() {
         assertFalse(OTPService.singleUseEnforced);
+        assertEquals(OTPService.LimitMode.LOG, OTPService.accountLimitMode);
     }
 
     @Test
     void logModeStillAcceptsAUsedCode() {
-        new OTPService().setSingleUseMode("log");
-        when(repo.takeVerifyAttempt(anyString(), anyInt())).thenReturn(1);
-
-        assertTrue(OTPService.checkCode(repo, otp("true"), "123456"));
-        verify(repo).markVerified("otp-1");
+        assertTrue(enter(CODE, false));
+        assertTrue(enter(CODE, false));
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        assertEquals("true", row.getIsVerified());
     }
 
     @Test
-    void enforceAcceptsAFreshCodeOnce() {
-        new OTPService().setSingleUseMode("enforce");
-        when(repo.takeVerifyAttemptUnused(anyString(), anyInt())).thenReturn(1);
-        when(repo.consumeVerified("otp-1")).thenReturn(1);
-
-        assertTrue(OTPService.checkCode(repo, otp("false"), "123456"));
-        verify(repo, never()).markVerified(anyString());
+    void logModeRemembersACodeWasUsedAfterAWrongEntry() {
+        assertTrue(enter(CODE, false));
+        assertFalse(enter("000000", false));
+        assertEquals("used:1", row.getIsVerified());
     }
 
     @Test
-    void enforceRefusesAUsedCodeWithoutTakingAnAttempt() {
-        new OTPService().setSingleUseMode("enforce");
+    void aCodeCheckedOnItsOwnWorksOnce() {
+        mode("enforce");
+        assertTrue(enter(CODE, false));
+        assertFalse(enter(CODE, false));
+        assertFalse(enter(CODE, true));
+    }
 
-        assertFalse(OTPService.checkCode(repo, otp("true"), "123456"));
-        verify(repo, never()).takeVerifyAttemptUnused(anyString(), anyInt());
-        verify(repo, never()).takeVerifyAttempt(anyString(), anyInt());
+    @Test
+    void theSameCodeWorksAgainUntilTheSignInCompletes() {
+        mode("enforce");
+        // Device-limit screen: each try is answered with the list of sessions, no tokens.
+        for (int i = 0; i < 10; i++) assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        assertFalse(enter(CODE, true));
+        assertFalse(enter(CODE, false));
+        assertFalse(completeLogin());
+    }
+
+    @Test
+    void aFormSentTwiceSignsInOnce() {
+        mode("enforce");
+        assertTrue(enter(CODE, true));
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        assertFalse(completeLogin());
+    }
+
+    @Test
+    void anUnfinishedSignInKeepsTheCodeForTheGraceOnly() {
+        mode("enforce");
+        assertTrue(enter(CODE, true));
+        heldTooLong = true;
+        assertFalse(enter(CODE, true));
+        mode("log");
+        assertTrue(enter(CODE, true));
+    }
+
+    @Test
+    void wrongEntriesStillCountWhileTheCodeIsKept() {
+        mode("enforce");
+        assertTrue(enter(CODE, true));
+        for (int i = 0; i < 5; i++) assertFalse(enter("000000", true));
+        assertFalse(enter(CODE, true));
     }
 
     @Test
     void enforceRefusesTheSecondOfTwoSimultaneousChecks() {
-        new OTPService().setSingleUseMode("enforce");
-        when(repo.takeVerifyAttemptUnused(anyString(), anyInt())).thenReturn(1);
+        mode("enforce");
         when(repo.consumeVerified("otp-1")).thenReturn(0);
-
-        assertFalse(OTPService.checkCode(repo, otp("fail:1"), "123456"));
+        assertFalse(enter(CODE, false));
     }
 
     @Test
-    void enforceStillCountsWrongCodes() {
-        new OTPService().setSingleUseMode("enforce");
-        when(repo.takeVerifyAttemptUnused(anyString(), anyInt())).thenReturn(1, 0);
+    void anUnknownCodeCompletesNothingWhenEnforcing() {
+        assertTrue(OTPService.useForLogin(repo, Optional.empty()));
+        mode("enforce");
+        assertFalse(OTPService.useForLogin(repo, Optional.empty()));
+    }
 
-        assertFalse(OTPService.checkCode(repo, otp("false"), "000000"));
-        assertFalse(OTPService.checkCode(repo, otp("fail:5"), "123456"));
-        verify(repo, never()).consumeVerified(anyString());
+    @Test
+    void newCodesDoNotGiveNewTriesPastTheAccountLimit() {
+        when(repo.countWrongForEmail("a@example.com", 60)).thenReturn(14L, 15L, 15L, 15L);
+        new OTPService().setAccountLimit("enforce", 15, 60);
+        assertTrue(enter(CODE, true));
+        assertThrows(VacademyException.class, () -> enter(CODE, true));
+        new OTPService().setAccountLimit("log", 15, 60);
+        assertTrue(enter(CODE, true));
+        new OTPService().setAccountLimit("off", 15, 60);
+        assertTrue(enter(CODE, true));
+    }
+
+    @Test
+    void theAccountLimitCoversWhatsAppCodes() {
+        row.setEmail(null);
+        row.setPhoneNumber("910000000000");
+        when(repo.countWrongForPhone("910000000000", 60)).thenReturn(15L);
+        new OTPService().setAccountLimit("enforce", 15, 60);
+        assertThrows(VacademyException.class, () -> enter(CODE, false));
+    }
+
+    @Test
+    void theLoginMarkTravelsInBothRequests() throws Exception {
+        ObjectMapper mapper = Jackson2ObjectMapperBuilder.json().build();
+        EmailOTPRequest sent = EmailOTPRequest.builder().to("a@example.com").otp(CODE).forLogin(true).build();
+        assertEquals(Boolean.TRUE, mapper.readValue(mapper.writeValueAsString(sent), EmailOTPRequest.class).getForLogin());
+        assertNull(mapper.readValue("{\"to\":\"a@example.com\",\"otp\":\"1\"}", EmailOTPRequest.class).getForLogin());
+        assertEquals(Boolean.TRUE, mapper.readValue("{\"phone_number\":\"1\",\"for_login\":true}",
+                WhatsAppOTPVerifyRequest.class).getForLogin());
     }
 }

@@ -17,4 +17,6 @@ import lombok.NoArgsConstructor;
 public class WhatsAppOTPVerifyRequest {
     private String phoneNumber;
     private String otp;
+    /** True: a sign-in that uses the code up itself once it hands out tokens. Null = false. */
+    private Boolean forLogin;
 }
