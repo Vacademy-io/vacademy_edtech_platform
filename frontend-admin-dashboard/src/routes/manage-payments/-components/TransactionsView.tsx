@@ -54,7 +54,11 @@ import { SendRemindersModal } from './SendRemindersModal';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { CentreFilterSelect } from '@/components/common/centre-filter-select';
 import { DateRangeDropdown } from './DateRangeDropdown';
-import { exportEntriesToCsv, fetchAllPaymentLogs } from '../-utils/exportPaymentLogsCsv';
+import {
+    exportEntriesToCsv,
+    fetchAllPaymentLogs,
+    fetchInvoiceNumbersForEntries,
+} from '../-utils/exportPaymentLogsCsv';
 import { fetchPaymentLogs, fetchPaymentLogsSummary } from '@/services/payment-logs';
 import { summaryFromStatusTotals, summarizeBucketAmount } from '../-utils/paymentSummary';
 import { formatMoney } from '@/utils/payment-currency';
@@ -988,7 +992,12 @@ export function TransactionsView() {
                 toast.info('No payment records to export.');
                 return;
             }
-            const count = exportEntriesToCsv(entries, instituteDetails?.institute_name);
+            const invoiceNumbers = await fetchInvoiceNumbersForEntries(instituteId, entries);
+            const count = exportEntriesToCsv(
+                entries,
+                instituteDetails?.institute_name,
+                invoiceNumbers
+            );
             toast.success(`Exported ${count.toLocaleString()} payment records.`);
         } catch (error) {
             console.error('Failed to export payment logs:', error);
