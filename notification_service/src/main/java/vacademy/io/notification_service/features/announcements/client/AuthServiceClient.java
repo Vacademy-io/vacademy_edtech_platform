@@ -325,6 +325,7 @@ public class AuthServiceClient {
 
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
+                sign(headers);
                 HttpEntity<String> entity = new HttpEntity<>(headers);
 
                 ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
