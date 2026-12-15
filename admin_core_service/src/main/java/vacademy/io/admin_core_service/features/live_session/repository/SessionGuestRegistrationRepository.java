@@ -146,4 +146,21 @@ public interface SessionGuestRegistrationRepository extends JpaRepository<Sessio
             """, nativeQuery = true)
     Optional<String> findRegistrantNameByRegistrationId(@Param("registrationId") String registrationId);
 
+    /**
+     * The registrant Last Name answer (key last_name or last_name_inst_...), for forms that ask
+     * for first and last name separately. Empty when the form has no such field.
+     */
+    @Query(value = """
+            SELECT cfv.value
+            FROM custom_field_values cfv
+            JOIN custom_fields cf ON cf.id = cfv.custom_field_id
+            WHERE cfv.source_id = :registrationId
+              AND cfv.value IS NOT NULL
+              AND btrim(cfv.value) <> ''
+              AND (cf.field_key = 'last_name' OR left(cf.field_key, 15) = 'last_name_inst_')
+            ORDER BY cf.form_order ASC
+            LIMIT 1
+            """, nativeQuery = true)
+    Optional<String> findRegistrantLastNameByRegistrationId(@Param("registrationId") String registrationId);
+
 }

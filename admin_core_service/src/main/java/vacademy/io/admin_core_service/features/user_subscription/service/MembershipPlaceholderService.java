@@ -66,6 +66,10 @@ public class MembershipPlaceholderService {
     @Autowired
     private LearnerPortalAccessService learnerPortalAccessService;
 
+    @Lazy
+    @Autowired
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     /**
      * Values for one known plan. {@code zone} formats the end date (null = server default);
      * the enrolment-policy reminder passes its context billing zone.
@@ -74,13 +78,18 @@ public class MembershipPlaceholderService {
         String learnerName = user != null && StringUtils.hasText(user.getFullName())
                 ? user.getFullName().trim()
                 : "Learner";
-        String[] nameParts = learnerName.split("\\s+", 2);
+        // The learner's own First / Last Name when the institute collects them separately,
+        // else the full name split at its first space (as before).
+        vacademy.io.admin_core_service.features.name_split.NameParts nameParts =
+                personNameService != null && user != null && personNameService.isSplitEnabled(instituteId)
+                        ? personNameService.resolve(user.getId(), instituteId, learnerName)
+                        : vacademy.io.admin_core_service.features.name_split.NameParts.splitFullName(learnerName);
         Date endDate = plan != null ? plan.getEndDate() : null;
 
         Map<String, String> values = new HashMap<>();
         values.put("learner_name", learnerName);
-        values.put("first_name", nameParts[0]);
-        values.put("last_name", nameParts.length > 1 ? nameParts[1] : "");
+        values.put("first_name", nameParts.first());
+        values.put("last_name", nameParts.last());
         values.put("expiry_date", formatEndDate(endDate, "yyyy-MM-dd", zone));
         // Human-readable form for learner-facing copy, e.g. "14 November 2026".
         values.put("expiry_date_long", formatEndDate(endDate, "d MMMM yyyy", zone));
