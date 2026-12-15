@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.intake.service.IntakeService;
 import vacademy.io.admin_core_service.features.intake.service.LeadInterestReader;
 import vacademy.io.admin_core_service.features.learner.service.LearnerPortalAccessService;
 import vacademy.io.common.auth.dto.UserDTO;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.auth.dto.learner.UserWithJwtDTO;
 import vacademy.io.common.institute.entity.Institute;
 
@@ -61,6 +62,7 @@ public class ApplyPageService {
         LeadInterestDTO asked = interests.byLead(List.of(link.getResponseId())).get(link.getResponseId());
         List<String> chosen = asked == null ? List.of() : asked.programmes().stream().map(LeadInterestDTO.Programme::id)
                 .filter(offered::contains).limit(choices.maxChoices()).toList();
+        if (!StringUtils.hasText(lead.name())) lead = named(lead);
         return page(ApplyPageDTO.State.OPEN, link, institute, intake, lead, choices, chosen, null);
     }
 
@@ -85,9 +87,19 @@ public class ApplyPageService {
         return new ApplyResultDTO(applied.number(), user == null ? null : user.getUsername(), null, null);
     }
 
+    /**
+     * Nobody has used this account and it opens nothing yet, so the link may sign its holder in. The root flag says
+     * nothing here: nearly every account has it, learners too.
+     */
     static boolean isBrandNew(UserDTO user) {
-        return user != null && user.getLastLoginTime() == null && !user.isRootUser()
-                && (user.getRoles() == null || user.getRoles().isEmpty());
+        return user != null && user.getLastLoginTime() == null && user.getRoles() != null && user.getRoles().isEmpty()
+                && !SuperAdminAuthUtil.isSuperAdminUserId(user.getId());
+    }
+
+    /** Most enquiries have the name on the account only. */
+    private ApplyLinks.Lead named(ApplyLinks.Lead lead) {
+        UserDTO user = user(lead.userId());
+        return new ApplyLinks.Lead(lead.userId(), user == null ? null : user.getFullName(), lead.active());
     }
 
     /** One link per intake that takes applications now and they have not applied to; the one they asked about comes first. */

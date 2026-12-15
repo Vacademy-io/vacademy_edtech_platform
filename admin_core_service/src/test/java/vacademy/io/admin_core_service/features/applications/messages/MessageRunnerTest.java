@@ -112,6 +112,18 @@ class MessageRunnerTest {
     }
 
     @Test
+    void theNameComesFromTheAccountWhenTheEnquiryHasNone() {
+        DueMessages.Enquiry nameless = new DueMessages.Enquiry("inv", "lead", "in", "u9:in", "u9", " ", null, "a@b.c");
+        when(due.invitations(any(), anyCollection(), anyCollection(), any(), anyInt())).thenReturn(List.of(nameless));
+        UserDTO account = new UserDTO();
+        account.setId("u9");
+        account.setFullName("Ravi Kumar");
+        when(auth.getUsersFromAuthServiceByUserIds(List.of("u9"))).thenReturn(List.of(account));
+        runner.run(plan, MORNING);
+        verify(values).forEnquiry(eq(plan), org.mockito.ArgumentMatchers.argThat(e -> "Ravi Kumar".equals(e.name())));
+    }
+
+    @Test
     void noInvitationsWhileTheyAreSwitchedOff() {
         plan.setInviteOn(false);
         runner.run(plan, MORNING);
