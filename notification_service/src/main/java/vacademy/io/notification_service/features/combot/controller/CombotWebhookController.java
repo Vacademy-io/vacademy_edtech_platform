@@ -6,9 +6,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.combot.constants.CombotWebhookKeys;
@@ -34,32 +34,33 @@ public class CombotWebhookController {
     private final ObjectMapper objectMapper;
     private final WebhookSignatureVerifier signatureVerifier;
 
-    @Value("${combot.webhook.verify.token:vacademy_webhook_secret}")
-    private String webhookVerifyToken;
-
     @GetMapping("/whatsapp")
     public ResponseEntity<String> verifyWebhook(@RequestParam Map<String, String> params) {
         log.info("Webhook verification request received: keys={}", params.keySet());
 
-        if (params.containsKey(CombotWebhookKeys.CHALLANGE)) {
-            return ResponseEntity.ok(params.get(CombotWebhookKeys.CHALLANGE));
+        String token = params.get(CombotWebhookKeys.HUB_VERIFY_TOKEN);
+        if (token == null) token = params.get("verify_token");
+        if (token == null) token = params.get(WebhookSignatureVerifier.TOKEN_PARAM);
+
+        // Com.bot's own handshake: the token check is staged (notification.webhook-handshake.mode).
+        String challenge = params.getOrDefault(CombotWebhookKeys.CHALLANGE, params.get(CombotWebhookKeys.CHALLENGE));
+        if (challenge != null) {
+            return signatureVerifier.admitHandshake("combot", token) ? plainText(challenge)
+                    : ResponseEntity.status(HttpStatus.FORBIDDEN).body("Verification failed");
         }
-        if (params.containsKey(CombotWebhookKeys.CHALLENGE)) {
-            return ResponseEntity.ok(params.get(CombotWebhookKeys.CHALLENGE));
-        }
+        // Meta's handshake has always needed the right token here.
         if (params.containsKey(CombotWebhookKeys.HUB_CHALLENGE)) {
-            String challenge = params.get(CombotWebhookKeys.HUB_CHALLENGE);
-            String mode = params.get(CombotWebhookKeys.HUB_MODE);
-            String token = params.get(CombotWebhookKeys.HUB_VERIFY_TOKEN);
-            if ("subscribe".equals(mode) && token != null && java.security.MessageDigest.isEqual(
-                    webhookVerifyToken.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                    token.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
-                return ResponseEntity.ok(challenge);
-            } else {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Meta verification failed");
-            }
+            return "subscribe".equals(params.get(CombotWebhookKeys.HUB_MODE))
+                    && signatureVerifier.checkMetaVerifyToken(token) == WebhookSignatureVerifier.Result.OK
+                    ? plainText(params.get(CombotWebhookKeys.HUB_CHALLENGE))
+                    : ResponseEntity.status(HttpStatus.FORBIDDEN).body("Meta verification failed");
         }
         return ResponseEntity.badRequest().body("Invalid verification request");
+    }
+
+    /** Plain text: the value comes from the request. */
+    private static ResponseEntity<String> plainText(String challenge) {
+        return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(challenge);
     }
 
     @PostMapping("/whatsapp")
@@ -291,24 +292,6 @@ public class CombotWebhookController {
         if (valueMap == null) return false;
         Object messagesObj = valueMap.get(CombotWebhookKeys.MESSAGES);
         return messagesObj instanceof List && !((List<?>) messagesObj).isEmpty();
-    }
-
-    @PostMapping("/combot/test")
-    public ResponseEntity<String> testWebhook(
-            @RequestBody(required = false) byte[] body,
-            @RequestHeader HttpHeaders headers,
-            @RequestParam(name = WebhookSignatureVerifier.TOKEN_PARAM, required = false) String token) {
-        try {
-            // reuse main handler logic for testing, including the sender check
-            ResponseEntity<String> result = handleWebhook(body, headers, token);
-            if (!result.getStatusCode().is2xxSuccessful()) {
-                return result;
-            }
-            return ResponseEntity.ok("Test processed");
-        } catch (Exception e) {
-            log.error("Error in testWebhook", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Test error");
-        }
     }
 
     /** A change whose field is "calls", or whose first status is a call's (RINGING / ACCEPTED / REJECTED). */

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
@@ -57,14 +58,12 @@ public class MetaWebhookController {
         log.info("Meta webhook verification: mode={}", mode);
 
         if ("subscribe".equals(mode) && challenge != null) {
-            if (!signatureVerifier.isOff()) {
-                WebhookSignatureVerifier.Result result = signatureVerifier.checkMetaVerifyToken(verifyToken);
-                if (!signatureVerifier.admit("META_VERIFY_TOKEN", result, null)) {
-                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Verification failed");
-                }
+            if (!signatureVerifier.admitHandshake("meta", verifyToken)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Verification failed");
             }
             log.info("Meta webhook verified successfully");
-            return ResponseEntity.ok(challenge);
+            // Plain text: the value comes from the request.
+            return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(challenge);
         }
 
         return ResponseEntity.badRequest().body("Invalid verification request");

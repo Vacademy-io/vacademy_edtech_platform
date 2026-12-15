@@ -112,7 +112,6 @@ class SignInRequiredRoutesTest {
     void publicRoutesStayOpen() throws Exception {
         String[] open = {
                 "/v1/webhook/whatsapp",
-                "/v1/webhook/combot/test",
                 "/webhook/v1/meta",
                 "/webhook/v1/meta/inst-1",
                 "/webhook/v1/wati/inst-1",

@@ -109,7 +109,18 @@ public class WebhookSignatureVerifier {
     private final Mode mode;
     private final boolean refuseNoSecret;
     private final List<String> platformMetaAppSecrets;
-    private final String metaVerifyToken;
+    private final List<String> metaVerifyTokens;
+
+    /**
+     * GET handshake check: {@code log} (default) records, {@code enforce} refuses, {@code off} skips.
+     * Unset when the class is built by hand: the signature mode then applies.
+     */
+    @Value("${notification.webhook-handshake.mode:log}")
+    private String handshakeMode;
+
+    /** The token our own set-up screen registers webhooks with. */
+    @Value("${combot.webhook.verify.token:vacademy_webhook_secret}")
+    private String setupVerifyToken;
 
     /** channelId -> secrets. Only answers that came from a real lookup are kept. */
     private final Cache<String, ChannelSecrets> secretsCache = Caffeine.newBuilder()
@@ -130,7 +141,7 @@ public class WebhookSignatureVerifier {
         this.objectMapper = objectMapper;
         this.mode = Mode.parse(mode);
         this.platformMetaAppSecrets = splitSecrets(platformMetaAppSecrets);
-        this.metaVerifyToken = trimToNull(metaVerifyToken);
+        this.metaVerifyTokens = splitSecrets(metaVerifyToken);
         this.refuseNoSecret = noSecretPolicy != null
                 && "refuse".equals(noSecretPolicy.trim().toLowerCase(Locale.ROOT));
     }
@@ -206,11 +217,34 @@ public class WebhookSignatureVerifier {
     }
 
     /**
-     * Meta's GET handshake: the {@code hub.verify_token} must equal {@code whatsapp.meta.verify-token}.
-     * NO_SECRET when none is configured.
+     * A provider's GET handshake: the token must equal one of {@code whatsapp.meta.verify-token}
+     * (a comma-separated list) or the token our set-up screen registers with. NO_SECRET when none
+     * is configured.
      */
     public Result checkMetaVerifyToken(String providedToken) {
-        return tokenResult(providedToken, metaVerifyToken == null ? List.of() : List.of(metaVerifyToken));
+        List<String> accepted = new ArrayList<>(metaVerifyTokens);
+        String setup = trimToNull(setupVerifyToken);
+        if (setup != null) accepted.add(setup);
+        if (accepted.isEmpty()) return Result.NO_SECRET;
+        if (providedToken == null || providedToken.isBlank()) return Result.MISSING;
+        byte[] given = providedToken.trim().getBytes(StandardCharsets.UTF_8);
+        boolean match = false;
+        for (String token : accepted) {
+            match |= MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), given);
+        }
+        return match ? Result.OK : Result.BAD;
+    }
+
+    /** Whether a GET handshake may be answered. Logs one line for each one that fails the check. */
+    public boolean admitHandshake(String route, String providedToken) {
+        Mode handshake = handshakeMode == null ? mode : Mode.parse(handshakeMode);
+        if (handshake == Mode.OFF) return true;
+        Result result = checkMetaVerifyToken(providedToken);
+        if (result == Result.OK || result == Result.NO_SECRET) return true;
+        boolean enforce = handshake == Mode.ENFORCE;
+        log.warn("{}: route={} reason={}_token",
+                enforce ? "WEBHOOK_HANDSHAKE_REFUSED" : "WEBHOOK_HANDSHAKE_WOULD_REFUSE", route, result.label());
+        return !enforce;
     }
 
     // ------------------------------------------------------------------ WATI / Com.bot tokens
