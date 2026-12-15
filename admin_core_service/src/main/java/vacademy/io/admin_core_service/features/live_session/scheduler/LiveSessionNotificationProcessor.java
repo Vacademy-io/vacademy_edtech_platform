@@ -84,6 +84,7 @@ public class LiveSessionNotificationProcessor {
     private final LiveClassWhatsAppNotifier whatsAppNotifier;
     private final ClassPlaceService classPlaceService;
     private final vacademy.io.admin_core_service.features.login_link.LoginLinkCodes loginLinkCodes;
+    private final vacademy.io.admin_core_service.features.domain_routing.service.LearnerPortalUrlResolver learnerPortalUrlResolver;
     @Autowired
     private SessionScheduleRepository scheduleRepository;
 
@@ -1113,21 +1114,29 @@ public class LiveSessionNotificationProcessor {
             }
 
             InstituteDomainRouting routing = routingOpt.get();
-            String subdomain = routing.getSubdomain();
-            String domain = routing.getDomain();
+            String portal = portalHost(routing, session.getInstituteId());
 
             Student student=studentRepository.findTopByUserId(userId).orElse(null);
             if(student!=null){
                 return loginLinkCodes.onLink(
-                        String.format("%s.%s/study-library/live-class/%s", subdomain, domain, student.getUsername()),
+                        String.format("%s/study-library/live-class/%s", portal, student.getUsername()),
                         session.getInstituteId(), userId);
             }else{
-                return String.format("%s.%s/register/live-class?sessionId=%s", subdomain, domain, sessionId);
+                return String.format("%s/register/live-class?sessionId=%s", portal, sessionId);
             }
         } catch (Exception e) {
             System.out.println("Error building live class URL for session " + sessionId + ": " + e.getMessage());
             return "#";
         }
+    }
+
+    /** The portal address of a routing row. A "*" row is a catch-all, not a host, so the institute's own portal address is used. */
+    String portalHost(InstituteDomainRouting routing, String instituteId) {
+        String subdomain = routing.getSubdomain();
+        if (subdomain != null && "*".equals(subdomain.trim())) {
+            return learnerPortalUrlResolver.resolveBaseUrl(instituteId, instituteService.findById(instituteId));
+        }
+        return subdomain + "." + routing.getDomain();
     }
 
     private Set<String> parseChannels(String channel) {
