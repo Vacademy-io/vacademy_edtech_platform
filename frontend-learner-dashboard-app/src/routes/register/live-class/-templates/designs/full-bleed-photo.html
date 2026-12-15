@@ -1,0 +1,31 @@
+<!-- Template 8 — Full Bleed Photo: the session's background image fills the page; content on the left, glass form on the right -->
+<style>
+.t8{--p:var(--vx-primary,#4f46e5);position:relative;min-height:100vh;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--p) 55%,#0b1020),#0b1020);overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.t8-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.t8::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(7,11,24,.92),rgba(7,11,24,.62) 55%,rgba(7,11,24,.4))}
+.t8 *{box-sizing:border-box}
+.t8-wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:30px 22px 70px;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:start}
+.t8-brand{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-weight:600}
+.t8-brand img{height:38px;background:#fff;border-radius:10px;padding:4px 8px}
+.t8-chip{display:inline-block;background:var(--p);padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.t8 h1{font-size:clamp(32px,5vw,60px);line-height:1.06;margin:18px 0 22px;letter-spacing:-.025em;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.t8-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
+.t8-meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);padding:10px 16px;border-radius:999px;font-size:15px;font-weight:600}
+.t8-desc{font-size:17px;line-height:1.7;color:#e2e8f0;max-width:620px}
+.t8-card{background:rgba(255,255,255,.95);color:#0f172a;border-radius:26px;padding:26px;box-shadow:0 40px 80px -30px rgba(0,0,0,.7);position:sticky;top:24px}
+.t8-card h2{margin:0 0 4px;font-size:20px}.t8-card p{margin:0 0 14px;color:#64748b;font-size:14px}
+@media(max-width:900px){.t8-wrap{grid-template-columns:1fr;gap:28px}.t8-card{position:static}.t8::before{background:rgba(7,11,24,.8)}}
+</style>
+<div class="t8">
+  {{#session.background}}<img class="t8-bg" src="{{session.background}}" alt="">{{/session.background}}
+  <div class="t8-wrap">
+    <div class="t8-brand">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<span>{{institute.name}}</span></div>
+    <div>
+      <span class="t8-chip">{{label.live_badge}}{{#session.subject}} · {{session.subject}}{{/session.subject}}</span>
+      <h1>{{session.title}}</h1>
+      <div class="t8-meta"><span>📅 {{session.date}}</span><span>🕒 {{session.time}} {{session.timezone}}</span>{{#session.location}}<span>📍 {{session.location}}</span>{{/session.location}}<span>🎟️ {{session.entry}}</span></div>
+      <div class="t8-desc">{{session.description_html}}</div>
+    </div>
+    <aside class="t8-card"><h2>{{label.register_heading}}</h2><p>{{label.starts_in}}</p><div data-vacademy="countdown"></div><div style="height:16px"></div><div data-vacademy="registration-form"></div></aside>
+  </div>
+</div>

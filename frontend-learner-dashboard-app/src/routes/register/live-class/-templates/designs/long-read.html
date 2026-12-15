@@ -1,0 +1,35 @@
+<!-- Template 12 — Long Read: sticky top bar with Register, wide banner, article-style description (made for descriptions with images) and a sticky side card -->
+<style>
+.t12{--p:var(--vx-primary,#4f46e5);background:#fff;color:#0f172a;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.t12 *{box-sizing:border-box}
+.t12-nav{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 22px}
+.t12-nav .l{display:flex;align-items:center;gap:10px;font-weight:700;min-width:0}.t12-nav img{height:32px}
+.t12-nav .r{display:flex;align-items:center;gap:14px;font-size:14px;color:#475569}
+.t12-nav a{background:var(--p);color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:10px 18px}
+.t12-hero{max-width:1120px;margin:0 auto;padding:40px 22px 0}
+.t12-kicker{color:var(--p);font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.t12 h1{font-size:clamp(32px,5vw,58px);line-height:1.06;margin:12px 0 18px;letter-spacing:-.03em;max-width:900px}
+.t12-banner{margin-top:26px;width:100%;aspect-ratio:21/9;border-radius:26px;background:linear-gradient(135deg,var(--p),#7c3aed) center/cover;position:relative;overflow:hidden}
+.t12-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.t12-main{max-width:1120px;margin:0 auto;padding:36px 22px 80px;display:grid;grid-template-columns:1fr 380px;gap:56px;align-items:start}
+.t12-desc{font-size:18px;line-height:1.8;color:#334155}
+.t12-desc>p:first-child{font-size:21px;color:#0f172a}
+.t12-side{position:sticky;top:78px;border:1px solid #e2e8f0;border-radius:24px;padding:24px;box-shadow:0 30px 60px -36px rgba(15,23,42,.4)}
+.t12-side h2{margin:0 0 4px;font-size:19px}.t12-facts{margin:10px 0 16px;color:#475569;font-size:14px;line-height:1.9}.t12-facts b{color:#0f172a}
+@media(max-width:900px){.t12-main{grid-template-columns:1fr;gap:30px}.t12-side{position:static}.t12-nav .r span{display:none}.t12-banner{aspect-ratio:16/10}}
+</style>
+<div class="t12">
+  <div class="t12-nav"><div class="l">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<span>{{institute.name}}</span></div><div class="r"><span>{{session.date_short}} · {{session.time}}</span><a href="#register">{{label.register_cta}}</a></div></div>
+  <div class="t12-hero">
+    <div class="t12-kicker">{{label.live_badge}}{{#session.subject}} · {{session.subject}}{{/session.subject}}</div>
+    <h1>{{session.title}}</h1>
+    <div class="t12-banner">{{#session.background}}<img src="{{session.background}}" alt="">{{/session.background}}</div>
+  </div>
+  <div class="t12-main">
+    <article class="t12-desc">{{session.description_html}}</article>
+    <aside class="t12-side" id="register"><h2>{{label.register_heading}}</h2>
+      <div class="t12-facts"><b>{{session.date}}</b><br>{{session.time}} {{session.timezone}} · <b>{{session.entry}}</b>{{#session.location}}<br>📍 {{session.location}}{{/session.location}}</div>
+      <div data-vacademy="countdown"></div><div style="height:16px"></div><div data-vacademy="registration-form"></div>
+    </aside>
+  </div>
+</div>
