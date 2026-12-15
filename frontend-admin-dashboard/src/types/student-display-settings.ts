@@ -318,6 +318,13 @@ export interface StudentCourseDetailsSettings {
     chapterOpensFirstSlide?: boolean;
     /** See {@link ContentCardImageFit}. Missing means "cover" (today). */
     contentCardImageFit?: ContentCardImageFit;
+    /**
+     * Tag of the institute's catalogue site (e.g. "new"). When set, the learner's
+     * enrolled course page shows that site's course template above the content.
+     * Missing/blank means nothing extra. Set per institute; kept here so a save
+     * from the admin settings page does not drop it.
+     */
+    catalogueTemplateTag?: string;
 }
 
 // Course Settings

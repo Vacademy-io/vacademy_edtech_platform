@@ -17,7 +17,7 @@ import { LeadCollectionModal } from "../../-components/LeadCollectionModal";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import axios from "axios";
 import { JsonRenderer } from "../../-components/JsonRenderer";
-import { OPEN_COURSE_ENROLLMENT_EVENT } from "../../-components/components/HtmlPageSection";
+import { HideEnrolButtonsContext, OPEN_COURSE_ENROLLMENT_EVENT } from "../../-components/components/HtmlPageSection";
 import { CourseCatalogueService } from "../../-services/course-catalogue-service";
 import { CourseCatalogueData } from "../../-types/course-catalogue-types";
 import { resolveCourseView } from "../../-utils/course-page-routing";
@@ -565,6 +565,13 @@ interface CourseDetailsPageProps {
    * now" card CTA) instead of the standalone enroll-invite dialog.
    */
   productPageCode?: string;
+  /**
+   * Shown inside the enrolled course page (study-library) of an institute that
+   * asks for it: only the site's course template, the same one the website
+   * shows, with no header, footer, enrol buttons or page chrome. Renders
+   * nothing when the course has no template.
+   */
+  embedded?: boolean;
 }
 
 interface CourseData {
@@ -638,6 +645,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   available_slots,
   productPageCode,
   catalogueData,
+  embedded = false,
 }) => {
   const { t, i18n } = useTranslation("coursePlayerB");
   // Institute terminology must be seeded before the first paint — see
@@ -681,7 +689,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   const [freeLessonId, setFreeLessonId] = useState<string | null>(null);
   const { data: coursesWithFreeLessons } = useInstituteFreeLessons(freeLessonId ? instituteId : undefined);
   useEffect(() => {
-    if (!instituteId || freeLessons.length === 0) return;
+    if (!instituteId || embedded || freeLessons.length === 0) return;
     sendCatalogueEvent({ instituteId, pageRoute: "course", eventType: "COURSE_VIEW", entityId: courseId });
     // A shared link to one lesson ("#free=<id>").
     const openFromHash = () => {
@@ -691,7 +699,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
-  }, [instituteId, courseId, freeLessons]);
+  }, [instituteId, courseId, freeLessons, embedded]);
   // Teachers/Instructors section is hidden unless the institute opts in via
   // STUDENT_DISPLAY_SETTINGS. Fetched from the public (open) settings endpoint
   // because this catalogue page is unauthenticated.
@@ -751,14 +759,14 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   // whisk the visitor off this page mid-choice.
   const pickedVersionRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!customCoursePageRoute) return;
+    if (!customCoursePageRoute || embedded) return;
     if (packageSessionId && pickedVersionRef.current === packageSessionId) return;
     navigate({
       to: `${RouteMatcher.basePath(tagName)}/${customCoursePageRoute}`,
       search: { enrollInviteId, packageSessionId, bannerImage, level },
       replace: true,
     });
-  }, [customCoursePageRoute, tagName, navigate, enrollInviteId, packageSessionId, bannerImage, level]);
+  }, [customCoursePageRoute, embedded, tagName, navigate, enrollInviteId, packageSessionId, bannerImage, level]);
 
   useEffect(() => {
     if (!instituteId) return;
@@ -1680,6 +1688,10 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     setShowLeadCollection(false);
   };
 
+  if (embedded && (isLoading || !namingReady || error || !courseData)) {
+    return null;
+  }
+
   if (isLoading || !namingReady) {
     return <DashboardLoader />;
   }
@@ -2087,6 +2099,42 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     courseVersions.status !== "off" || siteLocale.enabled
       ? `:${courseData.packageSessionId}:${siteLocale.locale}:${courseData.price}`
       : "";
+
+  if (embedded) {
+    // The same page the website shows, and nothing around it. A course with no
+    // template (or its own page) shows nothing here; the enrolled page is
+    // complete without it.
+    const templatePage =
+      htmlDetailsTemplate && !customCoursePageRoute
+        ? catalogueData?.pages?.find(
+            (page) =>
+              (page.id === "details" || page.route === "course-details") &&
+              page.components?.some((c) => c?.type === "htmlPage"),
+          )
+        : undefined;
+    if (!catalogueData || !templatePage) return null;
+    return (
+      <div
+        ref={themeRootRef}
+        data-catalogue-theme={
+          (catalogueData.globalSettings as any)?.theme?.preset || "default"
+        }
+        className={`bg-catalogue-bg w-full${isDarkMode ? " dark" : ""}`}
+        style={withSiteThemeVars(undefined, catalogueData.globalSettings) as React.CSSProperties | undefined}
+      >
+        <HideEnrolButtonsContext.Provider value={true}>
+          <JsonRenderer
+            key={`${templatePage.id}${detailsTokenKey}`}
+            page={templatePage}
+            globalSettings={catalogueData.globalSettings}
+            instituteId={instituteId}
+            tagName={tagName}
+            courseData={tokenCourseData}
+          />
+        </HideEnrolButtonsContext.Provider>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -3170,7 +3218,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
 export const CourseDetailsPage: React.FC<CourseDetailsPageProps> = (props) => {
   const { instituteId, tagName } = props;
   // The site has its own theme: no learner app skin on it (see the hook).
-  useCatalogueSkinIsolation();
+  useCatalogueSkinIsolation(!props.embedded);
   const [catalogueData, setCatalogueData] =
     useState<CourseCatalogueData | null>(null);
 

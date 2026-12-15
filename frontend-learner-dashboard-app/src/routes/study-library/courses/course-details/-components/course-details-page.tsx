@@ -58,6 +58,7 @@ import { useCourseSelection } from "../-hooks/use-course-selection";
 import { useCertificateGeneration } from "../-hooks/use-certificate-generation";
 import { usePaymentStatusSync } from "../-hooks/use-payment-status-sync";
 import { useCourseDisplaySettings } from "../-hooks/use-course-display-settings";
+import { CatalogueCourseTemplate } from "./catalogue-course-template";
 import { useEnrollmentActions } from "../-hooks/use-enrollment-actions";
 import { TutorEntryCard } from "@/components/tutor/TutorEntryCard";
 import { ChapterMasteryPanel } from "@/components/review-queue/ChapterMasteryPanel";
@@ -474,6 +475,7 @@ export const CourseDetailsPage = () => {
     showInstructors,
     enrolledLayout,
     chapterOpensFirstSlide: chapterOpensFirstSlideSetting,
+    catalogueTemplateTag,
     contentCardImageFit,
   } = useCourseDisplaySettings();
 
@@ -697,6 +699,17 @@ export const CourseDetailsPage = () => {
                 eligibility={certificateEligibility}
                 hasCertificate={!!certificateUrl}
               />
+
+              {/* The website's course page for this course (institute opt-in
+                  via courseDetails.catalogueTemplateTag), so the app reads like
+                  the site. Renders nothing for a course without a template. */}
+              {catalogueTemplateTag && (
+                <CatalogueCourseTemplate
+                  instituteId={instituteId || ""}
+                  courseId={searchParams.courseId || ""}
+                  tagName={catalogueTemplateTag}
+                />
+              )}
 
               {/* Enrolled learners see content first (header → resume strip →
                   tabs); shopper/marketing blocks (highlights, configuration)

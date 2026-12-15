@@ -395,6 +395,8 @@ function mergeWithDefaults(
                 d.courseDetails.contentCardImageFit,
             // Tri-state — undefined means "follow enrolledLayout".
             chapterOpensFirstSlide: incoming?.courseDetails?.chapterOpensFirstSlide,
+            // No default: missing means no catalogue template on the enrolled page.
+            catalogueTemplateTag: incoming?.courseDetails?.catalogueTemplateTag,
         },
         courseSettings: {
             quiz: {
