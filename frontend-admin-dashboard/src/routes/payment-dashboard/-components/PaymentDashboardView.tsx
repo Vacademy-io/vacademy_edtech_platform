@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { cn } from '@/lib/utils';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getBrowserTimezoneOrUndefined } from '@/utils/timezone';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -35,6 +36,7 @@ import {
 import {
     exportEntriesToCsv,
     fetchAllPaymentLogs,
+    fetchInvoiceNumbersForEntries,
 } from '@/routes/manage-payments/-utils/exportPaymentLogsCsv';
 import {
     AGEING_LABELS,
@@ -213,7 +215,15 @@ export function PaymentDashboardView() {
                 toast.info('No payment records to export for this period.');
                 return;
             }
-            const count = exportEntriesToCsv(entries, instituteDetails?.institute_name);
+            const invoiceNumbers = await fetchInvoiceNumbersForEntries(
+                getCurrentInstituteId(),
+                entries
+            );
+            const count = exportEntriesToCsv(
+                entries,
+                instituteDetails?.institute_name,
+                invoiceNumbers
+            );
             toast.success(`Exported ${count.toLocaleString()} payment records.`);
         } catch (error) {
             console.error('Failed to export payment logs:', error);
