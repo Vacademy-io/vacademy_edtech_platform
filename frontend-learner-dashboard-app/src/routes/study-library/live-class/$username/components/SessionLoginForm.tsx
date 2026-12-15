@@ -62,6 +62,10 @@ const resolveInstituteId = (
   return Object.keys(tokenData?.authorities ?? {})[0];
 };
 
+/** The link does not sign anyone in by itself: refused, or no such username. */
+const isRefused = (error: unknown) =>
+  axios.isAxiosError(error) && [401, 404].includes(error.response?.status ?? 0);
+
 interface SessionLoginFormProps {
   username: string;
   /**
@@ -159,8 +163,8 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
     onLoginSuccess();
   };
 
-  // Checks that the username is an active learner here, then signs them in. Nothing but the
-  // username is read from the answer, which may hold nothing else.
+  // Looks the username up, then signs the learner in. Nothing but the username is read from
+  // the answer: the server may send back what it was asked, whether or not it exists.
   const getUserDetailsMutation = useMutation({
     mutationFn: async (username: string) => {
       const response = await axios({
@@ -193,8 +197,9 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
         console.error("Trusted login failed:", error);
         // 401 = the institute requires a login code (?lc=) and this link has
         // none, or its code expired. The root route already tried any code.
-        // Asking again cannot help, so offer a one-time code instead.
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
+        // Asking again cannot help, so offer a one-time code instead. 404 = no
+        // such username; the same screen, so the page does not tell them apart.
+        if (isRefused(error)) {
           setRefusedUsername(learnerUsername);
           return;
         }
@@ -203,8 +208,12 @@ export const SessionLoginForm: React.FC<SessionLoginFormProps> = ({
         });
       }
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, typedUsername) => {
       console.error("User lookup error:", error);
+      if (isRefused(error)) {
+        setRefusedUsername(typedUsername);
+        return;
+      }
       let errorMessage = t("liveClass.loginForm.toast.userNotFound");
       if (error && typeof error === "object" && "response" in error) {
         const responseError = error as {

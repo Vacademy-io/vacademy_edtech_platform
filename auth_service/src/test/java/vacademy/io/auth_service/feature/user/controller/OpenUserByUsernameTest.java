@@ -9,6 +9,7 @@ import vacademy.io.auth_service.feature.user.service.UserOperationService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.service.ClientAuthenticationService;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** Who gets the account's details from the open by-username lookup. */
@@ -49,9 +51,17 @@ class OpenUserByUsernameTest {
     }
 
     @Test
-    void enforcedAnUnsignedCallerGetsOnlyTheUsername() {
-        assertEquals(Map.of("username", "asha"), lookup("enforce", "asha", null).getBody());
-        assertEquals(Map.of("username", "asha"), lookup(" ENFORCE ", "asha", "wrong").getBody());
+    void enforcedAnUnsignedCallerGetsTheUsernameBackKnownOrNot() {
+        for (String username : new String[]{"asha", "nobody", " Asha "}) {
+            for (String signature : new String[]{null, "wrong"}) {
+                ResponseEntity<?> answer = lookup(" ENFORCE ", username, signature);
+                assertEquals(200, answer.getStatusCode().value());
+                assertEquals(Map.of("username", username), answer.getBody());
+            }
+        }
+        assertEquals(Map.of("username", "x".repeat(255)), lookup("enforce", "x".repeat(5000), null).getBody());
+        // No lookup, so no difference in time either.
+        verifyNoInteractions(users);
     }
 
     @Test
@@ -67,9 +77,8 @@ class OpenUserByUsernameTest {
     }
 
     @Test
-    void anUnknownUsernameIsStillNotFound() {
-        for (String mode : new String[]{"log", "enforce"}) {
-            ResponseEntity<?> answer = lookup(mode, "nobody", null);
+    void anUnknownUsernameIsNotFoundInLogModeAndForOurOwnServices() {
+        for (ResponseEntity<?> answer : List.of(lookup("log", "nobody", null), lookup("enforce", "nobody", "right"))) {
             assertEquals(404, answer.getStatusCode().value());
             assertNull(answer.getBody());
         }
