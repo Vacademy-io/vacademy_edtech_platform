@@ -198,4 +198,38 @@ class LoginLinkStamperTest {
         LoginLinkStamper.WhatsAppParams out = stamper.stampWhatsApp(INSTITUTE, "synced", "en", body, null);
         assertEquals("asha?lc=CODE-asha", out.bodyParams().get(0).get("919800000001").get("2"));
     }
+
+    /** The button of the class reminder mails, as sent: no scheme, whatever the portal's host. */
+    @Test
+    void classReminderButtonsGetTheCodeOnAnyHost() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        for (String host : List.of("learner-x.vacademy.io", "x-school.vacademy.io", "students.example.com",
+                "lms.example.com", "learn.example.co.uk", "*.example.in")) {
+            for (String user : List.of("asha", "ravi.k@x.com")) {
+                String open = "<a href=\"" + host + "/study-library/live-class/" + user;
+                String rest = "\" target=\"_blank\" style=\"display:inline-block\">Join the Live Class</a>";
+                assertEquals(open + "?lc=CODE-" + user.replace("@", "_") + rest,
+                        stamper.stampText(INSTITUTE, open + rest, "email"));
+            }
+        }
+    }
+
+    @Test
+    void anEscapedQueryStaysEscaped() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        assertEquals("<a href=\"https://me.example.org/go/asha?a=1&amp;b=2&amp;lc=CODE-asha\">x</a>",
+                stamper.stampText(INSTITUTE, "<a href=\"https://me.example.org/go/asha?a=1&amp;b=2\">x</a>", "email"));
+        String coded = "<a href=\"me.example.org/go/asha?a=1&amp;lc=OLD\">x</a>";
+        assertEquals(coded, stamper.stampText(INSTITUTE, coded, "email"));
+    }
+
+    @Test
+    void assetsMailAddressesAndOtherPagesAreLeftAlone() {
+        FakeStamper stamper = new FakeStamper(repo, "*");
+        String html = "<img src=\"cdn.example.com/study-library/live-class/asha/logo.png\"> asha@example.com "
+                + "<a href=\"mailto:asha@example.com\">m</a> <a href=\"me.example.org/register/live-class?sessionId=1\">r</a> "
+                + "me.example.org/study-library/live-class me.example.org/courses/asha";
+        assertEquals(html, stamper.stampText(INSTITUTE, html, "email"));
+        assertEquals(List.of(), stamper.asked);
+    }
 }
