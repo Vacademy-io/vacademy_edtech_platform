@@ -562,23 +562,26 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
         if (settingsKey !== null) {
             const [tab = '', menu] = settingsKey.split('|');
             const groups = availableCategoriesKey?.split(',');
-            setActiveCategory(
-                settingsMenuFor({
-                    tab,
-                    menu: (menu || undefined) as SettingsMenu | undefined,
-                    canOpen: canOpenSettings(finalSidebarItems, roleDisplay),
-                    isGroupOpen: (group) => {
-                        const cfg = roleDisplay?.sidebarCategories?.find((c) => c.id === group);
-                        return (
-                            cfg?.visible !== false &&
-                            !cfg?.locked &&
-                            (!groups || groups.includes(group)) &&
-                            !navPreference.hiddenGroups.has(group)
-                        );
-                    },
-                })
-            );
-            return;
+            const settingsMenu = settingsMenuFor({
+                tab,
+                menu: (menu || undefined) as SettingsMenu | undefined,
+                canOpen: canOpenSettings(finalSidebarItems, roleDisplay),
+                isGroupOpen: (group) => {
+                    const cfg = roleDisplay?.sidebarCategories?.find((c) => c.id === group);
+                    return (
+                        cfg?.visible !== false &&
+                        !cfg?.locked &&
+                        (!groups || groups.includes(group)) &&
+                        !navPreference.hiddenGroups.has(group)
+                    );
+                },
+            });
+            // null: no settings menu for this person (no Settings access), so fall
+            // through to the menu of the group their own tab sits in.
+            if (settingsMenu) {
+                setActiveCategory(settingsMenu);
+                return;
+            }
         }
 
         // Collect every category whose tab/sub-tab/custom-tab matches the current
@@ -653,7 +656,11 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                       ),
         });
 
-        if (targetCategory && activeCategory !== 'RECENT' && activeCategory !== 'SETTINGS') {
+        if (
+            targetCategory &&
+            activeCategory !== 'RECENT' &&
+            (activeCategory !== 'SETTINGS' || settingsKey !== null)
+        ) {
             setActiveCategory(targetCategory);
         }
         // finalSidebarItems only answers "is this an admin", which roleDisplay's load covers.
