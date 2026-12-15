@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -70,5 +71,27 @@ class LoginLinkCodesTest {
         answers("{\"codes\":{}}");
         codes("inst-a").prepare("inst-a", IntStream.range(0, 1200).mapToObj(i -> "u-" + i).toList());
         verify(client, times(3)).makeHmacRequest(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aLinkAloneIsEnoughToFindTheLearnersCode() {
+        answers("{\"codes\":{\"ravi+1@x.com\":\"CCC\"}}");
+        LoginLinkCodes c = codes("*");
+        assertEquals("CCC", c.codeForLink("https://learn.example.com/go/ravi+1@x.com", "inst-a"));
+        assertEquals("CCC", c.codeForLink("https://learn.example.com/go/ravi%2B1%40x.com?x=1", "inst-a"));
+        verify(client, times(1)).makeHmacRequest(any(), any(), any(), any(),
+                eq(Map.of("institute_id", "inst-a", "usernames", List.of("ravi+1@x.com"), "expires_in_days", 30)));
+    }
+
+    @Test
+    void noCodeIsAskedForOtherLinks() {
+        LoginLinkCodes c = codes("inst-a");
+        for (String link : List.of("https://learn.example.com/go/asha?lc=OLD", "https://learn.example.com/dashboard",
+                "https://learn.example.com/study-library/live-class/embed?sessionId=1", "https://golang.org/go/doc/install")) {
+            assertNull(c.codeForLink(link, "inst-a"));
+        }
+        assertNull(c.codeForLink("https://learn.example.com/go/asha", "inst-b"));
+        assertNull(c.codeForLink(null, "inst-a"));
+        verifyNoInteractions(client);
     }
 }

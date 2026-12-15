@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import vacademy.io.admin_core_service.features.login_link.LoginLinkCodes;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.common.exceptions.VacademyException;
 import lombok.Data;
@@ -27,6 +28,9 @@ public class ShortLinkIntegrationService {
 
     @Autowired
     private InternalClientUtils internalClientUtils;
+
+    @Autowired(required = false)
+    private LoginLinkCodes loginLinkCodes;
 
     public String createShortLink(String shortCode, String destinationUrl, String source, String sourceId, String instituteId) {
         String route = "/media-service/internal/v1/short-link/create";
@@ -98,6 +102,16 @@ public class ShortLinkIntegrationService {
         if (destinationUrl == null || destinationUrl.isBlank()) {
             return null;
         }
+        // A passwordless learner link needs the learner's login code, and then whoever has the short
+        // link can sign in as them. So it gets a short link of its own for each code (the old one
+        // keeps pointing to the address without a code), its name is random whatever the hint says,
+        // and its source id cannot be worked out without knowing the code.
+        String loginCode = loginLinkCodes == null ? null : loginLinkCodes.codeForLink(destinationUrl, instituteId);
+        if (loginCode != null) {
+            destinationUrl = LoginLinkCodes.withCode(destinationUrl.trim(), loginCode);
+            sourceId = sourceId + ":" + sha256Prefix(loginCode);
+            shortCodeHint = generateRandomCode(LOGIN_LINK_NAME_LENGTH);
+        }
         CreateShortLinkRequest request = CreateShortLinkRequest.builder()
                 .source(source)
                 .sourceId(sourceId)
@@ -130,6 +144,19 @@ public class ShortLinkIntegrationService {
             shortUrlLogger.error("Short link get-or-create failed for {}/{}: {}",
                     source, sourceId, e.getMessage(), e);
             return null;
+        }
+    }
+
+    /** media_service lower-cases the name, so this is 36^16. */
+    static final int LOGIN_LINK_NAME_LENGTH = 16;
+
+    private static String sha256Prefix(String value) {
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(hash).substring(0, 32);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

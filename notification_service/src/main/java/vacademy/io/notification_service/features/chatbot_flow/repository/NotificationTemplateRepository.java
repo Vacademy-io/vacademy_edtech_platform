@@ -14,6 +14,8 @@ public interface NotificationTemplateRepository extends JpaRepository<Notificati
 
     List<NotificationTemplate> findByInstituteIdAndStatusOrderByUpdatedAtDesc(String instituteId, String status);
 
+    List<NotificationTemplate> findByInstituteIdAndName(String instituteId, String name);
+
     Optional<NotificationTemplate> findByInstituteIdAndNameAndLanguage(String instituteId, String name, String language);
 
     List<NotificationTemplate> findByInstituteIdAndNameContainingIgnoreCaseOrInstituteIdAndBodyTextContainingIgnoreCase(

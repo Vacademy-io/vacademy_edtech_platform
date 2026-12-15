@@ -12,12 +12,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -44,6 +49,12 @@ public class LoginLinkCodes {
     static final Duration REUSE = Duration.ofDays(2);
     static final int BATCH = 500;
     static final String ROUTE = "/auth-service/internal/v1/login-codes/bulk";
+
+    /** A passwordless link whose last path part is a username; group 1 is the username. */
+    private static final Pattern USERNAME_LINK = Pattern.compile(
+            "/(?:study-library/live-class|go|subscriptions|sub-org-learners|user-profile/edit)/([^/?#\\s]+)(?:\\?[^#\\s]*)?$");
+    private static final Set<String> NOT_USERNAMES = Set.of("feedback", "classroom", "embed", "waiting-room",
+            "payment-return");
 
     private final InternalClientUtils internalClientUtils;
     private final String clientName;
@@ -89,7 +100,55 @@ public class LoginLinkCodes {
             fetch(instituteId, List.of(userId));
             code = codes.getIfPresent(key(instituteId, userId));
         }
-        return code == null ? link : link + (link.contains("?") ? "&" : "?") + "lc=" + code;
+        return code == null ? link : withCode(link, code);
+    }
+
+    /**
+     * The code of the learner whose username ends {@code link}, or null when it is not such a
+     * link, already has a code, or no code can be had. For callers that know only the link.
+     */
+    public String codeForLink(String link, String instituteId) {
+        if (!onFor(instituteId) || !StringUtils.hasText(link) || link.contains("lc=")) {
+            return null;
+        }
+        Matcher m = USERNAME_LINK.matcher(link.trim());
+        if (!m.find()) {
+            return null;
+        }
+        String username;
+        try {
+            username = URLDecoder.decode(m.group(1).replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            username = m.group(1);
+        }
+        if (NOT_USERNAMES.contains(username.toLowerCase(Locale.ROOT))) {
+            return null;
+        }
+        String key = key(instituteId, "username:" + username.toLowerCase(Locale.ROOT));
+        String code = codes.getIfPresent(key);
+        if (code != null) {
+            return code;
+        }
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(),
+                    authServerBaseUrl, ROUTE,
+                    Map.of("institute_id", instituteId, "usernames", List.of(username), "expires_in_days", DAYS));
+            code = objectMapper.readTree(response.getBody()).path("codes").path(username).asText("");
+        } catch (Exception e) {
+            log.warn("No login code for a link of institute {}; it goes out without one: {}", instituteId,
+                    e.getClass().getSimpleName());
+            return null;
+        }
+        if (code.isEmpty()) {
+            return null;
+        }
+        codes.put(key, code);
+        return code;
+    }
+
+    /** {@code link} with {@code code} added to its query. */
+    public static String withCode(String link, String code) {
+        return link + (link.contains("?") ? "&" : "?") + "lc=" + code;
     }
 
     private void fetch(String instituteId, List<String> userIds) {

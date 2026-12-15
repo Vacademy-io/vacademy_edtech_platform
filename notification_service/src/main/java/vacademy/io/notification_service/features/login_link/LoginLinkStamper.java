@@ -44,7 +44,8 @@ import java.util.stream.Collectors;
  *   <li>Email and plain text: each such link in the body gets the code of its username.</li>
  *   <li>WhatsApp templates: the approved text is fixed, so the parameter that fills the
  *       username slot of such a link (body {@code .../live-class/{{2}}} or a URL button
- *       {@code .../go/{{1}}}) is sent as {@code <username>?lc=<code>}.</li>
+ *       {@code .../go/{{1}}}) is sent as {@code <username>?lc=<code>}. A parameter that holds
+ *       the whole link (workflows do this) gets the code at its end.</li>
  * </ul>
  *
  * Codes come from auth-service (one call per batch) and are made only for learners of the
@@ -69,10 +70,21 @@ public class LoginLinkStamper {
     /** A template slot that fills the username of a passwordless link, e.g. {@code /go/{{1}}}. */
     static final Pattern ROUTE_SLOT = Pattern.compile("/" + ROUTES + "/\\{\\{\\s*([\\w.\\-]+)\\s*\\}\\}");
 
-    /** A passwordless link in a finished message: prefix, username, optional query. */
+    private static final String USERNAME_AND_QUERY = "([A-Za-z0-9._@+%\\-]*[A-Za-z0-9_@+%])"
+            + "(\\?(?:[^\\s\"'<>#]*[^\\s\"'<>#.,;:!)])?)?(?![A-Za-z0-9/_%@+\\-])";
+
+    /**
+     * A passwordless link in a finished message: prefix, username, optional query. Class reminders
+     * write the portal without a scheme ({@code learn.example.org/study-library/live-class/asha}),
+     * so a bare host counts too.
+     */
     static final Pattern ROUTE_LINK = Pattern.compile(
-            "(https?://[^\\s\"'<>()]+?/" + ROUTES + "/)([A-Za-z0-9._@+%\\-]*[A-Za-z0-9_@+%])"
-                    + "(\\?(?:[^\\s\"'<>#]*[^\\s\"'<>#.,;:!)])?)?(?![A-Za-z0-9/_%@+\\-])");
+            "((?:https?://[^\\s\"'<>()]+?"
+                    + "|(?<![A-Za-z0-9._%+\\-@/:])(?:[A-Za-z0-9\\-]{1,63}\\.){1,6}[A-Za-z]{2,24}(?::[0-9]{1,5})?)"
+                    + "/" + ROUTES + "/)" + USERNAME_AND_QUERY);
+
+    /** A button suffix that brings the route itself: {@code study-library/live-class/asha}. */
+    static final Pattern ROUTE_SUFFIX = Pattern.compile("^(/?" + ROUTES + "/)" + USERNAME_AND_QUERY + "$");
 
     /** Path segments under these routes that are pages, not usernames. */
     private static final Set<String> NOT_USERNAMES = Set.of("feedback", "classroom", "embed", "waiting-room",
@@ -112,13 +124,8 @@ public class LoginLinkStamper {
             return body;
         }
         try {
-            Matcher m = ROUTE_LINK.matcher(body);
             List<String> usernames = new ArrayList<>();
-            while (m.find()) {
-                if (needsCode(m.group(2), m.group(3))) {
-                    usernames.add(decode(m.group(2)));
-                }
-            }
+            collect(ROUTE_LINK, body, usernames);
             if (usernames.isEmpty()) {
                 return body;
             }
@@ -127,33 +134,53 @@ public class LoginLinkStamper {
                 return body;
             }
             Map<String, String> found = codesFor(instituteId, usernames);
-            StringBuilder out = new StringBuilder(body.length() + 32 * usernames.size());
-            m = ROUTE_LINK.matcher(body);
-            int missing = 0;
-            while (m.find()) {
-                String replacement = m.group();
-                if (needsCode(m.group(2), m.group(3))) {
-                    String code = found.get(key(instituteId, decode(m.group(2))));
-                    if (code == null) {
-                        missing++;
-                    } else {
-                        String query = m.group(3);
-                        replacement = m.group(1) + m.group(2)
-                                + (query == null ? "?lc=" + code : query + (query.length() > 1 ? "&" : "") + "lc=" + code);
-                    }
-                }
-                m.appendReplacement(out, Matcher.quoteReplacement(replacement));
+            int[] missing = {0};
+            String out = fill(ROUTE_LINK, instituteId, body, found, missing);
+            if (missing[0] > 0) {
+                countWithoutCode(instituteId, channel, missing[0], "no_code");
             }
-            m.appendTail(out);
-            if (missing > 0) {
-                countWithoutCode(instituteId, channel, missing, "no_code");
-            }
-            return out.toString();
+            return out;
         } catch (RuntimeException e) {
             log.warn("login-links: {} body left as it was for institute {}: {}", channel, instituteId,
                     e.getClass().getSimpleName());
             return body;
         }
+    }
+
+    private static void collect(Pattern link, String text, List<String> usernames) {
+        if (text == null || text.indexOf('/') < 0) {
+            return;
+        }
+        Matcher m = link.matcher(text);
+        while (m.find()) {
+            if (needsCode(m.group(2), m.group(3))) {
+                usernames.add(decode(m.group(2)));
+            }
+        }
+    }
+
+    private static String fill(Pattern link, String instituteId, String text, Map<String, String> found, int[] missing) {
+        if (text == null || text.indexOf('/') < 0) {
+            return text;
+        }
+        Matcher m = link.matcher(text);
+        StringBuilder out = new StringBuilder(text.length() + 64);
+        while (m.find()) {
+            String replacement = m.group();
+            if (needsCode(m.group(2), m.group(3))) {
+                String code = found.get(key(instituteId, decode(m.group(2))));
+                if (code == null) {
+                    missing[0]++;
+                } else {
+                    String query = m.group(3);
+                    replacement = m.group(1) + m.group(2)
+                            + (query == null ? "?lc=" + code : query + (query.length() > 1 ? "&" : "") + "lc=" + code);
+                }
+            }
+            m.appendReplacement(out, Matcher.quoteReplacement(replacement));
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 
     // ── WhatsApp templates ───────────────────────────────────────────────────
@@ -171,31 +198,22 @@ public class LoginLinkStamper {
             return unchanged;
         }
         try {
+            // Which parameters are a bare username is known only from the template; a parameter that
+            // holds the whole link is recognised by itself.
             Optional<NotificationTemplate> template = findTemplate(instituteId, templateName, languageCode);
-            if (template.isEmpty()) {
-                return unchanged;
-            }
-            Set<String> bodySlots = slots(template.get().getBodyText());
-            boolean buttonSlot = !slots(buttonUrls(template.get().getButtonsConfig())).isEmpty();
-            if (bodySlots.isEmpty() && !buttonSlot) {
-                return unchanged;
-            }
+            Set<String> bodySlots = template.map(t -> slots(t.getBodyText())).orElse(Set.of());
+            boolean buttonSlot = template.map(t -> !slots(buttonUrls(t.getButtonsConfig())).isEmpty()).orElse(false);
 
             List<String> usernames = new ArrayList<>();
             for (Map<String, Map<String, String>> perPhone : bodyParams) {
                 for (Map<String, String> vars : perPhone.values()) {
                     if (vars == null) continue;
-                    for (String slot : bodySlots) {
-                        String value = vars.get(slot);
-                        if (needsCode(value, null)) usernames.add(decode(value.trim()));
-                    }
-                    if (buttonSlot && needsCode(vars.get(BUTTON_VAR), null)) usernames.add(decode(vars.get(BUTTON_VAR).trim()));
+                    vars.forEach((name, value) -> collectValue(value,
+                            BUTTON_VAR.equals(name) ? buttonSlot : bodySlots.contains(name), BUTTON_VAR.equals(name), usernames));
                 }
             }
-            if (buttonSlot && buttonUrlParams != null) {
-                for (String value : buttonUrlParams.values()) {
-                    if (needsCode(value, null)) usernames.add(decode(value.trim()));
-                }
+            if (buttonUrlParams != null) {
+                buttonUrlParams.values().forEach(value -> collectValue(value, buttonSlot, true, usernames));
             }
             if (usernames.isEmpty()) {
                 return unchanged;
@@ -216,29 +234,18 @@ public class LoginLinkStamper {
                         continue;
                     }
                     Map<String, String> vars = new HashMap<>(e.getValue());
-                    for (String slot : bodySlots) {
-                        String value = vars.get(slot);
-                        if (needsCode(value, null)) {
-                            vars.put(slot, withCode(instituteId, value.trim(), found, missing));
-                        }
-                    }
-                    // The WATI path reads the button suffix from here.
-                    String button = vars.get(BUTTON_VAR);
-                    if (buttonSlot && needsCode(button, null)) {
-                        vars.put(BUTTON_VAR, withCode(instituteId, button.trim(), found, missing));
-                    }
+                    // The WATI path reads the button suffix from BUTTON_VAR.
+                    vars.replaceAll((name, value) -> fillValue(instituteId, value,
+                            BUTTON_VAR.equals(name) ? buttonSlot : bodySlots.contains(name), BUTTON_VAR.equals(name),
+                            found, missing));
                     copy.put(e.getKey(), vars);
                 }
                 newBody.add(copy);
             }
             Map<String, String> newButtons = buttonUrlParams;
-            if (buttonSlot && buttonUrlParams != null) {
-                newButtons = new HashMap<>();
-                for (Map.Entry<String, String> e : buttonUrlParams.entrySet()) {
-                    String value = e.getValue();
-                    newButtons.put(e.getKey(), needsCode(value, null)
-                            ? withCode(instituteId, value.trim(), found, missing) : value);
-                }
+            if (buttonUrlParams != null) {
+                newButtons = new HashMap<>(buttonUrlParams);
+                newButtons.replaceAll((phone, value) -> fillValue(instituteId, value, buttonSlot, true, found, missing));
             }
             if (missing[0] > 0) {
                 countWithoutCode(instituteId, "whatsapp", missing[0], "no_code");
@@ -251,7 +258,26 @@ public class LoginLinkStamper {
         }
     }
 
-    private String withCode(String instituteId, String username, Map<String, String> found, int[] missing) {
+    /** @param usernameSlot the template puts this value where the username of a link goes */
+    private static void collectValue(String value, boolean usernameSlot, boolean button, List<String> usernames) {
+        if (usernameSlot && needsCode(value, null)) {
+            usernames.add(decode(value.trim()));
+            return;
+        }
+        collect(ROUTE_LINK, value, usernames);
+        if (button) collect(ROUTE_SUFFIX, value, usernames);
+    }
+
+    private static String fillValue(String instituteId, String value, boolean usernameSlot, boolean button,
+                                    Map<String, String> found, int[] missing) {
+        if (usernameSlot && needsCode(value, null)) {
+            return withCode(instituteId, value.trim(), found, missing);
+        }
+        String out = fill(ROUTE_LINK, instituteId, value, found, missing);
+        return button ? fill(ROUTE_SUFFIX, instituteId, out, found, missing) : out;
+    }
+
+    private static String withCode(String instituteId, String username, Map<String, String> found, int[] missing) {
         String code = found.get(key(instituteId, decode(username)));
         if (code == null) {
             missing[0]++;
@@ -268,6 +294,10 @@ public class LoginLinkStamper {
         Optional<NotificationTemplate> found = templateRepository.findByInstituteIdAndNameAndLanguage(instituteId, name, language);
         if (found.isEmpty() && !"en".equals(language)) {
             found = templateRepository.findByInstituteIdAndNameAndLanguage(instituteId, name, "en");
+        }
+        if (found.isEmpty()) {
+            // Templates synced from WATI have no language; the link is the same in every language.
+            found = templateRepository.findByInstituteIdAndName(instituteId, name).stream().findFirst();
         }
         return found;
     }
