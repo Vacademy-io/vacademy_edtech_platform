@@ -14,6 +14,9 @@ Two more optional keys repair a chapter by hand:
         the second, it is taken out of where it landed and given to `section`.
     "rev": {"<heading>": 2}
         marks that lesson as outdated, so it is written again (and billed again).
+    "figures": {"<figure id>": {"caption": "Fig. 1.5: ...", "section": "<heading>"}}
+        the chapter's real figures. Any other extracted image (adverts, banners,
+        stock photos) is never shown, in a lesson or in an answer.
 Without the key nothing changes: a changed passage set is a new lesson version,
 which would recompile and re-bill lessons that institutes already have.
 """
@@ -122,5 +125,27 @@ def section_chunks(repo, kb: Dict[str, Any], node: Dict[str, Any]) -> Optional[L
     )
     title = node.get("title") or ""
     moved, rev = opts.get("moved"), opts.get("rev")
-    return slice_section(chunks, headings, title, opts.get("end"), moved if isinstance(moved, list) else None,
-                         rev.get(title) if isinstance(rev, dict) else None)
+    out = slice_section(chunks, headings, title, opts.get("end"), moved if isinstance(moved, list) else None,
+                        rev.get(title) if isinstance(rev, dict) else None)
+    approved = opts.get("figures")
+    if out and isinstance(approved, dict):
+        mine = [fid for fid, f in approved.items() if (f or {}).get("section") == title]
+        for i, c in enumerate(out):
+            c["figure_ids"] = mine if i == 0 else []
+    return out
+
+
+def approved_figures(repo, institute_id: str, source_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    """The chapter's hand-made figure list, or None when it has none."""
+    meta = (repo.get_source(source_id, institute_id) or {}).get("meta") or {} if source_id else {}
+    opts = meta.get("lesson_sections")
+    figs = opts.get("figures") if isinstance(opts, dict) else None
+    return figs if isinstance(figs, dict) else None
+
+
+def curate_figures(figures: List[Dict[str, Any]], approved: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Only approved figures, under their approved captions."""
+    if approved is None:
+        return figures
+    return [{**f, "caption": (approved[str(f["id"])] or {}).get("caption") or f.get("caption")}
+            for f in figures if str(f.get("id")) in approved]

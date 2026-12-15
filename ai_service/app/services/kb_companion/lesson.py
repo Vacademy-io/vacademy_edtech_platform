@@ -23,7 +23,7 @@ from ..ai_billing import UC, charge_tool, metering_user
 from ..kb.repository import KbRepository
 from . import llm, model_choice
 from .repository import CompanionRepository
-from .sections import section_chunks
+from .sections import approved_figures, curate_figures, section_chunks
 from .shell import KIT_GUIDE, fallback_fragment, figure_label, sanitize_fragment, wrap_card
 
 logger = logging.getLogger(__name__)
@@ -146,6 +146,9 @@ def gather_material(db, kb: Dict[str, Any], node: Dict[str, Any]) -> Material:
             if fid not in fig_ids:
                 fig_ids.append(fid)
     hydrated = repo.get_figures_by_ids(fig_ids) if fig_ids else {}
+    if section and hydrated:
+        approved = approved_figures(repo, chunk_inst, node.get("source_id"))
+        hydrated = {str(f["id"]): f for f in curate_figures(list(hydrated.values()), approved)}
     figures: Dict[str, Dict[str, Any]] = {}
     for fid in fig_ids:
         f = hydrated.get(str(fid))
