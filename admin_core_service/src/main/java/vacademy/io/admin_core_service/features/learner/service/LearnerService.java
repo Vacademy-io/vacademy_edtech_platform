@@ -52,9 +52,16 @@ public class LearnerService {
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         // "Separate first and last name": First + Last become the full name, and both answers
         // are stored on the learner so every form and integration reads the same halves.
+        // A save that leaves the name as it is (First + Last adds up to the stored full name)
+        // does not rewrite the stored halves: the form prefills them by splitting at the first
+        // space, which would turn "Mary Anne" / "Smith" into "Mary" / "Anne Smith".
         if (personNameService != null && learnerDetailsEditDTO.getLastName() != null
                 && StringUtils.hasText(learnerDetailsEditDTO.getInstituteId())
-                && personNameService.isSplitEnabled(learnerDetailsEditDTO.getInstituteId())) {
+                && personNameService.isSplitEnabled(learnerDetailsEditDTO.getInstituteId())
+                && !vacademy.io.admin_core_service.features.name_split.NameParts.compose(
+                        learnerDetailsEditDTO.getFirstName(), learnerDetailsEditDTO.getLastName())
+                        .equalsIgnoreCase(student.getFullName() == null ? ""
+                                : student.getFullName().trim().replaceAll("\\s+", " "))) {
             String composed = personNameService.saveNameAnswers(learnerDetailsEditDTO.getUserId(),
                     learnerDetailsEditDTO.getInstituteId(), learnerDetailsEditDTO.getFirstName(),
                     learnerDetailsEditDTO.getLastName());

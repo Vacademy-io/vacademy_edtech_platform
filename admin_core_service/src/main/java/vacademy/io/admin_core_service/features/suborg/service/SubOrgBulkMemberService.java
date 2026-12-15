@@ -121,6 +121,11 @@ public class SubOrgBulkMemberService {
                 }
                 UserDTO user = existing != null ? enrollableCopy(existing) : enrollableCopy(learner);
                 user.setId(existing != null ? existing.getId() : null);
+                // The row's answers only ride along when names are separate (they build the
+                // account name); otherwise account creation stays exactly as before.
+                if (personNameService == null || !personNameService.isSplitEnabled(instituteId)) {
+                    user.setUsernameFieldValues(null);
+                }
                 var response = subOrgLearnerService.enrollLearnerToSubOrg(SubOrgEnrollRequestDTO.builder()
                         .user(user)
                         .packageSessionId(packageSessionId)

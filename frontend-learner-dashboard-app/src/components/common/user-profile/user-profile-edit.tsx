@@ -31,7 +31,7 @@ import {
 } from "@phosphor-icons/react";
 import { PencilSimple } from "@phosphor-icons/react";
 
-import { HOLISTIC_INSTITUTE_ID, STUDENT_DETAIL_EDIT } from "@/constants/urls";
+import { HOLISTIC_INSTITUTE_ID, LEARNER_NAME_PARTS, STUDENT_DETAIL_EDIT } from "@/constants/urls";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { useNavigate } from "@tanstack/react-router";
 import { Preferences } from "@capacitor/preferences";
@@ -248,6 +248,23 @@ export default function EditProfile() {
 
         setStudentData(studentDetails);
         setNameParts(splitFullName(studentDetails.full_name || ""));
+        // The stored Last Name keeps a two-word first name whole ("Mary Anne" / "Smith");
+        // the plain split above stays as the fallback when the lookup fails.
+        if (studentDetails.institute_id && studentDetails.full_name) {
+          authenticatedAxiosInstance
+            .get<{ first_name?: string; last_name?: string }>(LEARNER_NAME_PARTS, {
+              params: {
+                instituteId: studentDetails.institute_id,
+                fullName: studentDetails.full_name,
+              },
+            })
+            .then((res) => {
+              const first = res.data?.first_name ?? "";
+              const last = res.data?.last_name ?? "";
+              if (first || last) setNameParts({ first, last });
+            })
+            .catch(() => undefined);
+        }
 
         setFormData({
           user_id: studentDetails.user_id || "",
