@@ -10,6 +10,9 @@
     "review": "Repasar sus temas",
     "openAria": "Abrir {{name}}"
   },
+  "course": {
+    "title": "Compañero de estudio de este curso"
+  },
   "modes": {
     "learn": "Aprender",
     "practice": "Practicar",

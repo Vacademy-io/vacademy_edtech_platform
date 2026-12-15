@@ -188,7 +188,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   // PDF wording below. listLabel + listRoute: the breadcrumb's link back to the site's ebook list.
   const detailsRaw = (
     globalSettings as
-      | { courseDetails?: { ebookLabels?: Record<string, unknown>; ebookDetails?: unknown } }
+      | { courseDetails?: { ebookLabels?: Record<string, unknown>; ebookDetails?: unknown; ebookDetailsByCourse?: Record<string, unknown> } }
       | undefined
   )?.courseDetails;
   const labelsRaw = detailsRaw?.ebookLabels;
@@ -199,7 +199,10 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   const listRoute = typeof labelsRaw?.listRoute === "string" ? labelsRaw.listRoute.trim() : "";
   // globalSettings.courseDetails.ebookDetails: [{ label, value }] rows (source book, author,
   // publisher …) shown as a "Book details" card. Absent = no card.
-  const bookDetails = (Array.isArray(detailsRaw?.ebookDetails) ? detailsRaw.ebookDetails : [])
+  // ebookDetailsByCourse { [courseId]: rows } replaces them for one book.
+  const ownDetails = courseId ? detailsRaw?.ebookDetailsByCourse?.[courseId] : undefined;
+  const detailRows = Array.isArray(ownDetails) ? ownDetails : detailsRaw?.ebookDetails;
+  const bookDetails = (Array.isArray(detailRows) ? detailRows : [])
     .filter(
       (r): r is { label: string; value: string } =>
         !!r && typeof r.label === "string" && typeof r.value === "string" && !!r.label.trim() && !!r.value.trim(),

@@ -61,7 +61,7 @@ export function StudyCompanionsShelf() {
   );
 }
 
-function CompanionShelfCard({
+export function CompanionShelfCard({
   companion,
   single,
 }: {

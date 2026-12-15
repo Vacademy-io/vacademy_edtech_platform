@@ -8,6 +8,8 @@ import type {
 /** React-query keys for the companion surfaces. */
 export const companionKeys = {
   list: ["kb-companions"] as const,
+  // Under "list", so saving progress refreshes the course card too.
+  course: (courseId: string) => ["kb-companions", "course", courseId] as const,
   detail: (id: string) => ["kb-companion", id] as const,
   thread: (id: string) => ["kb-companion-thread", id] as const,
 };
