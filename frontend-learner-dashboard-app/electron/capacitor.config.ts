@@ -10,6 +10,7 @@ import { join } from "path";
 //   shikshanation  → Shiksha Nation
 //   zoe            → ZOE Online School
 //   cbspd          → e-CBSPD
+//   m1             → M1 World
 const flavors: Record<string, { appId: string; appName: string }> = {
   ssdc: {
     appId: "io.vacademy.student.app",
@@ -26,6 +27,10 @@ const flavors: Record<string, { appId: string; appName: string }> = {
   cbspd: {
     appId: "com.cbspd.app",
     appName: "e-CBSPD",
+  },
+  m1: {
+    appId: "com.m1world.app",
+    appName: "M1 World",
   },
 };
 

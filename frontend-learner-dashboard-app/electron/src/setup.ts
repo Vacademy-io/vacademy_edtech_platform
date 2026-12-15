@@ -21,6 +21,7 @@ const flavorBranding: Record<string, { appName: string; iconBase: string }> = {
   shikshanation: { appName: 'Shiksha Nation', iconBase: 'shiksha_nation' },
   zoe: { appName: 'ZOE Online School', iconBase: 'zoe' },
   cbspd: { appName: 'e-CBSPD', iconBase: 'cbspd' },
+  m1: { appName: 'M1 World', iconBase: 'm1' },
 };
 let currentFlavor = 'ssdc';
 try {

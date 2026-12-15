@@ -1,0 +1,68 @@
+{
+  "appId": "com.m1world.app",
+  "productName": "M1 World",
+  "directories": {
+    "buildResources": "resources",
+    "output": "dist-m1"
+  },
+  "files": [
+    "assets/**/*",
+    "build/**/*",
+    "app/**/*",
+    "capacitor.config.*",
+    "electron-flavor.json",
+    "package.json",
+    {
+      "from": "node_modules",
+      "filter": [
+        "**/*"
+      ]
+    }
+  ],
+  "asar": true,
+  "asarUnpack": [
+    "**/*.node"
+  ],
+  "compression": "normal",
+  "nodeGypRebuild": false,
+  "buildDependenciesFromSource": false,
+  "npmRebuild": false,
+  "nsis": {
+    "allowElevation": true,
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "differentialPackage": false,
+    "warningsAsErrors": false,
+    "displayLanguageSelector": false,
+    "installerHeaderIcon": "assets/m1.ico",
+    "deleteAppDataOnUninstall": false,
+    "runAfterFinish": true,
+    "packElevateHelper": true
+  },
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "assets/m1.ico",
+    "verifyUpdateCodeSignature": false
+  },
+  "mac": {
+    "entitlements": "entitlements.mac.plist",
+    "entitlementsInherit": "entitlements.mac.plist",
+    "extendInfo": {
+      "NSCameraUsageDescription": "Used to show your video in live classes when you turn your camera on.",
+      "NSMicrophoneUsageDescription": "Used to speak in live classes and to ask the AI assistant questions by voice."
+    },
+    "category": "public.app-category.education",
+    "target": "dmg",
+    "icon": "assets/m1.icns"
+  }
+}
