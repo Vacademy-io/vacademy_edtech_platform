@@ -31,7 +31,7 @@ class OperationsRoutesSuperAdminTest {
     private final ActivityLogProcessorService processor = mock(ActivityLogProcessorService.class);
     private final LearnerLLMAnalyticsController analytics = new LearnerLLMAnalyticsController(processor,
             mock(ActivityLogRepository.class), mock(LLMActivityAnalyticsService.class), mock(SlideRepository.class),
-            mock(StaffRouteGuard.class));
+            mock(StaffRouteGuard.class), mock(vacademy.io.admin_core_service.core.security.SignedIntakeGuard.class));
 
     private final EmbeddingService embeddingService = mock(EmbeddingService.class);
     private final ApiDocEmbeddingService apiDocEmbeddingService = mock(ApiDocEmbeddingService.class);
