@@ -120,6 +120,63 @@ public class PersonNameService {
         return NameParts.splitFullName(fullName);
     }
 
+    /*
+     * Latest non-blank Last Name answer per user for many users in one round trip.
+     */
+    private static final String LAST_NAME_BATCH_SQL = """
+            SELECT DISTINCT ON (v.user_id) v.user_id, v.value FROM (
+                SELECT cfv.source_id AS user_id, cfv.value, cfv.updated_at FROM custom_field_values cfv
+                 WHERE cfv.custom_field_id = :fieldId AND cfv.source_type = 'USER' AND cfv.source_id IN (:userIds)
+                UNION ALL
+                SELECT m.user_id, cfv.value, cfv.updated_at FROM custom_field_values cfv
+                  JOIN student_session_institute_group_mapping m ON m.id = cfv.source_id
+                 WHERE cfv.custom_field_id = :fieldId
+                   AND cfv.source_type IN ('STUDENT_SESSION_INSTITUTE_GROUP_MAPPING', 'STUDENT_SESSION_MAPPING')
+                   AND m.user_id IN (:userIds)
+                UNION ALL
+                SELECT ar.user_id, cfv.value, cfv.updated_at FROM custom_field_values cfv
+                  JOIN audience_response ar ON ar.id = cfv.source_id
+                 WHERE cfv.custom_field_id = :fieldId AND cfv.source_type = 'AUDIENCE_RESPONSE'
+                   AND ar.user_id IN (:userIds)
+            ) v
+            WHERE btrim(coalesce(v.value, '')) <> ''
+              AND lower(btrim(v.value)) NOT IN ('n/a', 'na', '-', '.', 'none', 'null')
+            ORDER BY v.user_id, v.updated_at DESC NULLS LAST
+            """;
+
+    /**
+     * First and last name for many users of one institute with a single lookup (bulk sends).
+     * Keyed by user id; users missing from {@code fullNames} are skipped.
+     */
+    public Map<String, NameParts> resolveAll(String instituteId, Map<String, String> fullNames) {
+        Map<String, NameParts> out = new HashMap<>();
+        if (fullNames == null || fullNames.isEmpty()) {
+            return out;
+        }
+        Map<String, String> lastByUser = new HashMap<>();
+        try {
+            NameSplitSetting setting = nameSplitSettingService.getSetting(instituteId);
+            if (setting.isEnabled() && StringUtils.hasText(setting.getLastNameFieldId())) {
+                List<String> ids = fullNames.keySet().stream().filter(StringUtils::hasText).toList();
+                for (int i = 0; i < ids.size(); i += 1000) {
+                    List<String> chunk = ids.subList(i, Math.min(ids.size(), i + 1000));
+                    jdbc.query(LAST_NAME_BATCH_SQL, new MapSqlParameterSource()
+                                    .addValue("fieldId", setting.getLastNameFieldId())
+                                    .addValue("userIds", chunk),
+                            rs -> {
+                                lastByUser.put(rs.getString(1), rs.getString(2));
+                            });
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Could not read stored last names for institute {}: {}", instituteId, e.getMessage());
+        }
+        fullNames.forEach((userId, fullName) -> out.put(userId, lastByUser.containsKey(userId)
+                ? NameParts.withKnownLast(fullName, lastByUser.get(userId))
+                : NameParts.splitFullName(fullName)));
+        return out;
+    }
+
     public NameParts resolve(UserDTO user, String instituteId) {
         if (user == null) {
             return new NameParts("", "");

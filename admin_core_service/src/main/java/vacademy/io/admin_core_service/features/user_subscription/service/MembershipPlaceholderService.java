@@ -75,13 +75,19 @@ public class MembershipPlaceholderService {
      * the enrolment-policy reminder passes its context billing zone.
      */
     public Map<String, String> forPlan(UserPlan plan, UserDTO user, String instituteId, ZoneId zone) {
+        return forPlan(plan, user, instituteId, zone, null);
+    }
+
+    /** {@code knownName}: first/last already resolved (bulk path), or null to look it up. */
+    private Map<String, String> forPlan(UserPlan plan, UserDTO user, String instituteId, ZoneId zone,
+            vacademy.io.admin_core_service.features.name_split.NameParts knownName) {
         String learnerName = user != null && StringUtils.hasText(user.getFullName())
                 ? user.getFullName().trim()
                 : "Learner";
         // The learner's own First / Last Name when the institute collects them separately,
         // else the full name split at its first space (as before).
-        vacademy.io.admin_core_service.features.name_split.NameParts nameParts =
-                personNameService != null && user != null && personNameService.isSplitEnabled(instituteId)
+        vacademy.io.admin_core_service.features.name_split.NameParts nameParts = knownName != null ? knownName
+                : personNameService != null && user != null && personNameService.isSplitEnabled(instituteId)
                         ? personNameService.resolve(user.getId(), instituteId, learnerName)
                         : vacademy.io.admin_core_service.features.name_split.NameParts.splitFullName(learnerName);
         Date endDate = plan != null ? plan.getEndDate() : null;
@@ -122,6 +128,15 @@ public class MembershipPlaceholderService {
                 .collect(Collectors.toMap(UserPlan::getUserId, Function.identity(),
                         (a, b) -> PLAN_PREFERENCE.compare(a, b) >= 0 ? a : b));
 
+        // One lookup for every recipient's stored Last Name (not one query per person).
+        Map<String, vacademy.io.admin_core_service.features.name_split.NameParts> names = Map.of();
+        if (personNameService != null && personNameService.isSplitEnabled(instituteId)) {
+            Map<String, String> fullNames = new HashMap<>();
+            users.forEach((id, u) -> fullNames.put(id,
+                    StringUtils.hasText(u.getFullName()) ? u.getFullName().trim() : "Learner"));
+            names = personNameService.resolveAll(instituteId, fullNames);
+        }
+
         Map<String, Map<String, String>> result = new HashMap<>();
         for (String userId : ids) {
             UserDTO user = users.get(userId);
@@ -132,7 +147,7 @@ public class MembershipPlaceholderService {
             ZoneId zone = plan != null && plan.getEnrollInvite() != null
                     ? TrialStartResolver.zoneFromInvite(plan.getEnrollInvite().getSettingJson())
                     : null;
-            result.put(userId, forPlan(plan, user, instituteId, zone));
+            result.put(userId, forPlan(plan, user, instituteId, zone, names.get(userId)));
         }
         return result;
     }
