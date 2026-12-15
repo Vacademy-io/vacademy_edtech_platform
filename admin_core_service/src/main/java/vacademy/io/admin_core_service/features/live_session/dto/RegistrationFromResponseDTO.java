@@ -36,6 +36,9 @@ public class RegistrationFromResponseDTO {
     // WhatsApp template for the phone OTP; null = institute default template.
     private String whatsappOtpTemplateName;
 
+    // The institute's public page template (LIVE_SESSION_SETTING.publicPage); null = the fixed layout.
+    private java.util.Map<String, Object> publicPage;
+
     @Data
     @AllArgsConstructor
     public static class CustomFieldDTO {
