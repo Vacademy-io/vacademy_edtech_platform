@@ -295,6 +295,17 @@
             "days_other": "{{count}} jours",
             "days_many": "{{count}} jours"
         },
+        "linkSignIn": {
+            "title": "Encore une étape pour vous connecter",
+            "description": "Pour ouvrir ce lien, nous devons vérifier que c'est bien vous. Nous vous enverrons un code à 6 chiffres par e-mail, puis vous continuerez directement.",
+            "sendCode": "M'envoyer un code par e-mail",
+            "codeSentTo": "Nous avons envoyé un code à 6 chiffres à {{address}}",
+            "codeLabel": "Code à 6 chiffres",
+            "resend": "Envoyer un nouveau code",
+            "sendFailed": "Impossible d'envoyer le code. Réessayez dans quelques minutes ou connectez-vous autrement.",
+            "useOtherWay": "Vous êtes connecté sur trop d'appareils. Connectez-vous autrement pour choisir celui à déconnecter.",
+            "otherWay": "Se connecter autrement"
+        },
         "loginForm": {
             "continue": "Continuer",
             "enterOtp": "Saisir le code OTP",
@@ -310,8 +321,6 @@
                 "emailServiceUnavailable": "Le service de messagerie est temporairement indisponible.",
                 "invalidUserData": "Données utilisateur invalides reçues",
                 "loggingIn": "Connexion en cours...",
-                "linkExpired": "Ce lien de connexion a expiré",
-                "linkExpiredDescription": "Demandez un nouveau lien, ou connectez-vous avec votre identifiant et votre mot de passe.",
                 "loginFailedLater": "Échec de la connexion. Veuillez réessayer plus tard.",
                 "loginFailedRetry": "Échec de la connexion. Veuillez réessayer.",
                 "loginSuccessTitle": "Connexion réussie ! Redirection...",

@@ -295,6 +295,17 @@
             "days_many": "{{count}} días",
             "days_other": "{{count}} días"
         },
+        "linkSignIn": {
+            "title": "Un paso más para iniciar sesión",
+            "description": "Para abrir este enlace necesitamos comprobar que es usted. Le enviaremos un código de 6 dígitos por correo y seguirá directamente.",
+            "sendCode": "Enviarme un código por correo",
+            "codeSentTo": "Hemos enviado un código de 6 dígitos a {{address}}",
+            "codeLabel": "Código de 6 dígitos",
+            "resend": "Enviar un código nuevo",
+            "sendFailed": "No se pudo enviar el código. Inténtelo en unos minutos o inicie sesión de otra forma.",
+            "useOtherWay": "Tiene la sesión abierta en demasiados dispositivos. Inicie sesión de otra forma para elegir cuál cerrar.",
+            "otherWay": "Iniciar sesión de otra forma"
+        },
         "loginForm": {
             "continue": "Continuar",
             "enterOtp": "Ingrese el OTP",
@@ -310,8 +321,6 @@
                 "emailServiceUnavailable": "El servicio de correo no está disponible temporalmente.",
                 "invalidUserData": "Se recibieron datos de usuario no válidos",
                 "loggingIn": "Iniciando sesión...",
-                "linkExpired": "Este enlace de inicio de sesión ha caducado",
-                "linkExpiredDescription": "Solicite un enlace nuevo o inicie sesión con su nombre de usuario y contraseña.",
                 "loginFailedLater": "Error al iniciar sesión. Inténtelo más tarde.",
                 "loginFailedRetry": "Error al iniciar sesión. Inténtelo de nuevo.",
                 "loginSuccessTitle": "¡Inicio de sesión exitoso! Redirigiendo...",

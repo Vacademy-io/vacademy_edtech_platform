@@ -40,6 +40,9 @@ export const REQUEST_OTP = `${BASE_URL}/auth-service/learner/v1/request-otp`;
 export const LOGIN_OTP = `${BASE_URL}/auth-service/learner/v1/login-otp`;
 export const FORGOT_PASSWORD = `${BASE_URL}/auth-service/v1/send-password`;
 // Temporary endpoint for login without OTP when email service is down
+/** One-time code for the learner a passwordless link names, when the link alone is not enough. */
+export const LINK_OTP_REQUEST = `${BASE_URL}/auth-service/learner/v1/link-otp/request`;
+export const LINK_OTP_LOGIN = `${BASE_URL}/auth-service/learner/v1/link-otp/login`;
 export const LOGIN_BY_USERNAME_TRUSTED = `${BASE_URL}/auth-service/learner/v1/login-by-username-trusted`;
 
 export const REFRESH_TOKEN_URL = `${BASE_URL}/auth-service/learner/v1/refresh-token`;
