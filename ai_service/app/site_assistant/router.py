@@ -1,7 +1,8 @@
 """HTTP surface of the Site Assistant: /ai-service/site-assistant/v1 (SPEC §4.1, §4.6).
 
 Visitor routes are public (anonymous visitors) and authorised by the signed
-session token after POST /sessions. Staff routes need a staff JWT pinned to
+session token after POST /sessions. GET /look (the launcher bubble's look) takes the
+publishable key and the site's verified origin instead and writes nothing. Staff routes need a staff JWT pinned to
 the clientId institute; writes need the admin role.
 
 POST /sessions/{id}/messages answers with text/event-stream IN the response:
@@ -17,7 +18,7 @@ import json
 import logging
 from typing import Any, AsyncIterator, Dict, List, Optional
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Request
+from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from . import admin as A
@@ -82,6 +83,13 @@ async def with_keepalive(events: AsyncIterator[str], *, ping_seconds: Optional[f
 @router.post("/sessions", summary="Open (or resume) a chat with the site's assistant")
 async def open_session(request: Request, body: Dict[str, Any] = Body(default_factory=dict)) -> Dict[str, Any]:
     return await svc.open_session(request, body if isinstance(body, dict) else {})
+
+
+@router.get("/look", summary="How the launcher bubble looks (no chat is opened)")
+async def look(request: Request, response: Response, site_tag: Optional[str] = Query(None)) -> Dict[str, Any]:
+    out = await svc.assistant_look(request, site_tag)
+    response.headers["Cache-Control"] = "private, max-age=300"
+    return out
 
 
 @router.post("/sessions/{session_id}/messages", summary="Ask; the answer streams back as SSE")

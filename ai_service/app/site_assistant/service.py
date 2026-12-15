@@ -289,6 +289,36 @@ async def open_session(request: Request, body: Dict[str, Any]) -> Dict[str, Any]
     }
 
 
+# ── GET /look ─────────────────────────────────────────────────────────────
+
+async def assistant_look(request: Request, site_tag: Any) -> Dict[str, Any]:
+    """How the launcher bubble should look (name, colour, side, avatar) before anyone opens a chat.
+
+    Same key + verified-website checks as an embed session, but nothing is written: no conversation,
+    no visitor row. Only what the bubble itself needs goes out.
+    """
+    if S.kill_switch_on():
+        raise _deny(status.HTTP_503_SERVICE_UNAVAILABLE, "disabled", "The assistant is not available right now.")
+    tag = clean_tag(site_tag)
+    host = request_host(request)
+    api_key = (request.headers.get("x-api-key") or "").strip()
+    if not api_key:
+        raise _deny(status.HTTP_401_UNAUTHORIZED, "invalid_api_key", "This key is not a valid publishable key.")
+    key = await ac.verify_api_key(api_key, client_ip(request))
+    if not key:
+        raise _deny(status.HTTP_401_UNAUTHORIZED, "invalid_api_key", "This key is not a valid publishable key.")
+    institute_id = key["institute_id"]
+    if not host or not await ac.origin_allowed(institute_id, host):
+        raise _deny(status.HTTP_403_FORBIDDEN, "origin_not_allowed",
+                    "This website is not one of the institute's verified websites.")
+    catalogue, cfg, site = await load_site(institute_id, tag)
+    if not cfg["enabled"] or not cfg["embed"]["enabled"]:
+        raise _deny(status.HTTP_403_FORBIDDEN, "disabled", "The assistant is not enabled for embedding on this site.")
+    name, logo, popular = _site_identity(catalogue, site)
+    view = S.public_view(cfg, site_name=name, logo_url=logo, popular=popular)
+    return {k: view.get(k) for k in ("name", "avatar_url", "accent_color", "position")}
+
+
 # ── ownership ─────────────────────────────────────────────────────────────
 
 def owned_conversation(session_id: str, authorization: Optional[str]) -> Tuple[T.SessionClaims, Dict[str, Any]]:
