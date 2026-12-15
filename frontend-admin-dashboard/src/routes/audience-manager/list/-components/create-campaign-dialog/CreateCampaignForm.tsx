@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isLockedNameField, useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import {
+    isAlwaysRequiredNameField,
+    isLockedNameField,
+    useNameSplitSetting,
+} from '@/hooks/use-name-split-setting';
 import { Controller, useFieldArray } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -488,7 +492,9 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                         type: field.type,
                         name: field.name,
                         oldKey: isSeeded, // lock Full Name / Email / Phone Number
-                        isRequired: field.isRequired ?? isSeeded,
+                        isRequired:
+                            isAlwaysRequiredNameField(field.fieldKey, field._id) ||
+                            (field.isRequired ?? isSeeded),
                         key: field.key,
                         order: index,
                         _id: field._id,
@@ -665,7 +671,9 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                     type: field.type,
                                     name: field.name,
                                     oldKey: isSeeded,
-                                    isRequired: field.isRequired ?? isSeeded,
+                                    isRequired:
+                            isAlwaysRequiredNameField(field.fieldKey, field._id) ||
+                            (field.isRequired ?? isSeeded),
                                     key: field.key,
                                     order: index,
                                     _id: field._id,
@@ -727,7 +735,17 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
 
     const toggleIsRequired = (id: number) => {
         const updatedFields = (getValues('custom_fields') ?? []).map((field, idx) =>
-            idx === id ? { ...field, isRequired: !field.isRequired } : field
+            idx === id &&
+            // First / Last Name stay required while names are separate.
+            !(
+                field.isRequired &&
+                isAlwaysRequiredNameField(
+                    (field as { fieldKey?: string }).fieldKey ?? field.key,
+                    (field as { _id?: string })._id
+                )
+            )
+                ? { ...field, isRequired: !field.isRequired }
+                : field
         );
         setValue('custom_fields', updatedFields);
     };
