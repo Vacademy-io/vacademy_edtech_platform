@@ -256,9 +256,19 @@ public class GuestController {
     /** Trimmed registration-form name, empty when absent/blank or if the lookup fails. */
     private Optional<String> registrantName(String registrationId) {
         try {
-            return guestRegistrationRepository.findRegistrantNameByRegistrationId(registrationId)
+            Optional<String> name = guestRegistrationRepository.findRegistrantNameByRegistrationId(registrationId)
                     .map(String::trim)
-                    .filter(name -> !name.isEmpty());
+                    .filter(n -> !n.isEmpty());
+            if (name.isEmpty()) {
+                return name;
+            }
+            // Forms that ask for first and last name separately: "First Last" (never doubled
+            // when the name field already holds the whole name).
+            Optional<String> last = guestRegistrationRepository.findRegistrantLastNameByRegistrationId(registrationId)
+                    .map(String::trim)
+                    .filter(n -> !n.isEmpty());
+            return last.isEmpty() ? name : Optional.of(
+                    vacademy.io.admin_core_service.features.name_split.NameParts.composeOnce(name.get(), last.get()));
         } catch (Exception e) {
             log.warn("[BBB Guest] Name lookup failed for registration {}: {}", registrationId, e.getMessage());
             return Optional.empty();

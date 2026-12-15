@@ -5,6 +5,7 @@
  * and template variable mapping for all pages
  */
 
+import { nameHalvesOf } from '@/hooks/use-name-split-setting';
 import axios from 'axios';
 import {
     studentDataEnrichmentService,
@@ -219,9 +220,9 @@ export class BulkEmailService {
         const fullName = student.full_name || '';
         placeholders.name = fullName;
         placeholders.student_name = fullName;
-        const [firstName, ...rest] = fullName.split(' ');
-        placeholders.first_name = firstName || '';
-        placeholders.last_name = rest.join(' ');
+        const halves = nameHalvesOf(fullName, student.custom_fields);
+        placeholders.first_name = halves.first;
+        placeholders.last_name = halves.last;
         placeholders.email = student.email || '';
         placeholders.student_email = student.email || '';
         placeholders.mobile_number = student.mobile_number || '';

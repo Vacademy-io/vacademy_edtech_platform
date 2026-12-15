@@ -126,9 +126,11 @@ public class NameSplitSettingService {
         firstField.setIsMandatory(true);
         firstField.setStatus(StatusEnum.ACTIVE.name());
         customFieldRepository.save(firstField);
-        InstituteCustomField firstMapping = ensureDefaultMapping(instituteId, firstField.getId(), defaults, null);
+        ensureDefaultMapping(instituteId, firstField.getId(), defaults, null);
 
         String lastFieldId = null;
+        List<String> added = new ArrayList<>();
+        List<String> hidden = new ArrayList<>();
         if (enabled) {
             CustomFields lastField = findOrCreateField(instituteId, LAST_NAME_LABEL,
                     keyGenerator.generateFieldKey(LAST_NAME_LABEL, instituteId));
@@ -139,10 +141,14 @@ public class NameSplitSettingService {
             lastField.setConfig(withRequiredPlaceholder(lastField.getConfig(), LAST_NAME_PLACEHOLDER));
             lastField.setStatus(StatusEnum.ACTIVE.name());
             customFieldRepository.save(lastField);
-            Integer order = firstMapping.getIndividualOrder() == null ? null : firstMapping.getIndividualOrder() + 1;
-            ensureDefaultMapping(instituteId, lastField.getId(), defaults, order);
             lastFieldId = lastField.getId();
-            addLastNameToExistingForms(instituteId, lastField.getId());
+            if (current.getAddedMappingIds() != null) {
+                added.addAll(current.getAddedMappingIds());
+            }
+            if (current.getHiddenMappingIds() != null) {
+                hidden.addAll(current.getHiddenMappingIds());
+            }
+            tidyAllForms(instituteId, firstField.getId(), lastFieldId, added, hidden);
         } else {
             if (StringUtils.hasText(current.getLastNameFieldId())) {
                 customFieldRepository.findById(current.getLastNameFieldId()).ifPresent(lf -> {
@@ -151,6 +157,7 @@ public class NameSplitSettingService {
                 });
                 lastFieldId = current.getLastNameFieldId();
             }
+            undoFormChanges(current);
         }
 
         NameSplitSetting setting = NameSplitSetting.builder()
@@ -159,6 +166,8 @@ public class NameSplitSettingService {
                 .lastNameFieldId(lastFieldId)
                 .firstNamePreviousLabel(previousLabel)
                 .firstNamePreviousPlaceholder(previousPlaceholder)
+                .addedMappingIds(enabled ? added : null)
+                .hiddenMappingIds(enabled ? hidden : null)
                 .build();
         writeSettings(institute, setting);
         log.info("Name split {} for institute {} (first field {}, last field {})",
@@ -170,73 +179,229 @@ public class NameSplitSettingService {
             CustomFieldTypeEnum.ENROLL_INVITE.name(), CustomFieldTypeEnum.AUDIENCE_FORM.name());
 
     /**
-     * Every invite and audience form that asks for a first name (the default name field, or
-     * any field whose key reads as a name) but has no last-name field gets a required Last
-     * Name right after the name field; later fields move down one place. Without this, forms
-     * created before the switch would collect a first name only.
+     * Puts every invite and audience form, and the institute's own field list, in shape for
+     * separate names (see {@link #tidyForm}): the institute's First Name with a required Last
+     * Name right after it. Entries it adds or hides are recorded so turning the switch off
+     * puts every form back as it was.
      */
-    private void addLastNameToExistingForms(String instituteId, String lastFieldId) {
+    private void tidyAllForms(String instituteId, String firstId, String lastId, List<String> added,
+            List<String> hidden) {
         List<InstituteCustomField> mappings = new ArrayList<>();
         for (String type : FORM_TYPES) {
             mappings.addAll(instituteCustomFieldRepository.findByInstituteIdAndTypeAndStatus(instituteId, type,
                     StatusEnum.ACTIVE.name()));
         }
-        if (mappings.isEmpty()) {
-            return;
-        }
-        java.util.Map<String, CustomFields> fields = new java.util.HashMap<>();
-        customFieldRepository.findAllById(mappings.stream().map(InstituteCustomField::getCustomFieldId)
-                .filter(StringUtils::hasText).distinct().toList()).forEach(f -> fields.put(f.getId(), f));
+        mappings.addAll(instituteCustomFieldRepository.findByInstituteIdAndTypeAndTypeIdAndStatusIn(instituteId,
+                CustomFieldTypeEnum.DEFAULT_CUSTOM_FIELD.name(), null, List.of(StatusEnum.ACTIVE.name())));
+        java.util.Map<String, CustomFields> fields = loadFields(mappings, firstId, lastId);
 
         java.util.Map<String, List<InstituteCustomField>> forms = new java.util.LinkedHashMap<>();
         for (InstituteCustomField m : mappings) {
-            if (StringUtils.hasText(m.getTypeId())) {
-                forms.computeIfAbsent(m.getType() + "|" + m.getTypeId(), k -> new ArrayList<>()).add(m);
-            }
+            forms.computeIfAbsent(m.getType() + "|" + m.getTypeId(), k -> new ArrayList<>()).add(m);
         }
-        int added = 0;
+        int changed = 0;
         for (List<InstituteCustomField> form : forms.values()) {
-            boolean hasLast = form.stream().anyMatch(m -> lastFieldId.equals(m.getCustomFieldId())
-                    || roleOf(fields.get(m.getCustomFieldId())) == NameFieldRoles.Role.LAST);
-            if (hasLast) {
-                continue;
+            InstituteCustomField any = form.get(0);
+            if (tidyForm(instituteId, any.getType(), any.getTypeId(), form, fields, firstId, lastId, true,
+                    added, hidden)) {
+                changed++;
             }
-            Optional<InstituteCustomField> nameMapping = form.stream()
-                    .filter(m -> roleOf(fields.get(m.getCustomFieldId())) == NameFieldRoles.Role.FIRST)
-                    .min(Comparator.comparingInt(m -> m.getIndividualOrder() == null ? Integer.MAX_VALUE
-                            : m.getIndividualOrder()));
-            if (nameMapping.isEmpty()) {
-                continue;
-            }
-            InstituteCustomField first = nameMapping.get();
-            Integer firstOrder = first.getIndividualOrder();
-            Integer lastOrder = null;
-            if (firstOrder != null) {
-                lastOrder = firstOrder + 1;
-                for (InstituteCustomField m : form) {
-                    if (m != first && m.getIndividualOrder() != null && m.getIndividualOrder() > firstOrder) {
-                        m.setIndividualOrder(m.getIndividualOrder() + 1);
-                    }
-                }
-                instituteCustomFieldRepository.saveAll(form);
-            }
-            InstituteCustomField lastMapping = instituteCustomFieldRepository
-                    .findTopByInstituteIdAndCustomFieldIdAndTypeAndTypeIdAndStatusOrderByCreatedAtDesc(instituteId,
-                            lastFieldId, first.getType(), first.getTypeId(), StatusEnum.DELETED.name())
-                    .orElseGet(() -> InstituteCustomField.builder()
-                            .instituteId(instituteId)
-                            .customFieldId(lastFieldId)
-                            .type(first.getType())
-                            .typeId(first.getTypeId())
-                            .build());
-            lastMapping.setStatus(StatusEnum.ACTIVE.name());
-            lastMapping.setIsMandatory(true);
-            lastMapping.setIndividualOrder(lastOrder);
-            lastMapping.setGroupName(first.getGroupName());
-            instituteCustomFieldRepository.save(lastMapping);
-            added++;
         }
-        log.info("Name split: added Last Name to {} existing forms of institute {}", added, instituteId);
+        log.info("Name split: tidied {} forms of institute {} (added {}, hid {})", changed, instituteId,
+                added.size(), hidden.size());
+    }
+
+    /**
+     * Called after an invite or audience form is saved while names are separate: keeps First
+     * Name and Last Name next to each other and required, whatever order the builder sent.
+     * Never hides fields the admin chose.
+     */
+    @Transactional
+    public void tidySavedForm(String instituteId, String type, String typeId) {
+        try {
+            if (!StringUtils.hasText(typeId) || !FORM_TYPES.contains(type)) {
+                return;
+            }
+            NameSplitSetting setting = getStoredSettingById(instituteId);
+            if (!setting.isEnabled() || !StringUtils.hasText(setting.getFirstNameFieldId())
+                    || !StringUtils.hasText(setting.getLastNameFieldId())) {
+                return;
+            }
+            List<InstituteCustomField> form = new ArrayList<>(instituteCustomFieldRepository
+                    .findByInstituteIdAndTypeAndTypeIdAndStatusIn(instituteId, type, typeId,
+                            List.of(StatusEnum.ACTIVE.name())));
+            if (form.isEmpty()) {
+                return;
+            }
+            java.util.Map<String, CustomFields> fields = loadFields(form, setting.getFirstNameFieldId(),
+                    setting.getLastNameFieldId());
+            tidyForm(instituteId, type, typeId, form, fields, setting.getFirstNameFieldId(),
+                    setting.getLastNameFieldId(), false, new ArrayList<>(), new ArrayList<>());
+        } catch (Exception e) {
+            log.warn("Could not tidy the name fields of {} {}: {}", type, typeId, e.getMessage());
+        }
+    }
+
+    private java.util.Map<String, CustomFields> loadFields(List<InstituteCustomField> mappings, String firstId,
+            String lastId) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        mappings.forEach(m -> {
+            if (StringUtils.hasText(m.getCustomFieldId())) {
+                ids.add(m.getCustomFieldId());
+            }
+        });
+        ids.add(firstId);
+        ids.add(lastId);
+        java.util.Map<String, CustomFields> fields = new java.util.HashMap<>();
+        customFieldRepository.findAllById(ids).forEach(f -> fields.put(f.getId(), f));
+        return fields;
+    }
+
+    /**
+     * One form (or the institute's field list when {@code typeId} is null):
+     * <ul>
+     *   <li>a form that asks for no name at all is left alone;</li>
+     *   <li>the institute's First Name is the form's name field - when the form only has
+     *       another name-like field (an older "name", an imported "FIRST NAME"), First Name
+     *       takes its place (with {@code replaceDuplicates});</li>
+     *   <li>other name-like duplicates are hidden (with {@code replaceDuplicates});</li>
+     *   <li>Last Name sits right after First Name, and both are required.</li>
+     * </ul>
+     * Entries are renumbered in their current order. Returns whether anything changed.
+     */
+    private boolean tidyForm(String instituteId, String type, String typeId, List<InstituteCustomField> form,
+            java.util.Map<String, CustomFields> fields, String firstId, String lastId, boolean replaceDuplicates,
+            List<String> added, List<String> hidden) {
+        List<InstituteCustomField> sorted = new ArrayList<>(form);
+        sorted.sort(Comparator
+                .comparingInt((InstituteCustomField m) -> m.getIndividualOrder() == null ? Integer.MAX_VALUE
+                        : m.getIndividualOrder())
+                .thenComparing(m -> m.getCreatedAt() == null ? new java.util.Date(0) : m.getCreatedAt()));
+
+        InstituteCustomField first = null;
+        InstituteCustomField last = null;
+        List<InstituteCustomField> otherFirst = new ArrayList<>();
+        List<InstituteCustomField> otherLast = new ArrayList<>();
+        for (InstituteCustomField m : sorted) {
+            if (firstId.equals(m.getCustomFieldId())) {
+                first = first == null ? m : first;
+            } else if (lastId.equals(m.getCustomFieldId())) {
+                last = last == null ? m : last;
+            } else {
+                NameFieldRoles.Role role = roleOf(fields.get(m.getCustomFieldId()));
+                if (role == NameFieldRoles.Role.FIRST) {
+                    otherFirst.add(m);
+                } else if (role == NameFieldRoles.Role.LAST) {
+                    otherLast.add(m);
+                }
+            }
+        }
+        if (first == null && otherFirst.isEmpty() && last == null && otherLast.isEmpty()) {
+            return false; // the form asks for no name
+        }
+        java.util.Set<InstituteCustomField> toHide = new java.util.LinkedHashSet<>();
+        java.util.Set<InstituteCustomField> touched = new java.util.LinkedHashSet<>();
+
+        if (first == null) {
+            if (replaceDuplicates || otherFirst.isEmpty()) {
+                // The institute's First Name takes the place of the form's own name field.
+                InstituteCustomField at = otherFirst.isEmpty() ? null : otherFirst.get(0);
+                first = activate(instituteId, type, typeId, firstId, at, added);
+                int idx = at == null ? 0 : sorted.indexOf(at);
+                sorted.add(Math.max(idx, 0), first);
+                if (at != null) {
+                    toHide.add(at);
+                }
+            } else {
+                first = otherFirst.get(0); // a save: keep the admin's own name field
+            }
+        }
+        if (replaceDuplicates) {
+            otherFirst.stream().filter(m -> m != null).forEach(toHide::add);
+            toHide.addAll(otherLast);
+        }
+        if (last == null) {
+            last = activate(instituteId, type, typeId, lastId, null, added);
+            sorted.add(last);
+        }
+
+        for (InstituteCustomField m : toHide) {
+            if (m == first) {
+                continue;
+            }
+            m.setStatus(StatusEnum.DELETED.name());
+            hidden.add(m.getId());
+            touched.add(m);
+            sorted.remove(m);
+        }
+        sorted.remove(last);
+        sorted.add(sorted.indexOf(first) + 1, last);
+
+        if (!Boolean.TRUE.equals(first.getIsMandatory())) {
+            first.setIsMandatory(true);
+            touched.add(first);
+        }
+        if (!Boolean.TRUE.equals(last.getIsMandatory())) {
+            last.setIsMandatory(true);
+            touched.add(last);
+        }
+        boolean anyChange = !touched.isEmpty();
+        for (int i = 0; i < sorted.size(); i++) {
+            InstituteCustomField m = sorted.get(i);
+            if (m.getIndividualOrder() == null || m.getIndividualOrder() != i) {
+                m.setIndividualOrder(i);
+                touched.add(m);
+                anyChange = true;
+            }
+        }
+        if (!touched.isEmpty()) {
+            instituteCustomFieldRepository.saveAll(new ArrayList<>(touched));
+        }
+        return anyChange;
+    }
+
+    /** Adds (or reactivates) the field on the form, recording it as added by the switch. */
+    private InstituteCustomField activate(String instituteId, String type, String typeId, String customFieldId,
+            InstituteCustomField copyFrom, List<String> added) {
+        InstituteCustomField mapping = instituteCustomFieldRepository
+                .findTopByInstituteIdAndCustomFieldIdAndTypeAndTypeIdAndStatusOrderByCreatedAtDesc(instituteId,
+                        customFieldId, type, typeId, StatusEnum.DELETED.name())
+                .orElseGet(() -> InstituteCustomField.builder()
+                        .instituteId(instituteId)
+                        .customFieldId(customFieldId)
+                        .type(type)
+                        .typeId(typeId)
+                        .build());
+        mapping.setStatus(StatusEnum.ACTIVE.name());
+        mapping.setIsMandatory(true);
+        if (copyFrom != null) {
+            mapping.setGroupName(copyFrom.getGroupName());
+        }
+        mapping = instituteCustomFieldRepository.save(mapping);
+        added.add(mapping.getId());
+        return mapping;
+    }
+
+    /** Switching off: removes the entries the switch added and shows the ones it hid. */
+    private void undoFormChanges(NameSplitSetting current) {
+        List<String> addedIds = current.getAddedMappingIds() == null ? List.of() : current.getAddedMappingIds();
+        List<String> hiddenIds = current.getHiddenMappingIds() == null ? List.of() : current.getHiddenMappingIds();
+        List<InstituteCustomField> changed = new ArrayList<>();
+        instituteCustomFieldRepository.findAllById(addedIds).forEach(m -> {
+            m.setStatus(StatusEnum.DELETED.name());
+            changed.add(m);
+        });
+        instituteCustomFieldRepository.findAllById(hiddenIds).forEach(m -> {
+            m.setStatus(StatusEnum.ACTIVE.name());
+            changed.add(m);
+        });
+        if (!changed.isEmpty()) {
+            instituteCustomFieldRepository.saveAll(changed);
+        }
+    }
+
+    private NameSplitSetting getStoredSettingById(String instituteId) {
+        return instituteRepository.findById(instituteId).map(this::getStoredSetting).orElse(NameSplitSetting.off());
     }
 
     private String readConfigText(String config, String key) {

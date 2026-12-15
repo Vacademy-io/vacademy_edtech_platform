@@ -30,6 +30,10 @@ public class NameSplitSetting {
     private String firstNamePreviousLabel;
     /** The name field's own placeholder before the switch (may be null), restored when off. */
     private String firstNamePreviousPlaceholder;
+    /** Form entries the switch added (removed again when it is turned off). */
+    private java.util.List<String> addedMappingIds;
+    /** Duplicate name entries the switch hid (shown again when it is turned off). */
+    private java.util.List<String> hiddenMappingIds;
 
     public static NameSplitSetting off() {
         return NameSplitSetting.builder().enabled(false).build();
