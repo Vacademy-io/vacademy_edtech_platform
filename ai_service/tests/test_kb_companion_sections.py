@@ -1,5 +1,5 @@
 """Exact sections for companion lessons: a topic teaches its own pages only."""
-from app.services.kb_companion.sections import section_chunks, slice_section
+from app.services.kb_companion.sections import approved_figures, curate_figures, section_chunks, slice_section
 
 TEXT = ("CHAPTER OUTLINE\nHealth Factors\nGerm Theory\nMaslow's Needs\n"
         "HEALTH FACTORS\nHeredity and environment shape health every day.\n"
@@ -75,3 +75,16 @@ def test_rev_changes_only_the_version_mark():
     a, b = (slice_section(_chunks(), HEADS, "Germ Theory", "Summary", rev=r) for r in (None, 2))
     assert [c["content_text"] for c in a] == [c["content_text"] for c in b]
     assert a[0]["clip"] != b[0]["clip"]
+
+
+def test_only_approved_figures_are_used_with_their_own_captions():
+    listed = {"f1": {"caption": "Fig. 1.2: Germ theory", "section": "Germ Theory"}}
+    repo = _Repo({"headings_manual": HEADS, "lesson_sections": {"end": "Summary", "figures": listed}})
+    kb = {"id": "k", "institute_id": "i"}
+    ids = {h: [f for c in section_chunks(repo, kb, {"level": "subtopic", "source_id": "s", "title": h})
+               for f in c["figure_ids"]] for h in HEADS}
+    assert ids == {"Health Factors": [], "Germ Theory": ["f1"], "Maslow's Needs": []}
+    raw = [{"id": "f1", "caption": "wrong"}, {"id": "banner", "caption": "Add Ons"}]
+    got = curate_figures(raw, approved_figures(repo, "i", "s"))
+    assert [(f["id"], f["caption"]) for f in got] == [("f1", "Fig. 1.2: Germ theory")]
+    assert curate_figures(raw, approved_figures(_Repo({}), "i", "s")) == raw

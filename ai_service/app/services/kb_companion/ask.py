@@ -20,7 +20,7 @@ from ..kb.repository import KbRepository
 from ..kb.retrieval import Citation, KbRetrievalService
 from . import llm, model_choice
 from .lesson import LANG_NAMES
-from .sections import section_chunks
+from .sections import approved_figures, curate_figures, section_chunks
 from .shell import figure_label
 
 logger = logging.getLogger(__name__)
@@ -112,6 +112,13 @@ async def retrieve(db, *, kb: Dict[str, Any], institute_id: str, question: str,
             c["figures"] = [figs[f] for f in c.get("figure_ids") or [] if f in figs]
         have = {h["chunk_id"] for h in hits}
         hits = [c for c in local if c["chunk_id"] not in have] + hits
+    lists: Dict[str, Optional[Dict[str, Any]]] = {}
+    for h in hits:
+        sid = h.get("source_id")
+        if h.get("figures") and sid:
+            if sid not in lists:
+                lists[sid] = approved_figures(KbRepository(db), kb["institute_id"], sid)
+            h["figures"] = curate_figures(h["figures"], lists[sid])
     return hits
 
 
