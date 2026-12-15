@@ -52,6 +52,9 @@ public class OpenUserController {
         return ResponseEntity.ok(user);
     }
 
+    /** The longest username an account can have. */
+    private static final int MAX_USERNAME_LENGTH = 255;
+
     /** enforce: only our own services get the account's details. log (default): everyone does, and it is logged. */
     @Value("${security.open-user-lookup.mode:log}")
     private String detailsMode = "log";
@@ -65,8 +68,9 @@ public class OpenUserController {
      * it to scope the lookup, omit it to match on username + portal role alone.</p>
      *
      * <p>The join-link pages, old and new, use only the username from the answer. With
-     * security.open-user-lookup.mode=enforce that is all a caller without a service signature
-     * gets; otherwise such a call is logged as OPEN_USER_DETAILS_UNSIGNED.</p>
+     * security.open-user-lookup.mode=enforce a caller without a service signature gets back the
+     * username it sent, whether or not the account exists. Either way the call is logged as
+     * OPEN_USER_DETAILS_UNSIGNED.</p>
      */
     @GetMapping("/by-username")
     public ResponseEntity<?> findUserByUsername(
@@ -75,20 +79,22 @@ public class OpenUserController {
             @RequestParam(required = false) String instituteId,
             HttpServletRequest request) {
 
-        Optional<UserDTO> optionalUser = userOperationService.findByUserName(username, instituteId, portal);
-
-        // Not covered by security.auth.uniform-responses: the join-link sign-in needs the account.
-        if (optionalUser.isEmpty()) {
-            UniformAuthResponses.logUnknownAccount("open_lookup_by_username");
-            return ResponseEntity.notFound().build();
-        }
         if (!clientAuthenticationService.validateClient(request.getHeader("clientName"), request.getHeader("Signature"))) {
             boolean enforce = "enforce".equalsIgnoreCase(detailsMode == null ? "" : detailsMode.trim());
             log.info("OPEN_USER_DETAILS_UNSIGNED enforced={} from={} agent={}", enforce,
                     request.getHeader("Origin"), request.getHeader("User-Agent"));
             if (enforce) {
-                return ResponseEntity.ok(Map.of("username", optionalUser.get().getUsername()));
+                // Answered without a lookup, so neither the answer nor its timing depends on the account.
+                return ResponseEntity.ok(Map.of("username", username.length() <= MAX_USERNAME_LENGTH
+                        ? username : username.substring(0, MAX_USERNAME_LENGTH)));
             }
+        }
+
+        // Not covered by security.auth.uniform-responses: the join-link sign-in needs the account.
+        Optional<UserDTO> optionalUser = userOperationService.findByUserName(username, instituteId, portal);
+        if (optionalUser.isEmpty()) {
+            UniformAuthResponses.logUnknownAccount("open_lookup_by_username");
+            return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(optionalUser.get());
     }

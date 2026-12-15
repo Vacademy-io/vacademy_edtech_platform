@@ -44,7 +44,9 @@ public class LinkOtpLimiter {
             return;
         }
         count("ip", PanelIps.limitKey(ip), perIp);
-        count("username", username.trim().toLowerCase(Locale.ROOT), perUsername);
+        String name = username.trim().toLowerCase(Locale.ROOT);
+        // No account has a longer username; a cut key keeps the counts small in memory.
+        count("username", name.length() > 255 ? name.substring(0, 255) : name, perUsername);
     }
 
     private void count(String kind, String key, int limit) {

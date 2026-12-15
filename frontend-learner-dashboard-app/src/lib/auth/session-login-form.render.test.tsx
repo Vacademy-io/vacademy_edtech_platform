@@ -65,18 +65,28 @@ describe("SessionLoginForm", () => {
     expect(onLoginSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it("offers an emailed code when the link alone is refused", async () => {
+  const answer = (status: number) =>
+    new AxiosError("refused", undefined, undefined, undefined, { status } as AxiosResponse);
+
+  it.each([401, 404])("offers an emailed code when the link alone is answered %i", async (status) => {
     lookup.mockResolvedValue({ data: { username: "asha" } });
-    post.mockRejectedValue(
-      new AxiosError("refused", undefined, undefined, undefined, { status: 401 } as AxiosResponse),
-    );
+    post.mockRejectedValue(answer(status));
     await open();
     expect(host.textContent).toContain("linkSignIn.sendCode");
+    expect(host.querySelector("a")!.textContent).toContain("linkSignIn.otherWay");
     expect(onLoginSuccess).not.toHaveBeenCalled();
   });
 
-  it("does not try to sign in a username that is not found", async () => {
-    lookup.mockRejectedValue(new Error("404"));
+  it("offers the same when the lookup does not find the username", async () => {
+    lookup.mockRejectedValue(answer(404));
+    await open();
+    expect(post).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("linkSignIn.sendCode");
+    expect(host.querySelector("a")!.textContent).toContain("linkSignIn.otherWay");
+  });
+
+  it("keeps the form for another try when the lookup itself fails", async () => {
+    lookup.mockRejectedValue(new Error("network"));
     await open();
     expect(post).not.toHaveBeenCalled();
     expect(host.querySelector("input")).not.toBeNull();
