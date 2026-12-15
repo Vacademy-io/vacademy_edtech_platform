@@ -59,8 +59,8 @@ RESOLVE_PATH = "/admin-core-service/public/domain-routing/v1/resolve"
 DEMO_GUIDE_PATH_MARK = "/demo-guide/v1"
 EXTENSION_PATH_MARK = "/lead-agent/v1/ext/"
 EXTENSION_SCHEMES = ("chrome-extension://", "moz-extension://")
-# /sessions and what is below it; /site-assistant/v1/admin is for our own portals only.
-SITE_ASSISTANT_PATH = re.compile(r"^/(?:[^/]+/)?site-assistant/v1/sessions(?:/|$)")
+# /sessions and what is below it, and /look; /site-assistant/v1/admin is for our own portals only.
+SITE_ASSISTANT_PATH = re.compile(r"^/(?:[^/]+/)?site-assistant/v1/(?:sessions(?:/|$)|look$)")
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 KNOWN_TTL_S = 600
 UNKNOWN_TTL_S = 60
