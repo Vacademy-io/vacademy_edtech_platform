@@ -55,9 +55,18 @@ export const AssistantAvatar: React.FC<{ url: string | null; className?: string 
     setLoaded(Boolean(imgRef.current?.complete && imgRef.current.naturalWidth > 0));
   }, [safe]);
 
+  const showPicture = Boolean(safe) && !broken && loaded;
+
   return (
-    <span className={cn("relative flex items-center justify-center overflow-hidden rounded-full bg-primary-500 text-primary-foreground", className)}>
-      <ChatCircleDots className="size-1/2" weight="fill" aria-hidden="true" />
+    <span
+      className={cn(
+        "relative flex items-center justify-center overflow-hidden rounded-full",
+        // Colour + icon are only the placeholder: once the picture is up it shows on its own (a transparent avatar must not get a coloured disc behind it).
+        showPicture ? "" : "bg-primary-500 text-primary-foreground",
+        className,
+      )}
+    >
+      {!showPicture && <ChatCircleDots className="size-1/2" weight="fill" aria-hidden="true" />}
       {safe && !broken && (
         <img
           ref={imgRef}
