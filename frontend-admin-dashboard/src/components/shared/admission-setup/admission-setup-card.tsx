@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -31,6 +31,10 @@ import {
     fetchOnboardingFlows,
     onboardingFlowsKey,
 } from '@/routes/audience-manager/onboarding/-services/onboarding-service';
+import {
+    fetchMessages,
+    messagesKey,
+} from '@/routes/audience-manager/onboarding/-services/admission-messages';
 import { serverMessage } from '@/routes/audience-manager/onboarding/-services/step-types';
 import {
     ADMISSION_KINDS,
@@ -142,6 +146,15 @@ function Checklist({
         queryFn: () => fetchOnboardingFlows(instituteId),
         enabled: !!instituteId,
     });
+    const liveFlows = (flows.data ?? []).filter((flow) => flow.status === 'ACTIVE');
+    const messages = useQueries({
+        queries: liveFlows.slice(0, 5).map((flow) => ({
+            queryKey: messagesKey(flow.id),
+            queryFn: () => fetchMessages(flow.id),
+            enabled: !setup.collapsed,
+            retry: false,
+        })),
+    });
     const toAsk = useQuery({
         queryKey: leadsToAskKey(instituteId),
         queryFn: () => fetchLeadsToAsk(instituteId),
@@ -183,9 +196,10 @@ function Checklist({
         stages: !!pack && pack.missing_count === 0,
         intake: liveIntakes.length > 0 && !allClosed,
         words: words.length === 0,
-        process: (flows.data ?? []).some((flow) => flow.status === 'ACTIVE'),
+        process: liveFlows.length > 0,
         ask: setup.ask_every_lead,
     };
+    const messagesOn = messages.some(({ data }) => data?.messages.some((m) => m.on));
     const finished = Object.values(done).filter(Boolean).length;
 
     if (setup.collapsed) {
@@ -275,6 +289,23 @@ function Checklist({
                         </Link>
                     )}
                 </Step>
+                {liveFlows[0] && (
+                    <Step
+                        done={messagesOn}
+                        title={t('messages.title')}
+                        text={t(messagesOn ? 'messages.done' : 'messages.text')}
+                    >
+                        {!messagesOn && (
+                            <Link
+                                to="/audience-manager/onboarding/$flowId"
+                                params={{ flowId: liveFlows[0].id }}
+                                className="text-caption font-medium text-primary-500 hover:underline"
+                            >
+                                {t('messages.open')}
+                            </Link>
+                        )}
+                    </Step>
+                )}
                 <Step
                     done={done.words}
                     title={t('words.title')}

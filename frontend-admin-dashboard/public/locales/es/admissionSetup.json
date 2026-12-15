@@ -43,5 +43,11 @@
         "title": "Vocabulario",
         "done": "Sus propias palabras ya están en uso.",
         "open": "Revisar y guardar"
+    },
+    "messages": {
+        "title": "Mensajes a las familias",
+        "text": "Las invitaciones, recordatorios y ofertas salen solos. Empiece con mensajes ya preparados.",
+        "done": "Activados",
+        "open": "Elegir mensajes"
     }
 }

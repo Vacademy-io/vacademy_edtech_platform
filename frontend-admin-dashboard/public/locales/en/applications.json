@@ -155,5 +155,14 @@
             "WHATSAPP": "WhatsApp",
             "EMAIL": "Email"
         }
+    },
+    "afterEnquiry": {
+        "title": "Enquiry saved. Apply now?",
+        "fill": "Fill it in now",
+        "fillText": "The family is with you. You enter the details together.",
+        "send": "Send it to the family",
+        "sendText": "They get their own link and fill it in on their phone.",
+        "later": "Later",
+        "notReady": "The enquiry is saved. Open it from the list of leads to start the application."
     }
 }

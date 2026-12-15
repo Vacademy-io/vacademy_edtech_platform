@@ -155,5 +155,14 @@
             "WHATSAPP": "WhatsApp",
             "EMAIL": "E-mail"
         }
+    },
+    "afterEnquiry": {
+        "title": "Demande enregistrée. Postuler maintenant ?",
+        "fill": "Remplir maintenant",
+        "fillText": "La famille est avec vous. Vous saisissez les informations ensemble.",
+        "send": "Envoyer à la famille",
+        "sendText": "Elle reçoit son propre lien et remplit sur son téléphone.",
+        "later": "Plus tard",
+        "notReady": "La demande est enregistrée. Ouvrez-la depuis la liste des prospects pour commencer."
     }
 }
