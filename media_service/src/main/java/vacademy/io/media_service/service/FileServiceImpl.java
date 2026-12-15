@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -516,12 +517,20 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public FileDetailsDTO acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest acknowledgeRequest) {
+        return acknowledgeClientUploadAndGetPublicUrl(acknowledgeRequest, file -> true);
+    }
+
+    @Override
+    public FileDetailsDTO acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest acknowledgeRequest,
+            Predicate<FileMetadata> mayPublish) {
         if (!acknowledgeClientUpload(acknowledgeRequest)) {
             return null;
         }
         FileMetadata fileMetadata = fileMetadataRepository.findById(acknowledgeRequest.getFileId())
                 .orElseThrow(() -> new DatabaseException("File Not Found"));
-        copyFileToPublicBucket(fileMetadata.getKey());
+        if (mayPublish.test(fileMetadata)) {
+            copyFileToPublicBucket(fileMetadata.getKey());
+        }
         // Just copied to the public bucket, so the public-bucket fallback is
         // correct here (matches the pre-CDN behavior of this endpoint).
         FileDetailsDTO.FileDetailsDTOBuilder builder = FileDetailsDTO.builder()
@@ -554,6 +563,36 @@ public class FileServiceImpl implements FileService {
      */
     @Override
     public String getPublicUrl(String id, boolean callerTrusted) {
+        return getPublicUrl(id, callerTrusted, file -> true);
+    }
+
+    @Override
+    public Optional<FileMetadata> findMetadata(String id) {
+        return fileMetadataRepository.findById(id);
+    }
+
+    @Override
+    public boolean isInPublicBucket(String key) {
+        if (!StringUtils.hasText(key)) {
+            return false;
+        }
+        String k = key.trim();
+        if (publishedKeys.getIfPresent(k) != null) {
+            return true;
+        }
+        try {
+            if (s3Client.doesObjectExist(publicBucket, k)) {
+                publishedKeys.put(k, Boolean.TRUE);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("Could not check the public bucket for {}: {}", k, e.getMessage());
+        }
+        return false;
+    }
+
+    @Override
+    public String getPublicUrl(String id, boolean callerTrusted, Predicate<FileMetadata> mayPublish) {
         Optional<FileMetadata> fileMetadata = fileMetadataRepository.findById(id);
         // AI Evaluation API files get no permanent URL: the public CDN can fail over to the
         // main bucket, so such a link would be a permanent public copy of an answer sheet.
@@ -565,7 +604,7 @@ public class FileServiceImpl implements FileService {
         // only guaranteed to exist there until the acknowledge flow copies them
         // to the public bucket. With the CDN enabled the object is published to
         // the public bucket first, since the CDN does not fall back to the main one.
-        return publishedPublicUrl(fileMetadata.get(), bucketName, callerTrusted);
+        return publishedPublicUrl(fileMetadata.get(), bucketName, callerTrusted, mayPublish);
     }
 
     /**
@@ -581,15 +620,16 @@ public class FileServiceImpl implements FileService {
      * @param fallbackBucket host for the CDN-disabled URL, or null for the public bucket
      */
     private String publishedPublicUrl(FileMetadata file, String fallbackBucket) {
-        return publishedPublicUrl(file, fallbackBucket, true);
+        return publishedPublicUrl(file, fallbackBucket, true, f -> true);
     }
 
-    private String publishedPublicUrl(FileMetadata file, String fallbackBucket, boolean callerTrusted) {
+    private String publishedPublicUrl(FileMetadata file, String fallbackBucket, boolean callerTrusted,
+            Predicate<FileMetadata> mayPublish) {
         String key = file.getKey();
         if (cdnUrlService.isCdnEnabled() && StringUtils.hasText(key)
                 && !cdnUrlService.isRoutedToPrivateOrigin(key)
                 && !EvalApiFileService.isReservedSource(file.getSource())) {
-            publishIfOnlyPrivate(key.trim(), file, callerTrusted);
+            publishIfOnlyPrivate(key.trim(), file, callerTrusted, mayPublish);
         }
         return fallbackBucket == null ? cdnUrlService.publicUrl(key) : cdnUrlService.publicUrl(key, fallbackBucket);
     }
@@ -624,10 +664,11 @@ public class FileServiceImpl implements FileService {
     }
 
     private void publishIfOnlyPrivate(String key) {
-        publishIfOnlyPrivate(key, null, true);
+        publishIfOnlyPrivate(key, null, true, f -> true);
     }
 
-    private void publishIfOnlyPrivate(String key, FileMetadata file, boolean callerTrusted) {
+    private void publishIfOnlyPrivate(String key, FileMetadata file, boolean callerTrusted,
+            Predicate<FileMetadata> mayPublish) {
         if (publishedKeys.getIfPresent(key) != null) {
             return;
         }
@@ -638,6 +679,9 @@ public class FileServiceImpl implements FileService {
                 }
                 if (file != null && publicCopyGuard != null && !publicCopyGuard.allowCopy(file, callerTrusted)) {
                     return; // left private; not remembered, so a trusted caller can still publish it
+                }
+                if (file != null && !mayPublish.test(file)) {
+                    return;
                 }
                 copyFileToPublicBucket(key);
                 log.info("Published {} to the public bucket for a permanent CDN URL", key);

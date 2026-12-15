@@ -72,4 +72,10 @@ class FileServiceImplPublicCopyGuardTest {
         service.getPublicUrl("f1");
         verify(s3).copyObject(any(CopyObjectRequest.class));
     }
+
+    @Test
+    void fileTheCallerMayNotReadIsNotCopied() {
+        assertEquals("https://cdn/" + KEY, service.getPublicUrl("f1", true, file -> false));
+        verify(s3, never()).copyObject(any(CopyObjectRequest.class));
+    }
 }
