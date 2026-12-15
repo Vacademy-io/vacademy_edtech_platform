@@ -542,6 +542,22 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             @Param("toDate") Instant toDate,
             Pageable pageable);
 
+    /** The institutes that messaged an address, at most two: enough to tell "only one" from "several". */
+    @Query(value = """
+            SELECT DISTINCT institute_id FROM notification_log
+            WHERE channel_id = :channelId AND institute_id <> ''
+            LIMIT 2
+            """, nativeQuery = true)
+    List<String> findTwoInstitutesOfChannel(@Param("channelId") String channelId);
+
+    /** Same, for the messages recorded against a user. */
+    @Query(value = """
+            SELECT DISTINCT institute_id FROM notification_log
+            WHERE user_id = :userId AND institute_id <> ''
+            LIMIT 2
+            """, nativeQuery = true)
+    List<String> findTwoInstitutesOfUser(@Param("userId") String userId);
+
     // ==================== CHANNEL-ID BASED COMMUNICATION TIMELINE ====================
 
     /** Single channel: channelId (email or phone) + type set, paginated DESC. */
