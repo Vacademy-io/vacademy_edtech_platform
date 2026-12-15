@@ -10,6 +10,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.StringUtils;
 import org.springframework.web.util.HtmlUtils;
+import vacademy.io.admin_core_service.features.applications.messages.MessageRunner;
 import vacademy.io.admin_core_service.features.applications.step.SelectionStepConfig;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
@@ -41,6 +42,7 @@ public class ApplicationMessages {
     private final AuthService authService;
     private final NotificationService notifications;
     private final NamedParameterJdbcTemplate jdbc;
+    private final MessageRunner messages;
 
     /** A login for somebody who will fill in the steps themselves. Enrolled people have one already. */
     @Async("taskExecutor")
@@ -72,14 +74,14 @@ public class ApplicationMessages {
                 """, new MapSqlParameterSource("instituteId", instituteId).addValue("userId", userId), Boolean.class));
     }
 
-    record Offer(String userId, String flowId, String course, String intake, LocalDate until) {
+    record Offer(String choiceId, String runId, String userId, String flowId, String course, String intake, LocalDate until) {
     }
 
     @Async("taskExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void on(OffersMade event) {
         List<Offer> offers = jdbc.query("""
-                SELECT COALESCE(NULLIF(run.resolved_subject_user_id, ''), run.subject_user_id) AS user_id, run.flow_id,
+                SELECT c.id AS choice_id, run.id AS run_id, COALESCE(NULLIF(run.resolved_subject_user_id, ''), run.subject_user_id) AS user_id, run.flow_id,
                        p.package_name, l.level_name, i.name AS intake_name, c.offer_expires_on
                 FROM admission_application_choice c
                 JOIN admission_application a ON a.id = c.application_id
@@ -89,7 +91,7 @@ public class ApplicationMessages {
                 LEFT JOIN package p ON p.id = ip.package_id
                 LEFT JOIN level l ON l.id = ip.level_id
                 WHERE c.id IN (:ids) AND c.decision = 'OFFERED'
-                """, new MapSqlParameterSource("ids", event.choiceIds()), (rs, n) -> new Offer(rs.getString("user_id"),
+                """, new MapSqlParameterSource("ids", event.choiceIds()), (rs, n) -> new Offer(rs.getString("choice_id"), rs.getString("run_id"), rs.getString("user_id"),
                 rs.getString("flow_id"), course(rs.getString("package_name"), rs.getString("level_name")), rs.getString("intake_name"),
                 rs.getObject("offer_expires_on", LocalDate.class)));
         String institute = institutes.findById(event.instituteId()).map(Institute::getInstituteName).orElse("");
@@ -107,6 +109,8 @@ public class ApplicationMessages {
         String until = offer.until() == null ? "" : " Please accept by " + DAY.format(offer.until()) + ".";
         notifications.createSystemAlertAnnouncement(instituteId, List.of(offer.userId()), title,
                 "Open your admission to accept or decline it." + until, "SYSTEM", institute, "ADMIN", null);
+        // The institute's own message for this, where it has one.
+        if (messages.offerMade(offer.flowId(), offer.choiceId(), offer.runId(), offer.userId(), offer.until())) return;
         UserDTO user = authService.getUsersFromAuthServiceByUserIds(List.of(offer.userId())).stream().findFirst().orElse(null);
         if (user == null || !StringUtils.hasText(user.getEmail())) return;
         notifications.sendHtmlEmailViaUnified(user.getEmail(), title,
