@@ -61,6 +61,8 @@ class InstituteStaffRouteContractTest {
             "AssessmentSurveyController.getStudentSurveyReport",
             // text by unguessable id, no institute on the record; the learner app reads it
             "RichTextGetController.getRichTextData",
+            // lists only papers marked PUBLIC, for every institute
+            "GetPublicQuestionPaperBankController.getQuestionPapers",
             // converts the uploaded file, reads no record
             "QuestionPaperDocxController.docToHtml");
 
@@ -139,7 +141,7 @@ class InstituteStaffRouteContractTest {
                 }
             }
         }
-        assertEquals(83, marked);
+        assertEquals(82, marked);
     }
 
     @Test
