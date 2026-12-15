@@ -453,6 +453,12 @@ public class InstituteCustomFiledService {
             freshRows.forEach(row -> row.setStatus(StatusEnum.DELETED.name()));
             instituteCustomFieldRepository.saveAll(freshRows);
         }
+
+        // "Separate first and last name": First Name and Last Name sit together and stay
+        // required on every invite and audience form, whatever order the builder sent.
+        if (nameSplitSettingService != null) {
+            nameSplitSettingService.tidySavedForm(instituteId, type, typeId);
+        }
     }
 
     public List<InstituteCustomFieldDTO> findCustomFieldsAsJson(String instituteId, String type, String typeId) {
