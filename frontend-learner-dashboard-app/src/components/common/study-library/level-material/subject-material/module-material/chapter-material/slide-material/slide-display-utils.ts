@@ -123,6 +123,11 @@ function sharedPrefixLen(a: string, b: string): number {
 // "Lecture 2") rather than a copy-pasted heading — leave those alone.
 const MIN_SHARED_PREFIX = 10;
 
+/** One shared word is a word, not a pasted heading: "Assessment (Subjective)" next to
+ *  "Assessment Solutions" must keep "Assessment". */
+const isHeadingPrefix = (prefix: string): boolean =>
+  prefix.length >= MIN_SHARED_PREFIX && (prefix.match(/[\p{L}\p{N}]+/gu) ?? []).length > 1;
+
 /** Display titles for a chapter's slides, de-duplicated two ways:
  *  1. ancestor names stripped (module/chapter name pasted into every title);
  *  2. any long prefix a slide shares with a SIBLING stripped — catches slides
@@ -148,7 +153,7 @@ export function computeDisplayTitles(
       best = Math.max(best, sharedPrefixLen(entry.title, other.title));
     }
     let display = entry.title;
-    if (best >= MIN_SHARED_PREFIX) {
+    if (isHeadingPrefix(entry.title.slice(0, best))) {
       const rest = entry.title
         .slice(best)
         .replace(/^[\s|:·>–—-]+/, "")
