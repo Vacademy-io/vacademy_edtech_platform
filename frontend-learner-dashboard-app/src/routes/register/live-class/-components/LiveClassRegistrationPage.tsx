@@ -139,8 +139,17 @@ export default function LiveClassRegistrationPage() {
   }, []);
 
   const fetchCoverFileUrl = useCallback(async () => {
-    const response = await getPublicFileUrl(data?.coverFileId || "");
-    setCoverFileUrl(response);
+    // No id while the session is loading, or when it has no cover.
+    if (!data?.coverFileId) {
+      setCoverFileUrl(undefined);
+      return;
+    }
+    try {
+      setCoverFileUrl(await getPublicFileUrl(data.coverFileId));
+    } catch {
+      // The cover is optional: the illustration fills its slot.
+      setCoverFileUrl(undefined);
+    }
   }, [data?.coverFileId]);
 
   // Fetch institute branding: first try cached domain routing, then fallback to public API using session's instituteId
@@ -196,9 +205,12 @@ export default function LiveClassRegistrationPage() {
     }
   }, [data?.instituteId, setPrimaryColor]);
 
-  const fetchSessionDetail = useCallback(async (id: string) => {
+  // Takes a schedule id, never the session id. It is undefined until the
+  // earliest-schedule lookup answers; the effect below fetches once it does.
+  const fetchSessionDetail = useCallback(async (scheduleId?: string) => {
+    if (!scheduleId) return;
     try {
-      const response = await fetchSessionDetails(id);
+      const response = await fetchSessionDetails(scheduleId);
       setSessionDetails(response);
     } catch (error) {
       console.error("Failed to fetch session details:", error);
@@ -209,8 +221,7 @@ export default function LiveClassRegistrationPage() {
     if (!sessionId) {
       router.navigate({ to: "/dashboard" });
     } else {
-      const scheduleIdToUse = earliestScheduleId || sessionId;
-      fetchSessionDetail(scheduleIdToUse);
+      fetchSessionDetail(earliestScheduleId);
     }
   }, [sessionId, earliestScheduleId, fetchSessionDetail, router]);
 
@@ -273,7 +284,7 @@ export default function LiveClassRegistrationPage() {
             setIsUserAlreadyRegistered(true);
             setAlreadyRegisteredEmail(linkInfo.masked_identity || "");
             if (!linkInfo.payment_required || linkInfo.payment_status === "PAID") {
-              fetchSessionDetail(earliestScheduleId || sessionId || "");
+              fetchSessionDetail(earliestScheduleId);
             }
             return;
           }
@@ -307,18 +318,24 @@ export default function LiveClassRegistrationPage() {
         if (!info.payment_required || info.payment_status === "PAID") {
           // Fresh return from the payment page: don't park on the status card —
           // take the payer directly into the class (waiting room / live join).
+          // The marker is single-use, so leave it until the schedule id is
+          // known; this effect runs again when it arrives.
           let cameFromPayment = false;
-          try {
-            const justPaidKey = `live-session-paying:${data.sessionId}`;
-            cameFromPayment = sessionStorage.getItem(justPaidKey) === "1";
-            if (cameFromPayment) sessionStorage.removeItem(justPaidKey);
-          } catch {
-            /* ignore */
+          if (earliestScheduleId) {
+            try {
+              const justPaidKey = `live-session-paying:${data.sessionId}`;
+              cameFromPayment = sessionStorage.getItem(justPaidKey) === "1";
+              if (cameFromPayment) sessionStorage.removeItem(justPaidKey);
+            } catch {
+              /* ignore */
+            }
           }
-          if (cameFromPayment && info.payment_status === "PAID") {
-            const details = await fetchSessionDetails(
-              earliestScheduleId || sessionId || ""
-            );
+          if (
+            earliestScheduleId &&
+            cameFromPayment &&
+            info.payment_status === "PAID"
+          ) {
+            const details = await fetchSessionDetails(earliestScheduleId);
             if (details) {
               setSessionDetails(details);
               await handlePostRegistrationNavigation(
@@ -329,7 +346,7 @@ export default function LiveClassRegistrationPage() {
             }
           }
           // refetch with the registration id now persisted (paid access needs it)
-          fetchSessionDetail(earliestScheduleId || sessionId || "");
+          fetchSessionDetail(earliestScheduleId);
         }
       } catch (error) {
         console.error("Failed to resolve live-session registration:", error);
@@ -340,7 +357,7 @@ export default function LiveClassRegistrationPage() {
           setRegistrationResponse(cached.registrationId);
           setIsUserAlreadyRegistered(true);
           setAlreadyRegisteredEmail(cached.email);
-          fetchSessionDetail(earliestScheduleId || sessionId || "");
+          fetchSessionDetail(earliestScheduleId);
         }
       } finally {
         setResolvingRegistration(false);
@@ -350,7 +367,6 @@ export default function LiveClassRegistrationPage() {
   }, [
     isLoading,
     data?.sessionId,
-    sessionId,
     rid,
     earliestScheduleId,
     fetchSessionDetail,
@@ -699,7 +715,7 @@ export default function LiveClassRegistrationPage() {
     setAlreadyRegisteredEmail(identity.email || identity.mobileNumber || "");
     toast.success(t("liveClass.page.toast.alreadyRegistered", { session }));
     if (!info.payment_required || info.payment_status === "PAID") {
-      fetchSessionDetail(earliestScheduleId || sessionId || "");
+      fetchSessionDetail(earliestScheduleId);
     }
   };
 
