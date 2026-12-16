@@ -1,3 +1,4 @@
+import { noteServerTime, serverNow } from './server-time';
 import axios, { type AxiosResponse } from 'axios';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
@@ -93,7 +94,7 @@ const isTokenExpired = (token: string | null): boolean => {
         const tokenData = jwtDecode(token);
         if (!isNullOrEmptyOrUndefined(tokenData.exp)) {
             const expirationTime = new Date(tokenData.exp * 1000);
-            return expirationTime <= new Date();
+            return expirationTime <= new Date(serverNow());
         }
     } catch (error) {
         console.error('Error decoding token:', error);
@@ -287,6 +288,7 @@ async function refreshTokens(refreshToken: string): Promise<UnauthorizedResponse
             throw new Error('Invalid response from token refresh endpoint');
         }
 
+        noteServerTime(response.data.accessToken);
         // The admin endpoint returns only a new access token; the refresh token itself does not
         // change, so keep the stored one when the response omits it.
         const nextRefreshToken = response.data.refreshToken || refreshToken;

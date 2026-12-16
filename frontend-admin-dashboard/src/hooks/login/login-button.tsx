@@ -1,3 +1,4 @@
+import { noteServerTime } from '@/lib/auth/server-time';
 import { clientRenewsHeaders } from '@/lib/auth/client-renews';
 import { z } from 'zod';
 import { LOGIN_URL } from '@/constants/urls';
@@ -53,7 +54,9 @@ async function loginUser(
         throw new Error('Login failed');
     }
 
-    return response.json();
+    const tokens = await response.json();
+    noteServerTime(tokens?.accessToken);
+    return tokens;
 }
 
 export { loginUser, loginRequestSchema, loginResponseSchema };

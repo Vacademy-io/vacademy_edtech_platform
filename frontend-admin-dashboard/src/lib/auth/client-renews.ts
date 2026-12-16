@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { isNative } from '@/native/platform';
+import { noteServerTime } from './server-time';
 
 /**
  * Tells auth-service that this build renews its access token by itself, so it can be given a
@@ -16,4 +17,12 @@ axios.interceptors.request.use((config) => {
         );
     }
     return config;
+});
+
+// Every token auth-service answers with was made just now.
+axios.interceptors.response.use((response) => {
+    if (String(response.config?.url ?? '').includes('/auth-service/')) {
+        noteServerTime((response.data as { accessToken?: unknown } | null)?.accessToken);
+    }
+    return response;
 });
