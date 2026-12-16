@@ -6,7 +6,7 @@ import {
     createTimelineEvent,
     timelineQueryKeys,
     type CreateTimelineEventPayload,
-} from '../../../-services/timeline-services';
+} from '@/routes/admissions/-services/timeline-services';
 import {
     Dialog,
     DialogContent,

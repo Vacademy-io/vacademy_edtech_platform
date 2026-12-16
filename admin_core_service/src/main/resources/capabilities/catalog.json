@@ -560,12 +560,7 @@
             "quick_actions": [],
             "assistant_groups": [],
             "setup_steps": [],
-            "routes": [
-              "/admissions/dashboard",
-              "/admissions/admission-list",
-              "/admissions/enquiries",
-              "/admissions/application"
-            ]
+            "routes": []
           },
           "setting_keys": []
         },

@@ -8,7 +8,7 @@ import {
     timelineQueryKeys,
     type TimelineEvent,
     type CreateTimelineEventPayload,
-} from '../../../-services/timeline-services';
+} from '@/routes/admissions/-services/timeline-services';
 import { Button } from '@/components/ui/button';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
 import { parseHtmlToString } from '@/lib/utils';

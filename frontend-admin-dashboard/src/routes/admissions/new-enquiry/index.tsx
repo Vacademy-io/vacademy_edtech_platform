@@ -1,11 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useTranslation } from "react-i18next"
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-export const Route = createFileRoute("/admissions/new-enquiry/")({
-  component: RouteComponent,
-})
-
-function RouteComponent() {
-  const { t } = useTranslation("admissionsNewEnquiryIndex")
-  return <div>{t("placeholder")}</div>
-}
+/** The older admissions page that lived here was removed (2026-12-16); old links land on the leads list. */
+export const Route = createFileRoute('/admissions/new-enquiry/')({
+    beforeLoad: () => {
+        throw redirect({ to: '/audience-manager/recent-leads' });
+    },
+});

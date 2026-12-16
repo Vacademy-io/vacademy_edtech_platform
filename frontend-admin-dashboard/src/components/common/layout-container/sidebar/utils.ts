@@ -426,26 +426,6 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemLink: '/admissions/applications',
                 subItemId: 'applications',
             },
-            {
-                subItem: sidebarT('sidebar:dashboard'),
-                subItemLink: '/admissions/dashboard',
-                subItemId: 'dashboard',
-            },
-            {
-                subItem: sidebarT('sidebar:admissionList'),
-                subItemLink: '/admissions/admission-list',
-                subItemId: 'admission-list',
-            },
-            {
-                subItem: sidebarT('sidebar:enquiries'),
-                subItemLink: '/admissions/enquiries',
-                subItemId: 'enquiry',
-            },
-            {
-                subItem: sidebarT('sidebar:application'),
-                subItemLink: '/admissions/application',
-                subItemId: 'application',
-            },
         ],
     },
     {
