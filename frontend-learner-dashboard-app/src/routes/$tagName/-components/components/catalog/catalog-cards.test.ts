@@ -31,6 +31,21 @@ const ROWS = [
 ];
 
 describe("buildCatalogCards", () => {
+  it("opens the cheapest buyable version when versions differ in something other than language", () => {
+    const print = row({ id: "p1", package_id: "p1", packageSessionId: "ps-print", level: "Order Print Copy", level_name: "Order Print Copy", price: 401, enroll_invite_availability: "AVAILABLE" });
+    const digital = row({ id: "p1", package_id: "p1", packageSessionId: "ps-digital", level: "Read Now", level_name: "Read Now", price: 201, enroll_invite_availability: "AVAILABLE" });
+    const [card] = buildCatalogCards([print, digital], { grouping: true, languages: LANGS });
+    expect(card.rows).toHaveLength(2);
+    expect(card.primary).toBe(digital);
+  });
+
+  it("keeps the language-chosen version when the versions are in different languages", () => {
+    const en = row({ id: "p2", package_id: "p2", packageSessionId: "en", level: "English", level_name: "English", price: 551, enroll_invite_availability: "AVAILABLE" });
+    const hi = row({ id: "p2", package_id: "p2", packageSessionId: "hi", level: "Hindi", level_name: "Hindi", price: 201, enroll_invite_availability: "AVAILABLE" });
+    const [card] = buildCatalogCards([en, hi], { grouping: true, languages: LANGS, preferredLanguage: "en" });
+    expect(card.primary).toBe(en);
+  });
+
   it("keeps one card per row, in order, when grouping is off (the original grid)", () => {
     const cards = buildCatalogCards(ROWS, { grouping: false, languages: LANGS });
     expect(cards).toHaveLength(4);
