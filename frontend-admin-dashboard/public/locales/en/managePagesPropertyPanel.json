@@ -1051,6 +1051,11 @@
     "heading": "Team Section Settings",
     "membersCount": "Members ({{count}})",
     "avatar": "Avatar",
+    "imageSize": "Photo size",
+    "imageSizeDefault": "Default (96 px)",
+    "imageSizeLarge": "Large (128 px)",
+    "imageSizeXLarge": "Extra large (176 px)",
+    "imageSizeXXLarge": "Huge (224 px)",
     "roleTitlePlaceholder": "Role / Title",
     "shortBioPlaceholder": "Short bio"
   },
