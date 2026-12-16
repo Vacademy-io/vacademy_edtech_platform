@@ -58,6 +58,7 @@ class LearnerAuthManagerTrustedLoginTest {
     @Mock LoginCodeService loginCodeService;
     @Mock TrustedLoginEligibility eligibility;
     @Mock vacademy.io.auth_service.feature.user.service.UserSessionService sessions;
+    @Mock vacademy.io.common.auth.repository.UserRoleRepository userRoleRepository;
 
     @InjectMocks LearnerAuthManager manager;
 
@@ -111,6 +112,37 @@ class LearnerAuthManagerTrustedLoginTest {
     private List<String> wouldBlockLines() {
         return logs.list.stream().map(ILoggingEvent::getFormattedMessage)
                 .filter(m -> m.startsWith("TRUSTED_LOGIN_WOULD_BLOCK")).toList();
+    }
+
+    private static UserRole role(String name, String status) {
+        Role role = new Role();
+        role.setName(name);
+        UserRole userRole = new UserRole();
+        userRole.setRole(role);
+        userRole.setStatus(status);
+        userRole.setInstituteId("inst-other");
+        return userRole;
+    }
+
+    private Object tokenForLearner(UserRole... extra) {
+        List<UserRole> roles = new java.util.ArrayList<>(account.getRoles());
+        roles.addAll(List.of(extra));
+        when(userRepository.findById("u-1")).thenReturn(Optional.of(account));
+        when(userRoleRepository.findFirstByUserIdAndInstituteIdAndRoleNamesAndStatuses(any(), any(), any(), any()))
+                .thenReturn(Optional.of(account.getRoles().iterator().next()));
+        when(userRoleRepository.findByUser(account)).thenReturn(roles);
+        when(jwtService.generateToken(any(User.class), anyList(), anyList(), (String) any())).thenReturn("access");
+        return manager.generateTokenForUserByUserId("u-1", "inst-9");
+    }
+
+    @Test
+    void aTokenForALearnerIsNotMadeForSomeoneWhoIsAlsoStaff() {
+        for (String staff : List.of("ADMIN", "TEACHER", "Front Desk")) {
+            VacademyException refused = assertThrows(VacademyException.class, () -> tokenForLearner(role(staff, "ACTIVE")));
+            assertEquals(HttpStatus.FORBIDDEN, refused.getStatus());
+        }
+        verify(refreshTokenService, never()).createRefreshToken(any(), any());
+        org.junit.jupiter.api.Assertions.assertNotNull(tokenForLearner(role("PARENT", "ACTIVE"), role("ADMIN", "DELETED")));
     }
 
     @Test
