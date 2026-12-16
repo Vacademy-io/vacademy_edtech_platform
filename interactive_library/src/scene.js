@@ -46,11 +46,11 @@ export const makeScene = (stage, { distance = 4, near = 1.2, far = 10, backgroun
   requestAnimationFrame(loop);
 
   const ray = new Raycaster(), point = new Vector2();
-  const hit = (event, objects) => {
+  const hit = (event, objects, allow = () => true) => {
     const box = renderer.domElement.getBoundingClientRect();
     point.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
     ray.setFromCamera(point, camera);
-    return ray.intersectObjects(objects, false)[0] ?? null;
+    return ray.intersectObjects(objects, false).find(allow) ?? null;
   };
   /** A tap, not the end of a drag. */
   const onTap = (act) => {
