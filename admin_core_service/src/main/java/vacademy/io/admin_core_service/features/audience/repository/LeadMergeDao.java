@@ -60,9 +60,12 @@ public class LeadMergeDao {
     static String withLastName(String f, String l) {
         // Padded with spaces on both sides: it is spliced between text blocks, and a text block
         // drops the trailing space before its closing delimiter and the indent of its first line.
-        return " CASE WHEN " + l + " IS NULL OR position(' ' in " + f + ") > 0"
+        // The last name is left off only when the first answer already ends with it (an older
+        // form whose name field held the whole name) - a two-word first name still gets it.
+        return " CASE WHEN " + l + " IS NULL"
                 + " OR lower(" + l + ") IN ('n/a', 'na', '-', '.', 'none', 'null')"
                 + " OR lower(" + f + ") = lower(" + l + ")"
+                + " OR right(lower(" + f + "), length(" + l + ") + 1) = ' ' || lower(" + l + ")"
                 + " THEN " + f + " ELSE " + f + " || ' ' || " + l + " END ";
     }
 

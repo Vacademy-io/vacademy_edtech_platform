@@ -2,7 +2,7 @@
  * Utilities for bulk CSV lead import.
  */
 
-import { composeNameOnce, roleOfNameField } from '@/lib/name-split';
+import { composeNameOnce, firstNameRank, roleOfNameField } from '@/lib/name-split';
 import type { TFunction } from 'i18next';
 
 /** This file's own i18n namespace — passed explicitly via `{ ns: NAMESPACE }` so
@@ -374,6 +374,7 @@ export function extractUserInfoFromRow(
     let phone = '';
     let fullName = '';
     let firstName = '';
+    let firstNameRankSeen = 0;
     let lastName = '';
 
     const fieldIdToConfig = new Map(customFields.map((f) => [f.id, f]));
@@ -413,8 +414,12 @@ export function extractUserInfoFromRow(
         }
         if (splitNames) {
             const role = roleOfNameField(config.fieldKey, config.fieldName);
-            if (role === 'FIRST' && !firstName) firstName = value;
-            else if (role === 'LAST' && !lastName) lastName = value;
+            // A first / full / given name column beats a bare "name" column, whatever the column order.
+            const rank = role === 'FIRST' ? Math.max(1, firstNameRank(config.fieldKey, config.fieldName)) : 0;
+            if (role === 'FIRST' && value && rank > firstNameRankSeen) {
+                firstName = value;
+                firstNameRankSeen = rank;
+            } else if (role === 'LAST' && !lastName) lastName = value;
         }
     }
 
