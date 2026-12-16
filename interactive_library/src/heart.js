@@ -1,6 +1,6 @@
 import { Color, MeshStandardMaterial, DoubleSide } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { $, el, fail, fullScreen, quiz, toggle } from './shell.js';
+import { $, el, fail, fullScreen, loadBytes, quiz, toggle } from './shell.js';
 import { makeScene } from './scene.js';
 
 const RICH = 0xc62828, POOR = 0x3f51b5;
@@ -39,7 +39,7 @@ const inner = (id) => /valve|papillary/.test(id);
 const start = async () => {
   const stage = $('#stage'), panel = $('#panel');
   const { scene, camera, controls, steps, draw, hit, onTap } = makeScene(stage, { distance: 3.6, near: 1.2, far: 6 });
-  const model = (await new GLTFLoader().loadAsync('heart.glb')).scene;
+  const model = (await new GLTFLoader().parseAsync(await loadBytes('heart.glb'), '')).scene;
   scene.add(model);
   const mesh = {};
   model.traverse((m) => {

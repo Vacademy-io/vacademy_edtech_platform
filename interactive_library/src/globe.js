@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
-import { $, el, fail, fullScreen, loadJson, quiz, toggle } from './shell.js';
+import { $, el, fail, fullScreen, loadJson, loadPicture, quiz, toggle } from './shell.js';
 import { makeScene } from './scene.js';
 import { decode, shapeAt } from './topo.js';
 
@@ -25,7 +25,7 @@ const start = async () => {
 
   const earth = new Mesh(new SphereGeometry(1, 96, 64), new MeshLambertMaterial({ color: 0x9fb4d8 }));
   scene.add(earth);
-  new TextureLoader().setCrossOrigin('anonymous').load('earth.jpg', (map) => {
+  new TextureLoader().load(await loadPicture('earth.jpg'), (map) => {
     map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
     earth.material = new MeshLambertMaterial({ map });
     draw();

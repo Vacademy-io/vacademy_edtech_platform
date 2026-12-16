@@ -41,7 +41,12 @@ for (const [slug, page] of Object.entries(PAGES)) {
 <main><div id="stage">${page.stage ?? ''}</div><aside id="panel" aria-label="Details"><p class="hint">Loading…</p></aside></main>
 <footer><span>${page.credit}</span></footer>
 <script>${js.text.replace(/<\/script/gi, '<\\/script')}</script></body></html>`);
-  for (const file of page.files) await cp(`assets/${file}`, `${dir}/${file.split('/').pop()}`);
+  for (const file of page.files) {
+    const name = file.split('/').pop();
+    if (file.startsWith('label/') && name.endsWith('.jpg')) { await cp(`assets/${file}`, `${dir}/${name}`); continue; } // a plain picture needs no packing
+    const value = name.endsWith('.json') ? await readFile(`assets/${file}`, 'utf8') : `"${await readFile(`assets/${file}`, 'base64')}"`;
+    await writeFile(`${dir}/${name}.js`, `(window.PACKED??={})["${name}"]=${value}`);
+  }
   console.log(slug, Math.round(js.text.length / 1024), 'KB script');
 }
 // PhET simulations are kept as published: this page only adds a language choice and the credit they ask for.

@@ -1,6 +1,6 @@
 import { Box3, Color, DoubleSide, MeshStandardMaterial, Plane, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { $, el, fail, fullScreen, quiz, toggle } from './shell.js';
+import { $, el, fail, fullScreen, loadBytes, quiz, toggle } from './shell.js';
 import { makeScene } from './scene.js';
 import { BODIES } from './bodies.js';
 import { make } from './made.js';
@@ -11,7 +11,7 @@ const start = async () => {
   const stage = $('#stage'), panel = $('#panel');
   const { scene, camera, controls, renderer, steps, draw, hit, onTap } = makeScene(stage, { distance: 3.8, near: 0.5, far: 7, pan: true });
   renderer.localClippingEnabled = true;
-  const model = body.make ? make[id]() : (await new GLTFLoader().loadAsync(`${BODIES[id] ? id : 'skeleton'}.glb`)).scene;
+  const model = body.make ? make[id]() : (await new GLTFLoader().parseAsync(await loadBytes(`${BODIES[id] ? id : 'skeleton'}.glb`), '')).scene;
   scene.add(model);
   const mesh = {}, kind = (p) => PARTS[p][3], half = [body.cut === 'front' ? new Plane(new Vector3(0, 0, -1), 0.12) : new Plane(new Vector3(-1, 0, 0), 0)];
   model.traverse((m) => {
