@@ -8,7 +8,8 @@ import { siteUsesDevanagari } from "../../-utils/catalogue-site-language";
 import { collectConfigFontFamilies, ensureFontsLoaded } from "../../-utils/catalogue-fonts";
 import { withSiteThemeVars } from "../../-utils/catalogue-palette";
 import { siteScaleVars } from "../../-utils/catalogue-theme";
-import { BASE_URL, GET_PRODUCT_PAGE_BY_CODE } from "@/constants/urls";
+import { BASE_URL } from "@/constants/urls";
+import { fetchProductPageByCode } from "@/routes/product-pages/$productPageCode/-utils/compact-product-page";
 import { Capacitor } from "@capacitor/core";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -909,9 +910,11 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           let offeredByProductPage = false;
           if (productPageCode) {
             try {
-              const productPage = await axios.get(
-                GET_PRODUCT_PAGE_BY_CODE(productPageCode, instituteId),
-              );
+              const productPage = {
+                data: await fetchProductPageByCode<{
+                  mappings?: { status?: string; package_id?: string }[];
+                }>(productPageCode, instituteId),
+              };
               // Reused by the language versions (no second request).
               primeProductPage(instituteId, productPageCode, productPage.data);
               offeredByProductPage = (productPage.data?.mappings ?? []).some(
