@@ -12,7 +12,7 @@ import {
   type EditorialCardDeps,
 } from "./catalog-card-view";
 import { buildCatalogCards, cardPriceView, type CatalogRowLike } from "./catalog-cards";
-import { normaliseLanguages, resolveCatalogDiscovery, resolveVersionGroups } from "./catalog-config";
+import { normaliseLanguages, resolveCatalogDiscovery, resolveSplitVersions, resolveVersionGroups } from "./catalog-config";
 import { formatAmountLabel } from "./catalog-format";
 import { useCatalogStreams } from "./use-catalog-discovery";
 import { EditorialCardSkeleton, EditorialCourseCard } from "./EditorialCourseCard";
@@ -111,6 +111,7 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
   const grouping = languageSettings?.enabled === true;
   const languages = useMemo(() => normaliseLanguages(languageSettings), [languageSettings]);
   const versionGroups = useMemo(() => resolveVersionGroups(languageSettings?.versionGroups), [languageSettings]);
+  const splitVersions = useMemo(() => resolveSplitVersions(languageSettings?.splitVersions), [languageSettings]);
   const preferredLanguage = grouping ? preferredCourseLanguage(siteLocale.locale, languages) : null;
 
   const cards = useMemo(() => {
@@ -138,7 +139,7 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
     const rankOf = (rs: ShowcaseRow[]) =>
       Math.min(...rs.map((r) => order.get(r.id) ?? Number.POSITIVE_INFINITY));
     const skip = new Set(excludeIds ?? []);
-    return buildCatalogCards(rows, { grouping, languages, preferredLanguage, versionGroups })
+    return buildCatalogCards(rows, { grouping, languages, preferredLanguage, versionGroups, splitVersions })
       .filter((c) => !c.rows.some((r) => skip.has(r.id)))
       .map((c) => ({ card: c, rank: rankOf(c.rows) }))
       .filter((x) => Number.isFinite(x.rank))
@@ -149,7 +150,7 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
         const picked = c.rows.filter((r) => order.has(r.id));
         return { card: c, priceRow: editorialPriceRow(c, cardPriceView(c, picked), picked, false) };
       });
-  }, [courses, selectedIds, grouping, languages, preferredLanguage, versionGroups, limit, excludeIds]);
+  }, [courses, selectedIds, grouping, languages, preferredLanguage, versionGroups, splitVersions, limit, excludeIds]);
 
   useEffect(() => {
     if (!loading) onCardCount?.(cards.length);
@@ -181,6 +182,7 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
     formatAmount: (amount, currency) => formatAmountLabel(amount, currency, siteLocale.locale),
     formatLaunch: (date) => formatLaunchDate(date, siteLocale.locale) ?? null,
     descriptionPlaceholder: tt("courseCatalog.noDescriptionAvailable"),
+    versionLabels: Object.assign({}, ...Object.values(splitVersions)),
   };
 
   return (
@@ -191,7 +193,7 @@ export const EditorialShowcaseGrid: React.FC<EditorialShowcaseGridProps> = ({
         const comingSoon = readComingSoon(c.primary.coming_soon);
         return (
           <EditorialCourseCard
-            key={c.courseId}
+            key={splitVersions[c.courseId] ? `${c.courseId}-${c.primary.packageSessionId ?? c.primary.package_session_id ?? ""}` : c.courseId}
             view={view}
             index={index}
             onOpen={() => onOpen(course)}

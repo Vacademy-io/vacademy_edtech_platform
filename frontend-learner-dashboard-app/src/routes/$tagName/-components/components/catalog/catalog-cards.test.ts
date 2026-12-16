@@ -39,6 +39,16 @@ describe("buildCatalogCards", () => {
     expect(card.primary).toBe(digital);
   });
 
+  it("gives each version its own card for a course listed in splitVersions", () => {
+    const print = row({ id: "p3", package_id: "p3", packageSessionId: "ps-print", package_session_id: "ps-print", level: "Print", level_name: "Print", price: 401, enroll_invite_availability: "AVAILABLE" });
+    const digital = row({ id: "p3", package_id: "p3", packageSessionId: "ps-digital", package_session_id: "ps-digital", level: "Digital", level_name: "Digital", price: 201, enroll_invite_availability: "AVAILABLE" });
+    const other = row({ id: "p4", package_id: "p4", packageSessionId: "x", package_session_id: "x", level: "A", level_name: "A", price: 10 });
+    const other2 = row({ id: "p4", package_id: "p4", packageSessionId: "y", package_session_id: "y", level: "B", level_name: "B", price: 20 });
+    const cards = buildCatalogCards([print, digital, other, other2], { grouping: true, languages: LANGS, splitVersions: { p3: {} } });
+    expect(cards.map((c) => c.primary)).toEqual([print, digital, other]);
+    expect(cards[2].rows).toHaveLength(2);
+  });
+
   it("keeps the language-chosen version when the versions are in different languages", () => {
     const en = row({ id: "p2", package_id: "p2", packageSessionId: "en", level: "English", level_name: "English", price: 551, enroll_invite_availability: "AVAILABLE" });
     const hi = row({ id: "p2", package_id: "p2", packageSessionId: "hi", level: "Hindi", level_name: "Hindi", price: 201, enroll_invite_availability: "AVAILABLE" });

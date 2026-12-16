@@ -251,6 +251,8 @@ export const buildCatalogCards = <R extends CatalogRowLike>(
     versionGroups?: string[][] | null;
     /** Course modes: these sessions' batches share one card (language grouping, when on, already does). */
     modeSessions?: string[] | null;
+    /** Courses whose versions each get their own card (package id → labels); see CourseLanguageSettings.splitVersions. */
+    splitVersions?: Record<string, Record<string, string>> | null;
   },
 ): CatalogCard<R>[] => {
   if (!opts.grouping) {
@@ -263,6 +265,7 @@ export const buildCatalogCards = <R extends CatalogRowLike>(
     languages: opts.languages,
     preferredLanguage: opts.preferredLanguage,
     versionGroups: opts.versionGroups,
+    splitPackageIds: opts.splitVersions ? new Set(Object.keys(opts.splitVersions)) : null,
   }).map((group) => {
     const rows = group.variants.map((v) => v.row);
     return makeCard(group.courseId, rows, cheapestOfSameLanguageVersions(rows, group.primary.row, opts.languages), group.languages);
