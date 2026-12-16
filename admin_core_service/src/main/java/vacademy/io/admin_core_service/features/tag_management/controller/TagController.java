@@ -25,6 +25,7 @@ public class TagController {
     
     private final TagService tagService;
     private final CsvTagService csvTagService;
+    private final vacademy.io.admin_core_service.core.security.OpenRouteGuard openRouteGuard;
     
     // ========== TAG MANAGEMENT APIs ==========
     
@@ -275,8 +276,13 @@ public class TagController {
     @PostMapping("/institutes/{instituteId}/tags/users")
     public ResponseEntity<List<String>> getUsersByTags(
             @PathVariable String instituteId,
-            @RequestBody List<String> tagIds) {
-        
+            @RequestBody List<String> tagIds,
+            jakarta.servlet.http.HttpServletRequest request) {
+        // For the dashboard (signed in) and our own services (signed), nobody else.
+        if (openRouteGuard.signedInUser() == null && !openRouteGuard.isInternalClient(request)) {
+            openRouteGuard.refuseOrLog("tags/users", "not_signed_in", instituteId);
+        }
+
         List<String> userIds = tagService.getUserIdsByTags(tagIds, instituteId);
         
         log.info("Found {} users with any of {} tags in institute {}", userIds.size(), tagIds.size(), instituteId);
