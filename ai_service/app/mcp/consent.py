@@ -34,7 +34,7 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from ..config import Settings, get_settings
-from ..core.security import _extract_bearer, get_pinned_principal
+from ..core.security import AuthServiceUnavailable, _extract_bearer, get_pinned_principal
 from ..db import db_dependency, mcp_db_session
 from ..schemas.auth import PinnedPrincipal
 from ..services.institute_setting_reader import SettingReadError
@@ -62,6 +62,7 @@ from .oauth_provider import (
     new_authorization_code,
     run_oauth_db,
 )
+from .principal import own_platform_login, shares_a_login
 from .repository import McpOAuthRepository
 
 logger = logging.getLogger(__name__)
@@ -284,6 +285,14 @@ async def consent(
     # The platform access token is the very one this request authenticated with —
     # already verified by get_pinned_principal above.
     platform_access_token = _extract_bearer(request.headers.get("authorization"))
+    platform_refresh_token = payload.refresh_token
+    if payload.approve and shares_a_login(platform_refresh_token):
+        try:
+            login = await own_platform_login(platform_refresh_token, settings)
+        except AuthServiceUnavailable:
+            login = None  # it gets one the first time it renews
+        if login:
+            platform_access_token, platform_refresh_token = login
 
     def decide(session: Session) -> ConsentResponse:
         repo = _repo(session, settings)
@@ -332,7 +341,7 @@ async def consent(
             scopes=record["scopes"] or [MCP_SCOPE_READ],
             resource=record["resource"],
             platform_access_token=platform_access_token,
-            platform_refresh_token=payload.refresh_token,
+            platform_refresh_token=platform_refresh_token,
             ttl_seconds=settings.mcp_auth_code_ttl_seconds,
             commit=False,
         )
