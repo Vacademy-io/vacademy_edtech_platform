@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.feature.institute.controller;
 
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,9 +20,14 @@ public class InstituteSettingsController {
     @Autowired
     private InstituteSettingsService instituteSettingsService;
 
+    @Autowired
+    private UserAccountAccessGuard accessGuard;
+
     @PostMapping("/update-max-sessions")
-    public ResponseEntity<String> updateMaxSessions(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<String> updateMaxSessions(@RequestBody Map<String, Object> body,
+                                                    @RequestAttribute("user") CustomUserDetails user) {
         String instituteId = (String) body.get("institute_id");
+        accessGuard.requireWorksIn(user, instituteId);
         int maxSessions = Integer.parseInt(body.get("max_active_sessions").toString());
         instituteSettingsService.updateMaxActiveSessions(instituteId, maxSessions);
         return ResponseEntity.ok("max_active_sessions updated for institute: " + instituteId);
