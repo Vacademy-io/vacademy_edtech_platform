@@ -350,6 +350,7 @@ export default function ScheduleStep1() {
             bbbActivenessScore: false,
             // Per-session opt-in only — classes keep the whiteboard unless ticked.
             bbbHideWhiteboardOnJoin: false,
+            bbbCameraBackground: true,
             bbbDefaultLayout: 'DEFAULT' as const,
             // Zoom meeting defaults (only used when platform = Zoom with an account).
             // Seeding them here means the Zoom settings panel and the step-2 DTO
@@ -990,6 +991,7 @@ export default function ScheduleStep1() {
             bbbEndWhenNoModerator: schedule.bbb_config?.end_when_no_moderator ?? false,
             bbbActivenessScore: schedule.bbb_config?.activeness_score ?? false,
             bbbHideWhiteboardOnJoin: schedule.bbb_config?.hide_whiteboard_on_join ?? false,
+            bbbCameraBackground: schedule.bbb_config?.camera_background ?? true,
             bbbDefaultLayout:
                 BBB_LAYOUTS.find((layout) => layout === schedule.bbb_config?.default_layout) ??
                 'DEFAULT',
@@ -2735,6 +2737,23 @@ export default function ScheduleStep1() {
                                         />
                                     </FormControl>
                                     <FormLabel className="text-sm font-normal">{t('bbb.onlyHostWebcam')}</FormLabel>
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name="bbbCameraBackground"
+                            render={({ field }) => (
+                                <FormItem className="flex items-center gap-2 space-y-0">
+                                    <FormControl>
+                                        <input
+                                            type="checkbox"
+                                            checked={field.value ?? true}
+                                            onChange={(e) => field.onChange(e.target.checked)}
+                                            className="size-4 rounded border-gray-300"
+                                        />
+                                    </FormControl>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.cameraBackground')}</FormLabel>
                                 </FormItem>
                             )}
                         />

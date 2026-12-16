@@ -204,6 +204,8 @@ export const bulkSharedOptionsSchema = z.object({
     endWhenNoModerator: z.boolean().default(false),
     /** Everyone joins with the whiteboard minimized; it opens when the host uses it. */
     hideWhiteboardOnJoin: z.boolean().default(false),
+    /** The institute's fixed camera background; off = people keep their own background. */
+    cameraBackground: z.boolean().default(true),
     /**
      * Default streaming platform for new rows. The "Add row" button stamps
      * each new row's platform with this value so admins don't have to set it
