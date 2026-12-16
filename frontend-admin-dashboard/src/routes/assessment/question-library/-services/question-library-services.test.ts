@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     buildTree,
     collectMatchingIds,
-    filterTree,
-    flattenTree,
+    isPartlyLoaded,
+    mergeTree,
     nodePath,
     pageTotals,
     subtreeHeight,
@@ -44,13 +44,37 @@ describe('question library tree helpers', () => {
         expect(roots[1]!.children[0]!.children[0]!.id).toBe('friction');
     });
 
-    it('flattens depth-first for indented pickers', () => {
-        expect(flattenTree(buildTree(NODES)).map((n) => n.id)).toEqual([
-            'chemistry',
-            'physics',
-            'mechanics',
-            'friction',
+    it('puts an opened course in place of its part of the outline', () => {
+        const outline = [
+            node('class-10', 'goa', 'Class 10', 0, 2),
+            node('goa', null, 'Goa Board', 1),
+            node('old', 'goa', 'Deleted since', 1, 2),
+            node('ncert', null, 'NCERT', 0),
+        ];
+        const goa = [
+            node('goa', null, 'Goa Board', 1),
+            node('class-10', 'goa', 'Class 10', 0, 2),
+            node('science', 'class-10', 'Science', 0, 3),
+        ];
+        expect(mergeTree(outline, [goa]).map((n) => n.id)).toEqual([
+            'ncert',
+            'goa',
+            'class-10',
+            'science',
         ]);
+        // A course that is gone from the outline does not come back.
+        expect(mergeTree([node('ncert', null, 'NCERT')], [goa]).map((n) => n.id)).toEqual([
+            'ncert',
+        ]);
+    });
+
+    it('knows when a topic still has topics to load', () => {
+        const outline = [{ ...node('class-10', null, 'Class 10'), child_count: 2 }];
+        expect(isPartlyLoaded('class-10', outline)).toBe(true);
+        expect(
+            isPartlyLoaded('class-10', [...outline, node('science', 'class-10', 'Science', 0, 2)])
+        ).toBe(false);
+        expect(isPartlyLoaded('missing', outline)).toBe(false);
     });
 
     it('names a topic by its full path', () => {
@@ -71,37 +95,6 @@ describe('question library tree helpers', () => {
     it('treats a node whose parent is missing as a root instead of dropping it', () => {
         const roots = buildTree([node('orphan', 'gone', 'Orphan')]);
         expect(roots.map((r) => r.id)).toEqual(['orphan']);
-    });
-});
-
-describe('filterTree', () => {
-    const roots = buildTree([
-        node('ncert', null, 'NCERT'),
-        node('c10', 'ncert', 'Class 10'),
-        node('sci', 'c10', 'Science'),
-        node('chem', 'sci', 'Chemical Reactions'),
-        node('life', 'sci', 'Life Processes'),
-        node('upsc', null, 'UPSC'),
-    ]);
-
-    it('returns everything for an empty search', () => {
-        expect(filterTree(roots, '  ')).toBe(roots);
-    });
-
-    it('keeps the folders that lead to a match and drops the rest', () => {
-        const result = filterTree(roots, 'chemical');
-        expect(result.map((n) => n.name)).toEqual(['NCERT']);
-        const science = result[0]!.children[0]!.children[0]!;
-        expect(science.children.map((n) => n.name)).toEqual(['Chemical Reactions']);
-    });
-
-    it('keeps everything inside a folder whose own name matches', () => {
-        const result = filterTree(roots, 'science');
-        expect(result[0]!.children[0]!.children[0]!.children).toHaveLength(2);
-    });
-
-    it('returns nothing when no name matches', () => {
-        expect(filterTree(roots, 'zzz')).toEqual([]);
     });
 });
 

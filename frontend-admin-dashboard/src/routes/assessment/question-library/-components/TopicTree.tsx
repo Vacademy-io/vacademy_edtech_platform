@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     ArrowDown,
@@ -19,7 +19,7 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { MyInput } from '@/components/design-system/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { filterTree, type LibraryTreeNode } from '../-services/question-library-services';
+import { useTopicSearch, type LibraryTreeNode } from '../-services/question-library-services';
 import { ALL_QUESTIONS, UNSORTED } from './library-constants';
 
 /** Indent per tree level (depth 1..5). */
@@ -43,6 +43,8 @@ interface TopicTreeProps {
     searchable?: boolean;
     /** Scrolls the topics inside the panel, for use in a dialog. */
     scrollBody?: boolean;
+    /** Asks for the topics of a course that is not loaded yet. */
+    onOpenCourse?: (id: string) => void;
 }
 
 /** Left panel: All questions, Unsorted, then the topic tree with live counts. */
@@ -59,20 +61,24 @@ export const TopicTree = ({
     readOnly = false,
     searchable = false,
     scrollBody = false,
+    onOpenCourse,
 }: TopicTreeProps) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
-    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    const [opened, setOpened] = useState<Set<string>>(new Set());
     const [query, setQuery] = useState('');
-    const searching = query.trim().length > 0;
-    const visibleRoots = useMemo(() => filterTree(roots, query), [roots, query]);
+    // Most of the tree is not loaded, so the words are looked up on the server.
+    const searching = query.trim().length > 1;
+    const found = useTopicSearch(searchable ? query : '');
 
-    const toggle = (id: string) =>
-        setCollapsed((prev) => {
+    const toggle = (id: string) => {
+        if (!opened.has(id)) onOpenCourse?.(id);
+        setOpened((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id);
             else next.add(id);
             return next;
         });
+    };
 
     const fixedRow = (id: string, icon: ReactNode, label: string, count: number) => (
         <button
@@ -92,9 +98,8 @@ export const TopicTree = ({
     );
 
     const renderNode = (node: LibraryTreeNode, siblings: LibraryTreeNode[], index: number) => {
-        const hasChildren = node.children.length > 0;
-        // A search result must be visible, whatever was collapsed before it.
-        const isOpen = searching || !collapsed.has(node.id);
+        const hasChildren = node.children.length > 0 || !!node.child_count;
+        const isOpen = opened.has(node.id);
         const actions = [
             ...(node.depth < maxDepth
                 ? [{ label: t('tree.addSubtopic'), value: 'addChild', icon: <Plus size={16} /> }]
@@ -131,7 +136,11 @@ export const TopicTree = ({
                     </button>
                     <button
                         type="button"
-                        onClick={() => onSelect(node.id)}
+                        onClick={() => {
+                            // Choosing a folder shows what is in it too.
+                            if (hasChildren && !isOpen) toggle(node.id);
+                            onSelect(node.id);
+                        }}
                         className={cn(
                             'flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-body',
                             selected === node.id
@@ -171,7 +180,15 @@ export const TopicTree = ({
                     )}
                 </div>
                 {hasChildren && isOpen && (
-                    <ul>{node.children.map((child, i) => renderNode(child, node.children, i))}</ul>
+                    <ul>
+                        {node.children.length > 0 ? (
+                            node.children.map((child, i) => renderNode(child, node.children, i))
+                        ) : (
+                            <li className="py-1 ps-8">
+                                <Skeleton className="h-6 w-full rounded-md" />
+                            </li>
+                        )}
+                    </ul>
                 )}
             </li>
         );
@@ -225,13 +242,44 @@ export const TopicTree = ({
                         {readOnly ? t('readOnly.emptyHint') : t('tree.emptyHint')}
                     </p>
                 </div>
-            ) : visibleRoots.length === 0 ? (
+            ) : searching && found.isLoading ? (
+                <Skeleton className="h-8 w-full rounded-md" />
+            ) : searching && !found.data?.length ? (
                 <p className="px-3 py-4 text-center text-caption text-neutral-500">
                     {t('picker.noMatch')}
                 </p>
             ) : (
                 <ul className={cn('flex flex-col', scrollBody && 'max-h-96 overflow-y-auto')}>
-                    {visibleRoots.map((node, i) => renderNode(node, visibleRoots, i))}
+                    {searching
+                        ? found.data?.map((node) => (
+                              <li key={node.id}>
+                                  <button
+                                      type="button"
+                                      title={node.path ?? node.name}
+                                      onClick={() => {
+                                          if (node.course_id) onOpenCourse?.(node.course_id);
+                                          onSelect(node.id);
+                                      }}
+                                      className={cn(
+                                          'flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-body',
+                                          selected === node.id
+                                              ? 'bg-primary-50 font-semibold text-primary-500'
+                                              : 'text-neutral-600 hover:bg-neutral-50'
+                                      )}
+                                  >
+                                      <span className="flex min-w-0 flex-1 flex-col">
+                                          <span className="truncate">{node.name}</span>
+                                          <span className="truncate text-caption text-neutral-500">
+                                              {node.path}
+                                          </span>
+                                      </span>
+                                      <span className="text-caption text-neutral-500">
+                                          {node.question_count}
+                                      </span>
+                                  </button>
+                              </li>
+                          ))
+                        : roots.map((node, i) => renderNode(node, roots, i))}
                 </ul>
             )}
         </aside>

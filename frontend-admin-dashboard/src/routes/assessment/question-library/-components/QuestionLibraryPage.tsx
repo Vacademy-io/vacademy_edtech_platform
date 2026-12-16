@@ -38,6 +38,7 @@ import {
     importLibrarySubjectTags,
     libraryErrorMessage,
     moveLibraryNode,
+    isPartlyLoaded,
     nodePath,
     pageTotals,
     removeLibraryPaper,
@@ -147,6 +148,13 @@ export const QuestionLibraryPage = () => {
     const [manageTagsOpen, setManageTagsOpen] = useState(false);
 
     const currentNode = current ? nodes.find((node) => node.id === current) ?? null : null;
+
+    // The topics of a course are loaded when it is opened, moved or deleted.
+    const { openCourses } = tree;
+    const wanted = current ?? moveNode?.id ?? deleteNode?.id;
+    useEffect(() => {
+        if (wanted) openCourses([wanted]);
+    }, [wanted, openCourses]);
 
     // A topic deleted elsewhere (or by us) must not leave the page pointing at nothing.
     useEffect(() => {
@@ -499,7 +507,7 @@ export const QuestionLibraryPage = () => {
                 <CourseCards
                     nodes={nodes}
                     currentId={current}
-                    loading={tree.isLoading}
+                    loading={tree.isLoading || (!!current && isPartlyLoaded(current, nodes))}
                     maxDepth={maxDepth}
                     readOnly={readOnly}
                     unsortedCount={tree.data?.summary.unsorted_questions ?? 0}
@@ -844,6 +852,7 @@ export const QuestionLibraryPage = () => {
                     nodes={nodes}
                     roots={roots}
                     maxDepth={maxDepth}
+                    onOpenCourse={(id) => openCourses([id])}
                     onSubmit={async (parentId) => {
                         const moved = await run(
                             () => moveLibraryNode(instituteId, moveNode.id, parentId),
@@ -941,6 +950,7 @@ export const QuestionLibraryPage = () => {
                     excludeIds={
                         picker.mode === 'MOVE' && currentNode ? [currentNode.id] : undefined
                     }
+                    onOpenCourse={(id) => openCourses([id])}
                     onSubmit={assign}
                 />
             )}
@@ -959,8 +969,8 @@ export const QuestionLibraryPage = () => {
                     onOpenChange={setPaperOpen}
                     instituteId={instituteId}
                     roots={roots}
-                    nodes={nodes}
                     defaultNodeId={currentNode?.id}
+                    onOpenCourse={(id) => openCourses([id])}
                     onSubmit={async (paperId, nodeId) => {
                         const added = await run(
                             () =>
@@ -971,7 +981,7 @@ export const QuestionLibraryPage = () => {
                             (result) =>
                                 t('toasts.paperAdded', {
                                     count: result.affected,
-                                    name: nodePath(nodeId, nodes),
+                                    name: nodePath(nodeId, nodes) || t('importPaper.topic'),
                                 })
                         );
                         if (added) setPaperOpen(false);

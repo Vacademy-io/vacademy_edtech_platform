@@ -257,7 +257,7 @@ export const CourseCards = ({
                     <TopicCard
                         key={node.id}
                         node={node}
-                        childCount={childCounts.get(node.id) ?? 0}
+                        childCount={node.child_count ?? childCounts.get(node.id) ?? 0}
                         index={i}
                         siblingCount={children.length}
                         maxDepth={maxDepth}

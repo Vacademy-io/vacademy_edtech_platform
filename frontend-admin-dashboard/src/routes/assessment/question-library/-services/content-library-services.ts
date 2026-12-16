@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { TREE_OUTLINE_LEVELS, useOpenCourses } from './question-library-services';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 
@@ -89,18 +91,49 @@ export const MATERIALS_KEY = 'CONTENT_LIBRARY_MATERIALS';
 export const INTEREST_KEY = 'CONTENT_LIBRARY_INTEREST';
 export const PACK_KEY = 'CONTENT_LIBRARY_PACK';
 
-export const useMaterialCounts = (instituteId: string) =>
-    useQuery({
-        queryKey: [MATERIAL_COUNTS_KEY, instituteId],
-        queryFn: async () =>
-            (
-                await authenticatedAxiosInstance.get<MaterialCounts>(`${LIBRARY}/counts`, {
-                    params: { instituteId },
-                })
-            ).data,
+const fetchCounts = async (
+    instituteId: string,
+    part: { levels: number } | { under: string }
+): Promise<MaterialCounts> =>
+    (
+        await authenticatedAxiosInstance.get<MaterialCounts>(`${LIBRARY}/counts`, {
+            params: { instituteId, ...part },
+        })
+    ).data;
+
+/** Counts for the topics that are loaded: the outline, and every course opened so far. */
+export const useMaterialCounts = (instituteId: string) => {
+    const openIds = useOpenCourses((state) => state.ids);
+    const outline = useQuery({
+        queryKey: [MATERIAL_COUNTS_KEY, instituteId, 'OUTLINE'],
+        queryFn: () => fetchCounts(instituteId, { levels: TREE_OUTLINE_LEVELS }),
         enabled: !!instituteId,
         staleTime: 5 * 60_000,
     });
+    const courses = useQueries({
+        queries: openIds.map((id) => ({
+            queryKey: [MATERIAL_COUNTS_KEY, instituteId, id],
+            queryFn: () => fetchCounts(instituteId, { under: id }),
+            enabled: !!instituteId,
+            staleTime: 5 * 60_000,
+        })),
+    });
+    const version = courses.map((course) => course.dataUpdatedAt).join();
+    const data = useMemo(
+        () =>
+            outline.data && {
+                ...outline.data,
+                by_node: Object.assign(
+                    {},
+                    outline.data.by_node,
+                    ...courses.map((course) => course.data?.by_node ?? {})
+                ) as MaterialCounts['by_node'],
+            },
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- courses is a new array every render
+        [outline.data, version]
+    );
+    return { data };
+};
 
 export const useMaterials = (
     instituteId: string,

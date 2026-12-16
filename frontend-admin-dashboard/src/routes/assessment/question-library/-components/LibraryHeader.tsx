@@ -187,7 +187,7 @@ export const LibraryHeader = ({
 
     // Leaf topics are where questions are actually picked from, so "thin" is judged there.
     const parents = new Set(nodes.map((node) => node.parent_id).filter(Boolean));
-    const leaves = nodes.filter((node) => !parents.has(node.id));
+    const leaves = nodes.filter((node) => !parents.has(node.id) && !node.child_count);
     const thinnest = [...leaves].sort((a, b) => a.question_count - b.question_count).slice(0, 3);
     const biggest = [...nodes].sort((a, b) => b.question_count - a.question_count)[0];
 

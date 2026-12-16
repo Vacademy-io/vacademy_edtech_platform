@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Files, MagnifyingGlass, Tag, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { MyDropdown } from '@/components/design-system/dropdown';
 import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,12 +12,10 @@ import { cn } from '@/lib/utils';
 import { getQuestionPaperDataWithFilters } from '@/routes/assessment/question-papers/-utils/question-paper-services';
 import { statusesForTab } from '@/routes/assessment/question-papers/-utils/question-paper-list';
 import {
-    flattenTree,
-    nodePath,
     useLibrarySubjectTags,
-    type LibraryNode,
     type LibraryTreeNode,
 } from '../-services/question-library-services';
+import { TopicChooser } from './TopicChooser';
 
 interface PaperRow {
     id: string;
@@ -28,52 +25,22 @@ interface PaperRow {
 
 const PAPER_PAGE_SIZE = 8;
 
-/** Topic choice as a dropdown with full paths ("Physics › Mechanics"). */
-const TopicSelect = ({
-    roots,
-    nodes,
-    value,
-    onChange,
-}: {
-    roots: LibraryTreeNode[];
-    nodes: LibraryNode[];
-    value: string;
-    onChange: (id: string) => void;
-}) => {
-    const { t } = useTranslation('assessmentQuestionLibrary');
-    const list = useMemo(
-        () =>
-            flattenTree(roots).map((node) => ({ label: nodePath(node.id, nodes), value: node.id })),
-        [roots, nodes]
-    );
-    return (
-        <MyDropdown
-            currentValue={value ? nodePath(value, nodes) : ''}
-            placeholder={t('importPaper.chooseTopic')}
-            dropdownList={list}
-            handleChange={onChange}
-            className="w-full"
-            contentClassName="max-h-72 overflow-y-auto"
-        />
-    );
-};
-
 /** File every question of one saved question paper under a topic. */
 export const AddPaperToTopicDialog = ({
     open,
     onOpenChange,
     instituteId,
     roots,
-    nodes,
     defaultNodeId,
+    onOpenCourse,
     onSubmit,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     instituteId: string;
     roots: LibraryTreeNode[];
-    nodes: LibraryNode[];
     defaultNodeId?: string;
+    onOpenCourse: (id: string) => void;
     onSubmit: (paperId: string, nodeId: string) => Promise<void>;
 }) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
@@ -132,11 +99,11 @@ export const AddPaperToTopicDialog = ({
                     {roots.length === 0 ? (
                         <p className="text-caption text-warning-600">{t('importPaper.noTopics')}</p>
                     ) : (
-                        <TopicSelect
+                        <TopicChooser
                             roots={roots}
-                            nodes={nodes}
-                            value={nodeId}
-                            onChange={setNodeId}
+                            picked={new Set(nodeId ? [nodeId] : [])}
+                            onToggle={(node) => setNodeId(node.id)}
+                            onOpenCourse={onOpenCourse}
                         />
                     )}
                 </div>
