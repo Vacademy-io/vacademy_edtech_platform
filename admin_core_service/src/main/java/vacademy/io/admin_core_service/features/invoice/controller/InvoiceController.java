@@ -92,8 +92,18 @@ public class InvoiceController {
                 ? instituteId : instituteAccessValidator.clientInstituteId();
         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, institute);
         List<InvoiceDTO> invoices = invoiceService.getInvoicesByUserId(userId, institute);
+        // Older installments carry no institute: shown only for a learner enrolled here.
+        if (recordInstituteResolver != null
+                && invoices.stream().anyMatch(i -> i.getInstituteId() == null || i.getInstituteId().isBlank())
+                && !recordInstituteResolver.ofLearner(userId).contains(institute)) {
+            invoices = invoices.stream()
+                    .filter(i -> i.getInstituteId() != null && !i.getInstituteId().isBlank()).toList();
+        }
         return ResponseEntity.ok(invoices);
     }
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.RecordInstituteResolver recordInstituteResolver;
 
     /**
      * Manually fire an {@code INSTALLMENT_DUE_REMINDER} workflow event for a single SFP

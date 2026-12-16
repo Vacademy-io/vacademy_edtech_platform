@@ -141,4 +141,18 @@ class InvoiceReadRoutesTest {
         clientId(null);
         assertThrows(VacademyException.class, () -> controller.getInvoicesByUser("u-9", null, admin));
     }
+
+    @Test
+    void installmentsWithoutAnInstituteAreForLearnersEnrolledHere() {
+        InvoiceDTO ours = new InvoiceDTO();
+        ours.setInstituteId(INSTITUTE);
+        when(invoiceService.getInvoicesByUserId("u-9", INSTITUTE)).thenReturn(List.of(ours, new InvoiceDTO()));
+        var records = mock(vacademy.io.admin_core_service.core.security.RecordInstituteResolver.class);
+        ReflectionTestUtils.setField(controller, "recordInstituteResolver", records);
+        CustomUserDetails admin = principal("staff", true, "ADMIN");
+        when(records.ofLearner("u-9")).thenReturn(List.of("inst-2"));
+        assertEquals(1, controller.getInvoicesByUser("u-9", null, admin).getBody().size());
+        when(records.ofLearner("u-9")).thenReturn(List.of(INSTITUTE));
+        assertEquals(2, controller.getInvoicesByUser("u-9", null, admin).getBody().size());
+    }
 }

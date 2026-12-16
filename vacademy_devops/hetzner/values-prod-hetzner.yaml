@@ -113,7 +113,7 @@ env:
 # Chart default already matches it; keep as-is.
 secrets:
   dbPassword: "3tZ5X3aYKoJ8ZvsAhFi7pX68gIbJkFde"
-  appPassword: "vacademy-prod-app"
+  appPassword: ""  # set in the cluster secret
   # jwtSecretKey: omitted → uses chart default (matches Java's hardcoded value)
   internalClientSecret: "3fac2e2f9ce28d2515ee5c3daddb0772866063388a75ecfaade4b9581d0b2418"
   ai:
