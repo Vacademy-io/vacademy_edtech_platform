@@ -11,6 +11,7 @@ import type {
     LearnerQuizAnswersResponse,
     LearnerQuizDetailResponse,
     LearnerQuizOverviewResponse,
+    LearnerQuizScope,
     QuizLearnerResultsResponse,
     QuizOverviewResponse,
     QuizQuestionAnalysisResponse,
@@ -88,19 +89,36 @@ export const quizQuestionAnalysisQueryOptions = (
 /* -------------------------------------------------------------------------- */
 
 export const getLearnerQuizOverview = async (
-    batchId: string
+    batchId: string,
+    scope?: LearnerQuizScope
 ): Promise<LearnerQuizOverviewResponse> => {
     const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: QUIZ_RESULTS_LEARNERS,
-        params: { batchId },
+        // Unset filters are dropped by axios, which keeps the whole-course request unchanged.
+        params: {
+            batchId,
+            subjectName: scope?.subjectName,
+            moduleName: scope?.moduleName,
+            chapterId: scope?.chapterId,
+        },
     });
     return response.data;
 };
 
-export const learnerQuizOverviewQueryOptions = (batchId: string, enabled: boolean) => ({
-    queryKey: ['quiz-results-learner-overview', batchId],
-    queryFn: () => getLearnerQuizOverview(batchId),
+export const learnerQuizOverviewQueryOptions = (
+    batchId: string,
+    enabled: boolean,
+    scope?: LearnerQuizScope
+) => ({
+    queryKey: [
+        'quiz-results-learner-overview',
+        batchId,
+        scope?.subjectName ?? null,
+        scope?.moduleName ?? null,
+        scope?.chapterId ?? null,
+    ],
+    queryFn: () => getLearnerQuizOverview(batchId, scope),
     enabled: enabled && !!batchId,
     staleTime: 60_000,
     refetchOnWindowFocus: false,

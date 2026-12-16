@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { QuizOverviewRow } from '../../-types/quiz-results-types';
-import { buildGroups, matchesScope, chapterKeyOf, moduleKeyOf } from './quiz-results-rollup';
+import {
+    buildGroups,
+    buildLearnerGroups,
+    learnerMatchesScope,
+    matchesScope,
+    chapterKeyOf,
+    moduleKeyOf,
+    type LearnerQuizLike,
+} from './quiz-results-rollup';
 
 const quiz = (over: Partial<QuizOverviewRow>): QuizOverviewRow => ({
     slideId: 's',
@@ -73,5 +81,47 @@ describe('quiz results depth roll-up', () => {
     it('scopes quizzes to a chosen chapter', () => {
         const scope = { chapter: chapterKeyOf(rows[3]!) };
         expect(rows.filter((r) => matchesScope(r, scope)).map((r) => r.slideId)).toEqual(['d']);
+    });
+});
+
+describe('one learner roll-up', () => {
+    const lq = (over: Partial<LearnerQuizLike>): LearnerQuizLike => ({
+        slideId: 's',
+        title: 'Q',
+        subjectName: 'Physics',
+        moduleName: 'Mechanics',
+        chapterName: 'Motion',
+        totalMarks: 10,
+        status: 'NOT_ATTEMPTED',
+        marksObtained: null,
+        scorePercent: null,
+        ...over,
+    });
+    const rows = [
+        lq({ slideId: 'a', title: 'A', status: 'PASSED', marksObtained: 9, scorePercent: 90 }),
+        lq({ slideId: 'b', title: 'B', status: 'FAILED', marksObtained: 2, scorePercent: 20 }),
+        lq({ slideId: 'c', title: 'C' }),
+        lq({ slideId: 'd', chapterName: 'Force', status: 'COMPLETED', marksObtained: 5, scorePercent: 50 }),
+    ];
+
+    it('averages over marks on the quizzes they sat, ignoring unattempted ones', () => {
+        const [motion] = buildLearnerGroups(rows, 'CHAPTER');
+        expect(motion!.quizCount).toBe(3);
+        expect(motion!.quizzesAttempted).toBe(2);
+        // (9 + 2) / (10 + 10) = 55%, the unattempted quiz is not a zero
+        expect(motion!.avgScorePercent).toBe(55);
+        expect(motion!.passed).toBe(1);
+        expect(motion!.passMarkQuizzes).toBe(2);
+        expect(motion!.weakestQuizTitle).toBe('B');
+    });
+
+    it('has no average for a part with nothing attempted', () => {
+        const [g] = buildLearnerGroups([lq({})], 'SUBJECT');
+        expect(g!.avgScorePercent).toBeNull();
+    });
+
+    it('scopes to the chosen chapter', () => {
+        const [, force] = buildLearnerGroups(rows, 'CHAPTER');
+        expect(rows.filter((r) => learnerMatchesScope(r, force!.scope)).map((r) => r.slideId)).toEqual(['d']);
     });
 });
