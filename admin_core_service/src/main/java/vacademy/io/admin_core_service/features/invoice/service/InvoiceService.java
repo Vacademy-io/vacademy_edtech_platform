@@ -281,6 +281,9 @@ public class InvoiceService {
     @Value("${default.learner.portal.url:https://learner.vacademy.io}")
     private String learnerPortalUrl;
 
+    @Autowired
+    private InvoiceLinkSigner invoiceLinkSigner;
+
     @Value("${default.learner.portal.invoice.pay.path:/pay/invoice}")
     private String invoicePayPath;
 
@@ -6006,7 +6009,7 @@ public class InvoiceService {
             }
 
             String pdfUrl = pdfFileId != null ? mediaService.getFilePublicUrlByIdWithoutExpiry(pdfFileId) : null;
-            String paymentLink = buildPaymentLink(institute, invoice.getId());
+            String paymentLink = buildPaymentLink(institute, invoice);
 
             // "Apply now, collect later": the renewal / enrolment runs as soon as this commits,
             // before the invoice is paid. The admin waits for it.
@@ -6425,7 +6428,7 @@ public class InvoiceService {
                 .orElseThrow(() -> new VacademyException(
                         "Institute not found: " + invoice.getInstituteId()));
 
-        String paymentLink = buildPaymentLink(institute, invoice.getId());
+        String paymentLink = buildPaymentLink(institute, invoice);
         String currency = invoiceCurrency(invoice);
         String amountStr = currency + " " + invoice.getTotalAmount()
                 .setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
@@ -7806,14 +7809,14 @@ public class InvoiceService {
         return null;
     }
 
-    private String buildPaymentLink(Institute institute, String invoiceId) {
+    private String buildPaymentLink(Institute institute, Invoice invoice) {
         String base = StringUtils.hasText(institute.getLearnerPortalBaseUrl())
                 ? institute.getLearnerPortalBaseUrl()
                 : learnerPortalUrl;
         if (!base.startsWith("http")) {
             base = "https://" + base;
         }
-        return base.replaceAll("/$", "") + invoicePayPath + "/" + invoiceId;
+        return base.replaceAll("/$", "") + invoicePayPath + "/" + invoiceLinkSigner.forSending(invoice);
     }
 
     /**
@@ -7832,7 +7835,7 @@ public class InvoiceService {
             if (!StringUtils.hasText(invoice.getInstituteId())) return null;
             Institute inst = instituteRepository.findById(invoice.getInstituteId()).orElse(null);
             if (inst == null) return null;
-            return buildPaymentLink(inst, invoice.getId());
+            return buildPaymentLink(inst, invoice);
         } catch (Exception e) {
             log.debug("computePaymentLinkForListing failed for invoice {}: {}",
                     invoice != null ? invoice.getId() : null, e.getMessage());

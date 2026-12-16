@@ -23,11 +23,15 @@ public class OneOffDueLearnerController {
 
     private final OneOffDueService service;
     private final InstituteAccessValidator instituteAccessValidator;
+    private final vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner linkSigner;
 
     @GetMapping
     public ResponseEntity<LearnerOneOffDuesDTO> mine(@RequestParam String instituteId,
                                                      @RequestAttribute("user") CustomUserDetails user) {
         instituteAccessValidator.requireInstituteMemberOrSuperAdmin(user, instituteId);
-        return ResponseEntity.ok(service.forLearner(user.getUserId(), instituteId));
+        LearnerOneOffDuesDTO mine = service.forLearner(user.getUserId(), instituteId);
+        // What the app puts on the payment page's address.
+        mine.getDues().forEach(due -> due.setInvoiceId(linkSigner.forApp(due.getInvoiceId())));
+        return ResponseEntity.ok(mine);
     }
 }

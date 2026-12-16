@@ -91,7 +91,7 @@ public class GetRegistrationData {
                 requestDTO.getSessionId(), requestDTO.getEmail(), requestDTO.getMobileNumber())) {
             throw alreadyRegistered();
         }
-        return ResponseEntity.ok(liveSessionPaymentService.registerAndInitiate(requestDTO, null));
+        return ResponseEntity.ok(payable(liveSessionPaymentService.registerAndInitiate(requestDTO, null)));
     }
 
     /**
@@ -107,10 +107,21 @@ public class GetRegistrationData {
             @RequestParam(value = "mobileNumber", required = false) String mobileNumber,
             @RequestParam(value = "registrationId", required = false) String registrationId) {
         if (registrationId != null && !registrationId.isBlank()) {
-            return ResponseEntity.ok(liveSessionPaymentService.getPaymentInfoByRegistrationId(sessionId, registrationId));
+            return ResponseEntity.ok(payable(liveSessionPaymentService.getPaymentInfoByRegistrationId(sessionId, registrationId)));
         }
         LiveSessionRegistrationPaymentResponseDTO info = liveSessionPaymentService.getPaymentInfo(sessionId, email, mobileNumber);
-        return ResponseEntity.ok(guardIdentityLookup(info, openRouteGuard, openRouteGuard.signedInUser() != null));
+        return ResponseEntity.ok(payable(guardIdentityLookup(info, openRouteGuard, openRouteGuard.signedInUser() != null)));
+    }
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner invoiceLinkSigner;
+
+    /** The page puts this id on the payment page's address, which takes only a signed one. */
+    private LiveSessionRegistrationPaymentResponseDTO payable(LiveSessionRegistrationPaymentResponseDTO info) {
+        if (info != null) {
+            info.setInvoiceId(invoiceLinkSigner.forApp(info.getInvoiceId()));
+        }
+        return info;
     }
 
     static final String CHECK_EMAIL_ROUTE = "/live-session/check-email-registration";
