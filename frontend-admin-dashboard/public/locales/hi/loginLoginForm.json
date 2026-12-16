@@ -23,6 +23,7 @@
         "loginFailedRetry": "लॉगिन विफल रहा। कृपया पुनः प्रयास करें।",
         "loginErrorTitle": "लॉगिन त्रुटि",
         "invalidCredentials": "अमान्य क्रेडेंशियल",
+        "tooManyAttempts": "गलत पासवर्ड से बहुत बार कोशिश हुई। कृपया 15 मिनट रुकें और फिर कोशिश करें।",
         "invalidUsernamePassword": "अमान्य उपयोगकर्ता नाम या पासवर्ड"
     }
 }

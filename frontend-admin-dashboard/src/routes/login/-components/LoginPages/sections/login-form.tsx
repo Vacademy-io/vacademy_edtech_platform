@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router';
 import { loginSchema } from '@/schemas/login/login';
 import { useEffect } from 'react';
 // Removed split-screen splash layout to center the login component
-import { loginUser, loginResponseSchema } from '@/hooks/login/login-button';
+import { loginUser, loginResponseSchema, SignInPausedError } from '@/hooks/login/login-button';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAnimationStore } from '@/stores/login/animationStore';
 import { toast } from 'sonner';
@@ -469,7 +469,11 @@ export function LoginForm() {
             });
 
             toast.error(t('errors.loginErrorTitle'), {
-                description: t('errors.invalidUsernamePassword'),
+                description: t(
+                    error instanceof SignInPausedError
+                        ? 'errors.tooManyAttempts'
+                        : 'errors.invalidUsernamePassword'
+                ),
                 className: 'error-toast',
                 duration: 3000,
             });

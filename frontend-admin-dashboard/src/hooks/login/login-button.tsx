@@ -18,6 +18,14 @@ const loginResponseSchema = z.object({
 });
 
 // Dummy login function
+/** Too many wrong passwords: the server holds this username for a while, so retrying cannot work. */
+export class SignInPausedError extends Error {
+    constructor() {
+        super('Too many attempts');
+        this.name = 'SignInPausedError';
+    }
+}
+
 async function loginUser(
     username: string,
     password: string
@@ -36,6 +44,9 @@ async function loginUser(
         }),
     });
 
+    if (response.status === 429) {
+        throw new SignInPausedError();
+    }
     if (!response.ok) {
         throw new Error('Login failed');
     }

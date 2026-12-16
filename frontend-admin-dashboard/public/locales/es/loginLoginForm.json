@@ -23,6 +23,7 @@
         "loginFailedRetry": "Error al iniciar sesión. Inténtelo de nuevo.",
         "loginErrorTitle": "Error de inicio de sesión",
         "invalidCredentials": "Credenciales no válidas",
+        "tooManyAttempts": "Demasiados intentos con una contraseña incorrecta. Espere 15 minutos y vuelva a intentarlo.",
         "invalidUsernamePassword": "Nombre de usuario o contraseña no válidos"
     }
 }

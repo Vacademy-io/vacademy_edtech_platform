@@ -19,7 +19,7 @@ import {
     getTokenDecodedData,
     setTokenInStorage,
 } from "@/lib/auth/sessionUtility";
-import { loginUser } from "@/components/common/auth/login/hooks/login-button";
+import { loginUser, SignInPausedError } from "@/components/common/auth/login/hooks/login-button";
 import { fetchAndStoreInstituteDetails } from "@/services/fetchAndStoreInstituteDetails";
 import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
@@ -253,9 +253,15 @@ export function ModalUsernameLogin({
                 form.reset();
             }
         },
-        onError: () => {
+        onError: (error) => {
             setIsLoading(false);
-            toast.error(i18n.t("auth:toasts.loginFailed"));
+            toast.error(
+                i18n.t(
+                    error instanceof SignInPausedError
+                        ? "auth:toasts.tooManyAttempts"
+                        : "auth:toasts.loginFailed"
+                )
+            );
         },
     });
 
