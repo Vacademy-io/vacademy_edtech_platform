@@ -260,6 +260,46 @@ public class RecordInstituteResolver {
                 + "WHERE m.user_id IN (:ids)", List.of(learnerUserId));
     }
 
+    /** Institutes a person is known in: as a learner, or as a lead of one of their lists. */
+    public List<String> ofPerson(String userId) {
+        if (!StringUtils.hasText(userId)) {
+            return List.of();
+        }
+        return institutes("SELECT m.institute_id FROM student_session_institute_group_mapping m WHERE m.user_id IN (:ids) "
+                + "UNION SELECT a.institute_id FROM audience_response ar JOIN audience a ON a.id = ar.audience_id "
+                + "WHERE ar.user_id IN (:ids) OR ar.student_user_id IN (:ids) "
+                + "UNION SELECT p.institute_id FROM user_lead_profile p WHERE p.user_id IN (:ids)", List.of(userId));
+    }
+
+    public List<String> ofLeadProfile(String id) {
+        return byId("user_lead_profile", id);
+    }
+
+    public List<String> ofInvoice(String id) {
+        return byId("invoice", id);
+    }
+
+    public List<String> ofCounselorPool(String id) {
+        return byId("counselor_pool", id);
+    }
+
+    public List<String> ofTemplate(String id) {
+        return byId("templates", id);
+    }
+
+    public List<String> ofChapter(String chapterId) {
+        return !StringUtils.hasText(chapterId) ? List.of()
+                : institutes("SELECT DISTINCT pi.institute_id FROM chapter_package_session_mapping c "
+                + "JOIN package_session ps ON ps.id = c.package_session_id "
+                + "JOIN package_institute pi ON pi.package_id = ps.package_id WHERE c.chapter_id IN (:ids)", List.of(chapterId));
+    }
+
+    /** @param table one of the names above, never from a request */
+    private List<String> byId(String table, String id) {
+        return !StringUtils.hasText(id) ? List.of()
+                : institutes("SELECT t.institute_id FROM " + table + " t WHERE t.id IN (:ids)", List.of(id));
+    }
+
     /** Every institute any of these learners holds an enrolment row in. */
     public List<String> ofLearners(Collection<String> learnerUserIds) {
         List<String> ids = clean(learnerUserIds);
