@@ -60,6 +60,7 @@ import { getChatbotSettings } from "@/services/chatbot-settings";
 import { LazyChatbotFloatingButton, LazyChatbotPanel } from "@/components/chatbot/lazy-chatbot";
 import { useChatbotContext } from "@/components/chatbot/useChatbotContext";
 import { useAfterIdle } from "@/hooks/use-after-idle";
+import { warmRootSite } from "@/lib/perf/root-site-warmup";
 import { OtaUpdateBanner } from "@/components/ota-update/OtaUpdateBanner";
 import { ChildViewBanner } from "@/components/parent/ChildViewBanner";
 import { GetAppBanner } from "@/components/common/get-app-banner";
@@ -1328,6 +1329,14 @@ export const Route = createRootRouteWithContext<{
         // Use actual domain and subdomain (or "*" if no subdomain)
         const testSubdomain = subdomain || "*";
 
+        // A returning visitor's institute is already known from the last visit: start the
+        // site's page code and catalogue now, beside the lookup instead of after it. A
+        // wrong guess costs one unused request; the lookup's own answer is warmed below.
+        // (Not in the app shell or reader mode: "/" sends those to login.)
+        if (!isAppShell() && !shouldHidePaidPurchaseUI()) {
+          warmRootSite(getCachedInstituteBranding()?.instituteId);
+        }
+
         // Try to resolve domain routing
         const domainRoutingResult = await resolveDomainRouting(
           domain,
@@ -1345,6 +1354,7 @@ export const Route = createRootRouteWithContext<{
               appShell: isAppShell(),
             })
           ) {
+            if (!shouldHidePaidPurchaseUI()) warmRootSite(domainRoutingResult.instituteId);
             return;
           }
           // The app shell on such a host: a logged-out learner opens the app
