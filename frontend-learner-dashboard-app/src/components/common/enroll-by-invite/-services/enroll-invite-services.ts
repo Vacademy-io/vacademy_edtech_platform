@@ -317,7 +317,7 @@ const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
   // Only while "Separate first and last name" is on; otherwise unchanged.
   const hasLastNameField =
     nameSplitForForm(
-      Object.entries(registrationData).map(([key, field]) => ({ key, label: field?.name }))
+      Object.entries(registrationData).map(([key, field]) => ({ key, label: field.name }))
     ).enabled &&
     Object.entries(registrationData).some(
       ([key, field]) => nameRoleOf({ id: field?.id, key, label: field?.name }) === "LAST"

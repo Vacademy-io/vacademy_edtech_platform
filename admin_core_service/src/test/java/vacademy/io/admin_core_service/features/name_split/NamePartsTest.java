@@ -46,10 +46,18 @@ class NamePartsTest {
         NameParts p = NameParts.withKnownLast("Mary Anne Smith", "Smith");
         assertEquals("Mary Anne", p.first());
         assertEquals("Smith", p.last());
-        // Stored last name that the full name does not end with: the stored value wins.
+        // Stored last name the full name does not end with (an old lead-form answer, a changed
+        // or misspelt surname): the account name wins.
         NameParts q = NameParts.withKnownLast("Ji Lee", "Youn Lee");
         assertEquals("Ji", q.first());
-        assertEquals("Youn Lee", q.last());
+        assertEquals("Lee", q.last());
+        NameParts clinic = NameParts.withKnownLast("GVC Norwood", "Admin");
+        assertEquals("GVC", clinic.first());
+        assertEquals("Norwood", clinic.last());
+        // A one-word account name takes the stored last name.
+        NameParts one = NameParts.withKnownLast("Sarah", "Duff");
+        assertEquals("Sarah", one.first());
+        assertEquals("Duff", one.last());
         // Placeholder stored last name falls back to the plain split.
         assertEquals("Lee", NameParts.withKnownLast("Ji Lee", "N/A").last());
     }
