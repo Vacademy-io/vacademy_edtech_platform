@@ -226,6 +226,8 @@ public class AudienceController {
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
             @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
 
+        requireListStaff(user, filterDTO.getInstituteId());
+
         // Set pagination from request params
         if (filterDTO.getPage() == null) {
             filterDTO.setPage(pageNo);
