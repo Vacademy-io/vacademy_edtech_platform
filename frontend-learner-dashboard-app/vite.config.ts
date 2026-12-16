@@ -169,6 +169,27 @@ const pruneFontFallbacks = (): Plugin => ({
 });
 
 /**
+ * Opens the connection to the backend while the page's HTML is still being parsed.
+ *
+ * The first API call of a visit (the domain lookup) cannot start until the 1 MB+ main bundle
+ * has downloaded and run; the DNS lookup, TCP and TLS handshake it then needs are a few round
+ * trips that cost the most on a phone. Declaring the origin here lets the browser do that
+ * work during the bundle download, so the first call goes out on a connection that is
+ * already open. `crossorigin` because the app's calls are CORS requests (a separate
+ * connection pool from plain loads). Same default host as src/config/baseUrl.ts; a build
+ * that talks to another backend sets VITE_BACKEND_URL, and a host that differs at runtime
+ * only wastes one idle connection.
+ */
+const backendPreconnect = (): Plugin => ({
+    name: "backend-preconnect",
+    transformIndexHtml() {
+        const href = (process.env.VITE_BACKEND_URL || "https://backend-stage.vacademy.io").replace(/\/+$/, "");
+        if (!/^https?:\/\//.test(href)) return [];
+        return [{ tag: "link", attrs: { rel: "preconnect", href, crossorigin: "" }, injectTo: "head-prepend" as const }];
+    },
+});
+
+/**
  * Opt-in chunk report (`ANALYZE=1 pnpm build`): writes dist/chunk-report.txt
  * listing every chunk with its rendered size and the modules inside it, biggest
  * first. No dependency, no sourcemaps — Rollup already knows each module's
@@ -231,6 +252,7 @@ export default defineConfig({
         viteReact(),
         avatarkitWasm(),
         pruneFontFallbacks(),
+        backendPreconnect(),
         chunkReport(),
         svgr({
             include: "**/*.svg",
