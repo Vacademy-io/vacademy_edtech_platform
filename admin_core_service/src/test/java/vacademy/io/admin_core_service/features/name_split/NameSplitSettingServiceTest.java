@@ -135,6 +135,46 @@ class NameSplitSettingServiceTest {
         assertTrue(fields.get(FIRST).getConfig().contains("Enter First Name and Last Name"));
     }
 
+    private void splitOn() {
+        institute.setSetting("{\"setting\":{\"NAME_SPLIT_SETTING\":{\"data\":{\"enabled\":true,"
+                + "\"first_name_field_id\":\"" + FIRST + "\",\"last_name_field_id\":\"" + LAST + "\"}}}}");
+    }
+
+    @Test
+    void anOrdinarySaveKeepsTheAdminsOrder() {
+        splitOn();
+        invite.clear();
+        invite.add(mapping("ENROLL_INVITE", "inv-1", FIRST, 0, true));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", EMAIL, 1, false));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", LAST, 2, true));
+        when(icfRepository.findByInstituteIdAndTypeAndTypeIdAndStatusIn(eq(INST), eq("ENROLL_INVITE"), eq("inv-1"),
+                any())).thenReturn(invite);
+
+        service.tidySavedForm(INST, "ENROLL_INVITE", "inv-1");
+
+        assertEquals(List.of(FIRST, EMAIL, LAST), active(invite).stream()
+                .map(InstituteCustomField::getCustomFieldId).toList());
+    }
+
+    @Test
+    void aSaveWithoutLastNameAddsItRightAfterFirstNameAndKeepsNamesRequired() {
+        splitOn();
+        invite.clear();
+        invite.add(mapping("ENROLL_INVITE", "inv-1", EMAIL, 0, false));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", FIRST, 1, false));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", OLD_NAME, 2, false));
+        when(icfRepository.findByInstituteIdAndTypeAndTypeIdAndStatusIn(eq(INST), eq("ENROLL_INVITE"), eq("inv-1"),
+                any())).thenReturn(invite);
+
+        service.tidySavedForm(INST, "ENROLL_INVITE", "inv-1");
+
+        List<InstituteCustomField> active = active(invite);
+        assertEquals(List.of(EMAIL, FIRST, LAST, OLD_NAME), active.stream()
+                .map(InstituteCustomField::getCustomFieldId).toList(), "admin-added name field is kept");
+        assertTrue(active.get(1).getIsMandatory());
+        assertTrue(active.get(2).getIsMandatory());
+    }
+
     private List<InstituteCustomField> active(List<InstituteCustomField> list) {
         return list.stream().filter(m -> "ACTIVE".equals(m.getStatus()))
                 .sorted(Comparator.comparingInt(m -> m.getIndividualOrder() == null ? Integer.MAX_VALUE
