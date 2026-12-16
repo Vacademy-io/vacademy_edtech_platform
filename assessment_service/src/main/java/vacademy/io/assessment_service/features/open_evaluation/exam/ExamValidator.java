@@ -45,6 +45,7 @@ public final class ExamValidator {
     public static final int MAX_TITLE = 255;
     public static final int MAX_EXTERNAL_REF = 128;
     public static final int MAX_INSTRUCTIONS = 4_000;
+    public static final int MAX_COMMENT_GUIDELINES = 2_000;
     public static final int MAX_QUESTIONS = 200;
     public static final int MAX_CANDIDATES = 2_000;
     public static final int MAX_LABEL = 16;
@@ -175,6 +176,7 @@ public final class ExamValidator {
         String feedbackLanguage = language(req.getFeedbackLanguage(), "feedback_language", errors);
         String instructions = optionalText(req.getInstructions(), "instructions", MAX_INSTRUCTIONS, errors);
         commentPlacement(req.getCommentPlacement(), "comment_placement", errors);
+        optionalText(req.getCommentGuidelines(), "comment_guidelines", MAX_COMMENT_GUIDELINES, errors);
 
         List<ExamInputs.QuestionInput> rawQuestions = req.getQuestions() == null ? List.of() : req.getQuestions();
         if (rawQuestions.size() > MAX_QUESTIONS) {
