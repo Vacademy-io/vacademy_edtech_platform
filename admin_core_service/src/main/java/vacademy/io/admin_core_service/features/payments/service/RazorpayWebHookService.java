@@ -1350,6 +1350,20 @@ public class RazorpayWebHookService {
 
             log.info("Processing renewal payment: orderId={}, status={}", orderId, paymentStatus);
 
+            // A "pay to continue" renewal can also register a FRESH recurring mandate (a learner
+            // re-enabling autopay after a dunning revoke, or an institute that requires autopay on
+            // renewal). Its mandate token arrives on the paid webhook exactly as it does at
+            // enrolment -- but this branch never read it: only handleRazorpayEvent (initial payment)
+            // and handleSchoolPayment call extractAndSavePaymentMethod. So the fresh token was
+            // dropped, no mandate was persisted, and RenewalPaymentService.handleSuccessfulRenewal's
+            // getMandate check found nothing to re-arm -- auto_renewal_enabled stayed false and the
+            // learner was silently left on manual renewal. Capture it here, BEFORE confirmation, so
+            // the renewal confirmation re-arms autopay from the freshly-registered mandate. No-op for
+            // a non-recurring renewal: extractAndSavePaymentMethod returns early with no token_id.
+            if (paymentStatus == PaymentStatusEnum.PAID) {
+                extractAndSavePaymentMethod(orderId, instituteId, paymentEntity);
+            }
+
             renewalPaymentService.handleRenewalPaymentConfirmation(orderId, instituteId, paymentStatus, paymentEntity);
 
         } catch (Exception e) {
