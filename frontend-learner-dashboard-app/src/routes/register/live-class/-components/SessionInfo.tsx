@@ -1,4 +1,5 @@
 import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
+import { useState } from "react";
 import dayjs from "dayjs";
 import CountdownTimer from "./CountDown";
 import RegistrationLogo from "@/svgs/registration-logo.svg?url";
@@ -38,6 +39,9 @@ export default function SessionInfo({
   coverImageUrl,
 }: SessionInfoProps) {
   const { t } = useTranslation("registrationA");
+  // Remember which URL failed, so a new cover URL gets its own attempt.
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | undefined>();
+  const showCover = !!coverImageUrl && coverImageUrl !== failedCoverUrl;
   // Mirrors InstituteBrandingComponent: an explicit width/height from
   // institute_domain_routing replaces the default box entirely, rather than
   // fighting the h-9/h-10 utilities.
@@ -142,16 +146,17 @@ export default function SessionInfo({
       )}
 
       {/* Session cover, uncropped */}
-      {coverImageUrl && (
+      {showCover && (
         <img
           src={coverImageUrl}
           alt={sessionTitle || ""}
+          onError={() => setFailedCoverUrl(coverImageUrl)}
           className="w-auto max-w-full h-auto max-h-96 object-contain rounded-2xl shadow-sm"
         />
       )}
 
       {/* Description Card or Illustration (the illustration only fills the
-          slot when there is no cover) */}
+          slot when there is no cover, or it failed to load) */}
       {sessionDetails?.descriptionHtml &&
       sessionDetails.descriptionHtml.trim() !== "" ? (
         <Card className="w-full border-primary-100/60 shadow-sm">
@@ -164,7 +169,7 @@ export default function SessionInfo({
             />
           </CardContent>
         </Card>
-      ) : coverImageUrl ? null : (
+      ) : showCover ? null : (
         <div className="w-full flex items-center justify-center py-2">
           <img
             src={RegistrationLogo}
