@@ -8,7 +8,7 @@
     "invitePage": "Invite Page",
     "copyFailed": "Copy failed",
     "unexpectedError": "An unexpected error occurred",
-    "searchPlaceholder": "Search by invite name or code",
+    "searchPlaceholder": "Search by invite name, code or batch name",
     "clearSearch": "Clear search",
     "resultCount_one": "{{count}} invite link",
     "resultCount_other": "{{count}} invite links",
