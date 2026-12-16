@@ -216,6 +216,27 @@ const mergeModeRows = <R extends CatalogRowLike>(rows: R[], modeSessions: string
 };
 
 /**
+ * Versions that differ in something other than language (print vs digital,
+ * two plans) have no language to pick the displayed one by, so the card
+ * shows and opens the cheapest one that can be bought now. Versions that
+ * differ in language keep the language-chosen primary.
+ */
+const cheapestOfSameLanguageVersions = <R extends CatalogRowLike>(
+  rows: R[],
+  primary: R,
+  languages: CourseLanguageOption[],
+): R => {
+  if (rows.length < 2) return primary;
+  const key = (r: R) => languagesOfRow(r, languages).map((l) => l.code).sort().join(",");
+  if (new Set(rows.map(key)).size > 1) return primary;
+  const buyable = rows.filter(isBuyableNowRow);
+  if (!buyable.length) return primary;
+  const min = Math.min(...buyable.map((r) => toNumber(r.price)));
+  if (buyable.includes(primary) && toNumber(primary.price) === min) return primary;
+  return buyable.find((r) => toNumber(r.price) === min) ?? primary;
+};
+
+/**
  * Cards in catalogue order. Grouping off: one card per row, in row order (the
  * original grid). Grouping on: one card per course where its first row sat,
  * opening the preferred language's version when the course has one.
@@ -230,6 +251,8 @@ export const buildCatalogCards = <R extends CatalogRowLike>(
     versionGroups?: string[][] | null;
     /** Course modes: these sessions' batches share one card (language grouping, when on, already does). */
     modeSessions?: string[] | null;
+    /** Courses whose versions each get their own card (package id → labels); see CourseLanguageSettings.splitVersions. */
+    splitVersions?: Record<string, Record<string, string>> | null;
   },
 ): CatalogCard<R>[] => {
   if (!opts.grouping) {
@@ -242,14 +265,11 @@ export const buildCatalogCards = <R extends CatalogRowLike>(
     languages: opts.languages,
     preferredLanguage: opts.preferredLanguage,
     versionGroups: opts.versionGroups,
-  }).map((group) =>
-    makeCard(
-      group.courseId,
-      group.variants.map((v) => v.row),
-      group.primary.row,
-      group.languages,
-    ),
-  );
+    splitPackageIds: opts.splitVersions ? new Set(Object.keys(opts.splitVersions)) : null,
+  }).map((group) => {
+    const rows = group.variants.map((v) => v.row);
+    return makeCard(group.courseId, rows, cheapestOfSameLanguageVersions(rows, group.primary.row, opts.languages), group.languages);
+  });
 };
 
 // Per language list, per row: the facet counts ask for the same rows' language
