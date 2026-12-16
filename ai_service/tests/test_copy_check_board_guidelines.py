@@ -99,3 +99,12 @@ def test_a_remark_style_turns_on_a_remark_for_every_answer():
     assert orchestrator._has_remark_style({"comment_guidelines": "x"}) is True
     assert orchestrator._has_remark_style({"level": "school"}) is False
     assert orchestrator._has_remark_style(None) is False
+
+
+def test_no_builtin_profile_asks_for_mark_figures_in_a_remark():
+    # The grading prompt forbids a mark figure in a margin note (the score carries it); a profile that
+    # asks for "Formula 1/2" or "(-1)" is overruled by it and its style never shows (Circles, 12-16).
+    import re
+    for _alias, profile in bg._index(""):
+        assert not re.search(r"\d\s*/\s*\d|\(\s*[-+]\s*\d|\b[MAB]\d\b", profile.text), profile.title
+        assert "Never write a mark figure" in profile.text, profile.title
