@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Simulation</title><style>/*css*/ iframe { flex:1; width:100%; border:0; }</style></head>
+<body><header><label>Language <select id="lang"></select></label><span class="grow"></span><button id="full" class="btn" type="button">Full screen</button></header>
+<main><iframe id="sim" allow="fullscreen" title="Simulation"></iframe></main>
+<footer><span>Simulation by PhET Interactive Simulations, University of Colorado Boulder, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (<a href="https://phet.colorado.edu" target="_blank" rel="noopener">https://phet.colorado.edu</a>).</span></footer>
+<script>
+(function () {
+  var names = { en: 'English', hi: 'हिन्दी', gu: 'ગુજરાતી', mr: 'मराठी', ta: 'தமிழ்', te: 'తెలుగు', kn: 'ಕನ್ನಡ', bn: 'বাংলা', ml: 'മലയാളം' };
+  var ask = new URLSearchParams(location.search), sim = ask.get('sim') || '', lang = document.getElementById('lang'), frame = document.getElementById('sim');
+  if (!/^[a-z0-9-]{3,60}$/.test(sim)) return;
+  (ask.get('langs') || 'en').split(',').forEach(function (code) { if (names[code]) lang.add(new Option(names[code], code)); });
+  function open() { frame.src = sim + '/sim.html?yotta=false&locale=' + lang.value; }
+  lang.onchange = open;
+  var full = document.getElementById('full');
+  if (document.fullscreenEnabled) full.onclick = function () { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
+  else full.remove();
+  open();
+})();
+</script></body></html>

@@ -121,4 +121,19 @@ class ContentLibraryDeliveryServiceTest {
             assertThatThrownBy(() -> ContentLibraryDeliveryService.check(List.of(bad))).isInstanceOf(VacademyException.class);
         }
     }
+
+    @Test
+    void runsOnlyOurOwnInteractivePagesInsideTheLesson() {
+        existingOrders(1);
+        String ours = "https://d1om4dxj9e7kkd.cloudfront.net/content-library/interactive/v1/phet/index.html?sim=ohms-law&langs=en,hi";
+        service.addToChapter("inst", request(true, false,
+                new Item("Ohm's law", "INTERACTIVE", "LINK", ours, "PhET", "CC BY 4.0", null),
+                new Item("Elsewhere", "INTERACTIVE", "LINK", "https://evil.example/content-library/interactive/v1/x/index.html", "c", "CC BY 4.0", null),
+                new Item("Sneaky", "INTERACTIVE", "LINK", ours + "'onload='x", "c", "CC BY 4.0", null)), null);
+        var docs = ArgumentCaptor.forClass(AddDocumentSlideDTO.class);
+        verify(slides, times(4)).addDocumentSlide(docs.capture(), any(), any());
+        assertThat(docs.getAllValues()).extracting(d -> d.getDocumentSlide().getType()).containsExactly("HTML", "DOC", "DOC", "DOC");
+        assertThat(docs.getAllValues().get(0).getDocumentSlide().getData())
+                .contains("phet/index.html?sim=ohms-law&amp;langs=en,hi'", "title='Ohm&#39;s law'");
+    }
 }

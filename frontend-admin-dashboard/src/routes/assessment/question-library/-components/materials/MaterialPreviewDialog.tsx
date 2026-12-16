@@ -6,6 +6,10 @@ import type { LibraryMaterial } from '../../-services/content-library-services';
 const youTubeId = (url: string) =>
     /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(url)?.[1] ?? null;
 
+/** Our own interactive pages; the same ones run inside a lesson once added. */
+const OUR_INTERACTIVE =
+    /^https:\/\/d1om4dxj9e7kkd\.cloudfront\.net\/content-library\/interactive\/v\d+\//;
+
 /** Plays an item from its own site, so looking at it never copies anything. */
 export const MaterialPreviewDialog = ({
     material,
@@ -21,7 +25,7 @@ export const MaterialPreviewDialog = ({
             heading={material?.title ?? ''}
             open={!!material}
             onOpenChange={(value) => !value && onClose()}
-            dialogWidth="max-w-3xl"
+            dialogWidth={material?.kind === 'INTERACTIVE' ? 'max-w-5xl' : 'max-w-3xl'}
         >
             {material && (
                 <div className="flex flex-col gap-3">
@@ -38,6 +42,15 @@ export const MaterialPreviewDialog = ({
                             preload="metadata"
                             src={material.content_url}
                             className="aspect-video w-full rounded-md bg-black"
+                        />
+                    ) : material.kind === 'INTERACTIVE' &&
+                      OUR_INTERACTIVE.test(material.content_url) ? (
+                        <iframe
+                            title={material.title}
+                            src={material.content_url}
+                            sandbox="allow-scripts allow-popups"
+                            allow="fullscreen *"
+                            className="h-[70vh] w-full rounded-md border border-neutral-200"
                         />
                     ) : (
                         <p className="text-body text-neutral-600">
