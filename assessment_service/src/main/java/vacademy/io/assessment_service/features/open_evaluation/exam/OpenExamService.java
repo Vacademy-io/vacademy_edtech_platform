@@ -15,6 +15,7 @@ import vacademy.io.assessment_service.features.assessment.dto.AssessmentSaveResp
 import vacademy.io.assessment_service.features.assessment.dto.create_assessment.BasicAssessmentDetailsDTO;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.Section;
+import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.CopyCommentPlacement;
 import vacademy.io.assessment_service.features.assessment.manager.AssessmentBasicDetailsManager;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
@@ -85,7 +86,7 @@ public class OpenExamService {
 
     /** Exam fields PATCH accepts at any time before finalize (spec 7.1). */
     static final Set<String> PATCHABLE = Set.of("title", "external_ref", "conducted_on", "subject", "board", "class",
-            "level", "instructions", "feedback_language");
+            "level", "instructions", "feedback_language", "comment_placement", "comment_guidelines");
     /** Exam fields PATCH accepts only while the exam is a draft. */
     static final Set<String> PATCHABLE_IN_DRAFT = Set.of("sections", "blind", "mode");
     /** Never editable through the API. */
@@ -180,6 +181,8 @@ public class OpenExamService {
             assessment.setInstructions(richText(escapedInstructions));
         }
         assessment.setBoundStartTime(startOfDay(v.conductedOn()));
+        // Where the checked copy's remarks go; read by the copy check from the assessment.
+        assessment.setCopyCommentPlacement(CopyCommentPlacement.normalize(req.getCommentPlacement()));
         assessmentRepository.save(assessment);
 
         try {
@@ -187,6 +190,9 @@ public class OpenExamService {
         } catch (DuplicateKeyException race) {
             // Two creates with the same external_ref raced past the check above.
             throw examExists(null);
+        }
+        if (req.getCommentGuidelines() != null && !req.getCommentGuidelines().isBlank()) {
+            store.setCommentGuidelines(examId, req.getCommentGuidelines());
         }
 
         OpenQuestionService.Created created = questions.createQuestions(key, examId, v.questions(), v.sections());
@@ -473,6 +479,19 @@ public class OpenExamService {
             instructions = ExamValidator.optionalText(text(body, "instructions"), "instructions",
                     ExamValidator.MAX_INSTRUCTIONS, errors);
         }
+        String commentPlacement = null;
+        if (fields.contains("comment_placement")) {
+            commentPlacement = ExamValidator.commentPlacement(text(body, "comment_placement"), "comment_placement", errors);
+            if (commentPlacement == null && errors.isEmpty()) {
+                errors.add(new OpenApiException.FieldError("comment_placement", "required",
+                        "comment_placement must be INSIDE or OUTSIDE."));
+            }
+        }
+        String commentGuidelines = null;
+        if (fields.contains("comment_guidelines")) {
+            commentGuidelines = ExamValidator.optionalText(text(body, "comment_guidelines"), "comment_guidelines",
+                    ExamValidator.MAX_COMMENT_GUIDELINES, errors);
+        }
         boolean blind = exam.blind();
         if (fields.contains("blind")) {
             if (body.get("blind").isBoolean()) {
@@ -522,6 +541,9 @@ public class OpenExamService {
         } else {
             assessment.getInstructions().setContent(escapedInstructions);
         }
+        if (commentPlacement != null) {
+            assessment.setCopyCommentPlacement(commentPlacement);
+        }
         if (fields.contains("conducted_on")) {
             Date start = startOfDay(conductedOn);
             if (assessment.getBoundEndTime() != null && start.after(assessment.getBoundEndTime())) {
@@ -545,6 +567,9 @@ public class OpenExamService {
                     escapedInstructions, conductedOn, blind);
         } catch (DuplicateKeyException race) {
             throw examExists(null);
+        }
+        if (fields.contains("comment_guidelines")) {
+            store.setCommentGuidelines(examId, commentGuidelines);   // null / blank clears it
         }
         return warnings;
     }

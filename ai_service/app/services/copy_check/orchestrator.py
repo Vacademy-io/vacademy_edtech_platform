@@ -77,6 +77,19 @@ MATH_READER = os.getenv("COPY_CHECK_MATH_READER", "glm").strip().lower()
 HEARTBEAT_SECONDS = float(os.getenv("COPY_CHECK_HEARTBEAT_SECONDS", "60"))
 
 
+def _has_remark_style(exam_context: Any) -> bool:
+    """True when the exam's board or own text sets how remarks are worded."""
+    from .board_guidelines import resolve
+    return bool(resolve(exam_context)[1])
+
+
+def _extend_budget_for_spent(grader: Any, tokens_before: int) -> None:
+    """Add what a capped step spent since `tokens_before` to the copy's budget, so
+    the step cannot starve the grading calls that come after it."""
+    if hasattr(grader, "token_budget"):
+        grader.token_budget += max(0, int(getattr(grader, "tokens_used", 0) or 0) - int(tokens_before or 0))
+
+
 def describe_failure(exc: BaseException) -> str:
     """What to tell the admin about a question that could not be graded.
 
@@ -956,7 +969,9 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             grader.exam_context = {**grader.exam_context, "feedback_language": note_language}
         # A dashboard copy gets a remark on every attempted answer, written
         # instructions or none (prompt_builder FULL_REMARKS; enforce keeps them).
-        if getattr(grader, "grading_instructions", False) and isinstance(getattr(grader, "exam_context", None), dict):
+        # A partner copy whose exam has a remark style (board or own text) gets them too.
+        if (getattr(grader, "grading_instructions", False) or _has_remark_style(getattr(grader, "exam_context", None))) \
+                and isinstance(getattr(grader, "exam_context", None), dict):
             grader.exam_context = {**grader.exam_context, "full_remarks": True}
 
         # 1b. Re-read the handwriting with a vision model, and merge the OCR's
@@ -1018,6 +1033,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # none). See math_reread.py for why this is not Mathpix any more.
         cancellation.check(job_id, process_id)
         maths_rows_read = 0
+        tokens_before_maths = int(getattr(grader, "tokens_used", 0) or 0)
         if MATH_READER == "glm":
             try:
                 maths_rows_read = await math_reread.reread_math_rows(
@@ -1033,6 +1049,11 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 logger.exception("Maths re-read failed; grading on the full-page reading")
         elif MATH_READER == "mathpix":
             layout_map = await mathpix.enrich_layout_for_math(pdf_url, layout_map)
+        # The close-ups are capped by math_reread.MAX_ROWS_PER_COPY, so what they
+        # spend is added to the budget: a maths paper (a partner's "Circles" paper, 8 pages,
+        # ~110 close-ups = ~330k tokens) used up the whole cap before grading and
+        # Q9-17 came back "needs manual review".
+        _extend_budget_for_spent(grader, tokens_before_maths)
 
         # 2b. Where is each answer? One call over the page prose so every
         # grading call below gets only the pages that matter (+1 either side)
@@ -1050,32 +1071,32 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             )
         # 2b-bis. The copy's structure: which rows hold each objective answer and
         # how each page is laid out. Steers the grader to the right row and the
-        # renderer's layout (copy_structure.py). Partner copies stay as they
-        # are; a written paper never takes this path.
+        # renderer's layout (copy_structure.py). Partner API copies take it too: their
+        # MCQ marks landed beside the wrong answers without it (partner copy, 12-15).
+        # A written paper never takes this path.
         structure_answers: dict[str, list[str]] = {}
         structure_pinned: set[str] = set()
         structure_misses = 0
         structure_checked = 0
-        if not is_api_actor(billing["billing_actor"]):
-            cancellation.check(job_id, process_id)
-            if (samples is None and copy_structure.enabled()
-                    and sum(1 for q in questions if copy_structure.is_objective(q)) >= copy_structure.MIN_OBJECTIVE_QUESTIONS):
-                try:
-                    samples = await answer_language.sample_images(
-                        pdf_url, [str(p.get("page_id")) for p in layout_map.get("pages") or []])
-                except Exception:
-                    logger.warning("Copy structure: could not render pages; reading the rows only", exc_info=True)
-            structure = await copy_structure.analyse(
-                llm, questions, layout_map, samples, eval_model,
-                institute_id=institute_id, token_sink=token_ledger.sink(grader, "copy_structure"),
-            )
-            if structure:
-                # Saved on the layout so a teacher's re-draw lays the page out the same way.
-                layout_map["structure"] = structure
-                structure_answers = dict(structure.get("answers") or {})
-                structure_pinned = set(structure.get("pinned") or [])
-                if hasattr(grader, "token_budget"):
-                    grader.token_budget += copy_structure.TOKENS_ALLOWANCE
+        cancellation.check(job_id, process_id)
+        if (samples is None and copy_structure.enabled()
+                and sum(1 for q in questions if copy_structure.is_objective(q)) >= copy_structure.MIN_OBJECTIVE_QUESTIONS):
+            try:
+                samples = await answer_language.sample_images(
+                    pdf_url, [str(p.get("page_id")) for p in layout_map.get("pages") or []])
+            except Exception:
+                logger.warning("Copy structure: could not render pages; reading the rows only", exc_info=True)
+        structure = await copy_structure.analyse(
+            llm, questions, layout_map, samples, eval_model,
+            institute_id=institute_id, token_sink=token_ledger.sink(grader, "copy_structure"),
+        )
+        if structure:
+            # Saved on the layout so a teacher's re-draw lays the page out the same way.
+            layout_map["structure"] = structure
+            structure_answers = dict(structure.get("answers") or {})
+            structure_pinned = set(structure.get("pinned") or [])
+            if hasattr(grader, "token_budget"):
+                grader.token_budget += copy_structure.TOKENS_ALLOWANCE
         # The per-question budget was sized before the page count was known;
         # the page-level steps and the cut checks must not starve the last
         # questions of the paper (a 43-question copy ran dry on question 42).
@@ -1405,8 +1426,10 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         paper_max = resolve_paper_max(questions, choice_groups, req.get("paper_max"))
         verdicts, _total, enforce_report, unmarked = apply_enforcement(
             verdicts, layout_map, questions_meta, paper_max=paper_max, choice_groups=choice_groups,
-            # A dashboard copy keeps a remark on every full-mark written answer.
-            full_remarks=bool(getattr(grader, "grading_instructions", False)))
+            # A dashboard copy keeps a remark on every full-mark written answer; so does
+            # a partner copy with a remark style.
+            full_remarks=bool(getattr(grader, "grading_instructions", False)
+                              or _has_remark_style(getattr(grader, "exam_context", None))))
         if unmarked:
             logger.warning("copy-check %s: enforce could not place a mark for %s; shipping the copy without them",
                            process_id, unmarked)

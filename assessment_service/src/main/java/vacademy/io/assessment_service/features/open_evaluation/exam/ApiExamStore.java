@@ -213,6 +213,20 @@ public class ApiExamStore {
                 .addValue("blind", blind));
     }
 
+    /** The institute's own remark-wording text for this exam; blank clears it. */
+    public void setCommentGuidelines(String examId, String text) {
+        jdbc.update("UPDATE api_exam SET comment_guidelines = :text, updated_at = now() WHERE assessment_id = :id",
+                new MapSqlParameterSource().addValue("id", examId)
+                        .addValue("text", text == null || text.isBlank() ? null : text.trim()));
+    }
+
+    /** The text set by {@link #setCommentGuidelines}, or null. */
+    public String commentGuidelines(String examId) {
+        List<String> rows = jdbc.query("SELECT comment_guidelines FROM api_exam WHERE assessment_id = :id",
+                new MapSqlParameterSource().addValue("id", examId), (rs, i) -> rs.getString(1));
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
     public void markOpened(String examId, Instant openedAt) {
         jdbc.update("UPDATE api_exam SET opened_at = :at, updated_at = now() WHERE assessment_id = :id",
                 new MapSqlParameterSource().addValue("id", examId).addValue("at", Timestamp.from(openedAt)));

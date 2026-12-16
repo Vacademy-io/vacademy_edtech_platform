@@ -2,6 +2,7 @@ package vacademy.io.assessment_service.features.open_evaluation.exam;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpStatus;
+import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.CopyCommentPlacement;
 import vacademy.io.assessment_service.features.open_evaluation.error.ApiErrorCode;
 import vacademy.io.assessment_service.features.open_evaluation.error.OpenApiException;
 import vacademy.io.assessment_service.features.open_evaluation.exam.dto.ExamInputs;
@@ -44,6 +45,7 @@ public final class ExamValidator {
     public static final int MAX_TITLE = 255;
     public static final int MAX_EXTERNAL_REF = 128;
     public static final int MAX_INSTRUCTIONS = 4_000;
+    public static final int MAX_COMMENT_GUIDELINES = 2_000;
     public static final int MAX_QUESTIONS = 200;
     public static final int MAX_CANDIDATES = 2_000;
     public static final int MAX_LABEL = 16;
@@ -173,6 +175,8 @@ public final class ExamValidator {
         String answerLanguage = language(req.getAnswerLanguage(), "answer_language", errors);
         String feedbackLanguage = language(req.getFeedbackLanguage(), "feedback_language", errors);
         String instructions = optionalText(req.getInstructions(), "instructions", MAX_INSTRUCTIONS, errors);
+        commentPlacement(req.getCommentPlacement(), "comment_placement", errors);
+        optionalText(req.getCommentGuidelines(), "comment_guidelines", MAX_COMMENT_GUIDELINES, errors);
 
         List<ExamInputs.QuestionInput> rawQuestions = req.getQuestions() == null ? List.of() : req.getQuestions();
         if (rawQuestions.size() > MAX_QUESTIONS) {
@@ -650,6 +654,18 @@ public final class ExamValidator {
         }
         if (!SUPPORTED_LANGUAGES.contains(v) && !KNOWN_UNSUPPORTED_LANGUAGES.contains(v)) {
             errors.add(err(field, "invalid", field + " must be en or hi."));
+        }
+        return v;
+    }
+
+    /** INSIDE / OUTSIDE (any case), or null when not sent; anything else is a field error. */
+    public static String commentPlacement(String value, String field, List<OpenApiException.FieldError> errors) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String v = CopyCommentPlacement.normalize(value);
+        if (v == null) {
+            errors.add(err(field, "invalid", field + " must be INSIDE or OUTSIDE."));
         }
         return v;
     }

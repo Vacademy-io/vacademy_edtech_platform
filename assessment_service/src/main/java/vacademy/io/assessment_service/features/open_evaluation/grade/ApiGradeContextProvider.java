@@ -54,7 +54,7 @@ public class ApiGradeContextProvider implements CopyCheckGradeContextProvider {
             return;
         }
         ApiExamStore.ApiExamRow exam = found.get();
-        request.setExamContext(examContext(exam));
+        request.setExamContext(examContext(exam, examStore.commentGuidelines(exam.assessmentId())));
         if (!choiceGroups.enabled()) {
             return;
         }
@@ -75,7 +75,22 @@ public class ApiGradeContextProvider implements CopyCheckGradeContextProvider {
     }
 
     static Map<String, Object> examContext(ApiExamStore.ApiExamRow exam) {
+        return examContext(exam, null);
+    }
+
+    /**
+     * What the grader is told about the paper. {@code board} and {@code comment_guidelines} pick
+     * how the remarks on the checked copy are worded (ai_service board_guidelines); both are
+     * left out when the exam has none, so such a copy is checked exactly as before.
+     */
+    static Map<String, Object> examContext(ApiExamStore.ApiExamRow exam, String commentGuidelines) {
         Map<String, Object> ctx = new LinkedHashMap<>();
+        if (exam.board() != null && !exam.board().isBlank()) {
+            ctx.put("board", exam.board());
+        }
+        if (commentGuidelines != null && !commentGuidelines.isBlank()) {
+            ctx.put("comment_guidelines", commentGuidelines);
+        }
         ctx.put("level", exam.level());
         if (exam.subject() != null) {
             ctx.put("subject", exam.subject());
