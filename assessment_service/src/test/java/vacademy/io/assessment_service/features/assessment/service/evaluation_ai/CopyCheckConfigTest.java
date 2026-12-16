@@ -180,11 +180,43 @@ class CopyCheckConfigTest {
         service(adminCore).applyCopyCheckSettings(r, facts(true));
         assertThat(r.getExamContext()).isNull();
 
-        CopyCheckGradeRequestDto own = request(settings("English", null, null, "HIGHLIGHT"));
-        own.setExamContext(Map.of("subject", "Law"));
-        service(adminCore).applyCopyCheckSettings(own, facts(false));
-        assertThat(own.getExamContext()).isEqualTo(Map.of("subject", "Law"));
         verify(adminCore, never()).getAiCopyCheckDefaults(any());
+    }
+
+    @Test
+    void a_test_made_through_the_api_takes_the_dashboards_settings_on_top_of_its_own_context() {
+        AdminCoreServiceClient adminCore = mock(AdminCoreServiceClient.class);
+        when(adminCore.getAiCopyCheckDefaults("inst-1")).thenReturn(Map.of("remarksLanguage", "ENGLISH"));
+        CopyCheckConfig.Settings dash = CopyCheckConfig.Settings.builder().board("CBSE").languageFeedback("HIGHLIGHT").build();
+        CopyCheckGradeRequestDto own = request(dash);
+        own.setExamContext(new java.util.LinkedHashMap<>(Map.of("level", "school", "subject", "Maths", "answer_language", "en")));
+        service(adminCore).applyCopyCheckSettings(own, facts(false));
+        // the API exam's own fields stay; what the teacher set in the dashboard is added
+        assertThat(own.getExamContext()).containsEntry("level", "school").containsEntry("subject", "Maths")
+                .containsEntry("answer_language", "en").containsEntry("board", "CBSE")
+                .containsEntry("language_feedback", "HIGHLIGHT").containsEntry("remarks_language", "ENGLISH");
+    }
+
+    @Test
+    void what_the_teacher_set_in_the_dashboard_wins_over_the_api_exams_value() {
+        AdminCoreServiceClient adminCore = mock(AdminCoreServiceClient.class);
+        when(adminCore.getAiCopyCheckDefaults("inst-1")).thenReturn(Map.of());
+        CopyCheckGradeRequestDto own = request(settings("English", null, "Letter: format 1.", "OFF"));
+        own.setExamContext(new java.util.LinkedHashMap<>(Map.of("subject", "Law", "instructions", "API text")));
+        service(adminCore).applyCopyCheckSettings(own, facts(false));
+        assertThat(own.getExamContext()).containsEntry("subject", "English")
+                .containsEntry("instructions", "Letter: format 1.").doesNotContainKey("language_feedback");
+        assertThat(own.getQuestions().get(0).getSubject()).isEqualTo("English");
+    }
+
+    @Test
+    void a_test_made_through_the_api_with_nothing_set_in_the_dashboard_keeps_its_context() {
+        AdminCoreServiceClient adminCore = mock(AdminCoreServiceClient.class);
+        when(adminCore.getAiCopyCheckDefaults("inst-1")).thenReturn(Map.of());
+        CopyCheckGradeRequestDto own = request(new CopyCheckConfig.Settings());
+        own.setExamContext(new java.util.LinkedHashMap<>(Map.of("subject", "Law")));
+        service(adminCore).applyCopyCheckSettings(own, facts(false));
+        assertThat(own.getExamContext()).containsEntry("subject", "Law");   // plus the default spelling check
     }
 
     @Test
