@@ -46,6 +46,14 @@ public class RefreshTokenService {
     @Value("${auth.logins.idle-days:60}")
     private int idleDays = 60;
 
+    /** The same for a client with short access tokens. */
+    @Value("${auth.logins.idle-days-short-access:30}")
+    private int idleDaysShortAccess = 30;
+
+    private Duration idleTime() {
+        return Duration.ofDays(JwtService.accessIsLimited() ? idleDaysShortAccess : idleDays);
+    }
+
     /** More than anyone uses; stops a script that signs in on every run from piling up rows. */
     private static final int MAX_LOGINS_PER_USER = 25;
 
@@ -56,7 +64,7 @@ public class RefreshTokenService {
     }
 
     private Instant newExpiry() {
-        return Instant.now().plus(Duration.ofDays(idleDays));
+        return Instant.now().plus(idleTime());
     }
 
     private String mint(User user) {
@@ -64,7 +72,7 @@ public class RefreshTokenService {
         moreDetails.put("user", user.getId());
         // Two tokens of one second would otherwise be the same string.
         moreDetails.put("jti", Long.toHexString(RANDOM.nextLong()));
-        return jwtService.generateRefreshToken(moreDetails, user, Duration.ofDays(idleDays));
+        return jwtService.generateRefreshToken(moreDetails, user, idleTime());
     }
 
     private static String newLoginKey() {
