@@ -44,10 +44,10 @@ export function findChangedLinkSlot(
     });
     for (let dayIndex = 0; dayIndex < current.length; dayIndex++) {
         const day = current[dayIndex];
-        if (!day.isSelect) continue;
+        if (!day?.isSelect) continue;
         for (let sessionIndex = 0; sessionIndex < day.sessions.length; sessionIndex++) {
             const s = day.sessions[sessionIndex];
-            if (s.id && originalLinks.has(s.id) && originalLinks.get(s.id) !== (s.link ?? '')) {
+            if (s?.id && originalLinks.has(s.id) && originalLinks.get(s.id) !== (s.link ?? '')) {
                 return { dayIndex, sessionIndex };
             }
         }
