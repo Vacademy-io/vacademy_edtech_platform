@@ -34,7 +34,7 @@ import type {
   DocumentLoadEvent,
   PageChangeEvent,
 } from "@react-pdf-viewer/core";
-import { PdfViewerComponent } from "../study-library/level-material/subject-material/module-material/chapter-material/slide-material/pdf-viewer-component";
+import { PdfViewerComponent } from "../study-library/level-material/subject-material/module-material/chapter-material/slide-material/lazy-pdf-viewer";
 
 /** Header clock colours by remaining share of the test (see entireTimerTone). */
 const TIMER_TONE_CLASS: Record<TimerTone, string> = {

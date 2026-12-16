@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { PdfViewerComponent } from '@/components/common/study-library/level-material/subject-material/module-material/chapter-material/slide-material/pdf-viewer-component';
+import { PdfViewerComponent } from '@/components/common/study-library/level-material/subject-material/module-material/chapter-material/slide-material/lazy-pdf-viewer';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ACCEPT_TNC, BASE_URL } from '@/constants/urls';
 import { useInstituteFeatureStore } from '@/stores/insititute-feature-store';
