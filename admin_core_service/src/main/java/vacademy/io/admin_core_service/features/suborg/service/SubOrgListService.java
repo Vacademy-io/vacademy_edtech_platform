@@ -164,7 +164,7 @@ public class SubOrgListService {
                         break;
                     }
                 }
-                totalSeats = seatCapResolver.resolve(invites, adminPlan);
+                totalSeats = seatCapResolver.resolve(invites, instituteBySubOrg.get(soId), adminPlan);
             }
 
             Institute spawned = StringUtils.hasText(soId) ? instituteBySubOrg.get(soId) : null;
