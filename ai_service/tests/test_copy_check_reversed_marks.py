@@ -70,6 +70,12 @@ def test_an_unlabelled_ring_far_from_its_answer_is_refused_and_a_labelled_one_is
     assert labels == ["Q13"]                                  # says whose it is
 
 
-def test_an_unlabelled_ring_close_to_its_answer_is_still_accepted(monkeypatch):
-    got, drawn, labels = _run(monkeypatch, [None, None, (100, 300)], y=300.0)
+def test_an_unlabelled_ring_on_the_line_its_answer_ends_on_is_accepted(monkeypatch):
+    got, drawn, labels = _run(monkeypatch, [None, None, (100, 285)], y=300.0)
     assert got is not None and len(drawn) == 1 and labels == []
+
+
+def test_an_unlabelled_ring_a_couple_of_lines_off_is_refused(monkeypatch):
+    # 60pt under a 300pt answer end is level with the NEXT answer: it needs its "Qn".
+    got, drawn, labels = _run(monkeypatch, [None, None, (100, 360), (100, 360), (100, 360)], y=300.0)
+    assert got is not None and len(drawn) == 1 and labels == ["Q13"]
