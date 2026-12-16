@@ -361,6 +361,36 @@
         "removeCopy": "कॉपी {{number}} हटाएँ",
         "fileName": "Copy {{number}}.pdf"
     },
+    "apiCopies": {
+        "title": "API से जांची गई कॉपियां",
+        "subtitle": "आपके अपने सिस्टम ने भेजी हैं। अंक और जांची हुई कॉपी वैसी ही हैं जैसी यहां स्कैन की गई कॉपियों की होती हैं।",
+        "tag": "API",
+        "tagHint": "यह कॉपी API से भेजी और जांची गई है",
+        "roll": "रोल {{roll}}",
+        "pages_one": "{{count}} पेज",
+        "pages_other": "{{count}} पेज",
+        "sent": "भेजी गई {{date}}",
+        "viewCopy": "जांची हुई कॉपी",
+        "notReady": "अभी तैयार नहीं",
+        "reviewNeeded": "देखना जरूरी",
+        "linkFailed": "जांची हुई कॉपी नहीं खुल सकी। एक मिनट बाद फिर कोशिश करें।",
+        "previewHeading": "जांची हुई कॉपी",
+        "marksOf": "{{marks}} / {{max}}",
+        "marksOnly": "{{marks}}",
+        "unnamed": "बिना नाम का छात्र",
+        "status": {
+            "queued": "इंतजार में",
+            "processing": "जांच हो रही है",
+            "reading": "पढ़ी जा रही है",
+            "grading": "जांच हो रही है",
+            "graded": "जांची गई",
+            "partially_graded": "जांची गई, कुछ उत्तर देखने हैं",
+            "failed": "असफल",
+            "cancelled": "रद्द"
+        },
+        "count_one": "{{count}} कॉपी",
+        "count_other": "{{count}} कॉपियां"
+    },
     "errors": {
         "alreadyChecked": "{{name}} पहले से जाँची हुई कॉपी लगती है। मूल उत्तर पुस्तिका अपलोड करें, वरना पुराने निशान उत्तर का हिस्सा माने जाएँगे।",
         "tooMany": "एक बार में {{max}} कॉपी तक भेज सकते हैं।",
