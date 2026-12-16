@@ -118,8 +118,14 @@ public class GetSessionByIdService {
         ScheduleDTO last = null;
 
         if (!schedules.isEmpty()) {
-            first = schedules.get(0);
-            last = schedules.get(schedules.size() - 1);
+            // The series' own start, end and settings come from the regular dates; a date moved on its
+            // own (possibly outside the series) must not stretch them.
+            List<ScheduleDTO> regular = schedules.stream()
+                    .filter(s -> !Boolean.TRUE.equals(s.getRescheduled()))
+                    .toList();
+            List<ScheduleDTO> basis = regular.isEmpty() ? schedules : regular;
+            first = basis.get(0);
+            last = basis.get(basis.size() - 1);
 
             for (ScheduleDTO schedule : schedules) {
                 GetSessionByIdResponseDTO.ScheduleItem item = new GetSessionByIdResponseDTO.ScheduleItem();
@@ -141,6 +147,7 @@ public class GetSessionByIdService {
                 item.setProviderRecordingsJson(schedule.getProviderRecordingsJson());
                 item.setLinkType(schedule.getLinkType());
                 item.setProviderHostUrl(schedule.getProviderHostUrl());
+                item.setRescheduled(Boolean.TRUE.equals(schedule.getRescheduled()));
                 addedSchedules.add(item);
             }
         }

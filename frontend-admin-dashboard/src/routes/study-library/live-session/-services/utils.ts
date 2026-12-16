@@ -180,6 +180,8 @@ export interface Schedule {
         thumbnailFileId: string;
         countAttendanceDaily: boolean;
         dailyAttendance?: boolean;
+        /** One date moved on its own; weekly-pattern screens ignore it. */
+        rescheduled?: boolean;
         default_class_link?: string | null;
         default_class_name?: string | null;
         learner_button_config?: {
