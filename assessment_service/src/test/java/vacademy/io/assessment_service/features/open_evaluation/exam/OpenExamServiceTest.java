@@ -150,6 +150,37 @@ class OpenExamServiceTest {
     }
 
     @Test
+    void comment_placement_is_kept_on_the_assessment_for_the_copy_check() {
+        questionsCreated(false);
+        ExamInputs.CreateExam body = createBody("handwritten");
+        body.setCommentPlacement("outside");
+
+        service.createExam(OpenFixtures.key(), body);
+
+        assertThat(assessment.getCopyCommentPlacement()).isEqualTo("OUTSIDE");
+    }
+
+    @Test
+    void no_comment_placement_leaves_the_usual_copy() {
+        questionsCreated(false);
+        service.createExam(OpenFixtures.key(), createBody("handwritten"));
+        assertThat(assessment.getCopyCommentPlacement()).isNull();
+    }
+
+    @Test
+    void an_unknown_comment_placement_is_refused_before_anything_is_created() {
+        ExamInputs.CreateExam body = createBody("handwritten");
+        body.setCommentPlacement("sideways");
+
+        assertThatThrownBy(() -> service.createExam(OpenFixtures.key(), body))
+                .isInstanceOfSatisfying(OpenApiException.class, ex -> {
+                    assertThat(ex.getCode()).isEqualTo(ApiErrorCode.VALIDATION_FAILED);
+                    assertThat(ex.getDetails().get("errors").toString()).contains("comment_placement");
+                });
+        verify(basicDetails, never()).createApiAssessment(any(), any(), any(), any(), any());
+    }
+
+    @Test
     void typed_exams_are_auto_evaluated() {
         questionsCreated(false);
         service.createExam(OpenFixtures.key(), createBody("typed"));
