@@ -10,6 +10,7 @@ import svgr from 'vite-plugin-svgr';
 import flowbiteReact from 'flowbite-react/plugin/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { leadAgentExtensionZip } from './scripts/lead-agent-extension-zip.mjs';
+import { iconDirectImports } from './scripts/icon-direct-imports.mjs';
 
 // https://vitejs.dev/config https://vitest.dev/config
 export default defineConfig(({ mode }) => {
@@ -71,6 +72,11 @@ export default defineConfig(({ mode }) => {
             //     },
             // }),
             svgr({ include: '**/*.svg' }),
+            // Build-only: import icons from their own files instead of the
+            // phosphor/lucide barrels, so Rollup does not load ~7,000 icon modules
+            // (a third of the module graph) just to tree-shake them away. Same
+            // modules end up in the bundle. See scripts/icon-direct-imports.mjs.
+            iconDirectImports(),
             // Emit one merged catalog per locale (locales/_merged/<lng>.json)
             // alongside the per-namespace files public/ already copies over.
             // src/i18n.ts fetches the merged file once and first render waits

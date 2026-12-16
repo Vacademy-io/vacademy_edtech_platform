@@ -8,6 +8,7 @@ import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 import path from "path";
 import svgr from "vite-plugin-svgr";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "fs";
+import { iconDirectImports } from "./scripts/icon-direct-imports.mjs";
 
 /**
  * @spatius/avatarkit (premium teacher avatar) loads its Emscripten core at
@@ -239,6 +240,10 @@ export default defineConfig({
                 "**/registration-logo.svg"
             ]
         }),
+        // Build-only: import icons from their own files instead of the phosphor
+        // barrel, so Rollup does not load thousands of icon modules just to
+        // tree-shake them away. Same modules end up in the bundle.
+        iconDirectImports(),
     ],
     resolve: {
         alias: {
