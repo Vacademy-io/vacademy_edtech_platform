@@ -77,6 +77,13 @@ MATH_READER = os.getenv("COPY_CHECK_MATH_READER", "glm").strip().lower()
 HEARTBEAT_SECONDS = float(os.getenv("COPY_CHECK_HEARTBEAT_SECONDS", "60"))
 
 
+def _extend_budget_for_spent(grader: Any, tokens_before: int) -> None:
+    """Add what a capped step spent since `tokens_before` to the copy's budget, so
+    the step cannot starve the grading calls that come after it."""
+    if hasattr(grader, "token_budget"):
+        grader.token_budget += max(0, int(getattr(grader, "tokens_used", 0) or 0) - int(tokens_before or 0))
+
+
 def describe_failure(exc: BaseException) -> str:
     """What to tell the admin about a question that could not be graded.
 
@@ -1018,6 +1025,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # none). See math_reread.py for why this is not Mathpix any more.
         cancellation.check(job_id, process_id)
         maths_rows_read = 0
+        tokens_before_maths = int(getattr(grader, "tokens_used", 0) or 0)
         if MATH_READER == "glm":
             try:
                 maths_rows_read = await math_reread.reread_math_rows(
@@ -1033,6 +1041,12 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 logger.exception("Maths re-read failed; grading on the full-page reading")
         elif MATH_READER == "mathpix":
             layout_map = await mathpix.enrich_layout_for_math(pdf_url, layout_map)
+
+        # The close-ups are capped by math_reread.MAX_ROWS_PER_COPY, so what they
+        # spend is added to the budget: a maths paper (a partner's "Circles" paper, 8 pages,
+        # ~110 close-ups = ~330k tokens) used up the whole cap before grading and
+        # Q9-17 came back "needs manual review".
+        _extend_budget_for_spent(grader, tokens_before_maths)
 
         # 2b. Where is each answer? One call over the page prose so every
         # grading call below gets only the pages that matter (+1 either side)
