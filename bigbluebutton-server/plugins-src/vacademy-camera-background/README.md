@@ -16,6 +16,8 @@ The background is applied on each person's own device before the video is sent, 
 live and in the recording. BBB does not support virtual backgrounds on iPhone/Safari; those
 users keep their normal camera. The lock hides the controls; it is not tamper-proof.
 
+A camera that shows black must not trap anyone: on the camera screen the note carries "Camera black or not working? Turn this background off", which unlocks the picker for the rest of the class. The plugin also fetches the image the way BBB does when the class opens and unlocks automatically if that fails on the device (blocked network, missing CORS headers).
+
 ```bash
 npm ci --ignore-scripts   # never run dependency install scripts on this machine
 npm test
