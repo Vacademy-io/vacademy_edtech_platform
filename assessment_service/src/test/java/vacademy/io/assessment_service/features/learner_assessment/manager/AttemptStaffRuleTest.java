@@ -37,6 +37,20 @@ class AttemptStaffRuleTest {
     }
 
     @Test
+    void aManualSubmitIsRefusedForSomeoneElsesAttempt() {
+        AssessmentUserRegistration registration = mock(AssessmentUserRegistration.class);
+        when(registration.getUserId()).thenReturn("owner");
+        StudentAttempt attempt = mock(StudentAttempt.class);
+        when(attempt.getRegistration()).thenReturn(registration);
+        LearnerAssessmentManualStatusManager manager = new LearnerAssessmentManualStatusManager();
+        manager.studentAttemptService = mock(
+                vacademy.io.assessment_service.features.assessment.service.StudentAttemptService.class);
+        when(manager.studentAttemptService.getStudentAttemptById("a")).thenReturn(java.util.Optional.of(attempt));
+        assertThrows(ForbiddenException.class,
+                () -> manager.submitManualAssessment(user("other", true, "STUDENT"), "x", "a", null, "i"));
+    }
+
+    @Test
     void aLearnerWithTheRootFlagCannotActOnAnotherLearnersAttempt() {
         assertThrows(ForbiddenException.class, () -> act(user("other", true, "STUDENT")));
         assertThrows(ForbiddenException.class, () -> act(user("other", true)));

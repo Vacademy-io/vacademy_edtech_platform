@@ -72,6 +72,9 @@ public class LearnerAssessmentManualStatusManager {
             String attemptId,
             AssessmentAttemptUpdateRequest request,
             String instituteId) {
+        // Outside the try below, so a refusal keeps its own status.
+        studentAttemptService.getStudentAttemptById(attemptId).ifPresent(attempt ->
+                LearnerAssessmentAttemptStatusManager.assertOwnershipOrStaff(attempt, userDetails, "submitManualAssessment"));
         try {
             // Fetch student attempt from the database
             Optional<StudentAttempt> attemptOptional = studentAttemptService.getStudentAttemptById(attemptId);
