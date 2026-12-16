@@ -325,4 +325,67 @@ class QuestionLibraryReaderTest {
 
         assertThat(tree.getNodes()).extracting(LibraryNodeDto::getHiddenCount).containsExactly(3L, 0L);
     }
+
+    @Test
+    void theFirstLevelsComeAloneAndSayHowMuchIsBelowThem() {
+        readerTree();
+
+        LibraryTreeResponse tree = service.getTree(CLIENT, 2, null);
+
+        assertThat(tree.getNodes()).extracting(LibraryNodeDto::getId).containsExactly("ncert", "class-10", "upsc");
+        // "science" is hidden from this institute, so only "maths" counts.
+        assertThat(tree.getNodes()).extracting(LibraryNodeDto::getChildCount).containsExactly(1, 1, 0);
+        assertThat(tree.getSummary().getTopicCount()).isEqualTo(4);
+        ArgumentCaptor<String> limit = ArgumentCaptor.forClass(String.class);
+        verify(repository).countQuestionsOfTopics(eq(OWNER), eq("ncert,class-10,upsc"), limit.capture());
+        assertThat(limit.getValue().split(",")).containsExactlyInAnyOrder("ncert", "class-10", "maths", "upsc");
+    }
+
+    @Test
+    void openingAnyTopicLoadsItsWholeCourseWithoutTheHiddenPart() {
+        readerTree();
+
+        assertThat(service.getTree(CLIENT, null, "class-10").getNodes()).extracting(LibraryNodeDto::getId)
+                .containsExactly("ncert", "class-10", "maths");
+        assertThat(service.getTree(OWNER, null, "maths").getNodes()).extracting(LibraryNodeDto::getDepth)
+                .containsExactly(1, 2, 3, 3);
+        assertThat(service.getTree(CLIENT, null, "science").getNodes()).isEmpty();
+        assertThat(service.getTree(CLIENT, null, "no-such-topic").getNodes()).isEmpty();
+    }
+
+    @Test
+    void withNothingHiddenNoTopicListIsSentToTheDatabase() {
+        service.getTree(CLIENT, 1, null);
+
+        verify(repository).countQuestionsOfTopics(OWNER, "physics,chemistry", null);
+        verify(repository).countPlacedQuestionsByDifficultyAndType(OWNER);
+        verify(repository, never()).countQuestionsOnNodesByDifficultyAndType(any(), any());
+    }
+
+    @Test
+    void topicSearchMatchesWordsAlongThePathAndNeverShowsAHiddenTopic() {
+        readerTree();
+
+        assertThat(service.searchTopics(CLIENT, "NCERT math")).extracting(LibraryNodeDto::getPath)
+                .containsExactly("ncert › class-10 › maths");
+        assertThat(service.searchTopics(CLIENT, "maths").get(0).getCourseId()).isEqualTo("ncert");
+        assertThat(service.searchTopics(CLIENT, "science")).isEmpty();
+        assertThat(service.searchTopics(OWNER, "science")).hasSize(1);
+        assertThat(service.searchTopics(CLIENT, "upsc maths")).isEmpty();
+        assertThat(service.searchTopics(CLIENT, "  ")).isEmpty();
+    }
+
+    @Test
+    void aQuestionNamesOnlyTheTopicsThisInstituteSees() {
+        readerTree();
+        when(bank.getQuestions(any(), any(), eq(OWNER), anyInt(), anyInt(), eq(false)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(ownerQuestion())));
+        List<Object[]> placed = new ArrayList<>();
+        placed.add(new Object[]{"lib-q", "maths"});
+        placed.add(new Object[]{"lib-q", "science"});
+        when(repository.findNodesOfQuestions(OWNER, "lib-q")).thenReturn(placed);
+
+        assertThat(service.listQuestions(null, CLIENT, null, 0, 20).getContent().get(0).getNodePaths())
+                .containsExactly("ncert › class-10 › maths");
+    }
 }

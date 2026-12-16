@@ -21,6 +21,9 @@ public class LibraryQuestionDto {
     private QuestionDTO question;
     @Builder.Default
     private List<String> nodeIds = new ArrayList<>();
+    /** Full names of those topics, in the same order: the reader may not have loaded them. */
+    @Builder.Default
+    private List<String> nodePaths = new ArrayList<>();
     private Long assessmentCount;
     /** Concept, past-paper and source tags. */
     @Builder.Default

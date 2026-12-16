@@ -27,4 +27,10 @@ public class LibraryNodeDto {
     private Long hardCount;
     /** Owner only: how many institutes this topic is hidden from. Null for everyone else. */
     private Long hiddenCount;
+    /** Topics directly below this one. Tells a part of the tree that there is more to load. */
+    private Integer childCount;
+    /** Search results only: "NCERT › Class 10 › Science › Electricity". */
+    private String path;
+    /** Search results only: the top-level topic this one sits in, to load the rest of it. */
+    private String courseId;
 }

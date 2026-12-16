@@ -93,6 +93,38 @@ public interface QuestionLibraryNodeRepository extends JpaRepository<QuestionLib
     List<Object[]> countQuestionsPerVisibleNode(@Param("instituteId") String instituteId,
                                                 @Param("nodeIdsCsv") String nodeIdsCsv);
 
+    /**
+     * Same counts again, but only for the topics in forCsv, for showing one part of a large
+     * tree. Everything below them is counted, limited to limitCsv when that is given.
+     */
+    @Query(value = """
+            WITH RECURSIVE sub AS (
+                SELECT n.id AS root_id, n.id AS node_id
+                  FROM question_library_node n
+                 WHERE n.institute_id = :instituteId AND n.status = 'ACTIVE'
+                   AND n.id IN (SELECT unnest(string_to_array(:forCsv, ',')))
+                UNION ALL
+                SELECT s.root_id, c.id
+                  FROM sub s
+                  JOIN question_library_node c ON c.parent_id = s.node_id AND c.status = 'ACTIVE'
+                 WHERE CAST(:limitCsv AS text) IS NULL
+                    OR c.id IN (SELECT unnest(string_to_array(CAST(:limitCsv AS text), ',')))
+            )
+            SELECT s.root_id,
+                   COUNT(DISTINCT q.id) AS total,
+                   COUNT(DISTINCT q.id) FILTER (WHERE q.difficulty = 'EASY') AS easy,
+                   COUNT(DISTINCT q.id) FILTER (WHERE q.difficulty = 'MEDIUM') AS medium,
+                   COUNT(DISTINCT q.id) FILTER (WHERE q.difficulty = 'HARD') AS hard
+              FROM sub s
+              JOIN question_library_mapping m ON m.node_id = s.node_id
+              JOIN question q ON q.id = m.question_id AND q.status = 'ACTIVE'
+             WHERE NOT EXISTS (SELECT 1 FROM question_library_version v WHERE v.old_question_id = q.id)
+             GROUP BY s.root_id
+            """, nativeQuery = true)
+    List<Object[]> countQuestionsOfTopics(@Param("instituteId") String instituteId,
+                                          @Param("forCsv") String forCsv,
+                                          @Param("limitCsv") String limitCsv);
+
     /** Live questions of the institute grouped by difficulty and type. Columns are difficulty, question_type, count. */
     @Query(value = """
             SELECT q.difficulty, q.question_type, COUNT(*)
