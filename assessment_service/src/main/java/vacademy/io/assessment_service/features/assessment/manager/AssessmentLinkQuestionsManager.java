@@ -397,6 +397,8 @@ public class AssessmentLinkQuestionsManager {
             String sectionId = mapping.getSection().getId();
             vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options = null;
             if (!staff && applyReportOptions) {
+                // Someone who neither sits it nor belongs to an institute that runs it gets no questions.
+                if (!isParticipant(user, mapping, assessmentId, participantByAssessment)) continue;
                 String ownerId = mapping.getSection().getAssessment() != null
                         ? mapping.getSection().getAssessment().getId() : assessmentId;
                 options = optionsByAssessment.computeIfAbsent(String.valueOf(ownerId),
@@ -419,10 +421,6 @@ public class AssessmentLinkQuestionsManager {
                         fillOptionsExplanationsOfQuestion.getEvaluationJson(),
                         fillOptionsExplanationsOfQuestion.getQuestionType()));
                 applyLearnerReportOptions(fillOptionsExplanationsOfQuestion, options);
-                if (applyReportOptions && !isParticipant(user, mapping, assessmentId, participantByAssessment)) {
-                    applyLearnerReportOptions(fillOptionsExplanationsOfQuestion,
-                            vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions.HELD);
-                }
             }
             response.get(sectionId).add(fillOptionsExplanationsOfQuestion);
         }
@@ -432,7 +430,7 @@ public class AssessmentLinkQuestionsManager {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     vacademy.io.assessment_service.core.security.RecordInstituteChecks recordInstituteChecks;
 
-    /** Answers are for someone registered for the assessment, or a member of an institute that runs it. */
+    /** Questions and answers are for someone registered for the assessment, or a member of an institute that runs it. */
     boolean isParticipant(CustomUserDetails user, QuestionAssessmentSectionMapping mapping, String assessmentId,
                                   Map<String, Boolean> known) {
         if (recordInstituteChecks == null) return true;
