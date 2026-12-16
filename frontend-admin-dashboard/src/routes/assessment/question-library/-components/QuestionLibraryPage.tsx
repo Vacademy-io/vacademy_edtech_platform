@@ -217,6 +217,19 @@ export const QuestionLibraryPage = () => {
         setShowSubtopics(false);
         resetPaging();
     };
+    // A topic found by search may sit in a course that is not loaded yet: load it, then open.
+    const [opening, setOpening] = useState<string | null>(null);
+    const openFound = (id: string, courseId?: string) => {
+        if (courseId) openCourses([courseId]);
+        if (nodes.some((node) => node.id === id)) open(id);
+        else setOpening(id);
+    };
+    useEffect(() => {
+        if (!opening || !nodes.some((node) => node.id === opening)) return;
+        setOpening(null);
+        open(opening);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- open only sets state
+    }, [opening, nodes]);
     const openUnsorted = () => {
         setCurrent(null);
         setUnsorted(true);
@@ -528,7 +541,8 @@ export const QuestionLibraryPage = () => {
                     onToggle={toggle}
                     onClearGroup={clearGroup}
                     onClearAll={ticked > 0 ? clearFilters : undefined}
-                    onOpenTopic={unsorted ? undefined : (id) => open(id)}
+                    onOpenTopic={unsorted ? undefined : openFound}
+                    inside={currentNode ? nodePath(currentNode.id, nodes) : ''}
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
                     <section className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">

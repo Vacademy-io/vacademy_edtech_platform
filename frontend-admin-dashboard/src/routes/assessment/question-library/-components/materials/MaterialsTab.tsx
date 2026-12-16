@@ -223,7 +223,16 @@ export const MaterialsTab = ({
     // A course is made from a subject: a topic with chapters in it and nothing below those.
     const subjects = useMemo(() => {
         const children = new Map<string, LibraryNode[]>();
-        const names = new Map(nodes.map((node) => [node.id, node.name]));
+        const byId = new Map(nodes.map((node) => [node.id, node]));
+        const namesAbove = (node: LibraryNode) => {
+            const names: string[] = [];
+            let at = node.parent_id ? byId.get(node.parent_id) : undefined;
+            while (at) {
+                names.unshift(at.name);
+                at = at.parent_id ? byId.get(at.parent_id) : undefined;
+            }
+            return names;
+        };
         nodes.forEach((node) => {
             if (node.parent_id)
                 children.set(node.parent_id, [...(children.get(node.parent_id) ?? []), node]);
@@ -231,13 +240,19 @@ export const MaterialsTab = ({
         return nodes
             .map((node) => ({
                 node,
-                parent: node.parent_id ? names.get(node.parent_id) : undefined,
                 chapters: (children.get(node.id) ?? []).filter(
                     (chapter) => totalOf(counts?.by_node[chapter.id]) > 0
                 ).length,
-                deeper: (children.get(node.id) ?? []).some((chapter) => children.has(chapter.id)),
+                // A board that is not open yet still says how much sits below its classes.
+                deeper: (children.get(node.id) ?? []).some(
+                    (chapter) => children.has(chapter.id) || (chapter.child_count ?? 0) > 0
+                ),
             }))
-            .filter((subject) => subject.chapters > 1 && !subject.deeper);
+            .filter((subject) => subject.chapters > 1 && !subject.deeper)
+            .map((subject) => {
+                const [board, ...above] = namesAbove(subject.node);
+                return { ...subject, board, title: [...above, subject.node.name].join(' ') };
+            });
     }, [nodes, counts]);
     const inView = useMemo(() => {
         const roots = current ? [current] : onlyMine && mine.length ? mine : null;
@@ -308,35 +323,42 @@ export const MaterialsTab = ({
 
             <CourseBreadcrumb nodes={nodes} currentId={current} onOpen={open} />
 
-            {!reviewing && inView.length > 0 && (
+            {!reviewing && (inView.length > 0 || (!current && nodes.length > 0)) && (
                 <section className="flex flex-col gap-2">
                     <h3 className="text-body font-semibold text-neutral-700">
                         {t('materials.ready.title')}
                     </h3>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        {inView.slice(0, MAX_READY_COURSES).map(({ node, parent, chapters }) => (
-                            <button
-                                key={node.id}
-                                type="button"
-                                onClick={() => setPackNode(node)}
-                                className="flex items-center gap-3 rounded-lg border border-primary-200 bg-white p-3 text-left shadow-sm hover:border-primary-400"
-                            >
-                                <Sparkle size={20} className="shrink-0 text-primary-500" />
-                                <span className="flex min-w-0 flex-1 flex-col">
-                                    <span className="truncate text-body font-semibold text-neutral-700">
-                                        {[parent, node.name].filter(Boolean).join(' ')}
+                        {inView
+                            .slice(0, MAX_READY_COURSES)
+                            .map(({ node, board, title, chapters }) => (
+                                <button
+                                    key={node.id}
+                                    type="button"
+                                    onClick={() => setPackNode(node)}
+                                    className="flex items-center gap-3 rounded-lg border border-primary-200 bg-white p-3 text-left shadow-sm hover:border-primary-400"
+                                >
+                                    <Sparkle size={20} className="shrink-0 text-primary-500" />
+                                    <span className="flex min-w-0 flex-1 flex-col">
+                                        <span className="truncate text-body font-semibold text-neutral-700">
+                                            {title}
+                                        </span>
+                                        <span className="text-caption text-neutral-500">
+                                            {[
+                                                board,
+                                                t('materials.ready.chapters', { count: chapters }),
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </span>
                                     </span>
-                                    <span className="text-caption text-neutral-500">
-                                        {t('materials.ready.chapters', { count: chapters })}
+                                    <span className="shrink-0 text-body text-primary-500">
+                                        {t('materials.ready.use')}
                                     </span>
-                                </span>
-                                <span className="shrink-0 text-body text-primary-500">
-                                    {t('materials.ready.use')}
-                                </span>
-                            </button>
-                        ))}
+                                </button>
+                            ))}
                     </div>
-                    {inView.length > MAX_READY_COURSES && (
+                    {(inView.length > MAX_READY_COURSES || inView.length === 0) && (
                         <p className="text-caption text-neutral-500">{t('materials.ready.more')}</p>
                     )}
                 </section>

@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
     facets: undefined as unknown,
     lastFilters: undefined as Record<string, unknown> | undefined,
     lastScope: undefined as string | null | undefined,
+    lastTopicSearch: undefined as string | undefined,
+    found: [] as unknown[],
 }));
 
 vi.mock('react-i18next', () => ({
@@ -95,6 +97,10 @@ vi.mock('../-services/question-library-services', async (original) => {
             refetch: () => undefined,
         }),
         useLibraryRefresh: () => () => undefined,
+        useTopicSearch: (query: string) => {
+            state.lastTopicSearch = query;
+            return { data: state.found, isLoading: false };
+        },
     };
 });
 
@@ -143,6 +149,40 @@ describe('QuestionLibraryPage', () => {
         expect(screen.getByText('comingSoon.title')).toBeTruthy();
         expect(screen.queryByText('stats.questions')).toBeNull();
         expect(screen.queryByPlaceholderText('filters.search')).toBeNull();
+    });
+
+    it('finds a chapter of a closed course and opens it once the course is loaded', () => {
+        const course = { ...topic, id: 'ncert', name: 'NCERT', child_count: 1 };
+        const tree = (nodes: unknown[]) => ({
+            nodes,
+            summary: summary(1),
+            max_depth: 4,
+            can_manage: false,
+        });
+        state.tree = tree([course]);
+        state.questions = [question];
+        state.found = [
+            {
+                ...topic,
+                id: 'elec',
+                parent_id: 'ncert',
+                name: 'Electricity',
+                path: 'NCERT › Electricity',
+                course_id: 'ncert',
+            },
+        ];
+        const { rerender } = render(<QuestionLibraryPage />);
+
+        fireEvent.change(screen.getByPlaceholderText('facets.searchIn'), {
+            target: { value: 'elec' },
+        });
+        expect(state.lastTopicSearch?.trim()).toBe('elec');
+        fireEvent.click(screen.getByText('Electricity'));
+        expect(state.openCourses).toHaveBeenCalledWith(['ncert']);
+
+        state.tree = tree([course, { ...topic, id: 'elec', parent_id: 'ncert' }]);
+        rerender(<QuestionLibraryPage />);
+        expect(state.lastFilters?.library_node_ids).toEqual(['elec']);
     });
 
     it('lets a reader browse a filled library but offers nothing that changes it', () => {

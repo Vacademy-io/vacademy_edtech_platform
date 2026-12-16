@@ -7,6 +7,7 @@ import { MyInput } from '@/components/design-system/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { useTopicSearch } from '../-services/question-library-services';
 import { activeFacetChips, type FacetGroup, type FacetKey } from '../-utils/library-facets';
 import { difficultyTone } from './library-constants';
 
@@ -15,17 +16,72 @@ const COLLAPSED_ROWS = 6;
 /** A group longer than this gets its own search box. */
 const SEARCH_FROM = 8;
 
+/** Topics deeper down whose name matches, found on the server because most of the tree is not loaded. */
+const TopicHits = ({
+    query,
+    inside,
+    shown,
+    onOpen,
+}: {
+    query: string;
+    /** Path of the open topic, empty at the top. */
+    inside: string;
+    /** Already listed above. */
+    shown: string[];
+    onOpen: (id: string, courseId?: string) => void;
+}) => {
+    const { t } = useTranslation('assessmentQuestionLibrary');
+    // The words of the open topic keep the search inside it.
+    const found = useTopicSearch(`${inside} ${query}`);
+    const hits = (found.data ?? []).filter(
+        (node) =>
+            !shown.includes(node.id) && (!inside || (node.path ?? '').startsWith(`${inside} › `))
+    );
+    if (found.isLoading) return <Skeleton className="h-8 w-full rounded-md" />;
+    if (hits.length === 0)
+        return shown.length > 0 ? null : (
+            <p className="p-1 text-caption text-neutral-500">{t('facets.noMatch')}</p>
+        );
+    return (
+        <ul className="flex max-h-72 flex-col overflow-y-auto">
+            {hits.map((node) => (
+                <li key={node.id}>
+                    <button
+                        type="button"
+                        title={node.path ?? node.name}
+                        onClick={() => onOpen(node.id, node.course_id ?? undefined)}
+                        className="flex w-full items-center gap-2 rounded-md p-1 text-left text-body text-neutral-700 hover:bg-neutral-50"
+                    >
+                        <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="truncate">{node.name}</span>
+                            <span className="truncate text-caption text-neutral-500">
+                                {(node.path ?? '').slice(inside ? inside.length + 3 : 0)}
+                            </span>
+                        </span>
+                        <span className="shrink-0 text-caption text-neutral-500">
+                            {node.question_count}
+                        </span>
+                    </button>
+                </li>
+            ))}
+        </ul>
+    );
+};
+
 const FacetGroupSection = ({
     group,
     onToggle,
     onClear,
     onOpenTopic,
+    inside = '',
 }: {
     group: FacetGroup;
     onToggle: (value: string) => void;
     onClear: () => void;
     /** Topics only: opens the topic instead of ticking it. */
-    onOpenTopic?: (id: string) => void;
+    onOpenTopic?: (id: string, courseId?: string) => void;
+    /** Topics only: path of the open topic, which the search stays inside. */
+    inside?: string;
 }) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
     const [collapsed, setCollapsed] = useState(false);
@@ -44,6 +100,7 @@ const FacetGroupSection = ({
                   (item, i) => i < COLLAPSED_ROWS || group.selected.includes(item.value)
               );
     const hidden = matching.length - visible.length;
+    const searchesTopics = !!onOpenTopic && needle.length > 1;
     const isDifficulty = group.key === 'difficulties';
 
     return (
@@ -71,7 +128,8 @@ const FacetGroupSection = ({
             </div>
             {!collapsed && (
                 <>
-                    {group.items.length > SEARCH_FROM && (
+                    {(group.items.length > SEARCH_FROM ||
+                        (onOpenTopic && group.items.length > 0)) && (
                         <MyInput
                             inputType="text"
                             inputPlaceholder={t('facets.searchIn', { name: group.title })}
@@ -137,12 +195,23 @@ const FacetGroupSection = ({
                                 </li>
                             );
                         })}
-                        {visible.length === 0 && (
+                        {visible.length === 0 && !searchesTopics && (
                             <li className="p-1 text-caption text-neutral-500">
                                 {t('facets.noMatch')}
                             </li>
                         )}
                     </ul>
+                    {searchesTopics && (
+                        <TopicHits
+                            query={query.trim()}
+                            inside={inside}
+                            shown={visible.map((item) => item.value)}
+                            onOpen={(id, courseId) => {
+                                setQuery('');
+                                onOpenTopic(id, courseId);
+                            }}
+                        />
+                    )}
                     {!needle && (hidden > 0 || showAll) && matching.length > COLLAPSED_ROWS && (
                         <MyButton
                             type="button"
@@ -176,6 +245,7 @@ export const LibraryFacetPanel = ({
     onClearGroup,
     onClearAll,
     onOpenTopic,
+    inside,
 }: {
     groups: FacetGroup[];
     /** First load only: later refreshes keep the old numbers on screen. */
@@ -186,7 +256,9 @@ export const LibraryFacetPanel = ({
     onToggle: (key: FacetKey, value: string) => void;
     onClearGroup: (key: FacetKey) => void;
     onClearAll?: () => void;
-    onOpenTopic?: (id: string) => void;
+    onOpenTopic?: (id: string, courseId?: string) => void;
+    /** Path of the open topic, empty at the top. */
+    inside?: string;
 }) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
     return (
@@ -230,6 +302,7 @@ export const LibraryFacetPanel = ({
                         onToggle={(value) => onToggle(group.key, value)}
                         onClear={() => onClearGroup(group.key)}
                         onOpenTopic={group.key === 'topics' ? onOpenTopic : undefined}
+                        inside={inside}
                     />
                 ))
             )}
