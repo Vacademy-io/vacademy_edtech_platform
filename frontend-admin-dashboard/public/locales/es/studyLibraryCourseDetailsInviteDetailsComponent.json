@@ -8,7 +8,7 @@
     "invitePage": "Página de invitación",
     "copyFailed": "Error al copiar",
     "unexpectedError": "Se produjo un error inesperado",
-    "searchPlaceholder": "Buscar por nombre o código de invitación",
+    "searchPlaceholder": "Buscar por nombre o código de invitación, o nombre del lote",
     "clearSearch": "Borrar búsqueda",
     "resultCount_one": "{{count}} enlace de invitación",
     "resultCount_many": "{{count}} enlaces de invitación",
