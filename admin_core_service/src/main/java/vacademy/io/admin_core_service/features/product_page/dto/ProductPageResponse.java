@@ -2,7 +2,9 @@ package vacademy.io.admin_core_service.features.product_page.dto;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
+import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentPlanDTO;
 import java.util.List;
 
 @Data
@@ -26,6 +28,15 @@ public class ProductPageResponse {
      * can filter fields when a learner deselects a course.
      */
     private List<ProductPageAggregatedFieldDTO> aggregatedCustomFields;
+
+    /**
+     * Only present on the compact shape (open by-code with {@code compact=true}): each
+     * distinct payment plan once, in first-seen order. Mappings then point at their plan
+     * through {@code paymentPlanRef} instead of embedding a copy. Absent (not null) on
+     * every other response.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<PaymentPlanDTO> paymentPlans;
 
     /** Resolved from institute payment gateway config. */
     private String vendor;
