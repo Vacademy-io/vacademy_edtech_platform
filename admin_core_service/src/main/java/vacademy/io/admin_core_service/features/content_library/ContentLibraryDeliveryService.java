@@ -54,6 +54,9 @@ public class ContentLibraryDeliveryService {
     private static final int MAX_ITEMS = 500;
     private static final Pattern FILE_ID = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
     private static final Pattern YOUTUBE = Pattern.compile("^https://(www\\.)?(youtube\\.com|youtu\\.be)/\\S+$");
+    /** Our own interactive pages (interactive_library/ in this repository). Only these may run inside a lesson. */
+    private static final Pattern OUR_INTERACTIVE = Pattern.compile(
+            "^https://d1om4dxj9e7kkd\\.cloudfront\\.net/content-library/interactive/v\\d+(/[a-z0-9-]+)+/index\\.html(\\?[A-Za-z0-9=&,._-]*)?$");
     private static final Set<String> KINDS = Set.of("VIDEO", "PDF", "INTERACTIVE");
 
     private final CourseService courseService;
@@ -139,6 +142,8 @@ public class ContentLibraryDeliveryService {
                 slideService.addVideoSlide(video(item, title, status, order++), chapterId, instituteId);
             } else if ("FILE".equals(item.delivery())) {
                 slideService.addDocumentSlide(document("PDF", item.value(), title, credit(item), status, order++), chapterId, instituteId);
+            } else if ("INTERACTIVE".equals(item.kind()) && OUR_INTERACTIVE.matcher(item.value()).matches()) {
+                slideService.addDocumentSlide(document("HTML", interactiveHtml(item.value(), title), title, credit(item), status, order++), chapterId, instituteId);
             } else {
                 String url = HtmlUtils.htmlEscape(item.value());
                 String html = "<html><head></head><body><p><a href='" + url + "' target='_blank' rel='noreferrer noopener'>"
@@ -148,6 +153,16 @@ public class ContentLibraryDeliveryService {
         }
         slideService.addDocumentSlide(document("DOC", creditsHtml(items), CREDITS_TITLE, null, status, order), chapterId, instituteId);
         return items.size();
+    }
+
+    /** The page in a frame. Its quiz result is passed on, so a finished quiz counts like any other lesson page. */
+    static String interactiveHtml(String address, String title) {
+        return "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<style>html,body{margin:0}iframe{display:block;width:100%;height:clamp(540px,60vw,680px);border:0}</style></head><body>"
+                + "<iframe id='activity' title='" + HtmlUtils.htmlEscape(title) + "' src='" + HtmlUtils.htmlEscape(address)
+                + "' allow='fullscreen *'></iframe><script>addEventListener('message',function(e){var d=e.data;"
+                + "if(e.source===document.getElementById('activity').contentWindow&&d&&d.type==='vacademy:complete')"
+                + "parent.postMessage({type:d.type,score:d.score,maxScore:d.maxScore,wrong:d.wrong},'*')})</script></body></html>";
     }
 
     private static AddVideoSlideDTO video(Item item, String title, String status, int order) {
