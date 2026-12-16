@@ -4827,6 +4827,10 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             edge = min(crect.x1, found[len(found) * 3 // 4])
         else:
             edge = sheet.x1 if sheet.width >= crect.width * 0.6 else crect.x1 - 12.0
+        # The paper mask cannot tell a notebook from the desk beside it when they are close in
+        # colour, so the edge it finds can be well past the paper's (a Circles copy: the
+        # column of marks was drawn on the desk). The column stays inside the page.
+        edge = min(edge, crect.x1 - crect.width * 0.07)
         edge -= 5.0
         sheet = fitz.Rect(sheet.x0, sheet.y0, max(sheet.x1, edge + 1.0), sheet.y1)
         _CLIP[0] = sheet
@@ -4866,7 +4870,13 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             text = _latin1(str(score.get("text") or "").strip())
             if not text:
                 continue
-            if outside:
+            # A one-mark answer is marked by its tick or cross, as an examiner marks an
+            # objective list: "1/1" written beside it is unreadable in a pen hand ("1" is a
+            # single stroke, so "1/1" came out as "///") and says nothing the tick does not.
+            # The total at the front still adds them up.
+            one_mark_by_tick = (not outside and str(v.get("question_id")) in objective
+                                and float(v.get("max_marks") or 0) <= 1.0)
+            if outside or one_mark_by_tick:
                 # Comments outside: the marks are given in the panel only.
                 text = ""
             width = _pen_text_width(text, score_size) if text else 0.0
@@ -4905,7 +4915,7 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             # line: sent to the normal placement it floated into the left margin
             # beside other answers. Only one pushed left of the circled total,
             # into the writing, goes there.
-            if outside:
+            if outside or one_mark_by_tick:
                 done.add(id(score))
                 scores.add(q_no)
                 room = sheet.x1 - 2.0
