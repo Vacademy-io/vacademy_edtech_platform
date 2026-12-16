@@ -35,9 +35,12 @@ public class QuizResultsController {
     private final QuizResultsService quizResultsService;
     private final AnswerKeyAccess answerKeyAccess;
     private final AuthoringAnswerAccess authoringAnswerAccess;
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** These carry the answer key, so they follow the switch that keeps it from non-staff. */
     private void requireResultsReader(CustomUserDetails user, String batchId) {
+        // Other learners' names, contacts and marks: staff of the batch's institute only.
+        staffRouteGuard.staffOfPackageSession("quizResults", user, batchId);
         if (answerKeyAccess.isOn(AnswerKeySurface.AUTHORING)) {
             authoringAnswerAccess.requireResultsReader(user, batchId);
         }

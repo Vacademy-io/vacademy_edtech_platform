@@ -33,12 +33,14 @@ import java.util.List;
 public class CourseCertificateController {
 
     private final CourseCertificateService courseCertificateService;
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     @GetMapping("/settings")
     public ResponseEntity<CourseCertificateSettingsResponse> getSettings(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam String instituteId,
             @RequestParam String packageId) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         return ResponseEntity.ok(courseCertificateService.getSettings(instituteId, packageId));
     }
 
@@ -48,6 +50,7 @@ public class CourseCertificateController {
             @RequestParam String instituteId,
             @RequestParam String packageId,
             @RequestBody CourseCertificateSettingDto request) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         courseCertificateService.saveSettings(instituteId, packageId, request);
         return ResponseEntity.ok("Updated Successfully");
     }
@@ -58,6 +61,7 @@ public class CourseCertificateController {
             @RequestParam String instituteId,
             @RequestParam String packageSessionId,
             @RequestParam(required = false) String packageId) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         return ResponseEntity.ok(courseCertificateService.getDashboard(instituteId, packageSessionId, packageId));
     }
 
@@ -71,6 +75,7 @@ public class CourseCertificateController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         return ResponseEntity.ok(courseCertificateService
                 .getLearners(instituteId, packageSessionId, packageId, search, status, page, size));
     }
@@ -89,6 +94,7 @@ public class CourseCertificateController {
             @RequestParam(required = false) String courseName,
             @RequestParam(defaultValue = "false") boolean force,
             @RequestParam(defaultValue = "true") boolean notify) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         return ResponseEntity.ok(courseCertificateService
                 .issueForLearner(user, instituteId, packageSessionId, userId, regenerate, courseName, force, notify));
     }
@@ -105,6 +111,7 @@ public class CourseCertificateController {
             @RequestParam String packageSessionId,
             @RequestParam(required = false) List<String> userIds,
             @RequestParam(defaultValue = "false") boolean notify) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         int queued = courseCertificateService.regenerateBatch(user, instituteId, packageSessionId, userIds, notify);
         return ResponseEntity.ok("Re-rendering " + queued + " certificates in the background");
     }
@@ -118,6 +125,7 @@ public class CourseCertificateController {
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam String instituteId,
             @RequestParam String packageId) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         return ResponseEntity.ok(courseCertificateService.getCourseTests(user, instituteId, packageId));
     }
 
@@ -128,6 +136,7 @@ public class CourseCertificateController {
             @RequestParam String instituteId,
             @RequestParam String packageSessionId,
             @RequestParam String userId) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         return ResponseEntity.ok(courseCertificateService.getEligibility(user, instituteId, packageSessionId, userId));
     }
 
@@ -136,6 +145,7 @@ public class CourseCertificateController {
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam String instituteId,
             @RequestParam String certificateId) {
+        staffRouteGuard.staffOfListedInstitutes(user, java.util.List.of(instituteId));
         courseCertificateService.resend(instituteId, certificateId);
         return ResponseEntity.ok("Certificate email sent");
     }

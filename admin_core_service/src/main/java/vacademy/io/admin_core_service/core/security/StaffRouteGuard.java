@@ -108,6 +108,26 @@ public class StaffRouteGuard {
         staffOf(route, user, batches(packageSessionId == null ? null : List.of(packageSessionId), null));
     }
 
+    /**
+     * Staff of every institute a learner list is asked for; with none named, the caller's own
+     * ({@code clientId}) institute, which is also what the list must then be limited to.
+     *
+     * @return the institutes to list
+     */
+    public List<String> staffOfListedInstitutes(CustomUserDetails user, Collection<String> instituteIds) {
+        List<String> listed = instituteIds == null ? List.of()
+                : instituteIds.stream().filter(StringUtils::hasText).distinct().toList();
+        if (listed.isEmpty()) {
+            listed = StringUtils.hasText(validator.clientInstituteId())
+                    ? List.of(validator.clientInstituteId()) : List.of();
+        }
+        if (listed.isEmpty()) {
+            throw new ForbiddenException("Access denied: no institute named");
+        }
+        listed.forEach(institute -> validator.requireStaffAccess(user, institute));
+        return listed;
+    }
+
     /** Staff now; staged: staff of an institute the learner is enrolled in. */
     public void staffOfLearner(String route, CustomUserDetails user, String learnerUserId) {
         staffOf(route, user, anyOf(() -> records.ofLearner(learnerUserId)));

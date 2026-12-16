@@ -54,7 +54,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements HandlerInterceptor, WebMvcConfigurer {
 
     private static final Logger log = LoggerFactory.getLogger(NamedInstituteGuard.class);
-    private static final Set<String> NAMES = Set.of("instituteId", "institute_id");
+    private static final Set<String> NAMES = Set.of("instituteId", "institute_id", "instituteIds", "institute_ids");
     private static final int MAX_ITEMS = 200;
 
     private final InstituteAccessValidator validator;
@@ -63,6 +63,7 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
     private final Cache<String, Set<String>> memberships = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(5)).maximumSize(50_000).build();
     private final Map<Class<?>, Optional<Method>> readers = new ConcurrentHashMap<>();
+    private final Map<Class<?>, Optional<Method>> listReaders = new ConcurrentHashMap<>();
     private final Cache<String, Boolean> logged = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(10)).maximumSize(20_000).build();
 
@@ -136,20 +137,31 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
         if (item == null || item.getClass().getName().startsWith("java.")) {
             return;
         }
-        readers.computeIfAbsent(item.getClass(), NamedInstituteGuard::reader).ifPresent(method -> {
-            try {
-                add(named, method.invoke(item));
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                log.debug("instituteId of {} could not be read", item.getClass().getSimpleName());
-            }
-        });
+        readers.computeIfAbsent(item.getClass(), NamedInstituteGuard::reader).ifPresent(method -> addFrom(named, item, method));
+        listReaders.computeIfAbsent(item.getClass(), NamedInstituteGuard::listReader).ifPresent(method -> addFrom(named, item, method));
+    }
+
+    private static void addFrom(Set<String> named, Object item, Method method) {
+        try {
+            add(named, method.invoke(item));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            log.debug("institute of {} could not be read", item.getClass().getSimpleName());
+        }
     }
 
     private static Optional<Method> reader(Class<?> type) {
-        for (String name : new String[]{"getInstituteId", "instituteId"}) {
+        return method(type, String.class, "getInstituteId", "instituteId");
+    }
+
+    private static Optional<Method> listReader(Class<?> type) {
+        return method(type, Collection.class, "getInstituteIds", "instituteIds");
+    }
+
+    private static Optional<Method> method(Class<?> type, Class<?> returns, String... names) {
+        for (String name : names) {
             try {
                 Method method = type.getMethod(name);
-                if (method.getReturnType() == String.class) {
+                if (returns.isAssignableFrom(method.getReturnType())) {
                     method.trySetAccessible();
                     return Optional.of(method);
                 }
@@ -163,6 +175,8 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
     private static void add(Set<String> named, Object value) {
         if (value instanceof String text) {
             named.add(text);
+        } else if (value instanceof Collection<?> several) {
+            several.stream().limit(MAX_ITEMS).forEach(one -> add(named, one));
         }
     }
 
