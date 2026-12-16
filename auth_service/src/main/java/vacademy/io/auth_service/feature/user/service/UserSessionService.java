@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -156,11 +157,15 @@ public class UserSessionService {
         log.info("Session terminated by token");
     }
 
-    /** Whether this login is on the device list, so renewing must keep it there. */
+    /**
+     * Whether a device limit counts this login, so renewing must keep it the same learner login.
+     * Every login gets a session row on first use; only an institute with a limit counts them.
+     */
     @Transactional(readOnly = true)
-    public boolean isTracked(String loginKey) {
-        return loginKey != null
-                && !sessionRepository.findBySessionTokenAndIsActive(SESSION_PREFIX + loginKey, true).isEmpty();
+    public boolean countsTowardsLimit(String loginKey) {
+        return loginKey != null && sessionRepository.findBySessionTokenAndIsActive(SESSION_PREFIX + loginKey, true)
+                .stream().map(UserSession::getInstituteId).filter(Objects::nonNull)
+                .anyMatch(institute -> settingsService.getMaxActiveSessions(institute) > 0);
     }
 
     private String generateSessionIdFromJwt(String jwt) {

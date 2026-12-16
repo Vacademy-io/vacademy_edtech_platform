@@ -747,11 +747,11 @@ public class LearnerAuthManager {
                                                         .stream()
                                                         .map(UserPermission::getPermissionId).toList();
                                         // A login the device limit counts stays that one learner portal login.
-                                        boolean tracked = userSessionService.isTracked(found.getLoginKey());
-                                        RefreshToken login = refreshTokenRequestDTO.isSeparate() && !tracked
+                                        boolean counted = userSessionService.countsTowardsLimit(found.getLoginKey());
+                                        RefreshToken login = refreshTokenRequestDTO.isSeparate() && !counted
                                                         ? refreshTokenService.branch(found)
                                                         : refreshTokenService.renew(found, refreshTokenRequestDTO.getToken());
-                                        String accessToken = tracked
+                                        String accessToken = counted
                                                         ? jwtService.generateLearnerPortalToken(user, roles, permissions, login.getLoginKey())
                                                         : jwtService.generateToken(user, roles, permissions, login.getLoginKey());
                                         // Always send a refresh token: the learner app stores
