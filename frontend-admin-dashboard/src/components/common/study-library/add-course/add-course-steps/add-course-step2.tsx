@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import AddCourseStep2StructureTypes from './add-course-step2-structure-types';
 import { MyButton } from '@/components/design-system/button';
 import SessionLevelMappingDialog from './SessionLevelMappingDialog';
+import { ExistingNewTabs, ExistingPicker } from './existing-picker';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -565,6 +566,152 @@ export const AddCourseStep2 = ({
             });
         }
         return batches;
+    };
+
+    // Sessions + levels: the "Existing" tab lists each session once (not every session + level
+    // pair), and the level step then lists each level once. Both read the institute's real
+    // batches directly, so they do not depend on which pairs were ticked earlier.
+    const realExistingBatches = existingBatches.filter(
+        (batch: ExistingBatch) =>
+            batch.session.session_name.toLowerCase() !== 'default' &&
+            batch.level.level_name.toLowerCase() !== 'default'
+    );
+    const addedSessionIds = new Set(sessions.map((s) => s.id));
+    const existingSessionOptions = (() => {
+        const bySession = new Map<
+            string,
+            { id: string; name: string; startDate: string; levelIds: Set<string> }
+        >();
+        realExistingBatches.forEach((batch: ExistingBatch) => {
+            if (addedSessionIds.has(batch.session.id)) return;
+            const entry = bySession.get(batch.session.id) ?? {
+                id: batch.session.id,
+                name: batch.session.session_name,
+                startDate: batch.session.start_date,
+                levelIds: new Set<string>(),
+            };
+            entry.levelIds.add(batch.level.id);
+            bySession.set(batch.session.id, entry);
+        });
+        return Array.from(bySession.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+    })();
+    const [selectedExistingSessionIds, setSelectedExistingSessionIds] = useState<string[]>([]);
+    const addSelectedExistingSessions = () => {
+        const picked = existingSessionOptions.filter((s) =>
+            selectedExistingSessionIds.includes(s.id)
+        );
+        if (picked.length === 0) return;
+        const added: Session[] = picked.map((s) => ({
+            id: s.id,
+            name: s.name,
+            startDate: s.startDate,
+            levels: [],
+            batchId: `session-${s.id}`,
+            newSession: false,
+        }));
+        const updatedSessions = [...sessions, ...added];
+        setSessions(updatedSessions);
+        form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+        setSelectedExistingSessionIds([]);
+        setShowAddSession(false);
+    };
+
+    // Add selected levels to one session. Existing levels keep their real id and are not "new".
+    const addExistingLevelsToSession = (
+        sessionId: string,
+        picked: Array<{ id: string; name: string }>
+    ) => {
+        const updatedSessions = sessions.map((session) => {
+            if (session.id !== sessionId) return session;
+            const fresh = picked
+                .filter((level) => !session.levels.some((l) => l.id === level.id))
+                .map((level) => ({
+                    id: level.id,
+                    name: level.name,
+                    userIds: [],
+                    batchId: `${sessionId}:${level.id}`,
+                    newLevel: false,
+                    containsSubgroup: false,
+                    subgroups: [],
+                }));
+            return { ...session, levels: [...session.levels, ...fresh] };
+        });
+        setSessions(updatedSessions);
+        form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+    };
+
+    // Sessions + levels: one level list for the whole course, applied to every session added.
+    const panelSessions = sessions.filter(
+        (s) => s.id !== 'DEFAULT' && s.name.toLowerCase() !== 'default'
+    );
+    const panelLevelOptions = (() => {
+        const byLevel = new Map<string, { id: string; name: string }>();
+        realExistingBatches.forEach((batch: ExistingBatch) => {
+            if (byLevel.has(batch.level.id)) return;
+            // Hide a level once every session already has it
+            if (
+                panelSessions.length > 0 &&
+                panelSessions.every((s) => s.levels.some((l) => l.id === batch.level.id))
+            ) {
+                return;
+            }
+            byLevel.set(batch.level.id, { id: batch.level.id, name: batch.level.level_name });
+        });
+        return Array.from(byLevel.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+    })();
+    const [levelPanelModeRaw, setLevelPanelMode] = useState<'existing' | 'new'>('existing');
+    const panelLevelMode = panelLevelOptions.length === 0 ? 'new' : levelPanelModeRaw;
+    const [selectedPanelLevelIds, setSelectedPanelLevelIds] = useState<string[]>([]);
+    const [newPanelLevelName, setNewPanelLevelName] = useState('');
+    const addPanelLevels = () => {
+        let picked: Array<{ id: string; name: string; isNew: boolean }> = [];
+        if (panelLevelMode === 'existing') {
+            picked = panelLevelOptions
+                .filter((level) => selectedPanelLevelIds.includes(level.id))
+                .map((level) => ({ ...level, isNew: false }));
+        } else if (newPanelLevelName.trim()) {
+            const name = newPanelLevelName.trim();
+            const sameName = realExistingBatches.find(
+                (b: ExistingBatch) => b.level.level_name.trim().toLowerCase() === name.toLowerCase()
+            );
+            // Typing a name the institute already has reuses that level instead of duplicating it
+            picked = [
+                sameName
+                    ? { id: sameName.level.id, name: sameName.level.level_name, isNew: false }
+                    : { id: Date.now().toString(), name, isNew: true },
+            ];
+        }
+        if (picked.length === 0 || panelSessions.length === 0) return;
+        const updatedSessions = sessions.map((session) => {
+            if (!panelSessions.some((s) => s.id === session.id)) return session;
+            const fresh = picked
+                .filter(
+                    (level) =>
+                        !session.levels.some((l) =>
+                            level.isNew
+                                ? l.name.trim().toLowerCase() === level.name.toLowerCase()
+                                : l.id === level.id
+                        )
+                )
+                .map((level) => ({
+                    id: level.id,
+                    name: level.name,
+                    userIds: [],
+                    batchId: `${session.id}:${level.id}`,
+                    newLevel: level.isNew,
+                    containsSubgroup: false,
+                    subgroups: [],
+                }));
+            return { ...session, levels: [...session.levels, ...fresh] };
+        });
+        setSessions(updatedSessions);
+        form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+        setSelectedPanelLevelIds([]);
+        setNewPanelLevelName('');
     };
 
     // Add this before the return statement in AddCourseStep2
@@ -1712,14 +1859,14 @@ export const AddCourseStep2 = ({
         ) {
             const hasExistingOptions =
                 hasLevels === 'yes'
-                    ? availableExistingBatches.length > 0
+                    ? existingSessionOptions.length > 0
                     : getDeduplicatedSessions(availableExistingBatches).length > 0;
             setShowAddSession(true);
             setAddSessionMode(hasExistingOptions ? 'existing' : 'new');
         }
         prevHasSessionsRef.current = hasSessions;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [hasSessions, hasLevels, availableExistingBatches.length]);
+    }, [hasSessions, hasLevels, availableExistingBatches.length, existingSessionOptions.length]);
 
     useEffect(() => {
         // When levels-only mode is turned on by the user, or already enabled on mount, open Add Level panel and choose tab
@@ -1862,187 +2009,6 @@ export const AddCourseStep2 = ({
                                         </>
                                     )}
 
-                                {!isEdit &&
-                                    courseSettings?.courseStructure?.enableLevels !== false && (
-                                        <Separator className="bg-gray-200" />
-                                    )}
-
-                                {/* Contains Levels Radio */}
-                                {!isEdit &&
-                                    courseSettings?.courseStructure?.enableLevels !== false && (
-                                        <div className="space-y-2">
-                                            <Label className="block text-base font-medium text-gray-900">
-                                                Contains{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Level,
-                                                    SystemTerms.Level
-                                                )}
-                                                s?
-                                            </Label>
-                                            <p className="text-sm text-gray-600">
-                                                {getTerminology(
-                                                    ContentTerms.Level,
-                                                    SystemTerms.Level
-                                                )}{' '}
-                                                organize a{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Course,
-                                                    SystemTerms.Course
-                                                ).toLocaleLowerCase()}{' '}
-                                                into structured learning stages. These stages may
-                                                represent increasing difficulty, different modules,
-                                                or key milestones within the{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Course,
-                                                    SystemTerms.Course
-                                                ).toLocaleLowerCase()}{' '}
-                                                . For eg: Basic, Advanced
-                                            </p>
-                                            <RadioGroup
-                                                value={hasLevels}
-                                                onValueChange={(value) => {
-                                                    setHasLevels(value);
-                                                    // Clear levels when switching to 'no'
-                                                    if (value === 'no') {
-                                                        setSessions(
-                                                            sessions.map((session) => ({
-                                                                ...session,
-                                                                levels: [],
-                                                            }))
-                                                        );
-                                                    }
-                                                }}
-                                                className="flex gap-6"
-                                            >
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="yes" id="levels-yes" />
-                                                    <Label
-                                                        htmlFor="levels-yes"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        Yes
-                                                    </Label>
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="no" id="levels-no" />
-                                                    <Label
-                                                        htmlFor="levels-no"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        No
-                                                    </Label>
-                                                </div>
-                                            </RadioGroup>
-                                        </div>
-                                    )}
-
-                                {/* Contains Subgroup Radio
-                                 * Only show when sessions are enabled for the course
-                                 * AND the global course settings default filter is
-                                 * restricted to parents/children (not ALL).
-                                 */}
-                                {hasSessions === 'yes' && enableSubgroupControls && (
-                                    <>
-                                        <Separator className="bg-gray-200" />
-                                        <div className="space-y-2">
-                                            <Label className="block text-base font-medium text-gray-900">
-                                                Contains subgroup?
-                                            </Label>
-                                            <p className="text-sm text-gray-600">
-                                                Subgroups let you split a single batch into smaller
-                                                groups (for example, Morning Batch A, Morning Batch
-                                                B). All subgroups will be created under the same{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Session,
-                                                    SystemTerms.Session
-                                                ).toLocaleLowerCase()}{' '}
-                                                and{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Level,
-                                                    SystemTerms.Level
-                                                ).toLocaleLowerCase()}{' '}
-                                                configured for this{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Course,
-                                                    SystemTerms.Course
-                                                ).toLocaleLowerCase()}
-                                                .
-                                            </p>
-                                            <RadioGroup
-                                                value={containsSubgroup ? 'yes' : 'no'}
-                                                onValueChange={(value) =>
-                                                    handleToggleContainsSubgroup(
-                                                        value as 'yes' | 'no'
-                                                    )
-                                                }
-                                                className="flex gap-6"
-                                            >
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="yes" id="subgroup-yes" />
-                                                    <Label
-                                                        htmlFor="subgroup-yes"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        Yes
-                                                    </Label>
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="no" id="subgroup-no" />
-                                                    <Label
-                                                        htmlFor="subgroup-no"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        No
-                                                    </Label>
-                                                </div>
-                                            </RadioGroup>
-                                        </div>
-                                    </>
-                                )}
-
-                                {/* Subgroups configuration */}
-                                {hasSessions === 'yes' &&
-                                    enableSubgroupControls &&
-                                    containsSubgroup && (
-                                        <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                                            <Label className="text-base font-medium text-gray-900">
-                                                Subgroups
-                                            </Label>
-                                            <p className="text-sm text-gray-600">
-                                                Subgroups are now configured separately for each
-                                                level inside the session cards below. Enable this
-                                                option to reveal per-level subgroup inputs.
-                                            </p>
-                                        </div>
-                                    )}
-
-                                {/* Info message when both are No */}
-                                {hasSessions !== 'yes' && hasLevels !== 'yes' && (
-                                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                                        <p className="text-sm text-blue-700">
-                                            This{' '}
-                                            {getTerminology(
-                                                ContentTerms.Course,
-                                                SystemTerms.Course
-                                            ).toLocaleLowerCase()}{' '}
-                                            will not have any{' '}
-                                            {getTerminology(
-                                                ContentTerms.Session,
-                                                SystemTerms.Session
-                                            )}{' '}
-                                            or{' '}
-                                            {getTerminology(ContentTerms.Level, SystemTerms.Level)}.
-                                            {getTerminology(RoleTerms.Learner, SystemTerms.Learner)}
-                                            s will directly access the{' '}
-                                            {getTerminology(
-                                                ContentTerms.Course,
-                                                SystemTerms.Course
-                                            ).toLocaleLowerCase()}{' '}
-                                            content.
-                                        </p>
-                                    </div>
-                                )}
-
                                 {/* Sessions Management */}
                                 {hasSessions === 'yes' && (
                                     <div className="space-y-3">
@@ -2095,69 +2061,27 @@ export const AddCourseStep2 = ({
                                             <Card className="border-gray-200">
                                                 <CardContent className="p-3">
                                                     <div className="mb-3">
-                                                        <RadioGroup
-                                                            value={addSessionMode}
-                                                            onValueChange={(val) =>
-                                                                setAddSessionMode(
-                                                                    val as 'new' | 'existing'
-                                                                )
+                                                        <ExistingNewTabs
+                                                            mode={addSessionMode}
+                                                            onModeChange={setAddSessionMode}
+                                                            existingCount={
+                                                                hasSessions === 'yes' &&
+                                                                hasLevels === 'yes'
+                                                                    ? existingSessionOptions.length
+                                                                    : 0
                                                             }
-                                                            className="flex gap-6"
-                                                        >
-                                                            <div className="flex items-center space-x-2">
-                                                                <RadioGroupItem
-                                                                    value="existing"
-                                                                    id="add-session-existing"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="add-session-existing"
-                                                                    className="text-sm font-normal"
-                                                                >
-                                                                    {hasSessions === 'yes' &&
-                                                                    hasLevels === 'yes'
-                                                                        ? `Existing ${getTerminology(
-                                                                              ContentTerms.Session,
-                                                                              SystemTerms.Session
-                                                                          )}s`
-                                                                        : hasSessions === 'yes'
-                                                                          ? `Existing ${getTerminology(
-                                                                                ContentTerms.Session,
-                                                                                SystemTerms.Session
-                                                                            )}s`
-                                                                          : `Existing ${getTerminology(
-                                                                                ContentTerms.Level,
-                                                                                SystemTerms.Level
-                                                                            )}s`}
-                                                                </Label>
-                                                            </div>
-                                                            <div className="flex items-center space-x-2">
-                                                                <RadioGroupItem
-                                                                    value="new"
-                                                                    id="add-session-new"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="add-session-new"
-                                                                    className="text-sm font-normal"
-                                                                >
-                                                                    New{' '}
-                                                                    {hasSessions === 'yes' &&
-                                                                    hasLevels === 'yes'
-                                                                        ? `${getTerminology(
-                                                                              ContentTerms.Session,
-                                                                              SystemTerms.Session
-                                                                          )}`
-                                                                        : hasSessions === 'yes'
-                                                                          ? `${getTerminology(
-                                                                                ContentTerms.Session,
-                                                                                SystemTerms.Session
-                                                                            )}`
-                                                                          : `${getTerminology(
-                                                                                ContentTerms.Level,
-                                                                                SystemTerms.Level
-                                                                            )}`}
-                                                                </Label>
-                                                            </div>
-                                                        </RadioGroup>
+                                                            noun={
+                                                                hasSessions === 'yes'
+                                                                    ? getTerminology(
+                                                                          ContentTerms.Session,
+                                                                          SystemTerms.Session
+                                                                      )
+                                                                    : getTerminology(
+                                                                          ContentTerms.Level,
+                                                                          SystemTerms.Level
+                                                                      )
+                                                            }
+                                                        />
                                                     </div>
                                                     {addSessionMode === 'new' && (
                                                         <div className="grid grid-cols-2 gap-2">
@@ -2228,120 +2152,62 @@ export const AddCourseStep2 = ({
                                                             {/* Existing batch/session/level selection UI */}
                                                             {hasSessions === 'yes' &&
                                                                 hasLevels === 'yes' && (
-                                                                    <>
-                                                                        <Label className="mb-2 block text-sm font-medium text-gray-700">
-                                                                            Select Batches
-                                                                        </Label>
-                                                                        {availableExistingBatches.length ===
-                                                                        0 ? (
-                                                                            <div className="text-sm text-gray-500">
-                                                                                No existing sessions
-                                                                                found.
-                                                                            </div>
-                                                                        ) : (
-                                                                            <>
-                                                                                <div className="mb-2 flex items-center">
-                                                                                    <Checkbox
-                                                                                        checked={
-                                                                                            availableExistingBatches.length >
-                                                                                                0 &&
-                                                                                            selectedExistingBatchIds.length ===
-                                                                                                availableExistingBatches.length
-                                                                                        }
-                                                                                        onCheckedChange={() => {
-                                                                                            if (
-                                                                                                selectedExistingBatchIds.length ===
-                                                                                                availableExistingBatches.length
-                                                                                            ) {
-                                                                                                setSelectedExistingBatchIds(
-                                                                                                    []
-                                                                                                );
-                                                                                            } else {
-                                                                                                setSelectedExistingBatchIds(
-                                                                                                    availableExistingBatches.map(
-                                                                                                        (
-                                                                                                            b: ExistingBatch
-                                                                                                        ) =>
-                                                                                                            b.id
-                                                                                                    )
-                                                                                                );
-                                                                                            }
-                                                                                        }}
-                                                                                        className="mr-2 size-4"
-                                                                                        style={{
-                                                                                            display:
-                                                                                                availableExistingBatches.length ===
-                                                                                                0
-                                                                                                    ? 'none'
-                                                                                                    : undefined,
-                                                                                        }}
-                                                                                    />
-                                                                                    {availableExistingBatches.length >
-                                                                                        0 && (
-                                                                                        <span className="text-sm font-medium text-gray-700">
-                                                                                            Select
-                                                                                            All
-                                                                                        </span>
-                                                                                    )}
-                                                                                </div>
-                                                                                <div className="max-h-48 space-y-1 overflow-y-auto">
-                                                                                    {availableExistingBatches.map(
-                                                                                        (
-                                                                                            batch: ExistingBatch
-                                                                                        ) => (
-                                                                                            <div
-                                                                                                key={
-                                                                                                    batch.id
-                                                                                                }
-                                                                                                className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                                                                                            >
-                                                                                                <Checkbox
-                                                                                                    checked={selectedExistingBatchIds.includes(
-                                                                                                        batch.id
-                                                                                                    )}
-                                                                                                    onCheckedChange={() => {
-                                                                                                        if (
-                                                                                                            selectedExistingBatchIds.includes(
-                                                                                                                batch.id
-                                                                                                            )
-                                                                                                        ) {
-                                                                                                            setSelectedExistingBatchIds(
-                                                                                                                selectedExistingBatchIds.filter(
-                                                                                                                    (
-                                                                                                                        id
-                                                                                                                    ) =>
-                                                                                                                        id !==
-                                                                                                                        batch.id
-                                                                                                                )
-                                                                                                            );
-                                                                                                        } else {
-                                                                                                            setSelectedExistingBatchIds(
-                                                                                                                [
-                                                                                                                    ...selectedExistingBatchIds,
-                                                                                                                    batch.id,
-                                                                                                                ]
-                                                                                                            );
-                                                                                                        }
-                                                                                                    }}
-                                                                                                    className="size-4"
-                                                                                                />
-                                                                                                <span className="text-sm text-gray-700">
-                                                                                                    {hasSessions ===
-                                                                                                        'yes' &&
-                                                                                                    hasLevels ===
-                                                                                                        'yes'
-                                                                                                        ? `${batch.session.session_name} - ${batch.level.level_name}`
-                                                                                                        : batch
-                                                                                                              .session
-                                                                                                              .session_name}
-                                                                                                </span>
-                                                                                            </div>
-                                                                                        )
-                                                                                    )}
-                                                                                </div>
-                                                                            </>
-                                                                        )}
-                                                                    </>
+                                                                    <div className="space-y-2">
+                                                                        <p className="text-body text-muted-foreground">
+                                                                            Tick the{' '}
+                                                                            {getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            ).toLowerCase()}
+                                                                            s this{' '}
+                                                                            {getTerminology(
+                                                                                ContentTerms.Course,
+                                                                                SystemTerms.Course
+                                                                            ).toLowerCase()}{' '}
+                                                                            runs in. You will pick
+                                                                            the{' '}
+                                                                            {getTerminology(
+                                                                                ContentTerms.Level,
+                                                                                SystemTerms.Level
+                                                                            ).toLowerCase()}
+                                                                            s next.
+                                                                        </p>
+                                                                        <ExistingPicker
+                                                                            idPrefix="existing-session"
+                                                                            items={existingSessionOptions.map(
+                                                                                (s) => ({
+                                                                                    id: s.id,
+                                                                                    label: s.name,
+                                                                                    meta: s.startDate
+                                                                                        ? new Date(
+                                                                                              s.startDate
+                                                                                          ).toLocaleDateString()
+                                                                                        : undefined,
+                                                                                    hint: `${s.levelIds.size} ${getTerminology(
+                                                                                        ContentTerms.Level,
+                                                                                        SystemTerms.Level
+                                                                                    ).toLowerCase()}${s.levelIds.size === 1 ? '' : 's'}`,
+                                                                                })
+                                                                            )}
+                                                                            selectedIds={
+                                                                                selectedExistingSessionIds
+                                                                            }
+                                                                            onSelectedIdsChange={
+                                                                                setSelectedExistingSessionIds
+                                                                            }
+                                                                            emptyText={`No existing ${getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            ).toLowerCase()}s left to add. Use "New ${getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            )}" instead.`}
+                                                                            searchPlaceholder={`Search ${getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            ).toLowerCase()}s`}
+                                                                        />
+                                                                    </div>
                                                                 )}
                                                             {hasSessions === 'yes' &&
                                                                 hasLevels !== 'yes' && (
@@ -2648,131 +2514,8 @@ export const AddCourseStep2 = ({
                                                                         hasSessions === 'yes' &&
                                                                         hasLevels === 'yes'
                                                                     ) {
-                                                                        // Add selected batches as sessions with levels
-                                                                        const selectedBatches =
-                                                                            availableExistingBatches.filter(
-                                                                                (
-                                                                                    b: ExistingBatch
-                                                                                ) =>
-                                                                                    selectedExistingBatchIds.includes(
-                                                                                        b.id
-                                                                                    )
-                                                                            );
-                                                                        const newSessions: Session[] =
-                                                                            [];
-                                                                        selectedBatches.forEach(
-                                                                            (
-                                                                                batch: ExistingBatch
-                                                                            ) => {
-                                                                                let session =
-                                                                                    newSessions.find(
-                                                                                        (s) =>
-                                                                                            s.id ===
-                                                                                            batch
-                                                                                                .session
-                                                                                                .id
-                                                                                    );
-                                                                                if (!session) {
-                                                                                    session = {
-                                                                                        id: batch
-                                                                                            .session
-                                                                                            .id,
-                                                                                        name: batch
-                                                                                            .session
-                                                                                            .session_name,
-                                                                                        startDate:
-                                                                                            batch
-                                                                                                .session
-                                                                                                .start_date,
-                                                                                        levels: [],
-                                                                                        batchId:
-                                                                                            batch.id, // <-- set batchId here
-                                                                                        newSession:
-                                                                                            false,
-                                                                                    };
-                                                                                    newSessions.push(
-                                                                                        session
-                                                                                    );
-                                                                                }
-                                                                                if (
-                                                                                    !session.levels.some(
-                                                                                        (l) =>
-                                                                                            l.id ===
-                                                                                            batch
-                                                                                                .level
-                                                                                                .id
-                                                                                    )
-                                                                                ) {
-                                                                                    session.levels.push(
-                                                                                        {
-                                                                                            id: batch
-                                                                                                .level
-                                                                                                .id,
-                                                                                            name: batch
-                                                                                                .level
-                                                                                                .level_name,
-                                                                                            userIds:
-                                                                                                [],
-                                                                                            batchId:
-                                                                                                batch.id, // <-- set batchId here
-                                                                                            newLevel:
-                                                                                                false,
-                                                                                            containsSubgroup:
-                                                                                                false,
-                                                                                            subgroups:
-                                                                                                [],
-                                                                                        }
-                                                                                    );
-                                                                                }
-                                                                            }
-                                                                        );
-                                                                        // Avoid duplicates in sessions list by batch id
-                                                                        const sessionLevelIds =
-                                                                            new Set(
-                                                                                sessions.flatMap(
-                                                                                    (s) =>
-                                                                                        s.levels.map(
-                                                                                            (l) =>
-                                                                                                `${s.id}-${l.id}`
-                                                                                        )
-                                                                                )
-                                                                            );
-                                                                        newSessions.forEach((s) => {
-                                                                            s.levels =
-                                                                                s.levels.filter(
-                                                                                    (l) =>
-                                                                                        !sessionLevelIds.has(
-                                                                                            `${s.id}-${l.id}`
-                                                                                        )
-                                                                                );
-                                                                        });
-                                                                        setSessions(
-                                                                            ensureBatchIdInLevels([
-                                                                                ...sessions,
-                                                                                ...newSessions.filter(
-                                                                                    (s) =>
-                                                                                        s.levels
-                                                                                            .length >
-                                                                                        0
-                                                                                ),
-                                                                            ])
-                                                                        );
-
-                                                                        // Mark selected batches as used
-                                                                        setUsedExistingBatchIds(
-                                                                            (prev) => {
-                                                                                const newSet =
-                                                                                    new Set(prev);
-                                                                                selectedBatches.forEach(
-                                                                                    (batch) => {
-                                                                                        newSet.add(
-                                                                                            batch.id
-                                                                                        );
-                                                                                    }
-                                                                                );
-                                                                                return newSet;
-                                                                            }
-                                                                        );
+                                                                        addSelectedExistingSessions();
+                                                                        return;
                                                                     } else if (
                                                                         hasSessions === 'yes' &&
                                                                         hasLevels !== 'yes'
@@ -2953,11 +2696,20 @@ export const AddCourseStep2 = ({
                                                                     setSelectedExistingBatchIds([]);
                                                                 }}
                                                                 disable={
-                                                                    selectedExistingBatchIds.length ===
+                                                                    (hasSessions === 'yes' &&
+                                                                    hasLevels === 'yes'
+                                                                        ? selectedExistingSessionIds.length
+                                                                        : selectedExistingBatchIds.length) ===
                                                                     0
                                                                 }
                                                             >
                                                                 Add Selected
+                                                                {hasSessions === 'yes' &&
+                                                                hasLevels === 'yes' &&
+                                                                selectedExistingSessionIds.length >
+                                                                    0
+                                                                    ? ` (${selectedExistingSessionIds.length})`
+                                                                    : ''}
                                                             </MyButton>
                                                         )}
                                                         <MyButton
@@ -2972,6 +2724,7 @@ export const AddCourseStep2 = ({
                                                                 setNewLevelName('');
                                                                 setAddSessionMode('new');
                                                                 setSelectedExistingBatchIds([]);
+                                                                setSelectedExistingSessionIds([]);
                                                             }}
                                                         >
                                                             Cancel
@@ -2980,7 +2733,196 @@ export const AddCourseStep2 = ({
                                                 </CardContent>
                                             </Card>
                                         )}
+                                    </div>
+                                )}
 
+                                {!isEdit &&
+                                    courseSettings?.courseStructure?.enableLevels !== false && (
+                                        <Separator className="bg-gray-200" />
+                                    )}
+
+                                {/* Contains Levels Radio */}
+                                {!isEdit &&
+                                    courseSettings?.courseStructure?.enableLevels !== false && (
+                                        <div className="space-y-2">
+                                            <Label className="block text-base font-medium text-gray-900">
+                                                Contains{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Level,
+                                                    SystemTerms.Level
+                                                )}
+                                                s?
+                                            </Label>
+                                            <p className="text-sm text-gray-600">
+                                                {getTerminology(
+                                                    ContentTerms.Level,
+                                                    SystemTerms.Level
+                                                )}{' '}
+                                                organize a{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}{' '}
+                                                into structured learning stages. These stages may
+                                                represent increasing difficulty, different modules,
+                                                or key milestones within the{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}{' '}
+                                                . For eg: Basic, Advanced
+                                            </p>
+                                            <RadioGroup
+                                                value={hasLevels}
+                                                onValueChange={(value) => {
+                                                    setHasLevels(value);
+                                                    // Clear levels when switching to 'no'
+                                                    if (value === 'no') {
+                                                        setSessions(
+                                                            sessions.map((session) => ({
+                                                                ...session,
+                                                                levels: [],
+                                                            }))
+                                                        );
+                                                    }
+                                                }}
+                                                className="flex gap-6"
+                                            >
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="yes" id="levels-yes" />
+                                                    <Label
+                                                        htmlFor="levels-yes"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        Yes
+                                                    </Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="no" id="levels-no" />
+                                                    <Label
+                                                        htmlFor="levels-no"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        No
+                                                    </Label>
+                                                </div>
+                                            </RadioGroup>
+                                        </div>
+                                    )}
+
+                                {/* Levels (sessions + levels): one list for the whole course,
+                                    applied to every session added above */}
+                                {!isEdit &&
+                                    hasSessions === 'yes' &&
+                                    hasLevels === 'yes' &&
+                                    !limitLevelsToOne && (
+                                        <Card className="border-gray-200">
+                                            <CardContent className="space-y-3 p-3">
+                                                <div>
+                                                    <Label className="text-base font-medium text-gray-900">
+                                                        {getTerminology(
+                                                            ContentTerms.Level,
+                                                            SystemTerms.Level
+                                                        )}
+                                                        s
+                                                    </Label>
+                                                    <p className="text-sm text-gray-600">
+                                                        Tick the{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Level,
+                                                            SystemTerms.Level
+                                                        ).toLowerCase()}
+                                                        s this{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Course,
+                                                            SystemTerms.Course
+                                                        ).toLowerCase()}{' '}
+                                                        has, or create a new one. They are added to
+                                                        every{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Session,
+                                                            SystemTerms.Session
+                                                        ).toLowerCase()}{' '}
+                                                        above.
+                                                    </p>
+                                                </div>
+                                                <ExistingNewTabs
+                                                    mode={panelLevelMode}
+                                                    onModeChange={setLevelPanelMode}
+                                                    existingCount={panelLevelOptions.length}
+                                                    noun={getTerminology(
+                                                        ContentTerms.Level,
+                                                        SystemTerms.Level
+                                                    )}
+                                                />
+                                                {panelLevelMode === 'existing' ? (
+                                                    <ExistingPicker
+                                                        idPrefix="panel-level"
+                                                        items={panelLevelOptions.map((level) => ({
+                                                            id: level.id,
+                                                            label: level.name,
+                                                        }))}
+                                                        selectedIds={selectedPanelLevelIds}
+                                                        onSelectedIdsChange={
+                                                            setSelectedPanelLevelIds
+                                                        }
+                                                        emptyText="No existing levels left to add. Use the New tab to create one."
+                                                        searchPlaceholder="Search levels"
+                                                    />
+                                                ) : (
+                                                    <div>
+                                                        <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                            {getTerminology(
+                                                                ContentTerms.Level,
+                                                                SystemTerms.Level
+                                                            )}{' '}
+                                                            Name
+                                                        </Label>
+                                                        <Input
+                                                            placeholder="Enter level name (e.g., Class 6)"
+                                                            value={newPanelLevelName}
+                                                            onChange={(e) =>
+                                                                setNewPanelLevelName(e.target.value)
+                                                            }
+                                                            className="h-8 border-gray-300"
+                                                        />
+                                                    </div>
+                                                )}
+                                                {panelSessions.length === 0 && (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Add a{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Session,
+                                                            SystemTerms.Session
+                                                        ).toLowerCase()}{' '}
+                                                        above first.
+                                                    </p>
+                                                )}
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="primary"
+                                                    scale="medium"
+                                                    layoutVariant="default"
+                                                    onClick={addPanelLevels}
+                                                    disable={
+                                                        panelSessions.length === 0 ||
+                                                        (panelLevelMode === 'existing'
+                                                            ? selectedPanelLevelIds.length === 0
+                                                            : !newPanelLevelName.trim())
+                                                    }
+                                                >
+                                                    {panelLevelMode === 'existing' &&
+                                                    selectedPanelLevelIds.length > 0
+                                                        ? `Add Selected (${selectedPanelLevelIds.length})`
+                                                        : 'Add'}
+                                                </MyButton>
+                                            </CardContent>
+                                        </Card>
+                                    )}
+
+                                {/* Sessions with their levels */}
+                                {hasSessions === 'yes' && panelSessions.length > 0 && (
+                                    <div className="space-y-3">
                                         {/* Session Cards */}
                                         {sessions
                                             .filter(
@@ -3023,20 +2965,122 @@ export const AddCourseStep2 = ({
                                                     onRemoveLevelSubgroupRow={
                                                         handleRemoveLevelSubgroupRow
                                                     }
-                                                    existingBatches={availableExistingBatches}
-                                                    onMarkBatchesAsUsed={(batchIds) => {
-                                                        setUsedExistingBatchIds((prev) => {
-                                                            const newSet = new Set(prev);
-                                                            batchIds.forEach((id) => {
-                                                                newSet.add(id);
-                                                            });
-                                                            return newSet;
-                                                        });
-                                                    }}
+                                                    existingBatches={realExistingBatches}
+                                                    onAddExistingLevels={addExistingLevelsToSession}
                                                     limitLevelsToOne={limitLevelsToOne}
                                                     canAddMoreLevels={canAddMoreLevels}
+                                                    autoOpenLevelPicker={
+                                                        Boolean(isEdit) || limitLevelsToOne
+                                                    }
                                                 />
                                             ))}
+                                    </div>
+                                )}
+
+                                {/* Contains Subgroup Radio
+                                 * Only show when sessions are enabled for the course
+                                 * AND the global course settings default filter is
+                                 * restricted to parents/children (not ALL).
+                                 */}
+                                {hasSessions === 'yes' && enableSubgroupControls && (
+                                    <>
+                                        <Separator className="bg-gray-200" />
+                                        <div className="space-y-2">
+                                            <Label className="block text-base font-medium text-gray-900">
+                                                Contains subgroup?
+                                            </Label>
+                                            <p className="text-sm text-gray-600">
+                                                Subgroups let you split a single batch into smaller
+                                                groups (for example, Morning Batch A, Morning Batch
+                                                B). All subgroups will be created under the same{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Session,
+                                                    SystemTerms.Session
+                                                ).toLocaleLowerCase()}{' '}
+                                                and{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Level,
+                                                    SystemTerms.Level
+                                                ).toLocaleLowerCase()}{' '}
+                                                configured for this{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}
+                                                .
+                                            </p>
+                                            <RadioGroup
+                                                value={containsSubgroup ? 'yes' : 'no'}
+                                                onValueChange={(value) =>
+                                                    handleToggleContainsSubgroup(
+                                                        value as 'yes' | 'no'
+                                                    )
+                                                }
+                                                className="flex gap-6"
+                                            >
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="yes" id="subgroup-yes" />
+                                                    <Label
+                                                        htmlFor="subgroup-yes"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        Yes
+                                                    </Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="no" id="subgroup-no" />
+                                                    <Label
+                                                        htmlFor="subgroup-no"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        No
+                                                    </Label>
+                                                </div>
+                                            </RadioGroup>
+                                        </div>
+                                    </>
+                                )}
+
+                                {/* Subgroups configuration */}
+                                {hasSessions === 'yes' &&
+                                    enableSubgroupControls &&
+                                    containsSubgroup && (
+                                        <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                            <Label className="text-base font-medium text-gray-900">
+                                                Subgroups
+                                            </Label>
+                                            <p className="text-sm text-gray-600">
+                                                Subgroups are now configured separately for each
+                                                level inside the session cards below. Enable this
+                                                option to reveal per-level subgroup inputs.
+                                            </p>
+                                        </div>
+                                    )}
+
+                                {/* Info message when both are No */}
+                                {hasSessions !== 'yes' && hasLevels !== 'yes' && (
+                                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                                        <p className="text-sm text-blue-700">
+                                            This{' '}
+                                            {getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ).toLocaleLowerCase()}{' '}
+                                            will not have any{' '}
+                                            {getTerminology(
+                                                ContentTerms.Session,
+                                                SystemTerms.Session
+                                            )}{' '}
+                                            or{' '}
+                                            {getTerminology(ContentTerms.Level, SystemTerms.Level)}.
+                                            {getTerminology(RoleTerms.Learner, SystemTerms.Learner)}
+                                            s will directly access the{' '}
+                                            {getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ).toLocaleLowerCase()}{' '}
+                                            content.
+                                        </p>
                                     </div>
                                 )}
 
@@ -3776,22 +3820,30 @@ export const AddCourseStep2 = ({
                                                                             const defaultLevel = {
                                                                                 id: 'DEFAULT',
                                                                                 name: '',
-                                                                                userIds: [instructor],
+                                                                                userIds: [
+                                                                                    instructor,
+                                                                                ],
                                                                                 batchId: 'DEFAULT',
                                                                                 newLevel: true,
-                                                                                containsSubgroup: false,
+                                                                                containsSubgroup:
+                                                                                    false,
                                                                                 subgroups: [],
                                                                             };
                                                                             if (
                                                                                 updatedSessions.length ===
                                                                                 0
                                                                             ) {
-                                                                                updatedSessions.push({
-                                                                                    id: 'DEFAULT',
-                                                                                    name: '',
-                                                                                    startDate: '',
-                                                                                    levels: [defaultLevel],
-                                                                                });
+                                                                                updatedSessions.push(
+                                                                                    {
+                                                                                        id: 'DEFAULT',
+                                                                                        name: '',
+                                                                                        startDate:
+                                                                                            '',
+                                                                                        levels: [
+                                                                                            defaultLevel,
+                                                                                        ],
+                                                                                    }
+                                                                                );
                                                                             } else {
                                                                                 updatedSessions.forEach(
                                                                                     (
@@ -4963,9 +5015,11 @@ const SessionCard: React.FC<{
     ) => void;
     onRemoveLevelSubgroupRow: (sessionId: string, levelBatchId: string, index: number) => void;
     existingBatches?: ExistingBatch[];
-    onMarkBatchesAsUsed?: (batchIds: string[]) => void;
+    onAddExistingLevels: (sessionId: string, levels: Array<{ id: string; name: string }>) => void;
     limitLevelsToOne: boolean;
     canAddMoreLevels: boolean;
+    /** Open this card's own level picker on mount (edit mode / single-level courses). */
+    autoOpenLevelPicker: boolean;
 }> = ({
     session,
     hasLevels,
@@ -4984,23 +5038,47 @@ const SessionCard: React.FC<{
     onLevelSubgroupNameChange,
     onRemoveLevelSubgroupRow,
     existingBatches = [],
-    onMarkBatchesAsUsed,
+    onAddExistingLevels,
     limitLevelsToOne,
     canAddMoreLevels,
+    autoOpenLevelPicker,
 }) => {
     const [showAddLevel, setShowAddLevel] = useState(false);
     const [newLevelName, setNewLevelName] = useState('');
-    const [addLevelMode, setAddLevelMode] = useState<'new' | 'existing'>('existing');
+    // Level ids ticked in the Existing tab (one row per level, not per session + level pair).
     const [selectedExistingLevelBatchIds, setSelectedExistingLevelBatchIds] = useState<string[]>(
         []
     );
 
+    // Every level the institute already has, once each, minus the ones this session already has.
+    const existingLevelOptions = useMemo(() => {
+        const usedHere = new Set(
+            existingBatches.filter((b) => b.session.id === session.id).map((b) => b.level.id)
+        );
+        const byLevel = new Map<string, { id: string; name: string; usedInThisSession: boolean }>();
+        existingBatches.forEach((batch) => {
+            if (session.levels.some((l) => l.id === batch.level.id)) return;
+            if (byLevel.has(batch.level.id)) return;
+            byLevel.set(batch.level.id, {
+                id: batch.level.id,
+                name: batch.level.level_name,
+                usedInThisSession: usedHere.has(batch.level.id),
+            });
+        });
+        return Array.from(byLevel.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+    }, [existingBatches, session.id, session.levels]);
+    const [addLevelMode, setAddLevelMode] = useState<'new' | 'existing'>(
+        existingLevelOptions.length > 0 ? 'existing' : 'new'
+    );
+
     // Auto-open Add Level dialog on mount if hasLevels is true
     useEffect(() => {
-        if (hasLevels && canAddMoreLevels) {
+        if (hasLevels && canAddMoreLevels && autoOpenLevelPicker) {
             setShowAddLevel(true);
         }
-    }, [hasLevels, canAddMoreLevels]);
+    }, [hasLevels, canAddMoreLevels, autoOpenLevelPicker]);
 
     const handleAddLevel = () => {
         if (!canAddMoreLevels) {
@@ -5012,20 +5090,6 @@ const SessionCard: React.FC<{
             setShowAddLevel(false);
         }
     };
-
-    // Get existing levels for this specific session that are not already added
-    const getExistingLevelsForSession = (sessionId: string) => {
-        const allBatchesForSession = existingBatches.filter(
-            (batch) =>
-                batch.session.id === sessionId && batch.level.level_name.toLowerCase() !== 'default'
-        );
-        // Filter out levels that are already added to this session
-        return allBatchesForSession.filter(
-            (batch) => !session.levels.some((level) => level.id === batch.level.id)
-        );
-    };
-
-    const existingLevelsForSession = getExistingLevelsForSession(session.id);
 
     return (
         <Card className="border-gray-200">
@@ -5093,38 +5157,12 @@ const SessionCard: React.FC<{
                         {showAddLevel && (
                             <div className="mb-3 rounded-lg border bg-gray-50 p-3">
                                 <div className="mb-3">
-                                    <RadioGroup
-                                        value={addLevelMode}
-                                        onValueChange={(val) =>
-                                            setAddLevelMode(val as 'new' | 'existing')
-                                        }
-                                        className="flex gap-6"
-                                    >
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem
-                                                value="existing"
-                                                id={`add-level-existing-${session.id}`}
-                                            />
-                                            <Label
-                                                htmlFor={`add-level-existing-${session.id}`}
-                                                className="text-sm font-normal"
-                                            >
-                                                Existing Levels
-                                            </Label>
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem
-                                                value="new"
-                                                id={`add-level-new-${session.id}`}
-                                            />
-                                            <Label
-                                                htmlFor={`add-level-new-${session.id}`}
-                                                className="text-sm font-normal"
-                                            >
-                                                New Level
-                                            </Label>
-                                        </div>
-                                    </RadioGroup>
+                                    <ExistingNewTabs
+                                        mode={addLevelMode}
+                                        onModeChange={setAddLevelMode}
+                                        existingCount={existingLevelOptions.length}
+                                        noun={getTerminology(ContentTerms.Level, SystemTerms.Level)}
+                                    />
                                 </div>
 
                                 {addLevelMode === 'new' && (
@@ -5142,117 +5180,30 @@ const SessionCard: React.FC<{
                                 )}
 
                                 {addLevelMode === 'existing' && (
-                                    <div className="mt-2">
-                                        <Label className="mb-2 block text-sm font-medium text-gray-700">
-                                            Select Levels
-                                        </Label>
-                                        {existingLevelsForSession.length === 0 ? (
-                                            <div className="text-sm text-gray-500">
-                                                No existing levels found for this session.
-                                            </div>
-                                        ) : limitLevelsToOne ? (
-                                            <RadioGroup
-                                                value={selectedExistingLevelBatchIds[0] || ''}
-                                                onValueChange={(val) =>
-                                                    setSelectedExistingLevelBatchIds(
-                                                        val ? [val] : []
-                                                    )
-                                                }
-                                                className="space-y-1"
-                                            >
-                                                {existingLevelsForSession.map(
-                                                    (batch: ExistingBatch) => (
-                                                        <label
-                                                            key={batch.id}
-                                                            className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                                                        >
-                                                            <RadioGroupItem
-                                                                value={batch.id}
-                                                                className="size-4"
-                                                            />
-                                                            <span className="text-sm text-gray-700">
-                                                                {batch.level.level_name}
-                                                            </span>
-                                                        </label>
-                                                    )
-                                                )}
-                                            </RadioGroup>
-                                        ) : (
-                                            <>
-                                                <div className="mb-2 flex items-center">
-                                                    <Checkbox
-                                                        checked={
-                                                            existingLevelsForSession.length > 0 &&
-                                                            selectedExistingLevelBatchIds.length ===
-                                                                existingLevelsForSession.length
-                                                        }
-                                                        onCheckedChange={() => {
-                                                            if (
-                                                                selectedExistingLevelBatchIds.length ===
-                                                                existingLevelsForSession.length
-                                                            ) {
-                                                                setSelectedExistingLevelBatchIds(
-                                                                    []
-                                                                );
-                                                            } else {
-                                                                setSelectedExistingLevelBatchIds(
-                                                                    existingLevelsForSession.map(
-                                                                        (batch: ExistingBatch) =>
-                                                                            batch.id
-                                                                    )
-                                                                );
-                                                            }
-                                                        }}
-                                                        className="mr-2 size-4"
-                                                    />
-                                                    <span className="text-sm font-medium text-gray-700">
-                                                        Select All
-                                                    </span>
-                                                </div>
-                                                <div className="max-h-48 space-y-1 overflow-y-auto">
-                                                    {existingLevelsForSession.map(
-                                                        (batch: ExistingBatch) => (
-                                                            <div
-                                                                key={batch.id}
-                                                                className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                                                            >
-                                                                <Checkbox
-                                                                    checked={selectedExistingLevelBatchIds.includes(
-                                                                        batch.id
-                                                                    )}
-                                                                    onCheckedChange={() => {
-                                                                        if (
-                                                                            selectedExistingLevelBatchIds.includes(
-                                                                                batch.id
-                                                                            )
-                                                                        ) {
-                                                                            setSelectedExistingLevelBatchIds(
-                                                                                selectedExistingLevelBatchIds.filter(
-                                                                                    (id) =>
-                                                                                        id !==
-                                                                                        batch.id
-                                                                                )
-                                                                            );
-                                                                        } else {
-                                                                            setSelectedExistingLevelBatchIds(
-                                                                                [
-                                                                                    ...selectedExistingLevelBatchIds,
-                                                                                    batch.id,
-                                                                                ]
-                                                                            );
-                                                                        }
-                                                                    }}
-                                                                    className="size-4"
-                                                                />
-                                                                <span className="text-sm text-gray-700">
-                                                                    {batch.level.level_name}
-                                                                </span>
-                                                            </div>
-                                                        )
-                                                    )}
-                                                </div>
-                                            </>
-                                        )}
+                                    <div className="space-y-2">
+                                        <p className="text-body text-muted-foreground">
+                                            Tick the{' '}
+                                            {getTerminology(
+                                                ContentTerms.Level,
+                                                SystemTerms.Level
+                                            ).toLowerCase()}
+                                            s for {session.name}.
+                                        </p>
+                                        <ExistingPicker
+                                            idPrefix={`existing-level-${session.id}`}
+                                            single={limitLevelsToOne}
+                                            items={existingLevelOptions.map((level) => ({
+                                                id: level.id,
+                                                label: level.name,
+                                                hint: level.usedInThisSession
+                                                    ? 'Used in this session'
+                                                    : undefined,
+                                            }))}
+                                            selectedIds={selectedExistingLevelBatchIds}
+                                            onSelectedIdsChange={setSelectedExistingLevelBatchIds}
+                                            emptyText={`No existing ${getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()}s left to add. Use "New ${getTerminology(ContentTerms.Level, SystemTerms.Level)}" instead.`}
+                                            searchPlaceholder={`Search ${getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()}s`}
+                                        />
                                     </div>
                                 )}
 
@@ -5279,40 +5230,21 @@ const SessionCard: React.FC<{
                                                 if (!canAddMoreLevels) {
                                                     return;
                                                 }
-                                                // Add selected existing levels to this session
-                                                const selectedBatches =
-                                                    existingLevelsForSession.filter(
-                                                        (batch: ExistingBatch) =>
+                                                onAddExistingLevels(
+                                                    session.id,
+                                                    existingLevelOptions
+                                                        .filter((level) =>
                                                             selectedExistingLevelBatchIds.includes(
-                                                                batch.id
+                                                                level.id
                                                             )
-                                                    );
-
-                                                selectedBatches.forEach((batch: ExistingBatch) => {
-                                                    // Check if this level already exists in the session
-                                                    const levelExists = session.levels.some(
-                                                        (level) => level.id === batch.level.id
-                                                    );
-
-                                                    if (!levelExists) {
-                                                        onAddLevel(
-                                                            session.id,
-                                                            batch.level.level_name,
-                                                            batch.level.id
-                                                        );
-                                                    }
-                                                });
-
-                                                // Mark selected batches as used
-                                                if (onMarkBatchesAsUsed) {
-                                                    onMarkBatchesAsUsed(
-                                                        selectedBatches.map((batch) => batch.id)
-                                                    );
-                                                }
-
+                                                        )
+                                                        .map((level) => ({
+                                                            id: level.id,
+                                                            name: level.name,
+                                                        }))
+                                                );
                                                 setShowAddLevel(false);
                                                 setSelectedExistingLevelBatchIds([]);
-                                                setAddLevelMode('new');
                                             }}
                                             disable={
                                                 selectedExistingLevelBatchIds.length === 0 ||
@@ -5320,6 +5252,9 @@ const SessionCard: React.FC<{
                                             }
                                         >
                                             Add Selected
+                                            {selectedExistingLevelBatchIds.length > 0
+                                                ? ` (${selectedExistingLevelBatchIds.length})`
+                                                : ''}
                                         </MyButton>
                                     )}
                                     <MyButton
