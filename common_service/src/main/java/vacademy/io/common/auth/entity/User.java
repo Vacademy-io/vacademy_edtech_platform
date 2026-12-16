@@ -6,6 +6,7 @@ import org.hibernate.annotations.UuidGenerator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Where;
+import vacademy.io.common.auth.crypto.StoredPasswordConverter;
 import vacademy.io.common.auth.dto.UserTopLevelDto;
 import vacademy.io.common.core.utils.TextSanitizer;
 import java.sql.Timestamp;
@@ -32,6 +33,8 @@ public class User {
     @Column(name = "email")
     private String email;
     @JsonIgnore
+    @ToString.Exclude
+    @Convert(converter = StoredPasswordConverter.class)
     @Column(name = "password_hash")
     private String password;
     @Column(name = "full_name")

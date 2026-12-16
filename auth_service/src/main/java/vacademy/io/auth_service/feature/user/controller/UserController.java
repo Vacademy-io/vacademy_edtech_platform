@@ -136,6 +136,7 @@ public class UserController {
             @RequestAttribute("user") CustomUserDetails customUserDetails) {
         // Returns the stored password: only the user, staff of their institute, or a super-admin.
         userAccountAccessGuard.requireCanViewCredentials(customUserDetails, userId);
+        noteCredentialView(customUserDetails, List.of(userId));
         return ResponseEntity.ok(userService.getUserCredentials(userId, customUserDetails));
     }
 
@@ -154,7 +155,17 @@ public class UserController {
         if (allowed.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
+        noteCredentialView(customUserDetails, allowed);
         return ResponseEntity.ok(userService.getUsersCredentials(allowed));
+    }
+
+    /** Who read whose login details: ids only, and not a person reading their own. */
+    private static void noteCredentialView(CustomUserDetails viewer, List<String> userIds) {
+        String viewerId = viewer == null ? null : viewer.getUserId();
+        List<String> others = userIds.stream().filter(id -> !java.util.Objects.equals(id, viewerId)).toList();
+        if (!others.isEmpty()) {
+            log.info("CREDENTIAL_VIEW by={} count={} users={}", viewerId, others.size(), others);
+        }
     }
 
     @PostMapping("/internal/update/details")
