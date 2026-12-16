@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.suborg.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,7 +10,9 @@ import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteSettingDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentPlan;
+import vacademy.io.common.institute.entity.Institute;
 
 import java.util.Comparator;
 import java.util.List;
@@ -21,6 +24,9 @@ import java.util.Optional;
  * <ol>
  *   <li>{@code SUB_ORG_SETTING.MEMBER_COUNT} on the org-level invite: the value the admin set
  *       for THIS sub-org.</li>
+ *   <li>{@code SUB_ORG_SEAT_LIMIT.member_count} in the sub-org's own institute setting: for
+ *       sub-orgs with no org-level invite to hold the value (practices that were imported, not
+ *       created from the Sub-Orgs page).</li>
  *   <li>The admin's {@code PaymentPlan.memberCount}: for sub-orgs that never stored a setting
  *       (a dedicated plan is the only place they keep their cap).</li>
  * </ol>
@@ -34,23 +40,56 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SubOrgSeatCapResolver {
 
+    /** Institute-setting key on the sub-org's own institute row. Data: {"member_count": n}. */
+    public static final String SEAT_LIMIT_SETTING_KEY = "SUB_ORG_SEAT_LIMIT";
+    public static final String SEAT_LIMIT_MEMBER_COUNT = "member_count";
+
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final EnrollInviteRepository enrollInviteRepository;
+    private final InstituteRepository instituteRepository;
 
     /** @return the seat cap, or {@code null} when none is configured (unlimited). */
     public Integer resolve(String subOrgId, String parentInstituteId, PaymentPlan adminPlan) {
-        if (!StringUtils.hasText(subOrgId) || !StringUtils.hasText(parentInstituteId)) {
+        if (!StringUtils.hasText(subOrgId)) {
             return planMemberCount(adminPlan);
         }
-        return resolve(enrollInviteRepository.findBySubOrgIdAndInstituteId(subOrgId, parentInstituteId,
-                List.of(StatusEnum.ACTIVE.name(), StatusEnum.INACTIVE.name(), StatusEnum.DELETED.name())), adminPlan);
+        List<EnrollInvite> invites = StringUtils.hasText(parentInstituteId)
+                ? enrollInviteRepository.findBySubOrgIdAndInstituteId(subOrgId, parentInstituteId,
+                        List.of(StatusEnum.ACTIVE.name(), StatusEnum.INACTIVE.name(), StatusEnum.DELETED.name()))
+                : List.of();
+        Integer fromInvite = readMemberCountSetting(invites);
+        if (fromInvite != null) {
+            return fromInvite;
+        }
+        Integer fromInstitute = readInstituteSeatLimit(instituteRepository.findById(subOrgId).orElse(null));
+        return fromInstitute != null ? fromInstitute : planMemberCount(adminPlan);
     }
 
-    /** For callers that already loaded the sub-org's invites. */
-    public Integer resolve(List<EnrollInvite> invites, PaymentPlan adminPlan) {
-        Integer fromSettings = readMemberCountSetting(invites);
-        return fromSettings != null ? fromSettings : planMemberCount(adminPlan);
+    /** For callers that already loaded the sub-org's invites and institute row. */
+    public Integer resolve(List<EnrollInvite> invites, Institute subOrgInstitute, PaymentPlan adminPlan) {
+        Integer fromInvite = readMemberCountSetting(invites);
+        if (fromInvite != null) {
+            return fromInvite;
+        }
+        Integer fromInstitute = readInstituteSeatLimit(subOrgInstitute);
+        return fromInstitute != null ? fromInstitute : planMemberCount(adminPlan);
+    }
+
+    /** {@code setting.SUB_ORG_SEAT_LIMIT.data.member_count} of the sub-org's institute row, or null. */
+    public Integer readInstituteSeatLimit(Institute subOrgInstitute) {
+        if (subOrgInstitute == null || !StringUtils.hasText(subOrgInstitute.getSetting())) {
+            return null;
+        }
+        try {
+            JsonNode count = OBJECT_MAPPER.readTree(subOrgInstitute.getSetting())
+                    .path("setting").path(SEAT_LIMIT_SETTING_KEY).path("data").path(SEAT_LIMIT_MEMBER_COUNT);
+            return count.canConvertToInt() && count.asInt() > 0 ? count.asInt() : null;
+        } catch (Exception e) {
+            log.debug("Could not read {} for sub-org {}: {}", SEAT_LIMIT_SETTING_KEY,
+                    subOrgInstitute.getId(), e.getMessage());
+            return null;
+        }
     }
 
     private Integer planMemberCount(PaymentPlan plan) {

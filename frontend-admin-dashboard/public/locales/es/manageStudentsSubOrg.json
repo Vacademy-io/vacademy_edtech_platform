@@ -46,6 +46,7 @@
         "full": "Límite alcanzado",
         "noLimit": "Sin límite",
         "increase": "Aumentar límite",
+        "setLimit": "Establecer límite",
         "newLimitLabel": "Nuevo límite de plazas",
         "save": "Guardar",
         "saving": "Guardando…",

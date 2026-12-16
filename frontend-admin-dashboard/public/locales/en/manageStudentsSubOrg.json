@@ -44,6 +44,7 @@
         "full": "Limit reached",
         "noLimit": "No limit",
         "increase": "Increase limit",
+        "setLimit": "Set limit",
         "newLimitLabel": "New seat limit",
         "save": "Save",
         "saving": "Saving…",
