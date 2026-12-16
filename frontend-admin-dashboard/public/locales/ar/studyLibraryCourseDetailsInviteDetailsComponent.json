@@ -8,7 +8,7 @@
     "invitePage": "صفحة الدعوة",
     "copyFailed": "فشل النسخ",
     "unexpectedError": "حدث خطأ غير متوقع",
-    "searchPlaceholder": "ابحث باسم الدعوة أو رمزها",
+    "searchPlaceholder": "ابحث باسم الدعوة أو رمزها أو اسم الدفعة",
     "clearSearch": "مسح البحث",
     "resultCount_zero": "لا توجد روابط دعوة ({{count}})",
     "resultCount_one": "رابط دعوة واحد ({{count}})",

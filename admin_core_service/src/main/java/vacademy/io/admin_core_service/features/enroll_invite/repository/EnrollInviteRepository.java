@@ -57,9 +57,12 @@ public interface EnrollInviteRepository extends JpaRepository<EnrollInvite, Stri
 
     /**
      * The invite list behind the Invite page and the course-details "Invite Links"
-     * dialog. Every filter is optional; {@code searchName} matches name or invite
-     * code and is applied ON TOP of the package-session scope, so a search inside
-     * one course's dialog never leaks invites from the rest of the institute.
+     * dialog. Every filter is optional; {@code searchName} matches the invite name,
+     * the invite code or the name of a batch the invite is linked to, and is applied
+     * ON TOP of the package-session scope, so a search inside one course's dialog
+     * never leaks invites from the rest of the institute. An invite matched by its own
+     * name or code keeps all its batches in {@code packageSessionIds}; one matched only
+     * by a batch name lists just the matching batches.
      *
      * <p>Carries no ORDER BY of its own — the caller's {@link Pageable} sort is
      * appended by Spring Data (qualified to the {@code ei} alias), and
@@ -92,6 +95,10 @@ public interface EnrollInviteRepository extends JpaRepository<EnrollInvite, Stri
               AND psl.status != 'DELETED'
               AND (:#{#packageSessionStatuses == null || #packageSessionStatuses.isEmpty()} = true OR ps.status IN (:packageSessionStatuses))
               AND (:#{#packageSessionIds == null || #packageSessionIds.isEmpty()} = true OR ps.id IN (:packageSessionIds))
+              AND (:#{#searchName == null || #searchName.isBlank()} = true
+                   OR LOWER(ei.name) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
+                   OR LOWER(ei.invite_code) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
+                   OR LOWER(ps.name) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%')))
         ) AS "packageSessionIds"
     FROM enroll_invite ei
     WHERE ei.institute_id = :instituteId
@@ -108,7 +115,15 @@ public interface EnrollInviteRepository extends JpaRepository<EnrollInvite, Stri
       ))
       AND (:#{#searchName == null || #searchName.isBlank()} = true
            OR LOWER(ei.name) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
-           OR LOWER(ei.invite_code) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%')))
+           OR LOWER(ei.invite_code) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
+           OR EXISTS (
+               SELECT 1 FROM package_session_learner_invitation_to_payment_option psl
+               JOIN package_session ps ON ps.id = psl.package_session_id
+               WHERE psl.enroll_invite_id = ei.id AND psl.status != 'DELETED'
+                 AND (:#{#packageSessionStatuses == null || #packageSessionStatuses.isEmpty()} = true OR ps.status IN (:packageSessionStatuses))
+                 AND (:#{#packageSessionIds == null || #packageSessionIds.isEmpty()} = true OR ps.id IN (:packageSessionIds))
+                 AND LOWER(ps.name) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
+           ))
     """,
             countQuery = """
     SELECT COUNT(*)
@@ -127,7 +142,15 @@ public interface EnrollInviteRepository extends JpaRepository<EnrollInvite, Stri
       ))
       AND (:#{#searchName == null || #searchName.isBlank()} = true
            OR LOWER(ei.name) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
-           OR LOWER(ei.invite_code) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%')))
+           OR LOWER(ei.invite_code) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
+           OR EXISTS (
+               SELECT 1 FROM package_session_learner_invitation_to_payment_option psl
+               JOIN package_session ps ON ps.id = psl.package_session_id
+               WHERE psl.enroll_invite_id = ei.id AND psl.status != 'DELETED'
+                 AND (:#{#packageSessionStatuses == null || #packageSessionStatuses.isEmpty()} = true OR ps.status IN (:packageSessionStatuses))
+                 AND (:#{#packageSessionIds == null || #packageSessionIds.isEmpty()} = true OR ps.id IN (:packageSessionIds))
+                 AND LOWER(ps.name) LIKE LOWER(CONCAT('%', CAST(:searchName AS text), '%'))
+           ))
     """,
             nativeQuery = true)
     Page<EnrollInviteWithSessionsProjection> getEnrollInvitesWithFilters(

@@ -8,7 +8,7 @@
     "invitePage": "आमंत्रण पृष्ठ",
     "copyFailed": "कॉपी करना विफल रहा",
     "unexpectedError": "एक अनपेक्षित त्रुटि हुई",
-    "searchPlaceholder": "आमंत्रण नाम या कोड से खोजें",
+    "searchPlaceholder": "आमंत्रण नाम, कोड या बैच नाम से खोजें",
     "clearSearch": "खोज साफ़ करें",
     "resultCount_one": "{{count}} आमंत्रण लिंक",
     "resultCount_other": "{{count}} आमंत्रण लिंक",
