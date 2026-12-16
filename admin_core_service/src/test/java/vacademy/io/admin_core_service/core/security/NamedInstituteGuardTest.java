@@ -25,6 +25,8 @@ class NamedInstituteGuardTest {
 
     record Named(String instituteId) { }
 
+    record Several(List<String> instituteIds) { }
+
     public static class Dto {
         public String getInstituteId() {
             return "inst-b";
@@ -79,7 +81,8 @@ class NamedInstituteGuardTest {
     @Test
     void anotherInstituteIsRefusedWhereverItIsNamed() {
         for (Object named : List.of(new Named("inst-b"), new Dto(), Map.of("institute_id", "inst-b"),
-                List.of(new Named("inst-a"), new Named("inst-b")))) {
+                List.of(new Named("inst-a"), new Named("inst-b")), new Several(List.of("inst-a", "inst-b")),
+                Map.of("institute_ids", List.of("inst-b")))) {
             assertThrows(ForbiddenException.class, () -> body("enforce", named));
         }
         request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("instituteId", "inst-b"));

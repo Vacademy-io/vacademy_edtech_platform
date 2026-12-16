@@ -32,6 +32,9 @@ public class StudentGetV2Controller {
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
 
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     /**
      * Largest page this list serves. One request for a whole institute (pageSize=63108 was seen) loads
      * every id, enriches them all in a single IN list and serialises tens of MB, and the browser gives
@@ -45,6 +48,7 @@ public class StudentGetV2Controller {
             @RequestBody StudentListFilter studentListFilter,
             @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize) {
+        requireStaffOfEveryInstitute(user, studentListFilter);
         return studentListManager.getLinkedStudentsV2(user, studentListFilter, pageNo, clampPageSize(pageSize));
     }
 
@@ -79,11 +83,7 @@ public class StudentGetV2Controller {
     }
 
     private void requireStaffOfEveryInstitute(CustomUserDetails user, StudentListFilter filter) {
-        if (filter.getInstituteIds() == null || filter.getInstituteIds().isEmpty()) {
-            instituteAccessValidator.requireStaffAccess(user, null);
-            return;
-        }
-        filter.getInstituteIds().forEach(instituteId -> instituteAccessValidator.requireStaffAccess(user, instituteId));
+        filter.setInstituteIds(staffRouteGuard.staffOfListedInstitutes(user, filter.getInstituteIds()));
     }
 
     /** Values for the learner-list City and Region filters. Staff of the institute only. */
