@@ -1,3 +1,4 @@
+import { teacherPortalUrl } from "@/lib/auth/hand-over-login";
 import { H1 } from "@/components/design-system/typography";
 import { cn } from "@/lib/utils";
 import { BookOpen, Play } from "@phosphor-icons/react";
@@ -77,11 +78,9 @@ const HeroSection = ({
         });
     };
 
-    const handleNavigate = () => {
+    const handleNavigate = async () => {
         if (!instituteDetails?.teacher_portal_base_url) return;
-        const accessToken = localStorage.getItem(TokenKey.accessToken);
-        const refreshToken = localStorage.getItem(TokenKey.refreshToken);
-        window.location.href = `https://${instituteDetails.teacher_portal_base_url}/auth-transfer?accessToken=${accessToken}&refreshToken=${refreshToken}`;
+        window.location.href = await teacherPortalUrl(instituteDetails.teacher_portal_base_url);
     };
 
     useEffect(() => {

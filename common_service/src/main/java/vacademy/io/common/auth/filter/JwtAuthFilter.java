@@ -325,9 +325,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
      * Generate a consistent session ID from JWT token
      */
     private String generateSessionIdFromJwt(String jwt) {
-        // Generate a consistent session ID from the JWT token
-        // Use the first part of the token to ensure consistency across requests
-        return "jwt_session_" + Integer.toHexString(jwt.hashCode());
+        return "jwt_session_" + LoginCutoff.key(jwt);
     }
 
     /**

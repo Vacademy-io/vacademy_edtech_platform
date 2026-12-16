@@ -1,3 +1,4 @@
+import { teacherPortalUrl } from "@/lib/auth/hand-over-login";
 import { useTranslation } from "react-i18next";
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Sidebar } from "@phosphor-icons/react";
@@ -16,7 +17,6 @@ import { Student } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { handleFetchUserRoleDetails } from "@/routes/study-library/courses/-services/institute-details";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
-import { TokenKey } from "@/constants/auth/tokens";
 import { NotificationsBell } from "./NotificationsBell";
 import { useStudentLayout } from "@/hooks/use-student-layout";
 import { AchievementsPill } from "@/routes/dashboard/-components/AchievementsPill";
@@ -158,11 +158,9 @@ export function Navbar() {
     }
   }, [error, router]);
 
-  const handleNavigateToAdmin = () => {
+  const handleNavigateToAdmin = async () => {
     if (!instituteDetails?.teacher_portal_base_url) return;
-    const accessToken = localStorage.getItem(TokenKey.accessToken);
-    const refreshToken = localStorage.getItem(TokenKey.refreshToken);
-    window.location.href = `https://${instituteDetails.teacher_portal_base_url}/auth-transfer?accessToken=${accessToken}&refreshToken=${refreshToken}`;
+    window.location.href = await teacherPortalUrl(instituteDetails.teacher_portal_base_url);
   };
 
   async function fetch() {

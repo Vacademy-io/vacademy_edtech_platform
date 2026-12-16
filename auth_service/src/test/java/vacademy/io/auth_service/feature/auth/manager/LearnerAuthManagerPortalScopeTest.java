@@ -86,7 +86,7 @@ class LearnerAuthManagerPortalScopeTest {
                 .when(guard).assertUserBelongsToPortal(anyString(), anyString(), anyList());
 
         assertThrows(VacademyException.class, () -> manager.loginUser(dto));
-        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
+        verify(refreshTokenService, never()).beforeNewLogin(any());
     }
 
     @Test
@@ -103,7 +103,7 @@ class LearnerAuthManagerPortalScopeTest {
                 .when(guard).assertUserBelongsToPortal(anyString(), anyString(), anyList());
 
         assertThrows(VacademyException.class, () -> manager.loginViaOtp(otpRequest()));
-        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
+        verify(refreshTokenService, never()).beforeNewLogin(any());
     }
 
     @Test
@@ -161,6 +161,6 @@ class LearnerAuthManagerPortalScopeTest {
         assertThrows(RuntimeException.class, () -> manager.loginViaOtp(otpRequest()));
         assertThrows(RuntimeException.class, () -> manager.loginViaOtpForTenDays(otpRequest()));
         verify(notificationService, org.mockito.Mockito.times(2)).emailOtpAlreadyUsed("kid@example.com", "123456");
-        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
+        verify(refreshTokenService, never()).beforeNewLogin(any());
     }
 }

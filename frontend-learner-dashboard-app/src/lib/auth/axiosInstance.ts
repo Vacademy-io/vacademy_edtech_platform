@@ -11,6 +11,7 @@ import {
 import { REFRESH_TOKEN_URL, VALIDATE_SESSION } from "@/constants/urls";
 import { maybeServeFromCache, maybeStoreInCache } from "@/lib/http/clientCache";
 import { getActiveLocale } from "@/lib/formatters";
+import "./client-renews";
 import { toast } from "sonner";
 import { getAiUsageLimitFromError } from "@/lib/ai-usage-limit";
 import {

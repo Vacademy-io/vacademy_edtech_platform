@@ -163,14 +163,30 @@ const getUserRoles = (token: string | null): string[] => {
     return [...new Set(roles)]; // Remove duplicates
 };
 
-// Generate SSO URL with tokens for cross-domain authentication
-const generateSSOUrl = (targetDomain: string, redirectPath?: string): string | null => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
+// Generate SSO URL with tokens for cross-domain authentication. The other site gets a login of its
+// own: if both held the same refresh token, each renewal on one would use up the other's.
+const generateSSOUrl = async (
+    targetDomain: string,
+    redirectPath?: string
+): Promise<string | null> => {
+    let accessToken = getTokenFromCookie(TokenKey.accessToken);
+    let refreshToken = getTokenFromCookie(TokenKey.refreshToken);
 
-    if (!accessToken || !refreshToken || isTokenExpired(accessToken)) {
-        return null;
+    if (!accessToken || !refreshToken) return null;
+    try {
+        const { data } = await axios.post<Partial<Tokens>>(
+            REFRESH_TOKEN_URL,
+            { token: refreshToken, separate: true },
+            { timeout: 10000 }
+        );
+        if (data?.accessToken && data.refreshToken) {
+            accessToken = data.accessToken;
+            refreshToken = data.refreshToken;
+        }
+    } catch {
+        // Hand over this site's own login, as before.
     }
+    if (isTokenExpired(accessToken)) return null;
 
     const baseUrl = `https://${targetDomain}`;
     const params = new URLSearchParams({
@@ -212,6 +228,40 @@ const handleSSOLogin = (): boolean => {
         }
     }
     return false;
+};
+
+/** Only a 4xx from the refresh call says the login is over; anything else may work next time. */
+const isRefreshRejected = (error: unknown): boolean => {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    return typeof status === 'number' && status >= 400 && status < 500;
+};
+
+let renewal: Promise<void> | null = null;
+let renewalUnavailable = false;
+
+/** Before a page opens: an access token that ran out is renewed instead of asking to sign in again. */
+const renewExpiredSession = (): Promise<void> => {
+    const accessToken = getTokenFromCookie(TokenKey.accessToken);
+    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
+    if (!accessToken || !refreshToken || !isTokenExpired(accessToken)) return Promise.resolve();
+    renewal ??= refreshTokens(refreshToken)
+        .then(() => {
+            renewalUnavailable = false;
+        })
+        .catch((error) => {
+            renewalUnavailable = !isRefreshRejected(error);
+        })
+        .finally(() => {
+            renewal = null;
+        });
+    return renewal;
+};
+
+/** Signed in, or only unable to renew right now (offline, server busy). */
+const hasLiveSession = (): boolean => {
+    const accessToken = getTokenFromCookie(TokenKey.accessToken);
+    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
+    return !!accessToken && !!refreshToken && (!isTokenExpired(accessToken) || renewalUnavailable);
 };
 
 // Refresh tokens and update cookies
@@ -256,12 +306,6 @@ async function refreshTokens(refreshToken: string): Promise<UnauthorizedResponse
                 message: error.message,
             });
 
-            // If it's a 511 error, this might indicate a network-level auth issue
-            if (error.response?.status === 511) {
-                throw new Error(
-                    'Network authentication required. Please check your connection and try again.'
-                );
-            }
         }
 
         throw error;
@@ -433,6 +477,8 @@ const debugTokenStatus = (): void => {
 
 export {
     refreshTokens,
+    renewExpiredSession,
+    hasLiveSession,
     endLoginOnServer,
     removeCookiesAndLogout,
     setAuthorizationCookie,

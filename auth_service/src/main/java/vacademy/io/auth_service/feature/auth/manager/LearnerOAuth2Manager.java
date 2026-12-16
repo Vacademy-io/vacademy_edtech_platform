@@ -95,7 +95,7 @@ public class LearnerOAuth2Manager {
             log.info("User found: id={}", user.getId());
 
             log.debug("Deleting all existing refresh tokens for user {}", user.getUsername());
-            refreshTokenService.deleteAllRefreshToken(user);
+            refreshTokenService.beforeNewLogin(user);
 
             List<UserRole> userRoles = userRoleRepository.findByUserAndStatusAndRoleName(
                     user,
@@ -139,7 +139,7 @@ public class LearnerOAuth2Manager {
                     .toList();
             log.debug("User permissions for {}: {}", user.getUsername(), userPermissions);
 
-            String accessToken = jwtService.generateLearnerPortalToken(user, userRoles, userPermissions);
+            String accessToken = jwtService.generateLearnerPortalToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
 
             // Register the new session (noop for institutes without limit configured)
             userSessionService.createSession(user.getId(), instituteId, accessToken, "WEB"); // Google login usually

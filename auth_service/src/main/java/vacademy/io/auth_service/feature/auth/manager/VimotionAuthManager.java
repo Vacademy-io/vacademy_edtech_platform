@@ -125,7 +125,7 @@ public class VimotionAuthManager {
                     "This account has no studio attached");
         }
 
-        refreshTokenService.deleteAllRefreshToken(user);
+        refreshTokenService.beforeNewLogin(user);
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(
                 user.getUsername(), "VIMOTION-WEB");
 

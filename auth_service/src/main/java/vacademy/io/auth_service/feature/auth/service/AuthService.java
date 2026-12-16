@@ -700,7 +700,7 @@ public class AuthService {
     public JwtResponseDto generateJwtTokenForUser(User user, RefreshToken refreshToken, List<UserRole> userRoles) {
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
-        String accessToken = jwtService.generateToken(user, userRoles, userPermissions);
+        String accessToken = jwtService.generateToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
         // Return a JwtResponseDto with access token and refresh token
         return JwtResponseDto.builder()
                 .accessToken(accessToken)

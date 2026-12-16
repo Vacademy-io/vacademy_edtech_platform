@@ -57,8 +57,8 @@ class AuthManagerSessionLimitTest {
         refreshToken.setToken("rt");
         when(refreshTokenService.createRefreshToken(any(), any())).thenReturn(refreshToken);
         when(userPermissionRepository.findByUserId("u1")).thenReturn(List.of());
-        when(jwtService.generateToken(any(User.class), anyList(), anyList())).thenReturn("admin-access");
-        when(jwtService.generateLearnerPortalToken(any(User.class), anyList(), anyList()))
+        when(jwtService.generateToken(any(User.class), anyList(), anyList(), (String) any())).thenReturn("admin-access");
+        when(jwtService.generateLearnerPortalToken(any(User.class), anyList(), anyList(), (String) any()))
                 .thenReturn("learner-access");
     }
 
@@ -162,7 +162,7 @@ class AuthManagerSessionLimitTest {
         when(notificationService.whatsAppOtpAlreadyUsed(any(), any())).thenReturn(true);
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
                 () -> signIn("a", "a", student("a")));
-        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
+        verify(refreshTokenService, never()).beforeNewLogin(any());
         verify(refreshTokenService, never()).createRefreshToken(any(), any());
     }
 }

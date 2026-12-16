@@ -134,8 +134,11 @@ public class UserSessionService {
         session.ifPresent(s -> {
             sessionRepository.endSessionById(s.getId(), LocalDateTime.now());
             Instant since = s.getLoginTime().atZone(ZoneId.systemDefault()).toInstant();
-            loginCutoffService.endOne(s.getUserId(), s.getSessionToken().substring(SESSION_PREFIX.length()), since,
-                    since.plusMillis(AuthConstant.jwtTokenExpiryInMillis), LoginCutoffService.DEVICE_LIMIT);
+            String loginKey = s.getSessionToken().substring(SESSION_PREFIX.length());
+            // A login with a key may have renewed its access token just now; without one it has the first still.
+            Instant lastIssue = LoginCutoff.isLoginKey(loginKey) ? Instant.now() : since;
+            loginCutoffService.endOne(s.getUserId(), loginKey, since,
+                    lastIssue.plusMillis(AuthConstant.jwtTokenExpiryInMillis), LoginCutoffService.DEVICE_LIMIT);
             log.info("Session {} terminated via popup", s.getId());
         });
         return session.isPresent();
@@ -151,6 +154,13 @@ public class UserSessionService {
         sessionRepository.endSession(sessionToken, LocalDateTime.now());
         loginCutoffService.logOut(accessToken);
         log.info("Session terminated by token");
+    }
+
+    /** Whether this login is on the device list, so renewing must keep it there. */
+    @Transactional(readOnly = true)
+    public boolean isTracked(String loginKey) {
+        return loginKey != null
+                && !sessionRepository.findBySessionTokenAndIsActive(SESSION_PREFIX + loginKey, true).isEmpty();
     }
 
     private String generateSessionIdFromJwt(String jwt) {

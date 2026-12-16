@@ -79,9 +79,10 @@ class AuthManagerAccessTest {
         token.setUserInfo(user);
         when(refreshTokenService.findByToken("rt")).thenReturn(Optional.of(token));
         when(refreshTokenService.verifyExpiration(token)).thenReturn(token);
+        when(refreshTokenService.renew(token, "rt")).thenReturn(token);
         when(userRoleRepository.findByUser(user)).thenReturn(roles);
         when(userPermissionRepository.findByUserId("u1")).thenReturn(List.of());
-        when(jwtService.generateToken(any(User.class), anyList(), anyList())).thenReturn("new-access");
+        when(jwtService.generateToken(any(User.class), anyList(), anyList(), (String) any())).thenReturn("new-access");
         RefreshTokenRequestDTO request = new RefreshTokenRequestDTO();
         request.setToken("rt");
         return request;
@@ -121,7 +122,7 @@ class AuthManagerAccessTest {
         RefreshToken token = new RefreshToken();
         token.setToken("rt");
         when(refreshTokenService.createRefreshToken(anyString(), any())).thenReturn(token);
-        when(jwtService.generateToken(any(User.class), anyList(), anyList())).thenReturn("access");
+        when(jwtService.generateToken(any(User.class), anyList(), anyList(), (String) any())).thenReturn("access");
 
         AuthRequestDto request = new AuthRequestDto();
         request.setUserName("priya");

@@ -85,7 +85,7 @@ class LearnerAuthManagerTrustedLoginTest {
         when(userRepository.findByUsername("asha")).thenReturn(Optional.of(account));
         when(loginCodeService.anyInstituteRequiresCode(anyString(), any(), any())).thenReturn(false);
         when(userPermissionRepository.findByUserId(any())).thenReturn(List.of());
-        when(jwtService.generateToken(any(User.class), anyList(), anyList(), anyInt())).thenReturn("access");
+        when(jwtService.generateToken(any(User.class), anyList(), anyList(), anyInt(), any())).thenReturn("access");
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setToken("refresh");
         when(refreshTokenService.createRefreshToken(any(), any())).thenReturn(refreshToken);
@@ -134,7 +134,7 @@ class LearnerAuthManagerTrustedLoginTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED, refused.getStatus());
         assertEquals("This login link is invalid or has expired.", refused.getMessage());
-        verify(refreshTokenService, never()).deleteAllRefreshToken(any());
+        verify(refreshTokenService, never()).beforeNewLogin(any());
         verify(refreshTokenService, never()).createRefreshToken(any(), any());
         assertEquals(List.of("TRUSTED_LOGIN_WOULD_BLOCK: user=u-1 roles=[ADMIN] enforced=true"), wouldBlockLines());
     }
@@ -148,7 +148,7 @@ class LearnerAuthManagerTrustedLoginTest {
 
         assertEquals("access", tokens.getAccessToken());
         assertEquals("refresh", tokens.getRefreshToken());
-        verify(refreshTokenService).deleteAllRefreshToken(account);
+        verify(refreshTokenService).beforeNewLogin(account);
         assertEquals(List.of("TRUSTED_LOGIN_WOULD_BLOCK: user=u-1 roles=[ADMIN, SUPER_ADMIN] enforced=false"),
                 wouldBlockLines());
         ILoggingEvent line = logs.list.stream()

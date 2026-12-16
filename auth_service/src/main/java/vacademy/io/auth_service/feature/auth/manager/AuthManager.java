@@ -254,7 +254,7 @@ public class AuthManager {
             // immediately. Nothing is deleted.
             trialAccessGuard.assertNotExpired(authRequestDTO.getInstituteId());
 
-            refreshTokenService.deleteAllRefreshToken(userOptional.get());
+            refreshTokenService.beforeNewLogin(userOptional.get());
 
             User user = userOptional.get();
 
@@ -288,7 +288,7 @@ public class AuthManager {
             List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                     .map(UserPermission::getPermissionId).toList();
 
-            String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions);
+            String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions, refreshToken.getLoginKey());
 
             return JwtResponseDto.builder()
                     .accessToken(accessToken)
@@ -301,7 +301,8 @@ public class AuthManager {
 
     public JwtResponseDto refreshToken(RefreshTokenRequestDTO refreshTokenRequestDTO) {
         return refreshTokenService.findByToken(refreshTokenRequestDTO.getToken())
-                .map(refreshTokenService::verifyExpiration).map(RefreshToken::getUserInfo).map(userInfo -> {
+                .map(refreshTokenService::verifyExpiration).map(found -> {
+                    User userInfo = found.getUserInfo();
 
                     List<UserRole> userRoles = userRoleRepository.findByUser(userInfo);
                     // Access revoked everywhere (disabled / removed from every team and
@@ -315,11 +316,14 @@ public class AuthManager {
                     List<String> userPermissions = userPermissionRepository.findByUserId(userInfo.getId()).stream()
                             .map(UserPermission::getPermissionId).toList();
                     // Generate new access token
-                    String accessToken = jwtService.generateToken(userInfo, userRoles, userPermissions);
-                    // Return the new JWT token
-                    return JwtResponseDto.builder().accessToken(accessToken).build();
+                    RefreshToken login = refreshTokenRequestDTO.isSeparate() ? refreshTokenService.branch(found)
+                            : refreshTokenService.renew(found, refreshTokenRequestDTO.getToken());
+                    String accessToken = jwtService.generateToken(userInfo, userRoles, userPermissions, login.getLoginKey());
+                    // A login with its own refresh token gets the one to use next time.
+                    return JwtResponseDto.builder().accessToken(accessToken)
+                            .refreshToken(login.getLoginKey() == null ? null : login.getToken()).build();
                 }).orElseThrow(() -> new ExpiredTokenException(
-                        refreshTokenRequestDTO.getToken() + " Refresh token is. Please make a new login..!"));
+                        "Refresh token is expired. Please make a new login..!"));
 
     }
 
@@ -522,15 +526,15 @@ public class AuthManager {
             throw new UsernameNotFoundException("Invalid or expired OTP");
         }
         // After the check, so a form sent twice cannot drop the new refresh token.
-        refreshTokenService.deleteAllRefreshToken(user);
+        refreshTokenService.beforeNewLogin(user);
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(username, authRequestDTO.getClientName());
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
 
         String accessToken = learnerPortal
-                ? jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(), userPermissions)
-                : jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions);
+                ? jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(), userPermissions, refreshToken.getLoginKey())
+                : jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions, refreshToken.getLoginKey());
 
         // Register the new session (noop for institutes without limit configured). A staff
         // sign-in by someone who also learns here is left out, so it takes no learner slot.

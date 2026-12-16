@@ -13,4 +13,10 @@ public class RefreshTokenRequestDTO {
     // and every refresh is rejected as expired, logging the learner out.
     @JsonAlias("refreshToken")
     private String token;
+    /** Ask for a login of its own, to hand to another site: the two then renew and end separately. */
+    private boolean separate;
+
+    public RefreshTokenRequestDTO(String token) {
+        this.token = token;
+    }
 }

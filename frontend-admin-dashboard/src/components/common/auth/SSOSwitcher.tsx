@@ -36,8 +36,8 @@ export function SSOSwitcher({ variant = 'button', className = '' }: SSOSwitcherP
         }
     }, []);
 
-    const switchToLearnerPlatform = () => {
-        const ssoUrl = generateSSOUrl(
+    const switchToLearnerPlatform = async () => {
+        const ssoUrl = await generateSSOUrl(
             instituteDetails?.learner_portal_base_url ?? '',
             '/dashboard'
         );
