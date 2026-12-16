@@ -678,4 +678,14 @@ export interface StudentDisplaySettingsData {
     postLoginRedirectRoute: string;
     /** Header, navigation placement, footer bar and wallpaper. */
     layout?: StudentLayoutSettings;
+    /** Absent = off. Read by the learner app and by ai_service (services/read_aloud.py). */
+    readAloud?: StudentReadAloudSettings;
+}
+
+export interface StudentReadAloudSettings {
+    enabled?: boolean;
+    /** FREE (default) is the learner's own device; the AI voices use credits. */
+    voice?: 'FREE' | 'NATURAL' | 'PREMIUM';
+    /** AI voices only. Default FEMALE. */
+    gender?: 'FEMALE' | 'MALE';
 }

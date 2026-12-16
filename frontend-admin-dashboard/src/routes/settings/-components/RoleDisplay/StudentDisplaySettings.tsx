@@ -88,6 +88,7 @@ import {
 } from '@/services/student-display-settings';
 import MaxActiveSessionsSetting from './MaxActiveSessionsSetting';
 import { UsernameStrategyFields } from './UsernameStrategyFields';
+import { ReadAloudFields } from './ReadAloudFields';
 import { StudentLayoutCard } from './StudentLayoutCard';
 import { StudentLivePreview } from './StudentLivePreview';
 import { ThemeEditor, type ThemeEditorDraft } from '../Appearance/ThemeEditor';
@@ -1517,6 +1518,11 @@ export default function StudentDisplaySettings(): JSX.Element {
                             <Label className="text-xs">{t('courseDetails.canTakeNotes')}</Label>
                         </div>
                     </div>
+
+                    <ReadAloudFields
+                        value={settings.readAloud}
+                        onChange={(v) => update('readAloud', v)}
+                    />
 
                     {/* When the feedback slide is offered. Asking after every
                         chapter suits a short course and fatigues a long one, so

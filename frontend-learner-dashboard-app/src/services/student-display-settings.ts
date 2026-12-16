@@ -539,6 +539,9 @@ function mergeWithDefaults(
     ...(incoming?.layout ? { layout: incoming.layout } : {}),
     fees: { visible: incoming?.fees?.visible ?? d.fees?.visible ?? false },
     // The admin app saves more flags in this block (past sessions…); keep them.
+    // Both are read with their own defaults (review queue on, read aloud off).
+    ...(incoming?.reviewQueue ? { reviewQueue: incoming.reviewQueue } : {}),
+    ...(incoming?.readAloud ? { readAloud: incoming.readAloud } : {}),
     liveClasses: {
       ...incoming?.liveClasses,
       showUpcomingList: incoming?.liveClasses?.showUpcomingList !== false,

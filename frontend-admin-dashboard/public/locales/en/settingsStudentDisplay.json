@@ -404,5 +404,21 @@
         "onThisTab": "On this tab:",
         "themeTitle": "Theme (colours, skin, font)",
         "sessionsTitle": "Concurrent Session Limit"
+    },
+    "readAloud": {
+        "enabled": "Students can listen to lessons (read aloud)",
+        "enabledHint": "Adds a Listen button for the whole page, and for any text a student selects. Works on documents, interactive pages and PDFs with real text (not scanned images).",
+        "voice": "Voice",
+        "speaker": "Speaker",
+        "free": "Device voice (free)",
+        "natural": "Natural AI voice",
+        "premium": "Premium AI voice",
+        "female": "Female",
+        "male": "Male",
+        "sample": "Play sample",
+        "sampleFailed": "Could not play the sample. Please try again.",
+        "freeHint": "Uses the voice already on the student's phone or computer. No credits, but it sounds more robotic and differs between devices.",
+        "naturalHint": "1 credit for every 1,000 characters, charged once. After that, every student hears the same audio free. Selecting a few words costs 1 credit.",
+        "premiumHint": "1 credit for every 250 characters, charged once. After that, every student hears the same audio free. Selecting a few words costs 1 credit."
     }
 }

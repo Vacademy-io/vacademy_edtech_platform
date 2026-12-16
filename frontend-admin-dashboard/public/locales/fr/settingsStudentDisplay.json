@@ -395,5 +395,21 @@
         "onThisTab": "Dans cet onglet :",
         "themeTitle": "Thème (couleurs, style, police)",
         "sessionsTitle": "Limite de sessions simultanées"
+    },
+    "readAloud": {
+        "enabled": "Les apprenants peuvent écouter les leçons (lecture à voix haute)",
+        "enabledHint": "Ajoute un bouton Écouter pour toute la page et pour le texte sélectionné. Fonctionne avec les documents, les pages interactives et les PDF contenant du vrai texte (pas des images numérisées).",
+        "voice": "Voix",
+        "speaker": "Locuteur",
+        "free": "Voix de l'appareil (gratuite)",
+        "natural": "Voix IA naturelle",
+        "premium": "Voix IA premium",
+        "female": "Femme",
+        "male": "Homme",
+        "sample": "Écouter un extrait",
+        "sampleFailed": "Impossible de lire l'extrait. Veuillez réessayer.",
+        "freeHint": "Utilise la voix du téléphone ou de l'ordinateur de l'apprenant. Sans crédit, mais plus robotique et différente selon l'appareil.",
+        "naturalHint": "1 crédit par tranche de 1 000 caractères, facturé une seule fois. Ensuite, tous les apprenants écoutent le même audio gratuitement. Sélectionner quelques mots coûte 1 crédit.",
+        "premiumHint": "1 crédit par tranche de 250 caractères, facturé une seule fois. Ensuite, tous les apprenants écoutent le même audio gratuitement. Sélectionner quelques mots coûte 1 crédit."
     }
 }

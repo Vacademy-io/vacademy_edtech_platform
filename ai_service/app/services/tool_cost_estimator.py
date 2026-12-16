@@ -432,6 +432,23 @@ DEFAULT_TOOL_PRICING: Dict[str, Dict[str, Any]] = {
         "unit_field": "flat",
         "params": {},
     },
+    # Read aloud in lessons, new audio only (stored audio is free). Vendor cost
+    # per 1,000 characters: natural (Plivo) $0.0065, premium (Sarvam) $0.036.
+    # Must mirror admin_core V844.
+    "read_aloud_natural": {
+        "request_type": "tts_premium",
+        "flat_base_credits": Decimal("0"),
+        "per_unit_credits": Decimal("1"),
+        "unit_field": "chars",
+        "params": {"chars_per_unit": "1000"},
+    },
+    "read_aloud_premium": {
+        "request_type": "tts_premium",
+        "flat_base_credits": Decimal("0"),
+        "per_unit_credits": Decimal("1"),
+        "unit_field": "chars",
+        "params": {"chars_per_unit": "250"},
+    },
     # Site Assistant (public website chatbot): exactly 1 credit per produced
     # answer, never a token overage (PRD: "1 credit per answer"). request_type
     # 'chatbot' is already in the ai_token_usage CHECK (V501).

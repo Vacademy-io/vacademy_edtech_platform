@@ -403,5 +403,21 @@
         "onThisTab": "En esta pestaña:",
         "themeTitle": "Tema (colores, tema visual, fuente)",
         "sessionsTitle": "Límite de sesiones simultáneas"
+    },
+    "readAloud": {
+        "enabled": "Los estudiantes pueden escuchar las lecciones (lectura en voz alta)",
+        "enabledHint": "Añade un botón Escuchar para toda la página y para el texto que seleccione el estudiante. Funciona en documentos, páginas interactivas y PDF con texto real (no imágenes escaneadas).",
+        "voice": "Voz",
+        "speaker": "Locutor",
+        "free": "Voz del dispositivo (gratis)",
+        "natural": "Voz de IA natural",
+        "premium": "Voz de IA premium",
+        "female": "Mujer",
+        "male": "Hombre",
+        "sample": "Oír muestra",
+        "sampleFailed": "No se pudo reproducir la muestra. Inténtalo de nuevo.",
+        "freeHint": "Usa la voz del teléfono u ordenador del estudiante. Sin créditos, pero suena más robótica y varía según el dispositivo.",
+        "naturalHint": "1 crédito por cada 1.000 caracteres, una sola vez. Después, todos los estudiantes oyen el mismo audio gratis. Seleccionar unas palabras cuesta 1 crédito.",
+        "premiumHint": "1 crédito por cada 250 caracteres, una sola vez. Después, todos los estudiantes oyen el mismo audio gratis. Seleccionar unas palabras cuesta 1 crédito."
     }
 }

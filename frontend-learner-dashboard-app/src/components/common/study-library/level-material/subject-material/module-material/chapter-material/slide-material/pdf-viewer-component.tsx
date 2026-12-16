@@ -41,6 +41,7 @@ import { useLessonNotesStore } from "@/stores/study-library/lesson-notes-store";
 import { pinchScale } from "./pdf-pinch";
 import { isRetryablePdfLoadError, toPublicBucketFallbackUrl } from "./pdf-cdn-fallback";
 import { SlideDownloadTypeKey } from "@/constants/slide-download-permission";
+import { registerReadablePdf } from "@/lib/read-aloud/pdf-text";
 import { PdfClassNotesBar, createPdfClassNotes } from "./class-notes/pdf-class-notes";
 
 /** Renders nothing visible but the loader; switches the viewer to the fallback on mount. */
@@ -87,6 +88,9 @@ export const PdfViewerComponent = forwardRef<PdfViewerComponentRef, {
   classNotesSlideId
 }, ref) => {
   const { t } = useTranslation("libraryCommonB");
+  // Read aloud takes the document's text from here while it is open.
+  const releaseReadableRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => releaseReadableRef.current?.(), []);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerHeight, setContainerHeight] = useState<string | undefined>(undefined);
   const [crampedViewer, setCrampedViewer] = useState(false);
@@ -430,7 +434,11 @@ export const PdfViewerComponent = forwardRef<PdfViewerComponentRef, {
                     )
                 : undefined
             }
-            onDocumentLoad={handleDocumentLoad}
+            onDocumentLoad={(e) => {
+              releaseReadableRef.current?.();
+              releaseReadableRef.current = registerReadablePdf(e.doc);
+              handleDocumentLoad(e);
+            }}
             onPageChange={handlePageChange}
             plugins={[
               defaultLayoutPluginInstance,

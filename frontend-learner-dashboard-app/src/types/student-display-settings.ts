@@ -624,6 +624,16 @@ export interface StudentDisplaySettingsData {
   liveClasses?: StudentLiveClassesSettings;
   /** The review queue ("Today's review") and chapter mastery. */
   reviewQueue?: StudentReviewQueueSettings;
+  /** Listening to a lesson, or to the selected part of it. */
+  readAloud?: StudentReadAloudSettings;
+}
+
+export interface StudentReadAloudSettings {
+  /** Default FALSE. */
+  enabled?: boolean;
+  /** FREE (default) is the device's own voice; the AI voices use the institute's credits. */
+  voice?: "FREE" | "NATURAL" | "PREMIUM";
+  gender?: "FEMALE" | "MALE";
 }
 
 export interface StudentReviewQueueSettings {
