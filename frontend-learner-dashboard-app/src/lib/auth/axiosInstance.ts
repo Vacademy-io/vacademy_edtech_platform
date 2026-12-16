@@ -5,6 +5,7 @@ import type { InternalAxiosRequestConfig } from "axios";
 import * as Sentry from "@sentry/react";
 import {
   isTokenExpired,
+  setTokenInStorage,
   removeTokensAndLogout,
   getTokenFromStorage,
 } from "./sessionUtility";
@@ -136,11 +137,11 @@ const refreshTokens = async (refreshToken: string): Promise<void> => {
       instituteId,
     } = response.data;
     // Store the new tokens and institute ID
-    await Preferences.set({ key: TokenKey.accessToken, value: accessToken });
-    await Preferences.set({
-      key: TokenKey.refreshToken,
-      value: newRefreshToken,
-    });
+    // Everywhere they are kept: a copy left behind would soon be one the server no longer takes.
+    await setTokenInStorage(TokenKey.accessToken, accessToken);
+    if (newRefreshToken) {
+      await setTokenInStorage(TokenKey.refreshToken, newRefreshToken);
+    }
     if (instituteId) {
       await Preferences.set({ key: "instituteId", value: instituteId });
       await Preferences.set({ key: "InstituteId", value: instituteId });
