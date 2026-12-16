@@ -7,12 +7,17 @@ import type { CopyCheckConfig, LanguageFeedback } from '@/types/assessment-setti
 
 /** Longest marking instructions the AI is given (the server keeps the same cap). */
 export const INSTRUCTIONS_MAX = 2000;
+/** Longest board name and own remark wording the server keeps. */
+export const BOARD_MAX = 60;
+export const COMMENT_GUIDELINES_MAX = 2000;
 
 export interface CopyCheckSettingsValue {
     subject: string;
     level: string;
     instructions: string;
     languageFeedback: LanguageFeedback;
+    board: string;
+    commentGuidelines: string;
 }
 
 /** A test that has made no choice yet: no instructions, spelling and grammar check ON. */
@@ -21,6 +26,8 @@ export const EMPTY_COPY_CHECK_SETTINGS: CopyCheckSettingsValue = {
     level: '',
     instructions: '',
     languageFeedback: 'HIGHLIGHT',
+    board: '',
+    commentGuidelines: '',
 };
 
 /** The value as sent with a batch; blanks clear the assessment's own setting. */
@@ -29,6 +36,8 @@ export const toCopyCheckConfig = (value: CopyCheckSettingsValue): CopyCheckConfi
     level: value.level.trim() || null,
     instructions: value.instructions.trim() || null,
     language_feedback: value.languageFeedback,
+    board: value.board.trim() || null,
+    comment_guidelines: value.commentGuidelines.trim() || null,
 });
 
 /**
@@ -80,6 +89,21 @@ export const CopyCheckSettingsFields = ({
                     </label>
                 </div>
             )}
+            {withPaper && (
+                <label className="flex flex-col gap-1">
+                    <span className="text-body font-medium text-neutral-800">
+                        {t('aiSettings.board')}
+                    </span>
+                    <Input
+                        value={value.board}
+                        maxLength={BOARD_MAX}
+                        placeholder={t('aiSettings.boardPlaceholder')}
+                        onChange={(e) => set({ board: e.target.value })}
+                        disabled={disabled}
+                    />
+                    <span className="text-caption text-neutral-500">{t('aiSettings.boardHint')}</span>
+                </label>
+            )}
             <label className="flex flex-col gap-1">
                 <span className="text-body font-medium text-neutral-800">
                     {t('aiSettings.instructions')}
@@ -98,6 +122,25 @@ export const CopyCheckSettingsFields = ({
                     {t('aiSettings.instructionsHint')}
                     {' · '}
                     {value.instructions.length}/{INSTRUCTIONS_MAX}
+                </span>
+            </label>
+            <label className="flex flex-col gap-1">
+                <span className="text-body font-medium text-neutral-800">
+                    {t('aiSettings.commentGuidelines')}
+                </span>
+                <Textarea
+                    value={value.commentGuidelines}
+                    maxLength={COMMENT_GUIDELINES_MAX}
+                    rows={3}
+                    className="text-sm"
+                    placeholder={t('aiSettings.commentGuidelinesPlaceholder')}
+                    onChange={(e) => set({ commentGuidelines: e.target.value })}
+                    disabled={disabled}
+                />
+                <span className="text-caption text-neutral-500">
+                    {t('aiSettings.commentGuidelinesHint')}
+                    {' · '}
+                    {value.commentGuidelines.length}/{COMMENT_GUIDELINES_MAX}
                 </span>
             </label>
             <label className="flex items-start justify-between gap-3 rounded-md border border-neutral-200 p-3">
@@ -148,6 +191,8 @@ export const useCopyCheckSettings = (
                 instructions: mine.instructions ?? '',
                 languageFeedback:
                     mine.language_feedback ?? EMPTY_COPY_CHECK_SETTINGS.languageFeedback,
+                board: mine.board ?? '',
+                commentGuidelines: mine.comment_guidelines ?? '',
             });
         });
         return () => {
