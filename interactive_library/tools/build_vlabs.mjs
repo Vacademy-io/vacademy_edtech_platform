@@ -11,7 +11,10 @@ const need = createRequire(process.env.NODE_PATH.split(':')[0] + '/x.js');
 const MarkdownIt = need('markdown-it'), katex = need('katex'), clean = need('sanitize-html'), esbuild = need('esbuild'), postcss = need('postcss');
 const [SRC, LIST, OUT, CACHE, ITEMS] = process.argv.slice(2).map((p) => resolve(p));
 const SHARED = join(SRC, '../ph3/assets'); // github.com/virtual-labs/ph3-lab-mgmt: files their own build adds to every experiment
-const read = (f) => readFileSync(f, 'utf8').replace(/^\uFEFF/, '');
+// a few files are saved as UTF-16; read as UTF-8 they turn to rubbish
+const read = (f) => { const b = readFileSync(f); return (b[0] === 0xFF && b[1] === 0xFE ? b.toString('utf16le') : b.toString('utf8')).replace(/^\uFEFF/, ''); };
+// some experiments move between their steps through the page around them, which a lesson does not allow: they move themselves instead
+const stay = (t) => t.replace(/\b(?:window\.)?(?:parent|top)\.(?:window\.)?location\b/g, 'window.location');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const isFile = (f) => existsSync(f) && statSync(f).isFile();
 const CDN = 'https://d1om4dxj9e7kkd.cloudfront.net';
@@ -177,7 +180,7 @@ async function simPage(file, ctx) {
   let s = read(file), old = false;
   const im = /<script[^>]*type\s*=\s*["']importmap["'][^>]*>([\s\S]*?)<\/script>/i.exec(s);
   ctx.map = null; if (im) { try { ctx.map = JSON.parse(im[1].replace(/,(\s*})/g, '$1')).imports; ctx.mapDir = dir; } catch { ctx.note('import map unreadable'); } s = s.replace(im[0], ''); }
-  s = s.replace(/<!--(?!\[if)[\s\S]*?-->/g, '').replace(/<base\b[^>]*>/gi, '').replace(/<meta[^>]+http-equiv\s*=\s*["']?(content-security-policy|refresh)[^>]*>/gi, '');
+  s = stay(s).replace(/<!--(?!\[if)[\s\S]*?-->/g, '').replace(/<base\b[^>]*>/gi, '').replace(/<meta[^>]+http-equiv\s*=\s*["']?(content-security-policy|refresh)[^>]*>/gi, '');
   s = s.replace(/<noscript>[\s\S]*?<\/noscript>/gi, (m) => (DROP.test(m) ? '' : m));
   const map = ctx.map;
   s = await swap(s, /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, async ([all, attrs, body]) => {
@@ -268,9 +271,12 @@ async function experiment(row) {
   const simDirs = new Set(sims.map((s) => { const r = relative(home, s.src).split('/'); const i = r.findIndex((x) => /^simulations?$/i.test(x)); return join(home, ...r.slice(0, i < 0 ? -1 : i + 1)); }));
   named = sims.map((s) => read(s.src)).join('\n');
   const files = new Set([...simDirs].flatMap((d) => tree(d, skip)));
+  // made in Flash: Ruffle, an open-source player, shows it; the film's own page only asks for a plug-in nobody has any more
+  const films = sims.filter((s) => { const t = read(s.src).replace(/<!--[\s\S]*?-->/g, ''); const found = [...t.matchAll(/["'=](?:https?:\/\/[^"']*\/)?((?:\.{0,2}\/)?[\w .%/&()-]+\.swf)/gi)].map((m) => m[1]).map((u) => sameName(resolve(dirname(s.src), decodeURIComponent(u)))).find(Boolean) ?? (/flash player/i.test(t) ? sameName(join(dirname(s.src), 'flash/simulation/index.swf')) : null); if (!found) return false; s.film = found; s.vars = /flashvars\s*[=:]\s*["']([^"']*=[^"']*)["']/i.exec(t)?.[1]; return true; });
+  if (films.length) for (const f of tree(join(home, 'Common'), (n) => /^highcharts$/i.test(n))) files.add(f);
   const codes = [...files].filter((f) => /\.(m?js|html?)$/i.test(f) && statSync(f).size < 4e6), code = codes.map(read).join('\n');
   const paid = (f) => /\.(js|css)$/i.test(f) && BARRED.find(([r]) => r.test(relative(home, f)) || (/\.js$/i.test(f) && statSync(f).size > 1000 && statSync(f).size < 4e6 && /^\s*\/[*\/]/.test(read(f).slice(0, 50)) && r.test(read(f).slice(0, 500))));
-  if (/\.swf\b/i.test(sims.map((s) => read(s.src).replace(/<!--[\s\S]*?-->/g, '')).join(''))) throw new Error('needs Flash');
+  if (/\.swf\b|flash player/i.test(sims.filter((s) => !s.film).map((s) => read(s.src).replace(/<!--[\s\S]*?-->/g, '')).join(''))) throw new Error('needs Flash');
   if (/<applet|application\/x-java/i.test(sims.map((s) => read(s.src)).join(''))) throw new Error('needs Java');
   const bare = (t) => t.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), tags = /<(?:script|link)\b[^>]*(?:src|href)[^>]*>/gi;
   const own = codes.filter((f) => !/jquery|bootstrap/i.test(f.split('/').pop()) && !paid(f)).map((f) => (/\.html?$/i.test(f) ? bare(read(f)).replace(tags, '') : bare(read(f)))).join('\n'), loads = codes.flatMap((f) => bare(read(f)).match(tags) ?? []).join('');
@@ -285,16 +291,24 @@ async function experiment(row) {
   let size = 0;
   for (const f of [...files]) for (const m of /\.(html?|js)$/i.test(f) && codes.includes(f) ? read(f).matchAll(/["'(]((?:\.\.\/)+[^"'()\s]+\.(?:png|jpe?g|gif|svg|mp4|mp3|css|js))["')]/gi) : []) { const g = sameName(resolve(dirname(f), m[1])) ?? sameName(resolve([...simDirs][0], m[1])); if (g && g.startsWith(home)) files.add(g); }
   for (const f of files) {
-    const ext = extname(f).toLowerCase(); if ((JUNK.has(ext) && !ctx.used.has(f)) || paid(f)) continue;
+    const ext = extname(f).toLowerCase(); if ((JUNK.has(ext) && !ctx.used.has(f) && !(films.length && ext === '.swf')) || paid(f)) continue;
     const to = join(out, 'e', relative(home, f)), n = statSync(f).size; mkdirSync(dirname(to), { recursive: true });
     if (/\.html?$/.test(ext) && n < 4e6) writeFileSync(to, await simPage(f, ctx).catch((e) => { if (sims.some((s) => s.src === f) || /^needs/.test(e.message)) throw e; ctx.note('side page left out', e.message.slice(0, 80)); return ''; }));
     else if (ext === '.css') { const t = read(f).replace(/url\(\s*(["']?)\/(?!\/)([^"')]+)\1\s*\)/g, (all, q, u) => { const g = sameName(join(ctx.simDir, u.replace(/[?#].*$/, ''))); return g ? `url("${relative(dirname(f), g).split('/').map(encodeURIComponent).join('/')}")` : all; }); writeFileSync(to, /(https?:)?\/\/|@font-face|@import/.test(t) ? await css(t, fromDisk(dirname(f), ctx), ctx.note) : t); }
-    else if (ext === '.js') { const t = read(f).replace(/\/\/[#@] sourceMappingURL=.*/g, ''); writeFileSync(to, n < 4e6 ? await inside(t, ctx) : t); }
+    else if (ext === '.js') { const t = stay(read(f)).replace(/\/\/[#@] sourceMappingURL=.*/g, ''); writeFileSync(to, n < 4e6 ? await inside(t, ctx) : t); }
     else copyFileSync(f, to);
     size += statSync(to).size;
-    if (n < 45e6 && ((data && (DATA.has(ext) || (ext === '.html' && /\.load\(/.test(own)))) || (ctx.pixels && MEDIA.has(ext) && n < 12e6))) writeFileSync(to + '.vl.js', `VL.put("${readFileSync(to).toString('base64')}")`);
+    if (n < 45e6 && ((films.length && (ext === '.swf' || DATA.has(ext) || MEDIA.has(ext))) || (data && (DATA.has(ext) || (ext === '.html' && /\.load\(/.test(own)))) || (ctx.pixels && MEDIA.has(ext) && n < 12e6))) writeFileSync(to + '.vl.js', `VL.put("${readFileSync(to).toString('base64')}")`);
   }
   for (const f of ['css/common-styles.css', 'css/common-styles-responsive.css', 'js/instruction-box.js', 'js/iframeResize.js']) if (code.includes(`assets/${f}`) && !existsSync(join(out, 'e/assets', f))) { mkdirSync(dirname(join(out, 'e/assets', f)), { recursive: true }); copyFileSync(join(SHARED, f), join(out, 'e/assets', f)); }
+  for (const s of films) {
+    const name = s.film.split('/').pop(), here = dirname(join(out, 'e', relative(home, s.film))), root = `${relative(here, OUT)}/`;
+    mkdirSync(here, { recursive: true });
+    writeFileSync(join(here, 'vl-play.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8">${LOCK}<meta name="viewport" content="width=device-width,initial-scale=1"><title>Simulation</title><script src="${root}helper.js"></script><style>html,body{margin:0;height:100%;background:#fff}#film,ruffle-player{display:block;width:100%;height:100%}</style></head><body><div id="film"></div>
+<script>window.RufflePlayer={config:{publicPath:"${root}_lib/ruffle/",autoplay:"on",unmuteOverlay:"hidden",letterbox:"on",contextMenu:"off",backgroundColor:"#FFFFFF",allowScriptAccess:false,logLevel:"error"}}</script><script src="${root}_lib/ruffle/ruffle.js"></script>
+<script>var p=window.RufflePlayer.newest().createPlayer();document.getElementById("film").append(p);p.ruffle().load({url:${JSON.stringify(encodeURIComponent(name))},parameters:${JSON.stringify((s.vars ?? '').replace(/&amp;/g, '&'))}})</script></body></html>`);
+    s.src = join(home, relative(join(out, 'e'), here), 'vl-play.html'); delete s.film; delete s.vars;
+  }
   for (const s of sims) { s.src = 'e/' + relative(home, s.src).split('/').map(encodeURIComponent).join('/'); }
   const swapOut = async (h) => swap(h, /\u0003([^\u0003]+)\u0003/g, async ([, u]) => { const at = await lib(u.replace(/&amp;/g, '&')); if (!at) ctx.note('outside picture missing', u); return at ? `../${at}` : 'data:,'; });
   for (const s of shown) { if (s.html) s.html = await swapOut(s.html); for (const q of s.quiz ?? []) { q.ask = await swapOut(q.ask); for (const c of q.choices) { c.html = await swapOut(c.html); c.why = await swapOut(c.why); } } }
@@ -308,13 +322,16 @@ async function experiment(row) {
 <div id="move"><button id="back" class="btn" type="button">Back</button><span id="at" class="hint"></span><button id="next" class="btn main" type="button">Next</button></div>
 <footer><span>Experiment by <a href="${esc(row.labUrl)}" target="_blank" rel="noopener">Virtual Labs, ${esc(row.lab)}</a>, Ministry of Education, Government of India. <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL 3.0</a>: <a href="${source}" target="_blank" rel="noopener">original source</a>, <a href="https://github.com/Vacademy-io/vacademy_edtech_platform/tree/main/interactive_library" target="_blank" rel="noopener">our changes</a>. No warranty.</span></footer>
 <script>window.LAB=${JSON.stringify(page).replace(/</g, '\\u003c')}</script><script src="../player.js"></script></body></html>`);
-  return { name, repo: row.repo, title: row.title, aim: aim.slice(0, 700), sims: sims.map((s) => s.src), steps: shown.length, quiz: shown.filter((s) => s.quiz).reduce((n, s) => n + s.quiz.length, 0), youtube: !!ctx.youtube, mb: Math.round(size / 1e5) / 10, notes };
+  return { name, repo: row.repo, title: row.title, aim: aim.slice(0, 700), sims: sims.map((s) => s.src), steps: shown.length, quiz: shown.filter((s) => s.quiz).reduce((n, s) => n + s.quiz.length, 0), youtube: !!ctx.youtube, flash: films.length > 0, mb: Math.round(size / 1e5) / 10, notes };
 }
 
 mkdirSync(OUT, { recursive: true });
 mkdirSync(join(OUT, '_lib/mathjax'), { recursive: true });
 for (const f of tree(MJ)) if (/tex-mml-svg\.js$|input\/tex\/extensions/.test(f)) { const to = join(OUT, '_lib/mathjax', relative(MJ, f)); mkdirSync(dirname(to), { recursive: true }); copyFileSync(f, to); }
 writeFileSync(join(OUT, 'helper.js'), read('src/vlab-helper.js')); writeFileSync(join(OUT, 'player.js'), read('src/vlab.js')); writeFileSync(join(OUT, 'charts.js'), read('src/vlab-charts.js')); writeFileSync(join(OUT, 'player.css'), read('src/style.css') + read('src/projects.css') + read('src/vlab.css'));
+const RUFFLE = `${process.env.NODE_PATH.split(':')[0]}/@ruffle-rs/ruffle`;
+mkdirSync(join(OUT, '_lib/ruffle'), { recursive: true });
+for (const f of listing(RUFFLE)) if (/\.(js|wasm)$|LICENSE/.test(f)) { const to = join(OUT, '_lib/ruffle', f); if (f.endsWith('.js')) writeFileSync(to, read(join(RUFFLE, f)).replace(/\/\/# sourceMappingURL=.*/, '')); else if (f.endsWith('.wasm')) writeFileSync(to + '.vl.js', `VL.put("${readFileSync(join(RUFFLE, f)).toString('base64')}")`); else copyFileSync(join(RUFFLE, f), to); }
 const rows = JSON.parse(read(LIST)), items = [], left = [];
 let at = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (at < rows.length) { const row = rows[at++]; try { items.push(await experiment(row)); } catch (e) { left.push([row.repo, e.message.split('\n')[0].slice(0, 160)]); rmSync(join(OUT, row.repo.replace(/^exp-/, '')), { recursive: true, force: true }); } if ((items.length + left.length) % 200 === 0) console.log(items.length, 'built', left.length, 'left out'); dirs.clear(); } }));
 const count = (l) => Object.entries(l.reduce((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);

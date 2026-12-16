@@ -65,7 +65,8 @@ The aim, theory, steps and quizzes are shown in our layout (`src/vlab.js`). The 
 - visitor counting, comment boxes and `polyfill.io` are taken out, and a Content-Security-Policy tag blocks all outside contact except YouTube films.
 - libraries and fonts from other sites are served from our own copy under `_lib/`; files named with the wrong capitals are found anyway.
 - Highcharts, CanvasJS and Google Charts are not carried: `src/vlab-charts.js` is our own chart drawer that answers the same calls.
+- experiments made in Flash play in [Ruffle](https://ruffle.rs) (MIT / Apache 2.0), kept under `_lib/ruffle`.
 
-Left out: experiments without the licence file, and those that need Flash, Java, a server, or a paid library (Syncfusion, Kendo, amCharts, FusionCharts).
+Left out: experiments without the licence file, and those that need Java, a server, or a paid library (Syncfusion, Kendo, amCharts, FusionCharts).
 
     NODE_PATH=... node tools/build_vlabs.mjs <projects> <list.json> dist/vlabs <cache> items.json
