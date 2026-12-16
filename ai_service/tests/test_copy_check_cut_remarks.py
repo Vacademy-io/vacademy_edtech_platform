@@ -4,6 +4,7 @@ A checked copy carried ticks, one short note per question and a score: nothing
 told the student where the lost marks went. Every rubric line that lost marks
 now becomes a remark on its row, "Section 28 rule not stated (-1)"."""
 import fitz
+import pytest
 import numpy as np
 
 from app.services.copy_check import annotator as A
@@ -141,3 +142,48 @@ def test_a_copy_written_to_the_edge_gets_its_remarks_on_the_page(monkeypatch):
     assert "Section 4" in said and "Section 6" in said
     # The stored verdicts are not touched.
     assert verdicts == stored
+
+
+# ---- a reason too long for the margin is never stopped mid-sentence
+LONG = ("0.5 mark deducted because ∠A + ∠D = 180° justified as 'opposite angles of a cyclic "
+        "quadrilateral' (p5_r4) instead of co-interior angles of AB∥DC; construction and congruence otherwise correct")
+
+
+def _one_cut(note):
+    anns = [{"style": "score", "target": "p5_r11", "text": "2.5/3"}]
+    if note:
+        anns.append({"style": "margin_note", "target": "p5_r11", "text": note})
+    return {"status": "COMPLETED", "annotations": anns,
+            "criteria_breakdown": [{"criteria_name": "Answer", "marks": 2.5, "max": 3.0, "reason": LONG}]}
+
+
+def _remark(verdict):
+    R.add_cut_remarks(verdict, {"p5_r4", "p5_r11"})
+    return [a["text"] for a in verdict["annotations"] if a["style"] == "deduction_reason"]
+
+
+def test_a_reason_too_long_for_the_margin_uses_the_graders_whole_note():
+    got = _remark(_one_cut("Supplementary step assumes cyclic - use co-interior angles with AB ∥ DC"))
+    assert got == ["Supplementary step assumes cyclic - use co-interior angles with AB ∥ DC (-0.5)"]
+
+
+@pytest.mark.parametrize("note", ["Well explained, all steps shown", "Good proof overall", "", "x" * 200,
+                                  "Reason not given for the last step..."])
+def test_praise_nothing_or_a_long_or_trailing_note_is_not_used(note):
+    got = _remark(_one_cut(note))
+    assert len(got) == 1 and "Supplementary" not in got[0] and not got[0].startswith(("Well", "Good"))
+
+
+def test_a_reason_that_fits_is_left_exactly_as_it_was():
+    v = {"status": "COMPLETED", "annotations": [{"style": "score", "target": "p5_r11", "text": "2/3"},
+                                                {"style": "margin_note", "target": "p5_r11", "text": "My own note"}],
+         "criteria_breakdown": [{"criteria_name": "Answer", "marks": 2.0, "max": 3.0,
+                                 "reason": "1 mark deducted because the unit is missing (p5_r11)"}]}
+    assert _remark(v) == ["Unit is missing (-1)"]           # the grader's "My own note" is not used
+
+
+def test_with_two_cut_lines_the_graders_note_is_not_borrowed_for_either():
+    v = _one_cut("Supplementary step assumes cyclic - use co-interior angles")
+    v["criteria_breakdown"].append({"criteria_name": "Figure", "marks": 0.0, "max": 1.0,
+                                    "reason": "1 mark deducted because the figure is not drawn (p5_r4)"})
+    assert all("Supplementary" not in t for t in _remark(v))
