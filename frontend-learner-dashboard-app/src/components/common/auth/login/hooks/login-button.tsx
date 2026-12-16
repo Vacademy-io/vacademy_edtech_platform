@@ -38,6 +38,15 @@ export class PortalAccessError extends Error {
     }
 }
 
+// Too many wrong passwords: the server holds this username for a while, so another try now,
+// even with the right password, cannot work.
+export class SignInPausedError extends Error {
+    constructor() {
+        super("Too many attempts");
+        this.name = "SignInPausedError";
+    }
+}
+
 const NOT_A_PORTAL_MEMBER_MARKER = "not registered with this institute";
 
 // Single credential attempt against the login endpoint. Returns the parsed
@@ -63,6 +72,9 @@ async function attemptLogin(
         }),
     });
 
+    if (response.status === 429) {
+        throw new SignInPausedError();
+    }
     if (!response.ok) {
         const body = await response.json().catch(() => null);
         const serverMessage: unknown = body?.ex;
@@ -107,7 +119,11 @@ async function loginUser(
         } catch (error) {
             // A capped-but-valid account isn't a credentials failure — don't
             // retry, surface the session-limit dialog instead.
-            if (error instanceof SessionLimitError || error instanceof PortalAccessError) {
+            if (
+                error instanceof SessionLimitError ||
+                error instanceof PortalAccessError ||
+                error instanceof SignInPausedError
+            ) {
                 throw error;
             }
             tokenData = await attemptLogin(username, password, portalInstituteId);

@@ -23,6 +23,7 @@
         "loginFailedRetry": "Login failed. Please try again.",
         "loginErrorTitle": "Login Error",
         "invalidCredentials": "Invalid credentials",
+        "tooManyAttempts": "Too many tries with a wrong password. Please wait 15 minutes, then try again.",
         "invalidUsernamePassword": "Invalid username or password"
     }
 }

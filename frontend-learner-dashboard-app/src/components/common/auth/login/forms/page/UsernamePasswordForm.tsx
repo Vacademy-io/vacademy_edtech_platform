@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { loginUser, PortalAccessError, SessionLimitError } from "@/components/common/auth/login/hooks/login-button";
+import { loginUser, PortalAccessError, SessionLimitError, SignInPausedError } from "@/components/common/auth/login/hooks/login-button";
 import { SessionLimitDialog } from "@/components/common/auth/login/components/SessionLimitDialog";
 import { TokenKey } from "@/constants/auth/tokens";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -268,6 +268,8 @@ export function UsernameLogin({
         setSessionLimitOpen(true);
       } else if (error instanceof PortalAccessError) {
         toast.error(error.message);
+      } else if (error instanceof SignInPausedError) {
+        toast.error(i18n.t("auth:toasts.tooManyAttempts"));
       } else {
         toast.error(i18n.t("auth:toasts.loginFailed"));
       }
