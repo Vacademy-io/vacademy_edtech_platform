@@ -699,11 +699,16 @@ def test_written_paper_never_takes_the_structure_path(env):
     assert env["graded"] == ["q1", "q2", "q3"]
 
 
-def test_api_copy_never_takes_the_structure_path(env, monkeypatch):
+def test_api_copy_takes_the_structure_path_like_a_portal_copy(env, monkeypatch):
+    # Partner copy 12-15: API copies skipped the structure read, so the circled MCQ marks
+    # landed beside the wrong answers. A partner copy is laid out and pinned the same way.
     questions = _list_copy(env, monkeypatch)
     env["grades"]["q5"] = {"marks_awarded": 0, "extracted_answer": "4 B. other", "answer_rows": ["p1_r4", "p1_r4"]}
     _run(_payload(questions=questions, billing_actor="apikey:key-1", page_count=1))
-    assert env["graded"].count("q5") == 1
+    assert env["graded"].count("q5") == 2
+    rendered = next(v for v in env["rendered"] if v["question_id"] == "q5")
+    assert rendered["extracted_answer"] == "5 A. right"
+    assert rendered["marks_awarded"] == 1
 
 
 def _detects(monkeypatch, detected):
