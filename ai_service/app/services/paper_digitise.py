@@ -197,6 +197,7 @@ Extract EVERY question exactly as printed, in order. Return ONLY this JSON:
       "ans": "string",                     // ONE_WORD/NUMERIC/LONG_ANSWER expected answer
       "answer_source": "paper" | "model" | "none",
       "marking_points": ["string"],        // 2-5 points a full-mark answer must contain (LONG_ANSWER/ONE_WORD), else []
+      "marking_alternatives": [ {{ "marking_points": ["string"], "marking_point_marks": [number] }} ],   // ONLY for an "Either ... OR ..." question: one entry per alternative, with that alternative's own points (and its own per-point marks when a marking scheme gives them); otherwise []
       "question_type": "MCQS" | "MCQM" | "TRUE_FALSE" | "ONE_WORD" | "NUMERIC" | "LONG_ANSWER",
       "tags": ["topic"],
       "level": "easy" | "medium" | "hard"
@@ -209,7 +210,7 @@ Extract EVERY question exactly as printed, in order. Return ONLY this JSON:
 Rules:
 1. Verbatim. Copy the wording, numbers, units and sub-parts as printed. Do not paraphrase, merge, split or "improve" questions. Instructions, headers, section titles and the marking-scheme lines are NOT questions. A numbered list of instructions above the first question is not a question either, and its numbers do not count: question_number is the question's own printed number.
 2. Sub-parts. "3 (a)…(b)…" printed with ONE mark figure is ONE question containing both parts. Sub-parts printed with their OWN marks are separate questions numbered "3(a)", "3(b)".
-3. "OR" choices. Keep both alternatives inside ONE question, prefixed "Either … OR …", and add a note.
+3. "OR" choices. Keep both alternatives inside ONE question, prefixed "Either … OR …", and add a note. Give each alternative's marking points in "marking_alternatives" (one entry per alternative, in the order printed); never mix the points of different alternatives into one list. "marking_points" then repeats the first alternative's points.
 4. Marks. Use the figure printed next to the question ("[5]", "(2 marks)", "2M"). If none, use the section's "each carries N marks" and set marks_source "section". Instructions such as "Part A contains 20 questions, 5 marks each; Part B contains 10 questions, 10 marks each" set each part's size and marks: the first 20 questions in print order are Part A and the next 10 are Part B, even when a part has no heading of its own. A section header written as "(8 × 1 = 8 Marks)", "8 questions × 1 mark" or "5 x 2 = 10" means COUNT × MARKS-EACH = TOTAL: marks_each is the SECOND number (1, 1, 2 here), never the count and never the total. A block printed as ONE numbered question but made of several scored items (match-the-following pairs, a set of fill-in-the-blanks, "4 × 1") carries the SUM of its items' marks. If nothing is printed anywhere, marks = null and marks_source "none" — never guess a number.
 5. Answers. If the paper prints an answer key, use it and set answer_source "paper". Otherwise, for MCQS/MCQM/TRUE_FALSE/ONE_WORD/NUMERIC give your best answer with answer_source "model" (the teacher will verify). For LONG_ANSWER leave ans empty unless printed, but ALWAYS fill marking_points with what a full-mark answer must contain.
 6. Types. Single correct option → MCQS; "choose all that apply" → MCQM; true/false → TRUE_FALSE; a numeric result → NUMERIC; a word/phrase → ONE_WORD; everything else (explain, describe, prove, draw, solve with steps) → LONG_ANSWER. For TRUE_FALSE always give options [{{"preview_id":"1","content":"True"}},{{"preview_id":"2","content":"False"}}] and correct_options ["1"] or ["2"]. If an answer cannot be determined (a table or figure is missing), leave it empty and set answer_source "none" — never write "model" for an empty answer.
@@ -254,7 +255,7 @@ Rules for the document(s) above (they override rules 4 and 5 where they apply):
 A. Match every entry to its question by the printed question number (and section, when numbering restarts). An entry with no matching question is ignored; never create a question from it.
 B. Answers. When the document gives a question's answer, use it - for MCQS/MCQM/TRUE_FALSE as correct_options (map the printed letter/number or option text to the option's preview_id), otherwise as ans - and set answer_source "paper". Only a question it does not cover falls back to rule 5.
 C. Marks. When the paper prints no marks for a question but the marking scheme does, use the scheme's figure and set marks_source "scheme". When both print a figure, the paper's figure stays.
-D. Marking points. When the marking scheme lists value points or steps for a question, copy them as that question's marking_points (one point or step each, in order, short and verbatim) and add "marking_point_marks": [numbers], the marks the scheme gives each point, same order and length as marking_points (leave it [] when the scheme gives no per-point marks). These replace the points you would otherwise write.
+D. Marking points. When the marking scheme lists value points or steps for a question, copy them as that question's marking_points (one point or step each, in order, short and verbatim) and add "marking_point_marks": [numbers], the marks the scheme gives each point, same order and length as marking_points (leave it [] when the scheme gives no per-point marks). These replace the points you would otherwise write. For an "Either ... OR ..." question put each alternative's points and marks in its own "marking_alternatives" entry (rule 3).
 """
 
 
@@ -462,9 +463,31 @@ def _coerce_question(q: Dict[str, Any]) -> Dict[str, Any]:
     if isinstance(point_marks, (int, float, str)):
         point_marks = [point_marks]
     q["marking_point_marks"] = [_num(m) for m in point_marks] if isinstance(point_marks, list) else []
+    q["marking_alternatives"] = _coerce_alternatives(q.get("marking_alternatives"))
     if isinstance(q.get("ans"), (list, dict)):
         q["ans"] = json.dumps(q["ans"], ensure_ascii=False) if isinstance(q["ans"], dict) else ", ".join(map(str, q["ans"]))
     return q
+
+
+def _coerce_alternatives(value: Any) -> List[Dict[str, Any]]:
+    """`marking_alternatives` as a list of {marking_points, marking_point_marks}; anything
+    else, or an entry with no point, is dropped (the question then marks as before)."""
+    if not isinstance(value, list):
+        return []
+    out: List[Dict[str, Any]] = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        points = entry.get("marking_points")
+        points = [points] if isinstance(points, (str, int, float)) else points
+        points = [str(p).strip() for p in points if str(p or "").strip()] if isinstance(points, list) else []
+        if not points:
+            continue
+        marks = entry.get("marking_point_marks")
+        marks = [marks] if isinstance(marks, (int, float, str)) else marks
+        out.append({"marking_points": points,
+                    "marking_point_marks": [_num(m) for m in marks] if isinstance(marks, list) else []})
+    return out
 
 
 def _dedupe_key(q: Dict[str, Any]) -> str:
@@ -658,6 +681,45 @@ def _scheme_point_marks(raw: Dict[str, Any], count: int) -> Optional[List[float]
     return [float(v) for v in values if v is not None]
 
 
+def _alternative_rubric(alternatives: List[Dict[str, Any]], tags: List[str], max_marks: float) -> Dict[str, Any]:
+    """One rubric for a question that offers a choice (Either ... OR ...).
+
+    The student answers ONE alternative and can earn the full marks with either, so the
+    criteria are the PARTS of an answer, each carrying what every alternative needs for
+    it. Listing the points of all alternatives side by side and splitting the marks over
+    them (what this did before) let the alternative that was answered earn only its
+    share: a complete 5-mark answer scored 3 (a Circles paper, 2026-12-16)."""
+    skeleton = max(alternatives, key=lambda a: len(a["marking_points"]))
+    count = len(skeleton["marking_points"])
+    weights = _scheme_point_marks({"marking_point_marks": skeleton.get("marking_point_marks")}, count) \
+        or [1.0] * count
+    scale = max_marks / sum(weights)
+    shares = [round(w * scale, 2) for w in weights]
+    shares[-1] = round(max_marks - sum(shares[:-1]), 2)
+    rubric = []
+    for i in range(count):
+        parts = [f"Alternative {k + 1}: {alt['marking_points'][i]}"
+                 for k, alt in enumerate(alternatives) if i < len(alt["marking_points"])]
+        rubric.append({
+            "criteria_name": f"Point {i + 1}",
+            "max_marks": shares[i],
+            "keywords": tags if i == count - 1 else [],
+            "evaluation_guidelines": " | ".join(parts),
+        })
+    return {
+        "max_marks": max_marks,
+        "partial_marking_enabled": True,
+        "evaluation_instructions": (
+            "This question offers a choice (OR). The student answers ONE alternative: mark the "
+            "alternative they attempted against the matching part of each criterion, and give its "
+            "full marks when that alternative is complete. The alternative they did not attempt is "
+            "never a deduction. Award a point's marks when the answer covers it correctly, in any "
+            "wording; half marks for a partially correct point."
+        ),
+        "rubric": rubric,
+    }
+
+
 def marking_rubric(raw: Dict[str, Any]) -> Dict[str, Any]:
     """`evaluation_criteria_json` for the AI checker, from what the paper gives us.
 
@@ -670,6 +732,9 @@ def marking_rubric(raw: Dict[str, Any]) -> Dict[str, Any]:
     qtype = _norm_type(raw.get("question_type"))
     points = [str(p).strip() for p in (raw.get("marking_points") or []) if str(p or "").strip()]
     tags = [str(t) for t in (raw.get("tags") or []) if str(t or "").strip()]
+    alternatives = _coerce_alternatives(raw.get("marking_alternatives"))
+    if len(alternatives) >= 2 and qtype not in ANSWER_TYPES_WITH_KEY:
+        return _alternative_rubric(alternatives, tags, max_marks)
     if qtype in ANSWER_TYPES_WITH_KEY or not points:
         source = raw.get("answer_source")
         if qtype in ANSWER_TYPES_WITH_KEY and source == "none":
