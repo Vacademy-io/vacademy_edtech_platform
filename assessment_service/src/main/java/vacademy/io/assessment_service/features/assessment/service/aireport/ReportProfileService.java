@@ -108,25 +108,33 @@ public class ReportProfileService {
 
     /**
      * Whether this assessment keeps its solutions back right now: report_options
-     * .solutions_after_end is on and the end time is still ahead. Mock and practice tests
+     * .solutions_after_end is on, or it is an exam that runs for {@link #examWindowDays} days or
+     * less, and the end time is still ahead: whoever finishes first must not be able to pass the
+     * answers on. An exam left open for longer is held only when the option says so. Mock and practice tests
      * never end, and a missing or 9999 end time holds nothing. Never throws.
      */
     public boolean solutionsHeld(String assessmentId) {
         if (assessmentId == null) return false;
         try {
-            return !jdbc.queryForList(SOLUTIONS_HELD_SQL, String.class, assessmentId).isEmpty();
+            return !jdbc.queryForList(SOLUTIONS_HELD_SQL, String.class, assessmentId, examWindowDays).isEmpty();
         } catch (Exception e) {
             log.warn("[report-options] could not check the solutions hold of assessment {}: {}", assessmentId, e.getMessage());
             return false;
         }
     }
 
+    /** Exams open for at most this many days keep their solutions until they end; 0 = only by option. */
+    @org.springframework.beans.factory.annotation.Value("${assessment.solutions.exam-window-days:30}")
+    private int examWindowDays = 30;
+
     // bound_end_time is a UTC timestamp without zone, so it is compared in the database,
     // the same way AutoResultReleaseJob does it.
     static final String SOLUTIONS_HELD_SQL = """
             SELECT id FROM assessment
             WHERE id = ?
-              AND report_options ->> 'solutions_after_end' = 'true'
+              AND (report_options ->> 'solutions_after_end' = 'true'
+                   OR (UPPER(COALESCE(play_mode, '')) = 'EXAM'
+                       AND bound_end_time - bound_start_time <= make_interval(days => ?)))
               AND UPPER(COALESCE(play_mode, '')) NOT IN ('MOCK', 'PRACTICE')
               AND bound_end_time >= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
               AND EXTRACT(YEAR FROM bound_end_time) < 9000

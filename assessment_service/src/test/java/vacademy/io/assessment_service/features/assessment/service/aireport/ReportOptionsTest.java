@@ -145,7 +145,7 @@ class ReportOptionsTest {
     @Test
     void whileSolutionsAreHeldEveryResolverSaysNothingPerQuestion() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.queryForList(eq(ReportProfileService.SOLUTIONS_HELD_SQL), eq(String.class), eq("a1")))
+        when(jdbc.queryForList(eq(ReportProfileService.SOLUTIONS_HELD_SQL), eq(String.class), eq("a1"), eq(30)))
                 .thenReturn(List.of("a1"));
         ReportProfileService service = new ReportProfileService(jdbc);
 

@@ -392,6 +392,7 @@ public class AssessmentLinkQuestionsManager {
         // which the report screens would otherwise hide only visually.
         Map<String, vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions> optionsByAssessment = new HashMap<>();
 
+        Map<String, Boolean> participantByAssessment = new HashMap<>();
         for (QuestionAssessmentSectionMapping mapping : mappings) {
             String sectionId = mapping.getSection().getId();
             vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions options = null;
@@ -418,10 +419,36 @@ public class AssessmentLinkQuestionsManager {
                         fillOptionsExplanationsOfQuestion.getEvaluationJson(),
                         fillOptionsExplanationsOfQuestion.getQuestionType()));
                 applyLearnerReportOptions(fillOptionsExplanationsOfQuestion, options);
+                if (applyReportOptions && !isParticipant(user, mapping, assessmentId, participantByAssessment)) {
+                    applyLearnerReportOptions(fillOptionsExplanationsOfQuestion,
+                            vacademy.io.assessment_service.features.assessment.service.aireport.ReportOptions.HELD);
+                }
             }
             response.get(sectionId).add(fillOptionsExplanationsOfQuestion);
         }
         return response;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    vacademy.io.assessment_service.core.security.RecordInstituteChecks recordInstituteChecks;
+
+    /** Answers are for someone registered for the assessment, or a member of an institute that runs it. */
+    boolean isParticipant(CustomUserDetails user, QuestionAssessmentSectionMapping mapping, String assessmentId,
+                                  Map<String, Boolean> known) {
+        if (recordInstituteChecks == null) return true;
+        String owner = mapping.getSection().getAssessment() != null
+                ? mapping.getSection().getAssessment().getId() : assessmentId;
+        if (owner == null || user == null) return false;
+        return known.computeIfAbsent(owner, id -> recordInstituteChecks.participantRefusal(user.getUserId(),
+                memberInstitute(user), List.of(id)) == null);
+    }
+
+    /** The clientId institute: the caller's authorities are those they hold there, so none = not a member. */
+    private static String memberInstitute(CustomUserDetails user) {
+        if (user.getAuthorities() == null || user.getAuthorities().isEmpty()) return null;
+        return org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+                instanceof org.springframework.web.context.request.ServletRequestAttributes attributes
+                ? attributes.getRequest().getHeader("clientId") : null;
     }
 
     /** Drops the answer key and/or the option explanations a learner's report may not show. */

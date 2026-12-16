@@ -43,6 +43,21 @@ class AssessmentLinkQuestionsManagerReportOptionsTest {
         assertThat(dto.getOptionsWithExplanation().get(0).getExplanationText()).isNotNull();
     }
 
+    @Test
+    void answersAreForParticipantsOnly() {
+        var checks = org.mockito.Mockito.mock(vacademy.io.assessment_service.core.security.RecordInstituteChecks.class);
+        var manager = org.mockito.Mockito.mock(AssessmentLinkQuestionsManager.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+        manager.recordInstituteChecks = checks;
+        var user = org.mockito.Mockito.mock(vacademy.io.common.auth.model.CustomUserDetails.class);
+        org.mockito.Mockito.when(user.getUserId()).thenReturn("u-1");
+        var section = new vacademy.io.assessment_service.features.assessment.entity.Section();
+        var mapping = new vacademy.io.assessment_service.features.assessment.entity.QuestionAssessmentSectionMapping();
+        mapping.setSection(section);
+        org.mockito.Mockito.when(checks.participantRefusal("u-1", null, List.of("theirs"))).thenReturn("not_a_participant");
+        assertThat(manager.isParticipant(user, mapping, "theirs", new java.util.HashMap<>())).isFalse();
+        assertThat(manager.isParticipant(user, mapping, "mine", new java.util.HashMap<>())).isTrue();
+    }
+
     private static AssessmentQuestionPreviewDto dto() {
         AssessmentQuestionPreviewDto dto = new AssessmentQuestionPreviewDto();
         dto.setEvaluationJson("{\"data\":{\"correctOptionIds\":[\"o1\"]}}");
