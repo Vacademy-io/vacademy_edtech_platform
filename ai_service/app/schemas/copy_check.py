@@ -79,6 +79,11 @@ class ExamContext(BaseModel):
     subject: Optional[str] = None
     instructions: Optional[str] = None
     answer_language: Optional[str] = None
+    # The examination board ("CBSE", "ICSE", "Maharashtra State Board" ...) and the
+    # institute's own wording rules for remarks. Either picks how remarks on the
+    # checked copy are worded (copy_check/board_guidelines.py).
+    board: Optional[str] = None
+    comment_guidelines: Optional[str] = None
     # HIGHLIGHT = mark spelling/grammar errors with corrections, no marks
     # deducted (language_feedback.py). Absent or anything else = off.
     language_feedback: Optional[str] = None
