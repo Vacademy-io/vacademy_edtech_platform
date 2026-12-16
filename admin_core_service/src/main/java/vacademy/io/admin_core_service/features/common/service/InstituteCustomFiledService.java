@@ -155,6 +155,13 @@ public class InstituteCustomFiledService {
             } else {
                 instCF = new InstituteCustomField(dto);
                 instCF.setCustomFieldId(cf.getId());
+                // A caller that sends no required flag for a new mapping (API, MCP, copied
+                // invites) used to get false, so a field the institute marks Required came out
+                // optional on the new form. Start from the field's own setting instead; an
+                // explicit true/false from the builder still wins.
+                if (dto.getIsMandatory() == null) {
+                    instCF.setIsMandatory(Boolean.TRUE.equals(cf.getIsMandatory()));
+                }
             }
             keepNameFieldsRequired(instCF);
 
