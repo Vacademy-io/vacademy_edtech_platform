@@ -31,6 +31,10 @@ import java.util.function.Supplier;
  *       (symbol, marks, what it covers); the copy is then marked in it and each written
  *       answer scores max minus its deductions. Validated by ai_service
  *       (copy_check/deduction_scheme.py); kept as sent, at most 8 entries.</li>
+ *   <li>{@code board} - the examination board ("CBSE", "ICSE", "Maharashtra State Board"): picks
+ *       how the remarks on the checked copy are worded (ai_service copy_check/board_guidelines);
+ *       {@code comment_guidelines} - the institute's own wording rules, which win over the board's.
+ *       Both are left out when unset, so a copy without them is checked exactly as before.</li>
  *   <li>{@code answer_language} - the language the copies are written in (en, hi, sa, mr, ur,
  *       bn, ta, te, fr, es, de, ar, zh, pa, gu); decides which model reads the handwriting and
  *       how its language is judged (ai_service copy_check/answer_language.py). Unset = as
@@ -53,6 +57,8 @@ public final class CopyCheckConfig {
     static final int SUBJECT_CAP = 60;
     static final int LEVEL_CAP = 60;
     static final int INSTRUCTIONS_CAP = 2000;
+    static final int BOARD_CAP = 60;
+    static final int COMMENT_GUIDELINES_CAP = 2000;
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -75,10 +81,13 @@ public final class CopyCheckConfig {
         private String languageFeedback;
         private List<Map<String, Object>> deductionScheme;
         private String answerLanguage;
+        private String board;
+        private String commentGuidelines;
 
         boolean isEmpty() {
             return subject == null && level == null && instructions == null && languageFeedback == null
-                    && deductionScheme == null && answerLanguage == null;
+                    && deductionScheme == null && answerLanguage == null && board == null
+                    && commentGuidelines == null;
         }
     }
 
@@ -98,6 +107,8 @@ public final class CopyCheckConfig {
                 .languageFeedback(languageMode(in.getLanguageFeedback()))
                 .deductionScheme(deductionScheme(in.getDeductionScheme()))
                 .answerLanguage(answerLanguage(in.getAnswerLanguage()))
+                .board(line(in.getBoard(), BOARD_CAP))
+                .commentGuidelines(text(in.getCommentGuidelines(), COMMENT_GUIDELINES_CAP))
                 .build();
     }
 
@@ -198,6 +209,8 @@ public final class CopyCheckConfig {
         if (HIGHLIGHT.equals(language)) ctx.put("language_feedback", HIGHLIGHT);
         if (own.getDeductionScheme() != null) ctx.put("deduction_scheme", own.getDeductionScheme());
         if (own.getAnswerLanguage() != null) ctx.put("answer_language", own.getAnswerLanguage());
+        if (own.getBoard() != null) ctx.put("board", own.getBoard());
+        if (own.getCommentGuidelines() != null) ctx.put("comment_guidelines", own.getCommentGuidelines());
         if (REMARKS_ENGLISH.equals(remarks)) ctx.put("remarks_language", REMARKS_ENGLISH);
         return ctx.isEmpty() ? null : ctx;
     }

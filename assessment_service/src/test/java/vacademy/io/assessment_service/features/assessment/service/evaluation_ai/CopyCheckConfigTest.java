@@ -44,6 +44,30 @@ class CopyCheckConfigTest {
     }
 
     @Test
+    void board_and_comment_guidelines_are_cleaned_stored_and_sent_to_the_grader() {
+        CopyCheckConfig.Settings s = CopyCheckConfig.normalize(CopyCheckConfig.Settings.builder()
+                .board("  CBSE  ").commentGuidelines(" Name the step.\r\nOne line. ").build());
+        assertThat(s.getBoard()).isEqualTo("CBSE");
+        assertThat(s.getCommentGuidelines()).isEqualTo("Name the step.\nOne line.");
+        assertThat(CopyCheckConfig.normalize(CopyCheckConfig.Settings.builder().board("x".repeat(200)).build())
+                .getBoard()).hasSize(CopyCheckConfig.BOARD_CAP);
+
+        String json = CopyCheckConfig.write(s);
+        assertThat(json).contains("\"board\":\"CBSE\"").contains("\"comment_guidelines\"");
+        assertThat(CopyCheckConfig.read(json)).isEqualTo(s);
+
+        Map<String, Object> ctx = CopyCheckConfig.examContext(s, null);
+        assertThat(ctx).containsEntry("board", "CBSE").containsEntry("comment_guidelines", "Name the step.\nOne line.");
+    }
+
+    @Test
+    void no_board_and_no_guidelines_send_nothing_so_the_copy_is_checked_as_before() {
+        Map<String, Object> ctx = CopyCheckConfig.examContext(settings("Maths", null, null, "HIGHLIGHT"), null);
+        assertThat(ctx).doesNotContainKeys("board", "comment_guidelines");
+        assertThat(CopyCheckConfig.normalize(CopyCheckConfig.Settings.builder().board("  ").build()).isEmpty()).isTrue();
+    }
+
+    @Test
     void stored_json_round_trips_and_empty_is_null() {
         String json = CopyCheckConfig.write(settings("English", "CBSE Class X", "Be fair.", "HIGHLIGHT"));
         assertThat(json).contains("\"language_feedback\":\"HIGHLIGHT\"").contains("\"subject\":\"English\"");
