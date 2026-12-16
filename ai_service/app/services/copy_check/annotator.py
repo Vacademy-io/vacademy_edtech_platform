@@ -261,16 +261,23 @@ def _pen(page: Any) -> tuple[str, float, Optional[Any]]:
 
     The font has to be registered on each page before it can be named in an
     insert_text call, so this is called per note rather than once per document.
+
+    The size is tuned on A4 and grows with the page, a little slower than the marks
+    (_page_k ** 0.75): on a phone photo made into a 1500pt page the student's writing
+    is ~40pt, and the unscaled 8.5 left every remark at the floor, a third the size of
+    the answer beside it. A4 (k = 1) is unchanged; the fit ladder still shrinks a
+    remark to a gap.
     """
+    grow = _page_k(page) ** 0.75
     path = _handwriting_fontfile()
     font = _handwriting_font()
     if path and font is not None:
         try:
             page.insert_font(fontname=_HW_FONTNAME, fontfile=path)
-            return _HW_FONTNAME, _HW_FONTSIZE, font
+            return _HW_FONTNAME, _HW_FONTSIZE * grow, font
         except Exception:
             logger.debug("handwriting font registration failed on page", exc_info=True)
-    return _NOTE_FONT, _NOTE_FONTSIZE, None
+    return _NOTE_FONT, _NOTE_FONTSIZE * grow, None
 
 
 def _text_width(text: str, fontname: str, size: float, font: Optional[Any]) -> float:
