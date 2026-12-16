@@ -57,13 +57,24 @@ describe('AI copy checking settings', () => {
                 level: ' ',
                 instructions: '',
                 languageFeedback: 'HIGHLIGHT',
+                board: '',
+                commentGuidelines: '',
             })
         ).toEqual({
             subject: 'English',
             level: null,
             instructions: null,
             language_feedback: 'HIGHLIGHT',
+            board: null,
+            comment_guidelines: null,
         });
+        expect(
+            toCopyCheckConfig({
+                ...EMPTY_COPY_CHECK_SETTINGS,
+                board: ' CBSE ',
+                commentGuidelines: ' Name the step. ',
+            })
+        ).toMatchObject({ board: 'CBSE', comment_guidelines: 'Name the step.' });
         // A test that made no choice checks spelling and grammar.
         expect(toCopyCheckConfig(EMPTY_COPY_CHECK_SETTINGS).language_feedback).toBe('HIGHLIGHT');
     });

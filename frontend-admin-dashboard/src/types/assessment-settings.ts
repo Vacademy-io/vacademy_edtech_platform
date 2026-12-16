@@ -152,6 +152,10 @@ export interface CopyCheckConfig {
     level?: string | null;
     instructions?: string | null;
     language_feedback?: LanguageFeedback | null;
+    /** The examination board ("CBSE", "ICSE", a state board): picks how remarks are worded. */
+    board?: string | null;
+    /** The institute's own remark wording; beats the board's. */
+    comment_guidelines?: string | null;
 }
 
 /**
