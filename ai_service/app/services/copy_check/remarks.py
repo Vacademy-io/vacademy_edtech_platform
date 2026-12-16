@@ -94,6 +94,42 @@ def reason_text(reason: str) -> str:
     return (s[0].upper() + s[1:]) if s else ""
 
 
+_PRAISE = re.compile(r"^\s*(good|well|all\b|both\b|excellent|correct|complete|nicely|great)", re.I)
+
+
+def _grader_note(verdict: dict[str, Any]) -> str:
+    """The grader's own margin note for this answer when it is a whole, short reason for the cut
+    (not praise, not an ellipsis), else "". Used where the reason from the breakdown is too long
+    for the margin and cutting it would stop mid-sentence."""
+    for a in verdict.get("annotations") or []:
+        if not isinstance(a, dict) or a.get("style") != "margin_note":
+            continue
+        text = " ".join(str(a.get("text") or "").split()).strip(" ,;:.-–")
+        if text and len(text) <= int(MAX_REMARK_CHARS * 1.4) and not _PRAISE.match(text) and "..." not in text:
+            return text[0].upper() + text[1:]
+    return ""
+
+
+def _needs_cut(reason: str) -> bool:
+    """True when `_short` could only shorten this reason by cutting it mid-sentence."""
+    s = " ".join(str(reason or "").split())
+    s = _MARKS_LEAD.sub("", _ROW_REF.sub("", _RECHECK_LEAD.sub("", s)), count=1)
+    parts = _CONTRAST.split(s)
+    if len(parts) > 1 and len(parts[-1].split()) >= 2:
+        s = parts[-1]
+    s = s.strip(" ,;:.-–")
+    if len(s) <= MAX_REMARK_CHARS:
+        return False
+    for sep in (";", " - ", " – ", ", only", ", "):
+        if sep in s:
+            clauses = [c.strip(" ,;:.-") for c in s.split(sep)]
+            clauses = [c for c in clauses if len(c.split()) >= 3]
+            if clauses:
+                s = next((c for c in clauses if _FAULT.search(c)), clauses[0])
+                break
+    return len(s) > MAX_REMARK_CHARS
+
+
 def _short(reason: str) -> str:
     """The reason as a margin remark: no marks arithmetic, no row ids, the
     part that says what is missing, one clause when it runs long."""
@@ -136,6 +172,18 @@ def _anchor(verdict: dict[str, Any], valid: set[str]) -> Optional[str]:
         if rows:
             return rows[-1]
     return None
+
+
+def _only_one_cut(verdict: dict[str, Any]) -> bool:
+    """Exactly one rubric line lost marks, so the grader's note is about that line."""
+    lost = 0
+    for item in verdict.get("criteria_breakdown") or []:
+        if not isinstance(item, dict):
+            continue
+        marks, ceiling = _num(item.get("marks")), _num(item.get("max", item.get("max_marks")))
+        if marks is not None and ceiling is not None and ceiling > 0 and marks < ceiling - 1e-9:
+            lost += 1
+    return lost == 1
 
 
 def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
@@ -187,6 +235,11 @@ def add_cut_remarks(verdict: dict[str, Any], valid_rows: Iterable[str]) -> int:
             continue
         row = rows[0] if rows else anchor
         text = _short(reason)
+        if _needs_cut(reason):
+            # One cut line, a reason too long for the margin: the grader's own whole note beats
+            # a reason stopped mid-sentence ("...justified by assuming the").
+            whole = _grader_note(verdict) if _only_one_cut(verdict) else ""
+            text = whole or text
         if not row or not text or text.lower() in seen:
             continue
         seen.add(text.lower())
