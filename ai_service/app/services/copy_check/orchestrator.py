@@ -77,6 +77,12 @@ MATH_READER = os.getenv("COPY_CHECK_MATH_READER", "glm").strip().lower()
 HEARTBEAT_SECONDS = float(os.getenv("COPY_CHECK_HEARTBEAT_SECONDS", "60"))
 
 
+def _has_remark_style(exam_context: Any) -> bool:
+    """True when the exam's board or own text sets how remarks are worded."""
+    from .board_guidelines import resolve
+    return bool(resolve(exam_context)[1])
+
+
 def _extend_budget_for_spent(grader: Any, tokens_before: int) -> None:
     """Add what a capped step spent since `tokens_before` to the copy's budget, so
     the step cannot starve the grading calls that come after it."""
@@ -963,7 +969,9 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             grader.exam_context = {**grader.exam_context, "feedback_language": note_language}
         # A dashboard copy gets a remark on every attempted answer, written
         # instructions or none (prompt_builder FULL_REMARKS; enforce keeps them).
-        if getattr(grader, "grading_instructions", False) and isinstance(getattr(grader, "exam_context", None), dict):
+        # A partner copy whose exam has a remark style (board or own text) gets them too.
+        if (getattr(grader, "grading_instructions", False) or _has_remark_style(getattr(grader, "exam_context", None))) \
+                and isinstance(getattr(grader, "exam_context", None), dict):
             grader.exam_context = {**grader.exam_context, "full_remarks": True}
 
         # 1b. Re-read the handwriting with a vision model, and merge the OCR's
@@ -1418,8 +1426,10 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         paper_max = resolve_paper_max(questions, choice_groups, req.get("paper_max"))
         verdicts, _total, enforce_report, unmarked = apply_enforcement(
             verdicts, layout_map, questions_meta, paper_max=paper_max, choice_groups=choice_groups,
-            # A dashboard copy keeps a remark on every full-mark written answer.
-            full_remarks=bool(getattr(grader, "grading_instructions", False)))
+            # A dashboard copy keeps a remark on every full-mark written answer; so does
+            # a partner copy with a remark style.
+            full_remarks=bool(getattr(grader, "grading_instructions", False)
+                              or _has_remark_style(getattr(grader, "exam_context", None))))
         if unmarked:
             logger.warning("copy-check %s: enforce could not place a mark for %s; shipping the copy without them",
                            process_id, unmarked)
