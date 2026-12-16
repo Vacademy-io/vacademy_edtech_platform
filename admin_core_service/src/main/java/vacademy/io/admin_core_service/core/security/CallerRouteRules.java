@@ -16,10 +16,13 @@ import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.exceptions.ForbiddenException;
 
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 
@@ -137,22 +140,25 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
         for (Person rule : PERSON) {
             String person = paths.match(rule.route(), path) ? request.getParameter(rule.parameter()) : null;
             if (StringUtils.hasText(person) && !person.equals(user.getUserId())) {
-                return mayOpen(user, person, institute(request)) ? null : "person";
+                return mayOpen(request, user, person) ? null : "person";
             }
         }
         for (String area : STAFF) {
             if (paths.match(area, path)) {
-                return isStaff(user, institute(request)) ? null : "staff";
+                String institute = institute(request);
+                return isStaff(user, institute) || isStaffInToken(request, institute) ? null : "staff";
             }
         }
         return null;
     }
 
-    private boolean mayOpen(CustomUserDetails user, String person, String named) {
+    private boolean mayOpen(HttpServletRequest request, CustomUserDetails user, String person) {
+        String named = institute(request);
         List<String> theirs = records.ofPerson(person);
         // Someone on record nowhere (a teacher's calendar, a new lead): staff of the institute in use.
         Set<String> institutes = theirs.isEmpty() && named != null ? Set.of(named) : Set.copyOf(theirs);
-        return institutes.stream().anyMatch(institute -> isStaff(user, institute)) || guardians.isLinkedChild(user, person);
+        return institutes.stream().anyMatch(institute -> isStaff(user, institute) || isStaffInToken(request, institute))
+                || guardians.isLinkedChild(user, person);
     }
 
     private boolean isStaff(CustomUserDetails user, String institute) {
@@ -165,11 +171,48 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
         return validator.isStaffOfInstitute(user, institute);
     }
 
+    /**
+     * The roles in the signed token, which hold for every institute. The loaded roles are only
+     * those of the {@code clientId} header, and some screens do not send it. No institute named:
+     * staff of any.
+     */
+    private static boolean isStaffInToken(HttpServletRequest request, String institute) {
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            return false;
+        }
+        Object authorities;
+        try {
+            authorities = JwtService.parseSignedClaims(header.substring(7)).get("authorities");
+        } catch (RuntimeException e) {
+            return false;
+        }
+        return staffIn(authorities, institute);
+    }
+
+    static boolean staffIn(Object authorities, String institute) {
+        return authorities instanceof Map<?, ?> map && map.entrySet().stream()
+                .filter(entry -> !StringUtils.hasText(institute) || institute.equals(entry.getKey()))
+                .anyMatch(entry -> entry.getValue() instanceof Map<?, ?> held
+                        && held.get("roles") instanceof Collection<?> roles
+                        && roles.stream().anyMatch(CallerRouteRules::isStaffRole));
+    }
+
+    private static boolean isStaffRole(Object role) {
+        return role != null && StringUtils.hasText(role.toString())
+                && !Set.of("STUDENT", "PARENT", "GUARDIAN").contains(role.toString().trim().toUpperCase(Locale.ROOT))
+                && !InstituteAccessValidator.isCommerceRoleName(role.toString());
+    }
+
     private static String institute(HttpServletRequest request) {
         for (String name : List.of("instituteId", "institute_id")) {
             if (StringUtils.hasText(request.getParameter(name))) {
                 return request.getParameter(name);
             }
+        }
+        if (request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE) instanceof Map<?, ?> path
+                && path.get("instituteId") != null) {
+            return path.get("instituteId").toString();
         }
         String header = request.getHeader("clientId");
         return StringUtils.hasText(header) ? header : null;

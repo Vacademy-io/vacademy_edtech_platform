@@ -8,6 +8,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -80,5 +81,25 @@ class CallerRouteRulesTest {
         assertTrue(passes("enforce", null, "/v1/telephony/numbers"));
         when(records.ofPerson(any())).thenThrow(new IllegalStateException("db"));
         assertTrue(passes("enforce", learner, "/documents/v1/get-for-user", "userId", "classmate"));
+    }
+
+    @Test
+    void rolesInTheTokenCountWhenTheHeaderIsMissing() {
+        Object admin = Map.of("a", Map.of("roles", List.of("ADMIN")), "b", Map.of("roles", List.of("STUDENT")));
+        assertTrue(CallerRouteRules.staffIn(admin, "a"));
+        assertTrue(CallerRouteRules.staffIn(admin, null));
+        assertFalse(CallerRouteRules.staffIn(admin, "b"));
+        assertFalse(CallerRouteRules.staffIn(Map.of("a", Map.of("roles", List.of("STUDENT", "PARENT"))), null));
+        assertFalse(CallerRouteRules.staffIn(null, "a"));
+    }
+
+    @Test
+    void theInstituteInThePathIsTheOneChecked() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin-core-service/tag-management/institutes/b/tags");
+        request.setAttribute("user", teacher);
+        request.addHeader("clientId", "a");
+        request.setAttribute(org.springframework.web.servlet.HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("instituteId", "b"));
+        assertThrows(ForbiddenException.class, () -> new CallerRouteRules(validator, records, guardians, "enforce")
+                .preHandle(request, new MockHttpServletResponse(), new Object()));
     }
 }
