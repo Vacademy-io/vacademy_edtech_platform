@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from ...constants.model_defaults import NON_GLM_FALLBACK
 
@@ -234,7 +234,8 @@ def parse_detection(content: str) -> Detected:
     return Detected(code, share, english_share=english)
 
 
-async def sample_images(pdf_url: str, page_ids: list[str], dpi: int = 90) -> dict[str, Any]:
+async def sample_images(pdf_url: str, page_ids: list[str], dpi: int = 90,
+                        indices: Optional[dict[str, int]] = None) -> dict[str, Any]:
     """Only the sampled pages, small: detection must not hold a long copy's
     every page in memory (the language pass renders them later if it runs)."""
     import asyncio
@@ -243,7 +244,8 @@ async def sample_images(pdf_url: str, page_ids: list[str], dpi: int = 90) -> dic
     from .mathpix_fallback import _download
 
     picks = sample_pages(page_ids)
-    index = {pid: i for i, pid in enumerate(page_ids)}
+    # Place in the PDF: given when the list is in reading order (page_order.py), else the list position.
+    index = dict(indices) if indices else {pid: i for i, pid in enumerate(page_ids)}
 
     def render(path: Path) -> dict[str, Any]:
         import fitz
