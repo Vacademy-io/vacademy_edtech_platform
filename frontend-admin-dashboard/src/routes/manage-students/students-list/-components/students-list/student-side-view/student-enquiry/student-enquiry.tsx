@@ -5,7 +5,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_AUDIENCE_LEAD_BY_RESPONSE_ID, GET_USER_LEAD_PROFILE } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { EnquiryDetails } from '@/routes/admissions/enquiries/-components/enquiry-side-view/enquiry-details';
+import { EnquiryDetails } from './enquiry-side-view/enquiry-details';
 import { ProfileEmpty } from '../profile-ui';
 
 interface StudentEnquiryProps {

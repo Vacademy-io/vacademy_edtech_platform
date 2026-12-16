@@ -322,54 +322,6 @@
             "ADMIN": true,
             "TEACHER": true
           }
-        },
-        {
-          "id": "dashboard",
-          "label": "Dashboard",
-          "route": "/admissions/dashboard",
-          "order": 3,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
-        },
-        {
-          "id": "admission-list",
-          "label": "Admission List",
-          "route": "/admissions/admission-list",
-          "order": 4,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
-        },
-        {
-          "id": "enquiry",
-          "label": "Enquiries",
-          "route": "/admissions/enquiries",
-          "order": 5,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
-        },
-        {
-          "id": "application",
-          "label": "Applications (old)",
-          "route": "/admissions/application",
-          "order": 6,
-          "admin_only": false,
-          "also_in": [],
-          "default_visible": {
-            "ADMIN": true,
-            "TEACHER": true
-          }
         }
       ]
     },

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { handleFetchEnquiryDetails } from '../../-services/get-enquiry-details';
+import { handleFetchEnquiryDetails } from './get-enquiry-details';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { format } from 'date-fns';
 import { TimelinePanel } from './timeline-panel';

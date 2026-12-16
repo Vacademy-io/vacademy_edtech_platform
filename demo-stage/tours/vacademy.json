@@ -5210,22 +5210,6 @@
    "label": "AI calling agents"
   },
   {
-   "route": "/admissions/dashboard",
-   "label": "Admissions dashboard"
-  },
-  {
-   "route": "/admissions/enquiries",
-   "label": "Admission enquiries"
-  },
-  {
-   "route": "/admissions/application",
-   "label": "Admission applications"
-  },
-  {
-   "route": "/admissions/admission-list",
-   "label": "Admissions list"
-  },
-  {
    "route": "/meetings/dashboard",
    "label": "Demo and meeting bookings"
   },
