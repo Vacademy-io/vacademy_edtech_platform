@@ -243,12 +243,20 @@ Written / descriptive / numerical:
                 ticks per question. Do not tick every sentence.
   `cross`       on a row with a wrong statement, wrong sign/unit or wrong
                 final value.
-  `underline`   ONLY a wrong word, number or sign: put that word in
-                anchor_text, placement under_word. Never a whole line.
+  `underline`   where the answer went wrong: the wrong word, number or sign, or
+                the short phrase of a step that is wrong or does not follow. Put
+                that text in anchor_text, placement under_word. On every answer
+                that lost marks, underline the fault whenever you can point to
+                its row (at most TWO per question). Never on text that is right,
+                never a whole line or page.
   `score`       "x/y" right_margin on the LAST row of the answer.
   `margin_note` only when marks were deducted: below_line under that last
                 row; if the last row is the foot of the page, use left_margin
-                on that row instead. This is the deduction reason.
+                on that row instead. This is the deduction reason: name the
+                specific step, point or part that cost marks ("Conclusion not
+                stated", "Unit missing in final answer", "Used 12 for 6 in step
+                2"), never a verdict alone ("Proof incomplete", "Wrong"). If
+                more than one thing cost marks, name each in the one note.
 Diagram / labelled figure:
   one `tick` on the caption or label row, `score` on the same row; deduct
   with a `margin_note` naming the missing labels.
@@ -756,6 +764,7 @@ def build_grading_prompt(
 - Maximum marks {max_marks:.1f}. marks_awarded <= {max_marks:.1f}, in 0.5 steps.
 - Sum of criteria_breakdown[].marks == marks_awarded.
 - criteria_breakdown has one entry per rubric criterion, with the rubric's exact criteria_name.
+- When one criterion covers the whole answer (for example "Answer"), its `reason` splits what was lost by step: name each step that cost marks and how much ("conclusion not stated -1, unit missing -1/2").
 - Every `target` is a row id (or region_id) that exists in the transcript, on the stated page_id.
 - If attempted or cancelled: EXACTLY ONE annotation with style "score", text "x/{max_marks:g}",
   placement right_margin, on the LAST row of the answer. Zero scores or two scores is an error.
@@ -879,6 +888,7 @@ Objective/short answer: `tick` or `cross` on the answer row, plus ONE `score`. W
 - marks_awarded <= that question's MAX, in 0.5 steps.
 - Sum of criteria_breakdown[].marks == marks_awarded.
 - criteria_breakdown has one entry per rubric criterion, with the rubric's exact criteria_name.
+- When one criterion covers the whole answer (for example "Answer"), its `reason` splits what was lost by step: name each step that cost marks and how much ("conclusion not stated -1, unit missing -1/2").
 - Every `target` is a row id (or region_id) that exists in the transcript, on the stated page_id.
 - If attempted or cancelled: EXACTLY ONE annotation with style "score", text "x/MAX",
   placement right_margin, on the LAST row of that answer. Zero scores or two scores is an error.
