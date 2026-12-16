@@ -31,6 +31,22 @@ class LinkTypeCanonicalTest {
     }
 
     @Test
+    @DisplayName("a Vacademy Meet join link is 'bbb', not RECORDED, so the class keeps its Start button")
+    void bbbJoinLinkIsBbb() {
+        assertEquals("bbb", Step1Service.getLinkTypeFromUrl(
+                "https://meet.vacademy.io/bigbluebutton/api/join?meetingID=abc&fullName=x"));
+    }
+
+    @Test
+    @DisplayName("a recurring BBB class has no link yet, so the picked platform decides the schedule type")
+    void emptyLinkFallsBackToPickedPlatform() {
+        assertEquals("bbb", Step1Service.resolveScheduleLinkType(null, "bbb"));
+        assertEquals("bbb", Step1Service.resolveScheduleLinkType("", "bbb"));
+        assertEquals("UNKNOWN", Step1Service.resolveScheduleLinkType("", null));
+        assertEquals("zoom", Step1Service.resolveScheduleLinkType("https://zoom.us/j/1", "bbb"));
+    }
+
+    @Test
     @DisplayName("other providers are unchanged")
     void othersUnchanged() {
         assertEquals("YOUTUBE", Step1Service.getLinkTypeFromUrl("https://youtu.be/abc"));

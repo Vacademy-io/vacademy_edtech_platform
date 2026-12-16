@@ -103,7 +103,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         s.learner_button_config AS learnerButtonConfig,
         ss.default_class_link AS defaultClassLink,
         ss.default_class_name AS defaultClassName,
-        COALESCE(ss.link_type, s.link_type) AS linkType
+        COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
     FROM live_session s
     JOIN session_schedules ss ON s.id = ss.session_id
     WHERE s.status = 'LIVE'
@@ -160,7 +160,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         s.learner_button_config AS learnerButtonConfig,
         ss.default_class_link AS defaultClassLink,
         ss.default_class_name AS defaultClassName,
-        COALESCE(ss.link_type, s.link_type) AS linkType
+        COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
     FROM live_session s
     JOIN session_schedules ss ON s.id = ss.session_id
     WHERE s.status = 'LIVE'
@@ -214,7 +214,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         ss.default_class_link AS defaultClassLink,
         ss.default_class_name AS defaultClassName,
         s.learner_button_config AS learnerButtonConfig,
-        COALESCE(ss.link_type, s.link_type) AS linkType
+        COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
     FROM live_session s
     JOIN session_schedules ss ON s.id = ss.session_id
     WHERE s.status = 'LIVE'
@@ -270,7 +270,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         ss.default_class_link AS defaultClassLink,
         ss.default_class_name AS defaultClassName,
         s.learner_button_config AS learnerButtonConfig,
-        COALESCE(ss.link_type, s.link_type) AS linkType
+        COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
     FROM live_session s
     JOIN session_schedules ss ON s.id = ss.session_id
     WHERE s.status = 'DRAFT'
@@ -326,7 +326,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             s.learner_button_config AS learnerButtonConfig,
             ss.default_class_link AS defaultClassLink,
             ss.default_class_name AS defaultClassName,
-            COALESCE(ss.link_type, s.link_type) AS linkType
+            COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
         FROM session_schedules ss
         JOIN live_session s ON ss.session_id = s.id
         JOIN live_session_participants lsp ON lsp.session_id = s.id
@@ -365,7 +365,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             s.learner_button_config AS learnerButtonConfig,
             ss.default_class_link AS defaultClassLink,
             ss.default_class_name AS defaultClassName,
-            COALESCE(ss.link_type, s.link_type) AS linkType
+            COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
         FROM session_schedules ss
         JOIN live_session s ON ss.session_id = s.id
         JOIN live_session_participants lsp ON lsp.session_id = s.id
@@ -404,7 +404,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             s.learner_button_config AS learnerButtonConfig,
             ss.default_class_link AS defaultClassLink,
             ss.default_class_name AS defaultClassName,
-            COALESCE(ss.link_type, s.link_type) AS linkType
+            COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType
         FROM session_schedules ss
         JOIN live_session s ON ss.session_id = s.id
         JOIN live_session_participants lsp ON lsp.session_id = s.id
@@ -449,7 +449,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             s.learner_button_config AS learnerButtonConfig,
             ss.default_class_link AS defaultClassLink,
             ss.default_class_name AS defaultClassName,
-            COALESCE(ss.link_type, s.link_type) AS linkType,
+            COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
             ss.provider_meeting_id AS providerMeetingId
         FROM session_schedules ss
         JOIN live_session s ON ss.session_id = s.id
@@ -500,7 +500,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             ss.start_time AS startTime,
             ss.last_entry_time AS lastEntryTime,
             COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS timezone,
-            COALESCE(ss.link_type, s.link_type) AS linkType,
+            COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
             COALESCE(ss.thumbnail_file_id, s.thumbnail_file_id, s.cover_file_id) AS thumbnailFileId,
             s.institute_id AS instituteId,
             ss.provider_recordings_json AS providerRecordingsJson
@@ -600,7 +600,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
                 s.learner_button_config AS learnerButtonConfig,
                 ss.default_class_link AS defaultClassLink,
                 ss.default_class_name AS defaultClassName,
-                COALESCE(ss.link_type, s.link_type) AS linkType,
+                COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
                 ss.provider_meeting_id AS providerMeetingId
             FROM session_schedules ss
             JOIN live_session s ON ss.session_id = s.id
@@ -643,7 +643,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
                 s.learner_button_config AS learnerButtonConfig,
                 ss.default_class_link AS defaultClassLink,
                 ss.default_class_name AS defaultClassName,
-                COALESCE(ss.link_type, s.link_type) AS linkType,
+                COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
                 ss.provider_meeting_id AS providerMeetingId
             FROM session_schedules ss
             JOIN live_session s ON ss.session_id = s.id
@@ -688,7 +688,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
                 ss.start_time AS startTime,
                 ss.last_entry_time AS lastEntryTime,
                 COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS timezone,
-                COALESCE(ss.link_type, s.link_type) AS linkType,
+                COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
                 COALESCE(ss.thumbnail_file_id, s.thumbnail_file_id, s.cover_file_id) AS thumbnailFileId,
                 s.institute_id AS instituteId,
                 ss.provider_recordings_json AS providerRecordingsJson
@@ -724,7 +724,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
                 ss.start_time AS startTime,
                 ss.last_entry_time AS lastEntryTime,
                 COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS timezone,
-                COALESCE(ss.link_type, s.link_type) AS linkType,
+                COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
                 COALESCE(ss.thumbnail_file_id, s.thumbnail_file_id, s.cover_file_id) AS thumbnailFileId,
                 s.institute_id AS instituteId,
                 ss.provider_recordings_json AS providerRecordingsJson
