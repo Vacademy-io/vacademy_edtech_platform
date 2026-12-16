@@ -29,9 +29,11 @@ footer { display:flex; gap:10px; padding:5px 10px; border-top:1px solid var(--li
 footer a { color:inherit; }
 .label { position:absolute; transform:translate(-50%,-130%); background:rgba(31,41,55,.9); color:#fff; padding:3px 9px; border-radius:6px; font-size:13px; pointer-events:none; white-space:nowrap; }
 #zoom { position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px; z-index:1; } #zoom .btn { width:40px; padding:0; font-size:18px; }
+#full { display:inline-flex; align-items:center; gap:8px; } .only-small { display:none; }
 @media (max-width:640px) {
-  header input.grow { flex-basis:100%; }
-  main { flex-direction:column; } aside { width:auto; height:40%; border-left:0; border-top:1px solid var(--line); padding:10px 12px; }
+  header { gap:6px; padding:6px; font-size:14px; } header .btn { padding:4px 10px; } header span.grow:empty { display:none; } header input.grow { width:0; }
+  #full { margin-left:auto; } .only-small { display:inline; }
+  main { flex-direction:column; } aside { width:auto; height:36%; border-left:0; border-top:1px solid var(--line); padding:10px 12px; }
   .list { flex-direction:row; flex-wrap:wrap; } .list button { border-color:var(--line); }
   .hide-small { display:none; }
 }

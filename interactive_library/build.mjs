@@ -2,11 +2,11 @@
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
-const FULL = '<button id="full" class="btn" type="button">Full screen</button>';
+const FULL = '<button id="full" class="btn" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span class="hide-small">Full screen</span></button>';
 const btn = (id, text) => `<button id="${id}" class="btn" type="button">${text}</button>`;
 const PAGES = {
   globe: { title: 'Explore the globe', files: ['world.json', 'earth.jpg'],
-    tools: `<input id="find" class="grow" list="names" placeholder="Find a country" aria-label="Find a country"><datalist id="names"></datalist>${btn('lines', 'Latitude and longitude')}${btn('quiz', 'Quiz')}`,
+    tools: `<input id="find" class="grow" list="names" placeholder="Find a country" aria-label="Find a country"><datalist id="names"></datalist>${btn('lines', '<span class="hide-small">Latitude and longitude</span><span class="only-small">Lines</span>')}${btn('quiz', 'Quiz')}`,
     credit: 'Earth picture: NASA Blue Marble. Borders: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>, India view (public domain).' },
   india: { title: 'Map of India', files: ['india.json'],
     tools: `${btn('labels', 'Names')}${btn('rivers', 'Rivers')}${btn('blank', 'Blank map')}${btn('quiz', 'Quiz')}`,
