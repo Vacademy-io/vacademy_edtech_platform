@@ -385,6 +385,7 @@ export function BulkScheduleGrid() {
                 hideUserList: liveSessionSettings.defaultBbbHideUserList ?? false,
                 endWhenNoModerator: liveSessionSettings.defaultBbbEndWhenNoModerator ?? false,
                 hideWhiteboardOnJoin: false,
+                cameraBackground: true,
                 defaultPlatform: initialPlatform,
                 defaultDescription: '',
             },
@@ -1159,6 +1160,7 @@ export function BulkScheduleGrid() {
                     bbbHideUserList: isBbb ? shared.hideUserList : undefined,
                     bbbEndWhenNoModerator: isBbb ? shared.endWhenNoModerator : undefined,
                     bbbHideWhiteboardOnJoin: isBbb ? shared.hideWhiteboardOnJoin : undefined,
+                    bbbCameraBackground: isBbb ? shared.cameraBackground : undefined,
                 };
                 const dto = transformFormToDTOStep1(
                     synthetic,
@@ -2181,6 +2183,19 @@ export function BulkScheduleGrid() {
                                     render={({ field }) => (
                                         <label className="flex items-center justify-between text-sm">
                                             <span>{t('sharedSettings.endWhenNoModerator')}</span>
+                                            <Switch
+                                                checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                            />
+                                        </label>
+                                    )}
+                                />
+                                <Controller
+                                    control={form.control}
+                                    name="sharedOptions.cameraBackground"
+                                    render={({ field }) => (
+                                        <label className="flex items-center justify-between text-sm">
+                                            <span>{t('sharedSettings.cameraBackground')}</span>
                                             <Switch
                                                 checked={field.value}
                                                 onCheckedChange={field.onChange}

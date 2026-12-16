@@ -121,4 +121,44 @@ class BbbCameraBackgroundWiringTest {
         assertTrue(teacher.contains("userdata-vacademy_camera_bg=1"));
         assertFalse(without.contains("vacademy_camera_bg"));
     }
+
+    @Test
+    @DisplayName("a session with camera_background=false: no settings file, no plugin, no join flag")
+    void sessionOptOut() throws Exception {
+        List<URI> calls = new ArrayList<>();
+        manager(true, calls).createMeeting(CreateMeetingRequestDTO.builder().topic("Dance").durationMinutes(60)
+                .providerConfig(Map.of("camera_background", false)).build(), "inst-1");
+        String query = URLDecoder.decode(calls.get(0).getRawQuery(), StandardCharsets.UTF_8);
+        assertFalse(query.contains("clientSettingsOverrideJsonUrl"));
+        assertFalse(query.contains("camera-background"));
+
+        String joined = manager(true, new ArrayList<>()).buildJoinUrlForUser("meet-1", "Riya", "u1", "VIEWER",
+                "inst-1", "srv-1", null, null, false, null, false);
+        assertFalse(joined.contains("vacademy_camera_bg"));
+    }
+
+    @Test
+    @DisplayName("camera_background missing, null or true keeps the background on; only false turns it off")
+    void optOutOnlyOnExplicitFalse() {
+        java.util.HashMap<String, Object> withNull = new java.util.HashMap<>();
+        withNull.put("camera_background", null);
+        assertTrue(BbbMeetingManager.cameraBackgroundNotOptedOut(Map.of()));
+        assertTrue(BbbMeetingManager.cameraBackgroundNotOptedOut(withNull));
+        assertTrue(BbbMeetingManager.cameraBackgroundNotOptedOut(Map.of("camera_background", true)));
+        assertFalse(BbbMeetingManager.cameraBackgroundNotOptedOut(Map.of("camera_background", false)));
+        assertFalse(BbbMeetingManager.cameraBackgroundNotOptedOut(Map.of("camera_background", "false")));
+    }
+
+    @Test
+    @DisplayName("a stored null camera_background still creates the class with the background")
+    void createWithNullSwitch() throws Exception {
+        java.util.HashMap<String, Object> cfg = new java.util.HashMap<>();
+        cfg.put("camera_background", null);
+        List<URI> calls = new ArrayList<>();
+        manager(true, calls).createMeeting(CreateMeetingRequestDTO.builder().topic("Class").durationMinutes(60)
+                .providerConfig(cfg).build(), "inst-1");
+        String query = URLDecoder.decode(calls.get(0).getRawQuery(), StandardCharsets.UTF_8);
+        assertTrue(query.contains("clientSettingsOverrideJsonUrl"));
+        assertTrue(query.contains("camera-background"));
+    }
 }
