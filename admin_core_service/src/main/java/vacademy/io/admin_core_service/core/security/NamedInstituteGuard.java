@@ -166,6 +166,16 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
         }
     }
 
+    /** Whether the caller is a member of this institute (or a platform super admin). */
+    boolean isMember(CustomUserDetails user, String institute) {
+        try {
+            validator.requireInstituteMemberOrSuperAdmin(user, institute);
+            return true;
+        } catch (RuntimeException e) {
+            return belongs(user.getUserId(), institute);
+        }
+    }
+
     private boolean belongs(String userId, String institute) {
         if (!StringUtils.hasText(userId)) {
             return false;
