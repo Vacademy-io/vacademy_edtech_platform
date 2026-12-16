@@ -138,6 +138,43 @@ class NameSplitSettingServiceTest {
         assertTrue(fields.get(FIRST).getConfig().contains("Enter First Name and Last Name"));
     }
 
+    @Test
+    void turningOffAlsoRemovesLastNameFromInvitesCreatedWhileOn() {
+        List<InstituteCustomField> all = new ArrayList<>(invite);
+        all.addAll(defaults);
+        when(icfRepository.findByInstituteIdAndCustomFieldIdInAndStatusIn(eq(INST), any(), any()))
+                .thenAnswer(inv -> {
+                    List<String> ids = inv.getArgument(1);
+                    return all.stream().filter(m -> ids.contains(m.getCustomFieldId())
+                            && "ACTIVE".equals(m.getStatus())).toList();
+                });
+        when(icfRepository.findAllById(any())).thenAnswer(inv -> {
+            List<InstituteCustomField> out = new ArrayList<>();
+            ((Iterable<String>) inv.getArgument(0)).forEach(id -> all.stream()
+                    .filter(m -> id.equals(m.getId())).forEach(out::add));
+            return out;
+        });
+        NameSplitSetting on = service.update(INST, true);
+        all.clear();
+        all.addAll(invite);
+        all.addAll(defaults);
+        // A course created while the switch is on copies the default list, Last Name included,
+        // into its new invite - the switch never recorded that entry.
+        List<InstituteCustomField> copied = new ArrayList<>(List.of(
+                mapping("ENROLL_INVITE", "inv-2", FIRST, 0, true),
+                mapping("ENROLL_INVITE", "inv-2", LAST, 1, true)));
+        all.addAll(copied);
+        institute.setSetting("{\"setting\":{\"NAME_SPLIT_SETTING\":{\"data\":"
+                + new ObjectMapper().valueToTree(on) + "}}}");
+
+        service.update(INST, false);
+
+        assertEquals(List.of(FIRST), active(copied).stream().map(InstituteCustomField::getCustomFieldId).toList(),
+                "no required Last Name left behind once the switch is off");
+        assertFalse(active(invite).stream().anyMatch(m -> LAST.equals(m.getCustomFieldId())));
+        assertFalse(active(defaults).stream().anyMatch(m -> LAST.equals(m.getCustomFieldId())));
+    }
+
     private void splitOn() {
         institute.setSetting("{\"setting\":{\"NAME_SPLIT_SETTING\":{\"data\":{\"enabled\":true,"
                 + "\"first_name_field_id\":\"" + FIRST + "\",\"last_name_field_id\":\"" + LAST + "\"}}}}");

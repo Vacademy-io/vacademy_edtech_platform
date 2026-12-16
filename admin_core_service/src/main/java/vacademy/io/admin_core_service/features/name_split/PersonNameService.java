@@ -39,29 +39,32 @@ public class PersonNameService {
             "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
     /*
-     * Latest non-blank answer to the Last Name field for one user, whichever form it came
-     * from - the account itself, an enrolment, or a lead form. UNION ALL keeps each branch
-     * on its own index instead of an OR across columns.
+     * The user's Last Name answer. The account's own answer (source USER) wins: every
+     * enrolment writes it and every edit (profile, admin edit) updates it in place. Only
+     * without one does an enrolment answer, then a lead-form answer, count. Within a source
+     * the newest row wins by created_at - updated_at is never written on an edit, so it
+     * cannot tell an edited row from an old one. UNION ALL keeps each branch on its own
+     * index instead of an OR across columns.
      */
     private static final String LAST_NAME_SQL = """
             SELECT v.value FROM (
-                SELECT cfv.value, cfv.updated_at FROM custom_field_values cfv
+                SELECT cfv.value, 0 AS prio, cfv.created_at FROM custom_field_values cfv
                  WHERE cfv.custom_field_id = :fieldId AND cfv.source_type = 'USER' AND cfv.source_id = :userId
                 UNION ALL
-                SELECT cfv.value, cfv.updated_at FROM custom_field_values cfv
+                SELECT cfv.value, 1 AS prio, cfv.created_at FROM custom_field_values cfv
                   JOIN student_session_institute_group_mapping m ON m.id = cfv.source_id
                  WHERE cfv.custom_field_id = :fieldId
                    AND cfv.source_type IN ('STUDENT_SESSION_INSTITUTE_GROUP_MAPPING', 'STUDENT_SESSION_MAPPING')
                    AND m.user_id = :userId
                 UNION ALL
-                SELECT cfv.value, cfv.updated_at FROM custom_field_values cfv
+                SELECT cfv.value, 2 AS prio, cfv.created_at FROM custom_field_values cfv
                   JOIN audience_response ar ON ar.id = cfv.source_id
                  WHERE cfv.custom_field_id = :fieldId AND cfv.source_type = 'AUDIENCE_RESPONSE'
                    AND ar.user_id = :userId
             ) v
             WHERE btrim(coalesce(v.value, '')) <> ''
               AND lower(btrim(v.value)) NOT IN ('n/a', 'na', '-', '.', 'none', 'null')
-            ORDER BY v.updated_at DESC NULLS LAST
+            ORDER BY v.prio, v.created_at DESC NULLS LAST
             LIMIT 1
             """;
 
@@ -121,27 +124,27 @@ public class PersonNameService {
     }
 
     /*
-     * Latest non-blank Last Name answer per user for many users in one round trip.
+     * The same Last Name answer as LAST_NAME_SQL, per user, for many users in one round trip.
      */
     private static final String LAST_NAME_BATCH_SQL = """
             SELECT DISTINCT ON (v.user_id) v.user_id, v.value FROM (
-                SELECT cfv.source_id AS user_id, cfv.value, cfv.updated_at FROM custom_field_values cfv
+                SELECT cfv.source_id AS user_id, cfv.value, 0 AS prio, cfv.created_at FROM custom_field_values cfv
                  WHERE cfv.custom_field_id = :fieldId AND cfv.source_type = 'USER' AND cfv.source_id IN (:userIds)
                 UNION ALL
-                SELECT m.user_id, cfv.value, cfv.updated_at FROM custom_field_values cfv
+                SELECT m.user_id, cfv.value, 1 AS prio, cfv.created_at FROM custom_field_values cfv
                   JOIN student_session_institute_group_mapping m ON m.id = cfv.source_id
                  WHERE cfv.custom_field_id = :fieldId
                    AND cfv.source_type IN ('STUDENT_SESSION_INSTITUTE_GROUP_MAPPING', 'STUDENT_SESSION_MAPPING')
                    AND m.user_id IN (:userIds)
                 UNION ALL
-                SELECT ar.user_id, cfv.value, cfv.updated_at FROM custom_field_values cfv
+                SELECT ar.user_id, cfv.value, 2 AS prio, cfv.created_at FROM custom_field_values cfv
                   JOIN audience_response ar ON ar.id = cfv.source_id
                  WHERE cfv.custom_field_id = :fieldId AND cfv.source_type = 'AUDIENCE_RESPONSE'
                    AND ar.user_id IN (:userIds)
             ) v
             WHERE btrim(coalesce(v.value, '')) <> ''
               AND lower(btrim(v.value)) NOT IN ('n/a', 'na', '-', '.', 'none', 'null')
-            ORDER BY v.user_id, v.updated_at DESC NULLS LAST
+            ORDER BY v.user_id, v.prio, v.created_at DESC NULLS LAST
             """;
 
     /**
@@ -194,17 +197,32 @@ public class PersonNameService {
         }
         NameSplitSetting setting = nameSplitSettingService.getSetting(instituteId);
         Map<String, CustomFields> byId = loadFieldsKeyedById(answers);
+        /*
+         * A form can still carry an older name field next to First Name. The configured
+         * First Name field wins, then a first / full / given name key, then a bare "name",
+         * so the answer picked never depends on the order of the map.
+         */
         String first = null;
+        int firstRank = 0;
         String last = null;
+        boolean lastConfigured = false;
         for (Map.Entry<String, String> e : answers.entrySet()) {
             if (!StringUtils.hasText(e.getValue())) {
                 continue;
             }
             NameFieldRoles.Role role = roleOfAnswerKey(e.getKey(), byId, setting);
-            if (role == NameFieldRoles.Role.FIRST && first == null) {
-                first = e.getValue();
-            } else if (role == NameFieldRoles.Role.LAST && last == null) {
-                last = e.getValue();
+            if (role == NameFieldRoles.Role.FIRST) {
+                int rank = firstRankOf(e.getKey(), byId, setting);
+                if (rank > firstRank) {
+                    first = e.getValue();
+                    firstRank = rank;
+                }
+            } else if (role == NameFieldRoles.Role.LAST) {
+                boolean configured = e.getKey().equals(setting.getLastNameFieldId());
+                if (last == null || (configured && !lastConfigured)) {
+                    last = e.getValue();
+                    lastConfigured = configured;
+                }
             }
         }
         if (NameParts.isPlaceholder(last)) {
@@ -303,6 +321,19 @@ public class PersonNameService {
             customFieldRepository.findAllById(ids).forEach(cf -> out.put(cf.getId(), cf));
         }
         return out;
+    }
+
+    /** 3 for the configured First Name field, else {@link NameFieldRoles#firstRank}. */
+    private static int firstRankOf(String key, Map<String, CustomFields> byId, NameSplitSetting setting) {
+        if (key.equals(setting.getFirstNameFieldId())) {
+            return 3;
+        }
+        CustomFields cf = byId.get(key);
+        if (cf != null) {
+            int byKey = NameFieldRoles.firstRank(cf.getFieldKey());
+            return byKey > 0 ? byKey : Math.max(1, NameFieldRoles.firstRank(cf.getFieldName()));
+        }
+        return Math.max(1, NameFieldRoles.firstRank(key));
     }
 
     private static NameFieldRoles.Role roleOfAnswerKey(String key, Map<String, CustomFields> byId,

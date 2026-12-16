@@ -52,6 +52,20 @@ public final class NameFieldRoles {
         return Role.NONE;
     }
 
+    /**
+     * How strongly a FIRST-role key or label points at the first name, for forms that carry
+     * more than one name-like field: 2 for first / full / given name, 1 for a bare "name",
+     * 0 when it is not a first-name field. The institute's configured First Name field
+     * outranks both (see PersonNameService).
+     */
+    public static int firstRank(String keyOrLabel) {
+        String n = normalize(keyOrLabel);
+        if (!FIRST.contains(n)) {
+            return 0;
+        }
+        return "name".equals(n) ? 1 : 2;
+    }
+
     /** Role from the field key, falling back to the label when the key says nothing. */
     public static Role roleOf(String fieldKey, String label) {
         Role byKey = roleOf(fieldKey);
