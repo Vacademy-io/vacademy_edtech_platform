@@ -9,7 +9,10 @@ import vacademy.io.admin_core_service.features.hr_attendance.entity.Holiday;
 import vacademy.io.admin_core_service.features.hr_attendance.repository.HolidayRepository;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
+import vacademy.io.admin_core_service.features.live_session.entity.ScheduleNotification;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
+import vacademy.io.admin_core_service.features.live_session.enums.NotificationStatusEnum;
+import vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum;
 import vacademy.io.admin_core_service.features.live_session.enums.LinkType;
 import vacademy.io.admin_core_service.features.live_session.enums.LiveSessionStatus;
 import vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer;
@@ -144,11 +147,19 @@ public class Step1Service {
         // Step 1: Handle explicit deletions first
         handleDeletedSchedules(request, session);
 
+        // Step 1b: Apply the per-class edits (new time, link, ...) to the classes that have not
+        // started yet BEFORE the day/time pattern below is compared with what is stored. The form
+        // sends every existing class as an update, so a slot whose time changed is still found
+        // under its new time. Without this the pattern step saw "no class at the new time", deleted
+        // every upcoming class of the slot and created them again.
+        java.time.ZoneId zone = sessionZone(session);
+        applyUpdatedSchedulesInPlace(request, zone);
+
         // Step 2: Get all existing schedules (excluding already deleted ones)
         List<SessionSchedule> existingSchedules = scheduleRepository.findBySessionId(session.getId()).stream()
                 .filter(s -> !LiveSessionStatus.DELETED.name().equalsIgnoreCase(s.getStatus()))
                 .toList();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(zone);
 
         // Separate past and future schedules
         List<SessionSchedule> futureSchedules = existingSchedules.stream()
@@ -330,6 +341,16 @@ public class Step1Service {
                     createFrom = null;
                 }
 
+                // An edit never back-fills classes that should already have happened, and never
+                // creates one for a time that has already passed today.
+                if (createFrom != null && createFrom.isBefore(today)) {
+                    createFrom = getNextOrSameDay(today, dayOfWeek);
+                }
+                if (createFrom != null && createFrom.equals(today)
+                        && !dtoStartTime.toLocalTime().isAfter(java.time.LocalTime.now(zone))) {
+                    createFrom = createFrom.plusWeeks(1);
+                }
+
                 // Create schedules for the extended period
                 if (createFrom != null) {
                     LocalDate current = createFrom;
@@ -380,7 +401,15 @@ public class Step1Service {
                 // that gap
                 if (!existingSchedulesForDay.isEmpty()) {
                     LocalDate firstExistingDate = toLocalDate(existingSchedulesForDay.get(0).getMeetingDate());
-                    LocalDate firstExpectedDate = getNextOrSameDay(newStartDate, dayOfWeek);
+                    // Only a start date that moved earlier into the future is a gap to fill. Weeks
+                    // that have already passed are history, and the classes of a slot whose time
+                    // just changed start at its first upcoming week, so they would look like a gap.
+                    LocalDate firstExpectedDate = getNextOrSameDay(
+                            newStartDate.isBefore(today) ? today : newStartDate, dayOfWeek);
+                    if (firstExpectedDate.equals(today)
+                            && !dtoStartTime.toLocalTime().isAfter(java.time.LocalTime.now(zone))) {
+                        firstExpectedDate = firstExpectedDate.plusWeeks(1);
+                    }
 
                     if (firstExpectedDate.isBefore(firstExistingDate)) {
                         LocalDate current = firstExpectedDate;
@@ -427,8 +456,8 @@ public class Step1Service {
             }
         }
 
-        // Always process updated_schedules if present (independent of added_schedules)
-        handleUpdatedSchedules(request);
+        // updated_schedules were applied up front (step 1b), only to classes that have not started,
+        // so past classes keep the time they were held at.
 
         // ONCE-recurrence sync: when an admin edits a one-time session and only
         // changes start_time / last_entry_time, the frontend often doesn't
@@ -547,6 +576,10 @@ public class Step1Service {
     private LocalDate toLocalDate(java.util.Date date) {
         if (date == null)
             return null;
+        if (date instanceof java.sql.Date) {
+            // java.sql.Date.toInstant() throws; it is what a freshly saved row carries.
+            return ((java.sql.Date) date).toLocalDate();
+        }
         return date.toInstant()
                 .atZone(ZoneOffset.UTC)
                 .toLocalDate();
@@ -821,7 +854,12 @@ public class Step1Service {
     void updateSingleSchedule(LiveSessionStep1RequestDTO.ScheduleDTO dto, LiveSessionStep1RequestDTO request) {
         SessionSchedule schedule = scheduleRepository.findById(dto.getId())
                 .orElseThrow(() -> new RuntimeException("Schedule not found with id: " + dto.getId()));
+        applyScheduleUpdate(schedule, dto, request);
+        scheduleRepository.save(schedule);
+    }
 
+    private void applyScheduleUpdate(SessionSchedule schedule, LiveSessionStep1RequestDTO.ScheduleDTO dto,
+            LiveSessionStep1RequestDTO request) {
         // Update day
         if (dto.getDay() != null) {
             schedule.setRecurrenceKey(dto.getDay().toLowerCase());
@@ -866,8 +904,77 @@ public class Step1Service {
             schedule.setDefaultClassName(dto.getDefaultClassName());
             schedule.setDefaultClassLinkType(getLinkTypeFromUrl(dto.getDefaultClassLink()));
         }
+    }
 
-        scheduleRepository.save(schedule);
+    private java.time.ZoneId sessionZone(LiveSession session) {
+        try {
+            return java.time.ZoneId.of(TimezoneNormalizer.normalize(session != null ? session.getTimezone() : null));
+        } catch (Exception e) {
+            return java.time.ZoneId.of(TimezoneNormalizer.DEFAULT_TIMEZONE);
+        }
+    }
+
+    /**
+     * Applies updated_schedules to the stored classes that have not started yet, keeping each
+     * class (same id, same meeting) and moving its pending reminders with it. A class that is
+     * gone, deleted or already started is skipped: its time is history.
+     */
+    private void applyUpdatedSchedulesInPlace(LiveSessionStep1RequestDTO request, java.time.ZoneId zone) {
+        if (request.getUpdatedSchedules() == null) {
+            return;
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(zone);
+        for (LiveSessionStep1RequestDTO.ScheduleDTO dto : request.getUpdatedSchedules()) {
+            if (dto.getId() == null || dto.getId().isBlank()) {
+                continue;
+            }
+            SessionSchedule schedule = scheduleRepository.findById(dto.getId()).orElse(null);
+            if (schedule == null || LiveSessionStatus.DELETED.name().equalsIgnoreCase(schedule.getStatus())
+                    || hasStarted(schedule, now)) {
+                continue;
+            }
+            Time oldStart = schedule.getStartTime();
+            Time oldEnd = schedule.getLastEntryTime();
+            applyScheduleUpdate(schedule, dto, request);
+            scheduleRepository.save(schedule);
+            shiftPendingReminders(schedule, oldStart, oldEnd);
+        }
+    }
+
+    private boolean hasStarted(SessionSchedule schedule, java.time.LocalDateTime now) {
+        LocalDate date = toLocalDate(schedule.getMeetingDate());
+        if (date == null) {
+            return false;
+        }
+        LocalTime time = schedule.getStartTime() != null ? schedule.getStartTime().toLocalTime() : LocalTime.MIDNIGHT;
+        return !java.time.LocalDateTime.of(date, time).isAfter(now);
+    }
+
+    /** Moves the send time of a class's pending reminders by the same amount the class moved. */
+    private void shiftPendingReminders(SessionSchedule schedule, Time oldStart, Time oldEnd) {
+        if (oldStart == null || schedule.getStartTime() == null) {
+            return;
+        }
+        long startDelta = java.time.Duration.between(oldStart.toLocalTime(), schedule.getStartTime().toLocalTime())
+                .toMinutes();
+        long endDelta = oldEnd != null && schedule.getLastEntryTime() != null
+                ? java.time.Duration.between(oldEnd.toLocalTime(), schedule.getLastEntryTime().toLocalTime())
+                        .toMinutes()
+                : startDelta;
+        if (startDelta == 0 && endDelta == 0) {
+            return;
+        }
+        for (ScheduleNotification n : scheduleNotificationRepository.findByScheduleId(schedule.getId())) {
+            if (n.getTriggerTime() == null
+                    || !NotificationStatusEnum.PENDING.name().equals(n.getStatus())) {
+                continue;
+            }
+            long delta = NotificationTypeEnum.POST.name().equals(n.getType()) ? endDelta : startDelta;
+            if (delta != 0) {
+                n.setTriggerTime(n.getTriggerTime().plusMinutes(delta));
+                scheduleNotificationRepository.save(n);
+            }
+        }
     }
 
     /**
