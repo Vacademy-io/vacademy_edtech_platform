@@ -76,6 +76,8 @@ public class GetSessionByIdResponseDTO {
         private String linkType;
         /** Provider host-start URL (Zoom start_url with ZAK). Admin opens this to start as host with no prompts. */
         private String providerHostUrl;
+        /** True when this one date was moved on its own; weekly-pattern screens ignore such rows. */
+        private Boolean rescheduled;
     }
 
     @Getter

@@ -21,7 +21,9 @@
         "editSession": "Modifier {{term}}",
         "deleteSession": "Supprimer {{term}}",
         "startAsHost": "Démarrer en tant qu’hôte",
-        "openClassLink": "Ouvrir le lien du cours"
+        "openClassLink": "Ouvrir le lien du cours",
+        "rescheduleDate": "Déplacer cette date",
+        "changeTeacher": "Changer l'enseignant de cette date"
     },
     "qrHeading": "QR code de participation",
     "earlyStart": {
@@ -31,5 +33,36 @@
         "cancel": "Annuler",
         "confirm": "Démarrer quand même"
     },
-    "privateLinkWarning": "Ce lien ne fonctionne que pour les apprenants déjà inscrits à ce groupe. Pour le partager plus largement, modifiez la session et passez son accès à Public."
+    "privateLinkWarning": "Ce lien ne fonctionne que pour les apprenants déjà inscrits à ce groupe. Pour le partager plus largement, modifiez la session et passez son accès à Public.",
+    "reschedule": {
+        "title": "Déplacer ce cours",
+        "onlyThisDate": "Seule cette date change. Le reste de la série reste inchangé.",
+        "date": "Nouvelle date",
+        "startTime": "Nouvelle heure de début",
+        "minutes": "Durée (minutes)",
+        "notify": "Envoyer un e-mail aux apprenants avec la nouvelle heure",
+        "notifyHint": "Ils reçoivent l'ancienne et la nouvelle heure.",
+        "save": "Déplacer le cours",
+        "saving": "Déplacement...",
+        "cancel": "Annuler",
+        "saved": "Cours déplacé",
+        "failed": "Impossible de déplacer le cours",
+        "problem": {
+            "length": "Indiquez la durée en minutes",
+            "same": "C'est la date et l'heure actuelles"
+        }
+    },
+    "teacher": {
+        "title": "Changer l'enseignant de cette date",
+        "onlyThisDate": "Seule cette date change. Le reste de la série garde son enseignant.",
+        "label": "Enseignant pour cette date",
+        "reason": "Motif (facultatif)",
+        "reasonPlaceholder": "Par exemple, en congé",
+        "save": "Enregistrer",
+        "saved": "Enseignant modifié",
+        "failed": "Impossible de changer l'enseignant",
+        "clash": "Cet enseignant a déjà un cours à cette heure.",
+        "clashReason": "Motif pour continuer malgré tout",
+        "regular": "Revenir à l'enseignant habituel"
+    }
 }

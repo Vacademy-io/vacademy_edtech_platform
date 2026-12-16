@@ -851,7 +851,9 @@ export default function ScheduleStep1() {
 
             computedRecurringSchedule = WEEK_DAYS.map((day) => {
                 const allMatchingSchedules = schedule.added_schedules.filter(
-                    (scheduleItem) => scheduleItem.day.toLowerCase() === day.label.toLowerCase()
+                    (scheduleItem) =>
+                        !scheduleItem.rescheduled &&
+                        scheduleItem.day.toLowerCase() === day.label.toLowerCase()
                 );
 
                 const sessionsByTime = new Map<

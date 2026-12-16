@@ -172,7 +172,8 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                     s.allow_play_pause AS allowPlayPause,
                     COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS timezone,
                     ss.provider_recordings_json AS providerRecordingsJson,
-                    ss.provider_host_url AS providerHostUrl
+                    ss.provider_host_url AS providerHostUrl,
+                    (ss.rescheduled_at IS NOT NULL) AS rescheduled
                 FROM live_session s
                 LEFT JOIN session_schedules ss ON s.id = ss.session_id
                 WHERE s.id = :sessionId
