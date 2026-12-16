@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     libraryErrorMessage,
+    isPartlyLoaded,
     subtreeIds,
     useLibraryTree,
     type LibraryNode,
@@ -152,6 +153,13 @@ export const MaterialsTab = ({
             .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name));
     }, [nodes, current, onlyMine, mine, counts, kind]);
 
+    // Chapters come with their course: the open one, and those the institute teaches.
+    const { openCourses } = tree;
+    useEffect(() => {
+        openCourses([...(current ? [current] : []), ...mine]);
+    }, [current, mine, openCourses]);
+    const loadingTopics = !!current && isPartlyLoaded(current, nodes);
+
     const currentNode = current ? nodes.find((node) => node.id === current) ?? null : null;
     useEffect(() => {
         if (current && tree.data && !currentNode) setCurrent(null);
@@ -215,6 +223,7 @@ export const MaterialsTab = ({
     // A course is made from a subject: a topic with chapters in it and nothing below those.
     const subjects = useMemo(() => {
         const children = new Map<string, LibraryNode[]>();
+        const names = new Map(nodes.map((node) => [node.id, node.name]));
         nodes.forEach((node) => {
             if (node.parent_id)
                 children.set(node.parent_id, [...(children.get(node.parent_id) ?? []), node]);
@@ -222,7 +231,7 @@ export const MaterialsTab = ({
         return nodes
             .map((node) => ({
                 node,
-                parent: nodes.find((other) => other.id === node.parent_id)?.name,
+                parent: node.parent_id ? names.get(node.parent_id) : undefined,
                 chapters: (children.get(node.id) ?? []).filter(
                     (chapter) => totalOf(counts?.by_node[chapter.id]) > 0
                 ).length,
@@ -331,6 +340,14 @@ export const MaterialsTab = ({
                         <p className="text-caption text-neutral-500">{t('materials.ready.more')}</p>
                     )}
                 </section>
+            )}
+
+            {(tree.isLoading || loadingTopics) && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {Array.from({ length: 4 }, (_, i) => (
+                        <Skeleton key={i} className="h-16 w-full" />
+                    ))}
+                </div>
             )}
 
             {folders.length > 0 && (

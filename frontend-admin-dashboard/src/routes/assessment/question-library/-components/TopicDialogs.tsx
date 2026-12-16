@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderSimple, MagnifyingGlass } from '@phosphor-icons/react';
+import { FolderSimple } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,12 +16,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import {
-    flattenTree,
     subtreeHeight,
     subtreeIds,
     type LibraryNode,
     type LibraryTreeNode,
 } from '../-services/question-library-services';
+import { TopicChooser } from './TopicChooser';
 
 const INDENT = ['pl-2', 'pl-6', 'pl-10', 'pl-14', 'pl-16'];
 const indentFor = (depth: number) => INDENT[Math.min(Math.max(depth, 1), INDENT.length) - 1];
@@ -103,6 +102,7 @@ export const MoveTopicDialog = ({
     nodes,
     roots,
     maxDepth,
+    onOpenCourse,
     onSubmit,
 }: {
     open: boolean;
@@ -111,22 +111,23 @@ export const MoveTopicDialog = ({
     nodes: LibraryNode[];
     roots: LibraryTreeNode[];
     maxDepth: number;
+    onOpenCourse: (id: string) => void;
     onSubmit: (parentId: string | null) => Promise<void>;
 }) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
     const [target, setTarget] = useState<string | null | undefined>(undefined);
 
-    const options = useMemo(() => {
-        if (!node) return [];
+    // A topic cannot go inside itself, where it already is, or so deep that its own topics
+    // pass the limit. The server checks again for topics found by search.
+    const allowed = useMemo(() => {
+        if (!node) return () => false;
         const own = subtreeIds(node.id, nodes);
         const height = subtreeHeight(node.id, nodes);
-        return flattenTree(roots).filter(
-            (candidate) =>
-                !own.has(candidate.id) &&
-                candidate.id !== node.parent_id &&
-                candidate.depth + height <= maxDepth
-        );
-    }, [node, nodes, roots, maxDepth]);
+        return (candidate: LibraryNode) =>
+            !own.has(candidate.id) &&
+            candidate.id !== node.parent_id &&
+            candidate.depth + height <= maxDepth;
+    }, [node, nodes, maxDepth]);
 
     const canGoTop = !!node?.parent_id;
 
@@ -165,20 +166,13 @@ export const MoveTopicDialog = ({
                         onClick={() => setTarget(null)}
                     />
                 )}
-                {options.map((option) => (
-                    <TargetRow
-                        key={option.id}
-                        label={option.name}
-                        depth={option.depth}
-                        active={target === option.id}
-                        onClick={() => setTarget(option.id)}
-                    />
-                ))}
-                {!canGoTop && options.length === 0 && (
-                    <p className="py-6 text-center text-body text-neutral-500">
-                        {t('moveTopic.nowhere')}
-                    </p>
-                )}
+                <TopicChooser
+                    roots={roots}
+                    picked={new Set(target ? [target] : [])}
+                    onToggle={(option) => setTarget(option.id)}
+                    onOpenCourse={onOpenCourse}
+                    allowed={allowed}
+                />
             </div>
         </MyDialog>
     );
@@ -272,6 +266,7 @@ export const TopicPickerDialog = ({
     roots,
     multiple,
     excludeIds,
+    onOpenCourse,
     onSubmit,
 }: {
     open: boolean;
@@ -281,19 +276,11 @@ export const TopicPickerDialog = ({
     roots: LibraryTreeNode[];
     multiple: boolean;
     excludeIds?: string[];
+    onOpenCourse: (id: string) => void;
     onSubmit: (nodeIds: string[]) => Promise<void>;
 }) => {
     const { t } = useTranslation('assessmentQuestionLibrary');
     const [picked, setPicked] = useState<Set<string>>(new Set());
-    const [search, setSearch] = useState('');
-
-    const flat = useMemo(() => {
-        const excluded = new Set(excludeIds ?? []);
-        const term = search.trim().toLowerCase();
-        return flattenTree(roots).filter(
-            (node) => !excluded.has(node.id) && (!term || node.name.toLowerCase().includes(term))
-        );
-    }, [roots, excludeIds, search]);
 
     const toggle = (id: string) =>
         setPicked((prev) => {
@@ -329,47 +316,13 @@ export const TopicPickerDialog = ({
                 </>
             }
         >
-            <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                    <MagnifyingGlass size={16} className="text-neutral-400" />
-                    <MyInput
-                        inputType="text"
-                        inputPlaceholder={t('picker.search')}
-                        input={search}
-                        onChangeFunction={(e) => setSearch(e.target.value)}
-                        className="w-full"
-                    />
-                </div>
-                {flat.length === 0 ? (
-                    <p className="py-6 text-center text-body text-neutral-500">
-                        {roots.length === 0 ? t('picker.noTopics') : t('picker.noMatch')}
-                    </p>
-                ) : (
-                    <div className="flex flex-col gap-1">
-                        {flat.map((node) => (
-                            <label
-                                key={node.id}
-                                className={cn(
-                                    'flex cursor-pointer items-center gap-2 rounded-md py-2 pr-3 text-body',
-                                    search.trim() ? 'pl-2' : indentFor(node.depth),
-                                    picked.has(node.id)
-                                        ? 'bg-primary-50 text-primary-500'
-                                        : 'text-neutral-600 hover:bg-neutral-50'
-                                )}
-                            >
-                                <Checkbox
-                                    checked={picked.has(node.id)}
-                                    onCheckedChange={() => toggle(node.id)}
-                                />
-                                <span className="flex-1 truncate">{node.name}</span>
-                                <span className="text-caption text-neutral-500">
-                                    {node.question_count}
-                                </span>
-                            </label>
-                        ))}
-                    </div>
-                )}
-            </div>
+            <TopicChooser
+                roots={roots}
+                picked={picked}
+                onToggle={(node) => toggle(node.id)}
+                onOpenCourse={onOpenCourse}
+                allowed={(node) => !excludeIds?.includes(node.id)}
+            />
         </MyDialog>
     );
 };

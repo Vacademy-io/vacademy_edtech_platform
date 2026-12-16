@@ -1,6 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { create } from 'zustand';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
+import { getInstituteId } from '@/constants/helper';
 import type { QuestionResponse } from '@/types/assessments/question-paper-template';
 import type {
     QuestionBankFilters,
@@ -39,6 +42,11 @@ export interface LibraryNode {
     hard_count: number;
     /** Owner only: how many institutes this topic is hidden from. */
     hidden_count?: number | null;
+    /** Topics directly below this one, also when they are not loaded yet. */
+    child_count?: number;
+    /** Search results only: the full name, and the course the topic sits in. */
+    path?: string | null;
+    course_id?: string | null;
 }
 
 export interface LibrarySummary {
@@ -101,6 +109,8 @@ export interface LibraryAccess {
 export interface LibraryQuestion {
     question: QuestionBankQuestion;
     node_ids: string[];
+    /** Full names of those topics; they may not be loaded here. */
+    node_paths?: string[];
     assessment_count: number;
     tags?: LibraryTag[];
 }
@@ -192,17 +202,6 @@ export const buildTree = (nodes: LibraryNode[]): LibraryTreeNode[] => {
     return roots;
 };
 
-/** The topics whose name matches, with the folders that lead to them. A matching folder keeps all it holds. */
-export const filterTree = (roots: LibraryTreeNode[], query: string): LibraryTreeNode[] => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return roots;
-    return roots.flatMap((node) => {
-        if (node.name.toLowerCase().includes(needle)) return [node];
-        const children = filterTree(node.children, needle);
-        return children.length ? [{ ...node, children }] : [];
-    });
-};
-
 /** Totals of a question page, whichever way the envelope spells them. */
 export const pageTotals = (page: LibraryQuestionPage | undefined) => ({
     elements: page?.total_elements ?? page?.totalElements ?? 0,
@@ -221,18 +220,6 @@ export const nodePath = (nodeId: string, nodes: LibraryNode[]): string => {
         current = current.parent_id ? byId.get(current.parent_id) : undefined;
     }
     return parts.join(' › ');
-};
-
-/** Depth-first order with each node's depth, for indented pickers. */
-export const flattenTree = (roots: LibraryTreeNode[]): LibraryTreeNode[] => {
-    const out: LibraryTreeNode[] = [];
-    const walk = (list: LibraryTreeNode[]) =>
-        list.forEach((node) => {
-            out.push(node);
-            walk(node.children);
-        });
-    walk(roots);
-    return out;
 };
 
 /** Ids of a node and everything below it. */
@@ -261,10 +248,25 @@ export const subtreeHeight = (nodeId: string, nodes: LibraryNode[]): number => {
 
 // ------------------------------------------------------------------ API
 
-export const fetchLibraryTree = async (instituteId: string): Promise<LibraryTree> => {
+/** A part of the tree: its first levels, or the whole course one topic sits in. */
+export const fetchLibraryTree = async (
+    instituteId: string,
+    part: { levels: number } | { under: string }
+): Promise<LibraryTree> => {
     const { data } = await authenticatedAxiosInstance.get<LibraryTree>(`${LIBRARY_BASE}/tree`, {
-        params: { instituteId },
+        params: { instituteId, ...part },
     });
+    return data;
+};
+
+export const searchLibraryTopics = async (
+    instituteId: string,
+    query: string
+): Promise<LibraryNode[]> => {
+    const { data } = await authenticatedAxiosInstance.get<LibraryNode[]>(
+        `${LIBRARY_BASE}/tree/search`,
+        { params: { instituteId, query } }
+    );
     return data;
 };
 
@@ -546,13 +548,122 @@ export const useLibraryAccess = (instituteId: string | undefined, nodeId: string
         enabled: !!instituteId && !!nodeId,
     });
 
-export const useLibraryTree = (instituteId: string | undefined) =>
-    useQuery({
-        queryKey: [LIBRARY_TREE_KEY, instituteId],
-        queryFn: () => fetchLibraryTree(instituteId as string),
-        enabled: !!instituteId,
-        staleTime: 30 * 1000,
+/** Courses and the topics right inside them. Boards and classes fit in this, chapters do not. */
+export const TREE_OUTLINE_LEVELS = 2;
+const TREE_STALE = 30 * 1000;
+
+/**
+ * The courses whose topics are loaded. Shared by the page, its tabs and every topic picker, so
+ * a course opened in one is there in the others.
+ */
+export const useOpenCourses = create<{ ids: string[]; add: (ids: string[]) => void }>((set) => ({
+    ids: [],
+    add: (ids) =>
+        set((state) => {
+            const fresh = ids.filter((id, i) => !state.ids.includes(id) && ids.indexOf(id) === i);
+            return fresh.length ? { ids: [...state.ids, ...fresh] } : state;
+        }),
+}));
+
+/** The top-level topic above a loaded one, or itself. */
+export const courseIdOf = (nodeId: string, nodes: LibraryNode[]): string | undefined =>
+    nodeTrail(nodeId, nodes)[0]?.id;
+
+/** True when the topic has topics below it that are not loaded yet. */
+export const isPartlyLoaded = (nodeId: string, nodes: LibraryNode[]): boolean => {
+    const node = nodes.find((other) => other.id === nodeId);
+    return !!node?.child_count && !nodes.some((other) => other.parent_id === nodeId);
+};
+
+/** A loaded course replaces its own topics in the outline, so a deleted topic does not linger. */
+export const mergeTree = (outline: LibraryNode[], courses: LibraryNode[][]): LibraryNode[] => {
+    if (courses.length === 0) return outline;
+    const known = new Map(outline.map((node) => [node.id, node]));
+    const topOf = (node: LibraryNode): string => {
+        const parent = node.parent_id ? known.get(node.parent_id) : undefined;
+        return parent ? topOf(parent) : node.id;
+    };
+    const loaded = new Map<string, LibraryNode[]>();
+    courses.forEach((nodes) => {
+        const top = nodes.find((node) => !node.parent_id);
+        if (top && known.has(top.id)) loaded.set(top.id, nodes);
     });
+    return [
+        ...outline.filter((node) => !loaded.has(topOf(node))),
+        ...Array.from(loaded.values()).flat(),
+    ];
+};
+
+/**
+ * The topic tree, loaded in parts: the outline first, then a course when somebody opens it.
+ * data.nodes holds what is loaded so far. openCourses takes ids of any topics in it.
+ */
+export const useLibraryTree = (instituteId: string | undefined) => {
+    const openIds = useOpenCourses((state) => state.ids);
+    const add = useOpenCourses((state) => state.add);
+    const outline = useQuery({
+        queryKey: [LIBRARY_TREE_KEY, instituteId, 'OUTLINE'],
+        queryFn: () => fetchLibraryTree(instituteId as string, { levels: TREE_OUTLINE_LEVELS }),
+        enabled: !!instituteId,
+        staleTime: TREE_STALE,
+    });
+    const courses = useQueries({
+        queries: openIds.map((id) => ({
+            queryKey: [LIBRARY_TREE_KEY, instituteId, id],
+            queryFn: () => fetchLibraryTree(instituteId as string, { under: id }),
+            enabled: !!instituteId,
+            staleTime: TREE_STALE,
+        })),
+    });
+    const version = courses.map((course) => course.dataUpdatedAt).join();
+    const data = useMemo(
+        () =>
+            outline.data && {
+                ...outline.data,
+                nodes: mergeTree(
+                    outline.data.nodes,
+                    courses.flatMap((course) => (course.data ? [course.data.nodes] : []))
+                ),
+            },
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- courses is a new array every render
+        [outline.data, version]
+    );
+    const nodes = data?.nodes;
+    const openCourses = useCallback(
+        (nodeIds: string[]) =>
+            add(nodeIds.flatMap((id) => (nodes ? courseIdOf(id, nodes) ?? [] : []))),
+        [add, nodes]
+    );
+    return {
+        data,
+        isLoading: outline.isLoading,
+        isLoadingCourse: courses.some((course) => course.isLoading),
+        isError: outline.isError || courses.some((course) => course.isError),
+        error: outline.error ?? courses.find((course) => course.error)?.error ?? null,
+        refetch: () => {
+            void outline.refetch();
+            courses.filter((course) => course.isError).forEach((course) => void course.refetch());
+        },
+        openCourses,
+    };
+};
+
+/** Topics matching the words, found on the server because most of the tree is not loaded. */
+export const useTopicSearch = (query: string) => {
+    const instituteId = getInstituteId() ?? '';
+    const [applied, setApplied] = useState('');
+    useEffect(() => {
+        const timer = window.setTimeout(() => setApplied(query.trim()), 300);
+        return () => window.clearTimeout(timer);
+    }, [query]);
+    return useQuery({
+        queryKey: [LIBRARY_TREE_KEY, instituteId, 'SEARCH', applied],
+        queryFn: () => searchLibraryTopics(instituteId, applied),
+        enabled: !!instituteId && applied.length > 1,
+        placeholderData: (previous) => previous,
+        staleTime: TREE_STALE,
+    });
+};
 
 export const useLibraryQuestions = (
     instituteId: string | undefined,

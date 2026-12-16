@@ -479,6 +479,7 @@
             "showMine": "Show only what we teach"
         },
         "interest": {
+            "onlySome": "Only some classes",
             "title": "What do you teach?",
             "help": "Tick everything that fits. You can change this at any time, and the rest of the library stays available.",
             "languages": "Languages",

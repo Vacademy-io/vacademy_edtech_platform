@@ -123,8 +123,9 @@ const Step2PickFromQuestionLibrary = ({
     // "All" means what the library offers: everything placed on a topic. The owner's other
     // questions cannot be copied from here, so they must not be listed either.
     const scopeNodeIds = useMemo(
-        () => (topicId ? [topicId] : nodes.map((node) => node.id)),
-        [topicId, nodes]
+        // A topic stands for everything below it, so the courses are enough for "all".
+        () => (topicId ? [topicId] : roots.map((node) => node.id)),
+        [topicId, roots]
     );
     const hasTopics = nodes.length > 0;
 
@@ -483,6 +484,7 @@ const Step2PickFromQuestionLibrary = ({
                                 loading={false}
                                 selected={topicId || ALL_QUESTIONS}
                                 onSelect={selectTopic}
+                                onOpenCourse={(id) => tree.openCourses([id])}
                                 totalQuestions={roots.reduce(
                                     (sum, node) => sum + node.question_count,
                                     0

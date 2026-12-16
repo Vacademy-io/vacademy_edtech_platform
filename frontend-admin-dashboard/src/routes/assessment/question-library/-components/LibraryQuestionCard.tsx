@@ -83,7 +83,8 @@ export const LibraryQuestionCard = ({
     const correct = new Set(evaluation.correctOptionIds ?? []);
     const difficulty = (question.ai_difficulty_level ?? '').toUpperCase();
     const type = question.question_type ?? '';
-    const topics = item.node_ids.map((id) => nodePath(id, nodes)).filter(Boolean);
+    const topics =
+        item.node_paths ?? item.node_ids.map((id) => nodePath(id, nodes)).filter(Boolean);
     const options = question.options ?? [];
     const textAnswer =
         typeof evaluation.answer === 'string' ? evaluation.answer : evaluation.answer?.content;

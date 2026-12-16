@@ -4,6 +4,7 @@ import { QuestionLibraryPage } from './QuestionLibraryPage';
 
 const state = vi.hoisted(() => ({
     tree: undefined as unknown,
+    openCourses: vi.fn(),
     questions: [] as unknown[],
     papers: [] as unknown[],
     tags: [] as unknown[],
@@ -57,6 +58,7 @@ vi.mock('../-services/question-library-services', async (original) => {
             isLoading: false,
             isError: false,
             refetch: () => undefined,
+            openCourses: state.openCourses,
         }),
         useLibraryQuestions: (_institute: string, filters: Record<string, unknown>) => {
             state.lastFilters = filters;
@@ -192,6 +194,22 @@ describe('QuestionLibraryPage', () => {
 
         expect(screen.queryByText('comingSoon.title')).toBeNull();
         expect(screen.getByText('header.newTopic')).toBeTruthy();
+    });
+
+    it('asks for the topics of a course only when it is opened', () => {
+        state.openCourses.mockClear();
+        state.tree = {
+            nodes: [{ ...topic, child_count: 3 }],
+            summary: summary(1),
+            max_depth: 4,
+            can_manage: false,
+        };
+
+        render(<QuestionLibraryPage />);
+        expect(state.openCourses).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getAllByText('Chemical Reactions')[0]!);
+        expect(state.openCourses).toHaveBeenCalledWith(['chem']);
     });
 
     it('opens a course card, shows where you are and lists only that course', () => {

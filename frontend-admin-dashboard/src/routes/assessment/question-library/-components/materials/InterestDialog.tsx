@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -44,10 +45,13 @@ export const InterestDialog = ({ open, onClose, instituteId, nodes, counts, inte
     const [picked, setPicked] = useState<Set<string>>(new Set());
     const [languages, setLanguages] = useState<Set<string>>(new Set());
     const [saving, setSaving] = useState(false);
+    const [opened, setOpened] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         if (!open) return;
         setPicked(new Set(interest?.node_ids ?? []));
+        // Every board with its classes is a long list, so only those with a class ticked start open.
+        setOpened(new Set());
         setLanguages(new Set(interest?.languages ?? []));
     }, [open, interest]);
 
@@ -64,6 +68,9 @@ export const InterestDialog = ({ open, onClose, instituteId, nodes, counts, inte
                 .filter(({ root }) => totalOf(counts?.by_node[root.id]) + root.question_count > 0),
         [nodes, counts]
     );
+
+    const isOpen = (id: string, children: LibraryNode[]) =>
+        opened.has(id) || children.some((child) => picked.has(child.id));
 
     const save = async () => {
         setSaving(true);
@@ -102,31 +109,52 @@ export const InterestDialog = ({ open, onClose, instituteId, nodes, counts, inte
                 <p className="text-body text-neutral-600">{t('materials.interest.help')}</p>
                 {groups.map(({ root, children }) => (
                     <fieldset key={root.id} className="flex flex-col gap-2">
-                        <label className="flex items-center gap-2 text-subtitle font-semibold text-neutral-700">
-                            <Checkbox
-                                checked={picked.has(root.id)}
-                                onCheckedChange={() => setPicked((prev) => toggled(prev, root.id))}
-                            />
-                            {root.name}
-                        </label>
-                        {children.length > 0 && !picked.has(root.id) && (
-                            <div className="flex flex-wrap gap-x-5 gap-y-2 ps-6">
-                                {children.map((child) => (
-                                    <label
-                                        key={child.id}
-                                        className="flex items-center gap-2 text-body text-neutral-600"
-                                    >
-                                        <Checkbox
-                                            checked={picked.has(child.id)}
-                                            onCheckedChange={() =>
-                                                setPicked((prev) => toggled(prev, child.id))
-                                            }
-                                        />
-                                        {child.name}
-                                    </label>
-                                ))}
-                            </div>
-                        )}
+                        <div className="flex items-center gap-3">
+                            <label className="flex min-w-0 items-center gap-2 text-subtitle font-semibold text-neutral-700">
+                                <Checkbox
+                                    checked={picked.has(root.id)}
+                                    onCheckedChange={() =>
+                                        setPicked((prev) => toggled(prev, root.id))
+                                    }
+                                />
+                                <span className="truncate">{root.name}</span>
+                            </label>
+                            {children.length > 0 && !picked.has(root.id) && (
+                                <button
+                                    type="button"
+                                    aria-expanded={isOpen(root.id, children)}
+                                    onClick={() => setOpened((prev) => toggled(prev, root.id))}
+                                    className="flex shrink-0 items-center gap-1 text-body text-primary-500 hover:underline"
+                                >
+                                    {isOpen(root.id, children) ? (
+                                        <CaretDown size={14} />
+                                    ) : (
+                                        <CaretRight size={14} />
+                                    )}
+                                    {t('materials.interest.onlySome')}
+                                </button>
+                            )}
+                        </div>
+                        {children.length > 0 &&
+                            !picked.has(root.id) &&
+                            isOpen(root.id, children) && (
+                                <div className="flex flex-wrap gap-x-5 gap-y-2 ps-6">
+                                    {children.map((child) => (
+                                        <label
+                                            key={child.id}
+                                            className="flex items-center gap-2 text-body text-neutral-600"
+                                        >
+                                            <Checkbox
+                                                checked={picked.has(child.id)}
+                                                onCheckedChange={() =>
+                                                    setPicked((prev) => toggled(prev, child.id))
+                                                }
+                                            />
+                                            {child.name}
+                                        </label>
+                                    ))}
+                                </div>
+                            )}
                     </fieldset>
                 ))}
                 {(counts?.languages.length ?? 0) > 1 && (

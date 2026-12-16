@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
 }));
 
 const seen = vi.hoisted(() => ({
+    openCourses: vi.fn(),
     filters: undefined as Record<string, unknown> | undefined,
     scope: undefined as string | null | undefined,
 }));
@@ -66,9 +67,19 @@ vi.mock(
         return {
             ...actual,
             ...api,
-            useLibraryTree: (id?: string) =>
-                query(
+            useLibraryTree: (id?: string) => ({
+                ...query(
                     id ? { nodes: NODES, summary: {}, max_depth: 4, can_manage: false } : undefined
+                ),
+                openCourses: seen.openCourses,
+            }),
+            useTopicSearch: (words: string) =>
+                query(
+                    words.trim()
+                        ? NODES.filter((n) => n.name.toLowerCase().includes(words.trim())).map(
+                              (n) => ({ ...n, path: `NCERT › ${n.name}`, course_id: 'ncert' })
+                          )
+                        : undefined
                 ),
             useLibraryFacets: (
                 _id: string | undefined,
@@ -143,6 +154,10 @@ describe('Step2PickFromQuestionLibrary', () => {
     it('lists topics as folders and finds one by search', () => {
         openPicker();
 
+        // Closed at first: the topics of a course are loaded when it is opened.
+        expect(screen.queryByText('Life Processes')).toBeNull();
+        fireEvent.click(screen.getAllByLabelText('tree.expand')[0]!);
+        expect(seen.openCourses).toHaveBeenCalledWith(['ncert']);
         expect(screen.getByText('Life Processes')).toBeTruthy();
         fireEvent.change(screen.getByPlaceholderText('picker.search'), {
             target: { value: 'chem' },
@@ -150,13 +165,15 @@ describe('Step2PickFromQuestionLibrary', () => {
 
         expect(screen.getByText('Chemical Reactions')).toBeTruthy();
         expect(screen.queryByText('Life Processes')).toBeNull();
+        fireEvent.click(screen.getByText('Chemical Reactions'));
+        expect(seen.filters?.library_node_ids).toEqual(['chem']);
     });
 
     it('offers the library filters, counted, inside the chosen folder', () => {
         openPicker();
 
-        // Nothing chosen: every folder, and the top level is what the topics filter lists.
-        expect(seen.filters?.library_node_ids).toEqual(['ncert', 'chem', 'life']);
+        // Nothing chosen: every course, which stands for all that is in it.
+        expect(seen.filters?.library_node_ids).toEqual(['ncert']);
         expect(seen.scope).toBeNull();
         for (const label of [
             'browse.courses',
@@ -198,7 +215,7 @@ describe('Step2PickFromQuestionLibrary', () => {
 
         await waitFor(() => expect(screen.getByText('Random easy question')).toBeTruthy());
         expect(api.randomPickLibraryQuestions.mock.calls[0]![1]).toMatchObject({
-            library_node_ids: ['ncert', 'chem', 'life'],
+            library_node_ids: ['ncert'],
             easy: 5,
             medium: 5,
             hard: 5,
