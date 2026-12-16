@@ -275,7 +275,8 @@ def _pen(page: Any) -> tuple[str, float, Optional[Any]]:
     the answer beside it. A4 (k = 1) is unchanged; the fit ladder still shrinks a
     remark to a gap.
     """
-    grow = _page_k(page) ** 0.75
+    # (** 0.9, up from 0.75: a Circles copy's remarks were still too small beside 40pt handwriting.)
+    grow = _page_k(page) ** 0.9
     path = _handwriting_fontfile()
     font = _handwriting_font()
     if path and font is not None:
@@ -1547,7 +1548,7 @@ def _draw_language(page: Any, rect: Any, ann: dict[str, Any], line_h: float,
     text = _script_safe(" ".join(str(ann.get("text") or "").split())).strip()
     if not write_correction or not text:
         return None
-    size = max(6.0, min(11.0 * _note_k(page), line_h * 0.5))
+    size = max(6.0, min(12.5 * _note_k(page), line_h * 0.5))
     sheet = _CLIP[0] if _CLIP[0] is not None else page.rect
     # Remarks, scores and marks already written, and the corrections before
     # this one. Not the layout's row boxes: rows sit edge to edge on a written
@@ -3133,7 +3134,7 @@ def _lay_out_strip(page: Any, items: list, sheet: Any, strip_x: float,
             return None
         return tops
 
-    size = min(base_size, 15.0 * scale)
+    size = min(base_size, 15.0 * scale * _note_k(page))
     smallest = 10.0 * scale
     while True:
         blocks = [_strip_block(items[i][1], size, right - left, fontname, measure_font)
@@ -3260,7 +3261,7 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     last_top: Optional[float] = None
 
     def fit(note: str, rect: Any, y_min: Optional[float], reach: float) -> Optional[tuple]:
-        size = min(base_size, 15.0 * scale)
+        size = min(base_size, 15.0 * scale * _note_k(page))
         while size >= 7.5 * scale - 0.01:
             best = None
             for share in (0.45, 0.34, 0.62, 0.27, 0.80, 0.19, 0.14):
