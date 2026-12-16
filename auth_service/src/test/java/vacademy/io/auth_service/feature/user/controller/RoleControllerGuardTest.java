@@ -22,10 +22,13 @@ import static org.mockito.Mockito.*;
  */
 class RoleControllerGuardTest {
 
+    private final vacademy.io.common.auth.service.ClientAuthenticationService clients =
+            org.mockito.Mockito.mock(vacademy.io.common.auth.service.ClientAuthenticationService.class);
+
     private final RoleService roleService = mock(RoleService.class);
     private final AdminRoleGrantGuard adminGuard = mock(AdminRoleGrantGuard.class);
     private final UserAccountAccessGuard guard = mock(UserAccountAccessGuard.class);
-    private final RoleController controller = new RoleController(roleService, adminGuard, guard);
+    private final RoleController controller = new RoleController(roleService, adminGuard, guard, clients);
     private final CustomUserDetails caller = caller();
 
     private static CustomUserDetails caller() {
@@ -41,6 +44,30 @@ class RoleControllerGuardTest {
         d.setInstituteId("inst-a");
         d.setRoles(List.of("ADMIN"));
         return d;
+    }
+
+    private void list(String clientName, String signature) {
+        when(roleService.getUsersByInstituteIdAndStatusPaged(any(), any(), any()))
+                .thenReturn(new vacademy.io.common.auth.dto.PagedUserWithRolesResponse());
+        controller.getUsersOfStatus(new vacademy.io.auth_service.feature.user.dto.UserRoleFilterDTO(), "inst-a", 0, 5,
+                caller, clientName, signature);
+    }
+
+    @Test
+    void theMemberListIsForStaffOfThatInstitute() {
+        doThrow(new VacademyException(HttpStatus.FORBIDDEN, "no")).when(guard).requireWorksIn(caller, "inst-a");
+        assertThrows(VacademyException.class, () -> list(null, null));
+        assertThrows(VacademyException.class, () -> list("notification_service", "wrong"));
+        assertThrows(VacademyException.class, () -> controller.getRolesCountByInstituteId("inst-a", caller));
+        verifyNoInteractions(roleService);
+    }
+
+    @Test
+    void ourOwnServiceMayListAfterItsOwnChecks() {
+        doThrow(new VacademyException(HttpStatus.FORBIDDEN, "no")).when(guard).requireWorksIn(caller, "inst-a");
+        when(clients.validateClient("notification_service", "right")).thenReturn(true);
+        list("notification_service", "right");
+        verify(roleService).getUsersByInstituteIdAndStatusPaged(eq("inst-a"), any(), eq(caller));
     }
 
     @Test
