@@ -277,11 +277,14 @@ WITH learner_batches AS (
          COALESCE((i.setting_json::jsonb #>> '{setting,STUDENT_DISPLAY_SETTINGS,data,liveClasses,showUnassignedPublicSessions}')::boolean, false) AS show_public
     FROM institutes i WHERE i.id = :institute_id
 ), visible_sessions AS (
-  SELECT lsp.session_id FROM live_session_participants lsp
+  SELECT lsp.session_id, MIN(COALESCE(lcs.start_date, DATE '1900-01-01')) AS first_day
+    FROM live_session_participants lsp
+    LEFT JOIN learner_class_start lcs ON lsp.source_type = 'BATCH' AND lcs.package_session_id = lsp.source_id AND lcs.user_id = :user_id
    WHERE (lsp.source_type = 'BATCH' AND lsp.source_id IN (SELECT package_session_id FROM learner_batches))
       OR (lsp.source_type = 'USER' AND lsp.source_id = :user_id)
+   GROUP BY lsp.session_id
   UNION
-  SELECT s.id FROM live_session s, cfg
+  SELECT s.id, DATE '1900-01-01' FROM live_session s, cfg
    WHERE cfg.show_public AND EXISTS (SELECT 1 FROM learner_batches)
      AND s.institute_id = :institute_id AND s.status = 'LIVE' AND UPPER(s.access_level) = 'PUBLIC'
      AND NOT EXISTS (SELECT 1 FROM live_session_participants p WHERE p.session_id = s.id)
@@ -303,6 +306,7 @@ WITH learner_batches AS (
      AND ss.status <> 'DELETED'
      AND (NOT cfg.attendance_only OR s.show_to_learners IS TRUE)
      AND ss.meeting_date BETWEEN CURRENT_DATE - 1 AND CURRENT_DATE + 8
+     AND ss.meeting_date >= v.first_day
 )
 SELECT o.schedule_id, o.title, o.subject, o.link_type,
        o.start_at, o.end_at,
