@@ -51,7 +51,6 @@
 > - **`CustomFieldTypeEnum.ASSESSMENT`** added; `SESSION` continues for live class.
 > - **Usage counts** include Sessions and Assessments (backend `CustomFieldUsageDTO` + frontend display).
 > - **`syncFeatureCustomFields`** — unified backend sync with robust `wantedFieldIds` built from DTOs + key-generator lookup.
-> - **No data cleanup on deploy.** See [CUSTOM_FIELDS_PROD_CLEANUP.md](CUSTOM_FIELDS_PROD_CLEANUP.md).
 >
 > ### Key bugs fixed during revamp
 >
@@ -370,7 +369,7 @@ Bugs are tagged with severity, the file/line where the issue lives (cross-refere
 
 #### B-0. The Settings page shows duplicate fields and mis‑classified system fields  ⚠ partially addressed by revamp
 
-> **Status after revamp:** the new code paths cannot create new duplicates (the unified `syncFeatureCustomFields` is reactivation-aware), and the "System Field" badge is no longer driven by the `SYSTEM_FIELD_NAMES` heuristic on locked rows — the seeded defaults now show the **DEFAULT** badge directly. Historical garbage in production institutes is **not** auto-cleaned; use the per-institute runbook in [CUSTOM_FIELDS_PROD_CLEANUP.md](CUSTOM_FIELDS_PROD_CLEANUP.md).
+> **Status after revamp:** the new code paths cannot create new duplicates (the unified `syncFeatureCustomFields` is reactivation-aware), and the "System Field" badge is no longer driven by the `SYSTEM_FIELD_NAMES` heuristic on locked rows — the seeded defaults now show the **DEFAULT** badge directly. Historical garbage in production institutes is **not** auto-cleaned; use the per-institute runbook in CUSTOM_FIELDS_PROD_CLEANUP.md.
 
 **Where:** Combination of [B-23](#b-23-custom_fieldsfield_key-has-no-sql-unique-constraint--duplicates-accumulate) (no DB unique constraint on `field_key`) + [B-24](#b-24-system-field-badge-is-decided-by-a-frontend-name-match-heuristic) (frontend name-match heuristic for "System Field" badge).
 
@@ -623,7 +622,7 @@ The row with the highest `answer_count` is the "real" one — keep it. Soft‑de
 
 #### B-23. `custom_fields.field_key` has no SQL UNIQUE constraint — duplicates accumulate  ⚠ deferred until production cleanup is done
 
-> **Status after revamp:** the new code paths cannot create duplicates because the unified `syncFeatureCustomFields` always goes through `findOrCreateCustomFieldWithLock`. The missing partial unique index is documented in the prod cleanup runbook ([CUSTOM_FIELDS_PROD_CLEANUP.md §14](CUSTOM_FIELDS_PROD_CLEANUP.md#14-optional-follow-ups)) and will be added once every affected institute has been cleaned — adding it before then would fail the migration.
+> **Status after revamp:** the new code paths cannot create duplicates because the unified `syncFeatureCustomFields` always goes through `findOrCreateCustomFieldWithLock`. The missing partial unique index is documented in the prod cleanup runbook (CUSTOM_FIELDS_PROD_CLEANUP.md §14) and will be added once every affected institute has been cleaned — adding it before then would fail the migration.
 
 **Where:** [V1__Initial_schema.sql:163-179](../admin_core_service/src/main/resources/db/migration/V1__Initial_schema.sql#L163-L179) defines no UNIQUE on `field_key`. The entity has `@Column(unique=true)` but Hibernate only enforces that when it's the schema generator, not when Flyway is.
 

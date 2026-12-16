@@ -33,7 +33,7 @@ npx cap sync android
 # Build release APK/AAB per flavor
 pnpm android:assemble:ssdc:release
 pnpm android:assemble:seven_cs:release
-# repeat for fivesep, shikshanation, enark
+# repeat for fivesep, one client, enark
 
 # Upload each AAB to Google Play Console
 ```

@@ -1,6 +1,6 @@
 """Digitise a question-paper PDF into gradable questions.
 
-The offline-exam flow (Shiksha Nation's daily use) attaches the paper as a PDF
+The offline-exam flow (a client's daily use) attaches the paper as a PDF
 in the test description; learners download it, solve on paper and upload a scan.
 The assessment behind it has one placeholder question ("Upload your answer
 sheet.") carrying every mark, so the AI checker — which grades question by

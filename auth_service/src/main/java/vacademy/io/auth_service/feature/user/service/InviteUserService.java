@@ -366,7 +366,7 @@ public class InviteUserService {
         return new InstituteBranding(instituteName, theme, adminLoginUrl);
     }
 
-    // admin_portal_base_url is stored scheme-less for some institutes ("admin.shikshanation.com");
+    // admin_portal_base_url is stored scheme-less for some institutes ("admin.example.com");
     // a scheme-less href is a relative link in every mail client, so normalise before use.
     private static String toLoginUrl(String adminPortalUrl) {
         String base = adminPortalUrl.trim();

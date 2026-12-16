@@ -15,7 +15,7 @@ import java.util.Date;
  *
  * <p>Why this exists at all: the first version of this sync used a single App Store Connect
  * credential straight from a k8s secret env var, one team for every institute. That's wrong for
- * any institute with its own Apple Developer account — Shiksha Nation is the one that surfaced
+ * any institute with its own Apple Developer account — one client is the one that surfaced
  * it, but nothing stops another brand from having the same setup. So credentials are now looked
  * up per (instituteId, platform, provider), with a shared "institute_id IS NULL" row as the
  * fallback that keeps every brand still on the original shared team working unchanged.
@@ -55,7 +55,7 @@ public class StoreCredential {
     @Column(name = "provider", nullable = false)
     private String provider;
 
-    /** Human label for the SuperAdmin UI, e.g. "Shiksha Nation's own Apple Developer account". */
+    /** Human label for the SuperAdmin UI, e.g. "a client's own Apple Developer account". */
     @Column(name = "label")
     private String label;
 

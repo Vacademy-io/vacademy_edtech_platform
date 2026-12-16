@@ -1530,7 +1530,7 @@ public interface InstituteStudentRepository extends CrudRepository<Student, Stri
   // user_id tie-break. Name and phone searches keep using that query: here a name search
   // aggregates every enrolled user before matching (no parallel workers past the MATERIALIZED
   // CTE) and measured slower, 452 -> 570 ms for a 58k-learner institute. Without a name it is
-  // faster: 839 -> 268 ms for Shiksha Nation, small institutes unchanged (custom plans,
+  // faster: 839 -> 268 ms for one client, small institutes unchanged (custom plans,
   // primary, 2026-10-23).
   // The default learner-list landing shows everyone (institute + audience-only). Enrollment-scoped
   // filters (statuses, batches, sources, types, dates, sub_org_user_types, levels, groups,

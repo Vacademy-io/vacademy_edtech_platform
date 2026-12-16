@@ -748,7 +748,7 @@ function parseDomainParts(hostname: string): {
   domain: string;
   subdomain: string;
 } {
-  // e.g. learner.shikshanation.com → domain=shikshanation.com, subdomain=learner
+  // e.g. learner.example.com → domain=example.com, subdomain=learner
   const parts = hostname.split(".");
   if (parts.length >= 3) {
     return {
@@ -756,7 +756,7 @@ function parseDomainParts(hostname: string): {
       domain: parts.slice(1).join("."),
     };
   }
-  // Two-part domain like shikshanation.com — no subdomain
+  // Two-part domain like example.com — no subdomain
   return { domain: hostname, subdomain: "" };
 }
 

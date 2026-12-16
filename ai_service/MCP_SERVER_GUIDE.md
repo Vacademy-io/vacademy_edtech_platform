@@ -367,7 +367,7 @@ high event loop lag and an ERROR on a call that has been running for a long time
 
 ### White-label institutes: the institute-scoped server URL
 
-Vacademy is sold white-label (Shiksha Nation, Edzumo …): each institute's admins
+Vacademy is sold white-label (one client, Edzumo …): each institute's admins
 live on their own admin portal with their own brand. OAuth discovery is per
 resource URL, so the URL the admin pastes carries the institute:
 

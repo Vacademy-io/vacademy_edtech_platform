@@ -53,7 +53,7 @@ const brandKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
  * `appId` wins (explicit `?app=` or the native bundle id); otherwise the current
  * hostname is matched against each flavour's portal host. The matched entry is
  * then widened to every id sharing its app name, because one brand's iOS and
- * Android flavours can legitimately point at different hosts (Shiksha Nation) and
+ * Android flavours can legitimately point at different hosts (one client) and
  * the policy has to list all of them.
  */
 export function resolveAppIdentity(opts: {

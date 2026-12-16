@@ -116,7 +116,7 @@ function ruleProblems(
             // A media-header template renders a file above the body and is rejected
             // outright without one — Meta answers 132012, "header: Format mismatch,
             // expected IMAGE, received UNKNOWN". That is what sn_unlockx did on every
-            // Shikshanation call once its body parameters were fixed.
+            // one client call once its body parameters were fixed.
             //
             // Image and document travel as the _headerUrl variable, which
             // UnifiedSendService reads per recipient. Video does NOT: it needs
@@ -540,7 +540,7 @@ export function SendRulesEditor({
                                             // the new template's blanks (or "takes no variables")
                                             // while the rule still carries the old array, and the
                                             // mismatch only surfaces mid-call, as Meta error 132000.
-                                            // Shikshanation's quiz rule kept two params from
+                                            // a client's quiz rule kept two params from
                                             // hello_utility_confirmation after being pointed at
                                             // sn_unlockx, which declares none, and every send
                                             // failed. Values for positions the new template still

@@ -87,7 +87,7 @@ public class AiCallActionRule {
      * <p>A template whose HEADER format is IMAGE or DOCUMENT will not send without one —
      * Meta answers "(#132012) Parameter format does not match format in the created
      * template ... header: Format mismatch, expected IMAGE, received UNKNOWN". That is
-     * what sn_unlockx did on every Shikshanation call once its body parameters were
+     * what sn_unlockx did on every one client call once its body parameters were
      * corrected: the caller agreed on the call and the promised WhatsApp never arrived.
      *
      * <p>Travels to the action as the {@code _headerUrl} entry in variables_json.

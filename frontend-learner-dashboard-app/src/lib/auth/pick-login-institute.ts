@@ -70,7 +70,7 @@ export const hasLiveEnrollment = async (
  * learner", post-checkout, portal-access links) hydrate
  * `Object.keys(authorities)[0]`: whichever institute the backend's map happened
  * to list first. For a learner in two institutes that can open the wrong one,
- * e.g. Shiksha Nation inside the Enark app.
+ * e.g. One client inside the Enark app.
  *
  * When the token holds more than one institute, returns the one these paths
  * should open instead, only if the user belongs to it:

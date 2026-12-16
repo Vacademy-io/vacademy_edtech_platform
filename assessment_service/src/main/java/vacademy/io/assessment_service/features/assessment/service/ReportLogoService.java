@@ -22,7 +22,7 @@ import java.util.Base64;
  * logo looks wrong":
  *
  * <ol>
- *   <li><b>Size.</b> Institutes upload print masters. Shiksha Nation's logo is
+ *   <li><b>Size.</b> Institutes upload print masters. A client's logo is
  *       4167x4167 and 747KB; iText embeds it at full resolution to draw it 40px
  *       wide, so every single PDF carries three quarters of a megabyte of
  *       invisible detail.</li>
