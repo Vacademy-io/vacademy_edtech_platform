@@ -39,7 +39,7 @@ export interface PrintablePaperPagesProps {
     firstPagePrefix?: ReactNode;
     /**
      * Optional text shown on the left of the footer on every page (e.g.
-     * "Shiksha Nation · 28 May 2026"). The right side always shows
+     * "one client · 28 May 2026"). The right side always shows
      * `Page X of Y` when showPageNumbers is true.
      */
     footerLabel?: string;

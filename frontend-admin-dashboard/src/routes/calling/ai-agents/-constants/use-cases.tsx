@@ -66,7 +66,7 @@ export interface AgentUseCase {
 const instituteQ: UseCaseQuestion = {
     id: 'institute',
     label: 'Institute name (as the agent should say it)',
-    placeholder: 'e.g. Shiksha Nation',
+    placeholder: 'e.g. Bright Academy',
     type: 'text',
     required: true,
 };

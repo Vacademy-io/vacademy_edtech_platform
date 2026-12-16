@@ -147,7 +147,7 @@ Check before rollout: the preflight (`03_preflight.sql` A4) lists the institutes
 
 - `explore.vacademy.ai` (no institute) is a Vacademy-owned `.ai` mirror. The `*.vacademy.io` rule doesn't recognise it, so it counts as a custom host.
 - `app.voomsales.com` ("CRM") is our own VoomSales brand. NEUTRAL is probably right there: VoomSales customers should not see "Vacademy".
-- Shiksha Nation (the QA account) is NEUTRAL because of `admin.shikshanation.com`. It also has a `*.pages.dev` preview host.
+- one client (the QA account) is NEUTRAL because of `admin.example.com`. It also has a `*.pages.dev` preview host.
 - Enark also has an `admin-enark.localhost` row.
 
 Set `brand_mode_override` wherever the automatic answer is wrong.
@@ -284,7 +284,7 @@ Do one step at a time. Each step has a check, and each can be rolled back by set
    - ₹1 + GST, INR;
    - SAC per CA (default 998315 for every new version, also when copied; the V588 seed "AI Pro v1" keeps 998313 because published terms are frozen, so sell a new version, not v1);
    - grace 7 days, `grace_behaviour = CHARGED`.
-3. Assign it with source PAYMENT to **one dedicated internal institute**. Don't use Shiksha Nation, which is the QA account. Then:
+3. Assign it with source PAYMENT to **one dedicated internal institute**. Don't use one client, which is the QA account. Then:
    - pay the link from a real UPI or card;
    - screenshot the hosted page for the brand check, in both a VACADEMY and a NEUTRAL institute if possible.
 4. Check:

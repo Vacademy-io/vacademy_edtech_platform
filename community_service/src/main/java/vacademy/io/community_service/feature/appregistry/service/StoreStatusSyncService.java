@@ -226,7 +226,7 @@ public class StoreStatusSyncService {
         AppStoreConnectClient.AppStatus ascStatus = client == null ? null : client.fetchStatus(bundleId, ascPlatform);
         if (ascStatus == null) {
             // The bundle isn't visible to THIS credential — which is not the same as "no app
-            // exists". Vidyayatan's key cannot see Shiksha Nation's or ZOE's apps, because those
+            // exists". Vidyayatan's key cannot see a client's or ZOE's apps, because those
             // live in a second Apple team; writing NOT_REGISTERED here would overwrite a verified
             // Live release with a falsehood, on a schedule, for exactly the institutes whose apps
             // are hardest to check by hand. Say nothing instead — see #unsyncable.

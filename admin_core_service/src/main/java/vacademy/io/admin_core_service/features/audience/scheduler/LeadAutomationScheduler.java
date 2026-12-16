@@ -348,7 +348,7 @@ public class LeadAutomationScheduler {
         // burned the follow-up permanently: the row sat at ONGOING with the trigger never
         // dispatched, and no later scan would pick it up again. Since the institute's workflow is
         // what actually mails the counsellor, a lost emit means a lost email, with only a
-        // log.warn to show for it. Measured on Shiksha Nation: of 395 counsellor-scheduled
+        // log.warn to show for it. Measured on one client: of 395 counsellor-scheduled
         // follow-ups that reached DUE in a three-week window, only 332 produced a workflow
         // execution -- 63 (16%) silently never notified anyone.
         //

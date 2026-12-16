@@ -36,7 +36,7 @@ a prod test institute; thin real slices, no throwaway spike; female default teac
 | Item | Why | Status |
 |---|---|---|
 | Teacher name for the default female voice | appears in prompts, UI, and the compiled narration | placeholder "Asha" until given |
-| An admin login in a non-client test institute with AI credits | course creation and compile are billed and visible; Shiksha Nation is a real client | received 2026-09-03 (kept in private notes, not in the repo); institute to be identified on first login |
+| An admin login in a non-client test institute with AI credits | course creation and compile are billed and visible; one client is a real client | received 2026-09-03 (kept in private notes, not in the repo); institute to be identified on first login |
 | `SMALLEST_API_KEY` reaching the ai-service pods | verified 2026-09-03 with the prod kubeconfig: the secret exists and is on the voice-bot-service pods, but the ai-service deployment has only `OPENROUTER_API_KEY` and `SARVAM_API_KEY`; WP7 adds one line to the ai-service workflow's env block | no owner action; done in WP7 |
 | Confirmation that Smallest voice cloning is on the account plan | phase 3 | later |
 

@@ -793,7 +793,7 @@ others. Nothing new was needed on the backend:
   admin out of the app.
 - `GET https://u.vacademy.io/s/{code}` → 302 to the destination.
 - `instituteId` selects a per-institute short domain from `backend_base_url`
-  (7 institutes have one, e.g. `u.shikshanation.com`); everyone else lands on
+  (7 institutes have one, e.g. `u.example.com`); everyone else lands on
   `u.vacademy.io`.
 - `shortCode` is a **hint**, not a reservation: the server slugifies it
   (`"Open Day 2026"` → `open-day-2026`) and appends a random suffix on collision,

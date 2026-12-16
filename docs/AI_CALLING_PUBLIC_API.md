@@ -617,7 +617,7 @@ and the agent registry bridge also record `api:<keyId>` in `institute_setting_hi
   (deleted, never created, a default naming no agent) workflow / bulk / manual items dial with
   the generic "Vacademy Agent" persona exactly as before — prod depends on it (2026-10-19
   replica check, last 30 days: Jumpstart has no ai_agent rows and a default that does not
-  exist, 26/26 AI calls; CRM 16; Shiksha Nation 6; zero disabled agents anywhere). API items
+  exist, 26/26 AI calls; CRM 16; one client 6; zero disabled agents anywhere). API items
   keep the v1.1 rule: cancelled when their agent is off, deleted or inbound-only.
   `AiAgentService` cancels the agent's QUEUED items at once when it is turned OFF (any path;
   this is `waiting_calls_canceled`); deleting cancels nothing (the drain job handles API items),

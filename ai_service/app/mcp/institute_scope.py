@@ -1,8 +1,8 @@
 """
 Institute-scoped MCP server URLs, for white-label institutes.
 
-Vacademy is sold white-label: Shiksha Nation's admins live on
-admin.shikshanation.com with their own logo and never see "Vacademy". OAuth
+Vacademy is sold white-label: a client's admins live on
+admin.example.com with their own logo and never see "Vacademy". OAuth
 discovery, though, is per *resource URL*, and the AI app only knows the server
 URL it was given — so with a single ``/ai-service/mcp`` the server cannot know
 which institute is connecting until consent, and has to park the browser on the

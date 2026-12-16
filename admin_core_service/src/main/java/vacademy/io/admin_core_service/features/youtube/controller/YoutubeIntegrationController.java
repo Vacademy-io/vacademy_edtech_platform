@@ -78,7 +78,7 @@ public class YoutubeIntegrationController {
             @RequestHeader(value = "Referer", required = false) String refererHeader,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         // Capture which white-labeled frontend the admin came from
-        // (admin.shikshanation.com, dash.vacademy.io, …) so the post-OAuth
+        // (admin.example.com, dash.vacademy.io, …) so the post-OAuth
         // redirect can return them to the *same* domain.
         String frontendOrigin = resolveFrontendOrigin(originHeader, refererHeader);
         String url = oauthService.buildAuthorizationUrl(instituteId, userDetails.getUserId(), frontendOrigin);
@@ -120,7 +120,7 @@ public class YoutubeIntegrationController {
     }
 
     /**
-     * Prepend the captured frontend origin (e.g. https://admin.shikshanation.com)
+     * Prepend the captured frontend origin (e.g. https://admin.example.com)
      * to the relative success/error path so the browser lands back on the same
      * white-labeled domain the admin started from. Falls back to the raw
      * relative path when no origin was captured.

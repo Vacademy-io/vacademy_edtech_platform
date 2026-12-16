@@ -24,7 +24,7 @@ export interface SignupAvailability {
    * Whether the signup UI has at least one provider it can actually render
    * (Google, GitHub or email OTP). `usernamePassword` is a settings key with
    * no signup implementation behind it, so an institute that enabled only
-   * that opens on an empty "Create Your Account" box — Shiksha Nation's
+   * that opens on an empty "Create Your Account" box — a client's
    * config is exactly this. Callers that OFFER a signup entry point should
    * require this as well as `enabled`.
    */
