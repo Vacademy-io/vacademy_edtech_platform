@@ -93,6 +93,12 @@ import { BBB_LAYOUTS, bbbLayoutChoices } from '../../-constants/enums';
 import { SectionCard } from './SectionCard';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import {
+    applyLinkScope,
+    findChangedLinkSlot,
+    type ChangedLinkSlot,
+    type LinkScope,
+} from '../-utils/linkScope';
 
 // The only YouTube links recognised before youtu.be / live / shorts support (see detectedPlatform).
 const LEGACY_YOUTUBE_LINK = /^(https?:\/\/(www\.)?youtube\.com\/(watch\?v=|@.+\/live))/i;
@@ -227,6 +233,8 @@ export default function ScheduleStep1() {
     const [isLinkUpdateDialogOpen, setIsLinkUpdateDialogOpen] = useState(false);
     const [pendingSubmitData, setPendingSubmitData] = useState<z.infer<typeof sessionFormSchema> | null>(null);
     const [changedDayLabel, setChangedDayLabel] = useState<string>('');
+    // The slot whose link was edited, so the chosen scope knows what to copy from.
+    const [changedLinkSlot, setChangedLinkSlot] = useState<ChangedLinkSlot | null>(null);
     // State to store recurrence scope selected via Apply button (used when Next is clicked)
     const [pendingRecurrenceScope, setPendingRecurrenceScope] = useState<
         'ONLY_THIS' | 'ALL_FUTURE' | 'CURRENT_DAY_ALL_SESSIONS' | 'ALL_FUTURE_ALL_SESSIONS' | null
@@ -1747,6 +1755,30 @@ export default function ScheduleStep1() {
         toast.success(t('toasts.linkUpdated'));
     };
 
+    /**
+     * Saves after the "where do you want to apply this change?" prompt. The save reads the links
+     * from the live form, so the chosen scope is written into the form first: "all sessions"
+     * copies the edited slot's link to every slot of that weekday. Before this, only the field's
+     * own Apply button did that, and the prompt's answer was sent but never used.
+     */
+    const submitWithLinkScope = (scope: LinkScope) => {
+        setIsLinkUpdateDialogOpen(false);
+        if (!pendingSubmitData) return;
+        const live = form.getValues('recurringSchedule') ?? [];
+        const scoped = applyLinkScope(live, scope, changedLinkSlot);
+        if (scoped !== live && changedLinkSlot) {
+            const dayIndex = changedLinkSlot.dayIndex;
+            scoped[dayIndex]?.sessions.forEach((session, sessionIndex) => {
+                form.setValue(
+                    `recurringSchedule.${dayIndex}.sessions.${sessionIndex}.link`,
+                    session.link ?? '',
+                    { shouldDirty: true }
+                );
+            });
+        }
+        executeSubmission(pendingSubmitData, scope);
+    };
+
     const onSubmit = (data: z.infer<typeof sessionFormSchema>) => {
         // Check if there are genuinely new sessions (without IDs) in the form data.
         // Also check the live form state to catch dynamically added sessions that
@@ -1774,6 +1806,9 @@ export default function ScheduleStep1() {
         const changedDay = checkForLinkChanges(data, step1Data);
         if (isEdit && changedDay) {
             setPendingSubmitData(data);
+            setChangedLinkSlot(
+                findChangedLinkSlot(form.getValues('recurringSchedule'), step1Data?.recurringSchedule)
+            );
             setChangedDayLabel(changedDay.charAt(0).toUpperCase() + changedDay.slice(1));
             setIsLinkUpdateDialogOpen(true);
         } else if (isEdit && hasNewSessions) {
@@ -4211,12 +4246,7 @@ export default function ScheduleStep1() {
                         {/* Option 1: Only this session */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(pendingSubmitData, 'ONLY_THIS');
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('ONLY_THIS')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -4235,12 +4265,7 @@ export default function ScheduleStep1() {
                         {/* Option 2: Current day all sessions */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(pendingSubmitData, 'CURRENT_DAY_ALL_SESSIONS');
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('CURRENT_DAY_ALL_SESSIONS')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -4259,12 +4284,7 @@ export default function ScheduleStep1() {
                         {/* Option 3: This & all upcoming sessions */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(pendingSubmitData, 'ALL_FUTURE');
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('ALL_FUTURE')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -4283,15 +4303,7 @@ export default function ScheduleStep1() {
                         {/* Option 4: All upcoming days – all sessions */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(
-                                        pendingSubmitData,
-                                        'ALL_FUTURE_ALL_SESSIONS'
-                                    );
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('ALL_FUTURE_ALL_SESSIONS')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
