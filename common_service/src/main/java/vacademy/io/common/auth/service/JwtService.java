@@ -224,6 +224,11 @@ public class JwtService implements InitializingBean {
         accessLimit = limitMillis;
     }
 
+    /** Whether the client being answered gets short access tokens, and so renews them often. */
+    static boolean accessIsLimited() {
+        return accessLimit.getAsLong() < AuthConstant.jwtTokenExpiryInMillis;
+    }
+
     private String buildAccessToken(Map<String, Object> extraClaims, User userDetails, long expiration, String loginKey) {
         if (loginKey == null) {
             return buildToken(extraClaims, userDetails, expiration);

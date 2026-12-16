@@ -150,6 +150,26 @@ class PerDeviceLoginDatabaseTest {
     }
 
     @Test
+    void aLoginWithShortAccessEndsSoonerWhenUnused() {
+        long day = 86_400L;
+        java.util.function.ToLongFunction<RefreshToken> left = t -> (t.getExpiryDate().getEpochSecond()
+                - java.time.Instant.now().getEpochSecond() + 60) / day;
+        assertThat(left.applyAsLong(signIn())).isEqualTo(60);
+        JwtService.limitAccessTokens(() -> day * 1000);
+        try {
+            RefreshToken login = signIn();
+            assertThat(left.applyAsLong(login)).isEqualTo(30);
+            java.util.Date end = jwt.extractClaim(jwt.generateToken(stored(), List.of(), List.of(), login.getLoginKey()), c -> c.getExpiration());
+            assertThat((end.getTime() - System.currentTimeMillis() + 60_000) / 1000 / day).isEqualTo(1);
+            // A token that names no login could not be renewed, so it keeps its usual time.
+            end = jwt.extractClaim(jwt.generateToken(stored(), List.of(), List.of()), c -> c.getExpiration());
+            assertThat((end.getTime() - System.currentTimeMillis() + 60_000) / 1000 / day).isEqualTo(30);
+        } finally {
+            JwtService.limitAccessTokens(() -> Long.MAX_VALUE);
+        }
+    }
+
+    @Test
     void endingOneLoginLeavesTheOthers() {
         RefreshToken phone = signIn();
         RefreshToken laptop = signIn();
