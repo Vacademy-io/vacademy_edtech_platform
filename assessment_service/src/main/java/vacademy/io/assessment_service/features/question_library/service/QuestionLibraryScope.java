@@ -31,12 +31,12 @@ public class QuestionLibraryScope {
         String owner = access.ownerInstituteId();
         if (owner == null) return new View(null, false, List.of(), Set.of());
         List<QuestionLibraryNode> active = treeResolver.activeNodes(owner);
-        if (access.isOwner(callerInstituteId)) return new View(owner, true, active, Set.of());
+        if (access.isOwner(callerInstituteId)) return new View(owner, true, active, Set.of(), true);
 
         Set<String> activeIds = active.stream().map(QuestionLibraryNode::getId).collect(Collectors.toSet());
         Set<String> hidden = new HashSet<>(nodeRepository.findHiddenNodeIds(owner, callerInstituteId));
         hidden.retainAll(activeIds);
-        if (hidden.isEmpty()) return new View(owner, false, active, Set.of());
+        if (hidden.isEmpty()) return new View(owner, false, active, Set.of(), true);
 
         Map<String, List<QuestionLibraryNode>> children = QuestionLibraryTreeResolver.childrenByParent(active);
         Set<String> gone = QuestionLibraryTreeResolver.subtreeIds(children, hidden);
@@ -52,8 +52,13 @@ public class QuestionLibraryScope {
      * @param nodes   the active topics this institute sees, in display order
      * @param roots   topics shown at the top level although they have a parent (none today:
      *                a hidden topic takes everything below it, so parents stay visible)
+     * @param whole   true when no topic is hidden from this institute
      */
-    public record View(String owner, boolean manager, List<QuestionLibraryNode> nodes, Set<String> roots) {
+    public record View(String owner, boolean manager, List<QuestionLibraryNode> nodes, Set<String> roots, boolean whole) {
+
+        public View(String owner, boolean manager, List<QuestionLibraryNode> nodes, Set<String> roots) {
+            this(owner, manager, nodes, roots, manager);
+        }
 
         /** Nothing to show and nothing to read. */
         public boolean empty() {
@@ -71,6 +76,60 @@ public class QuestionLibraryScope {
         /** Parent as this institute sees it: a root has none. */
         public String parentOf(QuestionLibraryNode node) {
             return roots.contains(node.getId()) ? null : node.getParentId();
+        }
+
+        /** The topics of the first levels of the tree: 1 is the top level only. */
+        public List<QuestionLibraryNode> upTo(int levels) {
+            Map<String, List<QuestionLibraryNode>> children = childrenByParent();
+            Set<String> keep = new HashSet<>();
+            List<QuestionLibraryNode> level = children.getOrDefault(null, List.of());
+            for (int i = 0; i < levels && !level.isEmpty(); i++) {
+                List<QuestionLibraryNode> next = new ArrayList<>();
+                for (QuestionLibraryNode node : level) {
+                    if (keep.add(node.getId())) next.addAll(children.getOrDefault(node.getId(), List.of()));
+                }
+                level = next;
+            }
+            return nodes.stream().filter(n -> keep.contains(n.getId())).toList();
+        }
+
+        /** The top-level topic the given one sits in, with everything below it. Empty when it is not visible. */
+        public List<QuestionLibraryNode> courseOf(String nodeId) {
+            String top = courseIdOf(nodeId, byId());
+            if (top == null) return List.of();
+            Set<String> keep = QuestionLibraryTreeResolver.subtreeIds(childrenByParent(), List.of(top));
+            return nodes.stream().filter(n -> keep.contains(n.getId())).toList();
+        }
+
+        /** The top-level topic above the given one, or itself. Null when it is not visible. */
+        public String courseIdOf(String nodeId, Map<String, QuestionLibraryNode> byId) {
+            QuestionLibraryNode top = byId.get(nodeId);
+            Set<String> seen = new HashSet<>();
+            while (top != null && parentOf(top) != null && byId.containsKey(parentOf(top)) && seen.add(top.getId())) {
+                top = byId.get(parentOf(top));
+            }
+            return top == null ? null : top.getId();
+        }
+
+        public Map<String, QuestionLibraryNode> byId() {
+            return nodes.stream().collect(Collectors.toMap(QuestionLibraryNode::getId, n -> n));
+        }
+
+        public Map<String, List<QuestionLibraryNode>> childrenByParent() {
+            return QuestionLibraryTreeResolver.childrenByParent(nodes);
+        }
+
+        /** "NCERT › Class 10 › Science". Null when the topic is not visible. */
+        public static String pathOf(String nodeId, Map<String, QuestionLibraryNode> byId) {
+            QuestionLibraryNode node = byId.get(nodeId);
+            if (node == null) return null;
+            Deque<String> names = new ArrayDeque<>();
+            Set<String> seen = new HashSet<>();
+            while (node != null && seen.add(node.getId())) {
+                names.addFirst(node.getName());
+                node = byId.get(node.getParentId());
+            }
+            return String.join(" › ", names);
         }
 
         /**

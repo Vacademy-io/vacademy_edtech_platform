@@ -127,6 +127,21 @@ class ContentLibraryPostgresTest {
     }
 
     @Test
+    void countsCanBeAskedForOneCourseOrTheFirstLevels() {
+        service.importItems(OWNER, "u", new ImportRequest(List.of(item("1", "Ohm's law", "VIDEO", "Electricity", "CC BY 4.0", 5),
+                new ImportItem(List.of("Goa Board", "Class 9"), "PDF", "FILE", "Notes", null, "English", "DIKSHA", "2", null,
+                        "https://obj.diksha.gov.in/2", null, 10L, "CC BY 4.0", "Goa via DIKSHA", 1L, null)), false));
+        var first = service.counts(CLIENT, 2, null);
+        assertThat(first.byNode()).containsOnlyKeys(node("NCERT"), node("Class 10"), node("Goa Board"), node("Class 9"));
+        assertThat(first.byNode().get(node("NCERT"))).containsEntry("VIDEO", 1L);
+        assertThat(first.total()).containsEntry("VIDEO", 1L).containsEntry("PDF", 1L);
+        assertThat(service.counts(CLIENT, null, node("Science")).byNode())
+                .containsOnlyKeys(node("NCERT"), node("Class 10"), node("Science"), node("Electricity"));
+        hidden = Set.of(node("Electricity"));
+        assertThat(service.counts(CLIENT, null, node("Electricity")).byNode()).isEmpty();
+    }
+
+    @Test
     void searchTreatsPercentAndUnderscoreAsText() {
         service.importItems(OWNER,  "u", new ImportRequest(List.of(item("1", "100% marks", "VIDEO", "Electricity", "CC BY 4.0", 5),
                 item("2", "Nerves", "VIDEO", "Control", "CC BY 4.0", 5)), false));

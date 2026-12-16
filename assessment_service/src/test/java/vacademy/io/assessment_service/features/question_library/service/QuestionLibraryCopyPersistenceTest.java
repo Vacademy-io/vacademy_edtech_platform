@@ -491,6 +491,11 @@ class QuestionLibraryCopyPersistenceTest {
         assertThat(totalOf(nodeRepository.countQuestionsPerVisibleNode(OWNER, "zz-node,zz-kid"), "zz-node")).isEqualTo(2L);
         assertThat(totalOf(nodeRepository.countQuestionsPerVisibleNode(OWNER, "zz-node"), "zz-node")).isEqualTo(1L);
         assertThat(totalOf(nodeRepository.countQuestionsPerNode(OWNER), "zz-node")).isEqualTo(2L);
+        assertThat(totalOf(nodeRepository.countQuestionsOfTopics(OWNER, "zz-node", "zz-node"), "zz-node"))
+                .isEqualTo(totalOf(nodeRepository.countQuestionsPerVisibleNode(OWNER, "zz-node"), "zz-node"));
+        assertThat(totalOf(nodeRepository.countQuestionsOfTopics(OWNER, "zz-node", null), "zz-node"))
+                .isEqualTo(totalOf(nodeRepository.countQuestionsPerNode(OWNER), "zz-node"));
+        assertThat(nodeRepository.countQuestionsOfTopics(OWNER, "zz-missing", null)).isEmpty();
         assertThat(nodeRepository.countQuestionsPerVisibleNode(OWNER, "zz-missing")).isEmpty();
 
         // Tags: created once, linked, listed, scoped, removed. A SUBJECT tag is never touched.

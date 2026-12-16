@@ -41,9 +41,11 @@ public class ContentLibraryController {
     @GetMapping("/counts")
     public ResponseEntity<Counts> counts(@RequestAttribute("user") CustomUserDetails user,
                                          @RequestHeader(value = "clientId", required = false) String clientId,
-                                         @RequestParam("instituteId") String instituteId) {
+                                         @RequestParam("instituteId") String instituteId,
+                                         @RequestParam(value = "levels", required = false) Integer levels,
+                                         @RequestParam(value = "under", required = false) String under) {
         accessGuard.requireStaff(user, clientId, instituteId);
-        return ResponseEntity.ok(service.counts(instituteId));
+        return ResponseEntity.ok(service.counts(instituteId, levels, under));
     }
 
     @PostMapping("/materials/filter")

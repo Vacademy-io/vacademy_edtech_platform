@@ -70,9 +70,20 @@ public class QuestionLibraryController {
     @GetMapping("/tree")
     public ResponseEntity<LibraryTreeResponse> tree(@RequestAttribute("user") CustomUserDetails user,
                                                     @RequestHeader(value = "clientId", required = false) String clientId,
-                                                    @RequestParam("instituteId") String instituteId) {
+                                                    @RequestParam("instituteId") String instituteId,
+                                                    @RequestParam(value = "levels", required = false) Integer levels,
+                                                    @RequestParam(value = "under", required = false) String under) {
         accessGuard.requireStaff(user, clientId, instituteId);
-        return ResponseEntity.ok(libraryService.getTree(instituteId));
+        return ResponseEntity.ok(libraryService.getTree(instituteId, levels, under));
+    }
+
+    @GetMapping("/tree/search")
+    public ResponseEntity<List<LibraryNodeDto>> searchTopics(@RequestAttribute("user") CustomUserDetails user,
+                                                             @RequestHeader(value = "clientId", required = false) String clientId,
+                                                             @RequestParam("instituteId") String instituteId,
+                                                             @RequestParam("query") String query) {
+        accessGuard.requireStaff(user, clientId, instituteId);
+        return ResponseEntity.ok(libraryService.searchTopics(instituteId, query));
     }
 
     @PostMapping("/nodes")

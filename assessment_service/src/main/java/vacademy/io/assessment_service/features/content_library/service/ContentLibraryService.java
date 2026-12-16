@@ -62,15 +62,27 @@ public class ContentLibraryService {
     // ------------------------------------------------------------ reading
 
     public Counts counts(String instituteId) {
+        return counts(instituteId, null, null);
+    }
+
+    /**
+     * How many items of each kind every topic holds. levels and under ask for the same part of
+     * the tree as the question library's tree call; the totals are always the whole library's,
+     * and are left out when only one course is asked for.
+     */
+    public Counts counts(String instituteId, Integer levels, String under) {
         QuestionLibraryScope.View view = scope.of(instituteId);
         if (view.empty()) return new Counts(Map.of(), Map.of(), List.of(), 0);
+        boolean course = !blank(under);
+        Set<String> from = course ? ids(view.courseOf(under.trim())) : view.nodeIds();
+        Set<String> answer = course || levels == null ? from : ids(view.upTo(Math.max(1, levels)));
         Map<String, String> parents = new HashMap<>();
         for (QuestionLibraryNode node : view.nodes()) parents.put(node.getId(), view.parentOf(node));
 
         // Sets, because one item placed on two chapters counts once for the subject above them.
         Map<String, Map<String, Set<String>>> seen = new HashMap<>();
         Map<String, Set<String>> all = new TreeMap<>();
-        for (ContentLibraryStore.Placement p : store.placements(view.nodeIds(), statuses(view))) {
+        for (ContentLibraryStore.Placement p : store.placements(from, statuses(view))) {
             all.computeIfAbsent(p.kind(), k -> new HashSet<>()).add(p.materialId());
             String node = p.nodeId();
             for (int hop = 0; node != null && hop <= QuestionLibraryService.MAX_DEPTH; hop++) {
@@ -80,9 +92,16 @@ public class ContentLibraryService {
             }
         }
         Map<String, Map<String, Long>> byNode = new HashMap<>();
-        seen.forEach((node, kinds) -> byNode.put(node, sizes(kinds)));
+        seen.forEach((node, kinds) -> {
+            if (answer.contains(node)) byNode.put(node, sizes(kinds));
+        });
+        if (course) return new Counts(byNode, Map.of(), List.of(), 0);
         long waiting = view.manager() ? store.count(view.nodeIds(), null, null, null, ContentLibraryStore.WAITING) : 0;
         return new Counts(byNode, sizes(all), store.languages(view.owner(), statuses(view)), waiting);
+    }
+
+    private static Set<String> ids(List<QuestionLibraryNode> nodes) {
+        return nodes.stream().map(QuestionLibraryNode::getId).collect(java.util.stream.Collectors.toSet());
     }
 
     /** Items that nobody has reviewed yet are the owner's business only. */

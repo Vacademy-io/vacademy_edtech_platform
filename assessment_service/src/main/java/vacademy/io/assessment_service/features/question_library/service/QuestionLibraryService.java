@@ -38,6 +38,7 @@ public class QuestionLibraryService {
 
     /** Course, subject, chapter, topic, sub-topic (UPSC > Prelims GS > Polity > Chapter > Topic). */
     public static final int MAX_DEPTH = 5;
+    private static final int MAX_TOPIC_HITS = 50;
     /** Upper bound for one bulk write, so a runaway "select all" cannot lock half the table. */
     private static final int MAX_QUESTIONS_PER_CALL = 500;
     private static final int MAX_NAME_LENGTH = 255;
@@ -75,6 +76,15 @@ public class QuestionLibraryService {
      * header numbers counted over what is left.
      */
     public LibraryTreeResponse getTree(String callerInstituteId) {
+        return getTree(callerInstituteId, null, null);
+    }
+
+    /**
+     * The same tree, or one part of it: a library with every board in it has tens of thousands
+     * of topics. levels gives the first levels with the header numbers. under gives the whole
+     * course that topic sits in, without the header numbers. Neither gives everything.
+     */
+    public LibraryTreeResponse getTree(String callerInstituteId, Integer levels, String under) {
         QuestionLibraryScope.View view = scope.of(callerInstituteId);
         if (view.owner() == null || (!view.manager() && view.empty())) {
             return LibraryTreeResponse.builder()
@@ -85,14 +95,29 @@ public class QuestionLibraryService {
                     .build();
         }
         String instituteId = view.owner();
-        List<QuestionLibraryNode> nodes = view.nodes();
+        String course = blankToNull(under);
+        boolean part = course != null || levels != null;
+        List<QuestionLibraryNode> nodes = course != null ? view.courseOf(course)
+                : levels != null ? view.upTo(Math.max(1, levels)) : view.nodes();
         Map<String, String> parentOf = new HashMap<>();
-        for (QuestionLibraryNode node : nodes) parentOf.put(node.getId(), view.parentOf(node));
+        Map<String, Integer> childCounts = new HashMap<>();
+        for (QuestionLibraryNode node : view.nodes()) {
+            String parentId = view.parentOf(node);
+            parentOf.put(node.getId(), parentId);
+            if (parentId != null) childCounts.merge(parentId, 1, Integer::sum);
+        }
 
         Map<String, long[]> counts = new HashMap<>();
-        List<Object[]> perNode = view.manager()
-                ? nodeRepository.countQuestionsPerNode(instituteId)
-                : nodeRepository.countQuestionsPerVisibleNode(instituteId, view.limitCsv());
+        List<Object[]> perNode;
+        if (part) {
+            perNode = nodes.isEmpty() ? List.of() : nodeRepository.countQuestionsOfTopics(instituteId,
+                    nodes.stream().map(QuestionLibraryNode::getId).collect(Collectors.joining(",")),
+                    view.whole() ? null : view.limitCsv());
+        } else {
+            perNode = view.manager()
+                    ? nodeRepository.countQuestionsPerNode(instituteId)
+                    : nodeRepository.countQuestionsPerVisibleNode(instituteId, view.limitCsv());
+        }
         for (Object[] row : perNode) {
             counts.put((String) row[0], new long[]{toLong(row[1]), toLong(row[2]), toLong(row[3]), toLong(row[4])});
         }
@@ -122,15 +147,66 @@ public class QuestionLibraryService {
                     .mediumCount(c[2])
                     .hardCount(c[3])
                     .hiddenCount(view.manager() ? hiddenCounts.getOrDefault(node.getId(), 0L) : null)
+                    .childCount(childCounts.getOrDefault(node.getId(), 0))
                     .build());
         }
 
         return LibraryTreeResponse.builder()
                 .nodes(dtos)
-                .summary(summary(view, dtos.size()))
+                .summary(course != null ? emptySummary() : summary(view, view.nodes().size()))
                 .maxDepth(MAX_DEPTH)
                 .canManage(view.manager())
                 .build();
+    }
+
+    /**
+     * Topics whose name matches every word, each with its full path, for picking a topic without
+     * loading the tree. A word may also match a topic above, so "gujarat 10 light" finds the
+     * chapter Light in Class 10 of the Gujarat Board.
+     */
+    public List<LibraryNodeDto> searchTopics(String callerInstituteId, String query) {
+        List<String> words = Arrays.stream((query == null ? "" : query).toLowerCase(Locale.ROOT).trim().split("\\s+"))
+                .filter(w -> !w.isEmpty()).toList();
+        QuestionLibraryScope.View view = scope.of(callerInstituteId);
+        if (words.isEmpty() || view.empty()) return List.of();
+        Map<String, QuestionLibraryNode> byId = view.byId();
+        Map<String, Integer> childCounts = new HashMap<>();
+        for (QuestionLibraryNode node : view.nodes()) {
+            if (node.getParentId() != null) childCounts.merge(node.getParentId(), 1, Integer::sum);
+        }
+        record Hit(QuestionLibraryNode node, String path, int rank) {
+        }
+        List<Hit> hits = new ArrayList<>();
+        for (QuestionLibraryNode node : view.nodes()) {
+            String name = node.getName().toLowerCase(Locale.ROOT);
+            // The topic itself must match something, or every topic below a match would be listed.
+            if (words.stream().noneMatch(name::contains)) continue;
+            String path = QuestionLibraryScope.View.pathOf(node.getId(), byId);
+            String lower = path.toLowerCase(Locale.ROOT);
+            if (!words.stream().allMatch(lower::contains)) continue;
+            boolean all = words.stream().allMatch(name::contains);
+            hits.add(new Hit(node, path, name.equals(String.join(" ", words)) ? 0 : all ? 1 : 2));
+        }
+        hits.sort(Comparator.comparingInt(Hit::rank).thenComparingInt(h -> h.path().length()).thenComparing(Hit::path));
+        List<Hit> first = hits.subList(0, Math.min(MAX_TOPIC_HITS, hits.size()));
+        if (first.isEmpty()) return List.of();
+        Map<String, Long> counts = new HashMap<>();
+        for (Object[] row : nodeRepository.countQuestionsOfTopics(view.owner(),
+                first.stream().map(h -> h.node().getId()).collect(Collectors.joining(",")),
+                view.whole() ? null : view.limitCsv())) {
+            counts.put((String) row[0], toLong(row[1]));
+        }
+        return first.stream().map(h -> LibraryNodeDto.builder()
+                .id(h.node().getId())
+                .parentId(view.parentOf(h.node()))
+                .name(h.node().getName())
+                .displayOrder(h.node().getDisplayOrder())
+                .depth(QuestionLibraryTreeResolver.depthOf(h.node().getId(), byId))
+                .questionCount(counts.getOrDefault(h.node().getId(), 0L))
+                .childCount(childCounts.getOrDefault(h.node().getId(), 0))
+                .path(h.path())
+                .courseId(view.courseIdOf(h.node().getId(), byId))
+                .build()).toList();
     }
 
     /** 1 for a top-level topic, following the given parent links. */
@@ -160,12 +236,13 @@ public class QuestionLibraryService {
     private LibrarySummaryDto summary(QuestionLibraryScope.View view, int topicCount) {
         String instituteId = view.owner();
         boolean manager = view.manager();
-        String visibleCsv = manager ? null : view.limitCsv();
+        String visibleCsv = view.whole() ? null : view.limitCsv();
         Map<String, Long> byDifficulty = new LinkedHashMap<>();
         Map<String, Long> byType = new LinkedHashMap<>();
         long total = 0;
         List<Object[]> rows = manager
                 ? nodeRepository.countLiveQuestionsByDifficultyAndType(instituteId)
+                : view.whole() ? nodeRepository.countPlacedQuestionsByDifficultyAndType(instituteId)
                 : nodeRepository.countQuestionsOnNodesByDifficultyAndType(instituteId, visibleCsv);
         for (Object[] row : rows) {
             String difficulty = row[0] == null ? "UNKNOWN" : ((String) row[0]).toUpperCase(Locale.ROOT);
@@ -180,6 +257,7 @@ public class QuestionLibraryService {
                 .unsortedQuestions(manager ? nodeRepository.countUnsortedQuestions(instituteId) : 0L)
                 .addedLastWeek(manager
                         ? nodeRepository.countQuestionsAddedLastWeek(instituteId)
+                        : view.whole() ? nodeRepository.countPlacedQuestionsAddedLastWeek(instituteId)
                         : nodeRepository.countQuestionsOnNodesAddedLastWeek(instituteId, visibleCsv))
                 .topicCount(topicCount)
                 .byDifficulty(byDifficulty)
@@ -485,7 +563,7 @@ public class QuestionLibraryService {
                 : questionBankManager.getQuestions(user, scoped, owner, pageNo, pageSize, false);
         List<QuestionDTO> questions = page.getContent();
         if (questions.isEmpty()) return page.map(q -> LibraryQuestionDto.builder().question(q).build());
-        Map<String, LibraryQuestionDto> rows = toRows(owner, manager, questions).stream()
+        Map<String, LibraryQuestionDto> rows = toRows(view, questions).stream()
                 .collect(Collectors.toMap(row -> row.getQuestion().getId(), row -> row));
         return page.map(q -> rows.get(q.getId()));
     }
@@ -519,7 +597,7 @@ public class QuestionLibraryService {
         }
         return LibraryRandomPickResponse.builder()
                 .available(available)
-                .questions(ids.isEmpty() ? List.of() : toRows(owner, view.manager(), loadInOrder(ids)))
+                .questions(ids.isEmpty() ? List.of() : toRows(view, loadInOrder(ids)))
                 .build();
     }
 
@@ -556,7 +634,9 @@ public class QuestionLibraryService {
         return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 
-    private List<LibraryQuestionDto> toRows(String owner, boolean manager, List<QuestionDTO> questions) {
+    private List<LibraryQuestionDto> toRows(QuestionLibraryScope.View view, List<QuestionDTO> questions) {
+        String owner = view.owner();
+        boolean manager = view.manager();
         // Without the saved subject tags the editor would send an empty list back and
         // the save would wipe them (tags are replace-on-save).
         questionPaperManager.attachSubjectTags(questions);
@@ -567,6 +647,7 @@ public class QuestionLibraryService {
         for (Object[] row : nodeRepository.findNodesOfQuestions(owner, csv)) {
             nodesByQuestion.computeIfAbsent((String) row[0], k -> new ArrayList<>()).add((String) row[1]);
         }
+        Map<String, QuestionLibraryNode> topics = view.byId();
         Map<String, List<LibraryTagDto>> tagsByQuestion = new HashMap<>();
         for (Object[] row : nodeRepository.findLibraryTagsOfQuestions(csv)) {
             tagsByQuestion.computeIfAbsent((String) row[0], k -> new ArrayList<>()).add(LibraryTagDto.builder()
@@ -591,6 +672,9 @@ public class QuestionLibraryService {
         return questions.stream().map(q -> LibraryQuestionDto.builder()
                 .question(q)
                 .nodeIds(nodesByQuestion.getOrDefault(q.getId(), new ArrayList<>()))
+                // A topic hidden from this institute has no path in its view, so its name never leaves.
+                .nodePaths(nodesByQuestion.getOrDefault(q.getId(), new ArrayList<>()).stream()
+                        .map(id -> QuestionLibraryScope.View.pathOf(id, topics)).filter(Objects::nonNull).toList())
                 .assessmentCount(usage.getOrDefault(q.getId(), 0L))
                 .tags(tagsByQuestion.getOrDefault(q.getId(), new ArrayList<>()))
                 .build()).toList();
