@@ -13,7 +13,6 @@ import {
     FolderPlus,
     Files,
     Plus,
-    Question,
     Sparkle,
     Tag,
     WarningCircle,
@@ -24,7 +23,6 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { MyPagination } from '@/components/design-system/pagination';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { getInstituteId } from '@/constants/helper';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -97,21 +95,6 @@ type TopicForm =
 
 /** Which questions a topic picker applies to, and how. */
 type PickerJob = { questionIds: string[]; mode: 'ADD' | 'MOVE' } | null;
-
-/** The tab strip of the Content Library. Questions is the only kind of content so far. */
-const ContentLibraryTabs = () => {
-    const { t } = useTranslation('assessmentQuestionLibrary');
-    return (
-        <Tabs value="questions">
-            <TabsList>
-                <TabsTrigger value="questions" className="gap-2">
-                    <Question size={16} />
-                    {t('tabs.questions')}
-                </TabsTrigger>
-            </TabsList>
-        </Tabs>
-    );
-};
 
 /** What "select all matching" takes at most: the bulk endpoints accept 500 per call. */
 const MAX_SELECT = 500;
@@ -406,18 +389,11 @@ export const QuestionLibraryPage = () => {
 
     // Given nothing yet: one message, not empty stats, filters and lists.
     if (readOnly && tree.data && nodes.length === 0) {
-        return (
-            <div className="flex flex-col gap-6">
-                <ContentLibraryTabs />
-                <LibraryComingSoon />
-            </div>
-        );
+        return <LibraryComingSoon />;
     }
 
     return (
         <div className="flex flex-col gap-6">
-            <ContentLibraryTabs />
-
             <LibraryHeader
                 summary={tree.data?.summary}
                 nodes={nodes}

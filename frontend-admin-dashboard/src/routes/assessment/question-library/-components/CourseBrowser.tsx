@@ -221,7 +221,11 @@ export const CourseCards = ({
     const { t } = useTranslation('assessmentQuestionLibrary');
     const current = currentId ? nodes.find((node) => node.id === currentId) ?? null : null;
     const children = nodes
-        .filter((node) => (node.parent_id ?? null) === currentId)
+        // Topics can hold only videos and PDFs. Those have their own tabs, so an institute does not see them here.
+        .filter(
+            (node) =>
+                (node.parent_id ?? null) === currentId && (!readOnly || node.question_count > 0)
+        )
         .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name));
     const childCounts = new Map<string, number>();
     nodes.forEach((node) => {
