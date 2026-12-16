@@ -17,7 +17,8 @@ import { ProfileSectionCard } from '../profile-ui';
 
 /**
  * Seat limit of the sub-org for the picked batch: used / total, the same numbers
- * add-member enforces. Staff who may edit sub-org config can raise the limit here.
+ * add-member enforces. Staff who may edit sub-org config can raise the limit here,
+ * or set one when the sub-org has none yet.
  * Renders nothing when seat usage can't be read (e.g. staff without sub-org access).
  */
 export const SubOrgSeatLimitCard = ({
@@ -62,7 +63,7 @@ export const SubOrgSeatLimitCard = ({
     const tone = isFull ? 'danger' : pct >= 90 ? 'warning' : 'primary';
 
     const startEdit = () => {
-        setDraft(String((total ?? 0) + 1));
+        setDraft(String(hasLimit ? total + 1 : Math.max(used, 1)));
         setEditing(true);
     };
 
@@ -94,9 +95,9 @@ export const SubOrgSeatLimitCard = ({
     };
 
     const action =
-        canEdit && hasLimit && !editing ? (
+        canEdit && !editing ? (
             <MyButton buttonType="secondary" scale="small" onClick={startEdit}>
-                {t('seats.increase')}
+                {hasLimit ? t('seats.increase') : t('seats.setLimit')}
             </MyButton>
         ) : null;
 
@@ -166,7 +167,7 @@ export const SubOrgSeatLimitCard = ({
                         <div className="flex items-center gap-2">
                             <Input
                                 type="number"
-                                min={(total ?? 0) + 1}
+                                min={hasLimit ? total + 1 : 1}
                                 step={1}
                                 value={draft}
                                 onChange={(e) => setDraft(e.target.value)}

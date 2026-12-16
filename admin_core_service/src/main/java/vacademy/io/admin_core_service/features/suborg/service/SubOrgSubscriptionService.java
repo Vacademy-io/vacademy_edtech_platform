@@ -1,6 +1,8 @@
 package vacademy.io.admin_core_service.features.suborg.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,6 +42,7 @@ import vacademy.io.admin_core_service.features.user_subscription.enums.PaymentOp
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentOptionRepository;
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentOptionService;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
@@ -75,6 +78,7 @@ public class SubOrgSubscriptionService {
     private final InstituteTerminologyService instituteTerminologyService;
     private final InstituteRepository instituteRepository;
     private final UserPlanRepository userPlanRepository;
+    private final InstituteSettingWriter instituteSettingWriter;
 
     /**
      * Creates a sub-org with an org-level EnrollInvite that the sub-org admin
@@ -1158,7 +1162,13 @@ public class SubOrgSubscriptionService {
             throw new VacademyException("sub_org_id and parent_institute_id are required");
         }
         // Pick the original org-level invite (settings-bearing), not a scoped FREE invite.
-        EnrollInvite invite = findOrgLevelSubOrgInvite(subOrgId, parentInstituteId)
+        Optional<EnrollInvite> orgInvite = findOrgLevelSubOrgInvite(subOrgId, parentInstituteId);
+        if (orgInvite.isEmpty() && body.keySet().equals(Set.of("member_count"))) {
+            // Imported sub-orgs have no org-level invite: keep the seat limit on the
+            // sub-org's own institute row, where SubOrgSeatCapResolver reads it.
+            return updateSeatLimitOnSubOrgInstitute(subOrgId, toInt(body.get("member_count")));
+        }
+        EnrollInvite invite = orgInvite
                 .orElseThrow(() -> new VacademyException(
                         "No active org-level invite found for sub-org " + subOrgId));
 
@@ -1339,6 +1349,28 @@ public class SubOrgSubscriptionService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /**
+     * Writes {@code SUB_ORG_SEAT_LIMIT = {member_count: n}} on the sub-org's own institute row:
+     * the seat-limit store for sub-orgs that have no org-level invite.
+     */
+    private Map<String, Object> updateSeatLimitOnSubOrgInstitute(String subOrgId, Integer memberCount) {
+        if (memberCount == null || memberCount <= 0) {
+            throw new VacademyException("member_count must be a whole number greater than 0");
+        }
+        Institute subOrgInstitute = instituteRepository.findById(subOrgId)
+                .orElseThrow(() -> new VacademyException("Sub-org not found: " + subOrgId));
+        ObjectNode value = JsonNodeFactory.instance.objectNode();
+        value.put("key", SubOrgSeatCapResolver.SEAT_LIMIT_SETTING_KEY);
+        value.put("name", "Sub Org Seat Limit");
+        value.putObject("data").put(SubOrgSeatCapResolver.SEAT_LIMIT_MEMBER_COUNT, memberCount);
+        instituteSettingWriter.putSettingKey(subOrgInstitute, SubOrgSeatCapResolver.SEAT_LIMIT_SETTING_KEY,
+                value, InstituteSettingWriter.Actor.fromRequest());
+        log.info("Updated sub-org {} seat limit on its institute setting: {}", subOrgId, memberCount);
+        Map<String, Object> applied = new HashMap<>();
+        applied.put("member_count", memberCount);
+        return applied;
     }
 
     /** Currency of the option's first ACTIVE PaymentPlan, or null when none carries one. */
