@@ -308,10 +308,11 @@ export function sanitizeHtml(dirtyHtml: string): string {
 
   const isSafeUrl = (url: string | null) => {
     if (!url) return false;
-    const trimmed = url.trim().toLowerCase();
-    if (trimmed.startsWith("javascript:")) return false;
-    if (trimmed.startsWith("data:")) return false;
-    return true;
+    // Browsers skip spaces and control characters inside a scheme ("java\tscript:").
+    // eslint-disable-next-line no-control-regex
+    const compact = url.replace(/[\u0000-\u0020\u007f-\u00a0\u200b-\u200f\u2028\u2029\ufeff]/g, "").toLowerCase();
+    const scheme = /^([a-z][a-z0-9+.-]*):/.exec(compact)?.[1];
+    return !scheme || ["http", "https", "mailto", "tel", "blob"].includes(scheme);
   };
 
   const sanitizeNode = (node: Node) => {
@@ -325,7 +326,9 @@ export function sanitizeHtml(dirtyHtml: string): string {
         return;
       }
       if (!allowedTags.has(tagName)) {
-        // Replace unknown element with its children (unwrap)
+        // Replace unknown element with its children (unwrap), cleaned first: once
+        // moved up they are no longer visited.
+        Array.from(el.childNodes).forEach(sanitizeNode);
         const parent = el.parentNode;
         if (parent) {
           while (el.firstChild) parent.insertBefore(el.firstChild, el);
