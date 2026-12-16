@@ -50,7 +50,7 @@ class ShopperSessionIsNotALoginTest {
         User someone = new User();
         someone.setUsername("someone");
         JwtService jwt = new JwtService();
-        assertEquals("someone", jwt.extractUsername(jwt.generateRefreshToken(new HashMap<>(), someone)));
+        assertEquals("someone", jwt.extractUsername(jwt.generateRefreshToken(new HashMap<>(), someone, java.time.Duration.ofDays(30))));
 
         String token = session();
         assertThrows(Exception.class, () -> jwt.extractUsername(token));
