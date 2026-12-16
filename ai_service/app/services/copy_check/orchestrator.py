@@ -1041,7 +1041,6 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 logger.exception("Maths re-read failed; grading on the full-page reading")
         elif MATH_READER == "mathpix":
             layout_map = await mathpix.enrich_layout_for_math(pdf_url, layout_map)
-
         # The close-ups are capped by math_reread.MAX_ROWS_PER_COPY, so what they
         # spend is added to the budget: a maths paper (a partner's "Circles" paper, 8 pages,
         # ~110 close-ups = ~330k tokens) used up the whole cap before grading and
@@ -1064,32 +1063,32 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             )
         # 2b-bis. The copy's structure: which rows hold each objective answer and
         # how each page is laid out. Steers the grader to the right row and the
-        # renderer's layout (copy_structure.py). Partner copies stay as they
-        # are; a written paper never takes this path.
+        # renderer's layout (copy_structure.py). Partner API copies take it too: their
+        # MCQ marks landed beside the wrong answers without it (partner copy, 12-15).
+        # A written paper never takes this path.
         structure_answers: dict[str, list[str]] = {}
         structure_pinned: set[str] = set()
         structure_misses = 0
         structure_checked = 0
-        if not is_api_actor(billing["billing_actor"]):
-            cancellation.check(job_id, process_id)
-            if (samples is None and copy_structure.enabled()
-                    and sum(1 for q in questions if copy_structure.is_objective(q)) >= copy_structure.MIN_OBJECTIVE_QUESTIONS):
-                try:
-                    samples = await answer_language.sample_images(
-                        pdf_url, [str(p.get("page_id")) for p in layout_map.get("pages") or []])
-                except Exception:
-                    logger.warning("Copy structure: could not render pages; reading the rows only", exc_info=True)
-            structure = await copy_structure.analyse(
-                llm, questions, layout_map, samples, eval_model,
-                institute_id=institute_id, token_sink=token_ledger.sink(grader, "copy_structure"),
-            )
-            if structure:
-                # Saved on the layout so a teacher's re-draw lays the page out the same way.
-                layout_map["structure"] = structure
-                structure_answers = dict(structure.get("answers") or {})
-                structure_pinned = set(structure.get("pinned") or [])
-                if hasattr(grader, "token_budget"):
-                    grader.token_budget += copy_structure.TOKENS_ALLOWANCE
+        cancellation.check(job_id, process_id)
+        if (samples is None and copy_structure.enabled()
+                and sum(1 for q in questions if copy_structure.is_objective(q)) >= copy_structure.MIN_OBJECTIVE_QUESTIONS):
+            try:
+                samples = await answer_language.sample_images(
+                    pdf_url, [str(p.get("page_id")) for p in layout_map.get("pages") or []])
+            except Exception:
+                logger.warning("Copy structure: could not render pages; reading the rows only", exc_info=True)
+        structure = await copy_structure.analyse(
+            llm, questions, layout_map, samples, eval_model,
+            institute_id=institute_id, token_sink=token_ledger.sink(grader, "copy_structure"),
+        )
+        if structure:
+            # Saved on the layout so a teacher's re-draw lays the page out the same way.
+            layout_map["structure"] = structure
+            structure_answers = dict(structure.get("answers") or {})
+            structure_pinned = set(structure.get("pinned") or [])
+            if hasattr(grader, "token_budget"):
+                grader.token_budget += copy_structure.TOKENS_ALLOWANCE
         # The per-question budget was sized before the page count was known;
         # the page-level steps and the cut checks must not starve the last
         # questions of the paper (a 43-question copy ran dry on question 42).
