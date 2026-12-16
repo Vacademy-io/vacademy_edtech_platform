@@ -419,6 +419,8 @@ public class InstituteCustomFiledService {
         //    For new ad-hoc fields (empty custom_field.id in DTO), they
         //    won't be in the pre-upsert snapshot so they're safe.
         if (existingBeforeUpsert.isEmpty()) {
+            // A brand-new form: nothing to soft-delete, but its name fields still need tidying.
+            tidyNameFields(instituteId, type, typeId);
             return;
         }
 
@@ -456,6 +458,10 @@ public class InstituteCustomFiledService {
 
         // "Separate first and last name": First Name and Last Name sit together and stay
         // required on every invite and audience form, whatever order the builder sent.
+        tidyNameFields(instituteId, type, typeId);
+    }
+
+    private void tidyNameFields(String instituteId, String type, String typeId) {
         if (nameSplitSettingService != null) {
             nameSplitSettingService.tidySavedForm(instituteId, type, typeId);
         }
