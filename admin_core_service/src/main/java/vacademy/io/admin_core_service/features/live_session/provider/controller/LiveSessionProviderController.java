@@ -593,7 +593,8 @@ public class LiveSessionProviderController {
                 providerMeetingId, fullName, user.getUserId(), role, instituteId, schedule.getBbbServerId(),
                 Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
-                hostFeedbackScheduleId);
+                hostFeedbackScheduleId,
+                BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig));
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -1463,6 +1464,7 @@ public class LiveSessionProviderController {
      *   the historical join behaviour.
      * - activeness_score: whether viewers get a vacademy-activeness plugin token.
      * - hide_whiteboard_on_join: everyone starts with the whiteboard minimized.
+     * - camera_background: false = this session's classes skip the institute's camera background.
      */
     private Map<String, Object> resolveSessionBbbConfig(SessionSchedule schedule) {
         if (schedule == null || schedule.getSessionId() == null) {

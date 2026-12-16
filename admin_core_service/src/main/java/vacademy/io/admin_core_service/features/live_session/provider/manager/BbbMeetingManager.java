@@ -329,7 +329,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         boolean mediaUpload = mediaUploadTokenService.isEnabledFor(instituteId);
         // The institute's fixed camera background. BBB fetches the settings file itself, so it
         // needs a public callback address; without one the class simply has no background.
-        boolean cameraBackground = cameraBackgroundEnabled && !bbbCallbackBaseUrl.contains("localhost")
+        boolean cameraBackground = cameraBackgroundEnabled && cameraBackgroundNotOptedOut(bbbCfg)
+                && !bbbCallbackBaseUrl.contains("localhost")
                 && cameraBackgroundService.activeConfig(instituteId).isPresent();
 
         Map<String, String> params = new LinkedHashMap<>();
@@ -672,6 +673,18 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             String userId, String role, String instituteId, String bbbServerId,
             Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
             String hostFeedbackScheduleId) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, activenessToken, hideWhiteboardOnJoin, hostFeedbackScheduleId, true);
+    }
+
+    /**
+     * As above; {@code cameraBackground} is the session's bbb_config.camera_background. False leaves
+     * the joiner's own camera background alone even when the institute has a fixed one.
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
+            String hostFeedbackScheduleId, boolean cameraBackground) {
         String apiUrl;
         String secret;
         // Kept in scope so the custom-domain rewrite below can tell whether this
@@ -782,7 +795,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         }
 
         // Camera background plugin: tells the plugin to select and lock the institute's image.
-        if (cameraBackgroundEnabled && joinInstitute != null
+        if (cameraBackgroundEnabled && cameraBackground && joinInstitute != null
                 && cameraBackgroundService.activeConfig(joinInstitute).isPresent()) {
             params.put("userdata-vacademy_camera_bg", "1");
         }
@@ -1454,6 +1467,15 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             log.warn("[BBB] Failed to validate secret: {}", e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * The session's camera_background switch. Only an explicit false turns the institute background
+     * off: a missing key, or a null stored by a client that never sent it, keeps it on.
+     */
+    public static boolean cameraBackgroundNotOptedOut(Map<String, Object> cfg) {
+        Object v = cfg.get("camera_background");
+        return !(Boolean.FALSE.equals(v) || (v instanceof String s && "false".equalsIgnoreCase(s.trim())));
     }
 
     private static boolean boolOrDefault(Map<String, Object> map, String key, boolean defaultValue) {
