@@ -56,6 +56,9 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
     private static final Logger log = LoggerFactory.getLogger(NamedInstituteGuard.class);
     private static final Set<String> NAMES = Set.of("instituteId", "institute_id", "instituteIds", "institute_ids");
     private static final int MAX_ITEMS = 200;
+    /** A branch opened by staff of its parent institute: the route checks that link itself. */
+    private static final Set<String> CHECKED_BY_ROUTE =
+            Set.of("/admin-core-service/institute/v1/details-non-batches/{instituteId}");
 
     private final InstituteAccessValidator validator;
     private final ObjectProvider<AuthService> authService;
@@ -123,6 +126,10 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
     private boolean applies(HttpServletRequest request) {
         if ("off".equals(mode) || HttpMethod.OPTIONS.matches(request.getMethod())
                 || !(request.getAttribute("user") instanceof CustomUserDetails)) {
+            return false;
+        }
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        if (pattern != null && CHECKED_BY_ROUTE.contains(pattern.toString())) {
             return false;
         }
         String path = request.getRequestURI();

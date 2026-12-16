@@ -79,6 +79,17 @@ class NamedInstituteGuardTest {
     }
 
     @Test
+    void aRouteThatChecksTheParentInstituteItselfIsLeftToIt() {
+        request.setAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE, Map.of("instituteId", "inst-b"));
+        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+                "/admin-core-service/institute/v1/details-non-batches/{instituteId}");
+        assertDoesNotThrow(() -> address("enforce"));
+        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+                "/admin-core-service/institute/v1/details/{instituteId}");
+        assertThrows(ForbiddenException.class, () -> address("enforce"));
+    }
+
+    @Test
     void anotherInstituteIsRefusedWhereverItIsNamed() {
         for (Object named : List.of(new Named("inst-b"), new Dto(), Map.of("institute_id", "inst-b"),
                 List.of(new Named("inst-a"), new Named("inst-b")), new Several(List.of("inst-a", "inst-b")),
