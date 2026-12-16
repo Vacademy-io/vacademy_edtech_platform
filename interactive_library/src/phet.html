@@ -6,7 +6,7 @@
 <footer><span>Simulation by PhET Interactive Simulations, University of Colorado Boulder, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (<a href="https://phet.colorado.edu" target="_blank" rel="noopener">https://phet.colorado.edu</a>).</span></footer>
 <script>
 (function () {
-  var names = { en: 'English', hi: 'हिन्दी', gu: 'ગુજરાતી', mr: 'मराठी', ta: 'தமிழ்', te: 'తెలుగు', kn: 'ಕನ್ನಡ', bn: 'বাংলা', ml: 'മലയാളം' };
+  var names = { en: 'English', hi: 'हिन्दी', gu: 'ગુજરાતી', mr: 'मराठी', ta: 'தமிழ்', te: 'తెలుగు', kn: 'ಕನ್ನಡ', bn: 'বাংলা', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', or: 'ଓଡ଼ିଆ', as: 'অসমীয়া', ur: 'اردو' };
   var ask = new URLSearchParams(location.search), sim = ask.get('sim') || '', lang = document.getElementById('lang'), frame = document.getElementById('sim');
   if (!/^[a-z0-9-]{3,60}$/.test(sim)) return;
   (ask.get('langs') || 'en').split(',').forEach(function (code) { if (names[code]) lang.add(new Option(names[code], code)); });
