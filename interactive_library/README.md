@@ -8,6 +8,9 @@ runs scripts. `ContentLibraryDeliveryService` puts a page into a chapter as an H
     node build.mjs      # writes dist/<activity>/
     ./upload.sh         # publishes dist/ under content-library/interactive/v1/
 
+Data files are packed as scripts (`<file>.js`, read with `loadJson`, `loadBytes` or `loadPicture`). Never `fetch` a file: the
+CDN sometimes leaves out the CORS header, and the page then fails inside a lesson but works when opened by itself.
+
 Rules for a page: no outside requests, no storage (it runs in a locked-down frame), works by touch from 360 px
 wide, always shows its credit, and sends `vacademy:complete` with the score when its quiz ends.
 

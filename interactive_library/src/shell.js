@@ -6,12 +6,17 @@ export const el = (tag, props = {}, ...kids) => {
   return node;
 };
 
-/** Files sit next to the page. CORS is open on our file store, so this works inside a locked-down frame. */
-export const loadJson = async (name) => {
-  const answer = await fetch(name);
-  if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-  return answer.json();
-};
+/**
+ * Data files sit next to the page, each packed as a small script (see build.mjs). A lesson's locked-down frame may always
+ * load a script, but a plain fetch there needs a CORS header, which our CDN leaves out of copies it kept from other visits.
+ */
+const loadPacked = (name) => new Promise((done, failed) => {
+  const tag = el('script', { src: `${name}.js`, onload: () => (window.PACKED?.[name] === undefined ? failed(new Error(`${name} is empty`)) : done(window.PACKED[name])), onerror: () => failed(new Error(`${name} did not load`)) });
+  document.head.append(tag);
+});
+export const loadJson = loadPacked;
+export const loadBytes = async (name) => Uint8Array.from(atob(await loadPacked(name)), (c) => c.charCodeAt(0)).buffer;
+export const loadPicture = async (name) => `data:image/jpeg;base64,${await loadPacked(name)}`;
 
 export const toggle = (button, onChange, on = false) => {
   const set = (value) => {
