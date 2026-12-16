@@ -129,4 +129,16 @@ class InvoiceReadRoutesTest {
         verify(invoiceService, never()).testGenerateInvoiceForMultiPackage(anyString());
         verify(invoiceService, never()).testGenerateInvoiceSingle(anyString());
     }
+
+    @Test
+    void aUsersInvoicesAreAlwaysOfOneInstituteTheCallerWorksIn() {
+        CustomUserDetails admin = principal("staff", true, "ADMIN");
+        assertDoesNotThrow(() -> controller.getInvoicesByUser("u-9", null, admin));
+        verify(invoiceService).getInvoicesByUserId("u-9", INSTITUTE);
+        assertThrows(ForbiddenException.class, () -> controller.getInvoicesByUser("u-9", "inst-2", admin));
+        assertThrows(ForbiddenException.class,
+                () -> controller.getInvoicesByUser("u-9", null, principal("learner", true, "STUDENT")));
+        clientId(null);
+        assertThrows(VacademyException.class, () -> controller.getInvoicesByUser("u-9", null, admin));
+    }
 }

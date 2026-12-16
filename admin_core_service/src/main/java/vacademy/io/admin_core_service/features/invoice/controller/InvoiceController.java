@@ -85,8 +85,13 @@ public class InvoiceController {
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<InvoiceDTO>> getInvoicesByUser(
             @PathVariable String userId,
-            @RequestParam(required = false) String instituteId) {
-        List<InvoiceDTO> invoices = invoiceService.getInvoicesByUserId(userId, instituteId);
+            @RequestParam(required = false) String instituteId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        // Always one institute's invoices: the one named, else the one the caller works in.
+        String institute = instituteId != null && !instituteId.isBlank()
+                ? instituteId : instituteAccessValidator.clientInstituteId();
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, institute);
+        List<InvoiceDTO> invoices = invoiceService.getInvoicesByUserId(userId, institute);
         return ResponseEntity.ok(invoices);
     }
 

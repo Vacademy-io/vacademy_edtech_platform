@@ -61,6 +61,7 @@ public class StudentAnalysisController {
         private final StudentSessionInstituteGroupMappingRepository mappingRepository;
         private final vacademy.io.admin_core_service.features.student_analysis.service.ReportAiEstimateService reportAiEstimateService;
         private final PackageSessionRepository packageSessionRepository;
+        private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
         /** Modules the side-view Reports tab summarises; the AI step never runs for these. */
         private static final Set<String> SNAPSHOT_MODULES = Set.of(
@@ -154,6 +155,7 @@ public class StudentAnalysisController {
                 log.info("[Student-Analysis-API] Initiating analysis for user: {}, institute: {}, dates: {} to {}",
                                 request.getUserId(), request.getInstituteId(),
                                 request.getStartDateIso(), request.getEndDateIso());
+                instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, request.getInstituteId());
 
                 try {
                         // Reject an inverted/invalid window BEFORE any work starts. Every collector feeds
@@ -301,8 +303,15 @@ public class StudentAnalysisController {
 
                 try {
                         Pageable pageable = PageRequest.of(page, size);
-                        Page<StudentAnalysisProcess> processPage = processRepository
-                                        .findByUserIdAndStatusOrderByCreatedAtDesc(userId, "COMPLETED", pageable);
+                        // Staff see the reports their own institute made, the learner all of theirs.
+                        boolean all = userId.equals(userDetails.getUserId())
+                                        || instituteAccessValidator.isPlatformSuperAdmin(userDetails);
+                        Page<StudentAnalysisProcess> processPage = all
+                                        ? processRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId,
+                                                        "COMPLETED", pageable)
+                                        : processRepository.findByUserIdAndInstituteIdAndStatusOrderByCreatedAtDesc(
+                                                        userId, instituteAccessValidator.clientInstituteId(),
+                                                        "COMPLETED", pageable);
 
                         List<StudentAnalysisReportListItem> reports = processPage.getContent().stream()
                                         .map(this::toListItem)
@@ -335,7 +344,12 @@ public class StudentAnalysisController {
 
         @GetMapping("/user-linked-data/{userId}")
         @Operation(summary = "Get all strengths and weaknesses for a user", description = "Retrieves all user linked data (strengths and weaknesses) for the specified user.")
-        public ResponseEntity<List<UserLinkedData>> getUserLinkedData(@PathVariable String userId) {
+        public ResponseEntity<List<UserLinkedData>> getUserLinkedData(@PathVariable String userId,
+                        @RequestAttribute("user") CustomUserDetails userDetails) {
+                // isLinkedChild is also true for the learner themself.
+                if (!guardianAccessGuard.isLinkedChild(userDetails, userId)) {
+                        staffRouteGuard.staffOfLearner("studentAnalysis.getLinkedData", userDetails, userId);
+                }
                 log.info("[Student-Analysis-API] Fetching user linked data for user: {}", userId);
                 try {
                         List<UserLinkedData> data = userLinkedDataRepository.findByUserId(userId);
@@ -349,18 +363,23 @@ public class StudentAnalysisController {
         @PutMapping("/user-linked-data/{userId}")
         @Operation(summary = "Update user linked data", description = "Add, update, or delete user linked data entries for strengths and weaknesses.")
         public ResponseEntity<String> updateUserLinkedData(@PathVariable String userId,
-                        @RequestBody List<UserLinkedDataUpdateRequest> updates) {
+                        @RequestBody List<UserLinkedDataUpdateRequest> updates,
+                        @RequestAttribute("user") CustomUserDetails userDetails) {
+                staffRouteGuard.staffOfLearner("studentAnalysis.updateLinkedData", userDetails, userId);
                 log.info("[Student-Analysis-API] Updating user linked data for user: {}", userId);
                 try {
                         for (UserLinkedDataUpdateRequest update : updates) {
                                 if ("delete".equals(update.getAction())) {
-                                        userLinkedDataRepository.deleteById(update.getId());
+                                        userLinkedDataRepository.findById(update.getId())
+                                                        .filter(row -> userId.equals(row.getUserId()))
+                                                        .ifPresent(userLinkedDataRepository::delete);
                                 } else if ("add".equals(update.getAction())) {
                                         UserLinkedData data = new UserLinkedData(userId, update.getType(),
                                                         update.getData(), update.getPercentage());
                                         userLinkedDataRepository.save(data);
                                 } else if ("update".equals(update.getAction())) {
                                         UserLinkedData existing = userLinkedDataRepository.findById(update.getId())
+                                                        .filter(row -> userId.equals(row.getUserId()))
                                                         .orElse(null);
                                         if (existing != null) {
                                                 if (update.getData() != null && !update.getData().isEmpty()) {
@@ -505,15 +524,18 @@ public class StudentAnalysisController {
          * Access check for admin endpoints: allow the report's owner OR any user
          * whose userId matches the report's userId (self-access).
          * Access is granted to the owning learner OR to staff (ADMIN/TEACHER/EVALUATOR/COURSE_CREATOR).
-         * CustomUserDetails does not expose instituteId, but its authorities are already scoped to the
-         * caller's institute at token-issue time, so a staff role is the correct admin signal here.
+         * The authorities are those of the institute in the clientId header, so the staff role counts
+         * only for a report of that institute.
          */
         private boolean canAccess(StudentAnalysisProcess p, CustomUserDetails u) {
                 if (u == null) return false;
                 if (u.getUserId() != null && u.getUserId().equals(p.getUserId())) {
                         return true; // owner (learner viewing their own)
                 }
-                if (hasAnyRole(u, "ADMIN", "TEACHER", "EVALUATOR", "COURSE_CREATOR", "ADMIN_NON_ROOT")) {
+                if (instituteAccessValidator.isPlatformSuperAdmin(u)
+                                || (p.getInstituteId() != null
+                                                && p.getInstituteId().equals(instituteAccessValidator.clientInstituteId())
+                                                && hasAnyRole(u, "ADMIN", "TEACHER", "EVALUATOR", "COURSE_CREATOR", "ADMIN_NON_ROOT"))) {
                         return true; // staff
                 }
                 // Guardian link leg: a parent may read a report whose subject is their

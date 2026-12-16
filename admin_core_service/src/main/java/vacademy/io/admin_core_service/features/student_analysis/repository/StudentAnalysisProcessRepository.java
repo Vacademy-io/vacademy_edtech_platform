@@ -20,6 +20,9 @@ public interface StudentAnalysisProcessRepository extends JpaRepository<StudentA
         /**
          * Find all completed reports for a user with pagination
          */
+        Page<StudentAnalysisProcess> findByUserIdAndInstituteIdAndStatusOrderByCreatedAtDesc(String userId,
+                        String instituteId, String status, Pageable pageable);
+
         Page<StudentAnalysisProcess> findByUserIdAndStatusOrderByCreatedAtDesc(String userId, String status,
                         Pageable pageable);
 
