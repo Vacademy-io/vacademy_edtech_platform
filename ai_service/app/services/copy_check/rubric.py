@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -105,6 +106,56 @@ def _normalize_marks(rubric: dict[str, Any], max_marks: float) -> dict[str, Any]
     return rubric
 
 
+# How a rubric that lists the points of EACH alternative of an Either ... OR ... question labels
+# them in its guidelines: "First alternative (a): ...", "OR alternative (b): ...", "Alternative 2: ...".
+_ALTERNATIVE_LABEL = re.compile(
+    r"^\s*((?:first|1st|second|2nd|other|either|or)\b[^:(\-]*|(?:alternative|option)\s*\d)\s*(?:\(\w\))?\s*[:\-]",
+    re.I)
+
+
+def _alternative_label(guideline: str) -> Optional[str]:
+    """The alternative a criterion's guideline is written for ("or alternative"), without the
+    part letter, or None when it names none."""
+    m = _ALTERNATIVE_LABEL.match(guideline or "")
+    return re.sub(r"\s+", " ", m.group(1).strip().lower()) if m else None
+
+
+def repair_alternative_split(question: dict[str, Any], rubric: dict[str, Any], max_marks: float) -> dict[str, Any]:
+    """A stored rubric for an Either ... OR ... question that lists the points of every
+    alternative side by side (each criterion a share of the marks) is rebuilt by PART, so
+    either alternative can earn the full marks (paper_digitise._alternative_rubric). It was
+    how papers were read before: a complete 5-mark answer to one alternative scored 3.
+
+    Only a rubric whose every criterion is labelled for an alternative, over two or more
+    alternatives, of a question that offers a choice, is touched; anything else comes back as it is."""
+    from .prompt_builder import offers_alternatives
+
+    items = (rubric or {}).get("rubric") or []
+    if len(items) < 2 or not offers_alternatives(question):
+        return rubric
+    groups: list[list[dict[str, Any]]] = []
+    last_label: Optional[str] = None
+    for item in items:
+        label = _alternative_label(str(item.get("evaluation_guidelines") or ""))
+        if label is None:
+            return rubric                       # an unlabelled criterion: not a split rubric
+        if label != last_label:
+            groups.append([])                   # the label changed: the next alternative starts
+            last_label = label
+        groups[-1].append(item)
+    if len(groups) < 2 or any(not g for g in groups):
+        return rubric
+    from ..paper_digitise import _alternative_rubric
+
+    def point(item: dict[str, Any]) -> str:
+        return re.sub(r"^\s*[^:\-]*[:\-]\s*", "", str(item.get("evaluation_guidelines") or "")).strip() \
+            or str(item.get("criteria_name") or "")
+
+    alternatives = [{"marking_points": [point(i) for i in g],
+                     "marking_point_marks": [float(i.get("max_marks") or 0) for i in g]} for g in groups]
+    return _alternative_rubric(alternatives, [], max_marks)
+
+
 class RubricGenerationFailed(Exception):
     """The criteria LLM call failed or returned no usable rubric."""
 
@@ -174,14 +225,14 @@ class RubricResolver:
         # 1. Per-question override (pre-loaded).
         override = self.snapshot.per_question_overrides.get(question_id)
         if override is not None:
-            return _normalize_marks(override, max_marks)
+            return _normalize_marks(repair_alternative_split(question, override, max_marks), max_marks)
 
         # 2. Assessment-level fixed rubric (pre-loaded). After the orchestrator's
         # up-front generate-and-persist step, generated rubrics live here too, so
         # every student's job resolves the same criteria instead of re-inventing.
         fixed = self.snapshot.fixed_rubric.get(question_id) if self.snapshot.fixed_rubric else None
         if fixed is not None:
-            return _normalize_marks(fixed, max_marks)
+            return _normalize_marks(repair_alternative_split(question, fixed, max_marks), max_marks)
 
         # 3. CBE: the marking scheme is the rubric. Never sent to the
         # criteria generator (whose output would be persisted for every copy).

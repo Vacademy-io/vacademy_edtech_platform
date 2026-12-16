@@ -355,16 +355,16 @@ def _list_layout() -> dict:
     return {"pages": [{"page_id": "p1", "page_index": 0, "width": 1654, "height": 2339, "lines": rows}]}
 
 
-def _list_verdicts() -> list[dict]:
+def _list_verdicts(out_of: int = 1) -> list[dict]:
     out = []
     for i in range(1, 31):
         right = i % 3 != 0
         anns = [{"style": "tick" if right else "cross", "target": f"p1_r{i}", "page_id": "p1"},
-                {"style": "score", "target": f"p1_r{i}", "page_id": "p1", "text": f"{int(right)}/1"}]
+                {"style": "score", "target": f"p1_r{i}", "page_id": "p1", "text": f"{int(right) * out_of}/{out_of}"}]
         if not right:
             anns.append({"style": "margin_note", "target": f"p1_r{i}", "page_id": "p1", "text": "Correct: (B) was"})
-        out.append({"question_id": f"q{i}", "question_number": i, "marks_awarded": float(right), "max_marks": 1.0,
-                    "annotations": anns})
+        out.append({"question_id": f"q{i}", "question_number": i, "marks_awarded": float(right) * out_of,
+                    "max_marks": float(out_of), "annotations": anns})
     return out
 
 
@@ -395,13 +395,13 @@ def test_list_layout_render():
     lay["structure"] = {"pages": {"p1": cs.ONE_LINE_LIST},
                         "answers": {f"q{i}": [f"p1_r{i}"] for i in range(1, 31)}, "pinned": []}
     pdf = _blank_pdf()
-    texts, marks = _render(pdf, lay)
-    scores = [t for t in texts if "/1" in t[0]]
+    texts, marks = _render(pdf, lay, _list_verdicts(2))
+    scores = [t for t in texts if "/2" in t[0]]
     row_of = lambda y: round((y - 36) / 24)
     text_row = lambda t: row_of(t[2] - t[3] * 0.35)
     check("every row has one score", sorted(text_row(t) for t in scores) == list(range(1, 31)),
           str(sorted(text_row(t) for t in scores)))
-    check("each score is that row's", all((t[0] == "0/1") == (text_row(t) % 3 == 0) for t in scores))
+    check("each score is that row's", all((t[0] == "0/2") == (text_row(t) % 3 == 0) for t in scores))
     check("scores make one column", max(t[1] for t in scores) - min(t[1] for t in scores) < 12,
           str(sorted(round(t[1]) for t in scores)[:5]))
     check("no score taller than its row", max(t[3] for t in scores) * 1.2 <= 24.0, str(max(t[3] for t in scores)))
@@ -409,7 +409,7 @@ def test_list_layout_render():
           str(sorted(row_of(m[2] + m[3] / 2) for m in marks)))
     check("beside the words, not on them or in the margin", all(150 < m[1] < 240 for m in marks),
           str(sorted(round(m[1]) for m in marks)[:5]))
-    notes = [t for t in texts if "/1" not in t[0]]
+    notes = [t for t in texts if "/2" not in t[0]]
     check("every wrong answer has its correction on its row",
           sorted(text_row(t) for t in notes) == list(range(3, 31, 3)), str(sorted(text_row(t) for t in notes)))
     check("before the score", all(t[1] < min(s[1] for s in scores) for t in notes))
@@ -427,8 +427,8 @@ def test_list_layout_render():
     strip = _list_layout()
     strip["structure"] = lay["structure"]
     strip["pages"][0]["paper_box"] = [100, 2250, 1400, 60]
-    s_texts, _m = _render(pdf, strip)
-    check("a sheet that misses the rows is not believed", len([t for t in s_texts if "/1" in t[0]]) == 30,
+    s_texts, _m = _render(pdf, strip, _list_verdicts(2))
+    check("a sheet that misses the rows is not believed", len([t for t in s_texts if "/2" in t[0]]) == 30,
           str(len(s_texts)))
 
     plain_texts, plain_marks = _render(pdf, _list_layout())
@@ -438,6 +438,23 @@ def test_list_layout_render():
     check("a page read as written work draws exactly as a copy with no structure",
           w_texts == plain_texts and w_marks == plain_marks)
     check("and that is the old placement, not this one", plain_marks != marks)
+
+
+
+def test_a_one_mark_list_is_marked_by_its_ticks_and_crosses():
+    print("no unreadable 1/1 beside a one-mark answer")
+    lay = _list_layout()
+    lay["structure"] = {"pages": {"p1": cs.ONE_LINE_LIST},
+                        "answers": {f"q{i}": [f"p1_r{i}"] for i in range(1, 31)}, "pinned": []}
+    pdf = _blank_pdf()
+    texts, marks = _render(pdf, lay)
+    row_of = lambda y: round((y - 36) / 24)
+    check("not one mark is written as a number", not [t for t in texts if "/1" in t[0] or t[0] in ("0", "1")],
+          str([t[0] for t in texts][:6]))
+    check("every row still has its tick or cross", sorted(row_of(m[2] + m[3] / 2) for m in marks) == list(range(1, 31)))
+    check("and the wrong answers still say what was right",
+          sorted(round((t[2] - t[3] * 0.35 - 36) / 24) for t in texts) == list(range(3, 31, 3)),
+          str(len(texts)))
 
 
 def test_review_regressions() -> None:

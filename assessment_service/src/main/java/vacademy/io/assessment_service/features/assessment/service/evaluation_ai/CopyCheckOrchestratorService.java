@@ -396,9 +396,16 @@ public class CopyCheckOrchestratorService {
      * the request exactly as before. A subject chosen here is the subject of every
      * question. Read outside any transaction; a failed lookup means the assessment's
      * own settings only, never a failed check.
+     *
+     * <p>A test made through the API and checked from the dashboard already has the API
+     * exam's context (level, subject, instructions, answer language). The dashboard's
+     * settings are merged over it: they used to be skipped, so for such a test the spelling
+     * check, the board and the remark wording set in the dashboard never reached the checker
+     * (a Circles copy, 2026-12-16). What the teacher set wins; what they left empty keeps
+     * the API exam's value.
      */
     void applyCopyCheckSettings(CopyCheckGradeRequestDto request, DispatchFacts facts) {
-        if (facts.apiTraffic() || request.getExamContext() != null) {
+        if (facts.apiTraffic()) {
             return;
         }
         AdminCoreServiceClient client = adminCoreServiceClient;
@@ -421,6 +428,12 @@ public class CopyCheckOrchestratorService {
         Map<String, Object> examContext = CopyCheckConfig.examContext(request.getCopyCheckSettings(), instituteDefault);
         if (examContext == null) {
             return;
+        }
+        Map<String, Object> existing = request.getExamContext();
+        if (existing != null) {
+            Map<String, Object> merged = new java.util.LinkedHashMap<>(existing);
+            merged.putAll(examContext);
+            examContext = merged;
         }
         request.setExamContext(examContext);
         Object subject = examContext.get("subject");
