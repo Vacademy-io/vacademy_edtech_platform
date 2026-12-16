@@ -44,6 +44,7 @@ public class ContentLibraryService {
     private static final int MAX_PAGE = 100;
     private static final int PACK_VIDEOS = 5;
     private static final int PACK_PDFS = 3;
+    private static final int PACK_INTERACTIVES = 12;
     private static final int MAX_PACK_CHAPTERS = 60;
 
     private final ContentLibraryStore store;
@@ -147,6 +148,10 @@ public class ContentLibraryService {
             List<String> below = under(view, List.of(chapter.getId()));
             List<Material> picked = new ArrayList<>(inPartOrder(distinct(store.best(below, "VIDEO", languages, statuses(view), PACK_VIDEOS * 6), PACK_VIDEOS, used)));
             picked.addAll(inPartOrder(distinct(store.best(below, "PDF", languages, statuses(view), PACK_PDFS * 8), PACK_PDFS, used)));
+            // Topics made of activities only, such as the STEM section, still give a course.
+            if (picked.isEmpty()) {
+                picked.addAll(distinct(store.best(below, "INTERACTIVE", languages, statuses(view), PACK_INTERACTIVES * 3), PACK_INTERACTIVES, used));
+            }
             if (!picked.isEmpty()) out.add(new PackChapter(chapter.getId(), chapter.getName(), picked));
         }
         return new Pack(root.getId(), root.getName(), out);

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { FilePdf, VideoCamera, WarningCircle } from '@phosphor-icons/react';
+import { CursorClick, FilePdf, VideoCamera, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -122,9 +122,15 @@ export const PackDialog = ({ node, nodes, instituteId, languages, onClose }: Pro
                         </span>
                         <ul className="flex max-h-80 flex-col divide-y divide-neutral-100 overflow-y-auto rounded-md border border-neutral-200">
                             {pack.data.chapters.map((chapter) => {
-                                const videos = chapter.materials.filter(
-                                    (material) => material.kind === 'VIDEO'
-                                ).length;
+                                const kinds = [
+                                    { kind: 'VIDEO', Icon: VideoCamera },
+                                    { kind: 'PDF', Icon: FilePdf },
+                                    { kind: 'INTERACTIVE', Icon: CursorClick },
+                                ].map(({ kind, Icon }) => ({
+                                    kind,
+                                    Icon,
+                                    count: chapter.materials.filter((m) => m.kind === kind).length,
+                                }));
                                 return (
                                     <li key={chapter.node_id}>
                                         <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-body text-neutral-700">
@@ -143,13 +149,16 @@ export const PackDialog = ({ node, nodes, instituteId, languages, onClose }: Pro
                                             <span className="min-w-0 flex-1 truncate">
                                                 {chapter.name}
                                             </span>
-                                            <span className="flex items-center gap-1 text-caption text-neutral-500">
-                                                <VideoCamera size={14} /> {videos}
-                                            </span>
-                                            <span className="flex items-center gap-1 text-caption text-neutral-500">
-                                                <FilePdf size={14} />{' '}
-                                                {chapter.materials.length - videos}
-                                            </span>
+                                            {kinds
+                                                .filter(({ count }) => count > 0)
+                                                .map(({ kind, Icon, count }) => (
+                                                    <span
+                                                        key={kind}
+                                                        className="flex items-center gap-1 text-caption text-neutral-500"
+                                                    >
+                                                        <Icon size={14} /> {count}
+                                                    </span>
+                                                ))}
                                         </label>
                                     </li>
                                 );
