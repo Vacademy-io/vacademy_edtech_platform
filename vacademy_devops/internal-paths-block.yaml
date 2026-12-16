@@ -1,9 +1,9 @@
-# internal-paths-block: a separate Ingress on the public host that answers
-# 403 for the /<svc>/internal service-to-service paths (and the other
-# "internal" path segments listed below), via a deny-all source range, so those
-# paths are reachable only inside the cluster. Apply it by hand
-# (kubectl apply -f / kubectl delete -f) after every service-to-service base URL
-# points at in-cluster Service addresses; it is not part of the Helm release.
+# internal-paths-block: a separate Ingress on the public host for the /<svc>/internal
+# service-to-service paths (and the other "internal" path segments listed below). Only the
+# cluster's own pods and nodes may use them there; everyone else gets 403 before the request
+# reaches a service. Services still call some of these through the public host, so their
+# addresses are listed. Add a new node's public address here before it joins.
+# Applied by hand (kubectl apply -f / kubectl delete -f); not part of the Helm release.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -14,7 +14,11 @@ metadata:
   annotations:
     # No cert-manager annotation on purpose: the cert for this host is owned
     # by the helm-managed vacademy-services-ingress; we just reuse its secret.
-    nginx.ingress.kubernetes.io/denylist-source-range: "0.0.0.0/0,::/0"
+    nginx.ingress.kubernetes.io/whitelist-source-range: "10.42.0.0/16,10.0.0.0/24,43.242.225.46/32,43.242.225.161/32,45.120.138.230/32"
+    nginx.ingress.kubernetes.io/proxy-body-size: "820m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "1800"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "1800"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "1800"
 spec:
   ingressClassName: nginx
   tls:
