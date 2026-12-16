@@ -123,6 +123,37 @@ class FileServiceImplCdnPublishTest {
     }
 
     @Test
+    void aClassRecordingGetsASignedLinkForATrustedCallerOnly() throws Exception {
+        String key = "BBB_RECORDING/m/x.mp4";
+        ReflectionTestUtils.setField(service, "signedLinkPrefixes", List.of("BBB_RECORDING/"));
+        file(key, "BBB_RECORDING");
+        when(cdn.isRoutedToPrivateOrigin(key)).thenReturn(true);
+        when(signer.canSign(key)).thenReturn(true);
+        when(signer.signedUrl(org.mockito.ArgumentMatchers.eq(key), any())).thenReturn("https://cdn/signed");
+
+        assertEquals("https://cdn/signed", service.getPublicUrl("f1", true));
+        assertEquals("https://cdn/signed", service.getPublicUrlWithExpiryAndId("f1"));
+        assertNotEquals("https://cdn/signed", service.getPublicUrl("f1", false));
+
+        file("PRIVATE_UPLOAD/x.mp3", "PRIVATE_UPLOAD");
+        assertNotEquals("https://cdn/signed", service.getPublicUrl("f1", true));
+    }
+
+    @Test
+    void aFormUploadStaysInThePrivateBucket() throws Exception {
+        String key = "CUSTOM_FIELD/PUBLIC_UPLOAD/id-card.jpg";
+        ReflectionTestUtils.setField(service, "signedOnlySources", List.of("CUSTOM_FIELD"));
+        file(key, "CUSTOM_FIELD");
+        when(cdn.encodeS3Key(key)).thenReturn(key);
+        when(s3.doesObjectExist("main", key)).thenReturn(true);
+
+        assertEquals("https://main.s3.amazonaws.com/" + key, service.getPublicUrl("f1"));
+        assertEquals("https://main.s3.amazonaws.com/" + key, service.getPublicUrl("f1", false));
+        assertEquals("https://main.s3.amazonaws.com/" + key, service.getPublicUrlWithExpiryAndId("f1"));
+        verify(s3, never()).copyObject(any(CopyObjectRequest.class));
+    }
+
+    @Test
     void neverPublishesAiEvaluationApiFiles() throws Exception {
         file("eval-api/inst/sheet.pdf", "AI_EVAL_API_CHECKED_COPY");
 
