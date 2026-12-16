@@ -35,6 +35,13 @@ export interface CourseLanguageSettings {
    * do. Absent = one card per package, exactly as before.
    */
   versionGroups?: string[][];
+  /**
+   * Opt-in: courses whose versions (print / digital, plans) each get their OWN
+   * card instead of folding into one. { "<package id>": { "<package session id>": "Print" } }.
+   * The label shows on that version's card; {} splits without labels.
+   * Absent = one card per course, exactly as before.
+   */
+  splitVersions?: Record<string, Record<string, string>>;
 }
 
 export const DEFAULT_COURSE_LANGUAGES: CourseLanguageOption[] = [
@@ -171,6 +178,8 @@ export const groupCourseVariants = <T extends VariantRow>(
     preferredLanguage?: string | null;
     /** Packages that are one course (CourseLanguageSettings.versionGroups); only read when enabled. */
     versionGroups?: string[][] | null;
+    /** Package ids whose versions each keep their own group (CourseLanguageSettings.splitVersions). */
+    splitPackageIds?: ReadonlySet<string> | null;
   },
 ): CourseGroup<T>[] => {
   const groups: CourseGroup<T>[] = [];
@@ -178,8 +187,9 @@ export const groupCourseVariants = <T extends VariantRow>(
   const groupOf = opts.enabled ? versionGroupIndex(opts.versionGroups) : null;
   for (const row of rows) {
     const courseId = String(row.package_id || row.package_session_id || "");
+    const split = !!row.package_id && !!opts.splitPackageIds?.has(String(row.package_id));
     const key =
-      opts.enabled && row.package_id
+      opts.enabled && row.package_id && !split
         ? groupOf?.get(String(row.package_id)) ?? String(row.package_id)
         : `${courseId}::${row.package_session_id ?? groups.length}`;
     let group = byCourse.get(key);

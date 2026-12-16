@@ -86,6 +86,9 @@ export const useCardsSlots = (ctx: CatalogSlotContext): CardsSlotOutputs => {
       formatAmount: (amount, currency) => formatAmountLabel(amount, currency, ctx.siteLocale),
       formatLaunch: (date) => formatLaunchDate(date, ctx.siteLocale) ?? null,
       descriptionPlaceholder: descriptionPlaceholders(tt("courseCatalog.noDescriptionAvailable"), i18n),
+      versionLabels: ctx.discovery.splitVersions
+        ? Object.assign({}, ...Object.values(ctx.discovery.splitVersions))
+        : undefined,
     };
     out.renderCard = (card, index, opts) => {
       const course = card.primary;
@@ -99,7 +102,7 @@ export const useCardsSlots = (ctx: CatalogSlotContext): CardsSlotOutputs => {
       const view = buildEditorialCardView(card, deps, { ...opts, priceRow });
       // The legacy card's React key, so a list keeps its identity across styles.
       const cardKey = ctx.discovery.grouping
-        ? `course-${card.courseId}`
+        ? `course-${card.courseId}${ctx.discovery.splitVersions?.[card.courseId] ? `-${course.packageSessionId ?? ""}` : ""}`
         : course.enrollInviteId ?? `${course.id}-${course.packageSessionId ?? ""}-${index}`;
       const comingSoon = view.comingSoon;
       return (

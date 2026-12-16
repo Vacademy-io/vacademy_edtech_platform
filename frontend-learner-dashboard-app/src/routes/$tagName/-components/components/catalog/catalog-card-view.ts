@@ -355,6 +355,8 @@ export interface EditorialCardDeps {
   formatLaunch: (date?: string) => string | null;
   /** The "no description" placeholder(s) the row mapping writes (see descriptionPlaceholders). */
   descriptionPlaceholder: string | readonly string[];
+  /** Per package session: the label of a split version's card (CourseLanguageSettings.splitVersions). Shown in the format pill's place. */
+  versionLabels?: Record<string, string>;
 }
 
 const isRealImage = (value: unknown): value is string =>
@@ -386,8 +388,12 @@ export const buildEditorialCardView = <R extends CatalogRowLike & { thumbnail?: 
   const freeText = design.freeLabel ? siteT(design.freeLabel) : t("catalogCards.free", "Free");
 
   const { keys: formatKeys, labels: formatLabels } = formatPillParts(card.rows, deps.formats, design.formatLabels);
-  const formatPill =
-    design.showFormatPill && formatLabels.length ? formatLabels.map((l) => siteT(l)).join(" · ") : null;
+  const versionLabel = deps.versionLabels?.[String(course.package_session_id ?? course.packageSessionId ?? "")];
+  const formatPill = versionLabel
+    ? siteT(versionLabel)
+    : design.showFormatPill && formatLabels.length
+      ? formatLabels.map((l) => siteT(l)).join(" · ")
+      : null;
 
   const stream = design.streamLabel === "none" ? null : streamOfCard(card.tagSet, deps.streams);
   const streamText = stream

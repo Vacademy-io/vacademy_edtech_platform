@@ -1340,6 +1340,7 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
         preferredLanguage,
         versionGroups: discovery.versionGroups,
         modeSessions: discovery.modeSessions,
+        splitVersions: discovery.splitVersions,
       }),
     [
       datedCourses,
@@ -1348,6 +1349,7 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
       preferredLanguage,
       discovery.versionGroups,
       discovery.modeSessions,
+      discovery.splitVersions,
     ],
   );
   // ── Badges: enrolment ranks are fetched only when something uses them ──
@@ -2282,7 +2284,7 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
 
     const cardKey =
       discovery.grouping
-        ? `course-${card.courseId}`
+        ? `course-${card.courseId}${discovery.splitVersions?.[card.courseId] ? `-${course.packageSessionId ?? ""}` : ""}`
         : course.enrollInviteId ??
           `${course.id}-${course.packageSessionId ?? ""}-${index}`;
 
