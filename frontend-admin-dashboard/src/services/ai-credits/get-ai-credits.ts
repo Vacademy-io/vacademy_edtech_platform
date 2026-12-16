@@ -402,6 +402,13 @@ export const creditHistoryText = (description: string | null | undefined): strin
     return /^evaluation using /.test(text) ? 'AI evaluation' : text;
 };
 
+/**
+ * True for a charge made by an institute's own system through the public API (the tool in the
+ * description's suffix ends in `_api`, e.g. copy_check_evaluation_api), so the history can tag it.
+ */
+export const isApiCharge = (description: string | null | undefined): boolean =>
+    /\[[a-z0-9_]+_api; rate [^\]]*\]\s*$/.test(description ?? '');
+
 export const computeToolCredits = (
     row: ToolPricingRow | undefined,
     params: ToolParams

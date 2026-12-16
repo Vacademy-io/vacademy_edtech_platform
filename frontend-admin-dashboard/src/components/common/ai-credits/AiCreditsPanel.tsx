@@ -2,6 +2,7 @@ import { isInEvalezyShell } from '@/lib/evalezy-mode';
 import { useState, useMemo, useEffect } from 'react';
 import {
     creditHistoryText,
+    isApiCharge,
     useAiCreditsQuery,
     useAiTransactionsQuery,
     useAiUsageAnalyticsQuery,
@@ -371,6 +372,14 @@ export function TransactionsTab() {
                                 >
                                     {creditHistoryText(tx.description) || cfg.label}
                                 </span>
+                                {isApiCharge(tx.description) && (
+                                    <span
+                                        title="Sent and checked through the API"
+                                        className="shrink-0 rounded border border-primary-300 bg-primary-50 px-1 py-0.5 text-2xs font-semibold leading-none text-primary-600"
+                                    >
+                                        API
+                                    </span>
+                                )}
                             </div>
                             <div className="mt-0.5 flex items-center gap-2 text-[10px] text-neutral-400">
                                 {tx.model_name && (
