@@ -89,6 +89,13 @@ _LATIN1_SUBSTITUTIONS = {
     "\u20b9": "Rs.", "\u2192": "->", "\u2190": "<-",
     "\u2264": "<=", "\u2265": ">=", "\u00d7": "x",
     "\u2713": "(tick)", "\u2717": "(x)", "\u00bd": "1/2",
+    # Maths symbols a pen remark would otherwise lose (outside Latin-1 they were dropped to a
+    # blank: "A+ D=180" for "∠A+∠D=180°"). Spelled out so a geometry or algebra remark reads whole.
+    "\u2220": "angle ", "\u2225": " || ", "\u22a5": " perp ", "\u25b3": "triangle ",
+    "\u2245": " congruent to ", "\u2234": "so ", "\u2235": "since ", "\u221a": "root ",
+    "\u2248": "~", "\u2260": "!=", "\u221e": "infinity", "\u03c0": "pi", "\u03b8": "theta",
+    "\u00b2": "^2", "\u00b3": "^3", "\u2074": "^4", "\u2208": " in ", "\u2209": " not in ",
+    "\u222a": " U ", "\u2229": " n ", "\u2282": " subset of ", "\u00b1": "+/-", "\u2206": "delta ",
 }
 
 
