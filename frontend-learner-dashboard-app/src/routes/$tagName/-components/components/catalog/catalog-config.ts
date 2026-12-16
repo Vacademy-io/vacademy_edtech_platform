@@ -76,6 +76,8 @@ export interface CatalogDiscoveryConfig {
   quickFilters: ResolvedQuickFilter[];
   /** globalSettings.courseLanguages.versionGroups (2+ package ids each); only set when the site authors some (feature 'cards'). */
   versionGroups?: string[][];
+  /** globalSettings.courseLanguages.splitVersions: package id → (package session id → card label). */
+  splitVersions?: Record<string, Record<string, string>>;
 }
 
 export const QUICK_FILTER_KINDS: CatalogQuickFilterKind[] = [
@@ -259,6 +261,7 @@ export const resolveCatalogDiscovery = (
   const syncUrl = typeof p.syncUrl === "boolean" ? p.syncUrl : !!streams;
 
   const versionGroups = resolveVersionGroups(languageSettings?.versionGroups);
+  const splitVersions = resolveSplitVersions(languageSettings?.splitVersions);
   const active =
     !!streams ||
     p.syncUrl === true ||
@@ -299,7 +302,27 @@ export const resolveCatalogDiscovery = (
     badges,
     quickFilters,
     ...(versionGroups.length ? { versionGroups } : {}),
+    ...(Object.keys(splitVersions).length ? { splitVersions } : {}),
   };
+};
+
+/** Authored split courses: { "<package id>": { "<package session id>": "label" } } (at most 200 courses). */
+export const resolveSplitVersions = (raw: unknown): Record<string, Record<string, string>> => {
+  const out: Record<string, Record<string, string>> = {};
+  if (!isObject(raw)) return out;
+  for (const [packageId, labels] of Object.entries(raw).slice(0, 200)) {
+    const id = packageId.trim();
+    if (!id) continue;
+    const mapped: Record<string, string> = {};
+    if (isObject(labels)) {
+      for (const [sessionId, label] of Object.entries(labels)) {
+        const l = text(label);
+        if (sessionId.trim() && l) mapped[sessionId.trim()] = l;
+      }
+    }
+    out[id] = mapped;
+  }
+  return out;
 };
 
 /** Authored version groups: lists of 2+ distinct non-empty package ids (at most 500 lists). */
