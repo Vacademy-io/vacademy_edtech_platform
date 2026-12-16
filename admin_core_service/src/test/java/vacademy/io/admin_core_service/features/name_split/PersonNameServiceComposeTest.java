@@ -67,4 +67,39 @@ class PersonNameServiceComposeTest {
         answers.put(LAST_ID, "Smith");
         assertThat(service.composeFromAnswers(INSTITUTE, answers)).contains("Anne Smith");
     }
+
+    @Test
+    void anExistingAccountTakesTheTypedFirstAndLastName() {
+        vacademy.io.common.auth.dto.UserDTO account = new vacademy.io.common.auth.dto.UserDTO();
+        account.setId("u-1");
+        account.setFullName("SelfSignUptesting");
+        Map<String, String> answers = new LinkedHashMap<>();
+        answers.put(FIRST_ID, "Manshu");
+        answers.put(LAST_ID, "testing");
+        java.util.List<String> sent = new java.util.ArrayList<>();
+
+        service.keepTypedNameOnAccount(account, INSTITUTE, answers,
+                (patch, userId) -> sent.add(userId + "=" + patch.getFullName() + "|" + patch.getEmail()));
+
+        assertThat(sent).containsExactly("u-1=Manshu testing|null");
+        assertThat(account.getFullName()).isEqualTo("Manshu testing");
+    }
+
+    @Test
+    void anAccountWhoseNameAlreadyMatchesIsLeftAlone() {
+        vacademy.io.common.auth.dto.UserDTO account = new vacademy.io.common.auth.dto.UserDTO();
+        account.setId("u-1");
+        account.setFullName("manshu  Testing");
+        Map<String, String> answers = new LinkedHashMap<>();
+        answers.put(FIRST_ID, "Manshu");
+        answers.put(LAST_ID, "testing");
+        java.util.List<String> sent = new java.util.ArrayList<>();
+
+        service.keepTypedNameOnAccount(account, INSTITUTE, answers, (patch, userId) -> sent.add(userId));
+        // No Last Name answer (a form without split names): nothing either.
+        service.keepTypedNameOnAccount(account, INSTITUTE, Map.of(FIRST_ID, "Someone"), (patch, userId) -> sent.add(userId));
+
+        assertThat(sent).isEmpty();
+        assertThat(account.getFullName()).isEqualTo("manshu  Testing");
+    }
 }

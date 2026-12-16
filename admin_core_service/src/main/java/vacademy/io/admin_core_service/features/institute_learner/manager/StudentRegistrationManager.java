@@ -219,7 +219,13 @@ public class StudentRegistrationManager {
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(applicationName,
                     HttpMethod.POST.name(), authServerBaseUrl,
                     StudentConstants.addUserRoute + "?instituteId=" + instituteId + "&isNotify=" + isNotify, userDTO);
-            return carryFirstTimePassword(objectMapper.readValue(response.getBody(), UserDTO.class), userDTO);
+            UserDTO account = objectMapper.readValue(response.getBody(), UserDTO.class);
+            // An existing account takes the First + Last Name typed on the form.
+            if (personNameService != null && authService != null) {
+                personNameService.keepTypedNameOnAccount(account, instituteId, userDTO.getUsernameFieldValues(),
+                        (patch, userId) -> authService.updateUser(patch, userId));
+            }
+            return carryFirstTimePassword(account, userDTO);
 
         } catch (Exception e) {
             throw new vacademy.io.common.exceptions.VacademyException(e.getMessage());

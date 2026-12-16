@@ -45,6 +45,15 @@ public class AuthService {
         }
     }
 
+    /** An existing account takes the First + Last Name typed on the form (split names on). */
+    private UserDTO keepTypedName(UserDTO account, UserDTO requested, String instituteId) {
+        if (personNameService != null && account != null && requested != null) {
+            personNameService.keepTypedNameOnAccount(account, instituteId, requested.getUsernameFieldValues(),
+                    (patch, userId) -> updateUser(patch, userId));
+        }
+        return account;
+    }
+
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(AuthService.class);
 
     @Autowired
@@ -226,7 +235,7 @@ public class AuthService {
                     url,
                     userDTO);
 
-            return objectMapper.readValue(response.getBody(), UserDTO.class);
+            return keepTypedName(objectMapper.readValue(response.getBody(), UserDTO.class), userDTO, instituteId);
 
         } catch (Exception e) {
             throw new VacademyException(authErrorMessage(e));
@@ -320,7 +329,7 @@ public class AuthService {
                     url,
                     userDTO);
 
-            return objectMapper.readValue(response.getBody(), UserDTO.class);
+            return keepTypedName(objectMapper.readValue(response.getBody(), UserDTO.class), userDTO, instituteId);
 
         } catch (Exception e) {
             throw new VacademyException(authErrorMessage(e));
