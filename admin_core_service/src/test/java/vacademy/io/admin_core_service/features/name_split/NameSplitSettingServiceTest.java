@@ -51,9 +51,9 @@ class NameSplitSettingServiceTest {
         field(EMAIL, "email", "email", "{}");
         field(LAST, "last_name_inst_" + INST, "LAST NAME", "{\"isRequired\":false}");
 
-        invite.add(mapping("ENROLL_INVITE", "inv-1", OLD_NAME, 0, false));
-        invite.add(mapping("ENROLL_INVITE", "inv-1", FIRST, 1, false));
-        invite.add(mapping("ENROLL_INVITE", "inv-1", EMAIL, 2, false));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", EMAIL, 0, false));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", OLD_NAME, 1, false));
+        invite.add(mapping("ENROLL_INVITE", "inv-1", FIRST, 2, false));
         defaults.add(mapping("DEFAULT_CUSTOM_FIELD", null, EMAIL, 999, false));
         defaults.add(mapping("DEFAULT_CUSTOM_FIELD", null, OLD_NAME, 999, false));
         defaults.add(mapping("DEFAULT_CUSTOM_FIELD", null, FIRST, 999, true));
@@ -104,7 +104,8 @@ class NameSplitSettingServiceTest {
         List<InstituteCustomField> defaultList = active(defaults);
         List<String> defaultIds = defaultList.stream().map(InstituteCustomField::getCustomFieldId).toList();
         assertFalse(defaultIds.contains(OLD_NAME), "older name field no longer offered to new forms");
-        assertEquals(defaultIds.indexOf(FIRST) + 1, defaultIds.indexOf(LAST), "Last Name follows First Name");
+        assertEquals(List.of(FIRST, LAST, EMAIL), defaultIds,
+                "an unordered field list (all at 999) starts with First Name, Last Name");
 
         assertEquals("First Name", fields.get(FIRST).getFieldName());
         assertTrue(fields.get(FIRST).getConfig().contains("Enter your first name"));
@@ -129,8 +130,10 @@ class NameSplitSettingServiceTest {
 
         service.update(INST, false);
 
-        assertEquals(List.of(OLD_NAME, FIRST, EMAIL), active(invite).stream()
-                .map(InstituteCustomField::getCustomFieldId).toList());
+        // The same fields as before (Last Name gone, the older name field back); the
+        // name stays at the top - field positions are not restored.
+        assertEquals(Set.of(EMAIL, OLD_NAME, FIRST), active(invite).stream()
+                .map(InstituteCustomField::getCustomFieldId).collect(java.util.stream.Collectors.toSet()));
         assertEquals("Full Name", fields.get(FIRST).getFieldName());
         assertTrue(fields.get(FIRST).getConfig().contains("Enter First Name and Last Name"));
     }
