@@ -434,6 +434,12 @@ export default defineConfig(({ mode }) => {
                 // not blocked on file I/O. Leave at 2; it costs nothing.
                 maxParallelFileOps: 2,
             },
+            // @rollup/plugin-commonjs builds a sourcemap for every CJS module in
+            // node_modules unless told not to (its default is on, whatever
+            // build.sourcemap says), and Rollup decodes and keeps each one in memory
+            // until the end. sourcemap is false below, so none of them is ever written.
+            // Merged with Vite's own include/extensions defaults.
+            commonjsOptions: { sourceMap: false },
             target: 'esnext',
             minify: 'esbuild', // Use esbuild instead of terser for faster, less memory-intensive builds
             chunkSizeWarningLimit: 1000,

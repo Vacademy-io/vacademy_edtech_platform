@@ -286,6 +286,12 @@ export default defineConfig({
         chunkSizeWarningLimit: 1000,
         // Disable source maps for smaller builds
         sourcemap: false,
+        // @rollup/plugin-commonjs builds a sourcemap for every CJS module in
+        // node_modules unless told not to (its default is on, whatever
+        // build.sourcemap says), and Rollup decodes and keeps each one in memory
+        // until the end. sourcemap is false above, so none is ever written.
+        // Merged with Vite's own include/extensions defaults.
+        commonjsOptions: { sourceMap: false },
         rollupOptions: {
             output: {
                 // Cloudflare Pages serves /assets with immutable caching, and we
