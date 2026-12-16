@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeToolCredits, creditHistoryText, perPageCredits } from '../get-ai-credits';
+import {
+    computeToolCredits,
+    creditHistoryText,
+    isApiCharge,
+    perPageCredits,
+} from '../get-ai-credits';
 import type { ToolPricingRow } from '../get-ai-credits';
 
 const pageRow: ToolPricingRow = {
@@ -49,5 +54,23 @@ describe('copy check rate', () => {
         expect(perPageCredits({ ...pageRow, per_unit_credits: 0.5 })).toBe(0.5);
         expect(perPageCredits({ ...pageRow, unit_field: 'questions' })).toBeNull();
         expect(perPageCredits(null)).toBeNull();
+    });
+});
+
+describe('isApiCharge', () => {
+    it('tags a copy check the institute\'s own system sent through the API', () => {
+        expect(
+            isApiCharge(
+                'AI evaluation · Circles · Janaki Sabareesh · 8 pages [copy_check_evaluation_api; rate global]'
+            )
+        ).toBe(true);
+    });
+
+    it('does not tag a copy checked in the app, a grant, or an empty row', () => {
+        expect(
+            isApiCharge('AI evaluation · Class 9 · Rahul · 6 pages [copy_check_evaluation; rate global]')
+        ).toBe(false);
+        expect(isApiCharge('Paid account: top-up to 1000 credits')).toBe(false);
+        expect(isApiCharge(null)).toBe(false);
     });
 });

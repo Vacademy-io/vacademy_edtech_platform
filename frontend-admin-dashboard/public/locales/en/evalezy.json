@@ -385,6 +385,36 @@
         "removeCopy": "Remove copy {{number}}",
         "fileName": "Copy {{number}}.pdf"
     },
+    "apiCopies": {
+        "title": "Copies checked through the API",
+        "subtitle": "Sent by your own system. The marks and the checked copy are the same as for copies you scan here.",
+        "tag": "API",
+        "tagHint": "This copy was sent and checked through the API",
+        "roll": "Roll {{roll}}",
+        "pages_one": "{{count}} page",
+        "pages_other": "{{count}} pages",
+        "sent": "Sent {{date}}",
+        "viewCopy": "Checked copy",
+        "notReady": "Not ready",
+        "reviewNeeded": "Needs review",
+        "linkFailed": "The checked copy could not be opened. Try again in a minute.",
+        "previewHeading": "Checked copy",
+        "marksOf": "{{marks}} / {{max}}",
+        "marksOnly": "{{marks}}",
+        "unnamed": "Unnamed student",
+        "status": {
+            "queued": "Waiting",
+            "processing": "Checking",
+            "reading": "Reading",
+            "grading": "Checking",
+            "graded": "Checked",
+            "partially_graded": "Checked, some answers need a look",
+            "failed": "Failed",
+            "cancelled": "Cancelled"
+        },
+        "count_one": "{{count}} copy",
+        "count_other": "{{count}} copies"
+    },
     "errors": {
         "alreadyChecked": "{{name}} looks like an already checked copy. Upload the original answer sheet, or the old marks will be read as part of the answer.",
         "tooMany": "You can send up to {{max}} copies at a time.",

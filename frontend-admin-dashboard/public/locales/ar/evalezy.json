@@ -361,6 +361,36 @@
         "removeCopy": "حذف الورقة {{number}}",
         "fileName": "Copy {{number}}.pdf"
     },
+    "apiCopies": {
+        "title": "أوراق تم تصحيحها عبر API",
+        "subtitle": "أرسلها نظامك الخاص. الدرجات والورقة المصححة هي نفسها للأوراق التي تمسحها هنا.",
+        "tag": "API",
+        "tagHint": "تم إرسال هذه الورقة وتصحيحها عبر API",
+        "roll": "رقم {{roll}}",
+        "pages_one": "{{count}} صفحة",
+        "pages_other": "{{count}} صفحات",
+        "sent": "أُرسلت {{date}}",
+        "viewCopy": "الورقة المصححة",
+        "notReady": "غير جاهزة",
+        "reviewNeeded": "تحتاج مراجعة",
+        "linkFailed": "تعذر فتح الورقة المصححة. حاول مرة أخرى بعد دقيقة.",
+        "previewHeading": "الورقة المصححة",
+        "marksOf": "{{marks}} / {{max}}",
+        "marksOnly": "{{marks}}",
+        "unnamed": "طالب بلا اسم",
+        "status": {
+            "queued": "في الانتظار",
+            "processing": "جارٍ التصحيح",
+            "reading": "جارٍ القراءة",
+            "grading": "جارٍ التصحيح",
+            "graded": "تم التصحيح",
+            "partially_graded": "تم التصحيح، بعض الإجابات تحتاج نظرة",
+            "failed": "فشل",
+            "cancelled": "أُلغيت"
+        },
+        "count_one": "{{count}} ورقة",
+        "count_other": "{{count}} أوراق"
+    },
     "errors": {
         "alreadyChecked": "يبدو أن {{name}} نسخة سبق تصحيحها. ارفع ورقة الإجابة الأصلية، وإلا ستُقرأ العلامات القديمة على أنها جزء من الإجابة.",
         "tooMany": "يمكنك إرسال حتى {{max}} ورقة في المرة الواحدة.",
