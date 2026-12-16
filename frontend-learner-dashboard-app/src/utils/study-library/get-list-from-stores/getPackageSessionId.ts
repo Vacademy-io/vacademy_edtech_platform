@@ -152,7 +152,17 @@ export const getUserId = async () => {
     const userDetailsStr = await Preferences.get({ key: USER_ID_KEY });
     const userDetails = userDetailsStr.value ? JSON.parse(userDetailsStr.value) : null;
     const user_id = userDetails?.user_id || null;
-    return user_id;
+    if (user_id) return user_id;
+
+    // StudentDetails is a cache that can be absent (new user with no student
+    // record yet, cleared storage) while the learner is still logged in. The
+    // access token is the source of truth for who they are.
+    try {
+        const accessToken = await getTokenFromStorage(TokenKey.accessToken);
+        return getTokenDecodedData(accessToken)?.user || null;
+    } catch {
+        return null;
+    }
 };
 
 export const getInstituteId = async () => {
