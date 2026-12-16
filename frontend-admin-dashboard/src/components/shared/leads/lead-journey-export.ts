@@ -57,6 +57,30 @@ const cleanText = (raw?: string | null): string => {
 };
 
 /**
+ * What a person wrote: notes, call logs, follow-up notes and closing notes, call outcome notes.
+ * Placed calls and everything the system logs (status, assignment, reattempts) are not comments.
+ */
+export const isComment = (e: JourneyEvent): boolean =>
+    e.category === 'ACTIVITY' && e.action_type !== 'CALL_MADE' && cleanText(e.description) !== '';
+
+/** Only the comments, one per line: "2026-07-03 10:12 · Sent fee structure (Meera)". */
+export function formatCommentsForExport(events: JourneyEvent[] | undefined): string {
+    return (events ?? [])
+        .filter(isComment)
+        .map(
+            (e) =>
+                `${fmtWhen(e.created_at)} · ${cleanText(e.description)}${
+                    e.actor_name ? ` (${e.actor_name})` : ''
+                }`
+        )
+        .join('\n');
+}
+
+/** Everything on the journey that is not a comment. */
+export const formatOtherActivityForExport = (events: JourneyEvent[] | undefined): string =>
+    formatJourneyForExport((events ?? []).filter((e) => !isComment(e)));
+
+/**
  * Flatten a lead's journey into one readable multi-line cell:
  *   "2026-07-01 14:03 · Status changed: New → Interested (Aarav)"
  *   "2026-07-01 14:05 · Call: Interested — will enroll (Aarav)"

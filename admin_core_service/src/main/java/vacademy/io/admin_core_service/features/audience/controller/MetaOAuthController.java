@@ -986,7 +986,7 @@ public class MetaOAuthController {
         // the scheduled poller keeps retrying the older, un-fetched leads. Targeted
         // update (not a full-entity save) so we don't clobber a concurrent token/status
         // write to this row.
-        if (!result.truncated()) {
+        if (!result.truncated() && result.failed() == 0) {
             connectorRepository.updatePollCursor(connector.getId(), pollStart, result.newestLeadId());
         }
 

@@ -17,6 +17,7 @@ import {
     X,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { CollectionsSection } from './collections-section';
 import { ReportLeadName } from './report-lead-name';
 import {
     fetchRevenue,
@@ -135,6 +136,14 @@ export function RevenueTab({
                 )}
                 <p className="text-xs text-neutral-400">{t('dailyRevenue.footnote')}</p>
             </ReportSection>
+
+            <CollectionsSection
+                instituteId={instituteId}
+                fromDate={fromDate}
+                toDate={toDate}
+                teamId={teamId}
+                counsellorUserId={counsellorUserId}
+            />
 
             <ReportSection
                 title={t('bySource.title')}

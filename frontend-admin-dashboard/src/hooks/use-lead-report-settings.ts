@@ -57,6 +57,12 @@ export interface LeadReportSettingsSubtree {
     course_group_order?: string[];
     /** Custom field the Admissions report breaks admissions down by. */
     admission_field_id?: string | null;
+    /** Which enquiry an admission is credited to. Absent = FIRST. */
+    attribution?: 'FIRST' | 'LATEST';
+    /** With LATEST: campaign types a later enquiry never replaces. */
+    sticky_source_types?: string[];
+    /** Count payments of enrolled students who enquired again. */
+    count_returning_students?: boolean;
 }
 
 export interface LeadReportSettings {
@@ -73,6 +79,12 @@ export interface LeadReportSettings {
     courseGroupOrder: string[];
     /** Custom field (e.g. Branch) the Admissions report breaks admissions down by. */
     admissionFieldId: string | null;
+    /** Credit an admission to the last enquiry before it instead of the first one. */
+    latestEnquiryAttribution: boolean;
+    /** With latest-enquiry credit: sources (campaign types) that keep the credit. */
+    stickySourceTypes: string[];
+    /** Keep counting a student's payments after they enquire about another course. */
+    countReturningStudents: boolean;
 }
 
 export const LEAD_REPORT_SETTINGS_DEFAULTS: LeadReportSettings = {
@@ -81,6 +93,9 @@ export const LEAD_REPORT_SETTINGS_DEFAULTS: LeadReportSettings = {
     interestedStatusKeys: ['INTERESTED'],
     courseGroupOrder: [],
     admissionFieldId: null,
+    latestEnquiryAttribution: false,
+    stickySourceTypes: [],
+    countReturningStudents: false,
 };
 
 // ── Fetchers ─────────────────────────────────────────────────────────────────
@@ -121,6 +136,9 @@ function withDefaults(subtree: LeadReportSettingsSubtree | undefined): LeadRepor
                 : LEAD_REPORT_SETTINGS_DEFAULTS.interestedStatusKeys,
         courseGroupOrder: subtree?.course_group_order ?? [],
         admissionFieldId: subtree?.admission_field_id || null,
+        latestEnquiryAttribution: subtree?.attribution === 'LATEST',
+        stickySourceTypes: subtree?.sticky_source_types ?? [],
+        countReturningStudents: subtree?.count_returning_students === true,
     };
 }
 

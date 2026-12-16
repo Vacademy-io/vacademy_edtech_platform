@@ -339,6 +339,75 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         @Query("SELECT ar FROM AudienceResponse ar WHERE ar.audienceId = :audienceId AND ar.userId IS NOT NULL AND (ar.overallStatus IS NULL OR ar.overallStatus != 'OPTED_OUT') AND ar.audienceStatus = 'ACTIVE'")
         List<AudienceResponse> findConvertedLeads(@Param("audienceId") String audienceId);
 
+        /** Whether the person enquired in this institute after their latest active enrolment there. */
+        @Query(value = """
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM audience_response ar
+                            JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :instituteId
+                            WHERE ar.user_id = :userId
+                              AND ar.audience_status = 'ACTIVE'
+                              AND COALESCE(ar.source_type, '') <> 'OPT_OUT'
+                              AND GREATEST(ar.created_at, ar.last_enquiry_at) > (
+                                  SELECT MAX(GREATEST(m.enrolled_date, m.created_at))
+                                  FROM student_session_institute_group_mapping m
+                                  WHERE m.user_id = :userId AND m.institute_id = :instituteId
+                                    AND m.status = 'ACTIVE'))
+                        """, nativeQuery = true)
+        boolean enquiredAfterLatestEnrolment(@Param("userId") String userId,
+                        @Param("instituteId") String instituteId);
+
+        /**
+         * Whether this Meta lead was already taken into this list, as its own lead or as a
+         * reattempt on an existing one. The webhook and the poller both deliver every lead,
+         * and the poller re-reads a few minutes each time.
+         */
+        @Query(value = """
+                        SELECT EXISTS (
+                                   SELECT 1 FROM audience_response ar
+                                   WHERE ar.audience_id = :audienceId AND ar.platform_lead_id = :platformLeadId)
+                            OR EXISTS (
+                                   SELECT 1 FROM timeline_event te
+                                   WHERE te.action_type = 'REATTEMPT'
+                                     AND te.metadata_json @> jsonb_build_object(
+                                             'platform_lead_id', CAST(:platformLeadId AS text)))
+                        """, nativeQuery = true)
+        boolean metaLeadAlreadyTaken(@Param("audienceId") String audienceId,
+                        @Param("platformLeadId") String platformLeadId);
+
+        /**
+         * Response ids of the people whose latest counsellor assignment came from a bulk
+         * assign, optionally inside a window. Feeds the Bulk assigned lead filter through the
+         * matched-id channel, so the list queries stay unchanged. One-by-one, pool and
+         * workbench assignments write the same event types without the Bulk-assigned text.
+         */
+        @Query(value = """
+                        WITH bulk AS (
+                            SELECT te.student_user_id AS user_id, MAX(te.created_at) AS at
+                            FROM timeline_event te
+                            JOIN user_lead_profile ulp
+                              ON ulp.user_id = te.student_user_id AND ulp.institute_id = :instituteId
+                            WHERE te.action_type = 'COUNSELOR_ASSIGNED'
+                              AND te.description LIKE 'Bulk-assigned%'
+                            GROUP BY te.student_user_id
+                        )
+                        SELECT ar.id
+                        FROM bulk b
+                        JOIN audience_response ar ON ar.user_id = b.user_id
+                        JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :instituteId
+                        WHERE (CAST(:fromTs AS timestamp) IS NULL OR b.at >= CAST(:fromTs AS timestamp))
+                          AND (CAST(:toTs AS timestamp) IS NULL OR b.at <= CAST(:toTs AS timestamp))
+                          AND NOT EXISTS (
+                              SELECT 1 FROM timeline_event later
+                              WHERE later.student_user_id = b.user_id
+                                AND later.created_at > b.at
+                                AND later.action_type IN
+                                    ('COUNSELOR_ASSIGNED', 'COUNSELOR_REASSIGNED', 'COUNSELOR_UNASSIGNED'))
+                        """, nativeQuery = true)
+        List<String> findBulkAssignedResponseIds(@Param("instituteId") String instituteId,
+                        @Param("fromTs") Timestamp fromTs,
+                        @Param("toTs") Timestamp toTs);
+
         /**
          * Find all unconverted leads (without user_id)
          */
@@ -2875,7 +2944,11 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         @Query(value = """
                             SELECT ulp.assigned_counselor_id   AS "counsellorId",
                                    ulp.assigned_counselor_name AS "counsellorName",
-                                   COALESCE(ls.label, ulp.conversion_status) AS "statusLabel"
+                                   COALESCE(ls.label,
+                                            (SELECT lsp.label FROM lead_status lsp
+                                              WHERE lsp.institute_id = a.institute_id
+                                                AND lsp.status_key = ulp.conversion_status LIMIT 1),
+                                            ulp.conversion_status) AS "statusLabel"
                             FROM audience_response ar
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id
@@ -2899,7 +2972,11 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
         @Query(value = """
                             SELECT ulp.assigned_counselor_id   AS "counsellorId",
                                    ulp.assigned_counselor_name AS "counsellorName",
-                                   COALESCE(ls.label, ulp.conversion_status) AS "statusLabel"
+                                   COALESCE(ls.label,
+                                            (SELECT lsp.label FROM lead_status lsp
+                                              WHERE lsp.institute_id = a.institute_id
+                                                AND lsp.status_key = ulp.conversion_status LIMIT 1),
+                                            ulp.conversion_status) AS "statusLabel"
                             FROM audience_response ar
                             JOIN audience a ON a.id = ar.audience_id
                             LEFT JOIN user_lead_profile ulp ON ulp.user_id = ar.user_id AND ulp.institute_id = a.institute_id

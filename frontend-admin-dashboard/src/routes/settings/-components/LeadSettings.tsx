@@ -56,6 +56,8 @@ export interface LeadSettingsData {
     showScoreInStudentsTable: boolean;
     /** Hide converted leads from the unfiltered "All leads" view (Recent Leads + Lead List). */
     hideConvertedInAllLeads: boolean;
+    /** Only admins may edit or delete a lead list (its source and label). */
+    campaignEditAdminOnly: boolean;
     showConvertedFilterOption: boolean;
     /** Keep LOST leads out of every Follow-ups bucket, Completed included. On by default. */
     hideLostInFollowUps: boolean;
@@ -81,6 +83,7 @@ const DEFAULT_LEAD_SETTINGS: LeadSettingsData = {
     showScoreInContactsTable: true,
     showScoreInStudentsTable: true,
     hideConvertedInAllLeads: false,
+    campaignEditAdminOnly: false,
     showConvertedFilterOption: true,
     hideLostInFollowUps: true,
     labels: {},
@@ -356,6 +359,24 @@ function ConfigSection({
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {t('allLeadsCard.showConvertedFilterHint')}
+                            </p>
+                            <div className="flex items-center gap-3">
+                                <Switch
+                                    id="campaignEditAdminOnly"
+                                    checked={settings.campaignEditAdminOnly}
+                                    onCheckedChange={(v) => update({ campaignEditAdminOnly: v })}
+                                />
+                                <Label htmlFor="campaignEditAdminOnly" className="cursor-pointer">
+                                    {t('allLeadsCard.campaignEditAdminOnly', {
+                                        defaultValue: 'Only admins can edit or delete lead lists',
+                                    })}
+                                </Label>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('allLeadsCard.campaignEditAdminOnlyHint', {
+                                    defaultValue:
+                                        'A lead list sets the source and the label of every lead in it, so editing one changes them all. Moving leads to another list is always admin only.',
+                                })}
                             </p>
                         </CardContent>
                     </Card>

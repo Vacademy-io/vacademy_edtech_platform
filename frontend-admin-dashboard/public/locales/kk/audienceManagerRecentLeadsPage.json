@@ -71,6 +71,14 @@
             "placeholder": "Белгіленген кезең",
             "any": "Белгіленген: кез келген уақытта",
             "stillCurrent": "Әлі де осы күйде (күтуде)"
+        },
+        "bulkAssigned": {
+            "none": "Any assignment",
+            "any": "Bulk assigned: any time",
+            "today": "Bulk assigned: today",
+            "yesterday": "Bulk assigned: yesterday",
+            "7d": "Bulk assigned: last 7 days",
+            "30d": "Bulk assigned: last 30 days"
         }
     },
     "toolbar": {

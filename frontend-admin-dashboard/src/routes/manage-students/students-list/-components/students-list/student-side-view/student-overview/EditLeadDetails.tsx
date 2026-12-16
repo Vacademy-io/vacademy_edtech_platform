@@ -1,4 +1,7 @@
 import { useCanEditLeadProfile } from './use-can-edit-lead-profile';
+import { toDateInputValue } from './date-of-birth';
+import { studentDetailsKey, useGetStudentDetails } from '@/services/get-student-details';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
@@ -29,6 +32,7 @@ import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
 import { composeName, withKnownLast } from '@/lib/name-split';
 import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNameInputs';
 import {
+    MapPin,
     PencilSimple,
     UserCircle,
     Phone,
@@ -57,6 +61,11 @@ const buildEditLeadFormSchema = (t: TFunction, emailRequired: boolean) =>
             ? z.string().email(t('validation.invalidEmail'))
             : z.string().email(t('validation.invalidEmail')).optional().or(z.literal('')),
         contact_number: z.string().optional().or(z.literal('')),
+        date_of_birth: z.string().optional(),
+        gender: z.string().optional(),
+        address_line: z.string().max(255).optional(),
+        city: z.string().max(255).optional(),
+        pin_code: z.string().max(10).optional(),
         guardian_name: z.string().optional(),
         guardian_mobile: z.string().optional(),
         guardian_email: z
@@ -71,6 +80,11 @@ type EditLeadFormValues = {
     full_name: string;
     email?: string;
     contact_number?: string;
+    date_of_birth?: string;
+    gender?: string;
+    address_line?: string;
+    city?: string;
+    pin_code?: string;
     guardian_name?: string;
     guardian_mobile?: string;
     guardian_email?: string;
@@ -243,6 +257,33 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [leadQuery.data, listFormQuery.data, selectedStudent]);
 
+    const { instituteDetails } = useInstituteDetailsStore();
+    const genderOptions = instituteDetails?.genders ?? [];
+    const { data: personDetails } = useGetStudentDetails(selectedStudent?.user_id || '');
+    /** The person's own record as the Overview shows it. */
+    const storedPersonal = () => ({
+        date_of_birth: toDateInputValue(
+            personDetails?.date_of_birth || selectedStudent?.date_of_birth
+        ),
+        gender: personDetails?.gender || selectedStudent?.gender || '',
+        address_line: personDetails?.address_line || selectedStudent?.address_line || '',
+        city: personDetails?.city || selectedStudent?.city || '',
+        pin_code: personDetails?.pin_code || selectedStudent?.pin_code || '',
+    });
+    /** Only what was changed; a date can be corrected but not blanked (the server skips it). */
+    const changedPersonal = (values: EditLeadFormValues) => {
+        const stored = storedPersonal();
+        const keys = ['gender', 'address_line', 'city', 'pin_code'] as const;
+        const changed: Partial<typeof stored> = {};
+        keys.forEach((key) => {
+            const value = (values[key] ?? '').trim();
+            if (value !== stored[key]) changed[key] = value;
+        });
+        if (values.date_of_birth && values.date_of_birth !== stored.date_of_birth)
+            changed.date_of_birth = values.date_of_birth;
+        return changed;
+    };
+
     const emailRequired = !!selectedStudent?.email?.trim();
     const editLeadFormSchema = useMemo(
         () => buildEditLeadFormSchema(t, emailRequired),
@@ -297,6 +338,7 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                 full_name: selectedStudent.full_name || '',
                 email: selectedStudent.email || '',
                 contact_number: selectedStudent.mobile_number || '',
+                ...storedPersonal(),
                 guardian_name: selectedStudent.fathers_name || '',
                 guardian_mobile: selectedStudent.father_mobile_number || '',
                 guardian_email: selectedStudent.father_email || '',
@@ -306,7 +348,7 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
         );
         seededThisOpen.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedStudent, openDialog, responseFields, splitNameOn]);
+    }, [selectedStudent, openDialog, responseFields, splitNameOn, personDetails]);
 
     const mutation = useMutation({
         mutationFn: (values: EditLeadFormValues) => {
@@ -329,6 +371,7 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                     // missing one, but would save an empty string as the email.
                     email: values.email?.trim() || undefined,
                     mobile_number: values.contact_number || '',
+                    ...changedPersonal(values),
                 },
                 parent_name: values.guardian_name || '',
                 parent_email: values.guardian_email || '',
@@ -356,6 +399,7 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                     full_name: values.full_name,
                     email: values.email?.trim() || selectedStudent.email,
                     mobile_number: values.contact_number || '',
+                    ...changedPersonal(values),
                     fathers_name: values.guardian_name || '',
                     father_mobile_number: values.guardian_mobile || '',
                     father_email: values.guardian_email || '',
@@ -370,6 +414,10 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
             if (responseId)
                 queryClient.invalidateQueries({ queryKey: audienceLeadKey(responseId) });
             queryClient.invalidateQueries({ queryKey: ['leads'] });
+            if (selectedStudent?.user_id)
+                queryClient.invalidateQueries({
+                    queryKey: studentDetailsKey(selectedStudent.user_id),
+                });
             setOpenDialog(false);
         },
         onError: () => {
@@ -557,6 +605,110 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                                                 required={false}
                                             />
                                         </div>
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                    </FormCard>
+
+                    {/* PERSONAL + ADDRESS: the person's own record, shown on the Overview */}
+                    <FormCard
+                        icon={MapPin}
+                        title={t('sections.personal.title', { defaultValue: 'Personal and address' })}
+                        helper={t('sections.personal.helper', {
+                            defaultValue: 'Date of birth, gender and where they live.',
+                        })}
+                    >
+                        <FormField
+                            control={form.control}
+                            name="date_of_birth"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <MyInput
+                                            label={t('fields.dateOfBirth.label', {
+                                                defaultValue: 'Date of Birth',
+                                            })}
+                                            inputType="date"
+                                            inputPlaceholder={t('fields.dateOfBirth.label', {
+                                                defaultValue: 'Date of Birth',
+                                            })}
+                                            input={field.value ?? ''}
+                                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                                        />
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                        {genderOptions.length > 0 && (
+                            <SelectField
+                                control={form.control}
+                                name="gender"
+                                label={t('fields.gender.label', { defaultValue: 'Gender' })}
+                                options={choicesFor(genderOptions, selectedStudent.gender)}
+                                className="w-full sm:w-full"
+                                labelStyle="w-full"
+                            />
+                        )}
+                        <FormField
+                            control={form.control}
+                            name="address_line"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <MyInput
+                                            label={t('fields.addressLine.label', {
+                                                defaultValue: 'Address Line',
+                                            })}
+                                            inputType="text"
+                                            inputPlaceholder={t('fields.addressLine.label', {
+                                                defaultValue: 'Address Line',
+                                            })}
+                                            input={field.value ?? ''}
+                                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                                        />
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="city"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <MyInput
+                                            label={t('fields.city.label', {
+                                                defaultValue: 'City',
+                                            })}
+                                            inputType="text"
+                                            inputPlaceholder={t('fields.city.label', {
+                                                defaultValue: 'City',
+                                            })}
+                                            input={field.value ?? ''}
+                                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                                        />
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="pin_code"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <MyInput
+                                            label={t('fields.pincode.label', {
+                                                defaultValue: 'Pincode',
+                                            })}
+                                            inputType="text"
+                                            inputPlaceholder={t('fields.pincode.label', {
+                                                defaultValue: 'Pincode',
+                                            })}
+                                            input={field.value ?? ''}
+                                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                                        />
                                     </FormControl>
                                 </FormItem>
                             )}

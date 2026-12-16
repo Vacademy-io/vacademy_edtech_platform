@@ -38,6 +38,10 @@ import java.util.Set;
  *   <li>{@code BLOCK}: the change is refused until the person has a course or plan.</li>
  * </ul>
  *
+ * <p>{@code admissionCourseRule.keepWhileEnrolled} (default false) is the other half: staff can't move
+ * a lead OFF the admission status while its person is still enrolled in a course here. The course
+ * has to be removed first, so the status and the admission reports can't disagree.</p>
+ *
  * <p>Only staff actions call this: the single and bulk status endpoints, the profile status
  * endpoints, the call log's bulk status action and a call outcome mapped to a status.
  * Automations, AI calls, engagement actions and enrolment go straight to
@@ -91,6 +95,21 @@ public class AdmissionCourseRuleService {
         }
     }
 
+    /** Whether the institute holds an admitted lead on its status while the course is there. */
+    public boolean keepsAdmissionWhileEnrolled(String instituteId) {
+        if (instituteId == null || instituteId.isBlank()) return false;
+        try {
+            String json = instituteRepository.findById(instituteId).map(i -> i.getSetting()).orElse(null);
+            if (json == null || json.isBlank()) return false;
+            return objectMapper.readTree(json).path("setting").path("LEAD_SETTING").path("data")
+                    .path("admissionCourseRule").path("keepWhileEnrolled").asBoolean(false);
+        } catch (Exception e) {
+            log.warn("[AdmissionCourseRule] Could not read the setting for institute {}: {}", instituteId,
+                    e.getMessage());
+            return false;
+        }
+    }
+
     static Mode parseMode(String value) {
         if (value == null) return Mode.OFF;
         try {
@@ -137,14 +156,37 @@ public class AdmissionCourseRuleService {
                 + "them to " + label + ".";
     }
 
+    /** The refusal a staff member sees when the lead has to stay on the admission status. */
+    static String keepMessage(List<LeadStatus> catalog) {
+        String label = (catalog == null ? List.<LeadStatus>of() : catalog).stream()
+                .filter(s -> CONVERTED_KEY.equals(s.getStatusKey()))
+                .map(LeadStatus::getLabel).filter(l -> l != null && !l.isBlank())
+                .findFirst().orElse("Converted");
+        return "This person is enrolled in a course, so the lead stays on " + label
+                + ". Remove the course first, then change the status.";
+    }
+
+    /** The leads that may not leave the admission status: on it now, with a course, rule on. */
+    private Set<String> heldOnAdmission(LeadStatus target, Collection<String> responseIds) {
+        if (target == null || target.getInstituteId() == null || isConverted(target)) return Set.of();
+        if (!keepsAdmissionWhileEnrolled(target.getInstituteId())) return Set.of();
+        return admissionCourseDao.enrolledOnStage(target.getInstituteId(), responseIds, CONVERTED_KEY);
+    }
+
     /**
-     * Throws the BLOCK refusal when staff move this lead to CONVERTED (or a sub-status of it) and
+     * Throws when staff move an admitted, still enrolled lead off CONVERTED and the institute keeps
+     * it there. Also throws the BLOCK refusal when staff move this lead to CONVERTED (or a sub-status of it) and
      * its person has no course here. Leaves every other change alone, including a lead already on the status.
      */
     public void requireAllowedForStaff(String responseId, String statusId) {
         if (responseId == null || statusId == null) return;
         LeadStatus target = leadStatusRepository.findById(statusId).orElse(null);
-        if (!isConverted(target)) return;
+        if (!isConverted(target)) {
+            if (!heldOnAdmission(target, List.of(responseId)).isEmpty()) {
+                throw new VacademyException(HttpStatus.CONFLICT, refusalMessageFor(statusId));
+            }
+            return;
+        }
         AudienceResponse lead = audienceResponseRepository.findById(responseId).orElse(null);
         if (lead != null && Objects.equals(lead.getLeadStatusId(), statusId)) return;
         if (modeFor(target.getInstituteId()) != Mode.BLOCK) return;
@@ -157,13 +199,15 @@ public class AdmissionCourseRuleService {
 
     /**
      * The leads a staff bulk move to this status must leave alone under BLOCK (their person has
-     * no course here). Empty for any other status or mode.
+     * no course here), or a move off CONVERTED of people still enrolled when the institute keeps
+     * them there. Empty for any other status or mode.
      */
     public Set<String> refusedForStaff(String statusId, Collection<String> responseIds) {
         List<String> ids = cleanIds(responseIds);
         if (statusId == null || ids.isEmpty()) return Set.of();
         LeadStatus target = leadStatusRepository.findById(statusId).orElse(null);
-        if (!isConverted(target) || modeFor(target.getInstituteId()) != Mode.BLOCK) return Set.of();
+        if (!isConverted(target)) return heldOnAdmission(target, ids);
+        if (modeFor(target.getInstituteId()) != Mode.BLOCK) return Set.of();
         Map<String, Boolean> byLead = admissionCourseDao.courseByResponse(target.getInstituteId(), ids);
         Set<String> refused = new LinkedHashSet<>();
         for (String id : ids) {
@@ -172,14 +216,17 @@ public class AdmissionCourseRuleService {
         return refused;
     }
 
-    /** The BLOCK message for a status id, for callers that report per lead. */
+    /** The refusal for a move to this status id, for callers that report per lead. */
     public String refusalMessageFor(String statusId) {
-        return refusalMessage(statusId == null ? null : leadStatusRepository.findById(statusId).orElse(null));
+        LeadStatus target = statusId == null ? null : leadStatusRepository.findById(statusId).orElse(null);
+        return target == null || isConverted(target) ? refusalMessage(target)
+                : keepMessage(leadStatusRepository.findByInstituteIdOrderByDisplayOrderAsc(target.getInstituteId()));
     }
 
     /**
      * The profile endpoints take a status key or label for a person. Throws the BLOCK refusal
-     * when that means CONVERTED, the person is not already converted, and they have no course.
+     * when that means CONVERTED, the person is not already converted, and they have no course; and
+     * the keep refusal when an admitted, still enrolled person would leave CONVERTED.
      */
     public void requireAllowedForProfile(String userId, String instituteId, String status) {
         if (userId == null || instituteId == null || status == null) return;
@@ -189,9 +236,15 @@ public class AdmissionCourseRuleService {
                 .filter(st -> resolvedKey != null && resolvedKey.equals(st.getStatusKey())).findFirst().orElse(null);
         // On the stage: a sub-status of Converted (Converted › Paid in full) is an admission too.
         String group = resolved != null ? LeadStatusGroups.groupOf(resolved) : resolvedKey;
-        if (!CONVERTED_KEY.equals(group)) return;
         boolean already = userLeadProfileRepository.findByUserIdAndInstituteId(userId, instituteId)
                 .map(p -> CONVERTED_KEY.equals(p.getConversionStatus())).orElse(false);
+        if (!CONVERTED_KEY.equals(group)) {
+            if (already && keepsAdmissionWhileEnrolled(instituteId)
+                    && admissionCourseDao.personIsEnrolled(instituteId, userId)) {
+                throw new VacademyException(HttpStatus.CONFLICT, keepMessage(catalog));
+            }
+            return;
+        }
         if (already) return;
         if (modeFor(instituteId) != Mode.BLOCK) return;
         if (!admissionCourseDao.personHasCourse(instituteId, userId)) {

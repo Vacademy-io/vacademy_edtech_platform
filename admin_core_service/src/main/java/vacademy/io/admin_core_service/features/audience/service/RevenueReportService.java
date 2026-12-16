@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.audience.dto.reports.CohortAnalysisReportDTO;
+import vacademy.io.admin_core_service.features.audience.dto.reports.CollectionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenueForecastDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenuePaymentsDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenueReportDTO;
@@ -98,7 +99,7 @@ public class RevenueReportService {
                 WHERE ulp.institute_id = :instituteId
                   AND ulp.merged_into_user_id IS NULL
                 """ + (convertedOnly ? """
-                  AND ulp.conversion_status = 'CONVERTED'
+                  AND """ + " " + ReportSourceSql.countsAsConverted("ulp") + """
                   AND (:scopeCsv IS NULL OR COALESCE(lu.user_id, ulp.assigned_counselor_id) = ANY(STRING_TO_ARRAY(:scopeCsv, ',')))
                 """ : "");
     }
@@ -187,7 +188,7 @@ public class RevenueReportService {
         Window w = resolveWindow(fromDate, toDate, zone);
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv).addValue("tz", zone.getId());
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings).addValue("tz", zone.getId());
 
         RevenueReportDTO.Totals totals = jdbc.queryForObject(REVENUE_TOTALS_SQL, p, (rs, i) -> {
             double revenue = rs.getDouble("revenue");
@@ -332,7 +333,7 @@ public class RevenueReportService {
         Window w = resolveWindow(fromDate, toDate, zone);
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv)
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings)
                 .addValue("tz", zone.getId())
                 .addValue("limit", PAYMENTS_LIMIT);
 
@@ -371,6 +372,114 @@ public class RevenueReportService {
                 .truncated(count[0] > rows.size())
                 .payments(rows)
                 .build();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Collections by branch and account
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Every PAID payment of the institute in the window, not only those of converted leads: this is
+     * checked against bank accounts, so a student who was enrolled without an enquiry counts too.
+     * A counsellor-scoped caller sees only the payments of their own leads. The branch is the
+     * report's custom field: on an enrolment first, else the latest on the student or an enquiry.
+     */
+    private static final String COLLECTIONS_SQL = "WITH lead AS (" + leadAttribution(false) + ")," + """
+            paid AS (
+                SELECT pl.user_id, pl.payment_amount, pl.payment_mode, pl.payment_sub_mode, pl.vendor,
+                       pl.payment_details_json,""" + PaymentGroupSql.GROUP_KEY_PL + """
+                    AS pay_key
+                FROM enroll_invite ei
+                JOIN user_plan up ON up.enroll_invite_id = ei.id
+                JOIN payment_log pl ON pl.user_plan_id = up.id
+                WHERE ei.institute_id = :instituteId
+                  AND pl.payment_status = 'PAID'
+                  AND pl.payment_amount IS NOT NULL
+                  AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + CommercePlans.NOT_COMMERCE_LOG_PL + """
+                  AND """ + ReportPaymentSql.inWindow("pl") + """
+
+                  AND (:scopeCsv IS NULL OR EXISTS (
+                      SELECT 1 FROM lead l WHERE l.user_id = pl.user_id
+                        AND l.counsellor_id = ANY(STRING_TO_ARRAY(:scopeCsv, ','))))
+            ),
+            payers AS (SELECT DISTINCT user_id FROM paid),
+            fv AS (
+                SELECT DISTINCT ON (k.user_id) k.user_id, TRIM(k.value) AS value
+                FROM (
+                    SELECT s.user_id, v.value, 0 AS pri, COALESCE(v.updated_at, v.created_at) AS ts
+                    FROM payers py
+                    JOIN student_session_institute_group_mapping s
+                      ON s.user_id = py.user_id AND s.institute_id = :instituteId
+                    JOIN custom_field_values v
+                      ON v.source_type = 'STUDENT_SESSION_INSTITUTE_GROUP_MAPPING' AND v.source_id = s.id
+                    WHERE v.custom_field_id = :fieldId AND v.value <> ''
+                    UNION ALL
+                    SELECT py.user_id, v.value, 1, COALESCE(v.updated_at, v.created_at)
+                    FROM payers py
+                    JOIN custom_field_values v ON v.source_type = 'USER' AND v.source_id = py.user_id
+                    WHERE v.custom_field_id = :fieldId AND v.value <> ''
+                    UNION ALL
+                    SELECT py.user_id, v.value, 1, COALESCE(v.updated_at, v.created_at)
+                    FROM payers py
+                    JOIN audience_response r ON r.user_id = py.user_id
+                    JOIN custom_field_values v ON v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = r.id
+                    WHERE v.custom_field_id = :fieldId AND v.value <> ''
+                ) k
+                ORDER BY k.user_id, k.pri, k.ts DESC
+            )
+            SELECT fv.value AS field_value, COALESCE(p.payment_mode, p.vendor) AS mode, p.payment_sub_mode AS account,
+                   MAX(p.payment_details_json) AS details,
+                   SUM(p.payment_amount)       AS amount,
+                   COUNT(DISTINCT p.pay_key)   AS payments,
+                   COUNT(DISTINCT p.user_id)   AS students
+            FROM paid p
+            LEFT JOIN fv ON fv.user_id = p.user_id
+            GROUP BY 1, 2, 3
+            ORDER BY fv.value NULLS LAST, amount DESC
+            """;
+
+    /** Collected money by the report's custom field (Branch) and the account it was received in. */
+    @Transactional(readOnly = true)
+    public CollectionReportDTO getCollections(String instituteId, String fromDate, String toDate,
+                                              String teamId, String counsellorUserId, String callerUserId) {
+        LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
+        ZoneId zone = safeZone(settings.timezone());
+        Window w = resolveWindow(fromDate, toDate, zone);
+        String scopeCsv = scopeResolver.resolveScopeUsersCsv(
+                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        String fieldId = settings.admissionFieldId();
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings)
+                .addValue("tz", zone.getId())
+                .addValue("fieldId", fieldId, Types.VARCHAR);
+        List<CollectionReportDTO.Row> rows = jdbc.query(COLLECTIONS_SQL, p, (rs, i) -> {
+            String details = rs.getString("details");
+            return CollectionReportDTO.Row.builder()
+                    .fieldValue(rs.getString("field_value"))
+                    .mode(recordedLabel(details, "mode_label", rs.getString("mode")))
+                    .account(recordedLabel(details, "sub_mode_label", rs.getString("account")))
+                    .amount(round2(rs.getDouble("amount")))
+                    .payments(rs.getLong("payments"))
+                    .students(rs.getLong("students"))
+                    .build();
+        });
+        return CollectionReportDTO.builder()
+                .currency(resolveCurrency(instituteId))
+                .fieldName(fieldId == null ? null : jdbc.queryForList(
+                        "SELECT field_name FROM custom_fields WHERE id = :fieldId", p, String.class)
+                        .stream().findFirst().orElse(null))
+                .rows(rows)
+                .build();
+    }
+
+    /** The name stored with the payment when it was recorded, else the code. */
+    static String recordedLabel(String detailsJson, String key, String code) {
+        if (code == null || detailsJson == null || detailsJson.isBlank()) return code;
+        try {
+            String label = new com.fasterxml.jackson.databind.ObjectMapper().readTree(detailsJson).path(key).asText("");
+            return label.isBlank() ? code : label.trim();
+        } catch (Exception e) {
+            return code;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -443,7 +552,7 @@ public class RevenueReportService {
         Window w = resolveWindow(fromDate, toDate, zone);
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv).addValue("tz", zone.getId());
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings).addValue("tz", zone.getId());
 
         List<CohortAnalysisReportDTO.CohortRow> cohorts = jdbc.query(COHORT_SQL, p, (rs, i) -> {
             long leads = rs.getLong("leads");
@@ -511,7 +620,7 @@ public class RevenueReportService {
                 toUtc(today.plusDays(1), zone));
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, trailing, scopeCsv).addValue("tz", zone.getId());
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, trailing, scopeCsv), settings).addValue("tz", zone.getId());
 
         double[] rev = jdbc.queryForObject(TRAILING_REVENUE_SQL, p,
                 (rs, i) -> new double[]{rs.getDouble("revenue"), rs.getLong("paying_leads")});

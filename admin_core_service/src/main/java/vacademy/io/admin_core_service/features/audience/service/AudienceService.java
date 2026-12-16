@@ -863,7 +863,7 @@ public class AudienceService {
         // 1. Create/fetch the lead's user in auth_service (no credentials email); a repeat may
         //    join the person who already holds the phone (repeatLead.samePersonByPhone).
         ResolvedLeadUser resolved = resolveLeadUser(userDTO, audience.getInstituteId(), audience.getId(),
-                repeatLeadSettings != null, null);
+                repeatLeadSettings, null);
         UserDTO createdUser = resolved.user();
         String userId = createdUser != null ? createdUser.getId() : null;
 
@@ -873,7 +873,7 @@ public class AudienceService {
             if (resolved.joinedByPhone()) {
                 String repeatedLeadId = applySameListRepeat(repeatLeadSettings, audience, userId,
                         StringUtils.hasText(dto.getSourceType()) ? dto.getSourceType() : "COURSE_CATALOGUE",
-                        dto.getEmail(), dto.getMobileNumber(), null, null, null, createdUser.getFullName());
+                        dto.getEmail(), dto.getMobileNumber(), null, null, null, createdUser.getFullName(), null);
                 if (repeatedLeadId != null) {
                     return repeatedLeadId;
                 }
@@ -1101,7 +1101,7 @@ public class AudienceService {
         // 1. Create/fetch the lead's user in auth_service (no credentials email); a repeat may
         //    join the person who already holds the phone (repeatLead.samePersonByPhone).
         ResolvedLeadUser resolved = resolveLeadUser(userDTO, audience.getInstituteId(), audience.getId(),
-                repeatLeadSettings != null, null);
+                repeatLeadSettings, null);
         UserDTO createdUser = resolved.user();
         String userId = createdUser != null ? createdUser.getId() : null;
 
@@ -1110,7 +1110,7 @@ public class AudienceService {
                 && audienceResponseRepository.existsByAudienceIdAndUserId(audience.getId(), userId)) {
             if (resolved.joinedByPhone()) {
                 String repeatedLeadId = applySameListRepeat(repeatLeadSettings, audience, userId, sourceType,
-                        email, mobileNumber, null, null, null, createdUser.getFullName());
+                        email, mobileNumber, null, null, null, createdUser.getFullName(), null);
                 if (repeatedLeadId != null) {
                     return repeatedLeadId;
                 }
@@ -1660,7 +1660,7 @@ public class AudienceService {
                 // Call auth_service to create or fetch existing user
                 // sendCred = false (no email notification)
                 ResolvedLeadUser resolved = resolveLeadUser(userDTO, audience.getInstituteId(),
-                        requestDTO.getAudienceId(), repeatLeadSettings != null, requestDTO.getCounsellorId());
+                        requestDTO.getAudienceId(), repeatLeadSettings, requestDTO.getCounsellorId());
                 createdUser = resolved.user();
                 userId = createdUser.getId();
                 // Prepare effectively final variables for lambda
@@ -1675,7 +1675,7 @@ public class AudienceService {
                         String repeatedLeadId = applySameListRepeat(repeatLeadSettings, audience, userId,
                                 requestDTO.getSourceType(), userDTO.getEmail(), userDTO.getMobileNumber(),
                                 requestDTO.getCreatedByUserId(), requestDTO.getCounsellorId(),
-                                requestDTO.getCounsellorName(), createdUser.getFullName());
+                                requestDTO.getCounsellorName(), createdUser.getFullName(), null);
                         if (repeatedLeadId != null) {
                             recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                             return repeatedLeadId;
@@ -2345,16 +2345,24 @@ public class AudienceService {
      *
      * <p>Kept exactly as before (create or fetch by email, no credentials email) when it is
      * not such a repeat, the lookup fails, or the request names a counsellor other than the
-     * person's current owner (so intake never moves an owned lead).
+     * person's current owner (so intake never moves an owned lead). The exception is a
+     * discarded person, see {@link #anotherCounsellorTakesDiscarded}.
      */
     private ResolvedLeadUser resolveLeadUser(UserDTO userDTO, String instituteId, String audienceId,
-            boolean repeatLead, String requestedCounsellorId) {
-        if (repeatLead && userDTO != null) {
+            LeadDedupSettingService.RepeatLeadSettings repeatLeadSettings, String requestedCounsellorId) {
+        // A phone with stray digits (Meta forms let people type anything) is longer than the
+        // account column takes; auth-service refused the person and the lead was lost. Cut it as
+        // the lead's own phone is cut; the form answer keeps what they typed.
+        if (userDTO != null) userDTO.setMobileNumber(truncateForParentMobileColumn(userDTO.getMobileNumber()));
+        if (repeatLeadSettings != null && userDTO != null) {
             try {
                 String existingId = leadDeduplicationService
                         .findExistingLeadUserIdByPhone(instituteId, audienceId, userDTO.getMobileNumber())
                         .orElse(null);
-                if (existingId != null && canJoinExistingPerson(existingId, instituteId, requestedCounsellorId)) {
+                boolean takesOverDiscarded = existingId != null && anotherCounsellorTakesDiscarded(
+                        repeatLeadSettings, existingId, instituteId, requestedCounsellorId);
+                if (existingId != null && (takesOverDiscarded
+                        || canJoinExistingPerson(existingId, instituteId, requestedCounsellorId))) {
                     List<UserDTO> found = authService.getUsersFromAuthServiceByUserIds(List.of(existingId));
                     UserDTO existing = found == null ? null : found.stream()
                             .filter(u -> u != null && existingId.equals(u.getId()))
@@ -2371,7 +2379,7 @@ public class AudienceService {
                         }
                         logger.info("Repeat lead for audience {} joins existing person {} by phone",
                                 audienceId, existingId);
-                        return new ResolvedLeadUser(existing, newEmail);
+                        return new ResolvedLeadUser(existing, newEmail || takesOverDiscarded);
                     }
                 }
             } catch (Exception e) {
@@ -2388,8 +2396,9 @@ public class AudienceService {
     /**
      * The lead's person record from {@link #resolveLeadUser}. {@code joinedByPhone}: the person
      * was found by phone and this submission's email is not the one on their account, so the
-     * email path would have made (or picked) a different person. Only then does a lead this
-     * person already has in the same list turn the submission into a same-list repeat.
+     * email path would have made (or picked) a different person; or another counsellor is taking
+     * over a discarded person. Only then does a lead this person already has in the same list
+     * turn the submission into a same-list repeat.
      */
     private record ResolvedLeadUser(UserDTO user, boolean joinedByPhone) {
     }
@@ -2410,6 +2419,24 @@ public class AudienceService {
                 .map(p -> p.getAssignedCounselorId())
                 .orElse(null);
         return !StringUtils.hasText(owner) || owner.equals(requestedCounsellorId);
+    }
+
+    /**
+     * repeatLead.discardedToNewCounsellor: a counsellor adds someone whom another counsellor
+     * discarded. Nobody is working that person any more, so the add joins their record (no second
+     * person with the same phone) and, when they already have a lead in this very list, re-opens
+     * it under the new counsellor instead of answering "already submitted". The submission
+     * must name the counsellor, which public forms and webhook retries never do.
+     */
+    private boolean anotherCounsellorTakesDiscarded(LeadDedupSettingService.RepeatLeadSettings repeatLeadSettings,
+            String existingId, String instituteId, String requestedCounsellorId) {
+        if (!repeatLeadSettings.discardedToNewCounsellor() || !StringUtils.hasText(requestedCounsellorId)) {
+            return false;
+        }
+        return userLeadProfileRepository.findByUserIdAndInstituteId(existingId, instituteId)
+                .filter(p -> !requestedCounsellorId.equals(p.getAssignedCounselorId()))
+                .map(p -> isLostLeadStatus(statusGroupOf(instituteId, p.getConversionStatus())))
+                .orElse(false);
     }
 
     /**
@@ -2438,7 +2465,8 @@ public class AudienceService {
      */
     private String applySameListRepeat(LeadDedupSettingService.RepeatLeadSettings repeatLeadSettings,
             Audience audience, String userId, String sourceType, String email, String phone,
-            String createdByUserId, String requestCounsellorId, String requestCounsellorName, String leadName) {
+            String createdByUserId, String requestCounsellorId, String requestCounsellorName, String leadName,
+            String metaLeadId) {
         String audienceId = audience.getId();
         String instituteId = audience.getInstituteId();
         reactivateSoftDeletedLeads(audienceId, userId);
@@ -2454,6 +2482,7 @@ public class AudienceService {
                 .parentEmail(email)
                 .parentMobile(truncateForParentMobileColumn(phone))
                 .createdByUserId(createdByUserId)
+                .platformLeadId(metaLeadId)
                 .build();
         String campaignName = audience.getCampaignName();
         applyCounsellorAssignment(repeatLeadSettings, enquiry, userId, instituteId,
@@ -2471,6 +2500,18 @@ public class AudienceService {
         if (leadInterestWriter != null && existing != null) {
             leadInterestWriter.onRepeatLead(existing.getId(), existing.getAudienceId(), requestDTO);
         }
+    }
+
+    /**
+     * Whether a Meta lead of someone already in this list is a second form fill rather than
+     * a re-read of their first one. Meta leads saved before their Meta id was kept cannot be
+     * told apart, so for those a history pull keeps the old "already submitted" answer.
+     */
+    private boolean isNewMetaEnquiry(String metaLeadId, String audienceId, String userId) {
+        if (metaLeadId == null) return false;
+        AudienceResponse existing = latestActiveLeadInList(audienceId, userId);
+        return existing != null && (!"META_LEAD_ADS".equals(existing.getSourceType())
+                || StringUtils.hasText(existing.getPlatformLeadId()));
     }
 
     /** This person's newest live lead in this list, or null. */
@@ -3057,7 +3098,7 @@ public class AudienceService {
                 // Call auth_service to create or fetch existing user
                 // sendCred = false (no email notification)
                 ResolvedLeadUser resolved = resolveLeadUser(userDTO, audience.getInstituteId(),
-                        requestDTO.getAudienceId(), repeatLeadSettings != null, requestDTO.getCounsellorId());
+                        requestDTO.getAudienceId(), repeatLeadSettings, requestDTO.getCounsellorId());
                 createdUser = resolved.user();
                 userId = createdUser.getId();
 
@@ -3068,7 +3109,7 @@ public class AudienceService {
                         String repeatedLeadId = applySameListRepeat(repeatLeadSettings, audience, userId,
                                 requestDTO.getSourceType(), userDTO.getEmail(), userDTO.getMobileNumber(),
                                 requestDTO.getCreatedByUserId(), requestDTO.getCounsellorId(),
-                                requestDTO.getCounsellorName(), createdUser.getFullName());
+                                requestDTO.getCounsellorName(), createdUser.getFullName(), null);
                         if (repeatedLeadId != null) {
                             recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                             return repeatedLeadId;
@@ -4403,6 +4444,21 @@ public class AudienceService {
                 return Page.empty(pageable);
             }
         }
+        // Bulk-assigned filter: same channel, read from the assignment events.
+        if (Boolean.TRUE.equals(filterDTO.getBulkAssigned())) {
+            if (!StringUtils.hasText(filterInstituteId)) {
+                return Page.empty(pageable);
+            }
+            cfResolution = cfResolution.and(
+                    new vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution(
+                            new java.util.HashSet<>(audienceResponseRepository.findBulkAssignedResponseIds(
+                                    filterInstituteId, filterDTO.getBulkAssignedFromLocal(),
+                                    filterDTO.getBulkAssignedToLocal())),
+                            null));
+            if (cfResolution.shortCircuitsToEmpty()) {
+                return Page.empty(pageable);
+            }
+        }
         String customFieldMatchedIdsCsv = cfResolution.matchedIdsCsv();
         String customFieldExcludedIdsCsv = cfResolution.excludedIdsCsv();
 
@@ -5688,6 +5744,33 @@ public class AudienceService {
     }
 
     /**
+     * Refuses (403) a non-admin who edits or deletes a lead list where the institute keeps that to
+     * admins ({@code LEAD_SETTING.data.campaignEditAdminOnly}, off by default). A list carries the
+     * source and the label of every lead in it, so editing one rewrites them all.
+     */
+    public void requireCampaignEditor(String audienceId, CustomUserDetails user) {
+        String instituteId = audienceRepository.findById(audienceId).map(Audience::getInstituteId).orElse(null);
+        if (instituteId == null || !campaignEditAdminOnly(instituteId) || hasAdminRole(user, instituteId)) {
+            return;
+        }
+        throw new ForbiddenException("Only an admin can change or delete a lead list at this institute");
+    }
+
+    private boolean campaignEditAdminOnly(String instituteId) {
+        String json = instituteRepository.findById(instituteId).map(i -> i.getSetting()).orElse(null);
+        if (!StringUtils.hasText(json)) {
+            return false;
+        }
+        try {
+            return new ObjectMapper().readTree(json).path("setting").path("LEAD_SETTING").path("data")
+                    .path("campaignEditAdminOnly").asBoolean(false);
+        } catch (Exception e) {
+            logger.warn("Could not read campaignEditAdminOnly for institute {}: {}", instituteId, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * The institute whose lead list holds this lead (404 when the lead does not exist, null when
      * its list is gone), for access checks on routes that take a lead id.
      */
@@ -5838,7 +5921,7 @@ public class AudienceService {
 
     /**
      * An enrolled lead also has {@code student} rows, and each keeps its own copy of
-     * name / email / mobile (the Students list and enrolment surfaces read that copy).
+     * name / email / mobile and the personal details (the Students list and enrolment surfaces read that copy).
      * Mirror the edited identity onto every row of this user so a number changed from
      * the lead side shows the same everywhere. Blank values are never copied over.
      */
@@ -5846,7 +5929,13 @@ public class AudienceService {
         boolean hasName = StringUtils.hasText(updates.getFullName());
         boolean hasEmail = StringUtils.hasText(updates.getEmail());
         boolean hasMobile = StringUtils.hasText(updates.getMobileNumber());
-        if (!hasName && !hasEmail && !hasMobile) return;
+        boolean hasAddress = StringUtils.hasText(updates.getAddressLine());
+        boolean hasCity = StringUtils.hasText(updates.getCity());
+        boolean hasPinCode = StringUtils.hasText(updates.getPinCode());
+        boolean hasGender = StringUtils.hasText(updates.getGender());
+        boolean hasBirthDate = updates.getDateOfBirth() != null;
+        if (!hasName && !hasEmail && !hasMobile && !hasAddress && !hasCity && !hasPinCode && !hasGender
+                && !hasBirthDate) return;
 
         List<vacademy.io.admin_core_service.features.institute_learner.entity.Student> students =
                 instituteStudentRepository.findByUserId(userId);
@@ -5855,6 +5944,11 @@ public class AudienceService {
             if (hasName) student.setFullName(updates.getFullName().trim());
             if (hasEmail) student.setEmail(updates.getEmail().trim());
             if (hasMobile) student.setMobileNumber(updates.getMobileNumber().trim());
+            if (hasAddress) student.setAddressLine(updates.getAddressLine().trim());
+            if (hasCity) student.setCity(updates.getCity().trim());
+            if (hasPinCode) student.setPinCode(updates.getPinCode().trim());
+            if (hasGender) student.setGender(updates.getGender().trim());
+            if (hasBirthDate) student.setDateOfBirth(updates.getDateOfBirth());
         });
         instituteStudentRepository.saveAll(students);
     }
@@ -6583,6 +6677,14 @@ public class AudienceService {
 
         String instituteId = audience.getInstituteId();
 
+        // Every Meta lead arrives from the webhook and again from the poller. Without this
+        // check a repeat enquiry was counted as a new reattempt on each delivery.
+        String metaLeadId = metaPlatformLeadId(formProvider, processedData.getMetadata());
+        if (metaLeadId != null && audienceResponseRepository.metaLeadAlreadyTaken(audienceId, metaLeadId)) {
+            logger.info("Meta lead {} is already in audience {}, delivery ignored", metaLeadId, audienceId);
+            return "This lead was already received";
+        }
+
         // Extract email from processed data. Meta/Facebook lead forms (and some
         // Google/Zoho forms) frequently have NO email field at all, or the admin
         // never mapped one — historically this threw and the lead was silently
@@ -6642,7 +6744,7 @@ public class AudienceService {
                 .mobileNumber(processedData.getPhone())
                 .build();
 
-        ResolvedLeadUser resolved = resolveLeadUser(userDTO, instituteId, audienceId, repeatLeadSettings != null, null);
+        ResolvedLeadUser resolved = resolveLeadUser(userDTO, instituteId, audienceId, repeatLeadSettings, null);
         UserDTO createdUser = resolved.user();
         String userId = createdUser.getId();
 
@@ -6658,10 +6760,13 @@ public class AudienceService {
 
         // Duplicate submission guard
         if (audienceResponseRepository.existsByAudienceIdAndUserId(audienceId, userId)) {
-            if (resolved.joinedByPhone()) {
+            // A Meta lead with a new id is a person filling the form again, even when they typed
+            // the same email: a repeat of their lead here, not a delivery to drop.
+            if (resolved.joinedByPhone()
+                    || (repeatLeadSettings != null && isNewMetaEnquiry(metaLeadId, audienceId, userId))) {
                 String repeatedLeadId = applySameListRepeat(repeatLeadSettings, audience, userId, formProvider,
                         processedData.getEmail(), processedData.getPhone(), null, null, null,
-                        createdUser.getFullName());
+                        createdUser.getFullName(), metaLeadId);
                 if (repeatedLeadId != null) {
                     recordWebhookCampaignTouch(webhookUtm, instituteId, userId, processedData, audienceId);
                     return repeatedLeadId;

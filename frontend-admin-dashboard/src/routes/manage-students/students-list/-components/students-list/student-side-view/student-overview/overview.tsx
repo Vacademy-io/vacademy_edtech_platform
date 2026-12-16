@@ -3,6 +3,7 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { BatchForSessionType } from '@/schemas/student/student-list/institute-schema';
+import { toDateInputValue } from './date-of-birth';
 import { StudentTable } from '@/types/student-table-types';
 
 // Stable, untranslated dispatch keys — NEVER localize these. student-overview.tsx
@@ -25,6 +26,7 @@ export const OverviewFieldKey = {
     Session: 'SESSION',
     EnrollmentNo: 'ENROLLMENT_NO',
     Gender: 'GENDER',
+    DateOfBirth: 'DATE_OF_BIRTH',
     School: 'SCHOOL',
     Country: 'COUNTRY',
     State: 'STATE',
@@ -130,6 +132,11 @@ export const buildOverviewData = (
               ]
             : []),
         ...(show('gender') ? [row(OverviewFieldKey.Gender, t('fields.gender'), selectedStudent.gender)] : []),
+        row(
+            OverviewFieldKey.DateOfBirth,
+            t('fields.dateOfBirth', { defaultValue: 'Date of Birth' }),
+            toDateInputValue(selectedStudent.date_of_birth)
+        ),
         ...(show('linked_institute_name')
             ? [row(OverviewFieldKey.School, t('fields.school'), selectedStudent.linked_institute_name)]
             : []),

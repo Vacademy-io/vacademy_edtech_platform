@@ -72,6 +72,14 @@
             "placeholder": "Marqué durant",
             "any": "Marqué : à tout moment",
             "stillCurrent": "Toujours dans ce statut (en attente)"
+        },
+        "bulkAssigned": {
+            "none": "Any assignment",
+            "any": "Bulk assigned: any time",
+            "today": "Bulk assigned: today",
+            "yesterday": "Bulk assigned: yesterday",
+            "7d": "Bulk assigned: last 7 days",
+            "30d": "Bulk assigned: last 30 days"
         }
     },
     "toolbar": {

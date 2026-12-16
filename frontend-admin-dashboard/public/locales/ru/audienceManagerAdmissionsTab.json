@@ -15,7 +15,27 @@
             "admissionDate": "Дата зачисления",
             "courses": "Курсы",
             "courseCount": "Кол-во курсов",
-            "mainCourse": "Основной курс"
+            "mainCourse": "Основной курс",
+            "enrollmentNumber": "Enrolment no.",
+            "campaign": "Campaign / list",
+            "status": "Admission status",
+            "installments": "Instalments",
+            "installmentsPending": "Instalments pending",
+            "nextDueDate": "Next due date"
+        },
+        "pendingOf": "{{pending}} of {{total}} instalments pending",
+        "status": {
+            "ACTIVE": "Active",
+            "INVITED": "Invited",
+            "COMPLETED": "Completed"
+        },
+        "filter": {
+            "search": "Name, phone, email or enrolment no.",
+            "none": "Not set",
+            "minInstallments": "Min",
+            "maxInstallments": "Max",
+            "clear": "Clear filters",
+            "count": "{{shown}} of {{total}} admissions"
         }
     },
     "column": {

@@ -125,7 +125,7 @@ public class AdPlatformWebhookService {
                             .findByPlatformFormIdAndVendorAndIsActiveTrue(formId, "META_LEAD_ADS");
 
                     if (connectorOpt.isEmpty()) {
-                        log.warn("No active META_LEAD_ADS connector for form_id={}", formId);
+                        warnUnconnectedForm(formId, val.path("page_id").asText(null));
                         continue;
                     }
                     processLeadsFromStrategy(strategy, rawBody, connectorOpt.get());
@@ -310,12 +310,14 @@ public class AdPlatformWebhookService {
         MetaLeadAdsStrategy.LeadPullResult pull =
                 metaLeadAdsStrategy.fetchLeadsSince(connector, sinceEpochSeconds, maxPages);
         List<NormalizedLeadData> leads = pull.leads();
+        int failed = 0;
         for (NormalizedLeadData lead : leads) {
             try {
                 submitNormalizedLead(lead, connector);
             } catch (Exception e) {
-                log.error("Failed to submit polled lead {} from connector {}",
-                        lead.getPlatformLeadId(), connector.getId(), e);
+                failed++;
+                log.warn("Polled lead {} from connector {} was not saved: {}",
+                        lead.getPlatformLeadId(), connector.getId(), e.getMessage(), e);
             }
         }
         // Meta returns /leads newest-first, so data[0] is the most recent. The caller
@@ -326,13 +328,33 @@ public class AdPlatformWebhookService {
             log.info("Poll ingested {} lead(s) for connector {} (form {})",
                     leads.size(), connector.getId(), connector.getPlatformFormId());
         }
-        return new PollResult(leads.size(), pull.truncated(), newestLeadId);
+        return new PollResult(leads.size(), pull.truncated(), newestLeadId, failed);
     }
 
     /** Outcome of a poll: count fetched, whether the page cap cut it short (older
      *  leads remain — caller keeps its cursor so they're retried), and the newest
-     *  lead id for the caller's targeted cursor write. */
-    public record PollResult(int fetched, boolean truncated, String newestLeadId) {}
+     *  lead id for the caller's targeted cursor write. {@code failed} leads were read from
+     *  Meta but not saved — the caller keeps its cursor so the next poll tries them again
+     *  (leads already saved are recognised by their Meta id and skipped). */
+    public record PollResult(int fetched, boolean truncated, String newestLeadId, int failed) {}
+
+    /**
+     * Leads are arriving for a Meta form nobody connected, so they never reach the CRM. Names
+     * the page and, when another form of that page is connected, the institute it belongs to.
+     */
+    private void warnUnconnectedForm(String formId, String pageId) {
+        String instituteIds = "unknown";
+        try {
+            if (StringUtils.hasText(pageId)) {
+                List<String> owners = connectorRepository.findInstituteIdsByPlatformPageId(pageId);
+                if (!owners.isEmpty()) instituteIds = String.join(",", owners);
+            }
+        } catch (Exception e) {
+            log.debug("Institute lookup for Meta page {} failed: {}", pageId, e.getMessage());
+        }
+        log.warn("No active META_LEAD_ADS connector for form_id={} page_id={} institute={}: lead not saved",
+                formId, pageId, instituteIds);
+    }
 
     // Note: @Transactional omitted intentionally — self-invocation from @Async bypasses AOP.
     // audienceService.submitLeadFromFormWebhook() is itself @Transactional.

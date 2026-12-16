@@ -166,4 +166,34 @@ class WebhookLeadCampaignAttributionTest {
         assertEquals("ZOHO_FORMS_WEBHOOK", saved.getSourceId());
         verifyNoInteractions(utm);
     }
+
+    private String submitMeta(String metaLeadId, String phone) {
+        return service.submitLeadFromFormWebhook("aud-1", ProcessedFormDataDTO.builder()
+                .email("asha@example.com").fullName("Asha Rao").phone(phone)
+                .formFields(Map.of())
+                .metadata(Map.of("platform_lead_id", metaLeadId, "leadgen_id", metaLeadId))
+                .build(), "META_LEAD_ADS");
+    }
+
+    /** The webhook and the poller both deliver every Meta lead; the second one changes nothing. */
+    @Test
+    void aMetaLeadDeliveredTwiceIsTakenOnce() throws Exception {
+        when(responses.metaLeadAlreadyTaken("aud-1", "1715175643336081")).thenReturn(true);
+
+        submitMeta("1715175643336081", "+919876543210");
+
+        verify(responses, never()).save(any(AudienceResponse.class));
+        verify((AuthService) get("authService"), never()).createUserFromAuthService(any(), any(), anyBoolean());
+    }
+
+    /** A phone typed with extra digits used to fail the account and lose the lead. */
+    @Test
+    void anOverlongPhoneNoLongerLosesTheLead() throws Exception {
+        submitMeta("1637416407644250", "+91987654321098765432109876543210");
+
+        ArgumentCaptor<UserDTO> account = ArgumentCaptor.forClass(UserDTO.class);
+        verify((AuthService) get("authService")).createUserFromAuthService(account.capture(), eq("inst-1"), anyBoolean());
+        org.junit.jupiter.api.Assertions.assertTrue(account.getValue().getMobileNumber().length() <= 20);
+        verify(responses).save(any(AudienceResponse.class));
+    }
 }

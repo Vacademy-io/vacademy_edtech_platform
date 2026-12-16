@@ -324,6 +324,11 @@ public class LeadDeduplicationService {
         if (emailNote != null) {
             metadata.put("email", repeat.getParentEmail().trim());
         }
+        // Which Meta lead this was, so the same one delivered again is recognised
+        // (AudienceResponseRepository.metaLeadAlreadyTaken).
+        if (repeat.getPlatformLeadId() != null && !repeat.getPlatformLeadId().isBlank()) {
+            metadata.put("platform_lead_id", repeat.getPlatformLeadId());
+        }
         timelineEventService.logJourneyEvent(
                 "AUDIENCE_RESPONSE",
                 primary.getResponseId(),

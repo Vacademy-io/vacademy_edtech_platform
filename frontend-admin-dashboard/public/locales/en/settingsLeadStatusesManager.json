@@ -61,7 +61,9 @@
         "saved": "Admission rule saved",
         "saveFailed": "Failed to save the admission rule",
         "loadFailed": "Couldn’t load this setting. Refresh the page to try again.",
-        "convertedFallback": "Converted"
+        "convertedFallback": "Converted",
+        "keep": "Keep {{status}} while a course is assigned",
+        "keepHint": "Staff can’t change this status while the person is enrolled in a course. They have to remove the course first."
     },
     "onHold": "Save or discard your edits first.",
     "hierarchyHint": "Group detailed reasons under a stage, e.g. Lost › Fees too high. Reports roll sub-statuses up into their stage.",

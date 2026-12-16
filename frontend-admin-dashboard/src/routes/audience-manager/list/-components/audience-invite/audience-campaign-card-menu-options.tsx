@@ -60,6 +60,7 @@ import { UtmBuilderDialog } from '@/components/common/utm/utm-builder-dialog';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { useCanEditCampaigns } from '@/hooks/use-can-edit-campaigns';
 
 interface AudienceCampaignCardMenuOptionsProps {
     campaign: CampaignItem;
@@ -82,6 +83,7 @@ export const AudienceCampaignCardMenuOptions = ({
     const [openEmbedDialog, setOpenEmbedDialog] = useState(false);
     const [openQrDialog, setOpenQrDialog] = useState(false);
     const { blockImport } = useDataPrivacy();
+    const canEdit = useCanEditCampaigns();
     const [openBulkImportDialog, setOpenBulkImportDialog] = useState(false);
     const [openSendMessageDialog, setOpenSendMessageDialog] = useState(false);
     const [openLinkedWorkflowsDialog, setOpenLinkedWorkflowsDialog] = useState(false);
@@ -270,10 +272,12 @@ export const AudienceCampaignCardMenuOptions = ({
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={handleEdit}>
-                        <Edit2 className="mr-2 size-4" />
-                        {t('menu.edit')}
-                    </DropdownMenuItem>
+                    {canEdit && (
+                        <DropdownMenuItem onClick={handleEdit}>
+                            <Edit2 className="mr-2 size-4" />
+                            {t('menu.edit')}
+                        </DropdownMenuItem>
+                    )}
                     {!isOptOut && (
                         <DropdownMenuItem onClick={handleAddResponse}>
                             <UserPlus className="mr-2 size-4" />
@@ -356,14 +360,18 @@ export const AudienceCampaignCardMenuOptions = ({
                         <Code2 className="mr-2 size-4" />
                         {t('menu.getEmbedCode')}
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                        className="text-red-600 focus:text-red-600"
-                        onClick={() => setOpenDeleteDialog(true)}
-                    >
-                        <Trash2 className="mr-2 size-4" />
-                        {t('menu.delete')}
-                    </DropdownMenuItem>
+                    {canEdit && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                className="text-red-600 focus:text-red-600"
+                                onClick={() => setOpenDeleteDialog(true)}
+                            >
+                                <Trash2 className="mr-2 size-4" />
+                                {t('menu.delete')}
+                            </DropdownMenuItem>
+                        </>
+                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
 

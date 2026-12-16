@@ -61,6 +61,7 @@ public class AdmissionReportService {
     private static final String ENR_CTE = """
             enr AS (
                 SELECT s.id, s.user_id, s.user_plan_id, s.created_at, ps.package_id, p.package_name,
+                       s.status, NULLIF(TRIM(s.institute_enrollment_number), '') AS enrollment_number,
                        p.comma_separated_tags,
                        COALESCE(s.sub_org_id, ei.sub_org_id, up.sub_org_id) AS centre_id,
                        COALESCE(s.enrolled_date, (s.created_at AT TIME ZONE 'UTC' AT TIME ZONE :tz)::date) AS enr_day,
@@ -110,7 +111,9 @@ public class AdmissionReportService {
             ),
             courses AS (
                 SELECT user_id, month, COUNT(DISTINCT package_id) AS n_courses, MIN(enr_day) AS first_day,
-                       STRING_AGG(DISTINCT package_name, ', ' ORDER BY package_name) AS course_names
+                       STRING_AGG(DISTINCT package_name, ', ' ORDER BY package_name) AS course_names,
+                       STRING_AGG(DISTINCT enrollment_number, ', ') AS enrollment_numbers,
+                       STRING_AGG(DISTINCT status, ', ')            AS statuses
                 FROM enr GROUP BY user_id, month
             ),
             plans AS (
@@ -120,7 +123,11 @@ public class AdmissionReportService {
             money AS (
                 SELECT pl.user_id, pl.month,
                        SUM(f.amount_expected)             AS fee,
-                       SUM(COALESCE(f.amount_paid, 0))    AS paid
+                       SUM(COALESCE(f.amount_paid, 0))    AS paid,
+                       COUNT(*)                           AS installments,
+                       COUNT(*) FILTER (WHERE f.amount_expected > COALESCE(f.amount_paid, 0)) AS installments_pending,
+                       to_char(MIN(f.due_date) FILTER (WHERE f.amount_expected > COALESCE(f.amount_paid, 0)),
+                               'YYYY-MM-DD')              AS next_due
                 FROM plans pl
                 JOIN student_fee_payment f ON f.user_plan_id = pl.user_plan_id
                 WHERE f.amount_expected IS NOT NULL
@@ -128,16 +135,18 @@ public class AdmissionReportService {
                 GROUP BY pl.user_id, pl.month
             ),
             ld AS (
-                SELECT ulp.user_id,
+                SELECT ulp.user_id, cs.month,
                        """ + ReportSourceSql.firstEnquirySource("fe", "ulp.best_source_type") + """
                            AS source_type,
                        """ + ReportSourceSql.firstEnquiryFromCampaignType("fe") + """
                            AS from_campaign,
                        fe.audience_id AS first_audience_id,
                        COALESCE(lu.user_id, ulp.assigned_counselor_id) AS counsellor_id
-                FROM user_lead_profile ulp
+                FROM courses cs
+                JOIN user_lead_profile ulp ON ulp.user_id = cs.user_id
                 LEFT JOIN audience_response ar ON ar.id = ulp.best_score_response_id
-                """ + ReportSourceSql.firstEnquiryJoin("fe", "ulp.user_id", "ulp.institute_id") + """
+                """ + ReportSourceSql.firstEnquiryJoin("fe", "ulp.user_id", "ulp.institute_id",
+                        ReportSourceSql.dayAfter("cs.first_day")) + """
                 LEFT JOIN LATERAL (
                     SELECT lu2.user_id FROM linked_users lu2
                     WHERE lu2.source = 'ENQUIRY' AND lu2.source_id = ar.enquiry_id
@@ -145,7 +154,6 @@ public class AdmissionReportService {
                 ) lu ON true
                 WHERE ulp.institute_id = :instituteId
                   AND ulp.merged_into_user_id IS NULL
-                  AND ulp.user_id IN (SELECT user_id FROM main)
             )
             """ + "%FIELD_CTE%" + """
             SELECT m.user_id, m.month, to_char(c.first_day, 'YYYY-MM-DD') AS first_day,
@@ -153,11 +161,13 @@ public class AdmissionReportService {
                    COALESCE(mo.fee, 0)  AS fee,
                    COALESCE(mo.paid, 0) AS paid,
                    ld.source_type, ld.from_campaign, ld.first_audience_id, ld.counsellor_id, m.centre_id,
-                   fv.value AS field_value
+                   fv.value AS field_value, c.enrollment_numbers, c.statuses,
+                   COALESCE(mo.installments, 0) AS installments,
+                   COALESCE(mo.installments_pending, 0) AS installments_pending, mo.next_due
             FROM main m
             JOIN courses c ON c.user_id = m.user_id AND c.month = m.month
             LEFT JOIN money mo ON mo.user_id = m.user_id AND mo.month = m.month
-            LEFT JOIN ld ON ld.user_id = m.user_id
+            LEFT JOIN ld ON ld.user_id = m.user_id AND ld.month = m.month
             LEFT JOIN fv ON fv.user_id = m.user_id AND fv.month = m.month
             WHERE (:scopeCsv IS NULL OR ld.counsellor_id = ANY(STRING_TO_ARRAY(:scopeCsv, ',')))
               AND (:centreCsv IS NULL OR COALESCE(m.centre_id, 'NONE') = ANY(STRING_TO_ARRAY(:centreCsv, ',')))
@@ -238,16 +248,22 @@ public class AdmissionReportService {
 
     private static final String FIELD_NAME_SQL = "SELECT field_name FROM custom_fields WHERE id = :fieldId";
 
+    /** What only the student list shows. */
+    record Extra(String enrollmentNumbers, String statuses, int installments, int pending, String nextDue) {
+        static final Extra NONE = new Extra(null, null, 0, 0, null);
+    }
+
     record AdmissionRow(String userId, String month, String packageId, String packageName,
                                 String tag, int courses, double fee, double paid,
                                 String source, boolean fromCampaign, String counsellorId, String fieldValue,
-                                String firstAudienceId, String day, String courseNames, String centreId) {
+                                String firstAudienceId, String day, String courseNames, String centreId,
+                                Extra extra) {
 
         AdmissionRow(String userId, String month, String packageId, String packageName,
                      String tag, int courses, double fee, double paid,
                      String source, boolean fromCampaign, String counsellorId, String fieldValue) {
             this(userId, month, packageId, packageName, tag, courses, fee, paid, source, fromCampaign,
-                    counsellorId, fieldValue, null, null, null, null);
+                    counsellorId, fieldValue, null, null, null, null, Extra.NONE);
         }
     }
 
@@ -307,7 +323,7 @@ public class AdmissionReportService {
     }
 
     /** Most admissions the student list returns; student details are fetched for each one. */
-    static final int MAX_STUDENT_ROWS = 5000;
+    static final int MAX_STUDENT_ROWS = 10000;
     private static final int AUTH_BATCH_SIZE = 500;
 
     /**
@@ -335,6 +351,8 @@ public class AdmissionReportService {
         Map<String, UserDTO> students = resolveUsers(rows.stream().map(AdmissionRow::userId).toList());
         Map<String, String> counsellors = resolveNames(rows.stream().map(AdmissionRow::counsellorId).toList());
 
+        Map<String, String> campaigns = campaignNames(rows.stream().map(AdmissionRow::firstAudienceId).toList());
+
         List<AdmissionStudentsDTO.Row> out = rows.stream().map(r -> {
             UserDTO u = students.get(r.userId());
             return AdmissionStudentsDTO.Row.builder()
@@ -349,6 +367,7 @@ public class AdmissionReportService {
                     .mainCourse(r.packageName())
                     .courseTag(r.tag())
                     .source(r.source())
+                    .campaign(r.firstAudienceId() == null ? null : campaigns.get(r.firstAudienceId()))
                     .counsellorId(r.counsellorId())
                     .counsellorName(r.counsellorId() == null ? null
                             : counsellors.getOrDefault(r.counsellorId(), r.counsellorId()))
@@ -356,6 +375,11 @@ public class AdmissionReportService {
                     .fees(round2(r.fee()))
                     .paid(round2(r.paid()))
                     .due(round2(r.fee() - r.paid()))
+                    .enrollmentNumber(r.extra().enrollmentNumbers())
+                    .status(r.extra().statuses())
+                    .installments(r.extra().installments())
+                    .installmentsPending(r.extra().pending())
+                    .nextDueDate(r.extra().nextDue())
                     .build();
         }).toList();
 
@@ -365,6 +389,18 @@ public class AdmissionReportService {
                 .rows(out)
                 .truncated(truncated)
                 .build();
+    }
+
+    /** Lead list names by id; a list deleted since keeps its name. */
+    private Map<String, String> campaignNames(Collection<String> audienceIds) {
+        List<String> ids = audienceIds.stream()
+                .filter(s -> s != null && !s.isBlank()).distinct().collect(Collectors.toList());
+        Map<String, String> out = new LinkedHashMap<>();
+        if (ids.isEmpty()) return out;
+        jdbc.query("SELECT id, campaign_name FROM audience WHERE id IN (:ids)",
+                new MapSqlParameterSource("ids", ids),
+                rs -> { out.put(rs.getString("id"), rs.getString("campaign_name")); });
+        return out;
     }
 
     /** Latest admission day first, then month, then student, so the order is stable. */
@@ -514,7 +550,7 @@ public class AdmissionReportService {
         LocalDate from = parseOr(fromDate, to.minusDays(DEFAULT_RANGE_DAYS - 1L));
         List<String> tagOrder = settings.courseGroupOrder() == null ? List.of() : settings.courseGroupOrder();
 
-        MapSqlParameterSource p = new MapSqlParameterSource()
+        MapSqlParameterSource p = ReportSourceSql.bind(new MapSqlParameterSource(), settings)
                 .addValue("instituteId", instituteId)
                 .addValue("tz", zone.getId())
                 .addValue("fromDay", java.sql.Date.valueOf(from), Types.DATE)
@@ -543,7 +579,9 @@ public class AdmissionReportService {
                 rs.getString("first_audience_id"),
                 rs.getString("first_day"),
                 rs.getString("course_names"),
-                trimToNull(rs.getString("centre_id"))));
+                trimToNull(rs.getString("centre_id")),
+                new Extra(rs.getString("enrollment_numbers"), rs.getString("statuses"), rs.getInt("installments"),
+                        rs.getInt("installments_pending"), rs.getString("next_due"))));
     }
 
     /** The day's local midnight in {@code zone}, as the UTC wall clock created_at is stored in. */

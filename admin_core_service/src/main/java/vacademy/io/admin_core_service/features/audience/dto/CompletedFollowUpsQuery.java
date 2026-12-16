@@ -27,6 +27,8 @@ public class CompletedFollowUpsQuery {
     private List<String> audienceIds;
     private UtmListFilterDTO utmFilters;
     private List<String> interestLevels;
+    /** Lead tier keys, comma-separated, read the way the leads list reads them. */
+    private String leadTier;
     private Integer page;
     private Integer size;
     private Boolean includeLeadDetail;

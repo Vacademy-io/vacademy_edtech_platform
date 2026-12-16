@@ -192,10 +192,7 @@ export function FollowUpsCalendarView({
             </div>
 
             {error ? (
-                <LeadEmptyState
-                    title={t('error.title')}
-                    description={t('error.description')}
-                />
+                <LeadEmptyState title={t('error.title')} description={t('error.description')} />
             ) : (
                 <>
                     {/* Grid view (md+) */}

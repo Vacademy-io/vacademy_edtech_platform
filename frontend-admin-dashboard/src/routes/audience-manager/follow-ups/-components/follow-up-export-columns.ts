@@ -20,7 +20,9 @@
  */
 import {
     fmtWhen,
+    formatCommentsForExport,
     formatJourneyForExport,
+    formatOtherActivityForExport,
     type JourneyEvent,
 } from '@/components/shared/leads/lead-journey-export';
 import { parseHtmlToString } from '@/lib/utils';
@@ -82,6 +84,8 @@ export interface ExportColumnLabels {
     nextAction: string;
     activityNotes: string;
     leadJourney: string;
+    comments: string;
+    otherActivity: string;
     followUpHistory: string;
 }
 
@@ -118,6 +122,8 @@ export const buildExportHeader = (
     labels.nextAction,
     labels.activityNotes,
     labels.leadJourney,
+    labels.comments,
+    labels.otherActivity,
     labels.followUpHistory,
     ...customFields.map((f) => f.label),
 ];
@@ -163,10 +169,15 @@ export const formatFollowUpHistory = (items: FollowUpHistoryItem[] | undefined):
         })
         .join('\n');
 
-/** The Activity column's recent entries (latest first), the journey, the follow-ups. */
+/**
+ * The Activity column's recent entries (latest first), the whole journey, the same journey split
+ * into what people wrote and what the system logged, the follow-ups.
+ */
 const activityCells = (activity: ExportLeadActivity | undefined): string[] => [
     formatJourneyForExport(activity?.notes?.recent),
     formatJourneyForExport(activity?.journey),
+    formatCommentsForExport(activity?.journey),
+    formatOtherActivityForExport(activity?.journey),
     formatFollowUpHistory(activity?.followUps),
 ];
 

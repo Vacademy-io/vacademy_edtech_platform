@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.audience.dto.reports.AdmissionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.AdmissionStudentsDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.CohortAnalysisReportDTO;
+import vacademy.io.admin_core_service.features.audience.dto.reports.CollectionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenueForecastDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenuePaymentsDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenueReportDTO;
@@ -100,6 +101,20 @@ public class RevenueReportController {
             @RequestAttribute("user") CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("crmReports.getRevenuePayments", user, instituteId);
         return ResponseEntity.ok(revenueReportService.getRevenuePayments(
+                instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
+    }
+
+    /** Collected money by the report's custom field (e.g. Branch) and the account it was received in. */
+    @GetMapping("/revenue/collections")
+    public ResponseEntity<CollectionReportDTO> getCollections(
+            @RequestParam String instituteId,
+            @RequestParam(required = false) String fromDate,
+            @RequestParam(required = false) String toDate,
+            @RequestParam(required = false) String teamId,
+            @RequestParam(required = false) String counsellorUserId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCollections", user, instituteId);
+        return ResponseEntity.ok(revenueReportService.getCollections(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }
 

@@ -166,6 +166,7 @@ public class AudienceController {
             @RequestBody AudienceDTO audienceDTO,
             @RequestAttribute("user") CustomUserDetails user) {
 
+        audienceService.requireCampaignEditor(audienceId, user);
         String updatedId = audienceService.updateCampaign(audienceId, audienceDTO);
         return ResponseEntity.ok(updatedId);
     }
@@ -253,6 +254,8 @@ public class AudienceController {
         // deleteCampaign only finds the list inside instituteId; this makes sure
         // the caller is staff of that institute.
         requireListStaff(user, instituteId);
+
+        audienceService.requireCampaignEditor(audienceId, user);
 
         audienceService.deleteCampaign(audienceId, instituteId);
         return ResponseEntity.ok("Campaign deleted successfully");

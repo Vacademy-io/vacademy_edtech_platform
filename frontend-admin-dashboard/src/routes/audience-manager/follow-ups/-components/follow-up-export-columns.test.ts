@@ -44,6 +44,8 @@ const LABELS: ExportColumnLabels = {
     nextAction: 'Next action',
     activityNotes: 'Activity & Notes',
     leadJourney: 'Lead Journey',
+    comments: 'Comments only',
+    otherActivity: 'Other activity',
     followUpHistory: 'Follow-up history',
 };
 
@@ -101,7 +103,7 @@ describe('buildExportHeader', () => {
     it('appends one column per custom field, so a Courses field becomes a Courses column', () => {
         const header = buildExportHeader(LABELS, [{ id: 'cf-course', label: 'Courses' }]);
         expect(header[header.length - 1]).toBe('Courses');
-        expect(header).toHaveLength(16);
+        expect(header).toHaveLength(18);
     });
 });
 
@@ -138,6 +140,8 @@ describe('rows line up with the header', () => {
             '',
             '',
             '',
+            '',
+            '',
             'ADCT OFFLINE PUNE',
         ]);
     });
@@ -170,7 +174,7 @@ describe('rows line up with the header', () => {
         // both land in the note column.
         expect(row[8]).toBe('Spoke, wants next batch — Not interested');
         expect(row[4]).toBe('Aparna Gaikwad');
-        expect(row[15]).toBe('ADCT OFFLINE PUNE');
+        expect(row[17]).toBe('ADCT OFFLINE PUNE');
     });
 
     // The table's Activity column was on screen but not in the CSV.

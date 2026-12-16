@@ -250,4 +250,36 @@ class AdmissionCourseRuleServiceTest {
                 .contains("ei.institute_id = :instituteId")
                 .doesNotContain("::");
     }
+
+    // ── keepWhileEnrolled ────────────────────────────────────────────────────
+
+    private void keepWhileEnrolled() {
+        Institute institute = mock(Institute.class);
+        when(institute.getSetting()).thenReturn(
+                "{\"setting\":{\"LEAD_SETTING\":{\"data\":{\"admissionCourseRule\":{\"keepWhileEnrolled\":true}}}}}");
+        when(instituteRepository.findById(INST)).thenReturn(Optional.of(institute));
+        when(dao.enrolledOnStage(any(), anyCollection(), any())).thenReturn(java.util.Set.of("lead-enrolled"));
+    }
+
+    @Test
+    void anEnrolledAdmissionStaysUntilTheCourseIsRemoved() {
+        keepWhileEnrolled();
+        assertThatThrownBy(() -> service.requireAllowedForStaff("lead-enrolled", "st-int"))
+                .isInstanceOfSatisfying(VacademyException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT))
+                .hasMessageContaining("Admission Taken").hasMessageContaining("Remove the course first");
+        assertThat(service.refusedForStaff("st-int", List.of("lead-enrolled", "lead-open")))
+                .containsExactly("lead-enrolled");
+    }
+
+    @Test
+    void theKeepRuleIsOffByDefaultAndLeavesAdmissionsAlone() {
+        when(dao.enrolledOnStage(any(), anyCollection(), any())).thenReturn(java.util.Set.of("lead-enrolled"));
+        service.requireAllowedForStaff("lead-enrolled", "st-int");
+        assertThat(service.refusedForStaff("st-int", List.of("lead-enrolled"))).isEmpty();
+        verify(dao, never()).enrolledOnStage(any(), anyCollection(), any());
+
+        keepWhileEnrolled();
+        service.requireAllowedForStaff("lead-enrolled", "st-won");
+    }
 }

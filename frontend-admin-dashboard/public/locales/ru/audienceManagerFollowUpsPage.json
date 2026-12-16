@@ -124,7 +124,8 @@
         "campaignType": "Все: {{term}}",
         "audience": "Все: {{term}}",
         "audienceUntitled": "Аудитория без названия",
-        "interestLevel": "Все уровни интереса"
+        "interestLevel": "Все уровни интереса",
+        "tierUnclassified": "Unclassified"
     },
     "completedRange": {
         "preset_one": "Сегодня",

@@ -54,4 +54,35 @@ class UserLeadProfileStatusKeyTest {
         assertThat(service.canonicalStatusKey(INST, "converted")).isEqualTo("CONVERTED");
         assertThat(service.canonicalStatusKey(INST, null)).isNull();
     }
+
+    // ── a student who enquires again ─────────────────────────────────────────
+
+    @Mock private vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository profiles;
+    @Mock private vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository responses;
+
+    private vacademy.io.admin_core_service.features.audience.entity.UserLeadProfile student(String status, boolean enquiredAgain) {
+        UserLeadProfileService spied = org.mockito.Mockito.spy(service);
+        org.springframework.test.util.ReflectionTestUtils.setField(spied, "userLeadProfileRepository", profiles);
+        org.springframework.test.util.ReflectionTestUtils.setField(spied, "audienceResponseRepository", responses);
+        var profile = new vacademy.io.admin_core_service.features.audience.entity.UserLeadProfile();
+        profile.setUserId("u1");
+        profile.setInstituteId(INST);
+        profile.setConversionStatus(status);
+        when(profiles.findByUserIdAndInstituteId("u1", INST)).thenReturn(java.util.Optional.of(profile));
+        when(responses.enquiredAfterLatestEnrolment("u1", INST)).thenReturn(enquiredAgain);
+        org.mockito.Mockito.doReturn(true).when(spied).hasConvertingEnrollment("u1", INST);
+        spied.mirrorConversionStatusFromLead("u1", INST, "CALL_BACK");
+        return profile;
+    }
+
+    @Test
+    void aStudentWorkedForAnotherCourseTakesThePickedStatus() {
+        assertThat(student("NEW", true).getConversionStatus()).isEqualTo("CALL_BACK");
+    }
+
+    @Test
+    void anEnrolledStudentWithoutANewEnquiryStaysConverted() {
+        assertThat(student("CONVERTED", true).getConversionStatus()).isEqualTo("CONVERTED");
+        assertThat(student("NEW", false).getConversionStatus()).isEqualTo("CONVERTED");
+    }
 }

@@ -109,7 +109,7 @@ public class LeadFollowupController {
                 leadFollowupService.completed(user, q.getInstituteId(), q.getCounsellorUserId(),
                         q.getSearch(), toTimestamp(q.getClosedFrom()), toTimestamp(q.getClosedTo()),
                         q.getLeadStatusId(), q.getLeadStatusExcludeId(),
-                        audienceIdsCsv, q.getUtmFilters(), q.getInterestLevels(),
+                        audienceIdsCsv, q.getUtmFilters(), q.getInterestLevels(), q.getLeadTier(),
                         PageRequest.of(page, size), Boolean.TRUE.equals(q.getIncludeLeadDetail())));
     }
 

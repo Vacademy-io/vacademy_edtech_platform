@@ -94,6 +94,8 @@ const fetchRevenuePayments = vi.fn(
 vi.mock('../../-services/get-revenue-reports', () => ({
     revenueQueryKey: () => ['revenue-test'],
     fetchRevenue: () => Promise.resolve(report),
+    collectionsQueryKey: () => ['collections-test'],
+    fetchCollections: () => Promise.resolve({ currency: 'INR', field_name: 'Branch', rows: [] }),
     revenuePaymentsQueryKey: (p: { counsellorUserId?: string }) => [
         'payments-test',
         p.counsellorUserId,

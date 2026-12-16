@@ -11,6 +11,7 @@ import {
     ListBullets,
     MagnifyingGlass,
     Megaphone,
+    UserPlus,
     X,
 } from '@phosphor-icons/react';
 import { useSearch } from '@tanstack/react-router';
@@ -52,6 +53,8 @@ import { fetchLatestNotesBatch, useLatestNotesBatch } from '@/hooks/use-latest-n
 import { fetchLeadJourneyBatch } from '@/components/shared/leads/lead-journey-export';
 import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { exportStatusCells } from '@/components/shared/leads/lead-status-tree';
+import { useLeadTiers } from '@/hooks/use-lead-tiers';
+import { BulkAssignCounsellorDialog } from '@/components/shared/leads/bulk-assign-counsellor-dialog';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { useCustomFieldSetup } from '@/routes/audience-manager/list/-hooks/useCustomFieldSetup';
 import {
@@ -76,6 +79,7 @@ import {
     startBackgroundExport,
     useIsExporting,
     type LeadActionHandlers,
+    type LeadCardVM,
     type LeadTableExtraColumn,
 } from '@/components/shared/leads';
 import { toast } from 'sonner';
@@ -138,6 +142,9 @@ const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 500;
 // The calendar view can jump to any day in the bucket, so it takes the bucket whole.
 const CALENDAR_FETCH_SIZE = 500;
+const SELECT_ALL_PAGE_SIZE = 200;
+// Leads with no tier and no score, the key Recent Leads and the reports use.
+const UNCLASSIFIED_TIER = 'UNCLASSIFIED';
 const EMPTY_COUNTS: Record<FollowUpBucket, number> = {
     completed: 0,
     overdue: 0,
@@ -220,6 +227,7 @@ export const FollowUpsPage = () => {
 const FollowUpsContent = () => {
     const { t } = useTranslation('audienceManagerFollowUpsPage');
     const { t: tAgenda } = useTranslation('crmPages');
+    const { t: tLeads } = useTranslation('audienceManagerRecentLeadsPage');
     // Agenda is a client-side view of the list data.
     const [agenda, setAgenda] = useState(false);
     const { instituteDetails } = useInstituteDetailsStore();
@@ -287,6 +295,16 @@ const FollowUpsContent = () => {
         userId: string;
         userName: string;
     } | null>(null);
+    // Bulk assign (admins): keyed by response id, so a person with several enquiries is
+    // several rows, as on Recent Leads.
+    const [selectedLeads, setSelectedLeads] = useState<
+        Map<string, { userId: string; responseId: string; name: string }>
+    >(new Map());
+    const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
+    const [selectAllLoading, setSelectAllLoading] = useState(false);
+    const { options: assignableCounsellorOptions } = useLeadCounsellorOptions({
+        assignable: true,
+    });
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
     // Counsellor options, role + hierarchy scoped by the backend: a scoped
@@ -339,6 +357,23 @@ const FollowUpsContent = () => {
     const activeInterests = useMemo(
         () => interestFilters.filter((level) => interestOptions.includes(level)),
         [interestFilters, interestOptions]
+    );
+    // An institute that keeps its interest level on the lead itself (the lead tier) has no
+    // list on the follow-up, so it filters by that tier instead.
+    const showTierFilter = showOps && interestOptions.length === 0;
+    const { tiers } = useLeadTiers();
+    const [tierFilters, setTierFilters] = useState<string[]>([]);
+    const activeTiers =
+        showTierFilter && tierFilters.length > 0 ? tierFilters.join(',') : undefined;
+    const tierOptions = useMemo(
+        () => [
+            ...tiers.map((tier) => ({ value: tier.tier_key, label: tier.label })),
+            {
+                value: UNCLASSIFIED_TIER,
+                label: t('filters.tierUnclassified', { defaultValue: 'Unclassified' }),
+            },
+        ],
+        [tiers, t]
     );
     const [utmFilters, setUtmFilters] = useState<UtmFilterSelection>({});
     const setUtmFilter = (dimension: UtmFilterDimension, values: string[]) =>
@@ -450,6 +485,7 @@ const FollowUpsContent = () => {
             audienceIds: resolvedAudienceIds?.length ? resolvedAudienceIds : undefined,
             utmFilters: utmFiltersPayload,
             interestLevels: activeInterests.length ? activeInterests : undefined,
+            leadTier: activeTiers,
         }),
         [
             completedSearch,
@@ -461,6 +497,7 @@ const FollowUpsContent = () => {
             resolvedAudienceIds,
             utmFiltersPayload,
             activeInterests,
+            activeTiers,
         ]
     );
 
@@ -505,6 +542,7 @@ const FollowUpsContent = () => {
             ...audienceParams,
             utm_filters: utmFiltersPayload,
             follow_up_interest_levels: activeInterests.length ? activeInterests : undefined,
+            lead_tier: activeTiers,
         }),
         [
             instituteId,
@@ -515,8 +553,60 @@ const FollowUpsContent = () => {
             audienceParams,
             utmFiltersPayload,
             activeInterests,
+            activeTiers,
         ]
     );
+
+    // A selection belongs to the rows it was made on: another tile or filter starts afresh.
+    useEffect(() => setSelectedLeads(new Map()), [bucket, baseFilter, dueWindow]);
+    const addToSelection = (
+        map: Map<string, { userId: string; responseId: string; name: string }>,
+        vm: LeadCardVM
+    ) => {
+        if (vm.userId && vm.responseId)
+            map.set(vm.responseId, {
+                userId: vm.userId,
+                responseId: vm.responseId,
+                name: vm.name,
+            });
+    };
+    const toggleLeadRow = (responseId: string, vm: LeadCardVM) =>
+        setSelectedLeads((prev) => {
+            const next = new Map(prev);
+            if (!next.delete(responseId)) addToSelection(next, vm);
+            return next;
+        });
+    const toggleAllLeads = (checked: boolean, rows: LeadCardVM[]) =>
+        setSelectedLeads((prev) => {
+            const next = new Map(prev);
+            rows.forEach((vm) => {
+                if (checked) addToSelection(next, vm);
+                else if (vm.responseId) next.delete(vm.responseId);
+            });
+            return next;
+        });
+    /** Every lead in this tile and filter, not only the page on screen. */
+    const selectAllAcrossPages = async () => {
+        setSelectAllLoading(true);
+        try {
+            const next = new Map<string, { userId: string; responseId: string; name: string }>();
+            for (let pageNo = 0; ; pageNo += 1) {
+                const res = await fetchRecentLeads({
+                    ...baseFilter,
+                    ...toWindowParams(bucket, undefined, dueWindow, overdueByDate),
+                    page: pageNo,
+                    size: SELECT_ALL_PAGE_SIZE,
+                });
+                (res?.content ?? []).forEach((lead) => addToSelection(next, recentLeadToVM(lead)));
+                if (!res || res.last || !res.content?.length) break;
+            }
+            setSelectedLeads(next);
+        } catch {
+            toast.error(t('errors.loadFailedTitle'));
+        } finally {
+            setSelectAllLoading(false);
+        }
+    };
 
     // Tile counts: one cheap request per bucket, size 1, read totalElements. The page used
     // to count the 200 rows it had fetched, which for a real institute meant the tiles read
@@ -807,6 +897,10 @@ const FollowUpsContent = () => {
                 onStatusUpdated={handleStatusUpdated}
                 hiddenColumns={HIDDEN_COLUMNS}
                 extraColumns={extraColumns}
+                selectable={isAdmin}
+                selectedIds={new Set(selectedLeads.keys())}
+                onToggleRow={toggleLeadRow}
+                onToggleAll={toggleAllLeads}
                 emptyState={
                     <LeadEmptyState
                         title={buildEmptyTitle(t, isAdmin, bucket, counts, appliedSearch)}
@@ -853,6 +947,10 @@ const FollowUpsContent = () => {
             nextAction: t('export.columns.nextAction'),
             activityNotes: t('export.columns.activityNotes'),
             leadJourney: t('export.columns.leadJourney'),
+            comments: t('export.columns.comments', { defaultValue: 'Comments only' }),
+            otherActivity: t('export.columns.otherActivity', {
+                defaultValue: 'Other activity',
+            }),
             followUpHistory: t('export.columns.followUpHistory'),
         },
         exportFields
@@ -911,7 +1009,7 @@ const FollowUpsContent = () => {
                         showOps
                     ),
                 rowKey: ({ row }) => row.id,
-                toRow: ({ row, activity }) => 
+                toRow: ({ row, activity }) =>
                     completedToExportRow(
                         row,
                         exportFields,
@@ -1109,6 +1207,16 @@ const FollowUpsContent = () => {
                         widthClass="w-48"
                     />
                 )}
+                {showTierFilter && (
+                    <MultiSelectFilter
+                        label={terminology.tier}
+                        icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
+                        options={tierOptions}
+                        selected={tierFilters}
+                        onChange={setTierFilters}
+                        widthClass="w-48"
+                    />
+                )}
                 {/* Completed has its own range below — it filters on when a follow-up
                     was closed, this one on when it is due. Today is one day already. */}
                 {bucket !== 'completed' && bucket !== 'today' && (
@@ -1261,6 +1369,47 @@ const FollowUpsContent = () => {
                 onOpenChange={setIsSidebarOpen}
             >
                 <div className="min-w-0 flex-1">
+                    {isAdmin &&
+                        view === 'list' &&
+                        bucket !== 'completed' &&
+                        selectedLeads.size > 0 && (
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2">
+                                <span className="shrink-0 whitespace-nowrap text-body font-medium text-primary-700">
+                                    {tLeads('bulk.selectedCount', { count: selectedLeads.size })}
+                                </span>
+                                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                    {selectedLeads.size < counts[bucket] && (
+                                        <MyButton
+                                            buttonType="text"
+                                            scale="small"
+                                            disable={selectAllLoading}
+                                            onClick={selectAllAcrossPages}
+                                        >
+                                            {selectAllLoading
+                                                ? tLeads('bulk.selecting')
+                                                : tLeads('bulk.selectAll', {
+                                                      count: counts[bucket],
+                                                  })}
+                                        </MyButton>
+                                    )}
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={() => setSelectedLeads(new Map())}
+                                    >
+                                        {tLeads('bulk.clear')}
+                                    </MyButton>
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={() => setBulkAssignOpen(true)}
+                                    >
+                                        <UserPlus className="size-4" />
+                                        {tLeads('bulk.assignLeads')}
+                                    </MyButton>
+                                </div>
+                            </div>
+                        )}
                     {viewBody}
                     {view === 'list' && totalPages > 1 && (
                         <div className="mt-3">
@@ -1295,6 +1444,22 @@ const FollowUpsContent = () => {
                         onSuccess={() =>
                             queryClient.invalidateQueries({ queryKey: ['follow-ups'] })
                         }
+                    />
+                )}
+                {isAdmin && (
+                    <BulkAssignCounsellorDialog
+                        open={bulkAssignOpen}
+                        onOpenChange={setBulkAssignOpen}
+                        instituteId={instituteId ?? ''}
+                        leads={Array.from(selectedLeads.values())}
+                        counsellorOptions={assignableCounsellorOptions}
+                        initialMode="ROUND_ROBIN"
+                        onSuccess={() => {
+                            setSelectedLeads(new Map());
+                            INVALIDATE_KEYS.forEach((queryKey) =>
+                                queryClient.invalidateQueries({ queryKey })
+                            );
+                        }}
                     />
                 )}
                 {counsellorTarget && (

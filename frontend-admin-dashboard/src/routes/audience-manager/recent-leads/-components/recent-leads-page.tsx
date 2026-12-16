@@ -64,16 +64,27 @@ import { useLeadProfiles, fetchBatchProfiles } from '@/hooks/use-lead-profiles';
 import { useLatestNotesBatch, fetchLatestNotesBatch } from '@/hooks/use-latest-notes-batch';
 import {
     fetchLeadJourneyBatch,
+    formatCommentsForExport,
     formatJourneyForExport,
+    formatOtherActivityForExport,
     type JourneyEvent,
 } from '@/components/shared/leads/lead-journey-export';
 import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
+import {
+    BulkAssignedFilter,
+    bulkAssignedParams,
+    toBulkAssignedValue,
+    useBulkAssignedLabel,
+} from './bulk-assigned-filter';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { CounsellorFilter } from '@/components/shared/leads/counsellor-filter';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
-import { exportStatusCells, leadStatusFilterOptions } from '@/components/shared/leads/lead-status-tree';
+import {
+    exportStatusCells,
+    leadStatusFilterOptions,
+} from '@/components/shared/leads/lead-status-tree';
 import {
     ManageColumnsPopover,
     useLeadColumnPrefs,
@@ -579,6 +590,11 @@ const RecentLeadsContent = ({
     // Source-type filter — URL-only for now (no dropdown); drill-through links
     // from the Reports source breakdown set it. Empty string = all sources.
     const [sourceFilter, setSourceFilter] = useState<string>(urlSearch.source ?? '');
+    // Leads handed over by a bulk assign, so a batch can be found again in this list.
+    const [bulkAssigned, setBulkAssigned] = useState(() =>
+        toBulkAssignedValue(urlSearch.bulkAssigned)
+    );
+    const bulkAssignedLabel = useBulkAssignedLabel();
 
     // Call-history filter — has this lead been call-attempted (AI or manual), and
     // how many times. Single-select; '' = no filter.
@@ -688,6 +704,7 @@ const RecentLeadsContent = ({
             from: rangeDays === CUSTOM_DATE_VALUE && customFrom ? customFrom : undefined,
             to: rangeDays === CUSTOM_DATE_VALUE && customTo ? customTo : undefined,
             source: sourceFilter || undefined,
+            bulkAssigned: bulkAssigned || undefined,
             called: callHistoryFilter || undefined,
             calledCount: callCountParam ? String(callCountParam) : undefined,
             calledWithin: calledWindow || undefined,
@@ -730,6 +747,7 @@ const RecentLeadsContent = ({
         customFrom,
         customTo,
         sourceFilter,
+        bulkAssigned,
         callHistoryFilter,
         callCountParam,
         calledWindow,
@@ -964,6 +982,7 @@ const RecentLeadsContent = ({
             slaFilters.join(','),
             counsellorFilters.join(','),
             sourceFilter,
+            bulkAssigned,
             callHistoryFilter,
             callCountParam,
             calledWindow,
@@ -1008,6 +1027,7 @@ const RecentLeadsContent = ({
                         : undefined,
                 is_unassigned: onlyUnassigned ? true : undefined,
                 source_type: sourceFilter || undefined,
+                ...bulkAssignedParams(bulkAssigned),
                 call_history_filter: callHistoryFilter || undefined,
                 call_count_value: callCountParam,
                 called_from_local: calledFromIso,
@@ -1256,6 +1276,7 @@ const RecentLeadsContent = ({
                         : undefined,
                 is_unassigned: onlyUnassigned ? true : undefined,
                 source_type: sourceFilter || undefined,
+                ...bulkAssignedParams(bulkAssigned),
                 call_history_filter: callHistoryFilter || undefined,
                 call_count_value: callCountParam,
                 called_from_local: calledFromIso,
@@ -1274,7 +1295,10 @@ const RecentLeadsContent = ({
                 page: 0,
                 size: totalElements,
             });
-            const map = new Map<string, { userId: string; responseId: string; name: string; statusKey?: string | null }>();
+            const map = new Map<
+                string,
+                { userId: string; responseId: string; name: string; statusKey?: string | null }
+            >();
             (res.content ?? []).forEach((lead) => {
                 const uid = lead.user?.id || lead.user_id;
                 // Keyed by response id to match the per-row selection — a person with several
@@ -1306,6 +1330,7 @@ const RecentLeadsContent = ({
         setSlaFilters(clearedOrList('sla'));
         setCounsellorFilters(clearedOrList('counsellor'));
         setSourceFilter(clearedOr('source', ''));
+        setBulkAssigned('');
         setDuplicateView('');
         setCallHistoryFilter(clearedOr('called', ''));
         setCallCountValue(
@@ -1418,6 +1443,7 @@ const RecentLeadsContent = ({
         slaFilters.length > 0 ||
         counsellorFilters.length > 0 ||
         !!sourceFilter ||
+        !!bulkAssigned ||
         !!duplicateViewFilter ||
         !!callHistoryFilter ||
         !!calledWindow ||
@@ -1487,7 +1513,17 @@ const RecentLeadsContent = ({
                 { key: 'counsellor', label: t('export.columns.counsellor') },
                 { key: 'activity_notes', label: t('export.columns.activityNotes') },
                 { key: 'notes_count', label: t('export.columns.notesCount') },
-                { key: 'lead_journey', label: t('export.columns.leadJourney') }
+                { key: 'lead_journey', label: t('export.columns.leadJourney') },
+                {
+                    key: 'comments',
+                    label: t('export.columns.comments', { defaultValue: 'Comments only' }),
+                },
+                {
+                    key: 'other_activity',
+                    label: t('export.columns.otherActivity', {
+                        defaultValue: 'Other activity',
+                    }),
+                }
             );
         }
         return cols;
@@ -1507,7 +1543,9 @@ const RecentLeadsContent = ({
                 selectedExportCols.has('counsellor') ||
                 selectedExportCols.has('activity_notes') ||
                 selectedExportCols.has('notes_count') ||
-                selectedExportCols.has('lead_journey'));
+                selectedExportCols.has('lead_journey') ||
+                selectedExportCols.has('comments') ||
+                selectedExportCols.has('other_activity'));
         const [prof, nts, jny] = await Promise.all([
             needsOps ? fetchBatchProfiles(ids, instituteId ?? '') : Promise.resolve({}),
             needsOps ? fetchLatestNotesBatch(ids) : Promise.resolve({}),
@@ -1563,6 +1601,14 @@ const RecentLeadsContent = ({
                 tail.push(t('export.columns.activityNotes'));
             if (selectedExportCols.has('notes_count')) tail.push(t('export.columns.notesCount'));
             if (selectedExportCols.has('lead_journey')) tail.push(t('export.columns.leadJourney'));
+            if (selectedExportCols.has('comments'))
+                tail.push(t('export.columns.comments', { defaultValue: 'Comments only' }));
+            if (selectedExportCols.has('other_activity'))
+                tail.push(
+                    t('export.columns.otherActivity', {
+                        defaultValue: 'Other activity',
+                    })
+                );
         }
         const rows = leads.map((lead) => {
             const u = lead.user ?? {};
@@ -1632,14 +1678,15 @@ const RecentLeadsContent = ({
                 if (selectedExportCols.has('counsellor')) row.push(csvSafe(cName));
                 if (selectedExportCols.has('activity_notes')) row.push(csvSafe(block));
                 if (selectedExportCols.has('notes_count')) row.push(csvSafe(summary?.count ?? 0));
+                const journey = userId
+                    ? (jny as Record<string, JourneyEvent[]>)[userId]
+                    : undefined;
                 if (selectedExportCols.has('lead_journey'))
-                    row.push(
-                        csvSafe(
-                            formatJourneyForExport(
-                                userId ? (jny as Record<string, JourneyEvent[]>)[userId] : undefined
-                            )
-                        )
-                    );
+                    row.push(csvSafe(formatJourneyForExport(journey)));
+                if (selectedExportCols.has('comments'))
+                    row.push(csvSafe(formatCommentsForExport(journey)));
+                if (selectedExportCols.has('other_activity'))
+                    row.push(csvSafe(formatOtherActivityForExport(journey)));
             }
             return row.join(',');
         });
@@ -1685,6 +1732,7 @@ const RecentLeadsContent = ({
                             : undefined,
                     is_unassigned: onlyUnassigned ? true : undefined,
                     source_type: sourceFilter || undefined,
+                    ...bulkAssignedParams(bulkAssigned),
                     call_history_filter: callHistoryFilter || undefined,
                     call_count_value: callCountParam,
                     called_from_local: calledFromIso,
@@ -1801,6 +1849,15 @@ const RecentLeadsContent = ({
             onRemove: () => {
                 setPage(0);
                 setSourceFilter('');
+            },
+        });
+    if (bulkAssigned)
+        chips.push({
+            label: bulkAssignedLabel(bulkAssigned),
+            param: 'bulkAssigned',
+            onRemove: () => {
+                setPage(0);
+                setBulkAssigned('');
             },
         });
     if (duplicateViewFilter)
@@ -2308,7 +2365,8 @@ const RecentLeadsContent = ({
                             counsellorFilters.length +
                             campaignTypeFilters.length +
                             audienceFilters.length +
-                            (duplicateViewFilter ? 1 : 0)
+                            (duplicateViewFilter ? 1 : 0) +
+                            (bulkAssigned ? 1 : 0)
                         }
                     >
                         {showOps && (
@@ -2318,6 +2376,15 @@ const RecentLeadsContent = ({
                                 unassignedValue={UNASSIGNED_COUNSELLOR_VALUE}
                                 options={counsellorOptions}
                                 isLoading={counsellorOptionsLoading}
+                            />
+                        )}
+                        {showOps && (
+                            <BulkAssignedFilter
+                                value={bulkAssigned}
+                                onChange={(v) => {
+                                    setPage(0);
+                                    setBulkAssigned(v);
+                                }}
                             />
                         )}
                         <MultiSelectFilter

@@ -143,4 +143,9 @@ public interface FormWebhookConnectorRepository extends JpaRepository<FormWebhoo
     int updateCapiExcluded(
             @org.springframework.data.repository.query.Param("instituteId") String instituteId,
             @org.springframework.data.repository.query.Param("excludedIds") java.util.Collection<String> excludedIds);
+
+    /** Institutes with a connector on this Meta page; names the owner of an unconnected form. */
+    @org.springframework.data.jpa.repository.Query("SELECT DISTINCT c.instituteId FROM FormWebhookConnector c WHERE c.platformPageId = :pageId")
+    java.util.List<String> findInstituteIdsByPlatformPageId(
+            @org.springframework.data.repository.query.Param("pageId") String pageId);
 }

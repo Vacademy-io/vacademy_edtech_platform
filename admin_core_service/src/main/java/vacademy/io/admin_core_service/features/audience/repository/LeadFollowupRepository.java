@@ -109,6 +109,16 @@ public interface LeadFollowupRepository extends JpaRepository<LeadFollowup, Stri
                    OR NOT (f.audience_response_id = ANY(STRING_TO_ARRAY(:excludedResponseIdsCsv, ','))))
               AND (COALESCE(:interestLevels, '') = ''
                    OR f.interest_level = ANY(STRING_TO_ARRAY(:interestLevels, CHR(31))))
+              AND (COALESCE(:leadTierCsv, '') = ''
+                   OR COALESCE(NULLIF(ulp.lead_tier, ''),
+                          (SELECT lt.tier_key FROM lead_tier lt
+                            WHERE lt.institute_id = ulp.institute_id AND lt.is_active = TRUE
+                              AND lt.min_score IS NOT NULL AND ulp.best_score >= lt.min_score
+                            ORDER BY lt.min_score DESC, lt.display_order ASC LIMIT 1),
+                          CASE WHEN ulp.best_score >= 80 THEN 'HOT'
+                               WHEN ulp.best_score >= 50 THEN 'WARM'
+                               WHEN ulp.best_score IS NOT NULL THEN 'COLD'
+                               ELSE 'UNCLASSIFIED' END) = ANY(STRING_TO_ARRAY(:leadTierCsv, ',')))
             ORDER BY f.closed_at DESC
             """,
             countQuery = """
@@ -146,6 +156,16 @@ public interface LeadFollowupRepository extends JpaRepository<LeadFollowup, Stri
                    OR NOT (f.audience_response_id = ANY(STRING_TO_ARRAY(:excludedResponseIdsCsv, ','))))
               AND (COALESCE(:interestLevels, '') = ''
                    OR f.interest_level = ANY(STRING_TO_ARRAY(:interestLevels, CHR(31))))
+              AND (COALESCE(:leadTierCsv, '') = ''
+                   OR COALESCE(NULLIF(ulp.lead_tier, ''),
+                          (SELECT lt.tier_key FROM lead_tier lt
+                            WHERE lt.institute_id = ulp.institute_id AND lt.is_active = TRUE
+                              AND lt.min_score IS NOT NULL AND ulp.best_score >= lt.min_score
+                            ORDER BY lt.min_score DESC, lt.display_order ASC LIMIT 1),
+                          CASE WHEN ulp.best_score >= 80 THEN 'HOT'
+                               WHEN ulp.best_score >= 50 THEN 'WARM'
+                               WHEN ulp.best_score IS NOT NULL THEN 'COLD'
+                               ELSE 'UNCLASSIFIED' END) = ANY(STRING_TO_ARRAY(:leadTierCsv, ',')))
             """,
             nativeQuery = true)
     Page<LeadFollowup> findCompleted(@Param("instituteId") String instituteId,
@@ -160,6 +180,7 @@ public interface LeadFollowupRepository extends JpaRepository<LeadFollowup, Stri
                                      @Param("matchedResponseIdsCsv") String matchedResponseIdsCsv,
                                      @Param("excludedResponseIdsCsv") String excludedResponseIdsCsv,
                                      @Param("interestLevels") String interestLevels,
+                                     @Param("leadTierCsv") String leadTierCsv,
                                      Pageable pageable);
 
     /**

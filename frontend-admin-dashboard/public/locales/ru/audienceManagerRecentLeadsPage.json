@@ -73,6 +73,14 @@
             "placeholder": "Отмечен за период",
             "any": "Отмечен: в любое время",
             "stillCurrent": "Всё ещё в этом статусе (в ожидании)"
+        },
+        "bulkAssigned": {
+            "none": "Any assignment",
+            "any": "Bulk assigned: any time",
+            "today": "Bulk assigned: today",
+            "yesterday": "Bulk assigned: yesterday",
+            "7d": "Bulk assigned: last 7 days",
+            "30d": "Bulk assigned: last 30 days"
         }
     },
     "toolbar": {

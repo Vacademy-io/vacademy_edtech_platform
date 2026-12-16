@@ -13,6 +13,7 @@ import {
     useFollowUpNotesRequired,
 } from './follow-up-fields';
 import { invalidateLeadCaches } from '@/hooks/use-invalidate-lead-caches';
+import { PreviousFollowUps } from './previous-follow-ups';
 import { LOST_STATUS_KEY } from '@/hooks/use-lead-settings';
 import {
     LeadAttributeFields,
@@ -126,6 +127,7 @@ export function CompleteFollowUpPopover({
         scheduleNextByDefault,
         closingNoteOptional,
         markDoneLeadStatusAndTier,
+        showHistory,
     } = useFollowUpFeatures();
     const markDoneAttributes = markDoneLeadStatusAndTier && leadAttributes.visible;
     // Discarding the lead (LOST, or any reason under it) means there is nothing to follow up.
@@ -310,7 +312,7 @@ export function CompleteFollowUpPopover({
                 )}
             </PopoverTrigger>
             <PopoverContent
-                className="w-72 p-3"
+                className={cn('p-3', showHistory ? 'w-80' : 'w-72')}
                 align={align}
                 onClick={(e) => e.stopPropagation()}
                 // Switch on: a stray click outside (or Escape) no longer drops the
@@ -383,6 +385,11 @@ export function CompleteFollowUpPopover({
 
                 {!isResolving && !hasNoneOpen && (
                     <>
+                        <PreviousFollowUps
+                            audienceResponseId={audienceResponseId}
+                            enabled={open && showHistory}
+                            className="mb-2"
+                        />
                         <textarea
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
