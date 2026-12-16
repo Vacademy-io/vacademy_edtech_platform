@@ -14,8 +14,10 @@ for a fresh JWT when the old one stops verifying.
 """
 from __future__ import annotations
 
+import base64
+import json
 import logging
-from typing import Optional
+from typing import Optional, Tuple
 
 import httpx
 
@@ -53,6 +55,35 @@ async def build_pinned_principal(
     )
 
 
+def shares_a_login(platform_refresh_token: Optional[str]) -> bool:
+    """
+    True when this refresh token is the browser's own, not one made for the connection.
+    auth_service replaces a refresh token on use, so a shared one would soon be used up by
+    the browser. Read without checking the signature: it only decides what to ask for.
+    """
+    try:
+        payload = (platform_refresh_token or "").split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        return isinstance(claims, dict) and "exp" in claims and claims.get("own") is not True
+    except (IndexError, ValueError):
+        return False
+
+
+async def own_platform_login(
+    platform_refresh_token: Optional[str],
+    settings: Settings,
+) -> Optional[Tuple[str, str]]:
+    """
+    A login of the connection's own, as (access, refresh), from the one the admin approved it
+    with. The two then renew and end separately. Same failures as refresh_platform_token; when
+    auth_service makes no separate login, the refresh token that was given is returned.
+    """
+    data = await _refresh_call({"token": platform_refresh_token, "separate": True}, settings)
+    if not data or not data[0]:
+        return None
+    return data[0], data[1] or str(platform_refresh_token)
+
+
 async def refresh_platform_token(
     platform_refresh_token: Optional[str],
     settings: Settings,
@@ -61,7 +92,9 @@ async def refresh_platform_token(
     Mint a fresh platform access token from a stored refresh token.
 
     auth_service: POST /auth-service/v1/refresh-token  {"token": "<refresh>"}
-                  -> {"accessToken": "...", ...}   (camelCase; no new refresh token)
+                  -> {"accessToken": "...", ...}   (camelCase)
+    The answer may hold the next refresh token. It is not stored: auth_service keeps taking
+    the one before, and nobody else uses this login.
 
     Returns None when the token is refused or the answer is unusable — the caller
     then fails the MCP request so the client re-runs the OAuth flow rather than
@@ -70,11 +103,16 @@ async def refresh_platform_token(
     """
     if not platform_refresh_token:
         return None
+    data = await _refresh_call({"token": platform_refresh_token}, settings)
+    return data[0] if data else None
 
+
+async def _refresh_call(body: dict, settings: Settings) -> Optional[Tuple[Optional[str], Optional[str]]]:
+    """(access, refresh) from auth_service, or None when it refuses or the answer is unusable."""
     url = f"{settings.auth_service_base_url}/auth-service/v1/refresh-token"
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(url, json={"token": platform_refresh_token})
+            response = await client.post(url, json=body)
     except httpx.RequestError as exc:
         logger.warning("MCP platform-token refresh could not reach auth-service: %s", exc)
         raise AuthServiceUnavailable(type(exc).__name__) from exc
@@ -98,7 +136,11 @@ async def refresh_platform_token(
         return None
 
     token = data.get("accessToken") or data.get("access_token")
-    return token if isinstance(token, str) and token else None
+    refresh = data.get("refreshToken") or data.get("refresh_token")
+    return (
+        token if isinstance(token, str) and token else None,
+        refresh if isinstance(refresh, str) and refresh else None,
+    )
 
 
-__all__ = ["build_pinned_principal", "refresh_platform_token"]
+__all__ = ["build_pinned_principal", "own_platform_login", "refresh_platform_token", "shares_a_login"]

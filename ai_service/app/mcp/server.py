@@ -80,7 +80,12 @@ from .constants import (
 from .crypto import platform_cipher
 from .institute_scope import institute_from_resource, request_institute_id
 from .oauth_provider import VacademyAccessToken, VacademyOAuthProvider, answer_oauth_busy
-from .principal import build_pinned_principal, refresh_platform_token
+from .principal import (
+    build_pinned_principal,
+    own_platform_login,
+    refresh_platform_token,
+    shares_a_login,
+)
 from .repository import McpOAuthRepository
 
 logger = logging.getLogger(__name__)
@@ -241,6 +246,25 @@ def _raise_if_unavailable(exc: McpAuthError) -> None:
         raise MCPError(code=INTERNAL_ERROR, message=exc.message, data=exc.payload) from exc
 
 
+async def _renew_platform_token(
+    token: VacademyAccessToken,
+    repo: McpOAuthRepository,
+    settings: Settings,
+) -> Optional[str]:
+    """A new platform JWT for this grant, stored; None when its login is over."""
+    if shares_a_login(token.platform_refresh_token):
+        # Approved before connections had a login of their own: give it one now.
+        login = await own_platform_login(token.platform_refresh_token, settings)
+        if not login:
+            return None
+        repo.update_platform_login(token.pair_id, *login)
+        return login[0]
+    refreshed = await refresh_platform_token(token.platform_refresh_token, settings)
+    if refreshed:
+        repo.update_platform_access_token(token.token_hash, refreshed)
+    return refreshed
+
+
 async def _resolve_platform_token(
     token: VacademyAccessToken,
     repo: McpOAuthRepository,
@@ -255,14 +279,13 @@ async def _resolve_platform_token(
     if token.platform_access_token:
         return token.platform_access_token
 
-    refreshed = await refresh_platform_token(token.platform_refresh_token, settings)
+    refreshed = await _renew_platform_token(token, repo, settings)
     if not refreshed:
         raise McpAuthError(
             "session_expired",
             "This connection's Vacademy session has expired. Reconnect the Vacademy "
             "MCP server to sign in again.",
         )
-    repo.update_platform_access_token(token.token_hash, refreshed)
     return refreshed
 
 
@@ -299,9 +322,8 @@ async def _authorize_chain(db: Session, settings: Settings) -> Tuple[PinnedPrinc
         # up, so the user is not asked to reconnect mid-conversation.
         principal = None
         if exc.status_code == status.HTTP_401_UNAUTHORIZED:
-            refreshed = await refresh_platform_token(token.platform_refresh_token, settings)
+            refreshed = await _renew_platform_token(token, repo, settings)
             if refreshed:
-                repo.update_platform_access_token(token.token_hash, refreshed)
                 platform_token = refreshed
                 try:
                     principal = await build_pinned_principal(

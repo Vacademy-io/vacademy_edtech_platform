@@ -68,7 +68,10 @@ public class RefreshTokenService {
     }
 
     private String mint(User user) {
-        Map<String, Object> moreDetails = new HashMap<>();
+        return mint(user, new HashMap<>());
+    }
+
+    private String mint(User user, Map<String, Object> moreDetails) {
         moreDetails.put("user", user.getId());
         // Two tokens of one second would otherwise be the same string.
         moreDetails.put("jti", Long.toHexString(RANDOM.nextLong()));
@@ -118,7 +121,9 @@ public class RefreshTokenService {
         User user = login.getUserInfo();
         dropStale(refreshTokenRepository.findAllByUserInfo(user));
         return refreshTokenRepository.save(RefreshToken.builder().userInfo(user).loginKey(newLoginKey())
-                .clientName(login.getClientName()).token(mint(user)).expiryDate(newExpiry()).build());
+                .clientName(login.getClientName())
+                // Tells its holder that this login is already its own, so it asks for one only once.
+                .token(mint(user, new HashMap<>(Map.of("own", true)))).expiryDate(newExpiry()).build());
     }
 
     private void dropStale(List<RefreshToken> existing) {

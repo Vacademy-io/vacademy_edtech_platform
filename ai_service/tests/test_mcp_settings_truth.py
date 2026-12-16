@@ -94,6 +94,9 @@ class FakeRepo:
     def update_platform_access_token(self, token_hash, refreshed):
         FakeRepo.updates.append((token_hash, refreshed))
 
+    def update_platform_login(self, pair_id, access, refresh):
+        FakeRepo.updates.append((pair_id, access, refresh))
+
     def get_client(self, client_id):
         return {"client_name": "Test app"}
 

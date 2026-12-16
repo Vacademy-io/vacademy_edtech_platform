@@ -551,6 +551,17 @@ class McpOAuthRepository:
         )
         self.db.commit()
 
+    def update_platform_login(self, pair_id: str, access: str, refresh: str) -> None:
+        """The connection got a platform login of its own: every live token of it uses that one."""
+        self.db.execute(
+            text(
+                "UPDATE mcp_oauth_token SET platform_access_enc = :acc, platform_refresh_enc = :ref "
+                "WHERE pair_id = :pair AND revoked_at IS NULL"
+            ),
+            {"pair": pair_id, "acc": self.cipher.encrypt(access), "ref": self.cipher.encrypt(refresh)},
+        )
+        self.db.commit()
+
     def lock_pair(self, pair_id: str, institute_id: Optional[str] = None) -> None:
         """Lock the pair's live rows, always in token_hash order, until the transaction ends."""
         where, params = "pair_id = :pair AND revoked_at IS NULL", {"pair": pair_id}

@@ -190,6 +190,8 @@ class PerDeviceLoginDatabaseTest {
         RefreshToken learner = logins.branch(logins.findByToken(admin.getToken()).orElseThrow());
         assertThat(learner.getLoginKey()).isNotEqualTo(admin.getLoginKey());
         String t = learner.getToken();
+        assertThat((Object) jwt.extractClaim(t, c -> c.get("own"))).isEqualTo(true);
+        assertThat((Object) jwt.extractClaim(admin.getToken(), c -> c.get("own"))).isNull();
         for (int i = 0; i < 3; i++) {
             t = renew(t).getToken();
         }
