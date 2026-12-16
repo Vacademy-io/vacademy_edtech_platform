@@ -254,6 +254,39 @@ public class PersonNameService {
     }
 
     /**
+     * An existing account keeps its name when auth-service is asked to add the user, so the
+     * First and Last Name just typed on a form never reached it: eWay, the payment email, the
+     * LMS and every workflow then used the old name ("SelfSignUptesting" for "Manshu testing").
+     * With split names on and a Last Name answer on the form, the typed "First Last" is written
+     * to the account through {@code updateUser} and set on {@code account}, so a student record
+     * built from it gets the same name. Never throws.
+     */
+    public void keepTypedNameOnAccount(UserDTO account, String instituteId, Map<String, String> answers,
+            java.util.function.BiConsumer<UserDTO, String> updateUser) {
+        if (account == null || !StringUtils.hasText(account.getId()) || updateUser == null) {
+            return;
+        }
+        try {
+            Optional<String> typed = composeFromAnswers(instituteId, answers);
+            if (typed.isEmpty() || !StringUtils.hasText(typed.get())) {
+                return;
+            }
+            String current = account.getFullName() == null ? "" : account.getFullName().trim().replaceAll("\\s+", " ");
+            if (typed.get().equalsIgnoreCase(current)) {
+                return;
+            }
+            UserDTO patch = new UserDTO();
+            patch.setId(account.getId());
+            patch.setFullName(typed.get());
+            updateUser.accept(patch, account.getId());
+            account.setFullName(typed.get());
+            log.info("Account name of user {} set from the form's First and Last Name", account.getId());
+        } catch (Exception e) {
+            log.warn("Could not set the typed name on user {}: {}", account.getId(), e.getMessage());
+        }
+    }
+
+    /**
      * Saves the learner's First Name and Last Name answers on their account (source USER) and
      * returns "First Last". Returns null, saving nothing, when split names are off.
      */
