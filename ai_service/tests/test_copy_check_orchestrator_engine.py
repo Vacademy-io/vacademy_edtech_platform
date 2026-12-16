@@ -536,12 +536,20 @@ def test_language_highlight_lists_errors_without_touching_marks(env, monkeypatch
     assert q1["feedback"].endswith("(capital letter).")
 
 
-def test_language_check_is_off_unless_asked(env, monkeypatch):
+def test_language_check_skips_a_language_it_cannot_check(env, monkeypatch):
     calls = _language_env(env, monkeypatch)
-    _run(_payload(exam_context={"subject": "English"}))
     _run(_payload(exam_context={"language_feedback": "HIGHLIGHT", "answer_language": "Santali"}))
     assert calls == []
     assert all("Language" not in p["feedback"] for p in _posts(env, "question"))
+
+
+def test_language_check_runs_on_a_prose_paper_with_no_switch(env, monkeypatch):
+    calls = _language_env(env, monkeypatch)
+    _run(_payload(exam_context={"subject": "English"}))
+    assert len(calls) == 1
+    calls.clear()
+    _run(_payload(exam_context={"subject": "Mathematics"}))
+    assert calls == []
 
 
 def test_language_check_reads_hindi_unless_the_paper_says_english(env, monkeypatch):

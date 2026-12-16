@@ -1128,7 +1128,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # The dashboard declares no language: the one detected on the copy decides
         # too, or a Gujarati copy got unchecked "corrections", which a printed
         # deduction scheme would even take marks for.
-        highlight = language_feedback.enabled(req.get("exam_context"))
+        highlight = language_feedback.enabled(req.get("exam_context"), questions)
         highlight_language = answer_language.of(reading_ctx)
         if highlight and language_feedback.unchecked_language(highlight_language):
             if (answer_language.of(req.get("exam_context"))
