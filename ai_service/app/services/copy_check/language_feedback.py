@@ -324,6 +324,34 @@ def has_junk(wrong: str, correct: str) -> bool:
     return any(ch in _JUNK and ch not in (correct or "") for ch in wrong or "")
 
 
+def _changed_words(wrong: str, correct: str) -> list[str]:
+    """The words that differ between the quoted words and their correction."""
+    import difflib
+
+    a, b = (wrong or "").split(), (correct or "").split()
+    out: list[str] = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op != "equal":
+            out.extend(a[i1:i2] + b[j1:j2])
+    return out
+
+
+def is_maths_change(wrong: str, correct: str) -> bool:
+    """The correction changes a number, a symbol or a geometry label (OM = 623 -> 625,
+    "In D ABC" -> "In triangle ABC", MD -> MN), not a word of the student's prose.
+
+    Handwritten maths is the part a reader misreads most, and a "spelling" fix to it
+    puts a false mark on a correct answer (Circles copy, 2026-12-16: five of twenty
+    corrections). Spelling and grammar of the words around the working are still marked."""
+    for word in _changed_words(wrong, correct):
+        core = word.strip(".,;:!?()[]{}\"'")
+        if any(ch.isdigit() or unicodedata.category(ch) in ("No", "Nd", "Sm", "So") for ch in word):
+            return True
+        if len(core) >= 2 and core.isalpha() and core.isupper():
+            return True                        # a label such as AB, MD or OPQ
+    return False
+
+
 def _locate(wrong: str, text: str) -> Optional[tuple[int, int]]:
     """Where `wrong` sits in the row text: exact, then ignoring case and runs
     of spaces. None when the words are not on the row."""
@@ -364,7 +392,8 @@ def parse_errors(content: str, rows_by_id: dict[str, dict[str, Any]]) -> list[di
         # row and the reply must agree before one can be found in the other.
         wrong = unicodedata.normalize("NFC", " ".join(str(item.get("wrong") or "").split()))
         correct = unicodedata.normalize("NFC", " ".join(str(item.get("correct") or "").split()))
-        if row is None or not wrong or not correct or wrong == correct or has_junk(wrong, correct):
+        if (row is None or not wrong or not correct or wrong == correct or has_junk(wrong, correct)
+                or is_maths_change(wrong, correct)):
             continue
         text = unicodedata.normalize("NFC", str(row.get("text") or ""))
         where = _locate(wrong, text)

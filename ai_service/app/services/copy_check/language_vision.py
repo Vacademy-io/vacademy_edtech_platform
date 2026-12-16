@@ -46,6 +46,7 @@ from typing import Any, Callable, Optional
 from ...constants.model_defaults import INDIC_READER_MODEL
 from . import answer_language, deduction_scheme as ds
 from .language_feedback import has_junk as lf_has_junk
+from .language_feedback import is_maths_change as lf_is_maths_change
 
 logger = logging.getLogger(__name__)
 
@@ -315,7 +316,7 @@ def reading_slip(wrong: str, correct: str, kind: str = "") -> bool:
     One misread word makes the whole quote untrustworthy (checked copy
     2026-11-02: "Amina's personal jroherty" -> "A minor's personal property"
     went through because "personal" was right)."""
-    if lf_has_junk(wrong, correct):
+    if lf_has_junk(wrong, correct) or lf_is_maths_change(wrong, correct):
         return True
     nw, nc = norm(wrong), norm(correct)
     if not nw or nw == nc:
