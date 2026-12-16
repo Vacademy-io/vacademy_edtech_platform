@@ -722,6 +722,12 @@ export default function ScheduleStep1() {
 
         if (!link) return;
 
+        // A Vacademy Meet / Zoho class gets its join link written back once the meeting is made.
+        // That link is not a pasted "other" link, so opening the form must not turn the class
+        // into Other (which lost its Start button).
+        const current = form.getValues('sessionPlatform');
+        if (current === StreamingPlatform.BBB || current === StreamingPlatform.ZOHO) return;
+
         if (link.includes('youtube.com') || link.includes('youtu.be')) {
             form.setValue('sessionPlatform', StreamingPlatform.YOUTUBE);
         } else if (link.includes('meet.google.com')) {
@@ -1071,7 +1077,10 @@ export default function ScheduleStep1() {
                 // present. With an empty link we leave the platform on its
                 // default / the admin's selection, so the institute's default
                 // platform isn't overwritten on a fresh form.
-                if (defaultLinkWatch) {
+                const current = form.getValues('sessionPlatform');
+                const autoLinkPlatform =
+                    current === StreamingPlatform.BBB || current === StreamingPlatform.ZOHO;
+                if (defaultLinkWatch && !autoLinkPlatform) {
                     form.setValue('sessionPlatform', StreamingPlatform.OTHER);
                 }
                 break;
