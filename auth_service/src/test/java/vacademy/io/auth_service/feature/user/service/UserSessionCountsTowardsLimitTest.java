@@ -2,6 +2,7 @@ package vacademy.io.auth_service.feature.user.service;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.common.auth.entity.UserSession;
 import vacademy.io.common.auth.repository.UserSessionRepository;
 
