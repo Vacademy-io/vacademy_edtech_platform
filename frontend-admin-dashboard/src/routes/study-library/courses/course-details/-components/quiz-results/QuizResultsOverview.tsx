@@ -19,6 +19,7 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { cn } from '@/lib/utils';
 import { quizResultsOverviewQueryOptions } from '../../-services/quiz-results-services';
 import type { QuizOverviewRow } from '../../-types/quiz-results-types';
+import { matchesScope, type DepthScope } from './quiz-results-rollup';
 import {
     QuizResultsMessage,
     ScoreMeter,
@@ -62,9 +63,12 @@ const needsAttention = (quiz: QuizOverviewRow): boolean =>
 export default function QuizResultsOverview({
     batchId,
     onOpenQuiz,
+    scope,
 }: {
     batchId: string;
     onOpenQuiz: (slideId: string) => void;
+    /** Narrow to one subject / module / chapter when drilled in from the depth view. */
+    scope?: DepthScope;
 }) {
     const { t } = useTranslation('studyLibraryQuizResultsOverview');
     const filters = useMemo(() => buildFilters(t), [t]);
@@ -79,7 +83,11 @@ export default function QuizResultsOverview({
         quizResultsOverviewQueryOptions(batchId)
     );
 
-    const quizzes = useMemo(() => data?.quizzes ?? [], [data]);
+    const isScoped = !!scope && Object.values(scope).some((value) => value !== undefined);
+    const quizzes = useMemo(() => {
+        const all = data?.quizzes ?? [];
+        return scope && isScoped ? all.filter((quiz) => matchesScope(quiz, scope)) : all;
+    }, [data, scope, isScoped]);
 
     const visible = useMemo(() => {
         const term = search.trim().toLowerCase();
@@ -276,13 +284,38 @@ export default function QuizResultsOverview({
         );
     }
 
-    const summary = data?.summary;
+    // Course-wide figures (distinct learners, the headline average) cannot be narrowed to a
+    // chapter from the summary alone, so when scoped they are recomputed from the quizzes
+    // shown — and the learner-count tile, which has no per-chapter equivalent, is dropped.
+    const scopedAttempts = quizzes.reduce((sum, quiz) => sum + quiz.attemptedLearners, 0);
+    const scopedAvg =
+        scopedAttempts > 0
+            ? quizzes.reduce(
+                  (sum, quiz) => sum + (quiz.avgScorePercent ?? 0) * quiz.attemptedLearners,
+                  0
+              ) / scopedAttempts
+            : null;
+    const summary = isScoped
+        ? {
+              totalQuizzes: quizzes.length,
+              quizzesWithNoAttempts: quizzes.filter((quiz) => quiz.attemptedLearners === 0)
+                  .length,
+              avgScorePercent: scopedAvg,
+              learnersAttempted: 0,
+              enrolledLearners: 0,
+          }
+        : data?.summary;
     const attentionCount = quizzes.filter(needsAttention).length;
 
     return (
         <div className="flex flex-col gap-4">
             {/* KPI strip — single values, so tiles rather than charts. */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div
+                className={cn(
+                    'grid grid-cols-2 gap-3',
+                    isScoped ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+                )}
+            >
                 <StatTile
                     label={t('stat.quizzes')}
                     value={formatNumber(summary?.totalQuizzes ?? 0)}
@@ -296,15 +329,17 @@ export default function QuizResultsOverview({
                     icon={ClipboardText}
                     accent="bg-primary-500"
                 />
-                <StatTile
-                    label={t('stat.learnersStarted')}
-                    value={`${formatNumber(summary?.learnersAttempted ?? 0)} / ${formatNumber(
-                        summary?.enrolledLearners ?? 0
-                    )}`}
-                    hint={t('stat.learnersStartedHint')}
-                    icon={UsersThree}
-                    accent="bg-info-500"
-                />
+                {!isScoped && (
+                    <StatTile
+                        label={t('stat.learnersStarted')}
+                        value={`${formatNumber(summary?.learnersAttempted ?? 0)} / ${formatNumber(
+                            summary?.enrolledLearners ?? 0
+                        )}`}
+                        hint={t('stat.learnersStartedHint')}
+                        icon={UsersThree}
+                        accent="bg-info-500"
+                    />
+                )}
                 <StatTile
                     label={t('stat.avgScore')}
                     value={formatPercent(summary?.avgScorePercent)}

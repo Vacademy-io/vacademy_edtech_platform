@@ -1,0 +1,37 @@
+{
+    "level": {
+        "subject": "Subject",
+        "module": "Module",
+        "chapter": "Chapter",
+        "quiz": "Quiz"
+    },
+    "levelAriaLabel": "Show results by depth",
+    "breadcrumbAriaLabel": "Where you are in the course",
+    "allCourse": "Whole course",
+    "notMapped": "Not mapped",
+    "hint": "Each row combines every quiz under that {{level}}. Click a row to go one level deeper.",
+    "header": {
+        "quizzes": "Quizzes",
+        "participation": "Participation",
+        "avgScore": "Average score",
+        "passed": "Passed",
+        "weakest": "Weakest quiz",
+        "lastActivity": "Last activity"
+    },
+    "notStarted_one": "{{count}} not started",
+    "notStarted_other": "{{count}} not started",
+    "attemptsOf": "{{done}} of {{total}}",
+    "noAttempts": "No attempts yet",
+    "noPassMark": "No pass mark",
+    "untitledQuiz": "Untitled quiz",
+    "weakestScore": "avg {{percent}}",
+    "empty": {
+        "title": "Nothing to show at this level",
+        "subtitle": "No quizzes are placed under this part of the course yet."
+    },
+    "error": {
+        "title": "Could not load quiz results",
+        "subtitle": "The request failed. Check your connection and try again."
+    },
+    "retry": "Retry"
+}
