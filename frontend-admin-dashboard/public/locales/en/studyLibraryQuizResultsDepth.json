@@ -33,5 +33,25 @@
         "title": "Could not load quiz results",
         "subtitle": "The request failed. Check your connection and try again."
     },
-    "retry": "Retry"
+    "retry": "Retry",
+    "scope": {
+        "label": "Show results for",
+        "ariaLabel": "Limit learner results to part of the course",
+        "allSubjects": "All subjects",
+        "allModules": "All modules",
+        "allChapters": "All chapters",
+        "showingOnly": "Showing only the quizzes in {{path}}.",
+        "clear": "Show whole course"
+    },
+    "learnerDepth": {
+        "header": {
+            "quizzesDone": "Quizzes done",
+            "avgScore": "Average score",
+            "passed": "Passed",
+            "weakest": "Weakest quiz"
+        },
+        "hint": "Each row combines this learner's quizzes under that {{level}}. Click a row to go one level deeper.",
+        "notAttempted": "Not started",
+        "marksOf": "{{obtained}}/{{total}}"
+    }
 }

@@ -72,13 +72,20 @@ public class QuizResultsController {
         return ResponseEntity.ok(quizResultsService.getQuestionAnalysis(batchId, slideId, user));
     }
 
-    /** Learner-wise list: a row per enrolled learner, totalled across every quiz. */
+    /**
+     * Learner-wise list: a row per enrolled learner, totalled across every quiz - or, when
+     * a subject / module / chapter is given, across just the quizzes under it.
+     */
     @GetMapping("/learners")
     public ResponseEntity<LearnerQuizOverviewResponse> getLearnerOverview(
             @RequestParam("batchId") String batchId,
+            @RequestParam(value = "subjectName", required = false) String subjectName,
+            @RequestParam(value = "moduleName", required = false) String moduleName,
+            @RequestParam(value = "chapterId", required = false) String chapterId,
             @RequestAttribute("user") CustomUserDetails user) {
         requireResultsReader(user, batchId);
-        return ResponseEntity.ok(quizResultsService.getLearnerOverview(batchId, user));
+        return ResponseEntity.ok(quizResultsService.getLearnerOverview(
+                batchId, subjectName, moduleName, chapterId, user));
     }
 
     /** One learner: every quiz in the course with their standing on it, attempted or not. */

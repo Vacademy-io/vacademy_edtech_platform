@@ -387,9 +387,22 @@ public class QuizResultsService {
      * badly" and "who is falling behind".
      */
     public LearnerQuizOverviewResponse getLearnerOverview(String batchId, CustomUserDetails user) {
+        return getLearnerOverview(batchId, null, null, null, user);
+    }
+
+    /**
+     * Same as {@link #getLearnerOverview(String, CustomUserDetails)}, narrowed to the quizzes
+     * under one subject / module / chapter. Every per-learner total (quizzes in scope, marks
+     * available, average, passed) is built from the quizzes kept, so a chapter's roster reads
+     * exactly like the whole-course one - just about that chapter. A blank filter is ignored.
+     */
+    public LearnerQuizOverviewResponse getLearnerOverview(
+            String batchId, String subjectName, String moduleName, String chapterId,
+            CustomUserDetails user) {
         requireText(batchId, "batchId");
 
-        List<QuizSlideMetaProjection> metas = quizResultsRepository.getQuizSlides(batchId, null);
+        List<QuizSlideMetaProjection> metas = filterByScope(
+                quizResultsRepository.getQuizSlides(batchId, null), subjectName, moduleName, chapterId);
         List<QuizLearnerProjection> roster = quizResultsRepository.getBatchRoster(batchId, learnerRowLimit + 1);
         boolean truncated = roster.size() > learnerRowLimit;
         if (truncated) {
@@ -435,6 +448,26 @@ public class QuizResultsService {
                 .returned(rows.size())
                 .truncated(truncated)
                 .build();
+    }
+
+    /** Keeps the quizzes under the given subject / module / chapter; blank filters are skipped. */
+    private static List<QuizSlideMetaProjection> filterByScope(
+            List<QuizSlideMetaProjection> metas, String subjectName, String moduleName, String chapterId) {
+        boolean bySubject = subjectName != null && !subjectName.isBlank();
+        boolean byModule = moduleName != null && !moduleName.isBlank();
+        boolean byChapter = chapterId != null && !chapterId.isBlank();
+        if (!bySubject && !byModule && !byChapter) {
+            return metas;
+        }
+        return metas.stream()
+                .filter(m -> !bySubject || subjectName.trim().equals(trimOrNull(m.getSubjectName())))
+                .filter(m -> !byModule || moduleName.trim().equals(trimOrNull(m.getModuleName())))
+                .filter(m -> !byChapter || chapterId.trim().equals(m.getChapterId()))
+                .toList();
+    }
+
+    private static String trimOrNull(String value) {
+        return value == null ? null : value.trim();
     }
 
     /** One learner's row: their totals across every quiz in the course. */

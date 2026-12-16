@@ -180,3 +180,136 @@ export const buildGroups = (
         };
     });
 };
+
+/* -------------------------------------------------------------------------- */
+/* One learner's roll-up                                                       */
+/* -------------------------------------------------------------------------- */
+
+/** The subset of a learner's quiz row the roll-up reads (see LearnerQuizDetailRow). */
+export interface LearnerQuizLike {
+    slideId: string;
+    title: string | null;
+    subjectName: string | null;
+    moduleName: string | null;
+    chapterName: string | null;
+    totalMarks: number | null;
+    status: string;
+    marksObtained: number | null;
+    scorePercent: number | null;
+}
+
+const learnerSubjectKey = (q: LearnerQuizLike): string => q.subjectName?.trim() || UNMAPPED;
+const learnerModuleKey = (q: LearnerQuizLike): string =>
+    `${learnerSubjectKey(q)}\u0001${q.moduleName?.trim() || UNMAPPED}`;
+const learnerChapterKey = (q: LearnerQuizLike): string =>
+    `${learnerModuleKey(q)}\u0001${q.chapterName?.trim() || UNMAPPED}`;
+
+export const learnerMatchesScope = (quiz: LearnerQuizLike, scope: DepthScope): boolean =>
+    (scope.subject === undefined || learnerSubjectKey(quiz) === scope.subject) &&
+    (scope.module === undefined || learnerModuleKey(quiz) === scope.module) &&
+    (scope.chapter === undefined || learnerChapterKey(quiz) === scope.chapter);
+
+export interface LearnerDepthGroup {
+    key: string;
+    level: Exclude<DepthLevel, 'QUIZ'>;
+    name: string | null;
+    parentPath: string[];
+    scope: DepthScope;
+
+    quizCount: number;
+    quizzesAttempted: number;
+    /** marks earned over marks available, on the quizzes they have attempted — as a %. */
+    avgScorePercent: number | null;
+    marksObtained: number;
+    attemptedMaxMarks: number;
+    passed: number;
+    /** attempted quizzes that have a pass mark (PASSED or FAILED). */
+    passMarkQuizzes: number;
+    weakestQuizTitle: string | null;
+    weakestQuizScore: number | null;
+}
+
+/**
+ * Groups one learner's quizzes by depth. The average is marks earned over marks available
+ * on the quizzes they sat — the same definition the learner roster uses — so a learner who
+ * has done one quiz well is not marked down for the rest of the chapter still ahead.
+ */
+export const buildLearnerGroups = (
+    quizzes: LearnerQuizLike[],
+    level: Exclude<DepthLevel, 'QUIZ'>
+): LearnerDepthGroup[] => {
+    const groups = new Map<string, LearnerDepthGroup>();
+
+    for (const quiz of quizzes) {
+        const key =
+            level === 'SUBJECT'
+                ? learnerSubjectKey(quiz)
+                : level === 'MODULE'
+                  ? learnerModuleKey(quiz)
+                  : learnerChapterKey(quiz);
+
+        let group = groups.get(key);
+        if (!group) {
+            const name =
+                level === 'SUBJECT'
+                    ? quiz.subjectName
+                    : level === 'MODULE'
+                      ? quiz.moduleName
+                      : quiz.chapterName;
+            const parents =
+                level === 'SUBJECT'
+                    ? []
+                    : level === 'MODULE'
+                      ? [quiz.subjectName]
+                      : [quiz.subjectName, quiz.moduleName];
+            group = {
+                key,
+                level,
+                name: name?.trim() || null,
+                parentPath: parents.filter((part): part is string => !!part?.trim()),
+                scope:
+                    level === 'SUBJECT'
+                        ? { subject: key }
+                        : level === 'MODULE'
+                          ? { module: key }
+                          : { chapter: key },
+                quizCount: 0,
+                quizzesAttempted: 0,
+                avgScorePercent: null,
+                marksObtained: 0,
+                attemptedMaxMarks: 0,
+                passed: 0,
+                passMarkQuizzes: 0,
+                weakestQuizTitle: null,
+                weakestQuizScore: null,
+            };
+            groups.set(key, group);
+        }
+
+        group.quizCount += 1;
+        if (quiz.status === 'NOT_ATTEMPTED') continue;
+
+        group.quizzesAttempted += 1;
+        group.marksObtained += quiz.marksObtained ?? 0;
+        group.attemptedMaxMarks += quiz.totalMarks ?? 0;
+        if (quiz.status === 'PASSED' || quiz.status === 'FAILED') {
+            group.passMarkQuizzes += 1;
+            if (quiz.status === 'PASSED') group.passed += 1;
+        }
+        if (
+            quiz.scorePercent !== null &&
+            (group.weakestQuizScore === null || quiz.scorePercent < group.weakestQuizScore)
+        ) {
+            group.weakestQuizScore = quiz.scorePercent;
+            group.weakestQuizTitle = quiz.title;
+        }
+    }
+
+    return Array.from(groups.values()).map((group) => ({
+        ...group,
+        avgScorePercent:
+            group.attemptedMaxMarks > 0
+                ? Math.round((group.marksObtained * 1000) / group.attemptedMaxMarks) / 10
+                : null,
+    }));
+};

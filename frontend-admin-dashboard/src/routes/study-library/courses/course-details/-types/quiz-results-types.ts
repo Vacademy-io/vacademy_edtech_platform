@@ -197,6 +197,13 @@ export interface LearnerQuizRow {
     lastAttemptAtEpochMillis: number | null;
 }
 
+/** Narrows the learner roster to the quizzes under one part of the course. */
+export interface LearnerQuizScope {
+    subjectName?: string;
+    moduleName?: string;
+    chapterId?: string;
+}
+
 export interface LearnerQuizOverviewResponse {
     summary: {
         enrolledLearners: number;
