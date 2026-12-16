@@ -582,6 +582,26 @@ def _page_order(layout_map: dict[str, Any]) -> dict[str, int]:
     return order
 
 
+# page_no (place in the PDF) -> reading position, set per render. A copy scanned last page
+# first is read in the other direction, so "later in the answer" is not "higher page_no"
+# (page_order.py); None = the pages are in reading order.
+_READ_RANK: list = [None]
+
+
+def _reading_ranks(layout_map: dict[str, Any]) -> Optional[dict[int, int]]:
+    """PDF page_no -> its position in reading order, or None when they agree."""
+    order = _page_order(layout_map)
+    ranks = {order[p["page_id"]]: i for i, p in enumerate(layout_map.get("pages") or [])
+             if p.get("page_id") in order}
+    return None if all(k == v for k, v in ranks.items()) else ranks
+
+
+def _ends_later(page_no: int, y: float, prev_page: int, prev_y: float) -> bool:
+    """Is (page_no, y) further on in the answer than (prev_page, prev_y)?"""
+    ranks = _READ_RANK[0] or {}
+    return (ranks.get(page_no, page_no), y) > (ranks.get(prev_page, prev_page), prev_y)
+
+
 # The sheet currently being marked. Every pen stroke is clipped to it: the
 # clamps on mark POSITION were not enough, because a hand-drawn stroke
 # deliberately overshoots its endpoints and a ring wobbles outward, so marks
@@ -3314,6 +3334,11 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
         spot = space.find(width, height, y - height, reach, x_weight=0.35)
         if spot is None:
             continue
+        # A mark with no "Qn" says whose it is only by where it sits. Far from its answer
+        # it reads as the next question's (a Circles copy: Q13's "2.5/3" three lines into
+        # Q14), so an unlabelled one has to be within a couple of lines of its answer.
+        if not labelled and abs(spot.y0 + height / 2.0 - y) > height * 2.5:
+            continue
         centre = fitz.Point(spot.x0 + label_w + r_l * k, spot.y0 + r_u * k)
         _CLIP[0] = space.sheet
         _draw_score_badge(page, centre, awarded, out_of=out_of, radius=radius * k)
@@ -5259,7 +5284,7 @@ def _answer_ends(ordered: list, targets: dict, order: dict, dims: dict, content:
             continue
         page_no, _pid, rect = spot
         prev = ends.get(q_no)
-        if prev is None or (page_no, rect.y1) > (prev[0], prev[1]):
+        if prev is None or _ends_later(page_no, rect.y1, prev[0], prev[1]):
             ends[q_no] = (page_no, rect.y1, rect.x1)
     return ends
 
@@ -5572,6 +5597,7 @@ def build_annotated_pdf(
     _SHAPED_WRITES[0] = 0
     _ROW_SLOPE[0] = 0.0
     _SCAN_W[0] = None
+    _READ_RANK[0] = None
     _PEN[0] = _pen_for(pdf_bytes)
 
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
@@ -5666,6 +5692,7 @@ def build_annotated_pdf(
                   for r in (lp.get("lines") or []) if r.get("line_id")}
     dims = _page_dims(layout_map)
     order = _page_order(layout_map)
+    _READ_RANK[0] = _reading_ranks(layout_map)
 
     # A coarse luminance map per page, so ink photographs darker where the sheet
     # is shadowed. Stored on the layout by the pipeline; absent is fine.
@@ -6347,7 +6374,7 @@ def build_annotated_pdf(
                 # as bare figures in the margin, the one mark without a ring.
                 if q_no is not None:
                     prev = placements.get(q_no)
-                    if prev is None or (page_no, rect.y1) > (prev[0], prev[1]):
+                    if prev is None or _ends_later(page_no, rect.y1, prev[0], prev[1]):
                         placements[q_no] = (page_no, rect.y1, rect.x1)
                 drawn += 1
                 continue
@@ -6457,7 +6484,7 @@ def build_annotated_pdf(
             if q_no is not None and not (style in ("score", "margin_note")
                                          and placed is None and not queued):
                 prev = placements.get(q_no)
-                if prev is None or (page_no, rect.y1) > (prev[0], prev[1]):
+                if prev is None or _ends_later(page_no, rect.y1, prev[0], prev[1]):
                     # keep the END of the line too: the mark belongs beside where
                     # the answer finishes, not in a column at the page edge.
                     placements[q_no] = (page_no, rect.y1, rect.x1)
@@ -6515,6 +6542,7 @@ def build_annotated_pdf(
                              question_labels or {}, panel_language, panel_listed,
                              total=_copy_total(verdicts))
     _SCAN_W[0] = None
+    _READ_RANK[0] = None
     if append_summary:
         _append_summary(doc, verdicts, overall)
     try:
