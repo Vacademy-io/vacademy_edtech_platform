@@ -51,6 +51,7 @@ import {
 import { MapStudentsChoiceDialog } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-components/copy-intake/MapStudentsChoiceDialog';
 import { CameraScanner } from './-components/CameraScanner';
 import { CopyTray, draftPageCount, type DraftCopy } from './-components/CopyTray';
+import { ApiCopiesPanel } from './-components/ApiCopiesPanel';
 import { PaperQuestionsCard } from './-components/PaperQuestionsCard';
 import { useEvalezySettings } from './-hooks/useEvalezySettings';
 import type { PaperSection } from './-lib/paper-questions';
@@ -678,6 +679,9 @@ function EvalezyAssessmentPage() {
                         {t('assessment.showResults', { count: batches.length })}
                     </MyButton>
                 ))}
+
+            {/* Copies the institute's own system sent through the API (none: renders nothing). */}
+            <ApiCopiesPanel assessmentId={assessmentId} instituteId={instituteId} />
 
             <MapStudentsChoiceDialog
                 open={choiceOpen}

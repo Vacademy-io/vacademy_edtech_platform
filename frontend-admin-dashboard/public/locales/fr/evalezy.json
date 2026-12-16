@@ -361,6 +361,36 @@
         "removeCopy": "Retirer la copie {{number}}",
         "fileName": "Copie {{number}}.pdf"
     },
+    "apiCopies": {
+        "title": "Copies corrigées via l'API",
+        "subtitle": "Envoyées par votre propre système. Les notes et la copie corrigée sont les mêmes que pour les copies scannées ici.",
+        "tag": "API",
+        "tagHint": "Cette copie a été envoyée et corrigée via l'API",
+        "roll": "N° {{roll}}",
+        "pages_one": "{{count}} page",
+        "pages_other": "{{count}} pages",
+        "sent": "Envoyée le {{date}}",
+        "viewCopy": "Copie corrigée",
+        "notReady": "Pas prête",
+        "reviewNeeded": "À vérifier",
+        "linkFailed": "La copie corrigée n'a pas pu être ouverte. Réessayez dans une minute.",
+        "previewHeading": "Copie corrigée",
+        "marksOf": "{{marks}} / {{max}}",
+        "marksOnly": "{{marks}}",
+        "unnamed": "Élève sans nom",
+        "status": {
+            "queued": "En attente",
+            "processing": "Correction",
+            "reading": "Lecture",
+            "grading": "Correction",
+            "graded": "Corrigée",
+            "partially_graded": "Corrigée, certaines réponses à revoir",
+            "failed": "Échec",
+            "cancelled": "Annulée"
+        },
+        "count_one": "{{count}} copie",
+        "count_other": "{{count}} copies"
+    },
     "errors": {
         "alreadyChecked": "{{name}} semble être une copie déjà corrigée. Importez la copie d'origine, sinon les anciennes annotations seront lues comme faisant partie de la réponse.",
         "tooMany": "Vous pouvez envoyer jusqu’à {{max}} copies à la fois.",
