@@ -564,5 +564,18 @@
         "markDone": "Mark as done",
         "markFailed": "Could not mark this as done. Please try again.",
         "toastEarned": "+{{points}} points! Activity complete"
+    },
+    "readAloud": {
+        "listen": "Listen",
+        "stop": "Stop",
+        "play": "Play",
+        "pause": "Pause",
+        "back": "Previous sentence",
+        "forward": "Next sentence",
+        "speed": "Speed {{rate}}×",
+        "page": "Page {{page}}",
+        "player": "Read aloud",
+        "nothing": "There is no text to read on this page.",
+        "failed": "Could not read this aloud. Please try again."
     }
 }

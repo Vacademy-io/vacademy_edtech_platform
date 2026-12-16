@@ -55,6 +55,7 @@ from .routers.course_knowledge_links import router as course_knowledge_links_rou
 from .routers.lead_agent import router as lead_agent_router
 from .routers.kb_paper import router as kb_paper_router
 from .routers.kb_companion import router as kb_companion_router
+from .routers.read_aloud import router as read_aloud_router
 from .site_assistant.router import router as site_assistant_router
 from .demo_guide.router import router as demo_guide_router
 from .routers.paper_digitise import router as paper_digitise_router
@@ -550,6 +551,7 @@ def create_app() -> FastAPI:
     app.include_router(kb_paper_router, prefix=settings.api_base_path)
     # Student study companions built on a knowledge base (V535).
     app.include_router(kb_companion_router, prefix=settings.api_base_path)
+    app.include_router(read_aloud_router, prefix=settings.api_base_path)
     # Public website assistant for institute sites (hosted + embed), docs/site-assistant.
     app.include_router(site_assistant_router, prefix=settings.api_base_path)
     app.include_router(demo_guide_router, prefix=settings.api_base_path)

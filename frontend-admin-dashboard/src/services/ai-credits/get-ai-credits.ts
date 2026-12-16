@@ -119,6 +119,9 @@ export type ToolKey =
     | 'kb_companion_practice'
     | 'kb_companion_ask'
     | 'kb_companion_speech'
+    // Read aloud in lessons, new audio only (V844)
+    | 'read_aloud_natural'
+    | 'read_aloud_premium'
     // Question papers from a knowledge base (V441)
     | 'kb_paper_blueprint'
     | 'kb_paper_questions'

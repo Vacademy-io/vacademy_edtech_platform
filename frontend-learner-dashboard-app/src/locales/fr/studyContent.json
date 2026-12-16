@@ -545,5 +545,18 @@
             "saving": "Enregistrement de votre score…",
             "saveFailed": "Votre score n'a pas pu être enregistré. Rejouez pour réessayer."
         }
+    },
+    "readAloud": {
+        "listen": "Écouter",
+        "stop": "Arrêter",
+        "play": "Lire",
+        "pause": "Pause",
+        "back": "Phrase précédente",
+        "forward": "Phrase suivante",
+        "speed": "Vitesse {{rate}}×",
+        "page": "Page {{page}}",
+        "player": "Lecture à voix haute",
+        "nothing": "Il n'y a pas de texte à lire sur cette page.",
+        "failed": "Lecture impossible. Veuillez réessayer."
     }
 }

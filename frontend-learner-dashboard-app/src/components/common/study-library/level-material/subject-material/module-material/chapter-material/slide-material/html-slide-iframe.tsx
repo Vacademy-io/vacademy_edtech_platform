@@ -7,6 +7,7 @@ import {
   FRAME_SELECTION_SCRIPT,
   publishFrameSelection,
 } from "@/components/chatbot/moments/frame-selection";
+import { FRAME_READER_SCRIPT } from "@/lib/read-aloud/frame-reader";
 import { buildScormShim, htmlWantsScorm, useHtmlSlideScorm } from "./html-slide-scorm";
 
 const HEIGHT_MSG = "vac-html-slide-height";
@@ -60,8 +61,8 @@ const RESIZE_SCRIPT = `<script>(function(){
 function withResizeScript(html: string): string {
   if (!html) return `<!DOCTYPE html><html><body></body></html>`;
   // The selection reporter lets "Ask AI" work on text selected in the frame.
-  const scripts = `${RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}`;
-  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, `${scripts}</body>`);
+  const scripts = `${RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}${FRAME_READER_SCRIPT}`;
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${scripts}</body>`);
   return `${html}${scripts}`;
 }
 
@@ -112,7 +113,7 @@ const CONTENT_RESIZE_SCRIPT = `<script>(function(){
 function withContentResizeScript(html: string): string {
   if (!html) return `<!DOCTYPE html><html><body>${CONTENT_RESIZE_SCRIPT}</body></html>`;
   const scripts = `${CONTENT_RESIZE_SCRIPT}${FRAME_SELECTION_SCRIPT}`;
-  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, `${scripts}</body>`);
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${scripts}</body>`);
   return `${html}${scripts}`;
 }
 
@@ -304,6 +305,7 @@ export const HtmlSlideIframe = ({
   return (
     <iframe
       ref={iframeRef}
+      data-lesson-frame
       title={title || t("htmlSlideIframe.documentTitle")}
       sandbox="allow-scripts allow-popups"
       srcDoc={srcDoc}

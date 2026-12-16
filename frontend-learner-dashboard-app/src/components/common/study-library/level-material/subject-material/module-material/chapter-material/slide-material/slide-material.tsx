@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import {
@@ -72,6 +72,7 @@ import { getUserId } from "@/constants/getUserId";
 import { SelectionAsk } from "@/components/chatbot/moments/SelectionAskPill";
 import { LessonNotesHost, NotesButton, useNotesAllowed } from "@/components/notebook/LessonNotesHost";
 import { NoteSelectionTools } from "@/components/notebook/NoteSelectionTools";
+import { ListenButton, ListenToSelection, ReadAloudPlayer, useReadAloudVoice } from "@/components/read-aloud/ReadAloud";
 import { VideoStuckChip } from "@/components/chatbot/moments/VideoStuckChip";
 import { useVideoStuckMoment } from "@/components/chatbot/moments/use-video-stuck-moment";
 import { useAvailableTutor } from "@/components/chatbot/moments/tutor-moments";
@@ -434,6 +435,17 @@ export const SlideMaterial = ({
       activeItem.document_slide?.type === "DOC" ||
       // Creative HTML renders in a sandboxed frame that reports its selection.
       activeItem.document_slide?.type === "HTML");
+  // Read aloud: off unless the institute switched it on.
+  const readAloudVoice = useReadAloudVoice();
+  const listenButton =
+    readAloudVoice && isTextDocument && !isLoading ? (
+      <ListenButton
+        contentRef={contentAreaRef}
+        voice={readAloudVoice}
+        slideId={activeItem?.id}
+        isPdf={activeItem?.document_slide?.type === "PDF"}
+      />
+    ) : null;
   const videoMoment = useVideoStuckMoment(
     ["VIDEO", "HTML_VIDEO", "AI_VIDEO"].includes(activeItem?.source_type?.toUpperCase() ?? "")
       ? activeItem?.id
@@ -1712,7 +1724,7 @@ export const SlideMaterial = ({
                     compact
                   />
                 )}
-              <AskDoubtButton />
+              <AskDoubtButton listen={listenButton} />
             </>
           }
         />
@@ -1776,7 +1788,7 @@ export const SlideMaterial = ({
               />
             )}
           <div className="h-4 w-px bg-neutral-200"></div>
-          <AskDoubtButton />
+          <AskDoubtButton listen={listenButton} />
         </div>
       </div>
       )}
@@ -1822,7 +1834,7 @@ export const SlideMaterial = ({
               {realIndex + 1} / {realSlides.length}
             </span>
           )}
-          <AskDoubtButton />
+          <AskDoubtButton listen={listenButton} />
         </div>
 
         <MyButton
@@ -1858,8 +1870,20 @@ export const SlideMaterial = ({
           containerRef={contentAreaRef}
           lessonName={activeItem?.title}
           enabled={isTextDocument && !isLoading}
-          {...(notesAllowed && {
-            tools: (selection, done) => <NoteSelectionTools selection={selection} onDone={done} />,
+          {...((notesAllowed || readAloudVoice) && {
+            tools: (selection, done) => (
+              <>
+                {readAloudVoice && (
+                  <ListenToSelection
+                    text={selection.text}
+                    voice={readAloudVoice}
+                    slideId={activeItem?.id}
+                    onDone={done}
+                  />
+                )}
+                {notesAllowed && <NoteSelectionTools selection={selection} onDone={done} />}
+              </>
+            ),
           })}
         />
         {videoMoment.stuckAt !== null && !isLoading && (
@@ -1955,7 +1979,7 @@ export const SlideMaterial = ({
             </MyButton>
 
             <div className="flex-1 flex justify-center">
-              <AskDoubtButton />
+              <AskDoubtButton listen={listenButton} />
             </div>
 
             <MyButton
@@ -1976,6 +2000,7 @@ export const SlideMaterial = ({
 
       <DoubtResolutionSidebar />
       <LessonNotesHost contentRef={contentAreaRef} />
+      {readAloudVoice && <ReadAloudPlayer slideId={activeItem?.id} />}
     </div>
   );
 };
@@ -1989,7 +2014,7 @@ const SlideEmptyState = ({ label }: { label: string }) => (
   </div>
 );
 
-const AskDoubtButton = () => {
+const AskDoubtButton = ({ listen }: { listen?: ReactNode }) => {
   const { t } = useTranslation("studyContent");
   const [enabled, setEnabled] = useState(true);
   useEffect(() => {
@@ -2001,6 +2026,7 @@ const AskDoubtButton = () => {
   }, []);
   return (
     <>
+      {listen}
       <SlideBoardsButton />
       <NotesButton />
       {enabled && (

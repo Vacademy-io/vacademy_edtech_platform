@@ -70,6 +70,7 @@ class UC:
     TRANSCRIPTION = "transcription"
     CALL_INTELLIGENCE = "call_intelligence"
     DOCUMENT_READ = "document_read"         # V821 (onboarding documents step)
+    READ_ALOUD = "read_aloud"               # V844 (read_aloud_natural, read_aloud_premium)
     COURSE_KNOWLEDGE = "course_knowledge"   # V600 (course_kb_ocr_page, course_kb_transcribe_minute)
 
 
