@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.organization.controller;
 
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +32,12 @@ import java.util.List;
 public class OrganizationTeamController {
 
     private final OrganizationTeamService service;
+    private final UserAccountAccessGuard accessGuard;
+
+    /** An institute's teams are for its staff; the institute comes from the team, not from the caller. */
+    private void staffOfTeam(CustomUserDetails user, String teamId) {
+        accessGuard.requireWorksIn(user, service.getTeam(teamId).getInstituteId());
+    }
 
     // ── Teams ──────────────────────────────────────────────────────
 
@@ -38,36 +45,42 @@ public class OrganizationTeamController {
     public ResponseEntity<OrgTeamDTO> createTeam(
             @RequestBody CreateTeamRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        accessGuard.requireWorksIn(user, request.getInstituteId());
         return ResponseEntity.ok(service.createTeam(request, user.getUserId()));
     }
 
     @PutMapping("/{teamId}")
     public ResponseEntity<OrgTeamDTO> updateTeam(
             @PathVariable String teamId,
-            @RequestBody UpdateTeamRequest request) {
+            @RequestBody UpdateTeamRequest request, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.updateTeam(teamId, request));
     }
 
     @DeleteMapping("/{teamId}")
-    public ResponseEntity<String> deleteTeam(@PathVariable String teamId) {
+    public ResponseEntity<String> deleteTeam(@PathVariable String teamId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         service.deleteTeam(teamId);
         return ResponseEntity.ok("Team deleted");
     }
 
     @GetMapping
-    public ResponseEntity<List<OrgTeamDTO>> listTeams(@RequestParam("instituteId") String instituteId) {
+    public ResponseEntity<List<OrgTeamDTO>> listTeams(@RequestParam("instituteId") String instituteId, @RequestAttribute("user") CustomUserDetails user) {
+        accessGuard.requireWorksIn(user, instituteId);
         return ResponseEntity.ok(service.listTeams(instituteId));
     }
 
     @GetMapping("/{teamId}")
-    public ResponseEntity<OrgTeamDTO> getTeam(@PathVariable String teamId) {
+    public ResponseEntity<OrgTeamDTO> getTeam(@PathVariable String teamId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.getTeam(teamId));
     }
 
     // ── Members per team ───────────────────────────────────────────
 
     @GetMapping("/{teamId}/members")
-    public ResponseEntity<List<TeamMemberDTO>> listMembers(@PathVariable String teamId) {
+    public ResponseEntity<List<TeamMemberDTO>> listMembers(@PathVariable String teamId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.listMembers(teamId));
     }
 
@@ -76,6 +89,7 @@ public class OrganizationTeamController {
             @PathVariable String teamId,
             @RequestBody AddMemberRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.addMember(teamId, request, user.getUserId()));
     }
 
@@ -83,14 +97,16 @@ public class OrganizationTeamController {
     public ResponseEntity<TeamMemberDTO> updateMember(
             @PathVariable String teamId,
             @PathVariable String mappingId,
-            @RequestBody UpdateMemberRequest request) {
+            @RequestBody UpdateMemberRequest request, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.updateMember(teamId, mappingId, request));
     }
 
     @DeleteMapping("/{teamId}/members/{mappingId}")
     public ResponseEntity<String> removeMember(
             @PathVariable String teamId,
-            @PathVariable String mappingId) {
+            @PathVariable String mappingId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         service.removeMember(teamId, mappingId);
         return ResponseEntity.ok("Member removed");
     }
@@ -98,21 +114,24 @@ public class OrganizationTeamController {
     // ── Per-team chart + traversal ─────────────────────────────────
 
     @GetMapping("/{teamId}/chart")
-    public ResponseEntity<List<OrgChartNodeDTO>> getTeamChart(@PathVariable String teamId) {
+    public ResponseEntity<List<OrgChartNodeDTO>> getTeamChart(@PathVariable String teamId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.getTeamChart(teamId));
     }
 
     @GetMapping("/{teamId}/members/{mappingId}/ancestors")
     public ResponseEntity<List<TeamMemberDTO>> getAncestors(
             @PathVariable String teamId,
-            @PathVariable String mappingId) {
+            @PathVariable String mappingId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.getAncestors(teamId, mappingId));
     }
 
     @GetMapping("/{teamId}/members/{mappingId}/descendants")
     public ResponseEntity<List<TeamMemberDTO>> getDescendants(
             @PathVariable String teamId,
-            @PathVariable String mappingId) {
+            @PathVariable String mappingId, @RequestAttribute("user") CustomUserDetails user) {
+        staffOfTeam(user, teamId);
         return ResponseEntity.ok(service.getDescendants(teamId, mappingId));
     }
 
@@ -120,7 +139,8 @@ public class OrganizationTeamController {
 
     /** All teams a user is a member of — used for the multi-team "+1 team" badge. */
     @GetMapping("/members/by-user/{userId}")
-    public ResponseEntity<List<TeamMemberDTO>> getUserMemberships(@PathVariable String userId) {
+    public ResponseEntity<List<TeamMemberDTO>> getUserMemberships(@PathVariable String userId, @RequestAttribute("user") CustomUserDetails user) {
+        accessGuard.requireCanReadUser(user, userId);
         return ResponseEntity.ok(service.listMembershipsForUser(userId));
     }
 }
