@@ -3341,10 +3341,10 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
         spot = space.find(width, height, y - height, reach, x_weight=0.35)
         if spot is None:
             continue
-        # A mark with no "Qn" says whose it is only by where it sits. Far from its answer
-        # it reads as the next question's (a Circles copy: Q13's "2.5/3" three lines into
-        # Q14), so an unlabelled one has to be within a couple of lines of its answer.
-        if not labelled and abs(spot.y0 + height / 2.0 - y) > height * 2.5:
+        # A mark with no "Qn" says whose it is only by where it sits. Off the line its answer
+        # ends on it reads as the next question's (a Circles copy: Q13's "3/3" two lines under
+        # it, level with Q14's heading), so an unlabelled one must be on that line.
+        if not labelled and abs(spot.y0 + height / 2.0 - y) > height * 0.9:
             continue
         centre = fitz.Point(spot.x0 + label_w + r_l * k, spot.y0 + r_u * k)
         _CLIP[0] = space.sheet
