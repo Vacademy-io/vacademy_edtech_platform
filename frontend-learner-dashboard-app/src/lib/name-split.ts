@@ -82,8 +82,8 @@ export const composeFullName = (first?: string | null, last?: string | null): st
 
 /**
  * Splits an existing full name for prefill. When the stored last name is known
- * and the full name ends with it, the rest is the first name; otherwise split
- * at the first space.
+ * and the full name ends with it, the rest is the first name; a one-word full
+ * name takes it as the last name; otherwise split at the first space.
  */
 export const splitFullName = (
     fullName?: string | null,
@@ -96,7 +96,9 @@ export const splitFullName = (
             return { first: full.slice(0, full.length - last.length).trim(), last };
         }
         if (!full || full.toLowerCase() === last.toLowerCase()) return { first: "", last };
-        return { first: full.split(" ")[0] ?? "", last };
+        // One-word account name: the stored last name fills the gap. Otherwise the account
+        // name wins over a stored last name it does not end with (mirrors the backend).
+        if (!full.includes(" ")) return { first: full, last };
     }
     if (!full) return { first: "", last: "" };
     const idx = full.indexOf(" ");
