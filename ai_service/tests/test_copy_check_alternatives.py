@@ -1,6 +1,8 @@
 """A question that offers a choice (Either ... OR ...) is marked on the alternative the
 student answered, out of the full marks (a Circles paper, 2026-12-16: a complete 5-mark
 answer scored 3 because the rubric split the marks over BOTH alternatives)."""
+import pytest
+
 from app.services import paper_digitise as pd
 from app.services.copy_check import prompt_builder as pb
 
@@ -93,3 +95,51 @@ def test_the_grading_prompt_tells_the_grader_to_mark_the_attempted_alternative_o
     assert "offers a choice (OR)" in with_choice and "never a deduction" in with_choice
     plain = pb.build_grading_prompt(_question("Explain the water cycle."), rubric, layout)
     assert "offers a choice (OR)" not in plain
+
+
+# ---- a rubric stored before this: the points of both alternatives side by side
+from app.services.copy_check import rubric as R
+
+
+def _stored(*pairs):
+    return {"max_marks": 5.0, "partial_marking_enabled": True, "evaluation_instructions": "",
+            "rubric": [{"criteria_name": f"Point {i + 1}", "max_marks": m, "keywords": [], "evaluation_guidelines": g}
+                       for i, (m, g) in enumerate(pairs)]}
+
+
+STORED_SPLIT = _stored(
+    (1.5, "First alternative (a): prove the theorem"), (1.5, "First alternative (b): angles from the theorem"),
+    (1.5, "OR alternative (a): prove the cyclic quadrilateral result"), (0.5, "OR alternative (b): angles of PQRS"))
+
+
+def test_a_stored_rubric_that_splits_the_alternatives_is_rebuilt_by_part():
+    out = R.repair_alternative_split(_question(Q16), STORED_SPLIT, 5.0)
+    assert [c["max_marks"] for c in out["rubric"]] == [2.5, 2.5]
+    first = out["rubric"][0]["evaluation_guidelines"]
+    assert "Alternative 1: prove the theorem" in first and "Alternative 2: prove the cyclic quadrilateral" in first
+    assert "never a deduction" in out["evaluation_instructions"]
+    assert STORED_SPLIT["rubric"][0]["max_marks"] == 1.5          # the stored rubric is not changed
+
+
+def test_the_numbered_label_form_is_recognised_too():
+    stored = _stored((2.5, "Alternative 1: a"), (2.5, "Alternative 2: b"))
+    out = R.repair_alternative_split(_question(Q16), stored, 5.0)
+    assert len(out["rubric"]) == 1 and out["rubric"][0]["max_marks"] == 5.0
+
+
+@pytest.mark.parametrize("question,rubric", [
+    (_question("Explain the water cycle."), STORED_SPLIT),                          # no choice offered
+    (_question(Q16), _stored((2.5, "Proof of the theorem"), (2.5, "Angles found"))),   # nothing labelled
+    (_question(Q16), _stored((2.5, "First alternative: a"), (2.5, "marks for working"))),  # one unlabelled
+    (_question(Q16), _stored((5.0, "First alternative: a"))),                          # a single alternative
+])
+def test_anything_else_is_left_exactly_as_it_is(question, rubric):
+    assert R.repair_alternative_split(question, rubric, 5.0) is rubric
+
+
+def test_the_resolver_hands_the_grader_the_repaired_rubric():
+    import asyncio
+
+    resolver = R.RubricResolver(R.RubricSnapshot(fixed_rubric={"q1": STORED_SPLIT}), llm_call=None)
+    got = asyncio.run(resolver.resolve(_question(Q16), None))
+    assert [c["max_marks"] for c in got["rubric"]] == [2.5, 2.5]
