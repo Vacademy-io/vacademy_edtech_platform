@@ -540,13 +540,14 @@ public class FileServiceImpl implements FileService {
         }
         FileMetadata fileMetadata = fileMetadataRepository.findById(acknowledgeRequest.getFileId())
                 .orElseThrow(() -> new DatabaseException("File Not Found"));
-        if (mayPublish.test(fileMetadata)) {
+        boolean signedOnly = isSignedOnly(fileMetadata);
+        if (!signedOnly && mayPublish.test(fileMetadata)) {
             copyFileToPublicBucket(fileMetadata.getKey());
         }
         // Just copied to the public bucket, so the public-bucket fallback is
         // correct here (matches the pre-CDN behavior of this endpoint).
         FileDetailsDTO.FileDetailsDTOBuilder builder = FileDetailsDTO.builder()
-                .url(cdnUrlService.publicUrl(fileMetadata.getKey()))
+                .url(signedOnly ? publishedPublicUrl(fileMetadata, null) : cdnUrlService.publicUrl(fileMetadata.getKey()))
                 .sourceId(fileMetadata.getSourceId())
                 .source(fileMetadata.getSource())
                 .id(fileMetadata.getId())
@@ -631,6 +632,25 @@ public class FileServiceImpl implements FileService {
      *
      * @param fallbackBucket host for the CDN-disabled URL, or null for the public bucket
      */
+    /**
+     * Folders of the CDN's private side whose files get a signed, expiring link where a permanent one
+     * is asked for (class recordings: played by signed-in learners, long enough for a whole class).
+     */
+    @Value("${media.public-url.signed-prefixes:BBB_RECORDING/}")
+    private List<String> signedLinkPrefixes = List.of();
+
+    @Value("${media.public-url.signed-hours:12}")
+    private int signedLinkHours = 12;
+
+    /** Sources never copied to the public bucket and never given a public link (files people upload in forms). */
+    @Value("${media.public-url.private-sources:CUSTOM_FIELD}")
+    private List<String> signedOnlySources = List.of();
+
+    private boolean isSignedOnly(FileMetadata file) {
+        return StringUtils.hasText(file.getKey()) && file.getSource() != null
+                && signedOnlySources.stream().anyMatch(s -> s.trim().equalsIgnoreCase(file.getSource().trim()));
+    }
+
     private String publishedPublicUrl(FileMetadata file, String fallbackBucket) {
         return publishedPublicUrl(file, fallbackBucket, true, f -> true);
     }
@@ -638,6 +658,18 @@ public class FileServiceImpl implements FileService {
     private String publishedPublicUrl(FileMetadata file, String fallbackBucket, boolean callerTrusted,
             Predicate<FileMetadata> mayPublish) {
         String key = file.getKey();
+        if (isSignedOnly(file)) {
+            // Stays private. The apps turn this link into a signed one for a signed-in viewer.
+            return "https://" + bucketName + ".s3.amazonaws.com/" + cdnUrlService.encodeS3Key(key.trim());
+        }
+        if (callerTrusted && StringUtils.hasText(key)
+                && signedLinkPrefixes.stream().anyMatch(p -> StringUtils.hasText(p) && key.trim().startsWith(p.trim()))) {
+            String signed = trySignedPrivateCdnUrl(key.trim(),
+                    new Date(System.currentTimeMillis() + signedLinkHours * 3_600_000L));
+            if (signed != null) {
+                return signed;
+            }
+        }
         if (cdnUrlService.isCdnEnabled() && StringUtils.hasText(key)
                 && !cdnUrlService.isRoutedToPrivateOrigin(key)
                 && !EvalApiFileService.isReservedSource(file.getSource())) {
@@ -658,6 +690,7 @@ public class FileServiceImpl implements FileService {
             CompletableFuture<?>[] checks = fileMetadataRepository.findAllById(fileIds).stream()
                     .filter(f -> StringUtils.hasText(f.getKey())
                             && !cdnUrlService.isRoutedToPrivateOrigin(f.getKey())
+                            && !isSignedOnly(f)
                             && !EvalApiFileService.isReservedSource(f.getSource()))
                     .map(f -> f.getKey().trim())
                     .filter(key -> publishedKeys.getIfPresent(key) == null)
@@ -681,6 +714,9 @@ public class FileServiceImpl implements FileService {
 
     private void publishIfOnlyPrivate(String key, FileMetadata file, boolean callerTrusted,
             Predicate<FileMetadata> mayPublish) {
+        if (file != null && isSignedOnly(file)) {
+            return;
+        }
         if (publishedKeys.getIfPresent(key) != null) {
             return;
         }
