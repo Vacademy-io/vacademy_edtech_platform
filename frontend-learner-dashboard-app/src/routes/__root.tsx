@@ -6,7 +6,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import * as Sentry from "@sentry/react";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   AppUpdate,
   AppUpdateAvailability,
@@ -55,10 +55,11 @@ import {
   getCachedInstituteBranding,
 } from "@/services/domain-routing";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
-import { ChatbotPanel } from "@/components/chatbot/ChatbotPanel";
 import { ChatbotProvider } from "@/components/chatbot/ChatbotContext";
 import { getChatbotSettings } from "@/services/chatbot-settings";
-import { ChatbotFloatingButton } from "@/components/chatbot/ChatbotFloatingButton";
+import { LazyChatbotFloatingButton, LazyChatbotPanel } from "@/components/chatbot/lazy-chatbot";
+import { useChatbotContext } from "@/components/chatbot/useChatbotContext";
+import { useAfterIdle } from "@/hooks/use-after-idle";
 import { OtaUpdateBanner } from "@/components/ota-update/OtaUpdateBanner";
 import { ChildViewBanner } from "@/components/parent/ChildViewBanner";
 import { GetAppBanner } from "@/components/common/get-app-banner";
@@ -245,6 +246,24 @@ const isPublicRoute = (pathname: string): boolean => {
   });
 
   return result;
+};
+
+/**
+ * The chat widget's code (markdown, maths, voice) is not needed to paint any page, so it is
+ * fetched once the page has loaded and gone idle instead of with the first bundle — or at
+ * once if anything opens the chat before then. Its state lives in ChatbotProvider, which
+ * stays in the main bundle, so an early "open chat" is not lost while the chunk loads.
+ */
+const DeferredChatbot = ({ showButton }: { showButton: boolean }) => {
+  const { isOpen } = useChatbotContext();
+  const idle = useAfterIdle();
+  if (!idle && !isOpen) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyChatbotPanel />
+      {showButton && <LazyChatbotFloatingButton />}
+    </Suspense>
+  );
 };
 
 const RootComponent = () => {
@@ -941,8 +960,7 @@ const RootComponent = () => {
         !onCataloguePost &&
         !suppressAppChrome &&
         !(pathname === "/" && rootSiteServed) && <AppOverlayHost />}
-      {!hideChatbot && <ChatbotPanel />}
-      {!hideChatbot && isChatbotEnabled && <ChatbotFloatingButton />}
+      {!hideChatbot && <DeferredChatbot showButton={isChatbotEnabled} />}
       <RevokedDeviceDialog />
     </ChatbotProvider>
   );
