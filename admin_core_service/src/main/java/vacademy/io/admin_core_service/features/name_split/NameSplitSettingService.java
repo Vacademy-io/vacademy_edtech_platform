@@ -340,7 +340,15 @@ public class NameSplitSettingService {
             touched.add(m);
             sorted.remove(m);
         }
-        if (placeFields) {
+        if (replaceDuplicates) {
+            // Turning the switch on: the name comes first on every form, as a registration
+            // form normally starts. Many forms carry no real order (every field at 999), and
+            // keeping "creation order" there buried the name below Job Title.
+            sorted.remove(first);
+            sorted.remove(last);
+            sorted.add(0, first);
+            sorted.add(1, last);
+        } else if (placeFields) {
             sorted.remove(last);
             sorted.add(sorted.indexOf(first) + 1, last);
         }
