@@ -5019,7 +5019,12 @@ public class InvoiceService {
             if (existing.getId() != null) realInvoiceIds.add(existing.getId());
         }
         java.util.Set<String> coveredInvoiceIds = new java.util.HashSet<>();
-        List<InvoiceDTO> sfpRows = buildSfpInvoiceDTOs(userId, coveredInvoiceIds);
+        List<InvoiceDTO> sfpRows = new ArrayList<>(buildSfpInvoiceDTOs(userId, coveredInvoiceIds));
+        if (StringUtils.hasText(instituteId)) {
+            // Installments are read by learner, who may have paid more than one institute.
+            sfpRows.removeIf(row -> row.getInstituteId() != null && !row.getInstituteId().isBlank()
+                    && !instituteId.equals(row.getInstituteId()));
+        }
         for (InvoiceDTO sfpRow : sfpRows) {
             String id = sfpRow.getId();
             if (id != null && !id.startsWith("sfp:")) coveredInvoiceIds.add(id);
