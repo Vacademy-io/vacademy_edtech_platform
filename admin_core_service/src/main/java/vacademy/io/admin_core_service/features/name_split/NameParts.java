@@ -69,8 +69,9 @@ public record NameParts(String first, String last) {
 
     /**
      * Splits {@code fullName} knowing the person's last name: when the full name ends with it,
-     * the rest is the first name ("Mary Anne Smith" + "Smith" gives "Mary Anne"). Otherwise
-     * the stored last name wins and the first name falls back to the plain split.
+     * the rest is the first name ("Mary Anne Smith" + "Smith" gives "Mary Anne"). A one-word
+     * full name takes the stored last name. Otherwise the full name is split as usual and the
+     * stored last name is ignored.
      */
     public static NameParts withKnownLast(String fullName, String knownLast) {
         if (isPlaceholder(knownLast)) {
@@ -85,6 +86,13 @@ public record NameParts(String first, String last) {
         if (full.equalsIgnoreCase(last) || !StringUtils.hasText(full)) {
             return new NameParts("", last);
         }
-        return new NameParts(splitFullName(full).first(), last);
+        if (!full.contains(" ")) {
+            // A one-word account name: the stored last name fills the gap.
+            return new NameParts(full, last);
+        }
+        // The account name does not end with the stored last name - an old lead-form answer
+        // ("Admin" on a clinic account), a changed or misspelt surname. The account name is the
+        // one people keep up to date, so it wins.
+        return splitFullName(full);
     }
 }

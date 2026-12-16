@@ -77,7 +77,7 @@ export const splitFullName = (fullName?: string | null): { first: string; last: 
 
 /**
  * Split knowing the stored last name: when the full name ends with it, the rest is the
- * first name ("Mary Anne Smith" + "Smith" → "Mary Anne").
+ * first name ("Mary Anne Smith" + "Smith" → "Mary Anne"). Mirrors backend NameParts.withKnownLast.
  */
 export const withKnownLast = (
     fullName?: string | null,
@@ -90,7 +90,10 @@ export const withKnownLast = (
         return { first: full.slice(0, full.length - last.length).trim(), last };
     }
     if (!full || full.toLowerCase() === last.toLowerCase()) return { first: '', last };
-    return { first: splitFullName(full).first, last };
+    // One-word account name: the stored last name fills the gap. Otherwise the account
+    // name wins over a stored last name it does not end with (old or misspelt answer).
+    if (!full.includes(' ')) return { first: full, last };
+    return splitFullName(full);
 };
 
 export interface NameFieldLike {
