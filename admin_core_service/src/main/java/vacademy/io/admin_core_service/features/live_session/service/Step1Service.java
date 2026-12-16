@@ -818,7 +818,7 @@ public class Step1Service {
         }
     }
 
-    private void updateSingleSchedule(LiveSessionStep1RequestDTO.ScheduleDTO dto, LiveSessionStep1RequestDTO request) {
+    void updateSingleSchedule(LiveSessionStep1RequestDTO.ScheduleDTO dto, LiveSessionStep1RequestDTO request) {
         SessionSchedule schedule = scheduleRepository.findById(dto.getId())
                 .orElseThrow(() -> new RuntimeException("Schedule not found with id: " + dto.getId()));
 
@@ -838,8 +838,14 @@ public class Step1Service {
             }
         }
 
-        // Update meeting link and link type
-        if (dto.getLink() != null) {
+        // Update meeting link and link type. The edit form sends one link per weekday, so
+        // applying it blindly would point every later occurrence at one occurrence's meeting.
+        // Same guard as updateScheduleProperties: a provider-managed class keeps its own meeting.
+        String incomingLink = dto.getLink() != null ? dto.getLink() : request.getDefaultMeetLink();
+        if (wouldStealProviderMeeting(incomingLink, schedule.getProviderMeetingId(), schedule.getLinkType())) {
+            log.info("keeping provider link for scheduleId={} meetingId={} (incoming link is a "
+                    + "different meeting of the same provider)", schedule.getId(), schedule.getProviderMeetingId());
+        } else if (dto.getLink() != null) {
             schedule.setCustomMeetingLink(dto.getLink());
             schedule.setLinkType(resolveScheduleLinkType(dto.getLink(), request.getLinkType()));
         } else if (request.getDefaultMeetLink() != null) {
