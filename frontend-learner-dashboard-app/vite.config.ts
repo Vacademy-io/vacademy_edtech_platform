@@ -8,6 +8,7 @@ import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 import path from "path";
 import svgr from "vite-plugin-svgr";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "fs";
+import { iconDirectImports } from "./scripts/icon-direct-imports.mjs";
 
 /**
  * @spatius/avatarkit (premium teacher avatar) loads its Emscripten core at
@@ -239,6 +240,10 @@ export default defineConfig({
                 "**/registration-logo.svg"
             ]
         }),
+        // Build-only: import icons from their own files instead of the phosphor
+        // barrel, so Rollup does not load thousands of icon modules just to
+        // tree-shake them away. Same modules end up in the bundle.
+        iconDirectImports(),
     ],
     resolve: {
         alias: {
@@ -281,6 +286,12 @@ export default defineConfig({
         chunkSizeWarningLimit: 1000,
         // Disable source maps for smaller builds
         sourcemap: false,
+        // @rollup/plugin-commonjs builds a sourcemap for every CJS module in
+        // node_modules unless told not to (its default is on, whatever
+        // build.sourcemap says), and Rollup decodes and keeps each one in memory
+        // until the end. sourcemap is false above, so none is ever written.
+        // Merged with Vite's own include/extensions defaults.
+        commonjsOptions: { sourceMap: false },
         rollupOptions: {
             output: {
                 // Cloudflare Pages serves /assets with immutable caching, and we
