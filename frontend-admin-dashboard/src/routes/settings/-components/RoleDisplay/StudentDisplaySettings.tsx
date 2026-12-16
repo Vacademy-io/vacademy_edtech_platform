@@ -2406,7 +2406,7 @@ const SETTINGS_CARD_INDEX: SettingsCardEntry[] = [
         section: 'grp-learning',
         key: 'courseDetails',
         keywords:
-            'course page outline content structure teachers slides feedback doubt mark complete learning path enrolled',
+            'course page outline content structure teachers slides feedback doubt mark complete learning path enrolled read aloud listen voice audio text to speech tts',
     },
     {
         id: 'sd-all-courses',
