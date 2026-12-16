@@ -71,6 +71,7 @@ public class LearnerOnboardingController {
     private final ParentLinkService parentLinkService;
     private final AuthService authService;
     private final OnboardingPaymentService onboardingPaymentService;
+    private final vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner invoiceLinkSigner;
     private final OnboardingDocumentsService onboardingDocumentsService;
     private final OnboardingExamService onboardingExamService;
     private final OnboardingInterviewService onboardingInterviewService;
@@ -235,7 +236,10 @@ public class LearnerOnboardingController {
             @PathVariable("stepInstanceId") String stepInstanceId) {
         requireOwnVisibleStep(userDetails, stepInstanceId, false);
         onboardingPaymentService.refresh(stepInstanceId);
-        return ResponseEntity.ok(onboardingPaymentService.view(stepInstanceId, false));
+        OnboardingPaymentDTO payment = onboardingPaymentService.view(stepInstanceId, false);
+        // What the app puts on the payment page's address.
+        payment.setInvoiceId(invoiceLinkSigner.forApp(payment.getInvoiceId()));
+        return ResponseEntity.ok(payment);
     }
 
     @GetMapping("/step-instances/{stepInstanceId}/documents")

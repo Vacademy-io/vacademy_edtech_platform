@@ -18,13 +18,17 @@ public class OpenInvoiceController {
     @Autowired
     private InvoiceService invoiceService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner linkSigner;
+
     /**
-     * Fetch invoice details by ID without authentication.
+     * Invoice details for a payment link, without a login. {@code invoiceId} is the signed
+     * reference from the link (InvoiceLinkSigner), not the id alone.
      * Used by the learner's shareable payment link page (/pay/invoice/{invoiceId}).
      */
     @GetMapping("/{invoiceId}")
     public ResponseEntity<InvoiceDTO> getInvoicePublic(@PathVariable String invoiceId) {
-        InvoiceDTO invoice = invoiceService.getInvoiceById(invoiceId);
+        InvoiceDTO invoice = invoiceService.getInvoiceById(linkSigner.open(invoiceId));
         // Opens without a login, so it carries only what the payment page shows.
         return ResponseEntity.ok(invoice.forPaymentLink());
     }
@@ -43,7 +47,7 @@ public class OpenInvoiceController {
         // eWay encrypted card, redirect URLs). Amount/currency/vendor are always taken
         // from the invoice + institute config server-side, never from this body.
         PaymentResponseDTO response = invoiceService.initiatePaymentForAdminInvoice(
-                invoiceId, instituteId, null, clientData);
+                linkSigner.open(invoiceId), instituteId, null, clientData);
         return ResponseEntity.ok(response);
     }
 }
