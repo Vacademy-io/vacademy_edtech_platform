@@ -2,9 +2,9 @@ import { MySidebar } from "./sidebar/mySidebar";
 import { SidebarInset } from "@/components/ui/sidebar";
 import { Navbar } from "./top-navbar.tsx/navbar";
 import { cn } from "@/lib/utils";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import useStore from "./sidebar/useSidebar";
-import { ChatbotSidePanel } from "@/components/chatbot/ChatbotSidePanel";
+import { LazyChatbotSidePanel } from "@/components/chatbot/lazy-chatbot";
 import { useChatbotPanelStore } from "@/stores/chatbot/useChatbotPanelStore";
 import { useChatbotContext } from "@/components/chatbot/useChatbotContext";
 import { usePlayTheme } from "@/hooks/use-play-theme";
@@ -233,7 +233,9 @@ export const LayoutContainer = ({
                     className="fixed top-0 end-0 h-screen z-50"
                     style={{ width: panelWidth }}
                 >
-                    <ChatbotSidePanel />
+                    <Suspense fallback={<div className="h-full w-full bg-background" />}>
+                        <LazyChatbotSidePanel />
+                    </Suspense>
                 </div>
             )}
             {/* Popup view: same panel, centered over a dimmed page. Clicking the
@@ -247,7 +249,9 @@ export const LayoutContainer = ({
                         className="h-full w-full max-w-3xl overflow-hidden rounded-2xl shadow-2xl ring-1 ring-border/40"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <ChatbotSidePanel />
+                        <Suspense fallback={<div className="h-full w-full bg-background" />}>
+                            <LazyChatbotSidePanel />
+                        </Suspense>
                     </div>
                 </div>
             )}
