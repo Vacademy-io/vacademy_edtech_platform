@@ -30,8 +30,6 @@ public class SessionSchedule {
 
     /** Set when this one date was moved on its own; the series edit then leaves the row alone. */
     private Date rescheduledAt;
-    private Date originalMeetingDate;
-    private Time originalStartTime;
     private Time startTime;
     private Time lastEntryTime;
 
