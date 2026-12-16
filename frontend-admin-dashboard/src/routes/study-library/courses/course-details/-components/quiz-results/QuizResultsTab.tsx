@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import LearnerQuizOverview from './LearnerQuizOverview';
 import LearnerQuizSideView from './LearnerQuizSideView';
 import QuizDetailView from './QuizDetailView';
-import QuizResultsOverview from './QuizResultsOverview';
+import QuizResultsDepthView from './QuizResultsDepthView';
 import { QuizResultsMessage } from './quiz-results-shared';
 
 type ResultsView = 'LEARNER_WISE' | 'QUIZ_WISE';
@@ -139,15 +139,21 @@ export default function QuizResultsTab({ packageSessionId }: { packageSessionId:
                 aria-labelledby={`quiz-results-view-${view}`}
             >
                 {view === 'QUIZ_WISE' ? (
-                    openSlideId ? (
-                        <QuizDetailView
-                            batchId={batchId}
-                            slideId={openSlideId}
-                            onBack={() => setOpenSlideId(null)}
-                        />
-                    ) : (
-                        <QuizResultsOverview batchId={batchId} onOpenQuiz={setOpenSlideId} />
-                    )
+                    <>
+                        {openSlideId && (
+                            <QuizDetailView
+                                batchId={batchId}
+                                slideId={openSlideId}
+                                onBack={() => setOpenSlideId(null)}
+                            />
+                        )}
+                        {/* Kept mounted (just hidden) while a quiz is open, so coming back
+                            lands on the same subject / module / chapter the teacher drilled
+                            into instead of resetting to the top. */}
+                        <div className={cn(openSlideId && 'hidden')}>
+                            <QuizResultsDepthView batchId={batchId} onOpenQuiz={setOpenSlideId} />
+                        </div>
+                    </>
                 ) : (
                     <LearnerQuizOverview batchId={batchId} onOpenLearner={setOpenUserId} />
                 )}
