@@ -243,8 +243,12 @@ Written / descriptive / numerical:
                 ticks per question. Do not tick every sentence.
   `cross`       on a row with a wrong statement, wrong sign/unit or wrong
                 final value.
-  `underline`   ONLY a wrong word, number or sign: put that word in
-                anchor_text, placement under_word. Never a whole line.
+  `underline`   where the answer went wrong: the wrong word, number or sign, or
+                the short phrase of a step that is wrong or does not follow. Put
+                that text in anchor_text, placement under_word. On every answer
+                that lost marks, underline the fault whenever you can point to
+                its row (at most TWO per question). Never on text that is right,
+                never a whole line or page.
   `score`       "x/y" right_margin on the LAST row of the answer.
   `margin_note` only when marks were deducted: below_line under that last
                 row; if the last row is the foot of the page, use left_margin
