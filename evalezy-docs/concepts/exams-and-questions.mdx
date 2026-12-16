@@ -258,6 +258,10 @@ If you sent rubrics or model answers, `rubric.version` shows the rubric version 
   The language of the grader's feedback. Only `en` is supported today. `hi` returns `422 language_not_supported`.
 </ParamField>
 
+<ParamField body="comment_placement" type="string" default="INSIDE">
+  Where the teacher's remarks go on the checked copy. `INSIDE` writes them on the copy beside the answer. `OUTSIDE` keeps the marks on the copy and puts every remark and score in a Teacher Comments panel beside it. Also accepted on `POST /exams/from-paper` and `PATCH /exams/{id}`.
+</ParamField>
+
 <ParamField body="blind" type="boolean" default="false">
   When `true`, candidate names are left out: candidates are registered under their `external_id`, and results return `name: null`. Can be changed only while the exam is a draft.
 </ParamField>
@@ -480,7 +484,7 @@ Copies are marked against the scheme as it stood when the exam opened, so after 
 |---|---|
 | Question `text`, `model_answer`, `rubric`, `tags`, `word_limit`, `expects_diagram` | Adding or removing questions |
 | Rubrics and model answers through the [rubric endpoints](/concepts/rubrics) | `max_marks`, `negative_marks`, `options`, `correct_options`, `answer`, `label`, `parent_label`, `assess_language`, `external_id` |
-| Exam `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language` | Exam `mode`, `sections`, `blind` |
+| Exam `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`, `comment_placement` | Exam `mode`, `sections`, `blind` |
 
 A `409 exam_open` response lists the refused fields in `details.fields`. While the exam is `finalized`, every change to it is refused with `409 exam_finalized`; new submissions are still accepted and reopen it.
 
@@ -501,7 +505,7 @@ A `409 exam_open` response lists the refused fields in `details.fields`. While t
 
 `PATCH /exams/{id}` takes any of the editable fields:
 
-- **Any time before finalize:** `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`.
+- **Any time before finalize:** `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`, `comment_placement`.
 - **Draft only:** `sections`, `blind`, `mode`.
 - **Never:** `answer_language` and `status`. These return `422 validation_failed` with field code `not_editable`.
 

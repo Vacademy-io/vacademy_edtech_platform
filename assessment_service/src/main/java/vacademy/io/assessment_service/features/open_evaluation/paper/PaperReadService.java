@@ -193,6 +193,7 @@ public class PaperReadService {
         create.setBoard(body.getBoard());
         create.setClassName(body.getClassName());
         create.setInstructions(body.getInstructions());
+        create.setCommentPlacement(body.getCommentPlacement());
         create.setAnswerLanguage(body.getAnswerLanguage());
         create.setFeedbackLanguage(body.getFeedbackLanguage());
         return create;

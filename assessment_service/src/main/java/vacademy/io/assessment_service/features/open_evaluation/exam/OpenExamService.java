@@ -15,6 +15,7 @@ import vacademy.io.assessment_service.features.assessment.dto.AssessmentSaveResp
 import vacademy.io.assessment_service.features.assessment.dto.create_assessment.BasicAssessmentDetailsDTO;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.Section;
+import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.CopyCommentPlacement;
 import vacademy.io.assessment_service.features.assessment.manager.AssessmentBasicDetailsManager;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
@@ -85,7 +86,7 @@ public class OpenExamService {
 
     /** Exam fields PATCH accepts at any time before finalize (spec 7.1). */
     static final Set<String> PATCHABLE = Set.of("title", "external_ref", "conducted_on", "subject", "board", "class",
-            "level", "instructions", "feedback_language");
+            "level", "instructions", "feedback_language", "comment_placement");
     /** Exam fields PATCH accepts only while the exam is a draft. */
     static final Set<String> PATCHABLE_IN_DRAFT = Set.of("sections", "blind", "mode");
     /** Never editable through the API. */
@@ -180,6 +181,8 @@ public class OpenExamService {
             assessment.setInstructions(richText(escapedInstructions));
         }
         assessment.setBoundStartTime(startOfDay(v.conductedOn()));
+        // Where the checked copy's remarks go; read by the copy check from the assessment.
+        assessment.setCopyCommentPlacement(CopyCommentPlacement.normalize(req.getCommentPlacement()));
         assessmentRepository.save(assessment);
 
         try {
@@ -473,6 +476,14 @@ public class OpenExamService {
             instructions = ExamValidator.optionalText(text(body, "instructions"), "instructions",
                     ExamValidator.MAX_INSTRUCTIONS, errors);
         }
+        String commentPlacement = null;
+        if (fields.contains("comment_placement")) {
+            commentPlacement = ExamValidator.commentPlacement(text(body, "comment_placement"), "comment_placement", errors);
+            if (commentPlacement == null && errors.isEmpty()) {
+                errors.add(new OpenApiException.FieldError("comment_placement", "required",
+                        "comment_placement must be INSIDE or OUTSIDE."));
+            }
+        }
         boolean blind = exam.blind();
         if (fields.contains("blind")) {
             if (body.get("blind").isBoolean()) {
@@ -521,6 +532,9 @@ public class OpenExamService {
             assessment.setInstructions(richText(escapedInstructions));
         } else {
             assessment.getInstructions().setContent(escapedInstructions);
+        }
+        if (commentPlacement != null) {
+            assessment.setCopyCommentPlacement(commentPlacement);
         }
         if (fields.contains("conducted_on")) {
             Date start = startOfDay(conductedOn);
