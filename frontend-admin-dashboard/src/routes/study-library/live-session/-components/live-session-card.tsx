@@ -169,7 +169,7 @@ export default function LiveSessionCard({
     const canMoveThisDate =
         canEdit &&
         !isDraft &&
-        session.recurrence_type !== 'once' &&
+        session.recurrence_type === 'weekly' &&
         !!session.schedule_id &&
         timeInfo.startInstant.getTime() > Date.now();
     // Use mutateAsync to ensure data is fetched before opening dialog
