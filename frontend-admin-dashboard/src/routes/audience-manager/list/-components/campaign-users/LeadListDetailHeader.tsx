@@ -15,6 +15,7 @@ import {
     WhatsappLogo,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { useCanEditCampaigns } from '@/hooks/use-can-edit-campaigns';
 import { ListIntakePill } from '@/components/shared/intakes/list-intake-pill';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import type { CampaignItem } from '../../-services/get-campaigns-list';
@@ -65,6 +66,7 @@ export function LeadListDetailHeader({
 }: LeadListDetailHeaderProps) {
     const { t, i18n } = useTranslation('audienceManagerCampaignUsersTable');
     const navigate = useNavigate();
+    const canEdit = useCanEditCampaigns();
     const TypeIcon = campaignTypeIcon(campaign?.campaign_type);
     const status = (campaign?.status ?? '').toUpperCase();
     const fmtDate = (v: string | undefined) => {
@@ -139,7 +141,7 @@ export function LeadListDetailHeader({
                 </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {campaign && (
+                {campaign && canEdit && (
                     <MyButton buttonType="secondary" scale="medium" onClick={onEdit}>
                         <PencilSimple size={16} />
                         {t('detail.editList')}

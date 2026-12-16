@@ -52,6 +52,8 @@ public class AdmissionStudentsDTO {
         private String mainCourse;
         private String courseTag;
         private String source;
+        /** Name of the lead list (campaign / label) the source comes from; null without an enquiry. */
+        private String campaign;
         private String counsellorId;
         private String counsellorName;
         /** Value of the report's custom field. */
@@ -59,5 +61,14 @@ public class AdmissionStudentsDTO {
         private double fees;
         private double paid;
         private double due;
+        /** Enrolment number(s) of the admission's courses, comma separated. */
+        private String enrollmentNumber;
+        /** Enrolment status(es) of the admission's courses, comma separated (ACTIVE, INVITED, ...). */
+        private String status;
+        /** Instalments on the admission's fee plans, and how many are still unpaid. */
+        private int installments;
+        private int installmentsPending;
+        /** Due date of the earliest unpaid instalment, yyyy-MM-dd. */
+        private String nextDueDate;
     }
 }

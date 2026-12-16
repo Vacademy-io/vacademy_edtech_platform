@@ -189,6 +189,11 @@ export interface RecentLeadsRequest {
     /** Filter by lead source — WEBSITE / META / GOOGLE / ORGANIC / … Maps to
      *  LeadFilterDTO.sourceType. Omitted = all sources. */
     source_type?: string;
+    /** Only leads whose latest counsellor assignment was a bulk one, optionally made
+     *  inside the window. Omitted = no filter. */
+    bulk_assigned?: boolean;
+    bulk_assigned_from_local?: string;
+    bulk_assigned_to_local?: string;
     /** Per-custom-field filters. Each entry narrows results to leads whose
      *  custom_field_values row for {field_id} matches one of {values} (OR within
      *  the entry); across entries the backend AND-combines them. Omitted = none. */

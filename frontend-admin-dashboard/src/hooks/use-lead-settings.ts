@@ -107,6 +107,8 @@ export interface LeadSettingsConfig {
      * the institute's CONVERTED status and the Lead Board. Off by default.
      */
     hideConvertedInAllLeads: boolean;
+    /** Only admins may edit or delete a lead list (its source and label). Off by default. */
+    campaignEditAdminOnly: boolean;
     /**
      * Whether the built-in "Enrolled / Converted" option is offered in the Lead Status
      * filter. It is NOT a lead_status row — it filters on conversion_status, which is why
@@ -319,6 +321,7 @@ export const LEAD_SETTINGS_DEFAULTS: LeadSettingsConfig = {
     showScoreInContactsTable: true,
     showScoreInStudentsTable: true,
     hideConvertedInAllLeads: false,
+    campaignEditAdminOnly: false,
     showConvertedFilterOption: true,
     hideLostInFollowUps: true,
     followUpFields: {

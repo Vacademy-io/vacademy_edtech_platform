@@ -71,6 +71,8 @@ export const RecentLeadsSearchSchema = z.object({
     to: looseString.pipe(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional(),
     /** Lead source type — WEBSITE / META / GOOGLE / ORGANIC / … (LeadFilterDTO.sourceType). */
     source: looseString.optional(),
+    /** Handed over by a bulk assign: any / today / yesterday / 7d / 30d. */
+    bulkAssigned: looseString.optional(),
     /** Call-history filter — NOT_CALLED / CALLED / CALLED_ONCE / CALLED_TWICE_PLUS /
      *  CALLED_N_TIMES / CALLED_N_PLUS_TIMES / AI_CALLED / MANUAL_CALLED. */
     called: looseString.optional(),

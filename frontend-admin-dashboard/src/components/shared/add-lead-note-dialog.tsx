@@ -25,6 +25,7 @@ import {
     invalidateLeadAttributeCaches,
     useLeadAttributeFields,
 } from '@/components/shared/leads/lead-attribute-fields';
+import { PreviousFollowUps } from '@/components/shared/leads/previous-follow-ups';
 import { CallRecordingInput } from '@/components/shared/lead-calls/CallRecordingInput';
 import { invalidateLeadCaches } from '@/hooks/use-invalidate-lead-caches';
 import {
@@ -110,7 +111,7 @@ export const AddLeadNoteDialog = ({
     // The lead's own status + tier (institute switch, off by default) — on every tab.
     const leadAttributes = useLeadAttributeFields({ userId, audienceResponseId });
     const notesRequired = useFollowUpNotesRequired();
-    const { keepPopupsOpen, syncInterestToLead } = useFollowUpFeatures();
+    const { keepPopupsOpen, syncInterestToLead, showHistory } = useFollowUpFeatures();
     // With the institute's "close pop-ups only with X" switch on, a stray click
     // outside (or Escape) no longer closes the dialog and wipes what was typed;
     // only X / Cancel do. Off = the old behaviour.
@@ -278,6 +279,13 @@ export const AddLeadNoteDialog = ({
                             fields={leadAttributes}
                             portal={false}
                             followUp={isFollowUp}
+                        />
+                    )}
+
+                    {isFollowUp && (
+                        <PreviousFollowUps
+                            audienceResponseId={audienceResponseId}
+                            enabled={open && showHistory}
                         />
                     )}
 

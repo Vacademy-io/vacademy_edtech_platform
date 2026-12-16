@@ -7,7 +7,9 @@
  *   BLOCK — staff changes are refused until a course or fee plan is added.
  *
  * Automations, AI calls and enrolment are never held back: an enrolment is what attaches
- * the course. Persisted at LEAD_SETTING.data.admissionCourseRule.mode and read by
+ * the course. `keepWhileEnrolled` is the other direction: staff can't move an admitted lead to
+ * another status while the person is still enrolled in a course. Persisted at
+ * LEAD_SETTING.data.admissionCourseRule { mode, keepWhileEnrolled } and read by
  * admin_core_service AdmissionCourseRuleService. The save read-modify-writes the WHOLE
  * LEAD_SETTING data object so sibling keys are never clobbered.
  */
@@ -22,6 +24,7 @@ import { fetchLeadSettingRawData } from '@/hooks/use-lead-report-settings';
 import { MyButton } from '@/components/design-system/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import type { AdmissionCourseMode } from '@/components/shared/leads/services/admission-check';
 
@@ -35,18 +38,26 @@ function toMode(value: unknown): AdmissionCourseMode {
     return (MODES as string[]).includes(mode) ? (mode as AdmissionCourseMode) : 'OFF';
 }
 
-async function fetchMode(): Promise<AdmissionCourseMode> {
+interface AdmissionRule {
+    mode: AdmissionCourseMode;
+    keepWhileEnrolled: boolean;
+}
+const NO_RULE: AdmissionRule = { mode: 'OFF', keepWhileEnrolled: false };
+
+async function fetchRule(): Promise<AdmissionRule> {
     const raw = await fetchLeadSettingRawData();
-    const rule = raw['admissionCourseRule'] as { mode?: unknown } | undefined;
-    return toMode(rule?.mode);
+    const rule = raw['admissionCourseRule'] as
+        | { mode?: unknown; keepWhileEnrolled?: unknown }
+        | undefined;
+    return { mode: toMode(rule?.mode), keepWhileEnrolled: rule?.keepWhileEnrolled === true };
 }
 
-async function saveMode(mode: AdmissionCourseMode): Promise<void> {
+async function saveRule(rule: AdmissionRule): Promise<void> {
     const instituteId = getCurrentInstituteId();
     // Read-modify-write: the CURRENT full object right before saving, so a concurrent
     // edit to a sibling subtree isn't lost.
     const current = await fetchLeadSettingRawData();
-    const merged = { ...current, admissionCourseRule: { mode } };
+    const merged = { ...current, admissionCourseRule: rule };
     await authenticatedAxiosInstance.post(
         SAVE_URL,
         { setting_name: 'Lead Settings', setting_data: merged },
@@ -63,17 +74,20 @@ export default function AdmissionCourseRuleSetting({ statusLabel }: { statusLabe
         isError,
     } = useQuery({
         queryKey: QUERY_KEY,
-        queryFn: fetchMode,
+        queryFn: fetchRule,
         staleTime: 60 * 1000,
     });
-    const [mode, setMode] = useState<AdmissionCourseMode>('OFF');
+    const [rule, setRule] = useState<AdmissionRule>(NO_RULE);
+    const { mode, keepWhileEnrolled } = rule;
+    const current = saved ?? NO_RULE;
+    const unchanged = mode === current.mode && keepWhileEnrolled === current.keepWhileEnrolled;
 
     useEffect(() => {
-        if (saved) setMode(saved);
+        if (saved) setRule(saved);
     }, [saved]);
 
     const { mutate: save, isPending: saving } = useMutation({
-        mutationFn: saveMode,
+        mutationFn: saveRule,
         onSuccess: () => {
             toast.success(t('admissionRule.saved'));
             queryClient.invalidateQueries({ queryKey: QUERY_KEY });
@@ -109,7 +123,7 @@ export default function AdmissionCourseRuleSetting({ statusLabel }: { statusLabe
                 <>
                     <RadioGroup
                         value={mode}
-                        onValueChange={(v) => setMode(toMode(v))}
+                        onValueChange={(v) => setRule({ ...rule, mode: toMode(v) })}
                         className="gap-2"
                     >
                         {options.map((o) => (
@@ -141,12 +155,36 @@ export default function AdmissionCourseRuleSetting({ statusLabel }: { statusLabe
                             </div>
                         ))}
                     </RadioGroup>
+                    <div className="flex items-start justify-between gap-4 rounded-md border border-neutral-200 p-3">
+                        <Label
+                            htmlFor="admission-keep-while-enrolled"
+                            className="flex flex-1 cursor-pointer flex-col gap-0.5"
+                        >
+                            <span className="text-sm font-medium text-neutral-800">
+                                {t('admissionRule.keep', {
+                                    status: statusLabel,
+                                    defaultValue: 'Keep {{status}} while a course is assigned',
+                                })}
+                            </span>
+                            <span className="text-xs font-normal text-neutral-500">
+                                {t('admissionRule.keepHint', {
+                                    defaultValue:
+                                        'Staff can’t change this status while the person is enrolled in a course. They have to remove the course first.',
+                                })}
+                            </span>
+                        </Label>
+                        <Switch
+                            id="admission-keep-while-enrolled"
+                            checked={keepWhileEnrolled}
+                            onCheckedChange={(v) => setRule({ ...rule, keepWhileEnrolled: v })}
+                        />
+                    </div>
                     <div className="flex justify-end">
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            onClick={() => save(mode)}
-                            disable={saving || mode === (saved ?? 'OFF')}
+                            onClick={() => save(rule)}
+                            disable={saving || unchanged}
                         >
                             {saving ? t('footer.saving') : t('admissionRule.save')}
                         </MyButton>

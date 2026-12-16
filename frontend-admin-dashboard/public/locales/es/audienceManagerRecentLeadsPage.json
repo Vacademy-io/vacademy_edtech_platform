@@ -24,6 +24,7 @@
         "customRange": "Rango personalizado"
     },
     "filters": {
+        "bulkAssigned": { "none": "Any assignment", "any": "Bulk assigned: any time", "today": "Bulk assigned: today", "yesterday": "Bulk assigned: yesterday", "7d": "Bulk assigned: last 7 days", "30d": "Bulk assigned: last 30 days" },
         "tier": {"label": "Todos los niveles", "hot": "Caliente", "warm": "Tibio", "cold": "Frío"},
         "leadStatus": {
             "label": "Todos los leads",

@@ -15,7 +15,27 @@
             "admissionDate": "Admission date",
             "courses": "Courses",
             "courseCount": "No. of courses",
-            "mainCourse": "Main course"
+            "mainCourse": "Main course",
+            "enrollmentNumber": "Enrolment no.",
+            "campaign": "Campaign / list",
+            "status": "Admission status",
+            "installments": "Instalments",
+            "installmentsPending": "Instalments pending",
+            "nextDueDate": "Next due date"
+        },
+        "pendingOf": "{{pending}} of {{total}} instalments pending",
+        "status": {
+            "ACTIVE": "Active",
+            "INVITED": "Invited",
+            "COMPLETED": "Completed"
+        },
+        "filter": {
+            "search": "Name, phone, email or enrolment no.",
+            "none": "Not set",
+            "minInstallments": "Min",
+            "maxInstallments": "Max",
+            "clear": "Clear filters",
+            "count": "{{shown}} of {{total}} admissions"
         }
     },
     "column": {

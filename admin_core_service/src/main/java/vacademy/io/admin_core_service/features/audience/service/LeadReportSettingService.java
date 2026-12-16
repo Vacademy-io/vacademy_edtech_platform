@@ -24,7 +24,10 @@ import java.util.Set;
  * institute.setting → setting → LEAD_SETTING → data → reports → {
  *   "timezone": "Asia/Kolkata",                  // IANA zone for day/hour bucketing
  *   "connected_call_statuses": ["COMPLETED"],    // telephony statuses counted as "connected"
- *   "interested_status_keys": ["INTERESTED"]     // lead-status keys counted as "interested"
+ *   "interested_status_keys": ["INTERESTED"],    // lead-status keys counted as "interested"
+ *   "attribution": "LATEST",                     // which enquiry an admission is credited to; default FIRST
+ *   "sticky_source_types": ["Reference"],        // with LATEST: campaign types a later enquiry never replaces
+ *   "count_returning_students": true             // count payments of students who enquired again; default false
  * }
  * </pre>
  *
@@ -51,7 +54,10 @@ public class LeadReportSettingService {
                                  java.util.Set<String> interestedStatusKeys,
                                  java.util.List<String> courseGroupOrder,
                                  String admissionFieldId,
-                                 boolean hideConvertedInAllLeads) {
+                                 boolean hideConvertedInAllLeads,
+                                 boolean latestEnquiryAttribution,
+                                 java.util.List<String> stickySourceTypes,
+                                 boolean countReturningStudents) {
     }
 
     public static final String DEFAULT_TIMEZONE = "Asia/Kolkata";
@@ -62,6 +68,9 @@ public class LeadReportSettingService {
             nullSafeSet(Set.of("INTERESTED")),
             List.of(),
             null,
+            false,
+            false,
+            List.of(),
             false);
 
     private final InstituteRepository instituteRepository;
@@ -108,7 +117,7 @@ public class LeadReportSettingService {
                 return hideConverted
                         ? new ReportSettings(DEFAULTS.timezone(), DEFAULTS.connectedCallStatuses(),
                                 DEFAULTS.interestedStatusKeys(), DEFAULTS.courseGroupOrder(),
-                                DEFAULTS.admissionFieldId(), true)
+                                DEFAULTS.admissionFieldId(), true, false, List.of(), false)
                         : DEFAULTS;
             }
 
@@ -134,7 +143,10 @@ public class LeadReportSettingService {
                     : null;
 
             return new ReportSettings(timezone, connected, interested, courseGroupOrder, admissionFieldId,
-                    hideConverted);
+                    hideConverted,
+                    "LATEST".equalsIgnoreCase(reports.path("attribution").asText("").trim()),
+                    orderedStrings(reports.path("sticky_source_types")),
+                    reports.path("count_returning_students").asBoolean(false));
         } catch (Exception e) {
             log.warn("Failed to read lead report settings for institute {} — using defaults: {}",
                     instituteId, e.getMessage());

@@ -384,13 +384,19 @@ public class UserLeadProfileService {
      * CONVERTED: a pipeline stage picked afterwards (e.g. a custom "Sales Won") must not wipe the
      * stamp enrolment wrote, or the lead loses its Converted badge and drops out of the
      * conversion/revenue reports. The per-response lead_status_id still takes the picked stage.</p>
+     *
+     * <p>Not for an existing student who enquired again after that enrolment and whose status the
+     * repeat-lead setting already put back to New: they are a lead being worked for another
+     * course. Pinning them hid the new enquiry from the lead lists on the counsellor's first
+     * status change, and stamped a second conversion date for the old course.</p>
      */
     @Transactional
     public void mirrorConversionStatusFromLead(String userId, String instituteId, String statusKey) {
         if (userId == null || instituteId == null || statusKey == null) return;
         userLeadProfileRepository.findByUserIdAndInstituteId(userId, instituteId).ifPresent(profile -> {
-            String effectiveKey = !"CONVERTED".equals(statusKey) && hasConvertingEnrollment(userId, instituteId)
-                    ? "CONVERTED" : statusKey;
+            boolean pinned = !"CONVERTED".equals(statusKey) && hasConvertingEnrollment(userId, instituteId)
+                    && !isReopenedByNewEnquiry(profile);
+            String effectiveKey = pinned ? "CONVERTED" : statusKey;
             if (Objects.equals(profile.getConversionStatus(), effectiveKey)) return; // no-op
             Timestamp now = new Timestamp(System.currentTimeMillis());
             profile.setConversionStatus(effectiveKey);
@@ -400,12 +406,21 @@ public class UserLeadProfileService {
         });
     }
 
+    /** A student whose profile is open again because they enquired after their latest enrolment. */
+    private boolean isReopenedByNewEnquiry(UserLeadProfile profile) {
+        if (profile.getConversionStatus() == null || "CONVERTED".equals(profile.getConversionStatus())) {
+            return false;
+        }
+        return audienceResponseRepository.enquiredAfterLatestEnrolment(profile.getUserId(), profile.getInstituteId());
+    }
+
     /**
      * Whether the user is ACTIVE-enrolled in at least one institute course whose enrolment counts
      * as a conversion (LeadConversionPolicyService). No enrolment → false; the policy's
      * empty-list institute fallback must not turn "not enrolled" into "converted".
      */
-    private boolean hasConvertingEnrollment(String userId, String instituteId) {
+    // package-private for tests
+    boolean hasConvertingEnrollment(String userId, String instituteId) {
         List<String> packageSessionIds = studentSessionInstituteGroupMappingRepository
                 .findPackageSessionIdsByUserIdAndInstituteAndStatusIn(
                         userId, instituteId, List.of(LearnerSessionStatusEnum.ACTIVE.name()));

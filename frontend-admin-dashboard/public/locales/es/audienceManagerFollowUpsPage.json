@@ -112,7 +112,8 @@
         "campaignType": "Todos: {{term}}",
         "audience": "Todos: {{term}}",
         "audienceUntitled": "Audiencia sin título",
-        "interestLevel": "Todos los niveles de interés"
+        "interestLevel": "Todos los niveles de interés",
+        "tierUnclassified": "Unclassified"
     },
     "completedRange": {
         "preset_one": "Hoy",

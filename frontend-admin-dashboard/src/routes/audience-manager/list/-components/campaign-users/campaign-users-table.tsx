@@ -70,14 +70,19 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { CallAllWithAiButton } from './call-all-ai-button';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
-import { exportStatusCells, leadStatusFilterOptions } from '@/components/shared/leads/lead-status-tree';
+import {
+    exportStatusCells,
+    leadStatusFilterOptions,
+} from '@/components/shared/leads/lead-status-tree';
 import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { useLeadProfiles, fetchBatchProfiles } from '@/hooks/use-lead-profiles';
 import { useLatestNotesBatch, fetchLatestNotesBatch } from '@/hooks/use-latest-notes-batch';
 import {
     fetchLeadJourneyBatch,
+    formatCommentsForExport,
     formatJourneyForExport,
+    formatOtherActivityForExport,
     type JourneyEvent,
 } from '@/components/shared/leads/lead-journey-export';
 import { useCampaignUsers } from '../../-hooks/useCampaignUsers';
@@ -99,6 +104,7 @@ import {
 import { MyDropdown } from '@/components/design-system/dropdown';
 import type { LeadCardVM } from '@/components/shared/leads/lead-view-model';
 import { MyButton } from '@/components/design-system/button';
+import { useCanEditCampaigns } from '@/hooks/use-can-edit-campaigns';
 import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 import { DeleteLeadsDialog } from '@/components/shared/leads/delete-leads-dialog';
 import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dialog';
@@ -455,7 +461,17 @@ const CampaignUsersContent = ({
                 { key: 'counsellor', label: t('exportColumns.counsellor') },
                 { key: 'activity_notes', label: t('exportColumns.activityNotes') },
                 { key: 'notes_count', label: t('exportColumns.notesCount') },
-                { key: 'lead_journey', label: t('exportColumns.leadJourney') }
+                { key: 'lead_journey', label: t('exportColumns.leadJourney') },
+                {
+                    key: 'comments',
+                    label: t('exportColumns.comments', { defaultValue: 'Comments only' }),
+                },
+                {
+                    key: 'other_activity',
+                    label: t('exportColumns.otherActivity', {
+                        defaultValue: 'Other activity',
+                    }),
+                }
             );
         }
         return cols;
@@ -741,7 +757,10 @@ const CampaignUsersContent = ({
         try {
             setSelectAllLoading(true);
             const res = await fetchCampaignLeads({ ...leadsPayload, page: 0, size: totalElements });
-            const map = new Map<string, { userId: string; responseId: string; name: string; statusKey?: string | null }>();
+            const map = new Map<
+                string,
+                { userId: string; responseId: string; name: string; statusKey?: string | null }
+            >();
             (res.content ?? []).forEach((lead) => {
                 const uid = lead.user?.id || lead.user_id;
                 // Keyed by response id to match the per-row selection — a person with several
@@ -1054,7 +1073,9 @@ const CampaignUsersContent = ({
                     selectedExportCols.has('counsellor') ||
                     selectedExportCols.has('activity_notes') ||
                     selectedExportCols.has('notes_count') ||
-                    selectedExportCols.has('lead_journey'));
+                    selectedExportCols.has('lead_journey') ||
+                    selectedExportCols.has('comments') ||
+                    selectedExportCols.has('other_activity'));
             if (needsOps && exportUserIds.length > 0) {
                 try {
                     [exportProfiles, exportNotes, exportJourney] = await Promise.all([
@@ -1128,6 +1149,16 @@ const CampaignUsersContent = ({
                 csvHeaders.push(t('csv.headers.notesCount'));
             if (showOps && selectedExportCols.has('lead_journey'))
                 csvHeaders.push(t('csv.headers.leadJourney'));
+            if (showOps && selectedExportCols.has('comments'))
+                csvHeaders.push(t('exportColumns.comments', { defaultValue: 'Comments only' }));
+            if (showOps && selectedExportCols.has('other_activity'))
+                csvHeaders.push(
+                    csvSafe(
+                        t('exportColumns.otherActivity', {
+                            defaultValue: 'Other activity',
+                        })
+                    )
+                );
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const csvRows = response.content.map((lead: any) => {
@@ -1174,18 +1205,20 @@ const CampaignUsersContent = ({
                         })
                         .join('\n\n');
                     const statusCells = exportStatusCells(lead, leadStatusCatalog);
-                    if (selectedExportCols.has('lead_status')) row.push(csvSafe(statusCells.status));
+                    if (selectedExportCols.has('lead_status'))
+                        row.push(csvSafe(statusCells.status));
                     if (selectedExportCols.has('lead_stage')) row.push(csvSafe(statusCells.stage));
                     if (selectedExportCols.has('counsellor')) row.push(csvSafe(counsellor));
                     if (selectedExportCols.has('activity_notes')) row.push(csvSafe(notesBlock));
                     if (selectedExportCols.has('notes_count'))
                         row.push(csvSafe(summary?.count ?? 0));
+                    const journey = userId ? exportJourney[userId] : undefined;
                     if (selectedExportCols.has('lead_journey'))
-                        row.push(
-                            csvSafe(
-                                formatJourneyForExport(userId ? exportJourney[userId] : undefined)
-                            )
-                        );
+                        row.push(csvSafe(formatJourneyForExport(journey)));
+                    if (selectedExportCols.has('comments'))
+                        row.push(csvSafe(formatCommentsForExport(journey)));
+                    if (selectedExportCols.has('other_activity'))
+                        row.push(csvSafe(formatOtherActivityForExport(journey)));
                 }
                 return row.join(',');
             });
@@ -1221,6 +1254,11 @@ const CampaignUsersContent = ({
     const { data: listCampaign } = useListCampaign(campaignId);
     // Wizard step the Edit dialog opens on; null = closed.
     const [editStep, setEditStep] = useState<number | null>(null);
+    const canEditList = useCanEditCampaigns();
+    const openEdit = (step: number) => {
+        if (canEditList) setEditStep(step);
+        else toast.error(t('toasts.editAdminOnly', { defaultValue: 'Only an admin can edit this.' }));
+    };
     const closeEdit = () => {
         setEditStep(null);
         // Saving changes the list's name / status / settings shown above.
@@ -1262,7 +1300,7 @@ const CampaignUsersContent = ({
                 isOptOut={isOptOut}
                 pool={pool}
                 onAddResponse={goToAddResponse}
-                onEdit={() => setEditStep(0)}
+                onEdit={() => openEdit(0)}
             />
 
             {/* Summary header. */}
@@ -1815,7 +1853,7 @@ const CampaignUsersContent = ({
                     campaignId={campaignId}
                     campaign={listCampaign}
                     formFields={bulkImportCustomFields}
-                    onEdit={setEditStep}
+                    onEdit={openEdit}
                 />
             )}
             {tab === 'auto' && (
@@ -1826,7 +1864,7 @@ const CampaignUsersContent = ({
                     pool={pool}
                     counsellorNames={counsellorNames}
                     formFields={bulkImportCustomFields}
-                    onEdit={setEditStep}
+                    onEdit={openEdit}
                 />
             )}
 

@@ -212,7 +212,7 @@ public class CustomReportService {
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(req.getTeamId()), trimToNull(req.getCounsellorUserId()));
 
-        MapSqlParameterSource p = new MapSqlParameterSource()
+        MapSqlParameterSource p = ReportSourceSql.bind(new MapSqlParameterSource(), settings)
                 .addValue("instituteId", instituteId)
                 .addValue("tz", zone.getId())
                 .addValue("fromTs", w.fromUtc(), Types.TIMESTAMP)
@@ -351,7 +351,8 @@ public class CustomReportService {
             List<String> values = jdbc.queryForList(
                     "SELECT DISTINCT " + SOURCE_EXPR + " AS s FROM user_lead_profile ulp " + SOURCE_JOINS
                             + " WHERE ulp.institute_id = :instituteId ORDER BY s",
-                    new MapSqlParameterSource("instituteId", instituteId), String.class);
+                    ReportSourceSql.bind(new MapSqlParameterSource("instituteId", instituteId),
+                            settingService.get(instituteId)), String.class);
             return values.stream().map(v -> CustomReportCatalogDTO.Option.builder().value(v).label(v).build())
                     .collect(Collectors.toList());
         } catch (Exception e) {

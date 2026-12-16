@@ -135,6 +135,41 @@ export async function fetchRevenuePayments(p: CrmReportParams): Promise<RevenueP
     };
 }
 
+// ── GET /v1/reports/revenue/collections ────────────────────────────────
+
+/** Money received from one branch's students into one account. */
+export interface CollectionRow {
+    /** Value of the report's custom field (e.g. Branch); null when the student has none. */
+    field_value: string | null;
+    mode: string | null;
+    /** Account picked under the payment mode; null when none was. */
+    account: string | null;
+    amount: number;
+    payments: number;
+    students: number;
+}
+
+export interface CollectionReport {
+    currency: string;
+    field_name: string | null;
+    rows: CollectionRow[];
+}
+
+export const collectionsQueryKey = (p: CrmReportParams) =>
+    ['crm-reports-collections', ...paramsKey(p)] as const;
+
+/** Every paid payment in the range, also of students who never had an enquiry. */
+export async function fetchCollections(p: CrmReportParams): Promise<CollectionReport> {
+    const { data } = await authenticatedAxiosInstance.get(`${REVENUE_URL}/collections`, {
+        params: toRequestParams(p),
+    });
+    return {
+        currency: data?.currency ?? 'INR',
+        field_name: data?.field_name ?? null,
+        rows: Array.isArray(data?.rows) ? data.rows : [],
+    };
+}
+
 // ── GET /v1/reports/cohort-analysis ────────────────────────────────────
 
 export interface CohortRow {

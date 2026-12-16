@@ -13,6 +13,8 @@
  *                                under the group that comes first
  *   5. Admissions field        → custom field (e.g. Branch) the Admissions
  *                                report breaks admissions down by
+ *   6. Admission credit        → first or latest enquiry, the sources that keep
+ *                                the credit, and returning students' payments
  *
  * Persisted at LEAD_SETTING.data.reports (snake_case subtree). The save path
  * READ-MODIFY-WRITES the whole LEAD_SETTING data object — fetch current, merge
@@ -26,6 +28,9 @@ import { useTranslation } from 'react-i18next';
 import { ChartBar } from '@phosphor-icons/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-services/get-campaigns-list';
+import { buildCampaignTypeFilterOptions } from '@/routes/audience-manager/list/-utils/campaign-types';
 import {
     Select,
     SelectContent,
@@ -127,6 +132,9 @@ async function saveReportSettings(next: LeadReportSettingsValues): Promise<void>
         interested_status_keys: next.interestedStatusKeys,
         course_group_order: next.courseGroupOrder,
         admission_field_id: next.admissionFieldId,
+        attribution: next.latestEnquiryAttribution ? 'LATEST' : 'FIRST',
+        sticky_source_types: next.stickySourceTypes,
+        count_returning_students: next.countReturningStudents,
     };
     const merged = { ...current, reports };
     await authenticatedAxiosInstance.post(
@@ -167,6 +175,22 @@ export default function LeadReportSettings() {
     const [interestedKeys, setInterestedKeys] = useState<string[]>(['INTERESTED']);
     const [courseGroupOrder, setCourseGroupOrder] = useState<string[]>([]);
     const [admissionFieldId, setAdmissionFieldId] = useState<string | null>(null);
+    const [latestAttribution, setLatestAttribution] = useState(false);
+    const [stickySources, setStickySources] = useState<string[]>([]);
+    const [countReturning, setCountReturning] = useState(false);
+
+    // Sources in use on the institute's campaigns, for the "keeps the credit" picker.
+    const { data: campaigns } = useQuery(
+        handleFetchCampaignsList({
+            institute_id: getCurrentInstituteId() ?? '',
+            page: 0,
+            size: 200,
+        })
+    );
+    const sourceOptions: OptionType[] = buildCampaignTypeFilterOptions(
+        [],
+        [...stickySources, ...(campaigns?.content ?? []).map((c) => c.campaign_type)]
+    );
 
     // The institute's course tags and custom fields, for the Admissions report knobs.
     const { data: admissionOptions, isLoading: optionsLoading } = useQuery({
@@ -186,6 +210,9 @@ export default function LeadReportSettings() {
             setInterestedKeys(saved.interestedStatusKeys);
             setCourseGroupOrder(saved.courseGroupOrder);
             setAdmissionFieldId(saved.admissionFieldId);
+            setLatestAttribution(saved.latestEnquiryAttribution);
+            setStickySources(saved.stickySourceTypes);
+            setCountReturning(saved.countReturningStudents);
             setHasChanges(false);
         }
     }, [saved]);
@@ -220,6 +247,9 @@ export default function LeadReportSettings() {
             interestedStatusKeys: interestedKeys,
             courseGroupOrder,
             admissionFieldId,
+            latestEnquiryAttribution: latestAttribution,
+            stickySourceTypes: stickySources,
+            countReturningStudents: countReturning,
         });
     };
 
@@ -365,6 +395,66 @@ export default function LeadReportSettings() {
                                     ))}
                                 </SelectContent>
                             </Select>
+                        </div>
+
+                        {/* Which enquiry gets the credit for an admission */}
+                        <div className="flex flex-col gap-3">
+                            <div className="flex max-w-xl items-start justify-between gap-4">
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="report-latest-enquiry">
+                                        {t('attribution.label')}
+                                    </Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('attribution.hint')}
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="report-latest-enquiry"
+                                    checked={latestAttribution}
+                                    onCheckedChange={(v) => {
+                                        setLatestAttribution(v);
+                                        setHasChanges(true);
+                                    }}
+                                />
+                            </div>
+                            {latestAttribution && (
+                                <div className="flex flex-col gap-1.5">
+                                    <Label>{t('stickySources.label')}</Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('stickySources.hint')}
+                                    </p>
+                                    <MultiSelect
+                                        options={sourceOptions}
+                                        selected={stickySources}
+                                        onChange={(v) => {
+                                            setStickySources(v);
+                                            setHasChanges(true);
+                                        }}
+                                        placeholder={t('stickySources.placeholder')}
+                                        className="max-w-sm"
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Payments of enrolled students who enquired again */}
+                        <div className="flex max-w-xl items-start justify-between gap-4">
+                            <div className="flex flex-col gap-1.5">
+                                <Label htmlFor="report-returning-students">
+                                    {t('returningStudents.label')}
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('returningStudents.hint')}
+                                </p>
+                            </div>
+                            <Switch
+                                id="report-returning-students"
+                                checked={countReturning}
+                                onCheckedChange={(v) => {
+                                    setCountReturning(v);
+                                    setHasChanges(true);
+                                }}
+                            />
                         </div>
 
                         <div className="flex items-center justify-end">

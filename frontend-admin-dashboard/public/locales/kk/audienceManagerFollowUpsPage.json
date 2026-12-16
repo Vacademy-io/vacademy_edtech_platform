@@ -100,7 +100,8 @@
         "campaignType": "Барлық {{term}}",
         "audience": "Барлық {{term}}",
         "audienceUntitled": "Атаусыз аудитория",
-        "interestLevel": "Барлық қызығушылық деңгейлері"
+        "interestLevel": "Барлық қызығушылық деңгейлері",
+        "tierUnclassified": "Unclassified"
     },
     "completedRange": {
         "preset_one": "Бүгін",

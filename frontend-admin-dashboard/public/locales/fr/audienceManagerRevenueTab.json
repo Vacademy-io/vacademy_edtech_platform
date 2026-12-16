@@ -52,5 +52,14 @@
     "empty": {
         "noRevenue": "Aucun revenu sur cette période.",
         "noCounsellorRevenue": "Aucun revenu attribué à un conseiller sur cette période."
+    },
+    "collections": {
+        "title": "Collection by {{field}} and account",
+        "branch": "Branch",
+        "account": "Account",
+        "students": "Students",
+        "noBranch": "Not set",
+        "noAccount": "No account recorded",
+        "footnote": "Every payment received in this range, also from students who never had an enquiry, so it can be higher than the revenue above. The account is the one picked when the payment was recorded."
     }
 }

@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Whether the person behind a lead has a course at the institute: an open plan
@@ -110,6 +111,53 @@ public class AdmissionCourseDao {
             }
         }
         return out;
+    }
+
+    /**
+     * SQL that is true when {@code person} is enrolled in a course at {@code :instituteId} now. A
+     * removed course leaves the enrolment TERMINATED, or INVITED with source TERMINATED.
+     */
+    static String isEnrolled(String person) {
+        return "EXISTS (SELECT 1 FROM student_session_institute_group_mapping s"
+                + " WHERE s.user_id = " + person
+                + " AND s.institute_id = :instituteId"
+                + " AND s.status IN ('ACTIVE', 'INVITED')"
+                + " AND COALESCE(s.source, '') <> 'TERMINATED')";
+    }
+
+    static final String ENROLLED_ON_STATUS_SQL = "SELECT ar.id FROM audience_response ar"
+            + " JOIN audience a ON a.id = ar.audience_id AND a.institute_id = :instituteId"
+            + " JOIN lead_status ls ON ls.id = ar.lead_status_id"
+            + " WHERE ar.id IN (:responseIds)"
+            + " AND COALESCE(ls.group_key, ls.status_key) = :stageKey"
+            + " AND (" + isEnrolled("ar.user_id") + " OR " + isEnrolled("ar.student_user_id") + ")";
+
+    static final String PERSON_ENROLLED_SQL = "SELECT " + isEnrolled("CAST(:userId AS varchar)");
+
+    /** Of the given leads, those on this stage now whose person is enrolled in a course here. */
+    public Set<String> enrolledOnStage(String instituteId, Collection<String> responseIds, String stageKey) {
+        Set<String> out = new LinkedHashSet<>();
+        if (instituteId == null || responseIds == null || responseIds.isEmpty()) return out;
+        List<String> ids = new ArrayList<>(new LinkedHashSet<>(responseIds));
+        for (int i = 0; i < ids.size(); i += CHUNK) {
+            for (Object id : em.createNativeQuery(ENROLLED_ON_STATUS_SQL)
+                    .setParameter("instituteId", instituteId)
+                    .setParameter("stageKey", stageKey)
+                    .setParameter("responseIds", ids.subList(i, Math.min(ids.size(), i + CHUNK)))
+                    .getResultList()) {
+                out.add(String.valueOf(id));
+            }
+        }
+        return out;
+    }
+
+    /** Whether the person is enrolled in a course at the institute now. */
+    public boolean personIsEnrolled(String instituteId, String userId) {
+        if (instituteId == null || userId == null || userId.isBlank()) return false;
+        return Boolean.TRUE.equals(em.createNativeQuery(PERSON_ENROLLED_SQL)
+                .setParameter("instituteId", instituteId)
+                .setParameter("userId", userId)
+                .getSingleResult());
     }
 
     /** Whether the person (or a student linked to them on a lead here) has a course at the institute. */

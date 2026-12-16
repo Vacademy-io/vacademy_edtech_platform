@@ -50,5 +50,14 @@
     "empty": {
         "noRevenue": "No revenue in this range.",
         "noCounsellorRevenue": "No counsellor-attributed revenue in this range."
+    },
+    "collections": {
+        "title": "Collection by {{field}} and account",
+        "branch": "Branch",
+        "account": "Account",
+        "students": "Students",
+        "noBranch": "Not set",
+        "noAccount": "No account recorded",
+        "footnote": "Every payment received in this range, also from students who never had an enquiry, so it can be higher than the revenue above. The account is the one picked when the payment was recorded."
     }
 }

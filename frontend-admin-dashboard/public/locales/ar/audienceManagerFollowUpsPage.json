@@ -148,7 +148,8 @@
         "campaignType": "كل {{term}}",
         "audience": "كل {{term}}",
         "audienceUntitled": "جمهور بلا اسم",
-        "interestLevel": "كل مستويات الاهتمام"
+        "interestLevel": "كل مستويات الاهتمام",
+        "tierUnclassified": "Unclassified"
     },
     "completedRange": {
         "preset_one": "اليوم",

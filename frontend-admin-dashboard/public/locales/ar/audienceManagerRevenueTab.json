@@ -58,5 +58,14 @@
     "empty": {
         "noRevenue": "لا توجد إيرادات في هذا النطاق الزمني.",
         "noCounsellorRevenue": "لا توجد إيرادات منسوبة إلى مستشار في هذا النطاق الزمني."
+    },
+    "collections": {
+        "title": "Collection by {{field}} and account",
+        "branch": "Branch",
+        "account": "Account",
+        "students": "Students",
+        "noBranch": "Not set",
+        "noAccount": "No account recorded",
+        "footnote": "Every payment received in this range, also from students who never had an enquiry, so it can be higher than the revenue above. The account is the one picked when the payment was recorded."
     }
 }

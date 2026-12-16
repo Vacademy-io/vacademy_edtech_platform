@@ -135,4 +135,28 @@ class AudienceCampaignNameConflictTest {
         assertThrows(ConflictException.class, () -> service.updateCampaign("aud-1", dto("testing")));
         verify(audienceRepository, never()).saveAndFlush(any());
     }
+
+    // ── campaignEditAdminOnly ────────────────────────────────────────────────
+
+    private void requireEditor(String setting, java.util.Set<String> callerRoles) {
+        var institutes = mock(vacademy.io.admin_core_service.features.institute.repository.InstituteRepository.class);
+        var institute = mock(vacademy.io.common.institute.entity.Institute.class);
+        when(institute.getSetting()).thenReturn(setting);
+        when(institutes.findById(INSTITUTE_ID)).thenReturn(Optional.of(institute));
+        ReflectionTestUtils.setField(service, "instituteRepository", institutes);
+        var roles = mock(vacademy.io.admin_core_service.features.audience.service.AudienceRoleAccessService.class);
+        when(roles.resolvedCallerRoles(any(), anyString())).thenReturn(callerRoles);
+        ReflectionTestUtils.setField(service, "audienceRoleAccessService", roles);
+        when(audienceRepository.findById("aud-1")).thenReturn(Optional.of(existing("aud-1", "Walk in", "ACTIVE")));
+        service.requireCampaignEditor("aud-1", null);
+    }
+
+    @Test
+    void onlyAdminsEditAListWhereTheInstituteSaysSo() {
+        String on = "{\"setting\":{\"LEAD_SETTING\":{\"data\":{\"campaignEditAdminOnly\":true}}}}";
+        assertThrows(vacademy.io.common.exceptions.ForbiddenException.class,
+                () -> requireEditor(on, java.util.Set.of("COUNSELLOR")));
+        requireEditor(on, java.util.Set.of("ADMIN"));
+        requireEditor("{}", java.util.Set.of("COUNSELLOR"));
+    }
 }

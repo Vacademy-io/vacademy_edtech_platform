@@ -114,7 +114,8 @@ public class ConversionReportService {
                 JOIN user_lead_profile ulp
                     ON ulp.user_id = m.user_id AND ulp.institute_id = m.institute_id
                 LEFT JOIN audience_response ar ON ar.id = ulp.best_score_response_id
-                """ + ReportSourceSql.firstEnquiryJoin("fe", "m.user_id", "m.institute_id") + """
+                """ + ReportSourceSql.firstEnquiryJoin("fe", "m.user_id", "m.institute_id",
+                        ReportSourceSql.dayAfter("COALESCE(m.enrolled_date, m.created_at)")) + """
                 LEFT JOIN LATERAL (
                     SELECT lu2.user_id FROM linked_users lu2
                     WHERE lu2.source = 'ENQUIRY' AND lu2.source_id = ar.enquiry_id
@@ -240,7 +241,7 @@ public class ConversionReportService {
         if (convertingPackages.isEmpty()) {
             return emptyReport();
         }
-        MapSqlParameterSource p = windowParams(instituteId, w, zone)
+        MapSqlParameterSource p = ReportSourceSql.bind(windowParams(instituteId, w, zone), settings)
                 .addValue("scopeCsv", scopeCsv, Types.VARCHAR)
                 .addValue("packageCsv", String.join(",", convertingPackages))
                 // One extra row tells us whether the list was cut off.

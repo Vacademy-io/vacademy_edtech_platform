@@ -29,6 +29,19 @@
         "hint": "Champ personnalisé (par exemple l'agence) selon lequel le rapport Admissions répartit les admissions.",
         "none": "Aucun"
     },
+    "attribution": {
+        "label": "Credit admissions to the latest enquiry",
+        "hint": "On: an admission shows under the source and campaign of the last enquiry before it. Off: under the student's first enquiry."
+    },
+    "stickySources": {
+        "label": "Sources that keep the credit",
+        "hint": "If the student came through one of these sources (for example Reference), a later enquiry does not replace it, unless the lead was discarded and the student came back another way.",
+        "placeholder": "Select sources"
+    },
+    "returningStudents": {
+        "label": "Keep counting payments of returning students",
+        "hint": "When an enrolled student enquires about another course their lead opens again. On: the payments they already made stay in the Revenue report."
+    },
     "save": {
         "button": "Enregistrer les paramètres de rapport",
         "saving": "Enregistrement…"

@@ -184,7 +184,7 @@ public class PipelineReportService {
             ) lu ON true
             WHERE pl.payment_status = 'PAID'
               AND pl.payment_amount IS NOT NULL
-              AND ulp.conversion_status = 'CONVERTED'
+              AND """ + " " + ReportSourceSql.countsAsConverted("ulp") + """
               AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + vacademy.io.admin_core_service.features.commerce.common.CommercePlans.NOT_COMMERCE_LOG_PL + """
               AND """ + ReportPaymentSql.inWindow("pl") + """
 
@@ -345,7 +345,7 @@ public class PipelineReportService {
                 instituteId, callerUserId, teamId, counsellorUserId, centreIds);
         String scopeCsv = scope.usersCsv();
 
-        MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv, audienceId)
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv, audienceId), settings)
                 .addValue("centreCsv", scope.centreCsv(), Types.VARCHAR)
                 .addValue("connectedCsv", joinSet(settings.connectedCallStatuses()))
                 .addValue("interestedCsv", joinSet(settings.interestedStatusKeys()))

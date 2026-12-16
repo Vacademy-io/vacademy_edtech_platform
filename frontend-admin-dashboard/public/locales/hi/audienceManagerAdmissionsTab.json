@@ -15,7 +15,27 @@
             "admissionDate": "प्रवेश तिथि",
             "courses": "कोर्स",
             "courseCount": "कोर्स की संख्या",
-            "mainCourse": "मुख्य कोर्स"
+            "mainCourse": "मुख्य कोर्स",
+            "enrollmentNumber": "Enrolment no.",
+            "campaign": "Campaign / list",
+            "status": "Admission status",
+            "installments": "Instalments",
+            "installmentsPending": "Instalments pending",
+            "nextDueDate": "Next due date"
+        },
+        "pendingOf": "{{pending}} of {{total}} instalments pending",
+        "status": {
+            "ACTIVE": "Active",
+            "INVITED": "Invited",
+            "COMPLETED": "Completed"
+        },
+        "filter": {
+            "search": "Name, phone, email or enrolment no.",
+            "none": "Not set",
+            "minInstallments": "Min",
+            "maxInstallments": "Max",
+            "clear": "Clear filters",
+            "count": "{{shown}} of {{total}} admissions"
         }
     },
     "column": {

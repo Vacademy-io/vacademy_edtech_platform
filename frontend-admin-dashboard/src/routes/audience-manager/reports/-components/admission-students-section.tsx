@@ -16,6 +16,19 @@ import {
     fetchAdmissionStudents,
     type AdmissionStudentRow,
 } from '../-services/get-admission-reports';
+import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
+import { useLeadTerminology } from '@/hooks/use-lead-terminology';
+import { Input } from '@/components/ui/input';
+import {
+    LIST_FILTER_KEYS,
+    NONE,
+    NO_FILTERS,
+    filterStudents,
+    hasFilters,
+    optionsFor,
+    type AdmissionStudentFilters,
+    type ListFilterKey,
+} from './admission-student-filters';
 import { ReportLeadName } from './report-lead-name';
 import {
     EmptyHint,
@@ -66,16 +79,63 @@ export function AdmissionStudentsSection({
         retry: false,
     });
 
+    const terms = useLeadTerminology();
+    const [filters, setFilters] = useState<AdmissionStudentFilters>(NO_FILTERS);
+    const allRows = useMemo(() => query.data?.rows ?? [], [query.data]);
     const rows = useMemo(
-        () => sortStudents(query.data?.rows ?? [], sort, dir),
-        [query.data, sort, dir]
+        () => sortStudents(filterStudents(allRows, filters), sort, dir),
+        [allRows, filters, sort, dir]
     );
+    const change = (patch: Partial<AdmissionStudentFilters>) => {
+        setFilters((f) => ({ ...f, ...patch }));
+        setVisible(PAGE_SIZE);
+    };
     const currency = query.data?.currency ?? 'INR';
     const fieldName = query.data?.field_name ?? null;
     const sourceOf = (r: AdmissionStudentRow) =>
         r.source === UNKNOWN_SOURCE ? t('labels.noEnquiry') : r.source ?? '—';
     const counsellorOf = (r: AdmissionStudentRow) =>
         r.counsellor_id == null ? t('labels.unassigned') : r.counsellor_name ?? r.counsellor_id;
+
+    const campaignLabel = terms.leadSource || t('students.column.campaign');
+    const statusOf = (value: string) =>
+        value ? t(`students.status.${value}`, { defaultValue: value }) : '—';
+    const statusesOf = (r: AdmissionStudentRow) =>
+        (r.status ?? '').split(', ').map(statusOf).join(', ');
+
+    const counsellorNames = useMemo(
+        () => new Map(allRows.map((r) => [r.counsellor_id ?? NONE, r.counsellor_name])),
+        [allRows]
+    );
+    const filterTitles: Record<ListFilterKey, string | null> = {
+        source: t('column.source'),
+        campaign: campaignLabel,
+        counsellor_id: t('column.counsellor'),
+        field_value: fieldName,
+        course_tag: t('column.courseTag'),
+        courses: t('column.course'),
+        status: t('students.column.status'),
+    };
+    const optionLabel = (key: ListFilterKey, value: string): string => {
+        if (value === NONE)
+            return key === 'counsellor_id'
+                ? t('labels.unassigned')
+                : key === 'course_tag'
+                  ? t('labels.noTag')
+                  : t('students.filter.none');
+        if (key === 'counsellor_id') return counsellorNames.get(value) ?? value;
+        if (key === 'source' && value === UNKNOWN_SOURCE) return t('labels.noEnquiry');
+        if (key === 'status') return statusOf(value);
+        return value;
+    };
+    const filterOptions = useMemo(
+        () =>
+            Object.fromEntries(LIST_FILTER_KEYS.map((k) => [k, optionsFor(allRows, k)])) as Record<
+                ListFilterKey,
+                string[]
+            >,
+        [allRows]
+    );
 
     const toggle = (k: SortKey) => {
         if (sort === k) setDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -99,6 +159,7 @@ export function AdmissionStudentsSection({
                                 t('students.column.student'),
                                 t('students.column.phone'),
                                 t('students.column.email'),
+                                t('students.column.enrollmentNumber'),
                                 t('students.column.admissionDate'),
                                 t('column.month'),
                                 t('students.column.courses'),
@@ -108,14 +169,20 @@ export function AdmissionStudentsSection({
                                 t('column.counsellor'),
                                 ...(fieldName ? [fieldName] : []),
                                 t('column.source'),
+                                campaignLabel,
+                                t('students.column.status'),
                                 t('column.fees'),
                                 t('column.paid'),
                                 t('column.due'),
+                                t('students.column.installments'),
+                                t('students.column.installmentsPending'),
+                                t('students.column.nextDueDate'),
                             ],
                             rows: rows.map((r) => [
                                 r.name ?? r.user_id,
                                 r.phone,
                                 r.email,
+                                r.enrollment_number,
                                 fmtDay(r.admission_date),
                                 r.month,
                                 r.courses,
@@ -125,9 +192,14 @@ export function AdmissionStudentsSection({
                                 counsellorOf(r),
                                 ...(fieldName ? [r.field_value] : []),
                                 sourceOf(r),
+                                r.campaign,
+                                statusesOf(r),
                                 r.fees,
                                 r.paid,
                                 r.due,
+                                r.installments,
+                                r.installments_pending,
+                                r.next_due_date ? fmtDay(r.next_due_date) : '',
                             ]),
                         })}
                     />
@@ -154,13 +226,72 @@ export function AdmissionStudentsSection({
                 </div>
             ) : query.isError ? (
                 <ReportErrorState error={query.error} onRetry={() => query.refetch()} />
-            ) : rows.length === 0 ? (
+            ) : allRows.length === 0 ? (
                 <EmptyHint message={t('empty')} />
             ) : (
                 <>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Input
+                            type="search"
+                            value={filters.search}
+                            onChange={(e) => change({ search: e.target.value })}
+                            placeholder={t('students.filter.search')}
+                            aria-label={t('students.filter.search')}
+                            className="h-9 w-72"
+                        />
+                        {LIST_FILTER_KEYS.map((key) => {
+                            const title = filterTitles[key];
+                            if (!title) return null;
+                            return (
+                                <MultiSelectFilter
+                                    key={key}
+                                    label={title}
+                                    options={filterOptions[key].map((v) => ({
+                                        value: v,
+                                        label: optionLabel(key, v),
+                                    }))}
+                                    selected={filters.lists[key] ?? []}
+                                    onChange={(values) =>
+                                        change({ lists: { ...filters.lists, [key]: values } })
+                                    }
+                                />
+                            );
+                        })}
+                        <div className="flex items-center gap-1.5 text-sm text-neutral-600">
+                            {t('students.column.installments')}
+                            {(['minInstallments', 'maxInstallments'] as const).map((key) => (
+                                <Input
+                                    key={key}
+                                    type="number"
+                                    min={0}
+                                    value={filters[key]}
+                                    onChange={(e) => change({ [key]: e.target.value })}
+                                    placeholder={t(`students.filter.${key}`)}
+                                    aria-label={`${t('students.column.installments')} ${t(`students.filter.${key}`)}`}
+                                    className="h-9 w-20"
+                                />
+                            ))}
+                        </div>
+                        {hasFilters(filters) && (
+                            <MyButton
+                                type="button"
+                                buttonType="text"
+                                scale="small"
+                                onClick={() => change(NO_FILTERS)}
+                            >
+                                {t('students.filter.clear')}
+                            </MyButton>
+                        )}
+                    </div>
+                    <p className="text-xs text-neutral-500">
+                        {t('students.filter.count', {
+                            shown: fmtNumber(rows.length),
+                            total: fmtNumber(allRows.length),
+                        })}
+                    </p>
                     {query.data?.truncated && (
                         <p className="text-xs text-warning-700">
-                            {t('students.truncated', { count: rows.length })}
+                            {t('students.truncated', { count: allRows.length })}
                         </p>
                     )}
                     <div className="overflow-x-auto">
@@ -201,6 +332,8 @@ export function AdmissionStudentsSection({
                                     />
                                     {fieldName && <th className="py-2 pr-3">{fieldName}</th>}
                                     <th className="py-2 pr-3">{t('column.source')}</th>
+                                    <th className="py-2 pr-3">{campaignLabel}</th>
+                                    <th className="py-2 pr-3">{t('students.column.status')}</th>
                                     <SortableHeader
                                         label={t('column.fees')}
                                         sortKey="fees"
@@ -243,6 +376,12 @@ export function AdmissionStudentsSection({
                                         </td>
                                         <td className="whitespace-nowrap py-3 pr-3 text-neutral-800">
                                             {fmtDay(r.admission_date)}
+                                            {r.enrollment_number && (
+                                                <div className="text-xs text-neutral-500">
+                                                    {t('students.column.enrollmentNumber')}:{' '}
+                                                    {r.enrollment_number}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="min-w-56 py-3 pr-3 text-neutral-800">
                                             {r.courses ?? '—'}
@@ -265,6 +404,12 @@ export function AdmissionStudentsSection({
                                         <td className="py-3 pr-3 text-neutral-800">
                                             {sourceOf(r)}
                                         </td>
+                                        <td className="py-3 pr-3 text-neutral-800">
+                                            {r.campaign ?? '—'}
+                                        </td>
+                                        <td className="py-3 pr-3 text-neutral-800">
+                                            {statusesOf(r)}
+                                        </td>
                                         <td className="whitespace-nowrap py-3 pr-3 text-right text-neutral-800">
                                             {fmtCurrency(r.fees, currency)}
                                         </td>
@@ -273,6 +418,14 @@ export function AdmissionStudentsSection({
                                         </td>
                                         <td className="whitespace-nowrap py-3 pr-3 text-right text-warning-700">
                                             {fmtCurrency(r.due, currency)}
+                                            {!!r.installments_pending && (
+                                                <div className="text-xs text-neutral-500">
+                                                    {t('students.pendingOf', {
+                                                        pending: r.installments_pending,
+                                                        total: r.installments,
+                                                    })}
+                                                </div>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

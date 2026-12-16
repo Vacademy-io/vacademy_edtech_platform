@@ -71,6 +71,13 @@ public class LeadFilterDTO {
     // selected stage and its own sub-statuses does. No effect without keys or a window.
     private Boolean statusMarkedStillCurrent;
 
+    // Leads whose latest counsellor assignment was a bulk one ("Assign leads" on a
+    // selection), optionally made inside the window. Null or false = no filter. A lead
+    // later given to someone one by one no longer counts as bulk assigned.
+    private Boolean bulkAssigned;
+    private Timestamp bulkAssignedFromLocal;
+    private Timestamp bulkAssignedToLocal;
+
     // ── Lead Score Filters ──
     private Integer minLeadScore;           // Filter leads with score >= this
     private Integer maxLeadScore;           // Filter leads with score <= this

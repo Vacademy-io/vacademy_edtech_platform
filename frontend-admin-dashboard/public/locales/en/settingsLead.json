@@ -30,6 +30,8 @@
         "title": "All Leads View",
         "description": "Choose whether converted leads appear in the unfiltered \"All leads\" view of Recent Leads and lead lists. You can still see them by picking \"Enrolled / Converted\" or your converted status in the Lead Status filter, or on the Lead Board.",
         "hideConverted": "Hide converted leads from All leads",
+        "campaignEditAdminOnly": "Only admins can edit or delete lead lists",
+        "campaignEditAdminOnlyHint": "A lead list sets the source and the label of every lead in it, so editing one changes them all. Moving leads to another list is always admin only.",
         "showConvertedFilter": "Offer \"Enrolled / Converted\" in the Lead Status filter",
         "showConvertedFilterHint": "This is the built-in option that finds leads enrolled into a course. Turn it off if your own converted status already covers it — most institutes have one, and the two sit next to each other looking almost identical."
     },

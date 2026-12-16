@@ -47,6 +47,7 @@ import { getFieldsForLocation, type FieldForLocation } from '@/lib/custom-fields
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { cn } from '@/lib/utils';
+import { toDateInputValue } from './date-of-birth';
 import { useUserIdentifierSetting } from '@/services/user-identifier-setting';
 import { isBlankPhone } from '@/lib/phone-validation';
 import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
@@ -398,7 +399,9 @@ export const EditStudentDetails = () => {
                 full_name: s.full_name || selectedStudent.full_name || '',
                 contact_number: s.mobile_number || selectedStudent.mobile_number || '',
                 gender: s.gender || selectedStudent.gender || '',
-                date_of_birth: s.date_of_birth || selectedStudent.date_of_birth || '',
+                date_of_birth: toDateInputValue(
+                    s.date_of_birth || selectedStudent.date_of_birth
+                ),
                 address_line: s.address_line || selectedStudent.address_line || '',
                 city: s.city || selectedStudent.city || '',
                 state: s.region || selectedStudent.region || '',
@@ -613,6 +616,27 @@ export const EditStudentDetails = () => {
                             required={true}
                             label={t('fields.fullName.label')}
                             error={form.formState.errors.full_name?.message}
+                        />
+                    </FormControl>
+                </FormItem>
+            )}
+        />
+    );
+
+    const dateOfBirthField = (
+        <FormField
+            control={form.control}
+            name="date_of_birth"
+            render={({ field }) => (
+                <FormItem className="w-full sm:w-full">
+                    <FormControl className="w-full sm:w-full">
+                        <MyInput
+                            input={field.value}
+                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                            inputType="date"
+                            className="w-full sm:w-full"
+                            label={t('fields.dateOfBirth.label', { defaultValue: 'Date of Birth' })}
+                            error={form.formState.errors.date_of_birth?.message}
                         />
                     </FormControl>
                 </FormItem>
@@ -1125,6 +1149,7 @@ export const EditStudentDetails = () => {
                         <Grid2>
                             {fullNameField}
                             {genderField}
+                            {dateOfBirthField}
                         </Grid2>
                     </FormCard>
 

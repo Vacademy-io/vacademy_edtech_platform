@@ -296,14 +296,14 @@ public class LeadFollowupService {
                                            String leadStatusCsv, String leadStatusExcludeCsv,
                                            Pageable pageable, boolean includeLeadDetail) {
         return completed(user, instituteId, counsellorUserId, search, closedFrom, closedTo,
-                leadStatusCsv, leadStatusExcludeCsv, null, null, null, pageable, includeLeadDetail);
+                leadStatusCsv, leadStatusExcludeCsv, null, null, null, null, pageable, includeLeadDetail);
     }
 
     /**
      * Same, with the Follow-ups page's lead filters, which used to show on the
      * Completed tab without filtering it: Source / Label (audience ids), UTM
      * (resolved to response ids the way the leads query does it) and the
-     * interest level recorded on the follow-up. All null = no filter.
+     * interest level recorded on the follow-up, and the lead's own tier. All null = no filter.
      */
     public Page<LeadFollowupDto> completed(CustomUserDetails user, String instituteId,
                                            String counsellorUserId, String search,
@@ -311,7 +311,7 @@ public class LeadFollowupService {
                                            String leadStatusCsv, String leadStatusExcludeCsv,
                                            String audienceIdsCsv,
                                            vacademy.io.admin_core_service.features.utm_attribution.dto.UtmListFilterDTO utmFilters,
-                                           List<String> interestLevels,
+                                           List<String> interestLevels, String leadTierCsv,
                                            Pageable pageable, boolean includeLeadDetail) {
         // ORDER BY lives in the query, so the Pageable stays unsorted.
         Pageable paged = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
@@ -380,7 +380,8 @@ public class LeadFollowupService {
                 expandStatuses(instituteId, leadStatusExcludeCsv),
                 isBlank(audienceIdsCsv) ? null : audienceIdsCsv.trim(),
                 matchedResponseIdsCsv, excludedResponseIdsCsv,
-                joinInterestLevels(interestLevels), paged), includeLeadDetail);
+                joinInterestLevels(interestLevels),
+                isBlank(leadTierCsv) ? null : leadTierCsv.trim(), paged), includeLeadDetail);
     }
 
     /**

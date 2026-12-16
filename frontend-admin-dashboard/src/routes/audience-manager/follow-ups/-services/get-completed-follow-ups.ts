@@ -72,6 +72,8 @@ export async function fetchCompletedFollowUps(params: {
     utmFilters?: UtmListFiltersPayload;
     /** Interest levels recorded on the follow-up. */
     interestLevels?: string[];
+    /** The lead's own tier (interest level) keys, comma-separated. */
+    leadTier?: string;
     page: number;
     size: number;
     /**
@@ -86,7 +88,10 @@ export async function fetchCompletedFollowUps(params: {
     // With the page's lead filters on, POST them as a body: a Source can resolve
     // to 100+ audience ids, too long for a URL. Without them, the original GET.
     const filtered =
-        !!params.audienceIds?.length || !!params.utmFilters || !!params.interestLevels?.length;
+        !!params.audienceIds?.length ||
+        !!params.utmFilters ||
+        !!params.interestLevels?.length ||
+        !!params.leadTier;
     if (filtered) {
         const res = await authenticatedAxiosInstance.post(COMPLETED_LEAD_FOLLOWUPS, {
             institute_id: params.instituteId,
@@ -99,6 +104,7 @@ export async function fetchCompletedFollowUps(params: {
             audience_ids: params.audienceIds?.length ? params.audienceIds : undefined,
             utm_filters: params.utmFilters,
             interest_levels: params.interestLevels?.length ? params.interestLevels : undefined,
+            lead_tier: params.leadTier || undefined,
             page: params.page,
             size: params.size,
             include_lead_detail: params.includeLeadDetail || undefined,

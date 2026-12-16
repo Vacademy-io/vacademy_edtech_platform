@@ -100,6 +100,8 @@ export interface AdmissionStudentRow {
     main_course: string | null;
     course_tag: string | null;
     source: string | null;
+    /** Lead list (campaign / label) the source comes from. */
+    campaign?: string | null;
     counsellor_id: string | null;
     counsellor_name: string | null;
     /** Value of the report's custom field (e.g. Branch). */
@@ -107,6 +109,13 @@ export interface AdmissionStudentRow {
     fees: number;
     paid: number;
     due: number;
+    /** Enrolment number(s) and status(es) of the admission's courses, comma separated. */
+    enrollment_number?: string | null;
+    status?: string | null;
+    installments?: number;
+    installments_pending?: number;
+    /** Due date of the earliest unpaid instalment, yyyy-MM-dd. */
+    next_due_date?: string | null;
 }
 
 export interface AdmissionStudents {
