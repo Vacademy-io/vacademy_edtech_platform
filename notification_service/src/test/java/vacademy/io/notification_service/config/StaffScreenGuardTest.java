@@ -55,4 +55,13 @@ class StaffScreenGuardTest {
     void noSignedInUserIsRefused() {
         assertEquals("UNAUTHENTICATED", StaffScreenGuard.refusal(null, Set.of(), "INST_1"));
     }
+
+    @Test
+    void theInstituteInThePathIsCheckedToo() {
+        var request = new org.springframework.mock.web.MockHttpServletRequest();
+        request.setParameter("instituteId", "INST_1");
+        request.setAttribute(org.springframework.web.servlet.HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
+                Map.of("instituteId", "INST_2"));
+        assertEquals(List.of("INST_1", "INST_2"), StaffScreenGuard.namedInstitutes(request));
+    }
 }
