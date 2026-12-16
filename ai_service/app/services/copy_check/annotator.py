@@ -275,7 +275,8 @@ def _pen(page: Any) -> tuple[str, float, Optional[Any]]:
     the answer beside it. A4 (k = 1) is unchanged; the fit ladder still shrinks a
     remark to a gap.
     """
-    grow = _page_k(page) ** 0.75
+    # (** 0.9, up from 0.75: a Circles copy's remarks were still too small beside 40pt handwriting.)
+    grow = _page_k(page) ** 0.9
     path = _handwriting_fontfile()
     font = _handwriting_font()
     if path and font is not None:
@@ -1438,6 +1439,47 @@ def _ink_words(imap: Optional[dict], rect: Any, a: float, b: float, words: Any,
         return None
 
 
+def _writing_line_at(imap: Optional[dict], rect: Any, x0: float, x1: float,
+                     line_h: float) -> Optional[tuple[float, float]]:
+    """(top, bottom) in points of the line of writing under the words x0..x1 that is nearest the
+    row's box, or None when the ink cannot say.
+
+    The row box comes from OCR and on a tilted phone photo it sits partly on the line above or
+    below the one it names, so a rule drawn at its edge landed under the NEXT line's words
+    ("every" for "a") and a correction written above it landed on the line above ("centre"
+    across "C ->"). The words' own ink is measured, as ticks and scores already do."""
+    if not imap or imap.get("ink") is None or line_h <= 0:
+        return None
+    try:
+        import numpy as np
+        from . import row_align
+
+        ink, sx, sy, off = imap["ink"], imap["sx"], imap["sy"], imap["x0"]
+        c0 = max(0, int(x0 / sx) - off)
+        c1 = min(ink.shape[1], int(x1 / sx) - off + 1)
+        r0 = max(0, int((rect.y0 - line_h * 1.2) / sy))
+        r1 = min(ink.shape[0], int((rect.y1 + line_h * 1.2) / sy) + 1)
+        if c1 - c0 < 3 or r1 - r0 < 3:
+            return None
+        prof = np.convolve(ink[r0:r1, c0:c1].mean(axis=1), np.ones(3) / 3.0, "same")
+        if float(prof.max()) <= 0.0:
+            return None
+        runs = row_align._runs(prof > max(float(prof.max()) * 0.25, 0.01), max(2, int(line_h * 0.25 / sy)))
+        if not runs:
+            return None
+        centre = (rect.y0 + rect.y1) / 2.0
+        best = min(runs, key=lambda r: abs((r0 + (r[0] + r[1]) / 2.0) * sy - centre))
+        top, bottom = (r0 + best[0]) * sy, (r0 + best[1]) * sy
+        if abs((top + bottom) / 2.0 - centre) > line_h * 0.75:
+            return None
+        if bottom - top > line_h * 2.0:
+            return None                        # one block of ink with no gap between lines: no line to snap to
+        return top, bottom
+    except Exception:
+        logger.debug("could not measure the line of writing", exc_info=True)
+        return None
+
+
 def _correction_metrics(text: str, size: float) -> tuple[float, float]:
     """(width, line step) in points of a correction written at `size`."""
     if _needs_shaping(text):
@@ -1537,7 +1579,12 @@ def _draw_language(page: Any, rect: Any, ann: dict[str, Any], line_h: float,
         x1 = min(b, x0 + 10.0)
         x0 = max(a, x1 - 10.0)
     rng = _hand_rng("language", round(x0, 1), round(rect.y0, 1), round(x1 - x0, 1))
-    drop = rect.y1 + rng.uniform(1.5, 3.0)
+    # The line of writing the words are on, measured; the row's box edges only when that fails.
+    # Measured over a band a little wider than the words: a short word ("a") can sit in a gap of the
+    # ink on its own line, and the band then reads the neighbouring line or nothing.
+    line = _writing_line_at(_INK_MAP[0], rect, max(a, x0 - 2.5 * line_h), min(b, x1 + 2.5 * line_h), line_h)
+    ry0, ry1 = (line[0], line[1] + max(2.0, line_h * 0.12)) if line else (rect.y0, rect.y1)
+    drop = ry1 + rng.uniform(1.5, 3.0)
     saved = _ROW_SLOPE[0]
     _ROW_SLOPE[0] = 0.0
     _hand_line(page, fitz.Point(x0, drop), fitz.Point(x1, drop), _ps.colour(_STYLE_COLOR["language"]), 1.2, rng,
@@ -1547,7 +1594,7 @@ def _draw_language(page: Any, rect: Any, ann: dict[str, Any], line_h: float,
     text = _script_safe(" ".join(str(ann.get("text") or "").split())).strip()
     if not write_correction or not text:
         return None
-    size = max(6.0, min(11.0 * _note_k(page), line_h * 0.5))
+    size = max(6.0, min(12.5 * _note_k(page), line_h * 0.5))
     sheet = _CLIP[0] if _CLIP[0] is not None else page.rect
     # Remarks, scores and marks already written, and the corrections before
     # this one. Not the layout's row boxes: rows sit edge to edge on a written
@@ -1576,7 +1623,7 @@ def _draw_language(page: Any, rect: Any, ann: dict[str, Any], line_h: float,
             left = max(lo, min(hi, left)) if hi >= lo else lo
             if all(abs(left - l) > 2.0 for l in lefts):
                 lefts.append(left)
-        for top in (rect.y0 - step - 0.5, drop + 1.5):
+        for top in (ry0 - step - 0.5, drop + 1.5):
             for left in lefts:
                 yield fitz.Rect(left, top, left + width, top + step), [text]
 
@@ -1590,7 +1637,7 @@ def _draw_language(page: Any, rect: Any, ann: dict[str, Any], line_h: float,
             sides.append((x0 - row_lo, sheet.x0 + 3.0, row_lo - gap, "left"))
         if sheet.x1 - 3.0 - (row_hi + gap) >= 14.0:
             sides.append((row_hi - x1, row_hi + gap, sheet.x1 - 3.0, "right"))
-        mid = (rect.y0 + rect.y1) / 2.0
+        mid = (ry0 + ry1) / 2.0
         for _dist, gx0, gx1, side in sorted(sides):
             # The pen's spacing wanders wider than measured (_ADVANCE_SLACK).
             lines = _wrap_correction(label, sz, (gx1 - gx0) / 1.06)
@@ -1626,7 +1673,7 @@ def _draw_language(page: Any, rect: Any, ann: dict[str, Any], line_h: float,
         return where
 
     for box, lines in inline(size):
-        if clear(box, 0.02):
+        if clear(box, 0.008):
             return put(box, lines, size, "inline")
     number = (markers[0] if markers else 0) + 1
     label = f"{number}) {text}"
@@ -3133,7 +3180,7 @@ def _lay_out_strip(page: Any, items: list, sheet: Any, strip_x: float,
             return None
         return tops
 
-    size = min(base_size, 15.0 * scale)
+    size = min(base_size, 15.0 * scale * _note_k(page))
     smallest = 10.0 * scale
     while True:
         blocks = [_strip_block(items[i][1], size, right - left, fontname, measure_font)
@@ -3260,7 +3307,7 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     last_top: Optional[float] = None
 
     def fit(note: str, rect: Any, y_min: Optional[float], reach: float) -> Optional[tuple]:
-        size = min(base_size, 15.0 * scale)
+        size = min(base_size, 15.0 * scale * _note_k(page))
         while size >= 7.5 * scale - 0.01:
             best = None
             for share in (0.45, 0.34, 0.62, 0.27, 0.80, 0.19, 0.14):
