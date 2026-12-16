@@ -718,6 +718,34 @@ def _section_hint(question: dict[str, Any]) -> str:
     return where + "\n"
 
 
+# A standalone "OR" / "अथवा" between the parts of a question: the paper offers a choice.
+_ALTERNATIVE_DIVIDER = re.compile(r"(?:^|[\s>)\]])(?:OR|अथवा)(?=[\s<(]|$)")
+_WRITTEN_TYPES = {"LONG_ANSWER", "SHORT_ANSWER", "NUMERIC"}
+
+
+def offers_alternatives(question: dict[str, Any]) -> bool:
+    """True when a written question's text gives the student a choice (Either ... OR ...)."""
+    if str(question.get("question_type") or "").upper() not in _WRITTEN_TYPES:
+        return False
+    text = re.sub(r"<[^>]+>", " ", str(question.get("question_text") or ""))
+    return bool(_ALTERNATIVE_DIVIDER.search(text))
+
+
+ALTERNATIVES_BLOCK = (
+    "**This question offers a choice (OR).** The student answers ONE alternative.\n"
+    "- Mark only the alternative they attempted, out of the question's FULL marks.\n"
+    "- The alternative they did not attempt is never a deduction and never a reason to put "
+    "\"not attempted\" on a criterion. The rubric may list criteria for every alternative; a "
+    "criterion written for the alternative they skipped is met to the same degree as the one "
+    "they answered (a complete answer to one alternative earns the full marks).\n"
+    "- If they answered both, mark the first and say in a margin_note that the second is not counted.\n\n"
+)
+
+
+def _alternatives_block(question: dict[str, Any]) -> str:
+    return ALTERNATIVES_BLOCK if offers_alternatives(question) else ""
+
+
 def build_grading_prompt(
     question: dict[str, Any],
     rubric: dict[str, Any],
@@ -737,7 +765,7 @@ def build_grading_prompt(
 **Question:**
 {question['question_text']}
 
-{_question_context(question)}
+{_alternatives_block(question)}{_question_context(question)}
 
 {_model_answer_block(question)}
 **Evaluation rubric (JSON):**
