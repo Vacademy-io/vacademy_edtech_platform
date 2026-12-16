@@ -53,5 +53,23 @@
         "apiTooltip": "Obtener los datos de integración de API para automatización",
         "embed": "Insertar",
         "embedTooltip": "Obtener el código de inserción para su sitio web"
+    },
+    "scope": {
+        "all": "Todos: {{term}}",
+        "search": "Buscar {{term}}",
+        "allDepartments": "Todos los departamentos",
+        "searchDepartment": "Buscar departamentos",
+        "asksEachLead": "Se pregunta a cada lead",
+        "more_one": "+{{count}} más",
+        "more_other": "+{{count}} más"
+    },
+    "view": {
+        "label": "Vista",
+        "cards": "Tarjetas",
+        "table": "Tabla"
+    },
+    "table": {
+        "list": "Lista de leads",
+        "status": "Estado"
     }
 }

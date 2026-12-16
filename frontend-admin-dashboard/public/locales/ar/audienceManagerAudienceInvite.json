@@ -53,5 +53,23 @@
         "apiTooltip": "الحصول على تفاصيل تكامل واجهة البرمجة للأتمتة",
         "embed": "تضمين",
         "embedTooltip": "الحصول على كود التضمين لموقعك"
+    },
+    "scope": {
+        "all": "كل {{term}}",
+        "search": "بحث في {{term}}",
+        "allDepartments": "كل الأقسام",
+        "searchDepartment": "بحث في الأقسام",
+        "asksEachLead": "يُسأل كل عميل محتمل",
+        "more_one": "+{{count}} أخرى",
+        "more_other": "+{{count}} أخرى"
+    },
+    "view": {
+        "label": "العرض",
+        "cards": "بطاقات",
+        "table": "جدول"
+    },
+    "table": {
+        "list": "قائمة العملاء المحتملين",
+        "status": "الحالة"
     }
 }

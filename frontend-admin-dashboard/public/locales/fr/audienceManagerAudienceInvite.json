@@ -53,5 +53,23 @@
         "apiTooltip": "Obtenir les détails d'intégration API pour l'automatisation",
         "embed": "Intégrer",
         "embedTooltip": "Obtenir le code d'intégration pour votre site web"
+    },
+    "scope": {
+        "all": "Tous : {{term}}",
+        "search": "Rechercher {{term}}",
+        "allDepartments": "Tous les départements",
+        "searchDepartment": "Rechercher des départements",
+        "asksEachLead": "Demandé à chaque prospect",
+        "more_one": "+{{count}} de plus",
+        "more_other": "+{{count}} de plus"
+    },
+    "view": {
+        "label": "Vue",
+        "cards": "Cartes",
+        "table": "Tableau"
+    },
+    "table": {
+        "list": "Liste de prospects",
+        "status": "Statut"
     }
 }

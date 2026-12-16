@@ -53,5 +53,23 @@
         "apiTooltip": "Get API integration details for automation",
         "embed": "Embed",
         "embedTooltip": "Get embed code for your website"
+    },
+    "scope": {
+        "all": "All {{term}}",
+        "search": "Search {{term}}",
+        "allDepartments": "All departments",
+        "searchDepartment": "Search departments",
+        "asksEachLead": "Asks each lead",
+        "more_one": "+{{count}} more",
+        "more_other": "+{{count}} more"
+    },
+    "view": {
+        "label": "View",
+        "cards": "Cards",
+        "table": "Table"
+    },
+    "table": {
+        "list": "Lead list",
+        "status": "Status"
     }
 }

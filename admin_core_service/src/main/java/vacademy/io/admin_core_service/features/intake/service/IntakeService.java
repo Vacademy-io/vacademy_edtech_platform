@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.intake.dto.IntakeChoicesDTO;
 import vacademy.io.admin_core_service.features.intake.dto.IntakeDTO;
 import vacademy.io.admin_core_service.features.intake.dto.LeadListIntakeDTO;
+import vacademy.io.admin_core_service.features.intake.dto.LeadListOverviewDTO;
 import vacademy.io.admin_core_service.features.intake.dto.SaveIntakeRequest;
 import vacademy.io.admin_core_service.features.intake.entity.Intake;
 import vacademy.io.admin_core_service.features.intake.entity.IntakeProgramme;
@@ -199,6 +200,35 @@ public class IntakeService {
                 "SELECT package_id FROM package_institute WHERE institute_id = :instituteId AND package_id IN (:ids)",
                 new MapSqlParameterSource("instituteId", instituteId).addValue("ids", packageIds), String.class));
         if (!own.containsAll(packageIds)) throw new InvalidRequestException("A chosen course is not in this institute");
+    }
+
+    /** Every lead list that collects for an intake or holds leads who asked about one. */
+    public List<LeadListOverviewDTO> listOverview(String instituteId, boolean withCounts) {
+        Map<String, LeadListIntake> links = new HashMap<>();
+        jdbc.query("""
+                SELECT l.audience_id, l.intake_id, l.ask_visitor, l.programme_ids FROM lead_list_intake l
+                JOIN audience a ON a.id = l.audience_id
+                WHERE a.institute_id = :instituteId AND a.status <> 'DELETED'
+                """, new MapSqlParameterSource("instituteId", instituteId), rs -> {
+            LeadListIntake link = new LeadListIntake();
+            link.setAudienceId(rs.getString("audience_id"));
+            link.setIntakeId(rs.getString("intake_id"));
+            link.setAskVisitor(rs.getBoolean("ask_visitor"));
+            link.setProgrammeIds(rs.getString("programme_ids"));
+            links.put(link.getAudienceId(), link);
+        });
+        Map<String, List<LeadListOverviewDTO.Asked>> asked = new HashMap<>();
+        if (withCounts) {
+            interestReader.countsByList(instituteId).forEach(c -> asked.computeIfAbsent(c.audienceId(), k -> new java.util.ArrayList<>())
+                    .add(new LeadListOverviewDTO.Asked(c.intakeId(), c.programmeId(), c.people())));
+        }
+        Set<String> ids = new LinkedHashSet<>(links.keySet());
+        ids.addAll(asked.keySet());
+        return ids.stream().map(id -> {
+            LeadListIntake link = links.get(id);
+            return new LeadListOverviewDTO(id, link == null ? null : link.getIntakeId(), link != null && link.isAskVisitor(),
+                    link == null ? List.of() : link.programmeIdList(), asked.getOrDefault(id, List.of()));
+        }).toList();
     }
 
     public LeadListIntakeDTO ofList(String audienceId) {

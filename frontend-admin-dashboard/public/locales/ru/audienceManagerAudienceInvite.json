@@ -53,5 +53,23 @@
         "apiTooltip": "Получить данные API-интеграции для автоматизации",
         "embed": "Встроить",
         "embedTooltip": "Получить код для встраивания на ваш сайт"
+    },
+    "scope": {
+        "all": "Все: {{term}}",
+        "search": "Поиск: {{term}}",
+        "allDepartments": "Все отделения",
+        "searchDepartment": "Поиск отделений",
+        "asksEachLead": "Спрашиваем у каждого лида",
+        "more_one": "+ещё {{count}}",
+        "more_other": "+ещё {{count}}"
+    },
+    "view": {
+        "label": "Вид",
+        "cards": "Карточки",
+        "table": "Таблица"
+    },
+    "table": {
+        "list": "Список лидов",
+        "status": "Статус"
     }
 }

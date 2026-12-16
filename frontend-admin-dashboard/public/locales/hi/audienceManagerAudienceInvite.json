@@ -53,5 +53,23 @@
         "apiTooltip": "स्वचालन के लिए API एकीकरण विवरण प्राप्त करें",
         "embed": "एम्बेड",
         "embedTooltip": "अपनी वेबसाइट के लिए एम्बेड कोड प्राप्त करें"
+    },
+    "scope": {
+        "all": "सभी {{term}}",
+        "search": "{{term}} खोजें",
+        "allDepartments": "सभी विभाग",
+        "searchDepartment": "विभाग खोजें",
+        "asksEachLead": "हर लीड से पूछा जाता है",
+        "more_one": "+{{count}} और",
+        "more_other": "+{{count}} और"
+    },
+    "view": {
+        "label": "दृश्य",
+        "cards": "कार्ड",
+        "table": "तालिका"
+    },
+    "table": {
+        "list": "लीड सूची",
+        "status": "स्थिति"
     }
 }

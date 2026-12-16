@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.audience.service.LeadVisibilityRe
 import vacademy.io.admin_core_service.features.intake.dto.IntakeDTO;
 import vacademy.io.admin_core_service.features.intake.dto.LeadInterestDTO;
 import vacademy.io.admin_core_service.features.intake.dto.LeadListIntakeDTO;
+import vacademy.io.admin_core_service.features.intake.dto.LeadListOverviewDTO;
 import vacademy.io.admin_core_service.features.intake.dto.SaveIntakeRequest;
 import vacademy.io.admin_core_service.features.intake.dto.SetLeadInterestRequest;
 import vacademy.io.admin_core_service.features.intake.entity.Intake;
@@ -95,6 +96,16 @@ public class IntakeController {
         requireCentre(user, request.subOrgId());
         intakeService.update(intake, request);
         return ResponseEntity.noContent().build();
+    }
+
+    /** For the lead lists page: each list's intake and what its leads asked about, in one read. */
+    @GetMapping("/lead-lists")
+    public ResponseEntity<List<LeadListOverviewDTO>> leadLists(@RequestAttribute("user") CustomUserDetails user,
+                                                               @RequestParam("instituteId") String instituteId) {
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
+        LeadVisibility sees = leadVisibility.resolve(user, instituteId);
+        boolean seesEveryLead = sees.ownerIds() == null && sees.allowedAudienceIds() == null;
+        return ResponseEntity.ok(intakeService.listOverview(instituteId, seesEveryLead));
     }
 
     @GetMapping("/lead-lists/{audienceId}")
