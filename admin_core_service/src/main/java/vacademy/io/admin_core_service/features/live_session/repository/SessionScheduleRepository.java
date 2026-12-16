@@ -177,6 +177,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                 LEFT JOIN session_schedules ss ON s.id = ss.session_id
                 WHERE s.id = :sessionId
                   AND (ss.id IS NULL OR ss.status != 'DELETED')
+                  AND (ss.id IS NULL OR ss.rescheduled_at IS NULL)
                 ORDER BY ss.meeting_date ASC
             """, nativeQuery = true)
     List<ScheduleDTO> findSchedulesBySessionId(@Param("sessionId") String sessionId);

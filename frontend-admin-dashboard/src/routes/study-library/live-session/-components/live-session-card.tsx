@@ -34,6 +34,8 @@ import { useSessionDetailsStore } from '../-store/useSessionDetailsStore';
 import { DraftSession, getSessionBySessionId } from '../-services/utils';
 import ParticipantDetailsDialog from './participant-details-dialog';
 import DeleteSessionDialog from './delete-session-dialog';
+import RescheduleDateDialog from './reschedule-date-dialog';
+import ChangeTeacherDateDialog from './change-teacher-date-dialog';
 import {
     describeTimeUntilStart,
     getSessionJoinLink,
@@ -93,6 +95,8 @@ export default function LiveSessionCard({
     const { t: tCard } = useTranslation('studyLibraryLiveSessionCard');
     const [openDialog, setOpenDialog] = useState<boolean>(false);
     const [openDeleteDialog, setOpenDeleteDialog] = useState<boolean>(false);
+    const [openRescheduleDialog, setOpenRescheduleDialog] = useState<boolean>(false);
+    const [openTeacherDialog, setOpenTeacherDialog] = useState<boolean>(false);
     const [openUtmDialog, setOpenUtmDialog] = useState<boolean>(false);
     const [openQrDialog, setOpenQrDialog] = useState<boolean>(false);
     const [confirmEarlyStart, setConfirmEarlyStart] = useState<boolean>(false);
@@ -160,6 +164,14 @@ export default function LiveSessionCard({
     }, [session, getUserTimezone]);
 
     const timeInfo = getSessionTimeInfo();
+    // One date of a recurring class can be moved on its own until it starts. A one-time class is
+    // moved with Edit, and a draft has no dates yet.
+    const canMoveThisDate =
+        canEdit &&
+        !isDraft &&
+        session.recurrence_type !== 'once' &&
+        !!session.schedule_id &&
+        timeInfo.startInstant.getTime() > Date.now();
     // Use mutateAsync to ensure data is fetched before opening dialog
     const {
         mutateAsync: fetchReportAsync,
@@ -349,6 +361,24 @@ export default function LiveSessionCard({
                                         {tCard('actions.editSession', { term: liveSessionTerm })}
                                     </DropdownMenuItem>
                                 )}
+                                {canMoveThisDate && (
+                                    <DropdownMenuItem
+                                        className="cursor-pointer gap-2"
+                                        onClick={() => setOpenRescheduleDialog(true)}
+                                    >
+                                        <CalendarBlank size={16} />
+                                        {tCard('actions.rescheduleDate')}
+                                    </DropdownMenuItem>
+                                )}
+                                {canMoveThisDate && (
+                                    <DropdownMenuItem
+                                        className="cursor-pointer gap-2"
+                                        onClick={() => setOpenTeacherDialog(true)}
+                                    >
+                                        <UsersThree size={16} />
+                                        {tCard('actions.changeTeacher')}
+                                    </DropdownMenuItem>
+                                )}
                                 {canDelete && (
                                     <>
                                         <DropdownMenuSeparator />
@@ -475,6 +505,27 @@ export default function LiveSessionCard({
                 sourceType="LIVE_SESSION"
                 entityName={session.title}
             />
+            {canMoveThisDate && (
+                <RescheduleDateDialog
+                    open={openRescheduleDialog}
+                    onOpenChange={setOpenRescheduleDialog}
+                    scheduleId={session.schedule_id}
+                    current={{
+                        meeting_date: session.meeting_date,
+                        start_time: session.start_time,
+                        last_entry_time: session.last_entry_time,
+                    }}
+                />
+            )}
+            {canMoveThisDate && (
+                <ChangeTeacherDateDialog
+                    open={openTeacherDialog}
+                    onOpenChange={setOpenTeacherDialog}
+                    scheduleId={session.schedule_id}
+                    currentTeacherIds={(session.instructors ?? []).map((i) => i.user_id)}
+                    substituted={!!session.substitute_teacher}
+                />
+            )}
             <DeleteSessionDialog
                 open={openDeleteDialog}
                 onOpenChange={setOpenDeleteDialog}
