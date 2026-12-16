@@ -255,6 +255,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
     WHERE lsp.source_id = :batchSessionId
       AND ss.meeting_date BETWEEN :startDate AND :endDate
       AND (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+        AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                        AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
       AND ss.status <> 'DELETED'
       AND ls.status <> 'DELETED'
     """, nativeQuery = true)
@@ -290,6 +292,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
                 AND ((lsp.source_type = 'BATCH' AND m.package_session_id = lsp.source_id)
                   OR (lsp.source_type = 'USER' AND m.user_id = lsp.source_id))
             WHERE (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+              AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                              AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
             ORDER BY lsp.session_id, ss.id, m.user_id, m.enrolled_date DESC NULLS LAST
         ) r
         JOIN student s ON s.user_id = r.user_id
@@ -332,6 +336,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
                 AND ((lsp.source_type = 'BATCH' AND m.package_session_id = lsp.source_id)
                   OR (lsp.source_type = 'USER' AND m.user_id = lsp.source_id))
             WHERE (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+              AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                              AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
             ORDER BY lsp.session_id, ss.id, m.user_id, m.enrolled_date DESC NULLS LAST
         ) r
         JOIN student s ON s.user_id = r.user_id
@@ -416,6 +422,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
             AND ((lsp.source_type = 'BATCH' AND m.package_session_id = lsp.source_id)
               OR (lsp.source_type = 'USER' AND m.user_id = lsp.source_id))
         WHERE (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+          AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                          AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
         ORDER BY lsp.session_id, ss.id, m.user_id, m.enrolled_date DESC NULLS LAST
     ) r
     JOIN student s ON s.user_id = r.user_id
@@ -509,6 +517,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
       AND ss.status <> 'DELETED'
       AND ss.meeting_date BETWEEN :startDate AND :endDate
       AND (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+        AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                        AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
     ORDER BY ss.id, ls.id
     """, nativeQuery = true)
     List<ScheduleAttendanceProjection> findAttendanceForUser(
@@ -585,6 +595,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
       AND ss.status <> 'DELETED'
       AND ss.meeting_date BETWEEN :startDate AND :endDate
       AND (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+        AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                        AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
     ORDER BY ss.id, ls.id
     """, nativeQuery = true)
     List<ScheduleAttendanceProjection> findAttendanceForUserAcrossBatches(
@@ -648,6 +660,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
       AND ss.status <> 'DELETED'
       AND ss.meeting_date BETWEEN :startDate AND :endDate
       AND (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+        AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                        AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
     ORDER BY ss.id, ls.id
     """, nativeQuery = true)
     List<LearnerLiveClassProjection> findLearnerLiveClasses(
@@ -694,6 +708,8 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
           )
       AND (:batchId IS NULL OR (lsp.source_type = 'BATCH' AND lsp.source_id = :batchId))
       AND ls.status IN ('DRAFT', 'LIVE')
+      AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                        AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
       AND ss.status <> 'DELETED'
       AND ss.meeting_date >= CURRENT_DATE - INTERVAL '1 day'
     ORDER BY ss.meeting_date, ss.start_time, ss.id

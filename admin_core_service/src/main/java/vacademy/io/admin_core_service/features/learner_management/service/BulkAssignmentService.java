@@ -103,6 +103,7 @@ public class BulkAssignmentService {
     private final vacademy.io.admin_core_service.features.learner.service.LearnerCouponService learnerCouponService;
     private final vacademy.io.admin_core_service.features.user_subscription.service.PaymentLogService paymentLogService;
     private final AdminDiscountService adminDiscountService;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
     // Provider, not a direct reference: this service is itself injected into the learner
     // enroll services, and PaymentService's own graph reaches back toward them.
     private final org.springframework.beans.factory.ObjectProvider<
@@ -175,6 +176,10 @@ public class BulkAssignmentService {
         BulkAssignOptionsDTO options = request.getOptions() != null
                 ? request.getOptions()
                 : BulkAssignOptionsDTO.builder().build();
+
+        if (options.getClassStartDate() != null) {
+            classStartService.validate(request.getInstituteId(), options.getClassStartDate());
+        }
 
         boolean dryRun = options.isDryRun();
         boolean notifyLearners = options.isNotifyLearners();
@@ -396,6 +401,8 @@ public class BulkAssignmentService {
                     if (!dryRun && "SUCCESS".equals(result.getStatus())
                             && ("CREATED".equals(result.getActionTaken())
                                     || "RE_ENROLLED".equals(result.getActionTaken()))) {
+                        recordClassStart(request.getInstituteId(), userId, assignment.getPackageSessionId(),
+                                options, adminUserId, result);
                         enrolledStudentsForNotification.add(
                                 buildNotificationDTO(userId, userMap, result));
                     }
@@ -497,6 +504,20 @@ public class BulkAssignmentService {
     }
 
     // ========================= PRIVATE METHODS =========================
+
+    /** The enrolment stands if this fails; the row says so, so staff can set the date on the profile. */
+    private void recordClassStart(String instituteId, String userId, String packageSessionId,
+                                  BulkAssignOptionsDTO options, String adminUserId, BulkAssignResultItemDTO result) {
+        if (options.getClassStartDate() == null) return;
+        try {
+            classStartService.set(instituteId, userId, packageSessionId, options.getClassStartDate(), adminUserId, null);
+        } catch (Exception e) {
+            log.error("Could not save the first class day for user={} packageSession={}: {}",
+                    userId, packageSessionId, e.getMessage());
+            String note = "Enrolled, but the first class day was not saved. Set it on the learner's profile.";
+            result.setMessage(StringUtils.hasText(result.getMessage()) ? result.getMessage() + ". " + note : note);
+        }
+    }
 
     /**
      * Reads INVOICE_SETTING.generateInvoiceOnManualEnroll for the institute.

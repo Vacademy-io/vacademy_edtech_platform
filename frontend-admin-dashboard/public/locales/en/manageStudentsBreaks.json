@@ -245,5 +245,20 @@
             "ended": "Extra class ended.",
             "removed": "Extra class removed."
         }
+    },
+    "classStart": {
+        "title": "First class day",
+        "subtitle": "Live classes before this day are hidden from the student. Course material stays open.",
+        "from": "Classes show from {{date}}",
+        "fromEnrolment": "Classes show from the enrolment",
+        "set": "Set a later day",
+        "change": "Change",
+        "clear": "Remove",
+        "save": "Save",
+        "error": "Could not load the first class day.",
+        "toast": {
+            "saved": "First class day saved.",
+            "cleared": "Removed. Classes show from the enrolment."
+        }
     }
 }

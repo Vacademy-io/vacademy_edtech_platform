@@ -397,7 +397,9 @@ public class LearnerCoverageService {
             p.addValue("u", onlyUserId);
         }
         return jdbc.query("""
-                SELECT m.user_id, MIN(m.enrolled_date) AS joined_on, MAX(st.full_name) AS full_name
+                SELECT m.user_id, MAX(st.full_name) AS full_name,
+                       GREATEST(MIN(m.enrolled_date), (SELECT lcs.start_date FROM learner_class_start lcs
+                           WHERE lcs.user_id = m.user_id AND lcs.package_session_id = :ps)) AS joined_on
                   FROM student_session_institute_group_mapping m
                   LEFT JOIN student st ON st.user_id = m.user_id
                  WHERE m.package_session_id = :ps AND m.status = 'ACTIVE'

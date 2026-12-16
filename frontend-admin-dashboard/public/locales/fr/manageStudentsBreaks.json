@@ -256,5 +256,20 @@
             "ended": "Cours supplémentaire terminé.",
             "removed": "Cours supplémentaire supprimé."
         }
+    },
+    "classStart": {
+        "title": "Premier jour de cours",
+        "subtitle": "Les cours en direct avant ce jour sont masqués pour l'élève. Le contenu du cours reste accessible.",
+        "from": "Les cours s'affichent à partir du {{date}}",
+        "fromEnrolment": "Les cours s'affichent dès l'inscription",
+        "set": "Choisir un jour plus tard",
+        "change": "Modifier",
+        "clear": "Retirer",
+        "save": "Enregistrer",
+        "error": "Impossible de charger le premier jour de cours.",
+        "toast": {
+            "saved": "Premier jour de cours enregistré.",
+            "cleared": "Retiré. Les cours s'affichent dès l'inscription."
+        }
     }
 }

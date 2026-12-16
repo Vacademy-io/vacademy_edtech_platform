@@ -258,5 +258,20 @@
             "ended": "Clase adicional finalizada.",
             "removed": "Clase adicional quitada."
         }
+    },
+    "classStart": {
+        "title": "Primer día de clase",
+        "subtitle": "Las clases en vivo anteriores a este día no se muestran al estudiante. El material del curso sigue disponible.",
+        "from": "Las clases se muestran desde el {{date}}",
+        "fromEnrolment": "Las clases se muestran desde la inscripción",
+        "set": "Elegir un día posterior",
+        "change": "Cambiar",
+        "clear": "Quitar",
+        "save": "Guardar",
+        "error": "No se pudo cargar el primer día de clase.",
+        "toast": {
+            "saved": "Primer día de clase guardado.",
+            "cleared": "Quitado. Las clases se muestran desde la inscripción."
+        }
     }
 }

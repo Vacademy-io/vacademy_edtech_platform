@@ -38,7 +38,13 @@
             "placeholder": "Saisir l'ID de transaction",
             "description": "Référence de transaction de paiement externe"
         },
-        "paymentDetailsInCourse": "Le mode de paiement est repris de la section frais de chaque cours ci-dessus."
+        "paymentDetailsInCourse": "Le mode de paiement est repris de la section frais de chaque cours ci-dessus.",
+        "classStartDate": {
+            "label": "Premier jour de cours (facultatif)",
+            "placeholder": "Dès l'inscription",
+            "clear": "Effacer",
+            "description": "Les cours en direct avant ce jour leur sont masqués. Les dates de paiement et d'adhésion ne changent pas."
+        }
     },
     "workflows": {
         "heading": "Workflows qui se déclencheront lors de l'inscription",

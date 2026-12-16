@@ -38,7 +38,13 @@
             "placeholder": "Enter transaction ID",
             "description": "External payment transaction reference"
         },
-        "paymentDetailsInCourse": "How it was paid is taken from each course's fee section above."
+        "paymentDetailsInCourse": "How it was paid is taken from each course's fee section above.",
+        "classStartDate": {
+            "label": "First Class Day (Optional)",
+            "placeholder": "From the enrolment",
+            "clear": "Clear",
+            "description": "Live classes before this day are hidden from them. It does not change the payment or membership dates."
+        }
     },
     "workflows": {
         "heading": "Workflows that will fire on enrollment",

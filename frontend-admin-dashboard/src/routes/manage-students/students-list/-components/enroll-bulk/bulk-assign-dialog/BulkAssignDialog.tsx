@@ -278,6 +278,7 @@ export const BulkAssignDialog = ({
                 send_credentials: showSendCredentials ? options.sendCredentials : false,
                 transaction_id: options.transactionId || undefined,
                 payment_date: options.paymentDate || undefined,
+                class_start_date: options.classStartDate || undefined,
                 // Only with an actual payment: the fields preselect a mode on their own. And only
                 // while the shared fields are shown — hidden ones (every course records its
                 // payment in its own fee panel) must not reach a payment the admin never saw.

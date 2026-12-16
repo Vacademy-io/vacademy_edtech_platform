@@ -67,6 +67,7 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
     private final CustomFieldValuesRepository customFieldValuesRepository;
     private final SessionScheduleRepository sessionScheduleRepository;
     private final LiveSessionParticipantRepository liveSessionParticipantRepository;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
     private final LiveSessionRepository liveSessionRepository;
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaService attendanceCriteriaService;
     private final InstituteSettingService instituteSettingService;
@@ -1808,6 +1809,8 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
             if (!batchIds.isEmpty() && instituteId != null) {
                 studentRows.addAll(ssigmRepo.findMappingsWithStudentContactsByInstitute(
                         batchIds, instituteId, Arrays.asList("ACTIVE", "ENROLLED")));
+                // Not expected yet = not absent.
+                classStartService.dropNotStarted(studentRows, schedule != null ? schedule.getMeetingDate() : null);
             }
             if (!individualUserIds.isEmpty()) {
                 studentRows.addAll(ssigmRepo.findStudentContactsByUserIds(individualUserIds));

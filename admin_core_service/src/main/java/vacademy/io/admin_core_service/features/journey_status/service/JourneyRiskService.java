@@ -264,6 +264,8 @@ public class JourneyRiskService {
                       FROM learner e
                       JOIN recent h ON h.package_session_id = e.package_session_id AND h.brn <= ?
                      WHERE (e.enrolled_date IS NULL OR h.meeting_date >= e.enrolled_date)
+                       AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = e.user_id
+                                       AND lcs.package_session_id = e.package_session_id AND h.meeting_date < lcs.start_date)
                        AND NOT EXISTS (
                            SELECT 1 FROM enrolment_break b
                             WHERE b.institute_id = ? AND b.user_id = e.user_id AND b.kind = 'PAUSE'
