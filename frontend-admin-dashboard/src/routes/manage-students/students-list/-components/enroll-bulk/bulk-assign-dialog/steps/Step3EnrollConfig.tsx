@@ -25,7 +25,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { CalendarBlank as CalendarIcon } from '@phosphor-icons/react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, startOfToday } from 'date-fns';
+import { useEnrolmentBreakSettings } from '@/services/enrolment-breaks';
 import { cn } from '@/lib/utils';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import React, { useEffect, useMemo } from 'react';
@@ -355,6 +356,7 @@ export const Step3EnrollConfig = ({
     admissionPackage,
     onAdmissionPackageChange,
 }: Props) => {
+    const breakSettings = useEnrolmentBreakSettings();
     // A new enrolment has no plan yet, so the field is always asked (when the institute has it).
     const numbering = useMemo<NumberingTarget>(() => ({ userId: numberingUserId ?? null }), [numberingUserId]);
     const { t } = useTranslation('manageStudentsStep3EnrollConfig');
@@ -548,6 +550,73 @@ export const Step3EnrollConfig = ({
                             {t('globalOptions.paymentDate.description')}
                         </p>
                     </div>
+
+                    {/* First class day (Settings → Breaks and holds): earlier live classes stay hidden. */}
+                    {breakSettings.enabled && (
+                        <div>
+                            <Label className="mb-1 text-sm font-medium text-neutral-700">
+                                {t('globalOptions.classStartDate.label')}
+                            </Label>
+                            <div className="flex items-center gap-2">
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            className={cn(
+                                                'w-full justify-start text-left font-normal',
+                                                !options.classStartDate && 'text-muted-foreground'
+                                            )}
+                                        >
+                                            <CalendarIcon className="mr-2 size-4" />
+                                            {options.classStartDate
+                                                ? format(parseISO(options.classStartDate), 'PPP')
+                                                : t('globalOptions.classStartDate.placeholder')}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        className="z-popover-above-modal w-auto p-0"
+                                        align="start"
+                                    >
+                                        <Calendar
+                                            mode="single"
+                                            selected={
+                                                options.classStartDate
+                                                    ? parseISO(options.classStartDate)
+                                                    : undefined
+                                            }
+                                            onSelect={(date) =>
+                                                onOptionsChange((prev) => ({
+                                                    ...prev,
+                                                    classStartDate: date
+                                                        ? format(date, 'yyyy-MM-dd')
+                                                        : undefined,
+                                                }))
+                                            }
+                                            disabled={(date) => date < startOfToday()}
+                                            initialFocus
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                                {options.classStartDate && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            onOptionsChange((prev) => ({
+                                                ...prev,
+                                                classStartDate: undefined,
+                                            }))
+                                        }
+                                    >
+                                        {t('globalOptions.classStartDate.clear')}
+                                    </Button>
+                                )}
+                            </div>
+                            <p className="mt-1 text-xs text-neutral-400">
+                                {t('globalOptions.classStartDate.description')}
+                            </p>
+                        </div>
+                    )}
 
                     {/* Transaction ID (Optional) */}
                     <div>

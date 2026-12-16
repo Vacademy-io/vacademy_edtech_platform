@@ -409,7 +409,9 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         JOIN live_session s ON ss.session_id = s.id
         JOIN live_session_participants lsp ON lsp.session_id = s.id
         WHERE (
-            (:batchId IS NOT NULL AND lsp.source_type = 'BATCH' AND lsp.source_id = :batchId)
+            (:batchId IS NOT NULL AND lsp.source_type = 'BATCH' AND lsp.source_id = :batchId
+                AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = :userId
+                                AND lcs.package_session_id = lsp.source_id AND ss.meeting_date < lcs.start_date))
             OR
             (:userId IS NOT NULL AND lsp.source_type = 'USER' AND lsp.source_id = :userId)
         )
@@ -455,7 +457,9 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         JOIN live_session s ON ss.session_id = s.id
         JOIN live_session_participants lsp ON lsp.session_id = s.id
         WHERE (
-            (:batchId IS NOT NULL AND lsp.source_type = 'BATCH' AND lsp.source_id = :batchId)
+            (:batchId IS NOT NULL AND lsp.source_type = 'BATCH' AND lsp.source_id = :batchId
+                AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = :userId
+                                AND lcs.package_session_id = lsp.source_id AND ss.meeting_date < lcs.start_date))
             OR
             (:userId IS NOT NULL AND lsp.source_type = 'USER' AND lsp.source_id = :userId)
         )
@@ -606,7 +610,9 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             JOIN live_session s ON ss.session_id = s.id
             JOIN live_session_participants lsp ON lsp.session_id = s.id
             WHERE (
-                (:batchId IS NOT NULL AND lsp.source_type = 'BATCH' AND lsp.source_id = :batchId)
+                (:batchId IS NOT NULL AND lsp.source_type = 'BATCH' AND lsp.source_id = :batchId
+                AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = :userId
+                                AND lcs.package_session_id = lsp.source_id AND ss.meeting_date < lcs.start_date))
                 OR
                 (:userId IS NOT NULL AND lsp.source_type = 'USER' AND lsp.source_id = :userId)
             )

@@ -279,6 +279,10 @@ public class ClassTimetableRepository {
                     JOIN student_session_institute_group_mapping m
                       ON m.package_session_id = p.source_id AND m.status = 'ACTIVE'
                     WHERE p.session_id = :sessionId AND p.source_type = 'BATCH'
+                      AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs
+                                      JOIN session_schedules cd ON cd.id = :scheduleId
+                                      WHERE lcs.user_id = m.user_id AND lcs.package_session_id = m.package_session_id
+                                        AND cd.meeting_date < lcs.start_date)
                 )
                 SELECT r.user_id,
                        (SELECT s.full_name FROM student s WHERE s.user_id = r.user_id

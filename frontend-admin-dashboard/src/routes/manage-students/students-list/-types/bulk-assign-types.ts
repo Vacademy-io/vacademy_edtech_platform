@@ -149,6 +149,8 @@ export interface AssignOptions {
     send_credentials?: boolean;
     transaction_id?: string;
     payment_date?: string;
+    /** YYYY-MM-DD, may be in the future. Live classes before it are hidden from the learner. */
+    class_start_date?: string;
     dry_run?: boolean;
 }
 
@@ -600,6 +602,8 @@ export interface BulkEnrollOptions {
     sendCredentials: boolean;
     transactionId: string;
     paymentDate: string;
+    /** First day they attend live classes (YYYY-MM-DD); empty = from the enrolment. */
+    classStartDate?: string;
     /** How the payment was made; sent only with a payment date or transaction id. */
     paymentDetails?: OfflinePaymentDetails;
     /** What blocks Preview in those payment details (translated), if anything. */

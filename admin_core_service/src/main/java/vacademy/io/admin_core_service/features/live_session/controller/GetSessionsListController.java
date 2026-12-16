@@ -32,6 +32,7 @@ public class GetSessionsListController {
     private final LearnerPastSessionService learnerPastSessionService;
     private final LiveSessionVisibilityService visibilityService;
     private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
 
     @GetMapping("/live")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = {"X-Institute-Id", "X-User-Id"})
@@ -116,6 +117,8 @@ public class GetSessionsListController {
     @GetMapping("/by-schedule-id")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE)
     ResponseEntity<GetSessionDetailsBySessionIdResponseDTO> getSessionByScheduleId(@RequestParam("scheduleId") String scheduleId , @RequestAttribute("user") CustomUserDetails user){
+        // Carries the meeting link, so a class before the learner's first class day is refused here too.
+        classStartService.assertStarted(scheduleId, user.getUserId());
         return ResponseEntity.ok(getSessionByIdService.getSessionByScheduleId(scheduleId));
     }
 

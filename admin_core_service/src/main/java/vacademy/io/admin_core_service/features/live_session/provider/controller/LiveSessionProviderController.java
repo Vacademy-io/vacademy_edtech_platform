@@ -72,6 +72,7 @@ public class LiveSessionProviderController {
     private final BbbActivenessTokenService activenessTokenService;
     private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
     private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
 
     /** Largest activeness report accepted — the real payload is ~200 bytes. */
     private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
@@ -349,7 +350,9 @@ public class LiveSessionProviderController {
             @RequestParam String scheduleId,
             @RequestParam String instituteId,
             @RequestParam String participantName,
-            @RequestParam String participantEmail) {
+            @RequestParam String participantEmail,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        if (user != null) classStartService.assertStarted(scheduleId, user.getUserId());
         return ResponseEntity.ok(providerService.getParticipantJoinLink(
                 scheduleId, participantName, participantEmail, instituteId));
     }
@@ -422,6 +425,10 @@ public class LiveSessionProviderController {
 
         SessionSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new vacademy.io.common.exceptions.VacademyException("Schedule not found: " + scheduleId));
+
+        if (!"MODERATOR".equalsIgnoreCase(role) && user != null) {
+            classStartService.assertStarted(scheduleId, user.getUserId());
+        }
 
         // Only the host starts the class. A viewer arriving before the meeting
         // exists is told to wait rather than creating one — mirroring the rule

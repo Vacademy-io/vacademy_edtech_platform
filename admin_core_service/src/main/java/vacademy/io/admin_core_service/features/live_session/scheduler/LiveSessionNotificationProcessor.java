@@ -72,6 +72,7 @@ public class LiveSessionNotificationProcessor {
     private final TimezoneSettingService timezoneSettingService;
     private final GetSessionByIdService getSessionByIdService;
     private final vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard enrolmentBreakGuard;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
     private final InstituteStudentRepository studentRepository;
     private final LiveSessionNotificationConfigRepository notificationConfigRepository;
     private final LiveClassTemplateService liveClassTemplateService;
@@ -184,7 +185,8 @@ public class LiveSessionNotificationProcessor {
                 // Fetch students from both batch and individual user participants
                 List<Object[]> rows = (participants == null || participants.isEmpty())
                         ? new ArrayList<>()
-                        : getStudentsForNotification(participants, session.getInstituteId(), session.getId());
+                        : getStudentsForNotification(participants, session.getInstituteId(), session.getId(),
+                                schedule != null ? schedule.getMeetingDate() : null);
 
                 // People who registered through the public form get the reminder and the
                 // "class started" message too, each with their personal join link.
@@ -382,7 +384,8 @@ public class LiveSessionNotificationProcessor {
 
     private List<Object[]> getStudentsForNotification(List<LiveSessionParticipants> participants,
                                                      String instituteId,
-                                                     String sessionId) {
+                                                     String sessionId,
+                                                     Date classDate) {
         List<Object[]> allStudents = new ArrayList<>();
 
         // Attendance-only institute: learners are never told about classes, so
@@ -419,6 +422,9 @@ public class LiveSessionNotificationProcessor {
             List<Object[]> individualStudents = mappingRepository.findStudentContactsByUserIds(individualUserIds);
             allStudents.addAll(individualStudents);
         }
+
+        // Learners whose first class day is after this class hear nothing about it.
+        classStartService.dropNotStarted(allStudents, classDate);
 
         // Learners on a break with class reminders stopped (docs/ENROLMENT_BREAKS.md) are left out.
         // Instructors are added after this, so they are never filtered.
@@ -668,7 +674,7 @@ public class LiveSessionNotificationProcessor {
             SessionSchedule schedule = schedules.isEmpty() ? null : schedules.get(0);
 
             // Fetch students from both batch and individual user participants
-            List<Object[]> rows = getStudentsForNotification(participants, instituteId, sessionId);
+            List<Object[]> rows = getStudentsForNotification(participants, instituteId, sessionId, null);
 
             if (!rows.isEmpty()) {
                 NotificationDTO notification = buildDeleteEmailNotification(session, schedule, rows);
@@ -713,7 +719,8 @@ public class LiveSessionNotificationProcessor {
                 scheduleRepository.softDeleteScheduleByIdIn(List.of(scheduleId));
 
                 // Fetch students
-                List<Object[]> rows = getStudentsForNotification(participants, instituteId, sessionId);
+                List<Object[]> rows = getStudentsForNotification(participants, instituteId, sessionId,
+                        schedule != null ? schedule.getMeetingDate() : null);
 
                 if (!rows.isEmpty()) {
                     NotificationDTO notification = buildDeleteEmailNotification(session, schedule, rows);
@@ -805,7 +812,8 @@ public class LiveSessionNotificationProcessor {
                 return;
             }
 
-            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId(), session.getId());
+            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId(), session.getId(),
+                    selectedSchedule.getMeetingDate());
             if (rows.isEmpty()) {
                 System.out.println("No students found for notification for session: " + sessionId);
                 return;
@@ -909,7 +917,8 @@ public class LiveSessionNotificationProcessor {
             }
 
             // Fetch students from both batch and individual user participants
-            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId(), session.getId());
+            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId(), session.getId(),
+                    selectedSchedule.getMeetingDate());
             if (rows.isEmpty()) {
                 System.out.println("No students found for notification for session: " + sessionId);
                 return;

@@ -122,6 +122,8 @@ public class LiveClassDashboardService {
                  AND ((lsp.source_type = 'BATCH' AND m.package_session_id = lsp.source_id)
                    OR (lsp.source_type = 'USER' AND m.user_id = lsp.source_id))
                 WHERE (m.enrolled_date IS NULL OR s.meeting_date >= CAST(m.enrolled_date AS date))
+                  AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                                  AND lcs.package_session_id = m.package_session_id AND s.meeting_date < lcs.start_date)
                   AND (:hasBatchFilter = FALSE
                        OR m.package_session_id = ANY(STRING_TO_ARRAY(:batchIdsCsv, ',')))
                 ORDER BY s.schedule_id, m.user_id, m.enrolled_date DESC NULLS LAST

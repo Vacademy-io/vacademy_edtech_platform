@@ -38,7 +38,13 @@
             "placeholder": "Introduce el ID de transacción",
             "description": "Referencia externa de la transacción de pago"
         },
-        "paymentDetailsInCourse": "La forma de pago se toma de la sección de tarifas de cada curso anterior."
+        "paymentDetailsInCourse": "La forma de pago se toma de la sección de tarifas de cada curso anterior.",
+        "classStartDate": {
+            "label": "Primer día de clase (opcional)",
+            "placeholder": "Desde la inscripción",
+            "clear": "Borrar",
+            "description": "No verán las clases en vivo anteriores a este día. No cambia las fechas de pago ni de membresía."
+        }
     },
     "workflows": {
         "heading": "Flujos de trabajo que se activarán al inscribir",

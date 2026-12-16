@@ -123,6 +123,8 @@ public class LearnerHomeSummaryService {
                    AND ss.status <> 'DELETED'
                    AND ss.meeting_date BETWEEN ? AND ?
                    AND (m.enrolled_date IS NULL OR ss.meeting_date >= m.enrolled_date)
+                     AND NOT EXISTS (SELECT 1 FROM learner_class_start lcs WHERE lcs.user_id = m.user_id
+                                     AND lcs.package_session_id = m.package_session_id AND ss.meeting_date < lcs.start_date)
                  ORDER BY ss.id
                 """, userId, userId, instituteId, instituteId, Date.valueOf(from), Date.valueOf(to));
     }

@@ -3,6 +3,7 @@ import { useStudentSidebar } from '../../../../../-context/selected-student-side
 import { EnrolmentBreaksCard } from './enrolment-breaks-card';
 import { JourneyStatusCard } from '../journey/journey-status-card';
 import { ExtraClassesCard } from './extra-classes-card';
+import { ClassStartCard } from './class-start-card';
 
 /**
  * The breaks and extra-classes cards for the learner open in the side panel. Used above Payment History when an
@@ -23,6 +24,10 @@ export const SelectedLearnerBreaksCard = () => {
                 userId={selectedStudent?.user_id || ''}
                 instituteId={getInstituteId() || ''}
                 learnerName={selectedStudent?.full_name}
+            />
+            <ClassStartCard
+                userId={selectedStudent?.user_id || ''}
+                instituteId={getInstituteId() || ''}
             />
             <ExtraClassesCard
                 userId={selectedStudent?.user_id || ''}
