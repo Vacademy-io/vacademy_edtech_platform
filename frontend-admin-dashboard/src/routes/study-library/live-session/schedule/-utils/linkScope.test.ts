@@ -40,15 +40,15 @@ describe('applyLinkScope', () => {
     it('"all sessions" copies the edited link to every slot of that weekday only', () => {
         for (const scope of ['CURRENT_DAY_ALL_SESSIONS', 'ALL_FUTURE_ALL_SESSIONS'] as const) {
             const out = applyLinkScope(edited, scope, slot);
-            expect(out[0].sessions.map((s) => s.link)).toEqual(['NEW', 'NEW']);
-            expect(out[1].sessions.map((s) => s.link)).toEqual(['c']);
-            expect(out[0].sessions.map((s) => s.id)).toEqual(['MONDAY-0', 'MONDAY-1']);
+            expect(out[0]?.sessions.map((s) => s.link)).toEqual(['NEW', 'NEW']);
+            expect(out[1]?.sessions.map((s) => s.link)).toEqual(['c']);
+            expect(out[0]?.sessions.map((s) => s.id)).toEqual(['MONDAY-0', 'MONDAY-1']);
         }
     });
 
     it('does not change the input, and does nothing without a known slot', () => {
         applyLinkScope(edited, 'ALL_FUTURE_ALL_SESSIONS', slot);
-        expect(edited[0].sessions.map((s) => s.link)).toEqual(['NEW', 'b']);
+        expect(edited[0]?.sessions.map((s) => s.link)).toEqual(['NEW', 'b']);
         expect(applyLinkScope(edited, 'ALL_FUTURE_ALL_SESSIONS', null)).toBe(edited);
     });
 });
