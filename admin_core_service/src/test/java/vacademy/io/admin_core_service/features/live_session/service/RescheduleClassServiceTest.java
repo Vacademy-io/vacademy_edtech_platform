@@ -93,16 +93,15 @@ class RescheduleClassServiceTest {
     }
 
     @Test
-    @DisplayName("marks the row as moved and remembers where it was; a second move keeps the first original")
-    void remembersTheOriginal() {
+    @DisplayName("marks the row as moved, also after a second move")
+    void marksTheRowAsMoved() {
         service.reschedule(request(in5Days, "15:30", false), new CustomUserDetails());
         assertThat(schedule.getRescheduledAt()).isNotNull();
-        assertThat(schedule.getOriginalMeetingDate().toString()).isEqualTo(in3Days.toString());
-        assertThat(schedule.getOriginalStartTime()).isEqualTo(Time.valueOf("09:00:00"));
+        assertThat(schedule.getMeetingDate().toString()).isEqualTo(in5Days.toString());
 
         service.reschedule(request(in5Days.plusDays(1), "11:00", false), new CustomUserDetails());
-        assertThat(schedule.getOriginalMeetingDate().toString()).isEqualTo(in3Days.toString());
-        assertThat(schedule.getOriginalStartTime()).isEqualTo(Time.valueOf("09:00:00"));
+        assertThat(schedule.getRescheduledAt()).isNotNull();
+        assertThat(schedule.getMeetingDate().toString()).isEqualTo(in5Days.plusDays(1).toString());
     }
 
     @Test

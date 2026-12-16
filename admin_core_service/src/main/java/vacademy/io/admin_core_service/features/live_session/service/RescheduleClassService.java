@@ -93,13 +93,6 @@ public class RescheduleClassService {
 
         String oldDateText = oldDate.toString();
         String oldStartText = oldStart.toString();
-        LocalDate previousOriginalDate = schedule.getOriginalMeetingDate() != null
-                ? toLocalDate(schedule.getOriginalMeetingDate()) : null;
-
-        if (previousOriginalDate == null) {
-            schedule.setOriginalMeetingDate(java.sql.Date.valueOf(oldDate));
-            schedule.setOriginalStartTime(Time.valueOf(oldStart));
-        }
         schedule.setMeetingDate(java.sql.Date.valueOf(newDate));
         schedule.setStartTime(Time.valueOf(newStart));
         schedule.setLastEntryTime(Time.valueOf(newEnd));
