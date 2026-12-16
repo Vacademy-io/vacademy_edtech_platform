@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpInputMessage;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAdapter;
+import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
@@ -39,7 +41,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * here for a route that has none, including ones added later.
  *
  * <p>Membership is {@link InstituteAccessValidator#requireInstituteMemberOrSuperAdmin}, from the
- * principal alone (no lookup). Open, public and service-to-service routes are left out, and so is
+ * principal alone. When that does not say so (the learner app calls some routes without
+ * {@code clientId}; a person may work in two institutes), their own role rows decide: one
+ * auth-service call, kept for five minutes. An unreadable answer is not a membership. Open, public and service-to-service routes are left out, and so is
  * a request without a signed-in user.
  *
  * <p>{@code security.named-institute.mode}: {@code log} (default) writes
@@ -54,14 +58,18 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
     private static final int MAX_ITEMS = 200;
 
     private final InstituteAccessValidator validator;
+    private final ObjectProvider<AuthService> authService;
     private final String mode;
+    private final Cache<String, Set<String>> memberships = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(5)).maximumSize(50_000).build();
     private final Map<Class<?>, Optional<Method>> readers = new ConcurrentHashMap<>();
     private final Cache<String, Boolean> logged = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(10)).maximumSize(20_000).build();
 
-    public NamedInstituteGuard(InstituteAccessValidator validator,
+    public NamedInstituteGuard(InstituteAccessValidator validator, ObjectProvider<AuthService> authService,
                                @Value("${security.named-institute.mode:log}") String mode) {
         this.validator = validator;
+        this.authService = authService;
         this.mode = mode == null ? "log" : mode.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
@@ -158,6 +166,30 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
         }
     }
 
+    private boolean belongs(String userId, String institute) {
+        if (!StringUtils.hasText(userId)) {
+            return false;
+        }
+        try {
+            Set<String> own = memberships.getIfPresent(userId);
+            if (own == null) {
+                own = new LinkedHashSet<>();
+                for (Map<String, String> row : authService.getObject().getRoleMembershipsStrict(userId)) {
+                    String status = row.get("status");
+                    if (("ACTIVE".equals(status) || "INVITED".equals(status)) && row.get("institute_id") != null) {
+                        own.add(row.get("institute_id"));
+                    }
+                }
+                memberships.put(userId, own);
+            }
+            return own.contains(institute);
+        } catch (RuntimeException e) {
+            log.warn("NAMED_INSTITUTE_LOOKUP_FAILED user={} error={}", InstituteAccessValidator.logId(userId),
+                    e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     private void check(HttpServletRequest request, Set<String> named, String where) {
         CustomUserDetails user = (CustomUserDetails) request.getAttribute("user");
         for (String institute : named) {
@@ -167,6 +199,9 @@ public class NamedInstituteGuard extends RequestBodyAdviceAdapter implements Han
             try {
                 validator.requireInstituteMemberOrSuperAdmin(user, institute);
             } catch (RuntimeException e) {
+                if (belongs(user.getUserId(), institute)) {
+                    continue;
+                }
                 boolean enforce = "enforce".equals(mode);
                 Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
                 String route = request.getMethod() + ":" + (pattern != null ? pattern : "unknown");

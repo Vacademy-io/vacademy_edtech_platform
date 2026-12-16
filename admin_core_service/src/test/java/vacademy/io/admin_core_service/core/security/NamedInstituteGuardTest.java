@@ -32,12 +32,19 @@ class NamedInstituteGuardTest {
     }
 
     private final InstituteAccessValidator validator = mock(InstituteAccessValidator.class);
+    private final vacademy.io.admin_core_service.features.auth_service.service.AuthService auth =
+            mock(vacademy.io.admin_core_service.features.auth_service.service.AuthService.class);
+    @SuppressWarnings("unchecked")
+    private final org.springframework.beans.factory.ObjectProvider<
+            vacademy.io.admin_core_service.features.auth_service.service.AuthService> provider =
+            mock(org.springframework.beans.factory.ObjectProvider.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin-core-service/v1/things");
 
     NamedInstituteGuardTest() {
         CustomUserDetails user = mock(CustomUserDetails.class);
         when(user.getUserId()).thenReturn("u-1");
         request.setAttribute("user", user);
+        when(provider.getObject()).thenReturn(auth);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         doThrow(new ForbiddenException("no")).when(validator).requireInstituteMemberOrSuperAdmin(any(),
                 org.mockito.ArgumentMatchers.eq("inst-b"));
@@ -49,7 +56,7 @@ class NamedInstituteGuardTest {
     }
 
     private NamedInstituteGuard guard(String mode) {
-        return new NamedInstituteGuard(validator, mode);
+        return new NamedInstituteGuard(validator, provider, mode);
     }
 
     private void address(String mode) {
@@ -80,6 +87,18 @@ class NamedInstituteGuardTest {
         request.removeAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         request.setParameter("institute_id", "inst-a", "inst-b");
         assertThrows(ForbiddenException.class, () -> address("enforce"));
+    }
+
+    @Test
+    void theirOwnRoleRowsCountWhenTheHeaderDoesNotSay() {
+        when(auth.getRoleMembershipsStrict("u-1")).thenReturn(List.of(
+                Map.of("institute_id", "inst-b", "role_name", "STUDENT", "status", "ACTIVE")));
+        assertDoesNotThrow(() -> body("enforce", new Named("inst-b")));
+        when(auth.getRoleMembershipsStrict("u-1")).thenReturn(List.of(
+                Map.of("institute_id", "inst-b", "role_name", "ADMIN", "status", "DELETED")));
+        assertThrows(ForbiddenException.class, () -> body("enforce", new Named("inst-b")));
+        when(auth.getRoleMembershipsStrict("u-1")).thenThrow(new IllegalStateException("down"));
+        assertThrows(ForbiddenException.class, () -> body("enforce", new Named("inst-b")));
     }
 
     @Test
