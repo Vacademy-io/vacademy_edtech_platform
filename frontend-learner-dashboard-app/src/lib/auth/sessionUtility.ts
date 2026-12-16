@@ -1,3 +1,4 @@
+import { serverNow } from "./server-time";
 import axios, { type AxiosResponse } from "axios";
 import { Preferences as Storage } from "@capacitor/preferences";
 import { jwtDecode } from "jwt-decode";
@@ -131,7 +132,7 @@ const isTokenExpired = (token: string | null): boolean => {
 
     if (!isNullOrEmptyOrUndefined(tokenData.exp)) {
       const expirationTime = new Date(tokenData.exp * 1000); // Convert seconds to milliseconds
-      return expirationTime <= new Date(); // Check if expiration time is less than or equal to current time
+      return expirationTime <= new Date(serverNow()); // Check if expiration time is less than or equal to current time
     } else {
       // Expiration time not found in token, consider it expired
       return true;
