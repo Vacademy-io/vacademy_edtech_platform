@@ -25,7 +25,6 @@ import type {
     AIPaperMarking,
     AIPaperSection,
 } from '@/types/ai/generate-assessment/generate-complete-assessment';
-import axios from 'axios';
 
 /**
  * Get an uploaded file ready for question work.
@@ -53,7 +52,7 @@ export const handleStartProcessUploadedFile = async (
     mode?: 'extract',
     options?: { fileName?: string }
 ): Promise<StartProcessResponse> => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: START_PROCESSING_FILE_AI_URL,
         params: mode
@@ -67,7 +66,7 @@ export const handleStartProcessUploadedFile = async (
 };
 
 export const handleRetryAITask = async (taskId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: RETRY_AI_URL,
         params: {
@@ -82,7 +81,7 @@ export const handleGetListIndividualTopics = async (taskType?: string) => {
 
     // All AI task types now live in ai_service — a single source for the
     // history list (the phased media merge + per-type routing has been removed).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: LIST_INDIVIDUAL_AI_TASKS_URL_AI_SERVICE,
         params: {
@@ -105,7 +104,7 @@ export const handleGetQuestionsInvidualTask = async (taskId: string) => {
     // Every question task type lives in ai_service now — single call, no
     // media fallback. get-result converts the stored LLM JSON to
     // AutoQuestionPaperResponse (empty while the task isn't done yet).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_INDIVIDUAL_AI_TASK_QUESTIONS_AI_SERVICE,
         params: { taskId },
@@ -114,7 +113,7 @@ export const handleGetQuestionsInvidualTask = async (taskId: string) => {
 };
 
 export const handleGetChatWithPDFInvidualTask = async (parentId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_INDIVIDUAL_CHAT_WITH_PDF_AI_TASK_QUESTIONS,
         params: {
@@ -125,7 +124,7 @@ export const handleGetChatWithPDFInvidualTask = async (parentId: string) => {
 };
 
 export const handleGetLecturePlan = async (taskId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_LECTURE_PLAN_PREVIEW_URL,
         params: {
@@ -136,7 +135,7 @@ export const handleGetLecturePlan = async (taskId: string) => {
 };
 
 export const handleGetEvaluateLecture = async (taskId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_LECTURE_FEEDBACK_PREVIEW_URL,
         params: {
@@ -153,7 +152,7 @@ export const handleSortSplitPDF = async (
     taskId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: SORT_SPLIT_FILE_AI_URL,
         params: {
@@ -173,7 +172,7 @@ export const handleSortQuestionsPDF = async (
     taskName: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: SORT_QUESTIONS_FILE_AI_URL,
         params: {
@@ -206,7 +205,7 @@ export const handleGenerateAssessmentQuestions = async (
     sectionMode?: SectionMode
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GENERATE_QUESTIONS_FROM_FILE_AI_URL,
         params: {
@@ -228,7 +227,7 @@ export const handleGenerateAssessmentImage = async (
     taskId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GENERATE_QUESTIONS_FROM_IMAGE_AI_URL,
         params: {
@@ -250,7 +249,7 @@ export const handleEvaluateLecture = async (
     const instituteId = getInstituteId();
     // Migrated to ai_service: pass the uploaded audio fileId directly; ai_service
     // resolves it, transcribes in-house, and generates the feedback (single step).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GENERATE_FEEDBACK_FROM_FILE_AI_URL,
         params: {
@@ -269,7 +268,7 @@ export const handleGenerateAssessmentQuestionsPageWise = async (
     taskId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: HTML_TO_QUESTIONS_FROM_FILE_AI_URL,
         params: {
@@ -283,7 +282,7 @@ export const handleGenerateAssessmentQuestionsPageWise = async (
 
 export const handleConvertPDFToHTML = async (pdfId: string, taskName: string) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: CONVERT_PDF_TO_HTML_AI_URL,
         params: {
@@ -297,7 +296,7 @@ export const handleConvertPDFToHTML = async (pdfId: string, taskName: string) =>
 
 export const handleGetQuestionsFromHTMLUrl = async (html: string, userPrompt: string) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         params: {
             userPrompt,
@@ -322,7 +321,7 @@ export const handleGetQuestionsFromAudio = async (
     const instituteId = getInstituteId();
     // Migrated to ai_service: pass the uploaded audio fileId directly; ai_service
     // resolves it, transcribes in-house, and generates questions (single step).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_QUESTIONS_FROM_AUDIO,
         params: {
@@ -388,7 +387,7 @@ export const handleGetPlanLecture = async (
     const instituteId = getInstituteId();
     const totalMinutes =
         Number(lectureDuration.hrs || '0') * 60 + Number(lectureDuration.min || '0');
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_LECTURE_PLAN_URL,
         params: {
@@ -414,7 +413,7 @@ export const handleChatWithPDF = async (
     parentId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: CHAT_WITH_PDF_AI_URL,
         params: {
