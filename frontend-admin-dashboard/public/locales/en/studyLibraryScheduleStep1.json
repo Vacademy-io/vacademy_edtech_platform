@@ -86,6 +86,7 @@
             "CUSTOM_LAYOUT": "Custom layout"
         },
         "hideWhiteboardOnJoin": "Hide whiteboard when the class starts",
+        "cameraBackground": "Use the institute camera background",
         "activenessScore": "Activeness score (beta)",
         "activenessScoreHint": "Learners' cameras turn on automatically for a live activeness score (they can turn it off). The camera is processed on their device; only the score is saved. Applies when the class is started after saving.",
         "lectureHintIntro": "Running a large lecture or webinar? Turn on",

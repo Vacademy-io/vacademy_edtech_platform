@@ -82,6 +82,8 @@ export interface BbbMeetingConfig {
     activeness_score?: boolean;
     // Everyone joins with the whiteboard minimized; it opens when the host uses it
     hide_whiteboard_on_join?: boolean;
+    // false = this session's classes skip the institute's fixed camera background; missing = applied
+    camera_background?: boolean;
     // Layout the meeting starts in; 'DEFAULT' follows the institute setting
     default_layout?: string;
 }
@@ -406,6 +408,7 @@ export function transformFormToDTOStep1(
         bbbEndWhenNoModerator,
         bbbActivenessScore,
         bbbHideWhiteboardOnJoin,
+        bbbCameraBackground,
         bbbDefaultLayout,
         feedbackEnabled,
         feedbackCompulsory,
@@ -501,6 +504,7 @@ export function transformFormToDTOStep1(
             end_when_no_moderator: bbbEndWhenNoModerator ?? false,
             activeness_score: bbbActivenessScore ?? false,
             hide_whiteboard_on_join: bbbHideWhiteboardOnJoin ?? false,
+            camera_background: bbbCameraBackground ?? true,
             default_layout: bbbDefaultLayout ?? 'DEFAULT',
         } : null,
         feedback_config: feedbackEnabled ? {
