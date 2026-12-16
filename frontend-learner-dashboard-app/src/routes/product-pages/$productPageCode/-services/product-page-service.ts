@@ -1,6 +1,5 @@
 import axios from 'axios';
 import {
-    GET_PRODUCT_PAGE_BY_CODE,
     VALIDATE_PRODUCT_PAGE_COUPON,
     PRODUCT_PAGE_FORM_SUBMIT,
     PRODUCT_PAGE_ENROLL,
@@ -17,13 +16,14 @@ import type {
 } from '../-types/product-page-types';
 import { resolveLearnerIdentity } from '../-utils/learner-identity';
 import { withOrderedMappings } from '../-utils/mapping-order';
+import { fetchProductPageByCode } from '../-utils/compact-product-page';
 
 export const getProductPageByCode = async (
     code: string,
     instituteId: string
 ): Promise<ProductPageData> => {
-    const response = await axios.get<ProductPageData>(GET_PRODUCT_PAGE_BY_CODE(code, instituteId));
-    return response.data;
+    // Compact on the wire, expanded back to the full shape before anything reads it.
+    return fetchProductPageByCode<ProductPageData>(code, instituteId);
 };
 
 export const handleGetProductPage = (code: string, instituteId: string) => ({

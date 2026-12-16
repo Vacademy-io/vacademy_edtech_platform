@@ -1,7 +1,7 @@
 import axios from "axios";
+import { fetchProductPageByCode } from "@/routes/product-pages/$productPageCode/-utils/compact-product-page";
 import {
   ENROLLMENT_INVITE_URL,
-  GET_PRODUCT_PAGE_BY_CODE,
   urlCourseDetails,
 } from "@/constants/urls";
 
@@ -369,8 +369,7 @@ export const fetchProductPageCourseLevels = async (
   courseId: string,
 ): Promise<CourseLevel[]> => {
   const page = await cached(productPageKey(instituteId, productPageCode), async () => {
-    const res = await axios.get(GET_PRODUCT_PAGE_BY_CODE(productPageCode, instituteId));
-    return res.data as unknown;
+    return fetchProductPageByCode(productPageCode, instituteId);
   });
   return mapProductPageMappings((page as { mappings?: unknown } | null)?.mappings, courseId);
 };
