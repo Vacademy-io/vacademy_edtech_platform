@@ -8,7 +8,7 @@
     "invitePage": "Шақыру беті",
     "copyFailed": "Көшіру сәтсіз аяқталды",
     "unexpectedError": "Күтпеген қате пайда болды",
-    "searchPlaceholder": "Шақыру атауы немесе коды бойынша іздеу",
+    "searchPlaceholder": "Шақыру атауы, коды немесе топ атауы бойынша іздеу",
     "clearSearch": "Іздеуді тазалау",
     "resultCount_one": "{{count}} шақыру сілтемесі",
     "resultCount_other": "{{count}} шақыру сілтемесі",
