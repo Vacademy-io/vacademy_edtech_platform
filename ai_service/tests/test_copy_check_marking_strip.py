@@ -68,6 +68,8 @@ def test_remarks_run_down_the_strip_in_the_order_of_their_lines(monkeypatch):
     A._CLIP[0] = A._PAPER[0] = None
     A._PLACED[0] = []
     monkeypatch.setattr(A, "_PEN", [A._pen_for(b"%PDF")])  # the copy's pen, as a render sets it
+    # An A4 scan widened by the strip: remarks are sized by the scan, not the widened page.
+    monkeypatch.setattr(A, "_SCAN_W", [{0: 595.0}])
     sheet = fitz.Rect(4, 6, 779, 800)
     ring = fitz.Rect(690, 730, 770, 790)                    # a circled mark at the foot
     rows = [fitz.Rect(40, y, 560, y + 18) for y in (520, 600, 700, 720, 760)]
