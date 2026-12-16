@@ -86,7 +86,7 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
                     s.learner_button_config AS learnerButtonConfig,
                     ss.default_class_link AS defaultClassLink,
                     ss.default_class_name AS defaultClassName,
-                    COALESCE(ss.link_type, s.link_type) AS linkType,
+                    COALESCE(NULLIF(ss.link_type, 'UNKNOWN'), s.link_type) AS linkType,
                     ss.provider_meeting_id AS providerMeetingId,
                     s.waiting_room_type AS waitingRoomType
                 """;
