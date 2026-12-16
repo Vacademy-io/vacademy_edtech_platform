@@ -3320,8 +3320,33 @@ def _lay_out_elsewhere(doc: Any, blank: dict, from_page: int, note: str, q_no: A
     return None
 
 
+def _skipped_line_in_blank(page: Any, space: Any, q_no: Any, y: float, out_of: Optional[float],
+                           radius: float, near: float, anywhere: float) -> Optional[Any]:
+    """"Q15 not attempted - 0/3" on one line of blank paper nearest where the answer would have
+    been. A ring does not fit a ruled page's gaps and would be a bare "0/3" with no words, so a
+    skipped question is a line of writing; None when no blank paper holds it."""
+    import fitz
+
+    marks = f" - 0/{_fmt_marks(out_of)}" if out_of else ""
+    text = f"Q{q_no} not attempted{marks}"
+    for k, reach in ((1.0, near), (0.8, near), (0.8, anywhere), (0.62, anywhere)):
+        size = radius * k * 0.55
+        width = _pen_text_width(text, size) + 8.0
+        height = size * 1.7
+        spot = space.find(width, height, y - height, reach, x_weight=0.35)
+        if spot is None:
+            continue
+        _CLIP[0] = space.sheet
+        _pen_text(page, fitz.Point(spot.x0 + 3.0, spot.y0 + size * 1.15), text, size, _ps.colour(_WRONG),
+                  _hand_rng("skipped", q_no, round(y)), max_x=spot.x1)
+        space.take(spot)
+        return fitz.Rect(spot)
+    return None
+
+
 def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, awarded: float,
-                    out_of: Optional[float], radius: float, ring_reach: tuple) -> Optional[Any]:
+                    out_of: Optional[float], radius: float, ring_reach: tuple,
+                    skipped: bool = False) -> Optional[Any]:
     """Circle "Qn 6/10" in blank paper near where the answer ends (`y`). A page
     short of room gets the mark smaller, then without its "Qn". None when no
     blank paper holds it."""
@@ -3331,6 +3356,8 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
     label = f"Q{q_no}"
     height_of_page = page.rect.height
     near, anywhere = height_of_page * 0.22, height_of_page
+    if skipped:
+        return _skipped_line_in_blank(page, space, q_no, y, out_of, radius, near, anywhere)
     # The last step is anywhere on the page, where the "Qn" is what says whose
     # mark it is.
     for k, labelled, reach in ((1.0, True, near), (0.82, True, near), (0.82, False, near),
@@ -3341,10 +3368,10 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
         spot = space.find(width, height, y - height, reach, x_weight=0.35)
         if spot is None:
             continue
-        # A mark with no "Qn" says whose it is only by where it sits. Far from its answer
-        # it reads as the next question's (a Circles copy: Q13's "2.5/3" three lines into
-        # Q14), so an unlabelled one has to be within a couple of lines of its answer.
-        if not labelled and abs(spot.y0 + height / 2.0 - y) > height * 2.5:
+        # A mark with no "Qn" says whose it is only by where it sits. Off the line its answer
+        # ends on it reads as the next question's (a Circles copy: Q13's "3/3" two lines under
+        # it, level with Q14's heading), so an unlabelled one must be on that line.
+        if not labelled and abs(spot.y0 + height / 2.0 - y) > height * 0.9:
             continue
         centre = fitz.Point(spot.x0 + label_w + r_l * k, spot.y0 + r_u * k)
         _CLIP[0] = space.sheet
@@ -4827,6 +4854,10 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             edge = min(crect.x1, found[len(found) * 3 // 4])
         else:
             edge = sheet.x1 if sheet.width >= crect.width * 0.6 else crect.x1 - 12.0
+        # The paper mask cannot tell a notebook from the desk beside it when they are close in
+        # colour, so the edge it finds can be well past the paper's (a Circles copy: the
+        # column of marks was drawn on the desk). The column stays inside the page.
+        edge = min(edge, crect.x1 - crect.width * 0.07)
         edge -= 5.0
         sheet = fitz.Rect(sheet.x0, sheet.y0, max(sheet.x1, edge + 1.0), sheet.y1)
         _CLIP[0] = sheet
@@ -4866,7 +4897,13 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             text = _latin1(str(score.get("text") or "").strip())
             if not text:
                 continue
-            if outside:
+            # A one-mark answer is marked by its tick or cross, as an examiner marks an
+            # objective list: "1/1" written beside it is unreadable in a pen hand ("1" is a
+            # single stroke, so "1/1" came out as "///") and says nothing the tick does not.
+            # The total at the front still adds them up.
+            one_mark_by_tick = (not outside and str(v.get("question_id")) in objective
+                                and float(v.get("max_marks") or 0) <= 1.0)
+            if outside or one_mark_by_tick:
                 # Comments outside: the marks are given in the panel only.
                 text = ""
             width = _pen_text_width(text, score_size) if text else 0.0
@@ -4905,7 +4942,7 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             # line: sent to the normal placement it floated into the left margin
             # beside other answers. Only one pushed left of the circled total,
             # into the writing, goes there.
-            if outside:
+            if outside or one_mark_by_tick:
                 done.add(id(score))
                 scores.add(q_no)
                 room = sheet.x1 - 2.0
@@ -5074,7 +5111,7 @@ def _place_question_scores(doc: Any, placements: dict[int, tuple],
         space = (blank or {}).get(page_no)
         if space is not None:
             ring = _score_in_blank(page, space, q_no, page_no, y, awarded, out_of,
-                                   radius, (r_l, r_r, r_u, r_d))
+                                   radius, (r_l, r_r, r_u, r_d), skipped=_panel_skipped(verdict))
         if space is not None and ring is not None:
             circled.add(q_no)
             pid_here = page_id_for(order, page_no)
@@ -5084,6 +5121,10 @@ def _place_question_scores(doc: Any, placements: dict[int, tuple],
             if rings is not None:
                 rings.setdefault(page_no, []).append(
                     fitz.Rect(ring.x0 - 2.0, ring.y0 - 2.0, ring.x1 + 2.0, ring.y1 + 2.0))
+            continue
+        if _panel_skipped(verdict):
+            # No blank paper to write "Q15 not attempted" in: a bare ring in the margin would
+            # read as the previous question's mark, so a skipped question gets none.
             continue
 
         right_limit = ((sheet.x1 - r_r - 4) if sheet
@@ -5294,6 +5335,27 @@ def _answer_ends(ordered: list, targets: dict, order: dict, dims: dict, content:
         if prev is None or _ends_later(page_no, rect.y1, prev[0], prev[1]):
             ends[q_no] = (page_no, rect.y1, rect.x1)
     return ends
+
+
+def _with_unattempted(ends: dict, verdicts: list) -> dict:
+    """`ends` plus a spot for each question the student skipped.
+
+    A skipped question has nothing on the copy, so it left no mark anywhere (a Circles copy:
+    Q15 was 0/3 on the total and nowhere on the pages). It is marked where its answer would
+    have been: just after the question before it. A copy where the question before it is not
+    on a page either, or with no skipped question, comes back as it was."""
+    numbered = sorted((v for v in verdicts if isinstance(v.get("question_number"), int)),
+                      key=lambda v: v["question_number"])
+    out = dict(ends)
+    for i, v in enumerate(numbered):
+        q_no = v["question_number"]
+        if q_no in out or not _panel_skipped(v):
+            continue
+        before = next((numbered[j]["question_number"] for j in range(i - 1, -1, -1)
+                       if numbered[j]["question_number"] in out), None)
+        if before is not None:
+            out[q_no] = out[before]
+    return out
 
 
 def _largest_image(page: Any) -> Optional[Any]:
@@ -6134,7 +6196,7 @@ def build_annotated_pdf(
         # it. Placed last, it found the strip already full of remarks and was
         # stamped over them.
         scores_written |= _place_question_scores(
-            doc, _answer_ends(ordered, targets, order, dims, content, doc.page_count),
+            doc, _with_unattempted(_answer_ends(ordered, targets, order, dims, content, doc.page_count), verdicts),
             verdicts, paper, order, occupied, drawn_rules, written=set(scores_written),
             rings=score_rings, strips=strips, masks=paper_rows, blank=blank)
 
@@ -6498,7 +6560,7 @@ def build_annotated_pdf(
 
     if not outside:
         # Comments outside: every mark is given in the panel, none on the copy.
-        _place_question_scores(doc, placements, verdicts, paper, order, occupied, drawn_rules,
+        _place_question_scores(doc, _with_unattempted(placements, verdicts), verdicts, paper, order, occupied, drawn_rules,
                                written=scores_written, rings=score_rings, strips=strips,
                                masks=paper_rows, blank=blank)
 
