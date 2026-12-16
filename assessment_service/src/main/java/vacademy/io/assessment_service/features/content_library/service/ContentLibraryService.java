@@ -39,7 +39,7 @@ public class ContentLibraryService {
     static final Set<String> KINDS = Set.of("VIDEO", "PDF", "INTERACTIVE");
     private static final Set<String> DELIVERIES = Set.of("FILE", "YOUTUBE", "LINK");
     /** Licences that allow use inside a paid product, and things we made ourselves. Anything else is refused at import. */
-    private static final Set<String> LICENCES = Set.of("CC BY", "CC BY-SA", "CC0", "PUBLIC DOMAIN", "OWN WORK");
+    private static final Set<String> LICENCES = Set.of("CC BY", "CC BY-SA", "CC0", "PUBLIC DOMAIN", "APACHE", "OWN WORK");
     static final int MAX_PER_CALL = 500;
     private static final int MAX_PAGE = 100;
     private static final int PACK_VIDEOS = 5;
