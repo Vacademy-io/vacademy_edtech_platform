@@ -114,17 +114,53 @@ export const roleOfField = (field: NameFieldLike, setting?: NameSplitSetting | n
     );
 };
 
-/** The first-name and last-name fields among `fields` (first match of each wins). */
+/**
+ * How strongly a FIRST-role key / label points at the first name, for forms that
+ * still carry an older name field next to First Name: 2 for first / full / given
+ * name, 1 for a bare "name", 0 otherwise. Mirrors backend NameFieldRoles.firstRank.
+ */
+export const firstNameRank = (key?: string | null, label?: string | null): number => {
+    const rankOne = (v?: string | null) => {
+        const n = normalizeNameKey(v);
+        if (!FIRST_KEYS.has(n)) return 0;
+        return n === 'name' ? 1 : 2;
+    };
+    return rankOne(key) || rankOne(label);
+};
+
+/**
+ * The first-name and last-name fields among `fields`. The setting's configured
+ * fields win; otherwise a first / full / given name field beats a bare "name".
+ */
 export const findNameFields = <T extends NameFieldLike>(
     fields: T[],
     setting?: NameSplitSetting | null
 ): { first?: T; last?: T } => {
     let first: T | undefined;
+    let firstRank = 0;
     let last: T | undefined;
+    let lastConfigured = false;
     (fields ?? []).forEach((f) => {
         const role = roleOfField(f, setting);
-        if (role === 'FIRST' && !first) first = f;
-        else if (role === 'LAST' && !last) last = f;
+        if (role === 'FIRST') {
+            const rank =
+                setting?.enabled && f.id && f.id === setting.first_name_field_id
+                    ? 3
+                    : Math.max(
+                          1,
+                          firstNameRank(f.fieldKey ?? f.key ?? null, f.fieldName ?? f.label ?? f.name ?? null)
+                      );
+            if (rank > firstRank) {
+                first = f;
+                firstRank = rank;
+            }
+        } else if (role === 'LAST') {
+            const configured = !!(setting?.enabled && f.id && f.id === setting.last_name_field_id);
+            if (!last || (configured && !lastConfigured)) {
+                last = f;
+                lastConfigured = configured;
+            }
+        }
     });
     return { first, last };
 };

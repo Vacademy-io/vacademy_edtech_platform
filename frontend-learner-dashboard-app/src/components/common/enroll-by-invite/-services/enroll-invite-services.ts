@@ -21,7 +21,7 @@ import {
   getFieldRenderType,
 } from "../-utils/custom-field-helpers";
 import { format } from "date-fns";
-import { composeFromEntries, getKnownNameSplit, nameRoleOf } from "@/lib/name-split";
+import { composeFromEntries, nameRoleOf, nameSplitForForm } from "@/lib/name-split";
 
 export const getEnrollInviteData = async ({
   instituteId,
@@ -316,7 +316,9 @@ const getKeysToExclude = (registrationData: RegistrationDataType): string[] => {
   // full_name.
   // Only while "Separate first and last name" is on; otherwise unchanged.
   const hasLastNameField =
-    getKnownNameSplit().enabled &&
+    nameSplitForForm(
+      Object.entries(registrationData).map(([key, field]) => ({ key, label: field?.name }))
+    ).enabled &&
     Object.entries(registrationData).some(
       ([key, field]) => nameRoleOf({ id: field?.id, key, label: field?.name }) === "LAST"
     );

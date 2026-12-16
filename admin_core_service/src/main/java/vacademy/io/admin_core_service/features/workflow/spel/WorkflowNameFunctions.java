@@ -18,7 +18,7 @@ import java.util.Map;
  * </pre>
  *
  * A person may be a UserDTO or a map (contexts restored after a DELAY hold maps); the id is
- * read from id / userId / user_id and the name from fullName / full_name / name. When the
+ * read from userId / user_id / id and the name from fullName / full_name / name. When the
  * institute collects names separately, the person's stored Last Name is used, so a
  * multi-word first name stays whole. Never throws: an unreadable person gives "".
  */
@@ -60,7 +60,9 @@ public class WorkflowNameFunctions {
                 id = user.getId();
                 fullName = user.getFullName();
             } else if (person instanceof Map<?, ?> map) {
-                id = firstText(map, "id", "userId", "user_id");
+                // userId / user_id first: a row (an enrolment, a membership) has its own id
+                // next to the learner's; a user map has only id.
+                id = firstText(map, "userId", "user_id", "id");
                 fullName = firstText(map, "fullName", "full_name", "name");
             }
             if (personNameService != null && StringUtils.hasText(id)) {

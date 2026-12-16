@@ -131,6 +131,7 @@ public class NameSplitSettingService {
         String lastFieldId = null;
         List<String> added = new ArrayList<>();
         List<String> hidden = new ArrayList<>();
+        List<String> kept = null;
         if (enabled) {
             CustomFields lastField = findOrCreateField(instituteId, LAST_NAME_LABEL,
                     keyGenerator.generateFieldKey(LAST_NAME_LABEL, instituteId));
@@ -148,6 +149,11 @@ public class NameSplitSettingService {
             if (current.getHiddenMappingIds() != null) {
                 hidden.addAll(current.getHiddenMappingIds());
             }
+            if (current.isEnabled()) {
+                kept = current.getKeptLastNameMappingIds();
+            } else {
+                kept = activeMappingIds(instituteId, lastFieldId);
+            }
             tidyAllForms(instituteId, firstField.getId(), lastFieldId, added, hidden);
         } else {
             if (StringUtils.hasText(current.getLastNameFieldId())) {
@@ -157,7 +163,7 @@ public class NameSplitSettingService {
                 });
                 lastFieldId = current.getLastNameFieldId();
             }
-            undoFormChanges(current);
+            undoFormChanges(instituteId, current);
         }
 
         NameSplitSetting setting = NameSplitSetting.builder()
@@ -168,6 +174,7 @@ public class NameSplitSettingService {
                 .firstNamePreviousPlaceholder(previousPlaceholder)
                 .addedMappingIds(enabled ? added : null)
                 .hiddenMappingIds(enabled ? hidden : null)
+                .keptLastNameMappingIds(enabled ? kept : null)
                 .build();
         writeSettings(institute, setting);
         log.info("Name split {} for institute {} (first field {}, last field {})",
@@ -399,14 +406,29 @@ public class NameSplitSettingService {
     }
 
     /** Switching off: removes the entries the switch added and shows the ones it hid. */
-    private void undoFormChanges(NameSplitSetting current) {
+    private void undoFormChanges(String instituteId, NameSplitSetting current) {
         List<String> addedIds = current.getAddedMappingIds() == null ? List.of() : current.getAddedMappingIds();
         List<String> hiddenIds = current.getHiddenMappingIds() == null ? List.of() : current.getHiddenMappingIds();
+        java.util.Set<String> kept = current.getKeptLastNameMappingIds() == null ? java.util.Set.of()
+                : new java.util.HashSet<>(current.getKeptLastNameMappingIds());
         List<InstituteCustomField> changed = new ArrayList<>();
+        java.util.Set<String> removed = new java.util.HashSet<>();
         instituteCustomFieldRepository.findAllById(addedIds).forEach(m -> {
             m.setStatus(StatusEnum.DELETED.name());
             changed.add(m);
+            removed.add(m.getId());
         });
+        // Last Name entries the switch did not record - added by later form saves or copied
+        // into invites created while it was on - would stay on forms, still required.
+        if (StringUtils.hasText(current.getLastNameFieldId())) {
+            instituteCustomFieldRepository.findByInstituteIdAndCustomFieldIdInAndStatusIn(instituteId,
+                    List.of(current.getLastNameFieldId()), List.of(StatusEnum.ACTIVE.name())).forEach(m -> {
+                if (!kept.contains(m.getId()) && removed.add(m.getId())) {
+                    m.setStatus(StatusEnum.DELETED.name());
+                    changed.add(m);
+                }
+            });
+        }
         instituteCustomFieldRepository.findAllById(hiddenIds).forEach(m -> {
             m.setStatus(StatusEnum.ACTIVE.name());
             changed.add(m);
@@ -414,6 +436,12 @@ public class NameSplitSettingService {
         if (!changed.isEmpty()) {
             instituteCustomFieldRepository.saveAll(changed);
         }
+    }
+
+    private List<String> activeMappingIds(String instituteId, String customFieldId) {
+        return instituteCustomFieldRepository.findByInstituteIdAndCustomFieldIdInAndStatusIn(instituteId,
+                List.of(customFieldId), List.of(StatusEnum.ACTIVE.name())).stream()
+                .map(InstituteCustomField::getId).toList();
     }
 
     private NameSplitSetting getStoredSettingById(String instituteId) {

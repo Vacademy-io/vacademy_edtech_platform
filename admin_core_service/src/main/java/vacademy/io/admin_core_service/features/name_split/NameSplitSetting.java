@@ -34,6 +34,12 @@ public class NameSplitSetting {
     private java.util.List<String> addedMappingIds;
     /** Duplicate name entries the switch hid (shown again when it is turned off). */
     private java.util.List<String> hiddenMappingIds;
+    /**
+     * Last Name entries that were already on forms before the switch was turned on. Turning
+     * it off removes every other Last Name entry, including ones added later by form saves
+     * or copied into new invites. Null when unknown: then every Last Name entry is removed.
+     */
+    private java.util.List<String> keptLastNameMappingIds;
 
     public static NameSplitSetting off() {
         return NameSplitSetting.builder().enabled(false).build();
