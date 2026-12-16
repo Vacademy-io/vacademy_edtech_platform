@@ -29,6 +29,9 @@ public interface FileService {
 
     PreSignedUrlResponse getPreSignedUrl(String fileName, String fileType, String source, String sourceId);
 
+    /** A new upload link for a file that already has an id, so a failed upload can be tried again under it. */
+    PreSignedUrlResponse getUploadUrlForFile(String fileId, String requiredSource);
+
     String getPublicUrlWithExpiry(String key, Integer days) throws FileDownloadException;
 
     String getPublicUrlWithExpiryAndId(String id) throws FileDownloadException;

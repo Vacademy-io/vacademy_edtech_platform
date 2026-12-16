@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.exceptions.DatabaseException;
 import vacademy.io.common.media.dto.FileDetailsDTO;
 import vacademy.io.common.media.utils.MediaUtil;
@@ -244,6 +245,17 @@ public class FileServiceImpl implements FileService {
         fileMetadataRepository.save(metadata);
 
         return new PreSignedUrlResponse(metadata.getId(), url.toString());
+    }
+
+    @Override
+    public PreSignedUrlResponse getUploadUrlForFile(String fileId, String requiredSource) {
+        FileMetadata file = fileMetadataRepository.findById(fileId)
+                .filter(f -> requiredSource.equals(f.getSource()))
+                .orElseThrow(() -> new VacademyException("File not found"));
+        URL url = s3Client.generatePresignedUrl(new GeneratePresignedUrlRequest(bucketName, file.getKey())
+                .withMethod(HttpMethod.PUT)
+                .withExpiration(new Date(System.currentTimeMillis() + 3600000)));
+        return new PreSignedUrlResponse(file.getId(), url.toString());
     }
 
     @Override

@@ -142,6 +142,16 @@ public class InternalFileController {
         return ResponseEntity.ok(Map.of("id", response.getId(), "url", response.getUrl()));
     }
 
+    /**
+     * Another upload link for a Content Library file whose copy failed or was cut off. Only those
+     * files: an upload link for any other stored file would let a caller overwrite it.
+     */
+    @PostMapping("/get-upload-url/id")
+    public ResponseEntity<Map<String, String>> getUploadUrlForFile(@RequestParam String fileId) {
+        var response = fileService.getUploadUrlForFile(fileId, "CONTENT_LIBRARY");
+        return ResponseEntity.ok(Map.of("id", response.getId(), "url", response.getUrl()));
+    }
+
     @PostMapping("/upload-file-private")
     public ResponseEntity<FileDetailsDTO> uploadPrivateFileToAws(@RequestParam("file") MultipartFile file) {
         try {

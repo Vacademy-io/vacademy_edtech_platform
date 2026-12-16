@@ -315,7 +315,10 @@
         "deleted": "“{{name}}” removed from every question"
     },
     "tabs": {
-        "questions": "Questions"
+        "questions": "Questions",
+        "videos": "Videos",
+        "pdfs": "PDFs",
+        "interactive": "Interactive"
     },
     "browse": {
         "addQuestions": "Add questions",
@@ -463,6 +466,83 @@
             "badAnswer": "Answer does not match the options",
             "badNumber": "Answer must be a number",
             "badDifficulty": "Difficulty must be Easy, Medium or Hard"
+        }
+    },
+    "materials": {
+        "loadFailed": "Could not load the library. Please try again.",
+        "teach": {
+            "title": "What do you teach?",
+            "text": "Pick your boards, classes or exams once. The library then opens on just those.",
+            "choose": "Choose what you teach",
+            "change": "Change what you teach",
+            "showAll": "Show everything",
+            "showMine": "Show only what we teach"
+        },
+        "interest": {
+            "title": "What do you teach?",
+            "help": "Tick everything that fits. You can change this at any time, and the rest of the library stays available.",
+            "languages": "Languages",
+            "save": "Show my library"
+        },
+        "browse": {
+            "all": "All courses",
+            "items_one": "{{count}} item",
+            "items_other": "{{count}} items"
+        },
+        "list": {
+            "search": "Search by title",
+            "select": "Select {{title}}",
+            "selected_one": "{{count}} selected",
+            "selected_other": "{{count}} selected",
+            "clear": "Clear",
+            "add": "Add to a course",
+            "empty": "Nothing here matches. Try another topic or search.",
+            "preview": "Preview",
+            "anyLanguage": "All languages"
+        },
+        "preview": {
+            "open": "Open in a new tab",
+            "source": "See the original page",
+            "noPlay": "This item opens in a new tab."
+        },
+        "pack": {
+            "title": "Make a course from this",
+            "help": "You get a course with these chapters and a few of the most used items in each. It stays hidden from learners until you publish the slides.",
+            "name": "Course name",
+            "summary": "{{chapters}} chapters, {{count}} items",
+            "create": "Make the course",
+            "creating": "Making the course…",
+            "created": "Course ready: {{chapters}} chapters and {{count}} items. Videos keep copying in the background.",
+            "failed": "The course could not be made. Nothing was added."
+        },
+        "add": {
+            "title_one": "Add {{count}} item to a course",
+            "title_other": "Add {{count}} items to a course",
+            "submit": "Add",
+            "busy": "Adding…",
+            "note": "New videos can take a few minutes to start playing. A credits page is added with them.",
+            "done_one": "{{count}} item added",
+            "done_other": "{{count}} items added",
+            "failed": "Could not add these items. Please try again."
+        },
+        "ready": {
+            "title": "Ready-made courses",
+            "chapters_one": "{{count}} chapter",
+            "chapters_other": "{{count}} chapters",
+            "use": "Use this",
+            "more": "Choose what you teach, or open a folder, to see more."
+        },
+        "review": {
+            "waiting_one": "{{count}} imported item is waiting for a teacher to check it. Other institutes do not see it yet.",
+            "waiting_other": "{{count}} imported items are waiting for a teacher to check them. Other institutes do not see them yet.",
+            "start": "Review them",
+            "stop": "Back to the library",
+            "selectPage": "Select this page",
+            "approve": "Approve",
+            "remove": "Remove from library",
+            "failed": "This could not be saved. Please try again.",
+            "confirmRemove_one": "Remove {{count}} item from the library for every institute? Courses that already use it keep it.",
+            "confirmRemove_other": "Remove {{count}} items from the library for every institute? Courses that already use them keep them."
         }
     }
 }
