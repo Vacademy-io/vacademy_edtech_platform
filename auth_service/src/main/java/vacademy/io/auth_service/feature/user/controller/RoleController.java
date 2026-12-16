@@ -12,6 +12,7 @@ import vacademy.io.common.auth.dto.RoleCountProjection;
 import vacademy.io.common.auth.dto.UserWithRolesDTO;
 import vacademy.io.common.auth.enums.UserRoleStatus;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.service.ClientAuthenticationService;
 
 import java.util.List;
 import java.util.Objects;
@@ -25,12 +26,15 @@ public class RoleController {
     private final RoleService roleService;
     private final AdminRoleGrantGuard adminRoleGrantGuard;
     private final UserAccountAccessGuard userAccountAccessGuard;
+    private final ClientAuthenticationService clientAuthenticationService;
 
     public RoleController(RoleService roleService, AdminRoleGrantGuard adminRoleGrantGuard,
-                          UserAccountAccessGuard userAccountAccessGuard) {
+                          UserAccountAccessGuard userAccountAccessGuard,
+                          ClientAuthenticationService clientAuthenticationService) {
         this.roleService = roleService;
         this.adminRoleGrantGuard = adminRoleGrantGuard;
         this.userAccountAccessGuard = userAccountAccessGuard;
+        this.clientAuthenticationService = clientAuthenticationService;
     }
 
     @PostMapping("/add-user-roles")
@@ -66,6 +70,7 @@ public class RoleController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        userAccountAccessGuard.requireWorksIn(userDetails, instituteId);
         List<RoleCountProjection> roleCounts = roleService.geRolesCountByInstituteId(instituteId, userDetails);
         return ResponseEntity.ok(roleCounts);
     }
@@ -75,7 +80,15 @@ public class RoleController {
             @RequestParam String instituteId,
             @RequestParam(required = false) Integer pageNumber,
             @RequestParam(required = false) Integer pageSize,
-            @RequestAttribute("user") CustomUserDetails customUserDetails) {
+            @RequestAttribute("user") CustomUserDetails customUserDetails,
+            @RequestHeader(value = "clientName", required = false) String clientName,
+            @RequestHeader(value = "Signature", required = false) String signature) {
+
+        // Names, emails and phone numbers of an institute's members: for its staff, or for one of our
+        // own services that has applied its own rules (chat people search, also used by learners).
+        if (!signedByOurService(clientName, signature)) {
+            userAccountAccessGuard.requireWorksIn(customUserDetails, instituteId);
+        }
 
         // Override DTO values if query params are provided
         if (pageNumber != null) {
@@ -89,6 +102,11 @@ public class RoleController {
                 customUserDetails);
         hidePasswordsCallerMayNotSee(response, customUserDetails);
         return ResponseEntity.ok(response);
+    }
+
+    private boolean signedByOurService(String clientName, String signature) {
+        return clientName != null && signature != null
+                && clientAuthenticationService.validateClient(clientName, signature);
     }
 
     /**

@@ -285,6 +285,22 @@ public class UserAccountAccessGuard {
     }
 
     /**
+     * POST /user-roles/users-of-status and GET /user-roles/user-roles-count: the institute's member
+     * list, for someone who works there. Being a learner there as well does not take it away.
+     */
+    public void requireWorksIn(CustomUserDetails caller, String instituteId) {
+        if (isSuperAdmin(caller)) {
+            return;
+        }
+        Memberships callerRoles = callerMemberships(requireCaller(caller, "Only staff can list members"));
+        if (isBlank(instituteId) || !callerRoles.worksIn(instituteId)) {
+            log.warn("MEMBER_LIST_REFUSED user={} institute={} worksElsewhere={}", caller.getUserId(), instituteId,
+                    callerRoles.worksAnywhere());
+            throw forbidden("Only staff of this institute can list its members");
+        }
+    }
+
+    /**
      * PUT /user-roles/update-role-status (enable / disable / delete members of {@code instituteId}).
      * Besides super-admin: a member DELETING only their own rows (the learner app's "delete my
      * account" sends the caller's own id with status DELETED) — any other self change, e.g. a

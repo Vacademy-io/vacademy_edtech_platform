@@ -495,6 +495,23 @@ class UserAccountAccessGuardTest {
     }
 
     @Test
+    void onlyThoseWhoWorkInAnInstituteListItsMembers() {
+        role("learner", A, "STUDENT");
+        role("teacher", A, "TEACHER");
+        role("both", A, "STUDENT");
+        role("both", A, "COUNSELLOR");
+        role("elsewhere", "another-institute", "ADMIN");
+        role("elsewhere", A, "STUDENT");
+        for (String who : List.of("learner", "roleless", "elsewhere")) {
+            assertThrows(VacademyException.class, () -> guard.requireWorksIn(caller(who), A), who);
+        }
+        guard.requireWorksIn(caller("teacher"), A);
+        guard.requireWorksIn(caller("both"), A);
+        assertThrows(VacademyException.class, () -> guard.requireWorksIn(caller("teacher"), "another-institute"));
+        assertThrows(VacademyException.class, () -> guard.requireWorksIn(caller("teacher"), null));
+    }
+
+    @Test
     void staffWhoAlsoLearnKeepSearchAndRead() {
         role("both", A, "STUDENT");
         role("both", A, "COUNSELLOR");
