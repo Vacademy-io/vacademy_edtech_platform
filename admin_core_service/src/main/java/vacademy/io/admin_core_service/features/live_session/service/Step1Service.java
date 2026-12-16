@@ -156,8 +156,11 @@ public class Step1Service {
         applyUpdatedSchedulesInPlace(request, zone);
 
         // Step 2: Get all existing schedules (excluding already deleted ones)
+        // A date that was moved on its own is managed on its own: the series edit must not match it
+        // against the weekly slots, delete it as a "removed" slot, or move it back.
         List<SessionSchedule> existingSchedules = scheduleRepository.findBySessionId(session.getId()).stream()
                 .filter(s -> !LiveSessionStatus.DELETED.name().equalsIgnoreCase(s.getStatus()))
+                .filter(s -> s.getRescheduledAt() == null)
                 .toList();
         LocalDate today = LocalDate.now(zone);
 
@@ -930,7 +933,7 @@ public class Step1Service {
             }
             SessionSchedule schedule = scheduleRepository.findById(dto.getId()).orElse(null);
             if (schedule == null || LiveSessionStatus.DELETED.name().equalsIgnoreCase(schedule.getStatus())
-                    || hasStarted(schedule, now)) {
+                    || schedule.getRescheduledAt() != null || hasStarted(schedule, now)) {
                 continue;
             }
             Time oldStart = schedule.getStartTime();

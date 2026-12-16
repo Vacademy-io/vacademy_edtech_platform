@@ -9,6 +9,9 @@ import vacademy.io.admin_core_service.features.live_session.dto.DeleteLiveSessio
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep2RequestDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassRequestDTO;
+import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
+import vacademy.io.admin_core_service.features.live_session.service.RescheduleClassService;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.service.BulkLiveSessionService;
 import vacademy.io.admin_core_service.features.live_session.service.GetLiveSessionService;
@@ -31,6 +34,7 @@ public class LiveSessionController {
     private final GetLiveSessionService getLiveSessionService;
     private final BulkLiveSessionService bulkLiveSessionService;
     private final LiveSessionVisibilityService visibilityService;
+    private final RescheduleClassService rescheduleClassService;
 
     @PostMapping("create/step1")
     @Auditable(
@@ -46,6 +50,14 @@ public class LiveSessionController {
         visibilityService.assertCanAccessSession(SessionRequest.getSessionId(), user);
         return ResponseEntity.ok(step1Service.step1AddService(SessionRequest , user));
 
+    }
+
+    /** Moves one date of a recurring class; the rest of the series is not touched. */
+    @PostMapping("reschedule-date")
+    ResponseEntity<String> rescheduleDate(@RequestBody RescheduleClassRequestDTO request,
+                                          @RequestAttribute("user") CustomUserDetails user) {
+        SessionSchedule moved = rescheduleClassService.reschedule(request, user);
+        return ResponseEntity.ok(moved.getId());
     }
 
     @PostMapping("create/step2")

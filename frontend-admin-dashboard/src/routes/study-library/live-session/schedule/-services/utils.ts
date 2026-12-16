@@ -231,6 +231,8 @@ export interface LiveSession {
         email?: string | null;
         profile_pic_file_id?: string | null;
     }> | null;
+    /** True when `instructors` names a substitute for this date only. */
+    substitute_teacher?: boolean | null;
 }
 
 export const createLiveSessionStep1 = async (data: LiveSessionStep1RequestDTO) => {
