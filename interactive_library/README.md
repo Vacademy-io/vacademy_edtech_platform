@@ -1,6 +1,6 @@
 # Interactive library
 
-Small stand-alone pages (globe, India map, heart, molecules, PhET simulations) that the Content Library
+Small stand-alone pages (globe, maps, 3D models, simulations, coding games and projects) that the Content Library
 offers as items of kind `INTERACTIVE`. Each one lives on our public file store, not inside the app, because it
 runs scripts. `ContentLibraryDeliveryService` puts a page into a chapter as an HTML slide holding a frame.
 
@@ -26,6 +26,8 @@ wide, always shows its credit, and sends `vacademy:complete` with the score when
 | label (maps) | the india and world data above; places in `src/maps.js` | as above |
 | table | PubChem periodic table | U.S. government data |
 | molecules | PubChem 3D conformers | U.S. government data |
+| blocks | Blockly Games, the published packages (`tools/prepare_blockly.py`), not kept in this repository | Apache 2.0 |
+| projects | Raspberry Pi Foundation coding projects (`tools/build_projects.mjs`, then `tools/shrink_pictures.py`), not kept in this repository | CC BY-SA 4.0, checked per project |
 | phet | PhET simulations, not kept in this repository | CC BY 4.0 for versions before 2026-03-29 |
 
 - **Z-Anatomy**: copies taken from 2027 on are non-commercial; ours was taken on 2026-12-16. Its kidney and inner
@@ -45,5 +47,9 @@ wide, always shows its credit, and sends `vacademy:complete` with the score when
 - **Labelled diagram**: render it (`tools/render_diagrams.py`), find its printed words (`tools/ocr.swift`, macOS), name them in
   `tools/build_labels.py`. Opens as `label/index.html?set=<name>`.
 - **Map set**: add places to `src/maps.js` and run `tools/check_maps.mjs`, which prints the state each place falls in.
+
+- **Coding game**: `blocks/index.html?game=<name>`. Languages are the unpacked packages of the `offline` branch (en, hi, bn).
+- **Coding project**: add its name to the pick list and rebuild. Opens as `projects/<name>/index.html`. Projects that need a
+  sensor kit, a camera or Unity are left out. The coding itself happens in Scratch or the Raspberry Pi code editor, in a new tab.
 
 None of these needs an app release: upload the pages, then import the library items.
