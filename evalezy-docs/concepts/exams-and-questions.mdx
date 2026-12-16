@@ -239,7 +239,7 @@ If you sent rubrics or model answers, `rubric.version` shows the rubric version 
 </ParamField>
 
 <ParamField body="board" type="string">
-  Up to 64 characters, for example `CBSE`.
+  Up to 64 characters, for example `CBSE`. It also decides how remarks on the checked copy are worded: CBSE, ICSE/ISC, NIOS, IB/Cambridge/Edexcel and the Indian state boards (Maharashtra, Karnataka, Tamil Nadu, Kerala, Telangana, Andhra Pradesh, Uttar Pradesh, Bihar, West Bengal, Gujarat, Rajasthan, Madhya Pradesh and others) each have a built-in style. An unrecognised board changes nothing.
 </ParamField>
 
 <ParamField body="class" type="string">
@@ -260,6 +260,10 @@ If you sent rubrics or model answers, `rubric.version` shows the rubric version 
 
 <ParamField body="comment_placement" type="string" default="INSIDE">
   Where the teacher's remarks go on the checked copy. `INSIDE` writes them on the copy beside the answer. `OUTSIDE` keeps the marks on the copy and puts every remark and score in a Teacher Comments panel beside it. Also accepted on `POST /exams/from-paper` and `PATCH /exams/{id}`.
+</ParamField>
+
+<ParamField body="comment_guidelines" type="string">
+  Your own rules for how remarks on the checked copy are worded, up to 2,000 characters. They take priority over the board's built-in remark style. They change the wording only, never the marks. Send an empty string on `PATCH` to clear them.
 </ParamField>
 
 <ParamField body="blind" type="boolean" default="false">
@@ -484,7 +488,7 @@ Copies are marked against the scheme as it stood when the exam opened, so after 
 |---|---|
 | Question `text`, `model_answer`, `rubric`, `tags`, `word_limit`, `expects_diagram` | Adding or removing questions |
 | Rubrics and model answers through the [rubric endpoints](/concepts/rubrics) | `max_marks`, `negative_marks`, `options`, `correct_options`, `answer`, `label`, `parent_label`, `assess_language`, `external_id` |
-| Exam `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`, `comment_placement` | Exam `mode`, `sections`, `blind` |
+| Exam `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`, `comment_placement`, `comment_guidelines` | Exam `mode`, `sections`, `blind` |
 
 A `409 exam_open` response lists the refused fields in `details.fields`. While the exam is `finalized`, every change to it is refused with `409 exam_finalized`; new submissions are still accepted and reopen it.
 
@@ -505,7 +509,7 @@ A `409 exam_open` response lists the refused fields in `details.fields`. While t
 
 `PATCH /exams/{id}` takes any of the editable fields:
 
-- **Any time before finalize:** `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`, `comment_placement`.
+- **Any time before finalize:** `title`, `external_ref`, `conducted_on`, `subject`, `board`, `class`, `level`, `instructions`, `feedback_language`, `comment_placement`, `comment_guidelines`.
 - **Draft only:** `sections`, `blind`, `mode`.
 - **Never:** `answer_language` and `status`. These return `422 validation_failed` with field code `not_editable`.
 
