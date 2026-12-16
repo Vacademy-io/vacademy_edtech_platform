@@ -213,8 +213,9 @@ public class NameSplitSettingService {
 
     /**
      * Called after an invite or audience form is saved while names are separate: keeps First
-     * Name and Last Name next to each other and required, whatever order the builder sent.
-     * Never hides fields the admin chose.
+     * Name and Last Name on the form and required. The admin's field order is kept; only a
+     * field this adds (Last Name removed by hand) is placed, right after First Name. Never
+     * hides fields the admin chose.
      */
     @Transactional
     public void tidySavedForm(String instituteId, String type, String typeId) {
@@ -301,12 +302,16 @@ public class NameSplitSettingService {
         }
         java.util.Set<InstituteCustomField> toHide = new java.util.LinkedHashSet<>();
         java.util.Set<InstituteCustomField> touched = new java.util.LinkedHashSet<>();
+        // Only a field this call adds (or the one-time tidy when the switch is turned on) is
+        // placed by us; on an ordinary save the admin's own order is kept as it is.
+        boolean placeFields = replaceDuplicates;
 
         if (first == null) {
             if (replaceDuplicates || otherFirst.isEmpty()) {
                 // The institute's First Name takes the place of the form's own name field.
                 InstituteCustomField at = otherFirst.isEmpty() ? null : otherFirst.get(0);
                 first = activate(instituteId, type, typeId, firstId, at, added);
+                placeFields = true;
                 int idx = at == null ? 0 : sorted.indexOf(at);
                 sorted.add(Math.max(idx, 0), first);
                 if (at != null) {
@@ -323,6 +328,7 @@ public class NameSplitSettingService {
         if (last == null) {
             last = activate(instituteId, type, typeId, lastId, null, added);
             sorted.add(last);
+            placeFields = true;
         }
 
         for (InstituteCustomField m : toHide) {
@@ -334,8 +340,10 @@ public class NameSplitSettingService {
             touched.add(m);
             sorted.remove(m);
         }
-        sorted.remove(last);
-        sorted.add(sorted.indexOf(first) + 1, last);
+        if (placeFields) {
+            sorted.remove(last);
+            sorted.add(sorted.indexOf(first) + 1, last);
+        }
 
         if (!Boolean.TRUE.equals(first.getIsMandatory())) {
             first.setIsMandatory(true);
@@ -346,7 +354,7 @@ public class NameSplitSettingService {
             touched.add(last);
         }
         boolean anyChange = !touched.isEmpty();
-        for (int i = 0; i < sorted.size(); i++) {
+        for (int i = 0; placeFields && i < sorted.size(); i++) {
             InstituteCustomField m = sorted.get(i);
             if (m.getIndividualOrder() == null || m.getIndividualOrder() != i) {
                 m.setIndividualOrder(i);
