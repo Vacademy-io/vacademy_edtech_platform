@@ -89,7 +89,8 @@ class ContentLibraryPostgresTest {
     }
 
     private static ImportItem item(String ref, String title, String kind, String chapter, String licence, long plays) {
-        return new ImportItem(List.of("NCERT", "Class 10", "Science", chapter), kind, "FILE", title, null, "English", "DIKSHA",
+        return new ImportItem(List.of("NCERT", "Class 10", "Science", chapter), kind,
+                "INTERACTIVE".equals(kind) ? "LINK" : "FILE", title, null, "English", "DIKSHA",
                 ref, null, "https://obj.diksha.gov.in/" + ref, null, 10L, licence, "CBSE via DIKSHA", plays, null);
     }
 
@@ -219,6 +220,17 @@ class ContentLibraryPostgresTest {
                 item("4", "Acids, Part-I", "VIDEO", "Acids", "CC BY 4.0", 6)), false));
         assertThat(service.pack(CLIENT, node("Science"), null).chapters().get(0).materials()).extracting(Material::title)
                 .containsExactly("Acids, Part-I", "Acids, Part-II", "Acids, Part-III", "Soap");
+    }
+
+    @Test
+    void aTopicWithActivitiesOnlyStillGivesACourse() {
+        service.importItems(OWNER, "u", new ImportRequest(List.of(
+                item("1", "Circuit kit", "INTERACTIVE", "Electricity", "CC BY 4.0", 5),
+                item("2", "Acids", "VIDEO", "Acids", "CC BY 4.0", 5),
+                item("3", "pH scale", "INTERACTIVE", "Acids", "CC BY 4.0", 9)), false));
+        assertThat(service.pack(CLIENT, node("Science"), null).chapters())
+                .flatExtracting(c -> c.materials()).extracting(Material::title)
+                .containsExactlyInAnyOrder("Circuit kit", "Acids");
     }
 
     @Test
