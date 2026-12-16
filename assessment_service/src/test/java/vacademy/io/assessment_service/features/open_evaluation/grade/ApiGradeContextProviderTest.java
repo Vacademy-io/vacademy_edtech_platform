@@ -47,6 +47,33 @@ class ApiGradeContextProviderTest {
     }
 
     @Test
+    void sends_no_board_and_no_guidelines_when_the_exam_has_none() {
+        CopyCheckGradeRequestDto request = CopyCheckGradeRequestDto.builder().build();
+        when(choiceGroups.enabled()).thenReturn(false);
+
+        provider.contribute(process, request);
+
+        assertThat(request.getExamContext()).doesNotContainKeys("board", "comment_guidelines");
+    }
+
+    @Test
+    void sends_the_board_and_the_institutes_own_remark_wording() {
+        ApiExamStore.ApiExamRow base = examStore.find("inst-1", "exam-1").orElseThrow();
+        ApiExamStore.ApiExamRow cbse = new ApiExamStore.ApiExamRow(base.assessmentId(), base.instituteId(), base.keyId(),
+                null, "handwritten", "school", "Maths", "CBSE", null, "en", "en", null,
+                base.conductedOn(), false, null, null, Instant.now(), Instant.now(), "Class X", "PUBLISHED", false);
+        when(examStore.find("inst-1", "exam-1")).thenReturn(Optional.of(cbse));
+        when(examStore.commentGuidelines("exam-1")).thenReturn("Write in two words.");
+        when(choiceGroups.enabled()).thenReturn(false);
+        CopyCheckGradeRequestDto request = CopyCheckGradeRequestDto.builder().build();
+
+        provider.contribute(process, request);
+
+        assertThat(request.getExamContext()).containsEntry("board", "CBSE")
+                .containsEntry("comment_guidelines", "Write in two words.");
+    }
+
+    @Test
     void sends_exam_context_and_subject_for_api_exams() {
         CopyCheckGradeRequestDto request = CopyCheckGradeRequestDto.builder().build();
         when(choiceGroups.enabled()).thenReturn(false);

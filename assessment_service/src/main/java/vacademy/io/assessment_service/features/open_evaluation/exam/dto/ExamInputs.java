@@ -43,6 +43,10 @@ public final class ExamInputs {
         private String answerLanguage;
         private String feedbackLanguage;
         private String instructions;
+        /** INSIDE (remarks on the copy, default) or OUTSIDE (a Teacher Comments panel beside it). */
+        private String commentPlacement;
+        /** The institute's own wording rules for remarks; beats the board's built-in style. */
+        private String commentGuidelines;
         private Boolean blind;
         private Boolean open;
         private List<SectionInput> sections;
@@ -67,6 +71,10 @@ public final class ExamInputs {
         @JsonProperty("class")
         private String className;
         private String instructions;
+        /** INSIDE (remarks on the copy, default) or OUTSIDE (a Teacher Comments panel beside it). */
+        private String commentPlacement;
+        /** The institute's own wording rules for remarks; beats the board's built-in style. */
+        private String commentGuidelines;
         private String answerLanguage;
         private String feedbackLanguage;
         private String conductedOn;
