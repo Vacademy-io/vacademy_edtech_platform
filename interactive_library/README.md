@@ -26,5 +26,7 @@ wide, always shows its credit, and sends `vacademy:complete` with the score when
 - **PhET**: only versions published before 2026-03-29. Keep the PhET logo in view and the exact credit line. Remove
   the `cloudflareinsights` tag that the saved copy has; the page opens simulations with `yotta=false`, which switches
   their usage reporting off. Put each one at `dist/phet/<name>/sim.html`.
+  Every file must also carry a Content-Security-Policy tag that blocks all outside contact (older versions try to reach
+  Google and PhET). `node build.mjs` empties `dist/`, so copy the simulations in again before `./upload.sh`.
 - **India**: boundaries must follow the Survey of India. Check Jammu and Kashmir, Ladakh and Arunachal Pradesh after
   any change to `tools/build_maps.py`.
