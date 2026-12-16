@@ -1,3 +1,4 @@
+import { clientRenewsHeaders } from '@/lib/auth/client-renews';
 import { z } from 'zod';
 import { LOGIN_URL } from '@/constants/urls';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
@@ -35,6 +36,7 @@ async function loginUser(
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            ...clientRenewsHeaders(),
         },
         body: JSON.stringify({
             user_name: username,

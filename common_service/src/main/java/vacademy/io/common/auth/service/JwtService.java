@@ -199,19 +199,37 @@ public class JwtService implements InitializingBean {
     }
 
 
-    public String generateRefreshToken(Map<String, Object> extraClaims, User userDetails) {
+    public String generateRefreshToken(Map<String, Object> extraClaims, User userDetails, java.time.Duration lifetime) {
         return Jwts
                 .builder()
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + (AuthConstant.refreshTokenExpiryInSecs * 1000)))
+                .setExpiration(new Date(System.currentTimeMillis() + lifetime.toMillis()))
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
     public long getExpirationTime() {
         return AuthConstant.jwtTokenExpiryInMillis;
+    }
+
+    /**
+     * Upper limit for new access tokens, in milliseconds; auth_service sets it. Applied only to a
+     * token that names its login, because only that login is sure to be able to renew it.
+     */
+    private static volatile java.util.function.LongSupplier accessLimit = () -> Long.MAX_VALUE;
+
+    public static void limitAccessTokens(java.util.function.LongSupplier limitMillis) {
+        accessLimit = limitMillis;
+    }
+
+    private String buildAccessToken(Map<String, Object> extraClaims, User userDetails, long expiration, String loginKey) {
+        if (loginKey == null) {
+            return buildToken(extraClaims, userDetails, expiration);
+        }
+        extraClaims.put(vacademy.io.common.auth.util.LoginCutoff.LOGIN_CLAIM, loginKey);
+        return buildToken(extraClaims, userDetails, Math.min(expiration, accessLimit.getAsLong()));
     }
 
     private String buildToken(
@@ -467,7 +485,12 @@ public class JwtService implements InitializingBean {
     }
 
 
-    public String generateToken(User userDetails, List<UserRole> userRoles,List<String>userPermissions) {
+    public String generateToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions) {
+        return generateToken(userDetails, userRoles, userPermissions, (String) null);
+    }
+
+    /** @param loginKey the login this token belongs to (RefreshToken.loginKey), or null */
+    public String generateToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions, String loginKey) {
         // Create a map to hold extra claims (payload for the JWT)
         Map<String, Object> extraClaims = new HashMap<>();
 
@@ -480,13 +503,21 @@ public class JwtService implements InitializingBean {
         extraClaims.put("authorities", UserRoleService.createInstituteRoleMap(userRoles));
         extraClaims.put("permissions", userPermissions);
         addLocaleClaim(extraClaims, userDetails);
-        return buildToken(extraClaims, userDetails, AuthConstant.jwtTokenExpiryInMillis);
+        return buildAccessToken(extraClaims, userDetails, AuthConstant.jwtTokenExpiryInMillis, loginKey);
     }
 
     public String generateToken(User userDetails,
                                 List<UserRole> userRoles,
                                 List<String> userPermissions,
                                 int days) {
+        return generateToken(userDetails, userRoles, userPermissions, days, null);
+    }
+
+    public String generateToken(User userDetails,
+                                List<UserRole> userRoles,
+                                List<String> userPermissions,
+                                int days,
+                                String loginKey) {
 
         // Create a map to hold extra claims (payload for the JWT)
         Map<String, Object> extraClaims = new HashMap<>();
@@ -504,21 +535,27 @@ public class JwtService implements InitializingBean {
         // convert days → milliseconds
         long expirationMillis = days * 24L * 60L * 60L * 1000L;
 
-        return buildToken(extraClaims, userDetails, expirationMillis);
+        return buildAccessToken(extraClaims, userDetails, expirationMillis, loginKey);
     }
 
     /** As {@link #generateToken}, for a sign-in made on the learner portal. */
     public String generateLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions) {
-        return buildLearnerPortalToken(userDetails, userRoles, userPermissions, AuthConstant.jwtTokenExpiryInMillis);
+        return generateLearnerPortalToken(userDetails, userRoles, userPermissions, (String) null);
     }
 
     public String generateLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions,
-                                             int days) {
-        return buildLearnerPortalToken(userDetails, userRoles, userPermissions, days * 24L * 60L * 60L * 1000L);
+                                             String loginKey) {
+        return buildLearnerPortalToken(userDetails, userRoles, userPermissions, AuthConstant.jwtTokenExpiryInMillis,
+                loginKey);
+    }
+
+    public String generateLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions,
+                                             int days, String loginKey) {
+        return buildLearnerPortalToken(userDetails, userRoles, userPermissions, days * 24L * 60L * 60L * 1000L, loginKey);
     }
 
     private String buildLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions,
-                                           long expirationMillis) {
+                                           long expirationMillis, String loginKey) {
         Map<String, Object> extraClaims = new HashMap<>();
         extraClaims.put("user", userDetails.getId());
         extraClaims.put("fullname", userDetails.getFullName());
@@ -529,7 +566,7 @@ public class JwtService implements InitializingBean {
         extraClaims.put("permissions", userPermissions);
         extraClaims.put(PORTAL_CLAIM, LEARNER_PORTAL);
         addLocaleClaim(extraClaims, userDetails);
-        return buildToken(extraClaims, userDetails, expirationMillis);
+        return buildAccessToken(extraClaims, userDetails, expirationMillis, loginKey);
     }
 
     // Add the user's preferred locale as a "locale" claim (i18n Phase 0).

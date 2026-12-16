@@ -71,7 +71,7 @@ public class AdminOAuth2Manager {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
 
-        refreshTokenService.deleteAllRefreshToken(userOptional.get());
+        refreshTokenService.beforeNewLogin(userOptional.get());
 
         User user = userOptional.get();
 
@@ -89,7 +89,7 @@ public class AdminOAuth2Manager {
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(), "oauth2-client");
-        return JwtResponseDto.builder().accessToken(jwtService.generateToken(user, userRoles, userPermissions))
+        return JwtResponseDto.builder().accessToken(jwtService.generateToken(user, userRoles, userPermissions, refreshToken.getLoginKey()))
                 .refreshToken(refreshToken.getToken()).build();
     }
 
@@ -139,7 +139,7 @@ public class AdminOAuth2Manager {
 
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
-        String accessToken = jwtService.generateToken(user, userRoles, userPermissions);
+        String accessToken = jwtService.generateToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
 
         return JwtResponseDto.builder()
                 .accessToken(accessToken)

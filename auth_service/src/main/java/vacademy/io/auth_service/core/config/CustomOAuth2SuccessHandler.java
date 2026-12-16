@@ -95,7 +95,9 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         String instituteId;
         String userType; // "learner" | "admin"
         String accountType; // "signup" | "login"
-        String handoff; // "code" when the portal redeems one-time codes
+        String handoff;
+        /** The portal renews its access token by itself (AccessTokenLimit). */
+        boolean renews; // "code" when the portal redeems one-time codes
     }
 
     @Override
@@ -152,6 +154,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         }
 
         log.debug("Processing OAuth2 user for provider: {}", oauthToken.getAuthorizedClientRegistrationId());
+        request.setAttribute(AccessTokenLimit.RENEWS_ATTRIBUTE, state.renews);
         processOAuth2User(oauthToken, redirectUrl, response, encodedState, instituteId, derivedUserType, derivedAccountType);
     }
 
@@ -236,6 +239,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 result.accountType = stateNode.get("accountType").asText(null);
             }
 
+            result.renews = stateNode.path("renews").asInt(0) == 1;
             if (stateNode.has("handoff")) {
                 result.handoff = stateNode.get("handoff").asText(null);
             }

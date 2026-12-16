@@ -98,8 +98,8 @@ public class LoginCutoffService {
 
     /**
      * Ends one login of a user and leaves their other devices alone. {@code since} is when its access
-     * token was issued. A user has one refresh token, that of their latest login, and only that login
-     * can renew; so it goes too when {@code since} is not older than it.
+     * token was issued. Its refresh token goes too. A login without a key is recognised by time: the
+     * user then has one refresh token, dropped when {@code since} is not older than it.
      */
     @Transactional
     public void endOne(String userId, String loginKey, Instant since, Instant expires, String reason) {
@@ -109,7 +109,11 @@ public class LoginCutoffService {
                     INSERT INTO user_ended_login (user_id, login_key, reason, expires_at) VALUES (?, ?, ?, ?)
                     ON CONFLICT (user_id, login_key) DO NOTHING
                     """, userId, loginKey, reason, Timestamp.from(expires));
-            refreshTokenService.deleteIfIssuedBy(user, since.plusSeconds(MINTED_TOGETHER_SECONDS));
+            if (LoginCutoff.isLoginKey(loginKey)) {
+                refreshTokenService.deleteLogin(user, loginKey);
+            } else {
+                refreshTokenService.deleteIfIssuedBy(user, since.plusSeconds(MINTED_TOGETHER_SECONDS));
+            }
             forget(userId, user.getUsername());
             log.info("login ended: user={} reason={}", userId, reason);
         });
@@ -134,7 +138,13 @@ public class LoginCutoffService {
                         kept_login = EXCLUDED.kept_login, reason = EXCLUDED.reason,
                         ended_by = EXCLUDED.ended_by, updated_at = now()
                     """, userId, Timestamp.from(Instant.now()), kept, reason, endedBy);
-            refreshTokenService.deleteAllRefreshToken(user);
+            // The device they are on stays signed in, so it must also be able to renew.
+            String ownKey = ownJwt == null ? null : LoginCutoff.key(ownJwt);
+            if (LoginCutoff.isLoginKey(ownKey)) {
+                refreshTokenService.deleteAllExcept(user, ownKey);
+            } else {
+                refreshTokenService.deleteAllRefreshToken(user);
+            }
             // The device-limit list would otherwise still count the ended logins as signed in.
             int sessions = jdbc.update("""
                     UPDATE user_session SET is_active = false, logout_time = now()

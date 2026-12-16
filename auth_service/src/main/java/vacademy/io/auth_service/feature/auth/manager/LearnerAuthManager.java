@@ -506,7 +506,7 @@ public class LearnerAuthManager {
                 learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
                                 user.getId(), List.of(UserRoleStatus.ACTIVE.name()));
 
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<UserRole> roles = userRoleRepository.findUserRolesByUserIdAndStatusesAndRoleNames(user.getId(),
                                 List.of(UserRoleStatus.ACTIVE.name()), AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
@@ -548,7 +548,7 @@ public class LearnerAuthManager {
                                 authRequestDTO.getClientName());
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
-                                permissions);
+                                permissions, refreshToken.getLoginKey());
 
                 // Register the new session (only for single-institute; multi-institute done at selection)
                 if (instituteId != null) {
@@ -699,7 +699,7 @@ public class LearnerAuthManager {
                 }
                 // ── END SESSION LIMIT CHECK ──
                 useCode(authRequestDTO);
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
@@ -707,7 +707,7 @@ public class LearnerAuthManager {
                                 authRequestDTO.getClientName());
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
-                                permissions);
+                                permissions, refreshToken.getLoginKey());
 
                 // Register the new session (noop for institutes without limit configured)
                 userSessionService.createSession(
@@ -740,17 +740,25 @@ public class LearnerAuthManager {
         public JwtResponseDto refreshToken(RefreshTokenRequestDTO refreshTokenRequestDTO) {
                 return refreshTokenService.findByToken(refreshTokenRequestDTO.getToken())
                                 .map(refreshTokenService::verifyExpiration)
-                                .map(RefreshToken::getUserInfo)
-                                .map(user -> {
+                                .map(found -> {
+                                        User user = found.getUserInfo();
+                                        List<UserRole> roles = user.getRoles().stream().toList();
                                         List<String> permissions = userPermissionRepository.findByUserId(user.getId())
                                                         .stream()
                                                         .map(UserPermission::getPermissionId).toList();
-                                        // Echo the (still valid) refresh token: the learner app stores
+                                        // A login the device limit counts stays that one learner portal login.
+                                        boolean tracked = userSessionService.isTracked(found.getLoginKey());
+                                        RefreshToken login = refreshTokenRequestDTO.isSeparate() && !tracked
+                                                        ? refreshTokenService.branch(found)
+                                                        : refreshTokenService.renew(found, refreshTokenRequestDTO.getToken());
+                                        String accessToken = tracked
+                                                        ? jwtService.generateLearnerPortalToken(user, roles, permissions, login.getLoginKey())
+                                                        : jwtService.generateToken(user, roles, permissions, login.getLoginKey());
+                                        // Always send a refresh token: the learner app stores
                                         // response.refreshToken, and a missing one would wipe its copy.
                                         return JwtResponseDto.builder()
-                                                        .accessToken(jwtService.generateToken(user,
-                                                                        user.getRoles().stream().toList(), permissions))
-                                                        .refreshToken(refreshTokenRequestDTO.getToken())
+                                                        .accessToken(accessToken)
+                                                        .refreshToken(login.getToken())
                                                         .build();
                                 })
                                 .orElseThrow(() -> new ExpiredTokenException(
@@ -835,7 +843,7 @@ public class LearnerAuthManager {
                 }
                 // ── END SESSION LIMIT CHECK ──
                 useCode(authRequestDTO);
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
@@ -843,7 +851,7 @@ public class LearnerAuthManager {
                                 authRequestDTO.getClientName());
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
-                                permissions, 10);
+                                permissions, 10, refreshToken.getLoginKey());
 
                 // Register the new session (noop for institutes without limit configured)
                 userSessionService.createSession(
@@ -879,7 +887,7 @@ public class LearnerAuthManager {
                                         "User does not have active STUDENT role for this institute!");
                 }
 
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
@@ -888,7 +896,7 @@ public class LearnerAuthManager {
 
                 return new UserWithJwtDTO(new UserDTO(user),
                                 jwtService.generateToken(user, user.getRoles().stream().toList(),
-                                                permissions),
+                                                permissions, refreshToken.getLoginKey()),
                                 refreshToken.getToken());
 
         }
@@ -1107,7 +1115,7 @@ public class LearnerAuthManager {
          */
         public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId) {
                 // Delete existing refresh tokens (same as regular login)
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 // Get user permissions
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
@@ -1121,7 +1129,7 @@ public class LearnerAuthManager {
 
                 // Generate JWT with 10-day expiry (same as login-otp-ten-days)
                 String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(),
-                                permissions, 10);
+                                permissions, 10, refreshToken.getLoginKey());
                 // Where the institute has a device limit, a login without a session row counts as ended.
                 String sessionInstitute = instituteId == null || instituteId.isBlank() ? learnerInstituteOf(user)
                                 : instituteId;

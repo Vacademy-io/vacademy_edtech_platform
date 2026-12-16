@@ -8,6 +8,7 @@ import { AI_SERVICE_BASE_URL } from '@/constants/urls';
 // Locale helper only (reads the zustand store lazily at request time) — no
 // import cycle: formatters → language store → i18n/locales, none touch axios.
 import { getActiveLocale } from '@/lib/formatters';
+import './client-renews';
 import { recordApiSample } from '@/lib/perf/network-health';
 import { handleAiUsageLimitError, handleAiUsageWarningResponse } from '@/lib/ai-usage-limit';
 import {
@@ -122,9 +123,8 @@ const bearerSent = (config?: InternalAxiosRequestConfig): string | null => {
 // Network failures and 5xx say nothing about the session; anything else means the refresh
 // token is no longer usable.
 const refreshFailedForGood = (error: unknown): boolean => {
-    if (!axios.isAxiosError(error)) return true;
-    const status = error.response?.status;
-    return typeof status === 'number' && status < 500;
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    return typeof status === 'number' && status >= 400 && status < 500;
 };
 
 const endSessionForInvalidToken = (requestUrl?: string) => {
@@ -216,13 +216,14 @@ authenticatedAxiosInstance.interceptors.request.use(
                 accessToken = getTokenFromCookie(TokenKey.accessToken); // Get the new token
             } catch (error) {
                 console.error('[Axios Request] Token refresh failed:', error);
-                // A 4xx means the session is genuinely dead (expected expiry);
-                // anything else (network, timeout, 5xx) is a transient failure
-                // that just destroyed a valid session — that's an error.
+                // A 4xx means the session is genuinely dead. Anything else (network, timeout,
+                // 5xx) says nothing about it: fail this request and keep the session.
                 const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-                const isTransient = status === undefined || status >= 500;
+                if (!refreshFailedForGood(error)) {
+                    return Promise.reject(new Error('Token refresh failed, please retry'));
+                }
                 captureForcedLogout('Forced logout: token refresh failed', {
-                    level: isTransient ? 'error' : 'warning',
+                    level: 'warning',
                     error,
                     extra: { requestUrl: request.url, refreshStatus: status ?? 'no-response' },
                 });

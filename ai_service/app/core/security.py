@@ -1,6 +1,8 @@
 import base64
 import hashlib
+import json
 import logging
+import re
 import threading
 import time
 from typing import Optional, Annotated
@@ -175,7 +177,14 @@ def _decode_jwt_token(token: str, settings: Settings) -> Optional[dict]:
         return None
 
 def _login_key(token: str) -> str:
-    """LoginCutoff.key in common_service: Java's String.hashCode, as unsigned hex."""
+    """LoginCutoff.key in common_service: the login claim, else Java's String.hashCode as unsigned hex."""
+    try:
+        payload = token.split(".")[1]
+        claim = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("sid")
+        if isinstance(claim, str) and re.fullmatch(r"s[0-9a-f]{15}", claim):
+            return claim
+    except (IndexError, ValueError, AttributeError):
+        pass
     value = 0
     for char in token:
         value = (31 * value + ord(char)) & 0xFFFFFFFF

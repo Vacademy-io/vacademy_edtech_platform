@@ -99,7 +99,7 @@ class PublicLearnerSignupRolesTest {
             return saved;
         });
         when(userPermissionRepository.findByUserId(any())).thenReturn(List.of());
-        when(jwtService.generateToken(any(User.class), anyList(), anyList())).thenReturn("access");
+        when(jwtService.generateToken(any(User.class), anyList(), anyList(), (String) any())).thenReturn("access");
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setToken("refresh");
         when(refreshTokenService.createRefreshToken(any(), any())).thenReturn(refreshToken);
@@ -172,7 +172,7 @@ class PublicLearnerSignupRolesTest {
     @SuppressWarnings("unchecked")
     private Set<String> rolesInToken() {
         ArgumentCaptor<List<UserRole>> captor = ArgumentCaptor.forClass(List.class);
-        verify(jwtService).generateToken(any(User.class), captor.capture(), anyList());
+        verify(jwtService).generateToken(any(User.class), captor.capture(), anyList(), (String) any());
         return names(captor.getValue());
     }
 
@@ -391,7 +391,7 @@ class PublicLearnerSignupRolesTest {
             assertEquals(Set.of("STUDENT"), rolesAddedToExistingUser(), heldRole);
             verify(internalClientUtils).makeHmacRequest(any(), any(), any(), eq(AuthConstants.ADD_LEARNER), eq(body));
             verify(refreshTokenService, never()).createRefreshToken(any(), any());
-            verify(jwtService, never()).generateToken(any(User.class), anyList(), anyList());
+            verify(jwtService, never()).generateToken(any(User.class), anyList(), anyList(), (String) any());
         }
     }
 

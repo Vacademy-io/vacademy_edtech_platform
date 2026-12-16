@@ -1,10 +1,10 @@
+import { teacherPortalUrl } from "@/lib/auth/hand-over-login";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { FunButton } from "@/components/design-system/fun/FunButton";
 import { getTerminology, getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
-import { TokenKey } from "@/constants/auth/tokens";
 import { handleGetPublicInstituteDetails } from "@/components/common/layout-container/services/navbar-services";
 import { handleFetchUserRoleDetails } from "../../-services/institute-details";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,11 +35,9 @@ export function FunLearnHeader({ count }: { count: number | null }) {
   const { data: roleDetails } = useQuery(handleFetchUserRoleDetails());
   const roleNames: string[] = (roleDetails?.roles ?? []).map((role: { role_name: string }) => role.role_name);
   const teachesToo = roleNames.includes("STUDENT") && roleNames.includes("TEACHER");
-  const openTeacherPortal = () => {
+  const openTeacherPortal = async () => {
     if (!instituteDetails?.teacher_portal_base_url) return;
-    const accessToken = localStorage.getItem(TokenKey.accessToken);
-    const refreshToken = localStorage.getItem(TokenKey.refreshToken);
-    window.location.href = `https://${instituteDetails.teacher_portal_base_url}/auth-transfer?accessToken=${accessToken}&refreshToken=${refreshToken}`;
+    window.location.href = await teacherPortalUrl(instituteDetails.teacher_portal_base_url);
   };
   return (
     <header className="fun-learn-head">

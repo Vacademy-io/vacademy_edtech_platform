@@ -15,7 +15,8 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { usePageTitle } from '@/hooks/use-page-title';
 import {
     getTokenFromCookie,
-    isTokenExpired,
+    hasLiveSession,
+    renewExpiredSession,
     setAuthorizationCookie,
 } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
@@ -49,11 +50,7 @@ const TanStackRouterDevtools =
                 }))
         );
 
-const isAuthenticated = () => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const refreshToken = getTokenFromCookie(TokenKey.refreshToken);
-    return accessToken && refreshToken && !isTokenExpired(accessToken);
-};
+const isAuthenticated = hasLiveSession;
 
 // Function to handle SSO tokens from URL parameters
 const handleSSOTokens = (search: string) => {
@@ -205,7 +202,7 @@ const NativeDeepLinks = () => {
 export const Route = createRootRouteWithContext<{
     queryClient: QueryClient;
 }>()({
-    beforeLoad: ({ location }) => {
+    beforeLoad: async ({ location }) => {
         // Special handling for OAuth redirect - don't set tokens here, let the OAuth component handle it
         if (location.pathname === '/login/oauth/redirect') {
             return; // Allow the OAuth redirect component to handle the flow
@@ -213,6 +210,8 @@ export const Route = createRootRouteWithContext<{
 
         // Handle SSO tokens from URL parameters for other routes
         handleSSOTokens((location.search as string) || '');
+
+        await renewExpiredSession();
 
         // Handle root path redirect
         handleRootPathRedirect(location);

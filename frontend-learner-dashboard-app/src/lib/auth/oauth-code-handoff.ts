@@ -10,7 +10,7 @@
 import { holdArrivalTokens } from "./arrival-tokens";
 
 export const OAUTH_CODE_PARAM = "oauthCode";
-export const OAUTH_CODE_HANDOFF = { handoff: "code" } as const;
+export const OAUTH_CODE_HANDOFF = { handoff: "code", renews: 1 } as const;
 const REDEEM_PATH = "/auth-service/public/v1/oauth/redeem";
 const REDEEM_TIMEOUT_MS = 10_000;
 
