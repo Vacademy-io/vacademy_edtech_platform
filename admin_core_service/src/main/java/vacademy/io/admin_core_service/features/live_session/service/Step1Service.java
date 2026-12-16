@@ -41,6 +41,8 @@ public class Step1Service {
     static final String ZOOM_LINK_TYPE = "zoom";
     /** Frontend StreamingPlatform.MEET — must stay exactly this, see getLinkTypeFromUrl. */
     static final String GMEET_LINK_TYPE = "google meet";
+    /** Frontend StreamingPlatform.BBB (Vacademy Meet) — lowercase, see getLinkTypeFromUrl. */
+    static final String BBB_LINK_TYPE = "bbb";
 
 
     @Autowired
@@ -763,9 +765,11 @@ public class Step1Service {
                     schedule.setLastEntryTime(Time.valueOf(computedLastEntryTime));
 
                     schedule.setCustomMeetingLink(dto.getLink() != null ? dto.getLink() : request.getDefaultMeetLink());
+                    // Same fallback as every other path: a Vacademy Meet class has no link yet,
+                    // so the type must come from the platform picked, not from the empty link.
                     schedule.setLinkType(dto.getLink() != null
-                            ? getLinkTypeFromUrl(dto.getLink())
-                            : getLinkTypeFromUrl(request.getDefaultMeetLink()));
+                            ? resolveScheduleLinkType(dto.getLink(), request.getLinkType())
+                            : resolveScheduleLinkType(request.getDefaultMeetLink(), request.getLinkType()));
                     schedule.setCustomWaitingRoomMediaId(null);
 
                     if (dto.getDefaultClassLink() != null) {
@@ -910,6 +914,10 @@ public class Step1Service {
             return ZOOM_LINK_TYPE;
         } else if (lowerLink.contains("meet.google.com")) {
             return GMEET_LINK_TYPE;
+        } else if (lowerLink.contains("/bigbluebutton/")) {
+            // A Vacademy Meet join link written back after the meeting is provisioned. Without this
+            // it fell through to RECORDED and the class lost its Start button.
+            return BBB_LINK_TYPE;
         } else if (List.of("meeting.zoho.com", "meeting.zoho.in", "meeting.zoho.eu").stream()
                 .anyMatch(lowerLink::contains)) {
             return LinkType.ZOHO_MEETING.name();
