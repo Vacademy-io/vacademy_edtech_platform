@@ -21,7 +21,9 @@
         "editSession": "Edit {{term}}",
         "deleteSession": "Delete {{term}}",
         "startAsHost": "Start as Host",
-        "openClassLink": "Open Class Link"
+        "openClassLink": "Open Class Link",
+        "rescheduleDate": "Move this date",
+        "changeTeacher": "Change teacher for this date"
     },
     "qrHeading": "Join QR Code",
     "earlyStart": {
@@ -31,5 +33,36 @@
         "cancel": "Cancel",
         "confirm": "Start anyway"
     },
-    "privateLinkWarning": "This link only works for learners already enrolled in this batch. To share it more widely, edit the session and set its access to Public."
+    "privateLinkWarning": "This link only works for learners already enrolled in this batch. To share it more widely, edit the session and set its access to Public.",
+    "reschedule": {
+        "title": "Move this class",
+        "onlyThisDate": "Only this date moves. The rest of the series stays as it is.",
+        "date": "New date",
+        "startTime": "New start time",
+        "minutes": "Length (minutes)",
+        "notify": "Email the learners about the new time",
+        "notifyHint": "They get the old and the new time.",
+        "save": "Move class",
+        "saving": "Moving...",
+        "cancel": "Cancel",
+        "saved": "Class moved",
+        "failed": "Could not move the class",
+        "problem": {
+            "length": "Enter a length in minutes",
+            "same": "That is the current date and time"
+        }
+    },
+    "teacher": {
+        "title": "Change teacher for this date",
+        "onlyThisDate": "Only this date changes. The rest of the series keeps its own teacher.",
+        "label": "Teacher for this date",
+        "reason": "Reason (optional)",
+        "reasonPlaceholder": "For example, on leave",
+        "save": "Save",
+        "saved": "Teacher changed",
+        "failed": "Could not change the teacher",
+        "clash": "This teacher is already booked at this time.",
+        "clashReason": "Reason for going ahead anyway",
+        "regular": "Back to the regular teacher"
+    }
 }

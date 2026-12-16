@@ -171,4 +171,24 @@ class Step1TimeEditInPlaceTest {
         assertThat(after.getTriggerTime()).isEqualTo(LocalDateTime.of(nextA, java.time.LocalTime.of(4, 45)));
         assertThat(sent.getTriggerTime()).isEqualTo(LocalDateTime.of(nextA, java.time.LocalTime.of(3, 15)));
     }
+
+    @Test
+    @DisplayName("a date that was moved on its own is left where it is by a series edit")
+    void movedDateSurvivesSeriesEdit() {
+        SessionSchedule moved = row("moved", nextA.plusDays(1));
+        moved.setRescheduledAt(new java.util.Date());
+        moved.setStartTime(Time.valueOf("15:30:00"));
+        moved.setLastEntryTime(Time.valueOf("15:45:00"));
+        when(scheduleRepository.findBySessionId("sess")).thenReturn(List.of(pastRow, rowA, rowB, moved));
+        LiveSessionStep1RequestDTO r = movedTo10();
+        r.setUpdatedSchedules(List.of(slot("past", "10:00:00"), slot("a", "10:00:00"), slot("b", "10:00:00"),
+                slot("moved", "10:00:00")));
+
+        service.step1AddService(r, new CustomUserDetails(), false);
+
+        assertThat(moved.getStartTime()).isEqualTo(Time.valueOf("15:30:00"));
+        verify(scheduleRepository, never()).deleteAllById(anyList());
+        verify(scheduleRepository, never()).deleteById(anyString());
+        assertThat(rowA.getStartTime()).isEqualTo(Time.valueOf("10:00:00"));
+    }
 }

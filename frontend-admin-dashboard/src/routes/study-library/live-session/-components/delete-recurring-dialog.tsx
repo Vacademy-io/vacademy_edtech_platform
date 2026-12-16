@@ -42,7 +42,7 @@ function generateOccurrences(
 
     // 1. Handle weekly recurring sessions (existing behaviour, with a fallback if end date missing)
     if (scheduleData.recurrence_type === 'weekly') {
-        const weeklyPattern = scheduleData.added_schedules;
+        const weeklyPattern = scheduleData.added_schedules?.filter((s) => !s.rescheduled);
         if (!weeklyPattern || weeklyPattern.length === 0) return occurrences;
 
         const startDate = new Date(scheduleData.start_time);
