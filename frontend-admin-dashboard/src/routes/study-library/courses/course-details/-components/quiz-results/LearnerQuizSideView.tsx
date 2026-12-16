@@ -17,6 +17,7 @@ import type {
     LearnerQuizAttempt,
     LearnerQuizDetailRow,
 } from '../../-types/quiz-results-types';
+import LearnerDepthSection from './LearnerDepthSection';
 import {
     LearnerStatusChip,
     QuizResultsMessage,
@@ -139,17 +140,22 @@ export default function LearnerQuizSideView({
                                     subtitle={t('empty.noQuizzesSubtitle')}
                                 />
                             ) : (
-                                <ol className="flex flex-col gap-2">
-                                    {data.quizzes.map((quiz) => (
-                                        <QuizRow
-                                            key={quiz.slideId}
-                                            quiz={quiz}
-                                            batchId={batchId}
-                                            userId={userId as string}
-                                            t={t}
-                                        />
-                                    ))}
-                                </ol>
+                                <LearnerDepthSection
+                                    quizzes={data.quizzes}
+                                    renderQuizzes={(quizzes) => (
+                                        <ol className="flex flex-col gap-2">
+                                            {quizzes.map((quiz) => (
+                                                <QuizRow
+                                                    key={quiz.slideId}
+                                                    quiz={quiz}
+                                                    batchId={batchId}
+                                                    userId={userId as string}
+                                                    t={t}
+                                                />
+                                            ))}
+                                        </ol>
+                                    )}
+                                />
                             )}
                         </div>
                     </>

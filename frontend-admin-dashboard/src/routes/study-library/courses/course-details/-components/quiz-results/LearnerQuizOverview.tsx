@@ -19,7 +19,8 @@ import { MyInput } from '@/components/design-system/input';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { cn } from '@/lib/utils';
 import { learnerQuizOverviewQueryOptions } from '../../-services/quiz-results-services';
-import type { LearnerQuizRow } from '../../-types/quiz-results-types';
+import type { LearnerQuizRow, LearnerQuizScope } from '../../-types/quiz-results-types';
+import LearnerScopePicker from './LearnerScopePicker';
 import {
     QuizResultsMessage,
     ScoreMeter,
@@ -105,12 +106,14 @@ export default function LearnerQuizOverview({
     const [filter, setFilter] = useState<LearnerFilter>('ALL');
     const [sort, setSort] = useState<LearnerSort>('LOWEST_AVERAGE');
     const [page, setPage] = useState(0);
+    // Which part of the course the roster is scored on; empty = the whole course.
+    const [scope, setScope] = useState<LearnerQuizScope>({});
 
     const filters = useMemo(() => buildFilters(t), [t]);
     const sorts = useMemo(() => buildSorts(t), [t]);
 
     const { data, isLoading, isFetching, error, refetch } = useQuery(
-        learnerQuizOverviewQueryOptions(batchId, true)
+        learnerQuizOverviewQueryOptions(batchId, true, scope)
     );
 
     const learners = useMemo(() => data?.learners ?? [], [data]);
@@ -352,6 +355,15 @@ export default function LearnerQuizOverview({
 
     return (
         <div className="flex flex-col gap-4">
+            <LearnerScopePicker
+                batchId={batchId}
+                value={scope}
+                onChange={(next) => {
+                    setScope(next);
+                    setPage(0);
+                }}
+            />
+
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile
                     label={t('stats.learners')}
