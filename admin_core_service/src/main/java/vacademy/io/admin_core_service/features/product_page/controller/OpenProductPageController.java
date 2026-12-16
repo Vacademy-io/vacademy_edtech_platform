@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.learner.service.PublicEnrollRoleGuard;
 import vacademy.io.admin_core_service.features.product_page.dto.*;
 import vacademy.io.admin_core_service.features.product_page.service.ProductPageAutoLoginService;
+import vacademy.io.admin_core_service.features.product_page.service.ProductPageCompactor;
 import vacademy.io.admin_core_service.features.product_page.service.ProductPageEnrollmentService;
 import vacademy.io.admin_core_service.features.product_page.service.ProductPageService;
 import vacademy.io.admin_core_service.features.regional_pricing.service.RegionalPriceResolver;
@@ -31,13 +32,23 @@ public class OpenProductPageController {
     @Autowired
     private PublicEnrollRoleGuard publicEnrollRoleGuard;
 
-    /** Learner landing: fetch page layout + aggregated custom fields, priced for the viewer's region. */
+    /**
+     * Learner landing: fetch page layout + aggregated custom fields, priced for the viewer's region.
+     *
+     * <p>{@code compact=true} sends each distinct payment plan once and replaces an invite list
+     * that covers every mapping with a flag (see {@link ProductPageCompactor}). Opt-in: without
+     * it the response is exactly what it always was, for callers that read the full shape.
+     */
     @GetMapping("/by-code")
     public ResponseEntity<ProductPageResponse> getByCode(
             @RequestParam("code") String code,
-            @RequestParam("instituteId") String instituteId) {
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "compact", defaultValue = "false") boolean compact) {
         ProductPageResponse page = coursePageService.getProductPageByCode(code, instituteId);
         regionalPriceResolver.localize(page);
+        if (compact) {
+            ProductPageCompactor.compact(page);
+        }
         return ResponseEntity.ok(page);
     }
 
