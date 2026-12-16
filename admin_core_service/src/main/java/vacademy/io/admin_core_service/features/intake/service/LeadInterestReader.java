@@ -103,4 +103,21 @@ public class LeadInterestReader {
                 """, new MapSqlParameterSource("instituteId", instituteId), (rs, n) -> new Count(
                 rs.getString("intake_id"), rs.getBoolean("total"), rs.getString("programme_id"), rs.getLong("people")));
     }
+
+    public record ListCount(String audienceId, String intakeId, String programmeId, long people) {
+    }
+
+    /** People per lead list and what they asked about. programmeId null = only the intake is known. */
+    public List<ListCount> countsByList(String instituteId) {
+        return jdbc.query("""
+                SELECT r.audience_id, li.intake_id, li.programme_id,
+                       COUNT(DISTINCT COALESCE(r.student_user_id, r.user_id, r.id)) AS people
+                FROM lead_interest li
+                JOIN audience_response r ON r.id = li.response_id
+                WHERE li.institute_id = :instituteId AND r.audience_status = 'ACTIVE'
+                  AND r.overall_status IS DISTINCT FROM 'OPTED_OUT'
+                GROUP BY r.audience_id, li.intake_id, li.programme_id
+                """, new MapSqlParameterSource("instituteId", instituteId), (rs, n) -> new ListCount(
+                rs.getString("audience_id"), rs.getString("intake_id"), rs.getString("programme_id"), rs.getLong("people")));
+    }
 }

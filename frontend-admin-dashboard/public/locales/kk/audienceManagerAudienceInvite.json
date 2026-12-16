@@ -53,5 +53,23 @@
         "apiTooltip": "Автоматтандыру үшін API интеграциясының мәліметтерін алу",
         "embed": "Ендіру",
         "embedTooltip": "Веб-сайтыңыз үшін ендіру кодын алу"
+    },
+    "scope": {
+        "all": "Барлығы: {{term}}",
+        "search": "Іздеу: {{term}}",
+        "allDepartments": "Барлық бөлімдер",
+        "searchDepartment": "Бөлімдерді іздеу",
+        "asksEachLead": "Әр лидтен сұралады",
+        "more_one": "+тағы {{count}}",
+        "more_other": "+тағы {{count}}"
+    },
+    "view": {
+        "label": "Көрініс",
+        "cards": "Карточкалар",
+        "table": "Кесте"
+    },
+    "table": {
+        "list": "Лидтер тізімі",
+        "status": "Күйі"
     }
 }
