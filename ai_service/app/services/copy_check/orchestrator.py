@@ -24,7 +24,7 @@ from ..api_key_resolver import ApiKeyResolver
 from ..chat_llm_client import ChatLLMClient
 from ...repositories.copy_check_rubric_repository import CopyCheckRubricRepository
 from ...repositories import copy_check_render_snapshot_repository as render_snapshot
-from . import annotator, answer_language, batch_grading, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, review, token_ledger, typed_answers, vision_transcript
+from . import annotator, answer_language, batch_grading, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, page_order, review, token_ledger, typed_answers, vision_transcript
 from .choice_groups import counted_awarded, counted_flags, resolve_paper_max
 from .failure import (
     COPY_UNREADABLE,
@@ -920,7 +920,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             cancellation.check(job_id, process_id)
             page_ids = [str(p.get("page_id")) for p in layout_map.get("pages") or []]
             try:
-                samples = await answer_language.sample_images(pdf_url, page_ids)
+                samples = await answer_language.sample_images(pdf_url, page_ids, indices=page_order.pdf_indices(layout_map))
             except Exception:
                 logger.warning("Answer language: could not render sample pages; reading as before", exc_info=True)
                 samples = {}
@@ -1027,6 +1027,9 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 f"{quality.get('avg_chars_per_page')} chars/page) — needs manual evaluation"
             )
 
+        # A copy scanned last page first is read in the order it was written; the
+        # pages keep their place in the PDF (page_order.py).
+        page_order.apply(layout_map)
         await _progress("LAYOUT_OCR_DONE", layout_map=layout_map)
 
         # 2. A close-up second reading of the maths lines (cheap if there are
@@ -1083,7 +1086,8 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 and sum(1 for q in questions if copy_structure.is_objective(q)) >= copy_structure.MIN_OBJECTIVE_QUESTIONS):
             try:
                 samples = await answer_language.sample_images(
-                    pdf_url, [str(p.get("page_id")) for p in layout_map.get("pages") or []])
+                    pdf_url, [str(p.get("page_id")) for p in layout_map.get("pages") or []],
+                    indices=page_order.pdf_indices(layout_map))
             except Exception:
                 logger.warning("Copy structure: could not render pages; reading the rows only", exc_info=True)
         structure = await copy_structure.analyse(

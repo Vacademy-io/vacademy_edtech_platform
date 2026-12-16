@@ -21,6 +21,7 @@ import logging
 import re
 from typing import Any, Optional
 
+from . import page_order
 from . import pen_style as _ps
 
 logger = logging.getLogger(__name__)
@@ -333,7 +334,7 @@ def fill(pdf_bytes: bytes, layout_map: dict[str, Any], table: dict[str, Any],
 
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     try:
-        pages = {p.get("page_id"): (i, p) for i, p in enumerate(layout_map.get("pages") or [])}
+        pages = {p.get("page_id"): (page_order.pdf_index(p, i), p) for i, p in enumerate(layout_map.get("pages") or [])}
         loc = table.get("located")
         placed = False
         if loc and loc.get("page_id") in pages:
