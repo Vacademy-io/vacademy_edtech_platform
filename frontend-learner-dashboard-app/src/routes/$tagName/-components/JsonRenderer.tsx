@@ -1436,7 +1436,14 @@ const ContactFormRenderer: React.FC<any> = ({ heading, subheading, fields = [], 
   );
 };
 
-const TeamSectionRenderer: React.FC<any> = ({ headerText, subheading, members = [], columns = 3 }) => (
+// Speaker/team photo diameter in px. 'default' is the original 96px (size-24).
+const TEAM_IMAGE_SIZES: Record<string, number> = { default: 96, large: 128, xlarge: 176, xxlarge: 224 };
+
+const TeamSectionRenderer: React.FC<any> = ({ headerText, subheading, members = [], columns = 3, imageSize }) => {
+  const customSize = imageSize && imageSize !== 'default' ? TEAM_IMAGE_SIZES[imageSize] : undefined;
+  const imgPx = customSize ?? TEAM_IMAGE_SIZES.default;
+  const sizeStyle = { width: imgPx, height: imgPx };
+  return (
   <section className="catalogue-section bg-catalogue-bg">
     <div className="catalogue-shell">
       {headerText && <h2 className="mb-2 text-center catalogue-h2 text-catalogue-text-primary">{headerText}</h2>}
@@ -1445,9 +1452,12 @@ const TeamSectionRenderer: React.FC<any> = ({ headerText, subheading, members = 
         {members.map((m: any, i: number) => (
           <div key={i} data-stagger-item style={{ ['--stagger-i' as any]: i }} className="flex flex-col items-center text-center">
             {m.avatar ? (
-              <img src={m.avatar} alt={m.name} className="mb-4 size-24 rounded-full object-cover shadow-md" />
+              <img src={m.avatar} alt={m.name} style={sizeStyle} className="mb-4 shrink-0 rounded-full object-cover shadow-md" />
             ) : (
-              <div className="mb-4 flex size-16 sm:size-20 items-center justify-center rounded-full bg-primary-100 text-2xl font-bold text-catalogue-brand-ink">
+              <div
+                style={customSize ? sizeStyle : undefined}
+                className={`mb-4 flex shrink-0 items-center justify-center rounded-full bg-primary-100 text-2xl font-bold text-catalogue-brand-ink ${customSize ? '' : 'size-16 sm:size-20'}`}
+              >
                 {m.name?.[0] || '?'}
               </div>
             )}
@@ -1459,7 +1469,8 @@ const TeamSectionRenderer: React.FC<any> = ({ headerText, subheading, members = 
       </div>
     </div>
   </section>
-);
+  );
+};
 
 const AnnouncementFeedRenderer: React.FC<any> = ({ headerText, subheading, announcements = [], layout = 'list', showDate = true, showTag = true, backgroundColor }) => (
   <section style={sectionBg(backgroundColor)} className="catalogue-section bg-catalogue-bg">

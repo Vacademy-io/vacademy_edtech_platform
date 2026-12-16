@@ -1181,7 +1181,13 @@ const ContactFormPreview: React.FC<P> = ({ props }) => (
     </section>
 );
 
-const TeamPreview: React.FC<P> = ({ props }) => (
+// Mirrors TEAM_IMAGE_SIZES in the learner JsonRenderer, scaled down for the editor canvas.
+const TEAM_PREVIEW_SIZES: Record<string, number> = { default: 64, large: 85, xlarge: 117, xxlarge: 149 };
+
+const TeamPreview: React.FC<P> = ({ props }) => {
+    const px = TEAM_PREVIEW_SIZES[props.imageSize] ?? TEAM_PREVIEW_SIZES.default;
+    const sizeStyle = { width: px, height: px };
+    return (
     <section className="bg-catalogue-bg-elevated py-12 px-8">
         {props.headerText && (
             <h2 className="mb-2 text-center catalogue-h2 text-catalogue-text-primary">{props.headerText}</h2>
@@ -1193,9 +1199,9 @@ const TeamPreview: React.FC<P> = ({ props }) => (
             {(props.members || []).slice(0, 3).map((m: any, i: number) => (
                 <div key={i} className="flex flex-col items-center text-center">
                     {m.avatar ? (
-                        <img src={m.avatar} alt={m.name} className="mb-3 size-16 rounded-full object-cover shadow" />
+                        <img src={m.avatar} alt={m.name} style={sizeStyle} className="mb-3 shrink-0 rounded-full object-cover shadow" />
                     ) : (
-                        <div className="mb-3 flex size-16 items-center justify-center rounded-full bg-blue-100 text-xl font-bold text-blue-600">
+                        <div style={sizeStyle} className="mb-3 flex shrink-0 items-center justify-center rounded-full bg-blue-100 text-xl font-bold text-blue-600">
                             {m.name?.[0] || '?'}
                         </div>
                     )}
@@ -1205,7 +1211,8 @@ const TeamPreview: React.FC<P> = ({ props }) => (
             ))}
         </div>
     </section>
-);
+    );
+};
 
 const AnnouncementPreview: React.FC<P> = ({ props }) => (
     <section className="py-10 px-8" style={{ backgroundColor: props.backgroundColor || '#fff' }}>{/* design-lint-ignore: page-builder default color */}

@@ -5285,6 +5285,15 @@ const TeamSectionEditor = ({ component, pageId, updateComponent }: any) => {
                     <option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
                 </select>
             </div>
+            <div className="space-y-2">
+                <Label>{t('team.imageSize')}</Label>
+                <select className="w-full rounded border px-3 py-2 text-sm" value={props.imageSize || 'default'} onChange={(e) => updateProp('imageSize', e.target.value === 'default' ? undefined : e.target.value)}>
+                    <option value="default">{t('team.imageSizeDefault')}</option>
+                    <option value="large">{t('team.imageSizeLarge')}</option>
+                    <option value="xlarge">{t('team.imageSizeXLarge')}</option>
+                    <option value="xxlarge">{t('team.imageSizeXXLarge')}</option>
+                </select>
+            </div>
             <div className="border-t pt-4">
                 <div className="mb-3 flex items-center justify-between">
                     <Label>{t('team.membersCount', { count: props.members?.length || 0 })}</Label>
