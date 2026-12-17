@@ -247,8 +247,7 @@ public class AssessmentPublicPageManager {
                 // fresh row would violate UNIQUE(assessment_id, user_id) against the deleted one.
                 registration.setStatus(ACTIVE.name());
                 registration.setRegistrationTime(new Date());
-                registration.setReattemptCount((participantDTO.getReattemptCount() == null)
-                        ? assessment.get().getReattemptCount() : participantDTO.getReattemptCount());
+                registration.setReattemptCount(allowedAttempts(participantDTO.getReattemptCount(), assessment.get().getReattemptCount()));
                 AssessmentUserRegistration reactivated = assessmentUserRegistrationRepository.save(registration);
                 // A reactivated soft-deleted row is still a fresh form submission from the
                 // registrant's point of view; only the "already active" case below is a no-op.
@@ -312,6 +311,17 @@ public class AssessmentPublicPageManager {
         return ResponseEntity.ok("Already confirmed");
     }
 
+    /**
+     * The public form sends a number of attempts. It may ask for fewer than the test allows,
+     * never more; one attempt is always allowed.
+     */
+    static Integer allowedAttempts(Integer asked, Integer testAllows) {
+        if (asked == null) {
+            return testAllows;
+        }
+        return Math.min(asked, Math.max(1, testAllows == null ? 1 : testAllows));
+    }
+
     AssessmentUserRegistration addUserToAssessment(BasicParticipantDTO basicParticipantDTO, String userId, String instituteId, Assessment assessment, List<AssessmentRegistrationCustomFieldRequest> customFieldRequestList) {
         AssessmentUserRegistration assessmentParticipantRegistration = new AssessmentUserRegistration();
         assessmentParticipantRegistration.setAssessment(assessment);
@@ -321,7 +331,7 @@ public class AssessmentPublicPageManager {
         assessmentParticipantRegistration.setPhoneNumber(basicParticipantDTO.getMobileNumber());
         assessmentParticipantRegistration.setFaceFileId(basicParticipantDTO.getFileId());
         assessmentParticipantRegistration.setUserEmail(basicParticipantDTO.getEmail());
-        assessmentParticipantRegistration.setReattemptCount((basicParticipantDTO.getReattemptCount() == null) ? assessment.getReattemptCount() : basicParticipantDTO.getReattemptCount());
+        assessmentParticipantRegistration.setReattemptCount(allowedAttempts(basicParticipantDTO.getReattemptCount(), assessment.getReattemptCount()));
         assessmentParticipantRegistration.setInstituteId(instituteId);
         assessmentParticipantRegistration.setStatus(ACTIVE.name());
         assessmentParticipantRegistration.setSource(UserRegistrationSources.OPEN_REGISTRATION.name());

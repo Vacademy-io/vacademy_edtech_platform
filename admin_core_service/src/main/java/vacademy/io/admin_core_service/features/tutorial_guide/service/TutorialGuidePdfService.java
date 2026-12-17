@@ -89,25 +89,13 @@ public class TutorialGuidePdfService {
     }
 
     private String convertUrlToBase64(String imageUrl) {
-        try {
-            java.net.URL url = new java.net.URL(imageUrl);
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(10000);
-            if (conn.getResponseCode() == 200) {
-                try (java.io.InputStream is = conn.getInputStream();
-                     ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-                    byte[] buf = new byte[4096];
-                    int n;
-                    while ((n = is.read(buf)) != -1) baos.write(buf, 0, n);
-                    String ct = conn.getContentType() != null ? conn.getContentType() : "image/png";
-                    return "data:" + ct + ";base64," + java.util.Base64.getEncoder().encodeToString(baos.toByteArray());
-                }
-            }
-        } catch (Exception e) {
-            log.warn("[TutorialGuide] Could not embed image {}: {}", imageUrl, e.getMessage());
+        // Public addresses only, checked again after each redirect.
+        var image = vacademy.io.admin_core_service.features.certificate.service.CertificateResourceGuard.fetch(imageUrl);
+        if (image == null) {
+            return null;
         }
-        return null;
+        String type = image.contentType() != null ? image.contentType() : "image/png";
+        return "data:" + type + ";base64," + java.util.Base64.getEncoder().encodeToString(image.bytes());
     }
 
     private static String escapeBareAmpersands(String xhtml) {

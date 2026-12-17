@@ -39,7 +39,6 @@ public class WebSecurityConfig {
             "/notification-service/internal/**",
             "/notification-service/v1/send-email-to-users-public",
             "/internal/**",
-            "/notification-service/v1/admin-app/**",
             "/verify/id",
             "/notification-service/diagnostic/**",
             "/notification-service/v1/**",
@@ -65,6 +64,8 @@ public class WebSecurityConfig {
      * so they win over the broad "/notification-service/v1/**" permitAll entry.
      */
     private static final String[] SECURED_PATHS = {
+            // Sends a WhatsApp message to the number given; the dashboard calls it signed in.
+            "/notification-service/v1/admin-app/**",
             "/notification-service/v1/send-email",
             // Unified send (email, WhatsApp, push) as the institute, plus its batch / delivery
             // status. Open, anyone could send as any institute through our SES and the

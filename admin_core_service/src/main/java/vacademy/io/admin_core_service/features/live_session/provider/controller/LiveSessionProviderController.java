@@ -16,6 +16,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.entity.Live
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbReportSignature;
+import vacademy.io.admin_core_service.features.live_session.provider.util.ClassEndedSignature;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.live_session.provider.service.LiveSessionProviderService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.ProviderMeetingBatchService;
@@ -660,11 +661,22 @@ public class LiveSessionProviderController {
      */
     @GetMapping("/meeting/bbb-callback")
     public ResponseEntity<String> bbbMeetingEndCallback(
-            @RequestParam String scheduleId) {
+            @RequestParam String scheduleId,
+            @RequestParam(name = "sig", required = false) String signature) {
         log.info("[BBB Callback] Meeting ended for scheduleId={}", scheduleId);
 
         try {
             SessionSchedule schedule = scheduleRepository.findById(scheduleId).orElse(null);
+            if (schedule != null && !ClassEndedSignature.isValid(scheduleId, signature,
+                    bbbMeetingManager.sharedSecrets(instituteOf(schedule.getSessionId())))) {
+                boolean refuse = "enforce".equalsIgnoreCase(classEndedSignatureMode.trim());
+                log.warn("{} scheduleId={} signature={}",
+                        refuse ? "CLASS_ENDED_REFUSED" : "CLASS_ENDED_WOULD_REFUSE", schedule.getId(),
+                        signature == null || signature.isBlank() ? "missing" : "wrong");
+                if (refuse) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid signature");
+                }
+            }
             if (schedule != null) {
                 // Mark the sync timestamp — attendance was already recorded at join time
                 schedule.setLastAttendanceSyncAt(new java.util.Date());
@@ -783,10 +795,17 @@ public class LiveSessionProviderController {
         return ResponseEntity.ok("OK");
     }
 
-    private boolean isSignedByBbb(String authorization, String sessionId) {
-        String instituteId = liveSessionRepository.findById(sessionId)
+    private String instituteOf(String sessionId) {
+        return sessionId == null ? null : liveSessionRepository.findById(sessionId)
                 .map(vacademy.io.admin_core_service.features.live_session.entity.LiveSession::getInstituteId).orElse(null);
-        return BbbReportSignature.isValid(authorization, bbbMeetingManager.sharedSecrets(instituteId),
+    }
+
+    /** Classes created before the address was signed call back without it: log first, then enforce. */
+    @org.springframework.beans.factory.annotation.Value("${security.class-ended-signature.mode:log}")
+    private String classEndedSignatureMode = "log";
+
+    private boolean isSignedByBbb(String authorization, String sessionId) {
+        return BbbReportSignature.isValid(authorization, bbbMeetingManager.sharedSecrets(instituteOf(sessionId)),
                 java.time.Instant.now());
     }
 

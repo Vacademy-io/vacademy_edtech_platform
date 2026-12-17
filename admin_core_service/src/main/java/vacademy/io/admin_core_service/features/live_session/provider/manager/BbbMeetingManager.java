@@ -425,6 +425,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             String callbackUrl = bbbCallbackBaseUrl
                     + "/admin-core-service/live-sessions/provider/meeting/bbb-callback?scheduleId="
                     + request.getScheduleId();
+            if (secret != null && !secret.isBlank()) {
+                callbackUrl += "&sig=" + vacademy.io.admin_core_service.features.live_session.provider.util
+                        .ClassEndedSignature.of(request.getScheduleId(), secret);
+            }
             params.put("meta_endCallbackUrl", callbackUrl);
 
             // Analytics callback — BBB POSTs per-attendee duration & engagement data after meeting ends

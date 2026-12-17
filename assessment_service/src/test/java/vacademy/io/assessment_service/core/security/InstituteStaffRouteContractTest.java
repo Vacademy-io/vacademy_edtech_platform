@@ -40,7 +40,7 @@ class InstituteStaffRouteContractTest {
     private static final Set<String> CHECKED_IN_THE_CONTROLLER = Set.of(
             "AiEvaluationController", "CopyCheckRubricController", "CopyIntakeController", "ScanStationController",
             "OmrController", "AssessmentFolderController", "QuestionPaperFolderController", "QuestionLibraryController",
-            "ReportProfileController", "SubmissionReviewController",
+            "ReportProfileController", "SubmissionReviewController", "ContentLibraryController",
             // platform super admin only
             "QuestionLibrarySuperAdminController", "AssessmentNotificationController", "SchedulerTestController",
             // templates carry no institute
