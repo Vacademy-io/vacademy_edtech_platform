@@ -100,6 +100,7 @@ const PUBLIC_ROUTES = [
   "/learner-invitation-response",
   "/payment-result",
   "/audience-response",
+  "/survey-response", // A survey opened from its public link, no sign-in
   "/apply", // An enquiry's own link to apply for admission
   "/booking-response", // Public Calendly-style booking page
   "/booking-manage", // Public manage-booking page (token link)
