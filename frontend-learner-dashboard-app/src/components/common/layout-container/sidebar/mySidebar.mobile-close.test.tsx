@@ -60,6 +60,9 @@ vi.mock(
   "@/routes/syllabus-progress/-services/syllabus-progress-service",
   () => ({ hasSyllabus: () => false, useMySyllabus: () => ({}) })
 );
+vi.mock("@/components/survey/use-my-surveys", () => ({
+  useMySurveys: () => ({ data: [] }),
+}));
 vi.mock("./utils", () => ({
   getHamBurgerSidebarItemsData: () => [],
   stripOfflineEntries: (items: unknown[]) => items,

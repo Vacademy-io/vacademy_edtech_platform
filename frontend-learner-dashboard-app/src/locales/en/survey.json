@@ -16,6 +16,9 @@
     "fillAgain": "Fill again",
     "view": "Open"
   },
+  "widget": {
+    "viewAll": "View all ({{count}})"
+  },
   "form": {
     "untitled": "Survey",
     "required": "Required",
