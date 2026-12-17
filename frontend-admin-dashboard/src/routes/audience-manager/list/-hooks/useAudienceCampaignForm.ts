@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import {
     buildAudienceCampaignSchema,
     AudienceCampaignForm,
-    defaultFormValues,
+    getDefaultFormValues,
 } from '../-schema/AudienceCampaignSchema';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 
@@ -24,7 +24,7 @@ export const useAudienceCampaignForm = (initialValues?: AudienceCampaignForm) =>
 
     const form = useForm<AudienceCampaignForm>({
         resolver: zodResolver(audienceCampaignSchema),
-        defaultValues: initialValues || defaultFormValues,
+        defaultValues: initialValues || getDefaultFormValues(),
         mode: 'onChange',
     });
 
@@ -62,7 +62,7 @@ export const useAudienceCampaignForm = (initialValues?: AudienceCampaignForm) =>
             setIsSubmitting(true);
             try {
                 await onSubmit(data);
-                reset(initialValues || defaultFormValues);
+                reset(initialValues || getDefaultFormValues());
             } catch (error) {
                 console.error('Form submission error:', error);
             } finally {
@@ -71,7 +71,7 @@ export const useAudienceCampaignForm = (initialValues?: AudienceCampaignForm) =>
         });
 
     const handleReset = () => {
-        reset(initialValues || defaultFormValues);
+        reset(initialValues || getDefaultFormValues());
     };
 
     return {
