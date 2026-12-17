@@ -78,14 +78,10 @@ import {
   SystemTerms,
 } from "@/types/naming-settings";
 
-export const getFromStorage = async (key: string) => {
-  const result = await Preferences.get({ key });
-  return result.value;
-};
+import { getFromStorage, setToStorage } from "@/lib/auth/preferences-storage";
 
-export const setToStorage = async (key: string, value: string) => {
-  await Preferences.set({ key, value });
-};
+// Re-exported so existing imports from this file keep working.
+export { getFromStorage, setToStorage };
 
 export function LoginForm({
   type,
