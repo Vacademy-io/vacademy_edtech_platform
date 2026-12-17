@@ -3014,7 +3014,9 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
                 : undefined
             }
             allLessonsHref={
-              (coursesWithFreeLessons?.length ?? 0) > 1 ? RouteMatcher.pagePath(tagName, FREE_LESSONS_ROUTE) : undefined
+              (coursesWithFreeLessons?.length ?? 0) > 1
+                ? `${RouteMatcher.pagePath(tagName, FREE_LESSONS_ROUTE)}?course=${encodeURIComponent(courseId)}`
+                : undefined
             }
           />
         </Suspense>
