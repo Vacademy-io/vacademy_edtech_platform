@@ -18,6 +18,9 @@ export const GET_SLIDES_COUNT = `${BASE_URL}/admin-core-service/open/slide/v1/sl
 export const SUBMIT_RATING_URL = `${BASE_URL}/admin-core-service/rating`;
 export const GET_ALL_USER_RATINGS = `${BASE_URL}/admin-core-service/open/rating/get-source-ratings`;
 export const GET_ALL_RATING_SUMMARY = `${BASE_URL}/admin-core-service/open/rating/summary`;
+/** Approved (ACTIVE) feedback for a whole course, across all its batches. */
+export const GET_PACKAGE_RATINGS = `${BASE_URL}/admin-core-service/open/rating/get-package-ratings`;
+export const GET_PACKAGE_RATING_SUMMARY = `${BASE_URL}/admin-core-service/open/rating/package-summary`;
 export const GET_COURSE_DETAILS = `${BASE_URL}/admin-core-service/open/packages/v1/package-detail`;
 /** @deprecated Use GET_COURSE_INIT instead - this fetches ALL courses */
 export const GET_ALL_COURSE_DETAILS = `${BASE_URL}/admin-core-service/open/v1/learner-study-library/init`;
