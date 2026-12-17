@@ -145,6 +145,11 @@ interface AddCustomFieldDialogProps {
      * picker and a per-option parent value. Callers that omit it see no change.
      */
     parentCandidates?: ParentFieldCandidate[];
+    /**
+     * For forms that only collect an answer: hides "Default Value" and WhatsApp verification,
+     * which such a form would save and then ignore.
+     */
+    answerOnly?: boolean;
 }
 
 const NO_PARENT = '__none__';
@@ -167,6 +172,7 @@ export const AddCustomFieldDialog = ({
     open: controlledOpen,
     onOpenChange,
     parentCandidates,
+    answerOnly = false,
 }: AddCustomFieldDialogProps) => {
     const { t } = useTranslation('commonCustomFieldDependency');
     const isEditMode = mode === 'edit';
@@ -360,7 +366,9 @@ export const AddCustomFieldDialog = ({
         setIsNameValid(
             trimmed.length > 0 &&
                 (unchanged ||
-                    !existingFieldNames.some((name) => name.toLowerCase() === trimmed.toLowerCase()))
+                    !existingFieldNames.some(
+                        (name) => name.toLowerCase() === trimmed.toLowerCase()
+                    ))
         );
     }, [fieldName, existingFieldNames, isEditMode, initialName]);
 
@@ -423,7 +431,8 @@ export const AddCustomFieldDialog = ({
             {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
             {/* DialogContent hard-codes a fixed 400px width, so the width itself must be
                 overridden — a max-width alone leaves the two-column body squeezed. */}
-            <DialogContent className="flex max-h-[85vh] w-[90vw] max-w-4xl flex-col gap-0 p-0">{/* design-lint-ignore: vw/vh dialog sizing matches MyDialog primitive */}
+            <DialogContent className="flex max-h-[85vh] w-[90vw] max-w-4xl flex-col gap-0 p-0" /* design-lint-ignore: viewport dialog sizing */>
+                {/* design-lint-ignore: vw/vh dialog sizing matches MyDialog primitive */}
                 <div className="flex shrink-0 items-start gap-3 border-b border-neutral-200 p-6">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
                         {isEditMode ? <PencilSimple size={22} /> : <PlusSquare size={22} />}
@@ -450,11 +459,7 @@ export const AddCustomFieldDialog = ({
                             {/* Searchable: the type list is long enough to scroll. */}
                             {/* modal: without it the dialog's scroll-lock swallows wheel
                                 events over this portalled list, so it cannot scroll. */}
-                            <Popover
-                                modal
-                                open={typePickerOpen}
-                                onOpenChange={setTypePickerOpen}
-                            >
+                            <Popover modal open={typePickerOpen} onOpenChange={setTypePickerOpen}>
                                 <PopoverTrigger asChild>
                                     <button
                                         type="button"
@@ -467,7 +472,11 @@ export const AddCustomFieldDialog = ({
                                         <CaretDown size={14} className="opacity-60" />
                                     </button>
                                 </PopoverTrigger>
-                                <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">{/* design-lint-ignore: radix css var, not a spacing token */}
+                                <PopoverContent
+                                    align="start"
+                                    className="w-[--radix-popover-trigger-width] p-0" /* design-lint-ignore: match trigger width */
+                                >
+                                    {/* design-lint-ignore: radix css var, not a spacing token */}
                                     <Command>
                                         <CommandInput
                                             placeholder="Search field type…"
@@ -481,8 +490,7 @@ export const AddCustomFieldDialog = ({
                                                         key={ft.value}
                                                         value={ft.label}
                                                         onSelect={() => {
-                                                            const val =
-                                                                ft.value as CustomFieldType;
+                                                            const val = ft.value as CustomFieldType;
                                                             setSelectedType(val);
                                                             // Options survive a move between
                                                             // choice types (dropdown → radio →
@@ -623,7 +631,7 @@ export const AddCustomFieldDialog = ({
                             />
                         )}
 
-                        {selectedType !== 'checkbox' && selectedType !== 'file' && (
+                        {!answerOnly && selectedType !== 'checkbox' && selectedType !== 'file' && (
                             <div className="flex flex-col gap-1">
                                 <Label className="text-body font-semibold">
                                     3. Default Value (Optional)
@@ -686,7 +694,7 @@ export const AddCustomFieldDialog = ({
                         )}
 
                         {/* Only on field types a code can be delivered to. */}
-                        {CAN_VERIFY(selectedType) && (
+                        {!answerOnly && CAN_VERIFY(selectedType) && (
                             <>
                                 <div className="rounded-lg border border-neutral-200 p-3">
                                     <div className="flex items-center justify-between gap-3">
@@ -726,7 +734,9 @@ export const AddCustomFieldDialog = ({
                                             label="Template name"
                                             inputPlaceholder="Leave blank to use this institute's OTP template"
                                             input={verifyTemplate}
-                                            onChangeFunction={(e) => setVerifyTemplate(e.target.value)}
+                                            onChangeFunction={(e) =>
+                                                setVerifyTemplate(e.target.value)
+                                            }
                                             size="large"
                                             className="w-full"
                                         />
@@ -735,7 +745,9 @@ export const AddCustomFieldDialog = ({
                                             label="Template language"
                                             inputPlaceholder="en"
                                             input={verifyLanguage}
-                                            onChangeFunction={(e) => setVerifyLanguage(e.target.value)}
+                                            onChangeFunction={(e) =>
+                                                setVerifyLanguage(e.target.value)
+                                            }
                                             size="large"
                                             className="w-full"
                                         />
@@ -754,11 +766,7 @@ export const AddCustomFieldDialog = ({
                                     <span className="flex items-center gap-2 text-body">
                                         <Gear size={18} /> Advanced Options
                                     </span>
-                                    {showAdvanced ? (
-                                        <CaretUp size={16} />
-                                    ) : (
-                                        <CaretDown size={16} />
-                                    )}
+                                    {showAdvanced ? <CaretUp size={16} /> : <CaretDown size={16} />}
                                 </button>
                                 {showAdvanced && (
                                     <div className="flex flex-col gap-3 border-t border-neutral-200 p-3">
@@ -924,8 +932,7 @@ export const AddCustomFieldDialog = ({
                                         options={optionValues}
                                         config={{
                                             heading: checkboxHeading.trim() || undefined,
-                                            description:
-                                                checkboxDescription.trim() || undefined,
+                                            description: checkboxDescription.trim() || undefined,
                                         }}
                                     />
                                 </div>
