@@ -21,6 +21,11 @@ import vacademy.io.assessment_service.features.content_library.dto.ContentLibrar
 import vacademy.io.assessment_service.features.content_library.dto.ContentLibraryDtos.Material;
 import vacademy.io.assessment_service.features.content_library.dto.ContentLibraryDtos.MaterialPage;
 import vacademy.io.assessment_service.features.content_library.dto.ContentLibraryDtos.Pack;
+import vacademy.io.assessment_service.features.content_library.dto.ContentLibraryDtos.SearchRequest;
+import vacademy.io.assessment_service.features.content_library.dto.ContentLibraryDtos.SearchResponse;
+import vacademy.io.assessment_service.features.content_library.service.ContentLibrarySearchIndexer;
+import vacademy.io.assessment_service.features.content_library.service.ContentLibrarySearchService;
+import vacademy.io.assessment_service.features.content_library.service.ContentLibrarySearchStore;
 import vacademy.io.assessment_service.features.content_library.service.ContentLibraryService;
 import vacademy.io.assessment_service.features.question_library.service.QuestionLibraryAccess;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -35,6 +40,9 @@ import java.util.Map;
 public class ContentLibraryController {
 
     private final ContentLibraryService service;
+    private final ContentLibrarySearchService searchService;
+    private final ContentLibrarySearchStore searchStore;
+    private final ContentLibrarySearchIndexer searchIndexer;
     private final QuestionLibraryAccess libraryAccess;
     private final AssessmentFolderAccessGuard accessGuard;
 
@@ -57,6 +65,18 @@ public class ContentLibraryController {
                                              @RequestBody(required = false) FilterRequest request) {
         accessGuard.requireStaff(user, clientId, instituteId);
         return ResponseEntity.ok(service.list(instituteId, request, pageNo, pageSize));
+    }
+
+    /** Videos, PDFs, interactive pages and questions in one answer, with the tags that narrow it down. */
+    @PostMapping("/search")
+    public ResponseEntity<SearchResponse> search(@RequestAttribute("user") CustomUserDetails user,
+                                                 @RequestHeader(value = "clientId", required = false) String clientId,
+                                                 @RequestParam("instituteId") String instituteId,
+                                                 @RequestParam(value = "pageNo", defaultValue = "0") int pageNo,
+                                                 @RequestParam(value = "pageSize", defaultValue = "24") int pageSize,
+                                                 @RequestBody SearchRequest request) {
+        accessGuard.requireStaff(user, clientId, instituteId);
+        return ResponseEntity.ok(searchService.search(instituteId, request, pageNo, pageSize));
     }
 
     @GetMapping("/pack")
@@ -101,7 +121,9 @@ public class ContentLibraryController {
                                                       @RequestParam("instituteId") String instituteId,
                                                       @RequestBody ImportRequest request) {
         requireOwner(user, clientId, instituteId);
-        return ResponseEntity.ok(service.importItems(instituteId, user.getUserId(), request));
+        ImportResponse done = service.importItems(instituteId, user.getUserId(), request);
+        searchIndexer.ask();
+        return ResponseEntity.ok(done);
     }
 
     @PostMapping("/materials/approve")
@@ -110,7 +132,9 @@ public class ContentLibraryController {
                                                         @RequestParam("instituteId") String instituteId,
                                                         @RequestBody IdsRequest request) {
         requireOwner(user, clientId, instituteId);
-        return ResponseEntity.ok(Map.of("approved", service.approve(instituteId, request.ids())));
+        int approved = service.approve(instituteId, request.ids());
+        searchIndexer.ask();
+        return ResponseEntity.ok(Map.of("approved", approved));
     }
 
     @PostMapping("/materials/remove")
@@ -119,7 +143,9 @@ public class ContentLibraryController {
                                                        @RequestParam("instituteId") String instituteId,
                                                        @RequestBody IdsRequest request) {
         requireOwner(user, clientId, instituteId);
-        return ResponseEntity.ok(Map.of("removed", service.remove(instituteId, request.ids())));
+        int removed = service.remove(instituteId, request.ids());
+        if (removed > 0) searchStore.dropItems(request.ids());
+        return ResponseEntity.ok(Map.of("removed", removed));
     }
 
     private void requireOwner(CustomUserDetails user, String clientId, String instituteId) {

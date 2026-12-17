@@ -568,6 +568,16 @@ public class QuestionLibraryService {
         return page.map(q -> rows.get(q.getId()));
     }
 
+    /** Questions picked by the library search, which has already checked their topics. Order is not kept. */
+    @Transactional(readOnly = true)
+    public List<LibraryQuestionDto> questionsByIds(QuestionLibraryScope.View view, Collection<String> ids) {
+        if (view.empty() || ids.isEmpty()) return List.of();
+        List<QuestionDTO> found = questionRepository.findAllById(ids).stream()
+                .filter(q -> view.owner().equals(q.getInstituteId()) && !"DELETED".equals(q.getStatus()))
+                .map(q -> new QuestionDTO(q, true)).toList();
+        return found.isEmpty() ? List.of() : toRows(view, found);
+    }
+
     /**
      * Random questions per difficulty from the given topics, for building a test quickly.
      * Nothing is written and nothing is copied: the caller shows these first, and adding

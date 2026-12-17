@@ -96,20 +96,21 @@ public class ContentLibraryStore {
                            WHERE p.material_id = m.id AND p.node_id = ANY(string_to_array(:nodes, ',')))
               AND (:kinds = '' OR m.kind = ANY(string_to_array(:kinds, ',')))
               AND (:languages = '' OR m.language = ANY(string_to_array(:languages, ',')))
-              AND (:search = '' OR m.title ILIKE :pattern)
+              AND NOT EXISTS (SELECT 1 FROM unnest(string_to_array(:words, ' ')) AS w(word)
+                               WHERE m.title NOT ILIKE '%' || w.word || '%')
             """;
 
     private static MapSqlParameterSource filter(Collection<String> nodeIds, List<String> kinds, List<String> languages,
                                                 String search, String statuses) {
-        String text = search == null ? "" : search.trim();
-        String escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        // Every word has to be in the title, in any order. No words means no rows to check.
+        String words = search == null ? "" : search.trim().replaceAll("\\s+", " ")
+                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return new MapSqlParameterSource()
                 .addValue("statuses", statuses)
                 .addValue("nodes", csv(nodeIds))
                 .addValue("kinds", csv(kinds))
                 .addValue("languages", csv(languages))
-                .addValue("search", text)
-                .addValue("pattern", "%" + escaped + "%");
+                .addValue("words", words);
     }
 
     /** The best items of one kind for a chapter and what is below it. */
@@ -125,6 +126,13 @@ public class ContentLibraryStore {
                    AND EXISTS (SELECT 1 FROM content_library_material_node p
                                 WHERE p.material_id = m.id AND p.node_id = ANY(string_to_array(:nodes, ',')))
                 """, Map.of("ids", csv(ids), "nodes", csv(visibleNodes), "statuses", statuses), MATERIAL);
+    }
+
+    /** Items by id. The caller has already checked that the institute may see them. */
+    public List<Material> active(Collection<String> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.query("SELECT " + COLUMNS + " FROM content_library_material m "
+                + "WHERE m.status = 'ACTIVE' AND m.id = ANY(string_to_array(:ids, ','))", Map.of("ids", csv(ids)), MATERIAL);
     }
 
     // ------------------------------------------------------------ import
