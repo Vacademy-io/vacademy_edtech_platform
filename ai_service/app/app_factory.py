@@ -92,6 +92,7 @@ from .routers.chat_with_pdf import router as chat_with_pdf_router
 from .routers.retry import router as retry_router
 from .routers.translation import router as translation_router
 
+from .core.log_privacy import AddressMaskingFormatter, mask_handlers
 from .db import db_session
 from .repositories.ai_task_repository import ensure_ai_task_schema
 from .models.file_conversion import ensure_file_conversion_schema
@@ -101,13 +102,10 @@ from .services.ai_task_service import sweep_stale_tasks
 
 
 # Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.StreamHandler(sys.stdout)
-    ]
-)
+_stdout = logging.StreamHandler(sys.stdout)
+_stdout.setFormatter(AddressMaskingFormatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
+logging.basicConfig(level=logging.INFO, handlers=[_stdout])
+mask_handlers("uvicorn", "uvicorn.access", "uvicorn.error")
 
 
 @asynccontextmanager
