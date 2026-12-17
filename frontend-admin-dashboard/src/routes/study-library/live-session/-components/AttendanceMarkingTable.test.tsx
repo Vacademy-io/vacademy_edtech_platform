@@ -130,7 +130,7 @@ beforeEach(() => {
 });
 
 describe('AttendanceMarkingTable — existing behaviour', () => {
-    it('shows the same default columns as before (plus custom fields), new ones hidden', async () => {
+    it('shows the same default columns as before (plus custom fields and talk time / raise hands), the rest hidden', async () => {
         renderTable();
         await screen.findByText('Guest School');
         const h = headers();
@@ -144,6 +144,8 @@ describe('AttendanceMarkingTable — existing behaviour', () => {
                 'Roll No',
                 expect.stringContaining('columns.duration'),
                 expect.stringContaining('columns.activePoints'),
+                'columns.talkTime',
+                'columns.raiseHands',
                 'columns.mode',
             ])
         );
@@ -220,6 +222,8 @@ describe('AttendanceMarkingTable — Manage Column + CSV', () => {
             'Roll No',
             'csv.durationMin',
             'csv.activePoints',
+            'csv.talkTimeMin',
+            'csv.raiseHands',
             'csv.mode',
         ]);
         const asha = rows.find((r) => r['csv.name'] === 'Asha Learner')!;
