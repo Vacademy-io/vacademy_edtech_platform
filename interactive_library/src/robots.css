@@ -1,0 +1,25 @@
+/* Our frame around the robot simulator: what to do on top, program on the left, robot on the right. */
+html, body { position:static; overflow:hidden; }
+body { background:#fff; color:#1f2937; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif; height:100%; }
+body > header, .menuBar, .panelControlsArea, .runSim, .world, .reset, #navSim, .worldInfo:empty, .worldInfo .mission, .challenge .worldInfo { display:none !important; }
+#lesson { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:8px 12px; border-bottom:1px solid #e5e7eb; }
+#lesson h1 { font-size:17px; line-height:1.25; margin:0; } #lesson p { margin:0; } #lesson .what { flex:1 1 300px; min-width:0; }
+#lesson .hint { display:none; color:#4b5563; } #lesson.open .hint { display:block; }
+#lesson .do { display:flex; gap:8px; align-items:center; }
+#lesson button { font:inherit; min-height:40px; padding:6px 14px; border:1px solid #d1d5db; border-radius:8px; background:#fff; color:#1f2937; cursor:pointer; white-space:nowrap; }
+#lesson button:hover { border-color:#3949ab; } #lesson button:focus-visible { outline:3px solid #9fa8da; outline-offset:1px; }
+#lesson #go { background:#15803d; border-color:#15803d; color:#fff; font-weight:600; min-width:92px; } #lesson #go.on { background:#b91c1c; border-color:#b91c1c; }
+main { min-height:0; } nav { margin-top:6px; border-color:#e5e7eb; } nav ul.panelTabs { padding-left:17px; } nav ul.panelTabs li { color:#6b7280; } nav ul.panelTabs li.active { color:#3949ab; font-weight:600; }
+#credit { padding:4px 12px; border-top:1px solid #e5e7eb; font-size:12px; color:#6b7280; } #credit a { color:inherit; }
+.cameraSelector, .cameraSelectorShort { font-size:200%; top:.5em; right:.5em; } .console { font-size:14px; }
+.sensors { top:.4em !important; left:.5em !important; } .ruler { top:1.9em; left:.5em; } .joystick { top:3.4em; left:.5em; } .hubButtons { top:4.9em; left:.5em; }
+.sensors, .ruler.closed, .joystick.closed, .hubButtons.closed, .cameraSelector.closed { color:#1f2937; opacity:.75; text-shadow:0 0 3px #fff, 0 0 6px #fff; }
+#simPanel { background:#33334c; } #pythonCode { font-size:15px; }
+#starting { position:fixed; inset:0; z-index:9998; background:#fff; display:flex; align-items:center; justify-content:center; color:#4b5563; text-align:center; padding:24px; }
+@media (min-width:820px) {
+  .panels .panel { width:50%; } .panels #simPanel { left:50%; z-index:0; border-left:1px solid #e5e7eb; box-sizing:border-box; }
+}
+@media (max-width:819px) {
+  #navSim { display:block !important; } #lesson { padding:6px 8px; } #lesson h1 { font-size:16px; } #lesson .what { font-size:14px; } #lesson .do { width:100%; } #lesson #go { flex:1; }
+  .blocklyTreeLabel { font-size:13px !important; } .blocklyTreeRow { padding-right:4px !important; }
+}

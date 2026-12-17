@@ -70,3 +70,19 @@ The aim, theory, steps and quizzes are shown in our layout (`src/vlab.js`). The 
 Left out: experiments without the licence file, and those that need Java, a server, or a paid library (Syncfusion, Kendo, amCharts, FusionCharts).
 
     NODE_PATH=... node tools/build_vlabs.mjs <projects> <list.json> dist/vlabs <cache> items.json
+
+## Robotics
+
+Three simulators, each with our own page around it. All activities are in `src/*-tasks.mjs`; every challenge was solved once by a program before it went live.
+
+| Pages | Simulator | Licence | What we change |
+|---|---|---|---|
+| `robots/index.html?task=` | [Gears](https://github.com/QuirkyCort/gears) by A Posteriori, commit `e21aae93` | GPL 3.0 | `tools/build_robots.mjs`: one page per task, our strip, floors and starter robot, plain messages, no outside requests. `src/robots.js`, `src/robots.css` and `src/robot-tasks.mjs` are GPL 3.0 as well. |
+| `arm/index.html?task=` | [Rocksi](https://github.com/ndahn/Rocksi) by Nikolas Dahn and Lukas Greipel | MIT | `tools/build_arm.mjs` replaces its page with `src/arm.js`; its arm, movement and blocks stay. |
+| `microbit/index.html?task=` | [MicroPython micro:bit simulator](https://github.com/microbit-foundation/micropython-microbit-v2-simulator) v0.2.0 | MIT | Nothing in the simulator; `src/microbit.js` is our page, the activities are ours. |
+
+- Gears scenery: Kay Lousberg, Quaternius, Kenney (CC0); crates by Texasfunk101 (CC BY 3.0); football field by Nuno Tavares (CC BY-SA 2.5). Its floors without a licence are replaced by our own (`tools/draw_robot_floors.py`). Its lessons, and the FLL, WRO and paintball worlds, are not carried.
+- Arm models: Franka Emika and Rethink Robotics (Apache 2.0), Niryo (GPL 3.0), Robotiq grippers (BSD). Their licence files are served beside the models; `tools/shrink_arm_models.py` makes the meshes small.
+- The editor on the micro:bit pages is Ace (BSD).
+
+How to build each one is written at the top of its file in `tools/`.
