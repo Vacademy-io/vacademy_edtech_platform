@@ -457,6 +457,42 @@ def test_a_one_mark_list_is_marked_by_its_ticks_and_crosses():
           str(len(texts)))
 
 
+def test_list_rows_follow_the_numbered_lines():
+    print("a question dropped by the reader still gets its own line")
+    import numpy as np
+
+    ink = np.zeros((600, 400))
+    tops = [40 + 57 * i for i in range(8)]            # eight written lines, Q1..Q8
+    for t in tops:
+        ink[t:t + 14, 20:200] = 1.0
+    imap = {"ink": ink, "sx": 1.0, "sy": 1.0, "x0": 0}
+    rows = {f"r{i}": fitz.Rect(20, tops[i - 1] - 3, 200, tops[i - 1] + 17) for i in (1, 2, 3, 4, 5, 6)}
+    rows["r8"] = fitz.Rect(20, tops[7] - 3, 580, tops[7] + 17)     # Q7's row was never read: Q7 and Q8 share r8
+    ends = {k: r.x1 for k, r in rows.items()}
+    texts = {k: "" for k in rows}
+    marks = [({"question_number": n}, {}, f"r{n}") for n in (1, 2, 3, 4, 5, 6)]
+    marks += [({"question_number": 7}, {}, "r8"), ({"question_number": 8}, {}, "r8")]
+    out = annotator._number_list_rows(marks, rows, ends, texts, imap, 57.0)
+    by_q = {e[0]["question_number"]: e[2] for e in out}
+    check("every question has a row of its own", len(set(by_q.values())) == 8, str(by_q))
+    middle = lambda q: (rows[by_q[q]].y0 + rows[by_q[q]].y1) / 2.0
+    check("each row sits on its question's line", all(abs(middle(q) - (tops[q - 1] + 7)) < 6 for q in range(1, 9)),
+          str({q: round(middle(q)) for q in range(1, 9)}))
+    # The last answer runs on to a second line: the extra line at the foot is not a question's.
+    ink[tops[7] + 40:tops[7] + 54, 20:120] = 1.0
+    rows3 = {k: fitz.Rect(r) for k, r in rows.items()}
+    runon = annotator._number_list_rows(list(marks), rows3, dict(ends), dict(texts), imap, 57.0)
+    by_q3 = {e[0]["question_number"]: e[2] for e in runon}
+    check("a run-on line under the list does not shift the questions", len(set(by_q3.values())) == 8 and
+          abs((rows3[by_q3[1]].y0 + rows3[by_q3[1]].y1) / 2.0 - (tops[0] + 7)) < 6, str(by_q3))
+    # Far more lines than questions is not guessed at.
+    for k in (1, 2, 3):
+        ink[tops[k] + 28:tops[k] + 40, 20:200] = 1.0
+    rows2 = {k: fitz.Rect(r) for k, r in rows.items()}
+    again = annotator._number_list_rows(list(marks), rows2, dict(ends), dict(texts), imap, 57.0)
+    check("a page with many stray lines is left as it was", again == marks and rows2 == rows)
+
+
 def test_review_regressions() -> None:
     print("review: answers that must keep reading as they did")
     lettered = [{"text": t} for t in ("A. Knows", "B. knew", "C. known", "D. knowing")]
@@ -607,6 +643,7 @@ if __name__ == "__main__":
     test_letters_in_order()
     test_prompt_hint()
     test_list_layout_render()
+    test_list_rows_follow_the_numbered_lines()
     test_review_regressions()
     test_review_render()
     print()
