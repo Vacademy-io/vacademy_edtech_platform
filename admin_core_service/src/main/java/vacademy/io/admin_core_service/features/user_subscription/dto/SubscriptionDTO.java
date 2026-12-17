@@ -45,6 +45,7 @@ public class SubscriptionDTO {
     // user-plan-payment request with PaymentType RENEWAL. Rendered when
     // canRenewManually is true (autopay off / cancelled / failed / expired).
     private Double planPrice;
+    private Double recurringPrice;
     private String vendorId;
     private boolean canRenewManually;
 
