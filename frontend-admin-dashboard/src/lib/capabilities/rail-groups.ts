@@ -362,7 +362,7 @@ export const RAIL_SECTIONS: Partial<Record<SidebarCategory, { id: string; tabIds
         },
         {
             id: 'teaching',
-            tabIds: ['live-sessions', 'assessments-tests', 'doubt-management', 'mentorship'],
+            tabIds: ['live-sessions', 'assessments-tests', 'surveys', 'doubt-management', 'mentorship'],
         },
         {
             id: 'engagement',
