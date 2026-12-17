@@ -18,7 +18,6 @@ export const Route = createFileRoute("/parent/")({
   component: ParentPortalIndex,
 });
 
-export default ParentPortalIndex;
 
 function ParentPortalIndex() {
   const { t } = useTranslation("parent");
