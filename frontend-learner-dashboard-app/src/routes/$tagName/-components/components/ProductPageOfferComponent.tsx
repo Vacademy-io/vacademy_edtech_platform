@@ -51,6 +51,7 @@ import { openSiteCartDrawer } from "../site-cart/site-cart-events";
 import { cartItemFromMapping } from "../site-cart/site-cart-items";
 import { pageSells, storeCartRoute } from "../site-cart/store-sale";
 import { useStoreSale } from "../site-cart/use-store-sale";
+import { useNearViewport } from "../site-cart/use-near-viewport";
 import {
   useFallbackCartReopen,
   useHasSiteCartOpener,
@@ -412,7 +413,11 @@ export const ProductPageOfferComponent: React.FC<ProductPageOfferProps> = ({
   // store sells goes in; any other keeps a link to THIS page's checkout (its
   // own prices and coupons) instead of an add that could never be paid for —
   // unless this page would charge it twice too (see storeCartRoute).
-  const storeSale = useStoreSale(instituteId, globalSettings?.siteCart, siteCartOn);
+  // The store list is the whole shop (hundreds of courses), and only this section's
+  // buttons wait on it: ask for it as the visitor approaches, not with the page.
+  const [sectionNode, setObservedNode] = useState<HTMLElement | null>(null);
+  const nearSection = useNearViewport(sectionNode);
+  const storeSale = useStoreSale(instituteId, globalSettings?.siteCart, siteCartOn, nearSection);
   const ownPageSells = useMemo(() => pageSells(data?.mappings), [data]);
   const { enabled: languagesEnabled, locale, baseLocale } = useCatalogueLocale();
   const siteLang = languagesEnabled && locale !== baseLocale ? locale : undefined;
@@ -675,6 +680,7 @@ export const ProductPageOfferComponent: React.FC<ProductPageOfferProps> = ({
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const setSectionNode = useCallback((node: HTMLElement | null) => {
     if (!node) return;
+    setObservedNode(node);
     setPortalHost((node.closest("[data-catalogue-theme]") as HTMLElement) || document.body);
   }, []);
 

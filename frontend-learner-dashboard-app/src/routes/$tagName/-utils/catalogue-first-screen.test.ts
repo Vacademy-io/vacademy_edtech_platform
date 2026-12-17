@@ -176,7 +176,7 @@ const BROWSER = "Mozilla/5.0 (Linux; Android 11) Chrome/124.0 Mobile Safari/537.
 
 const visit = async (
     url: string,
-    { env = { PRERENDER_HOSTS: "main.example" } as object, config = catalogue() as object, rootTag = "main" as string | null, fontCss = FONT_CSS } = {},
+    { env = { PRERENDER_HOSTS: "main.example" } as object, config = catalogue() as object, rootTag = "main" as string | null, fontCss = FONT_CSS, userAgent = BROWSER } = {},
 ) => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
@@ -190,7 +190,7 @@ const visit = async (
         return new Response("", { status: 404 });
     });
     let asked: Request | undefined;
-    const request = new Request(url, { headers: { "user-agent": BROWSER, accept: "text/html", "if-none-match": '"abc"' } });
+    const request = new Request(url, { headers: { "user-agent": userAgent, accept: "text/html", "if-none-match": '"abc"' } });
     const response = await onRequest({
         request,
         env,
@@ -226,6 +226,14 @@ describe("the edge handler", () => {
         expect(calls).toEqual([]);
         expect(asked).toBeUndefined();
         expect(response.headers.get("etag")).toBe('"abc"');
+    });
+
+    it("serves a desktop the page as before, with no backend call", async () => {
+        const { html, calls } = await visit("https://main.example/", {
+            userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
+        });
+        expect(html).toBe(SHELL);
+        expect(calls).toEqual([]);
     });
 
     it.each([
