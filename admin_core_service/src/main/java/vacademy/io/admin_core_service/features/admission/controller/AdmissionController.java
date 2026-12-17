@@ -72,6 +72,9 @@ public class AdmissionController {
             @RequestBody BulkAdmissionSubmitRequestDTO request,
             @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfInstitute("admissions.bulkSubmit", userDetails,
+                request == null ? null : request.getInstituteId());
+
         int successful = 0;
         int failed = 0;
         java.util.List<BulkAdmissionRowResultDTO> results = new java.util.ArrayList<>();
