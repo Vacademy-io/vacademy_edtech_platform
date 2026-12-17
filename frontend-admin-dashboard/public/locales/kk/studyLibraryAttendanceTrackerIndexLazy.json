@@ -93,6 +93,10 @@
         "mobileNumber": "Ұялы телефон нөмірі",
         "email": "Эл. пошта",
         "avgDuration": "Орташа ұзақтық",
+        "activePoints": "Белсенділік ұпайлары",
+        "raiseHands": "Көтерілген қолдар",
+        "talkTime": "Сөйлеу уақыты",
+        "engagementHint": "Таңдалған күндер бойынша жиынтық. BigBlueButton сабақ есебін жібергенше (кешке дейін) сызықша көрсетіледі.",
         "liveClassesAttendance": "Тікелей сабақтар және қатысу",
         "attended": "Қатысты",
         "viewMore": "Толығырақ"
@@ -113,7 +117,10 @@
         "enrollmentStatus": "Тіркелу күйі",
         "attendancePercent": "Қатысу %",
         "classesAttended": "Қатысқан сабақтар",
-        "avgDuration": "Орташа ұзақтық"
+        "avgDuration": "Орташа ұзақтық",
+        "activePoints": "Белсенділік ұпайлары",
+        "raiseHands": "Көтерілген қолдар",
+        "talkTime": "Сөйлеу уақыты"
     },
     "dateFilter": {
         "label": "Күндер аралығы",

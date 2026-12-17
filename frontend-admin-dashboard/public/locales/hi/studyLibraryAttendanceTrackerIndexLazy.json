@@ -93,6 +93,10 @@
         "mobileNumber": "मोबाइल नंबर",
         "email": "ईमेल",
         "avgDuration": "औसत अवधि",
+        "activePoints": "एक्टिव पॉइंट्स",
+        "raiseHands": "हाथ उठाए",
+        "talkTime": "बोलने का समय",
+        "engagementHint": "चुनी गई तारीखों का कुल। कक्षा की रिपोर्ट BigBlueButton से आने तक (शाम तक लग सकता है) डैश दिखता है।",
         "liveClassesAttendance": "लाइव क्लासें और उपस्थिति",
         "attended": "उपस्थित",
         "viewMore": "और देखें"
@@ -113,7 +117,10 @@
         "enrollmentStatus": "नामांकन स्थिति",
         "attendancePercent": "उपस्थिति %",
         "classesAttended": "उपस्थित क्लासें",
-        "avgDuration": "औसत अवधि"
+        "avgDuration": "औसत अवधि",
+        "activePoints": "एक्टिव पॉइंट्स",
+        "raiseHands": "हाथ उठाए",
+        "talkTime": "बोलने का समय"
     },
     "dateFilter": {
         "label": "तारीख़ सीमा",

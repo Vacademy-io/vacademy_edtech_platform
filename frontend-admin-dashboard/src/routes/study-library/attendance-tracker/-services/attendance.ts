@@ -28,6 +28,8 @@ export interface SessionType {
     attendanceDetails: string | null;
     attendanceTimestamp: string | null;
     durationMinutes: number | null;
+    /** BBB counters as JSON text (chats, talks, talkTime, raisehand, ...); null until synced. */
+    engagementData?: string | null;
 }
 
 export interface ContentType {
