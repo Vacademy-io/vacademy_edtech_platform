@@ -57,6 +57,7 @@ class _Space:
 
 def _run(monkeypatch, answers, y):
     drawn, labels = [], []
+    monkeypatch.setattr(A, "_PAPER", [None])         # no paper mask left over from another test
     monkeypatch.setattr(A, "_draw_score_badge", lambda *a, **k: drawn.append(a[1]))
     monkeypatch.setattr(A, "_pen_text", lambda page, pt, text, *a, **k: labels.append(text))
     page = types.SimpleNamespace(rect=types.SimpleNamespace(height=800.0), number=0)
@@ -136,3 +137,15 @@ def _run_skipped(monkeypatch, answers):
     page = types.SimpleNamespace(rect=types.SimpleNamespace(height=800.0), number=0)
     got = A._score_in_blank(page, _Space(answers), 13, 4, 300.0, 0.0, 3.0, 20.0, (20.0, 20.0, 20.0, 20.0), skipped=True)
     return got, drawn, labels
+
+
+def test_a_mark_is_not_put_where_the_page_is_not_paper(monkeypatch):
+    import numpy as np
+    mask = np.ones((80, 60), bool)
+    mask[:, 30:] = False                              # the right half is shadow / desk
+    monkeypatch.setattr(A, "_PAPER", [{"rows": 80, "cols": 60, "sx": 10.0, "sy": 10.0, "mask": mask}])
+    assert A._rect_on_paper(fitz.Rect(50, 100, 150, 160)) is True
+    assert A._rect_on_paper(fitz.Rect(400, 100, 500, 160)) is False
+    assert A._rect_on_paper(fitz.Rect(250, 100, 350, 160)) is False     # half of it off the paper
+    monkeypatch.setattr(A, "_PAPER", [None])
+    assert A._rect_on_paper(fitz.Rect(400, 100, 500, 160)) is True       # nothing known: as before
