@@ -53,8 +53,12 @@ const QR_ELEMENT_ID = 'utm-builder-qr-code';
  * than the image and the code centred inside it — the white border IS the quiet
  * zone, not decoration.
  */
-const downloadQr = (fileName: string, onError: () => void) => {
-    const svg = document.getElementById(QR_ELEMENT_ID);
+export const downloadQr = (
+    fileName: string,
+    onError: () => void,
+    elementId: string = QR_ELEMENT_ID
+) => {
+    const svg = document.getElementById(elementId);
     if (!svg) {
         onError();
         return;
