@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Elements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { PaymentForm } from "./PaymentForm";
 import { GET_PAYMENT_GATEWAY_DETAILS_URL } from "@/constants/urls";
 import { cachedGet } from "@/lib/http/clientCache";
