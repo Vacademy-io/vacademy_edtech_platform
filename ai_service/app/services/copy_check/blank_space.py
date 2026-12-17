@@ -160,13 +160,16 @@ class BlankPage:
         return fitz.Rect(x, y, x + width, y + height)
 
     def find(self, width: float, height: float, near_y: float, max_dy: float,
-             y_min: Optional[float] = None, x_weight: float = 0.12) -> Optional[Any]:
+             y_min: Optional[float] = None, x_weight: float = 0.12,
+             below_k: Optional[float] = None) -> Optional[Any]:
         """The blank `width` x `height` box nearest `near_y` (its top), or None.
 
         Below `near_y` is preferred to above it, and the right of the page to
         the left - where a marker writes. `max_dy` is how far above it may go;
         below, where the space under an answer is, it may go further. `y_min`
-        keeps it from climbing above something it must follow.
+        keeps it from climbing above something it must follow. `below_k` replaces the usual
+        reach below (a fraction of `max_dy`): a small one keeps a remark from sliding down into
+        the next question's lines.
         """
         import fitz
         import numpy as np
@@ -180,7 +183,7 @@ class BlankPage:
         ys = np.arange(free.shape[0]) * self.cell
         xs = np.arange(free.shape[1]) * self.cell
         dy = ys - near_y
-        allowed = (dy >= -max_dy) & (dy <= max_dy * _BELOW_REACH)
+        allowed = (dy >= -max_dy) & (dy <= max_dy * (_BELOW_REACH if below_k is None else below_k))
         if y_min is not None:
             allowed &= ys >= y_min
         if not allowed.any():

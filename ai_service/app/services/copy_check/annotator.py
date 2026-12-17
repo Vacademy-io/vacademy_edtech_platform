@@ -3306,7 +3306,8 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     near = page.rect.height * 0.22
     last_top: Optional[float] = None
 
-    def fit(note: str, rect: Any, y_min: Optional[float], reach: float) -> Optional[tuple]:
+    def fit(note: str, rect: Any, y_min: Optional[float], reach: float,
+            below_k: Optional[float] = None) -> Optional[tuple]:
         size = min(base_size, 15.0 * scale * _note_k(page))
         while size >= 7.5 * scale - 0.01:
             best = None
@@ -3316,7 +3317,7 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
                     continue
                 width = block["widest"] * _ADVANCE_SLACK + 6.0
                 spot = space.find(width, block["height"] + block["lift"] + 2.0,
-                                  rect.y0, reach, y_min=y_min)
+                                  rect.y0, reach, y_min=y_min, below_k=below_k)
                 if spot is None:
                     continue
                 cost = abs(spot.y0 - rect.y0) + len(block["lines"]) * block["size"]
@@ -3333,8 +3334,11 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
         named = f"Q{q_no}: {note}" if q_no is not None else note
         found = fit(note, rect, y_min, near)
         if found is not None and abs(found[0].y0 - rect.y0) > line_h * 3.0:
-            # Away from its line: say which question it is about.
-            found = fit(named, rect, y_min, near)
+            # Away from its line: say which question it is about. Praise goes up into the answer's
+            # own lines before it goes down: below an answer's end are the next question's (a
+            # "Q12: ... correct" sat beside Q13's working).
+            above = None if lost else fit(named, rect, y_min, near, below_k=0.15)
+            found = above or fit(named, rect, y_min, near)
         if found is None and lost:
             found = fit(named, rect, None, page.rect.height)
         if found is None:
@@ -3407,12 +3411,16 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
         return _skipped_line_in_blank(page, space, q_no, y, out_of, radius, near, anywhere)
     # The last step is anywhere on the page, where the "Qn" is what says whose
     # mark it is.
-    for k, labelled, reach in ((1.0, True, near), (0.82, True, near), (0.82, False, near),
-                               (0.7, False, near), (0.82, True, anywhere)):
+    # A labelled mark stays with its own answer first (a little below its end at most): further
+    # down are the next question's lines, where "Q12 3/3" read as Q13's.
+    for k, labelled, reach, below in ((1.0, True, near, 0.25), (0.82, True, near, 0.25), (0.62, True, near, 0.25),
+                                      (1.0, True, near, None),
+                                      (0.82, True, near, None), (0.82, False, near, None),
+                                      (0.7, False, near, None), (0.82, True, anywhere, None)):
         size = radius * k * 0.62
         label_w = _pen_text_width(label, size) + 3.0 if labelled else 0.0
         width, height = label_w + (r_l + r_r) * k, (r_u + r_d) * k
-        spot = space.find(width, height, y - height, reach, x_weight=0.35)
+        spot = space.find(width, height, y - height, reach, x_weight=0.35, below_k=below)
         if spot is None:
             continue
         # A mark with no "Qn" says whose it is only by where it sits. Off the line its answer
@@ -4831,18 +4839,20 @@ def _number_list_rows(marks: list, rows: dict, ends: dict, row_texts: dict, imap
         if len(lines) < span or len(lines) > span + 2:
             return marks
         if len(lines) > span:
-            # The last answer's own second line (an assertion-reason option runs on): the question
-            # numbers run down from the list's first line, so the extra lines are the trailing ones,
-            # unless the rows clearly sit lower than that.
-            centres = {n: (rows[e[2]].y0 + rows[e[2]].y1) / 2.0 for e, n in entries if isinstance(n, int)}
-
-            def _cost(start: int) -> float:
-                return sum(abs((lines[start + n - numbers[0]][0] + lines[start + n - numbers[0]][1]) / 2.0 - c)
-                           for n, c in centres.items())
-
-            best = min(range(len(lines) - span + 1), key=_cost)
-            start = best if _cost(best) < _cost(0) * 0.5 else 0
-            lines = lines[start:start + span]
+            # Extra lines under or over the list (the last answer's own second line, a heading):
+            # every question line starts with its number at the list's left edge, and the others
+            # do not, so the lines that carry ink there are the questions'.
+            l0 = max(0, int((min(r.x0 for r in mrows) - 10.0) / sx) - off)
+            l1 = min(ink.shape[1], int((min(r.x0 for r in mrows) + 70.0) / sx) - off + 1)
+            if l1 - l0 < 3:
+                return marks
+            label = [float(ink[max(0, int(t / sy)):max(1, int(b_ / sy)), l0:l1].mean()) for t, b_ in lines]
+            keep = sorted(sorted(range(len(lines)), key=lambda i: -label[i])[:span])
+            weakest_kept = min(label[i] for i in keep)
+            strongest_left = max([label[i] for i in range(len(lines)) if i not in keep] or [0.0])
+            if weakest_kept < strongest_left * 2.0 or weakest_kept <= 0.0:
+                return marks
+            lines = [lines[i] for i in keep]
         by_row: dict[str, list] = {}
         for e, n in entries:
             by_row.setdefault(e[2], []).append((n, e))
@@ -5140,6 +5150,31 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
                                     rng, fitz.Rect(rect.x0, mid - pitch * 0.45, rect.x1, mid + pitch * 0.45), x, x)
                 done.add(id(mark))
                 x = max(x, words_end) + mark_size + 4.0
+                if one_mark_by_tick:
+                    # The mark itself, "1/1" in a ring, in the column at the paper's edge on this row
+                    # (the teacher who asked for the copy wants every question's mark shown, not
+                    # only its tick). Sized to the row so it never reaches the rows around it; on a
+                    # row the writing fills it goes on the free line under or over it.
+                    awarded_v = float(v.get("marks_awarded") or 0)
+                    base_r = max(14.0, min(pitch * 0.42, 26.0 * _page_k(page)))
+                    reach = _ring_reach(page, _badge_text(awarded_v, 1.0), base_r * _BADGE_DIGIT_K)
+                    shrink = min(1.0, pitch * 0.8 / max(1.0, reach[2] + reach[3]))
+                    reach = tuple(c * shrink + 1.0 for c in reach)
+                    spot = None
+                    for dy in (0.0, pitch * 0.2, -pitch * 0.2, pitch * 0.5, -pitch * 0.5, pitch):
+                        cx, cy_ring = edge - reach[1], mid + dy
+                        box = fitz.Rect(cx - reach[0], cy_ring - reach[2], cx + reach[1], cy_ring + reach[3])
+                        if (box.x0 > (x if dy == 0.0 else rect.x0) + 2.0 and _ink_under(imap, box) <= 0.04
+                                and not any(box.intersects(o) for o in placed)):
+                            spot = (cx, cy_ring, box)
+                            break
+                    if spot is not None:
+                        _draw_score_badge(page, fitz.Point(spot[0], spot[1]), awarded_v, out_of=1.0,
+                                          radius=base_r * shrink)
+                        placed.append(spot[2])
+                    else:
+                        done.discard(id(score))        # no room: the normal placement writes "Qn 1/1"
+                        scores.discard(q_no)
 
             note_ann = next((a for a in v.get("annotations") or []
                              if (a.get("style") or "").lower() == "margin_note" and a.get("text")), None)
