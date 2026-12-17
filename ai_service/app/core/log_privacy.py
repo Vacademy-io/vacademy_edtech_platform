@@ -1,10 +1,20 @@
-"""E-mail addresses in log lines keep only their first two letters."""
+"""E-mail addresses in log lines keep their first two letters, phone numbers their last four digits."""
 import logging
 import re
 
 # Starts at a word boundary and stops at the first character that cannot be part of an address,
 # so a long line costs one pass.
 _ADDRESS = re.compile(r"(?<![\w.+-])(\w[\w.+-]?)[\w.+-]{0,62}(@|%40)(?=[\w-]+\.)")
+
+_PHONE = re.compile(
+    r"(?:(?<![\w.+-])|(?<=%2B))(\+?(?:91)?)[6-9]\d{5}(\d{4})(?!\w)"
+    r"|(?<![\w.+-])(\+\d{1,3})\d{4,8}(\d{4})(?!\w)",
+    re.ASCII,
+)
+
+
+def mask_phones(text: str) -> str:
+    return _PHONE.sub(lambda m: f"{m[1] or m[3] or ''}******{m[2] or m[4]}", text)
 
 
 def mask_addresses(text: str) -> str:
@@ -21,7 +31,7 @@ class AddressMaskingFormatter(logging.Formatter):
         self._inner = inner
 
     def format(self, record: logging.LogRecord) -> str:
-        return mask_addresses(self._inner.format(record) if self._inner else super().format(record))
+        return mask_phones(mask_addresses(self._inner.format(record) if self._inner else super().format(record)))
 
 
 def mask_handlers(*logger_names: str) -> None:
