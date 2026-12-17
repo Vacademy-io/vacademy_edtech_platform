@@ -696,6 +696,18 @@ def _point_on_paper(x: float, y: float) -> bool:
     return hi > 0 and (paper["lo"][r] - 1.0) <= x <= (hi + 1.0)
 
 
+def _rect_on_paper(rect: Any, share: float = 0.9) -> bool:
+    """Is (nearly) all of this box on the notebook page? A mark whose box reaches into a shadow or
+    onto the desk loses the strokes that fall there (`_point_on_paper`), and came out as a ring
+    round half a figure ("2/2" drawn as "2"), so no spot is taken that is not paper."""
+    if not _PAPER[0]:
+        return True
+    n = 5
+    pts = [(rect.x0 + rect.width * (i + 0.5) / n, rect.y0 + rect.height * (j + 0.5) / n)
+           for i in range(n) for j in range(n)]
+    return sum(1 for x, y in pts if _point_on_paper(x, y)) >= share * len(pts)
+
+
 def _clip_point(x: float, y: float) -> tuple:
     r = _CLIP[0]
     if r is None:
@@ -3421,6 +3433,11 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
         label_w = _pen_text_width(label, size) + 3.0 if labelled else 0.0
         width, height = label_w + (r_l + r_r) * k, (r_u + r_d) * k
         spot = space.find(width, height, y - height, reach, x_weight=0.35, below_k=below)
+        for _ in range(4):
+            if spot is None or _rect_on_paper(spot):
+                break
+            space.take(spot)           # shadow or desk: the pen would drop half of it
+            spot = space.find(width, height, y - height, reach, x_weight=0.35, below_k=below)
         if spot is None:
             continue
         # A mark with no "Qn" says whose it is only by where it sits. Off the line its answer
@@ -5386,10 +5403,12 @@ def _place_question_scores(doc: Any, placements: dict[int, tuple],
             probe = ring_at(px, py, k)
             if sheet and not sheet.contains(probe):
                 return False
+            if not _rect_on_paper(probe):
+                return False
             return not any(probe.intersects(o) for o in ink)
 
         scale = 1.0
-        if ink and not clear(cx, cy):
+        if (ink or _PAPER[0]) and not clear(cx, cy):
             found = False
             # The right margin first: on a ruled page the strip past the end of
             # the longest line is genuinely empty, and it is where a marker's
