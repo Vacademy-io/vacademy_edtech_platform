@@ -27,6 +27,11 @@ import {
 import { writeTutorGuest } from "@/lib/tutorGuest";
 import { preloadAvatarKit } from "@/hooks/useSpatiusAvatar";
 import { cn } from "@/lib/utils";
+import { parseStudioSearch, type StudioSearch } from "./studio-search";
+
+// Re-exported so existing imports from this file keep working.
+export { parseStudioSearch };
+export type { StudioSearch };
 
 /**
  * Tutezy Studio: name a topic (or hand over a PDF / YouTube link) and a live
@@ -37,23 +42,6 @@ import { cn } from "@/lib/utils";
  * Three screens in one page: build → building (the wait is part of the show)
  * → after the lesson (take it home, get it for your institute).
  */
-export interface StudioSearch {
-  /** Kiosk code (stall screen). */
-  k?: string;
-  /** Visitor code (phones, from the QR). */
-  v?: string;
-  /** Topic key of the lesson that just ended. */
-  done?: string;
-  /** Its title and how many seconds it took to build. */
-  t?: string;
-  s?: string;
-}
-
-export const parseStudioSearch = (search: Record<string, unknown>): StudioSearch => {
-  const str = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : String(v));
-  return { k: str(search.k), v: str(search.v), done: str(search.done), t: str(search.t), s: str(search.s) };
-};
-
 const CODE_KEY = "tutor.studio.code";
 const TUTEZY = "https://tutezy.ai";
 const LEARNER = "https://learner.vacademy.io";
