@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import vacademy.io.admin_core_service.features.institute.dto.settings.GenericSettingRequest;
@@ -23,9 +24,15 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * An institute's fixed camera background for Vacademy Meet (BBB) classes.
@@ -62,6 +69,29 @@ public class BbbCameraBackgroundService {
     private final InstituteSettingService settingService;
     private final MediaService mediaService;
     private final ObjectMapper objectMapper;
+
+    /** Public address of this service, as a teacher's browser reaches it. Same value the class-create call uses. */
+    @Value("${bbb.callback.base-url:${tool.executor.base-url:http://localhost}}")
+    private String publicBaseUrl = "http://localhost";
+
+    /**
+     * When on, the image is served through this service instead of straight from the CDN. A
+     * school network that blocks the CDN host still reaches this service (the admin portal
+     * itself depends on it), so the background loads. Off = the CDN address, as before.
+     */
+    @Value("${bbb.plugins.camera-background.serve-image:true}")
+    private boolean serveImage = true;
+
+    /** Path (under the service) that serves one institute's image: .../{instituteId}/{version}/board.jpg */
+    public static final String IMAGE_PATH = "/admin-core-service/live-sessions/provider/meeting/bbb-camera-image/";
+
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+
+    /** One copy per institute, replaced when the version changes. Images are small (resized to at most 1920x1080 JPEG). */
+    private final Map<String, CachedImage> imageCache = new ConcurrentHashMap<>();
+
+    private record CachedImage(long version, byte[] bytes) {
+    }
 
     public Optional<Config> activeConfig(String instituteId) {
         if (instituteId == null || instituteId.isBlank()) {
@@ -138,18 +168,69 @@ public class BbbCameraBackgroundService {
      * image as the only background, no uploads, and thumbnails read from the same folder.
      */
     public String clientSettingsJson(Config config) {
+        return clientSettingsJson(config, null);
+    }
+
+    /**
+     * Same, with the image address pointing at this service when {@code instituteId} is known
+     * and the service has a public https address; otherwise at the stored (CDN) folder.
+     */
+    public String clientSettingsJson(Config config, String instituteId) {
+        String dir = imageDirFor(config, instituteId);
         Map<String, Object> backgrounds = new LinkedHashMap<>();
         backgrounds.put("enabled", true);
         backgrounds.put("enableVirtualBackgroundUpload", false);
         backgrounds.put("storedOnBBB", false);
         backgrounds.put("showThumbnails", true);
-        backgrounds.put("imagesPath", config.imageDirUrl());
-        backgrounds.put("thumbnailsPath", config.imageDirUrl());
+        backgrounds.put("imagesPath", dir);
+        backgrounds.put("thumbnailsPath", dir);
         backgrounds.put("fileNames", java.util.List.of(FILE_NAME));
         try {
             return objectMapper.writeValueAsString(Map.of("public", Map.of("virtualBackgrounds", backgrounds)));
         } catch (Exception e) {
             return "{}";
+        }
+    }
+
+    String imageDirFor(Config config, String instituteId) {
+        String base = publicBaseUrl == null ? "" : publicBaseUrl.replaceAll("/+$", "");
+        if (!serveImage || instituteId == null || instituteId.isBlank() || !base.startsWith("https://")) {
+            return config.imageDirUrl();
+        }
+        return base + IMAGE_PATH + instituteId + "/" + config.version() + "/";
+    }
+
+    /**
+     * The institute's image bytes for the given version, or empty when the institute has no
+     * active background or the version is not the current one. Fetched once from the stored
+     * address (never from a caller-supplied one) and kept in memory.
+     */
+    public Optional<byte[]> imageBytes(String instituteId, long version) {
+        Optional<Config> config = activeConfig(instituteId);
+        if (config.isEmpty() || config.get().version() != version) {
+            return Optional.empty();
+        }
+        CachedImage cached = imageCache.get(instituteId);
+        if (cached != null && cached.version() == version) {
+            return Optional.of(cached.bytes());
+        }
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(config.get().imageDirUrl() + FILE_NAME))
+                    .timeout(Duration.ofSeconds(8)).GET().build();
+            HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            byte[] body = response.body();
+            if (response.statusCode() != 200 || body == null || body.length == 0 || body.length > MAX_UPLOAD_BYTES) {
+                log.warn("[BBB] Camera background image fetch failed; instituteId={}, status={}", instituteId, response.statusCode());
+                return Optional.empty();
+            }
+            imageCache.put(instituteId, new CachedImage(version, body));
+            return Optional.of(body);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("[BBB] Camera background image fetch failed; instituteId={}: {}", instituteId, e.getMessage());
+            return Optional.empty();
         }
     }
 
