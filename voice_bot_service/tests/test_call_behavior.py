@@ -751,7 +751,7 @@ def test_machine_markers_cover_devanagari_transliteration():
     assert rpt._machine_markers(_H()) == [], "a real Hindi speaker is not a machine"
 
 
-_SCREEN_OPEN = "नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से। आपने बच्चे के लिए inquiry की थी।"
+_SCREEN_OPEN = "नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से। आपने बच्चे के लिए inquiry की थी।"
 
 
 def _machine_blob(turns, **diag):
@@ -796,7 +796,7 @@ def test_screener_then_a_real_person_is_not_flagged_as_a_machine():
         ("user", "Hi."), ("assistant", _SCREEN_OPEN),
         ("user", "If you record your name and reason for calling I will see if this person."),
         ("user", "बताएं।"), ("user", "माता से।"),
-        ("assistant", "नमस्ते मैम, Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है।"),
+        ("assistant", "नमस्ते मैम, Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है।"),
         ("user", "ठीक है तो फिर हम क्या करना है क्या चाहिए आपको?"),
         ("assistant", "जी मैम, क्या मैं बच्चे के बारे में थोड़ा जान सकती हूँ?"),
         ("user", "हाँ बच्चा।"),
@@ -1576,16 +1576,16 @@ def test_scripted_opening_is_written_to_context_deterministically():
 
 def test_already_spoken_rule_quotes_the_opening_and_is_opening_only():
     """Authored prompts here are call SCRIPTS whose first block IS the
-    introduction (Shiksha Nation's literally starts "Bot: Hi! I'm Ameet calling
+    introduction (Example Academy's literally starts "Bot: Hi! I'm Ameet calling
     from…"), so the model reads from the top and says it again. Naming the
     opening verbatim also gives the first turn a language anchor."""
     MARK = "ALREADY SPOKEN — do not repeat"
     with_opening = b.build_system_prompt({"agent": {
         "name": "Ameet", "systemPrompt": "Bot: Hi! I am Ameet. " * 40,
         "direction": "OUTBOUND",
-        "openingLine": "Hi! I am Ameet calling from Shiksha Nation."}})
+        "openingLine": "Hi! I am Ameet calling from Example Academy."}})
     assert MARK in with_opening
-    assert "Hi! I am Ameet calling from Shiksha Nation." in with_opening
+    assert "Hi! I am Ameet calling from Example Academy." in with_opening
     assert "never restart your script" in with_opening
     # mid-call "hello" must NOT re-trigger the opening
     assert "ONLY at the start" in with_opening
@@ -2318,9 +2318,9 @@ def test_a_bare_greeting_opening_is_not_an_opening():
     so do we. It must lead straight into the real introduction."""
     for bare in ("Hello", "नमस्ते", "Hi", "Hello ji", "हेलो जी"):
         assert not b._opening_is_substantive(bare), bare
-    for real in ("Hello, main Shreya baat kar rahi hoon Shiksha Nation se.",
+    for real in ("Hello, main Shreya baat kar rahi hoon Example Academy se.",
                  "Namaste, main Shreya bol rahi hoon",
-                 "Good morning, this is Shreya from Shiksha Nation"):
+                 "Good morning, this is Shreya from Example Academy"):
         assert b._opening_is_substantive(real), real
 
 
@@ -2975,9 +2975,9 @@ async def test_emitted_sentences_keep_a_joining_space_for_the_context():
 
 
 def test_a_phone_number_is_never_a_lead_name():
-    assert b._lead_name_is_phone("919425677707")
-    assert b._lead_name_is_phone("+91 94256 77707")
-    assert b._lead_name_is_phone("91-9425-677-707")
+    assert b._lead_name_is_phone("919000010165")
+    assert b._lead_name_is_phone("+91 90000 10165")
+    assert b._lead_name_is_phone("91-9000-010-165")
     assert not b._lead_name_is_phone("Ritu Sharma")
     assert not b._lead_name_is_phone("Selvin")
     assert not b._lead_name_is_phone("")
@@ -3010,15 +3010,15 @@ def test_unknown_name_renders_empty_for_english_and_aap_for_hindi():
 
 def test_dialled_number_line_reaches_both_prompt_branches():
     authored = b.build_system_prompt({
-        "leadPhone": "919425677707",
+        "leadPhone": "919000010165",
         "agent": {"name": "Aarushi", "systemPrompt": "Bot: Hi! I am Aarushi. " * 40,
                   "direction": "OUTBOUND", "openingLine": "Hi! I am Aarushi."}})
-    assert "919425677707" in authored
+    assert "919000010165" in authored
     assert "NEVER ask the caller to dictate" in authored
     thin = b.build_system_prompt({
-        "leadPhone": "919425677707",
+        "leadPhone": "919000010165",
         "agent": {"name": "A", "systemPrompt": "short", "direction": "OUTBOUND"}})
-    assert "919425677707" in thin
+    assert "919000010165" in thin
     no_phone = b.build_system_prompt({"agent": {
         "name": "A", "systemPrompt": "short", "direction": "OUTBOUND"}})
     assert "dictate" not in no_phone
@@ -4053,7 +4053,7 @@ def test_lead_name_is_cleaned_before_it_is_spoken():
     assert b._clean_lead_name("  Shefali  [hot lead] ") == "Shefali"
     assert b._clean_lead_name("I Am Yoga Studio") is None
     assert b._clean_lead_name("Robotics Programs for Schools") is None
-    assert b._clean_lead_name("919425677707") is None
+    assert b._clean_lead_name("919000010165") is None
     assert b._clean_lead_name("(founder)") is None
     assert b._clean_lead_name("Riya Jain") == "Riya Jain"
     assert b._clean_lead_name(None) is None
@@ -5049,7 +5049,7 @@ def test_replay_record_becomes_a_scenario_with_finals_at_their_times():
 def test_replay_invariants_catch_todays_call_shapes():
     """The shapes found by hand on 2026-09-15 — each must trip an invariant."""
     from sim import replay as R
-    op = "नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से।"
+    op = "नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से।"
     res = {"transcript": [{"role": "assistant", "text": op},
                           {"role": "user", "text": "मैं बच्ची का पिता बोलता हूँ"},
                           {"role": "assistant", "text": "जी सर। Rishabh के previous class में कितने marks आए थे?"},
@@ -5079,7 +5079,7 @@ def test_an_opening_after_pickup_noises_is_not_a_replay():
     """23 Sep batch: 'Hi.' / 'हाँ।' recorded before the opening made the one
     opening count as its own replay (6 false REDs)."""
     import app.report as rp
-    op = "नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से। आपने inquiry की थी।"
+    op = "नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से। आपने inquiry की थी।"
     o = type("O", (), {})()
     o.transcript = [{"role": "user", "text": "Hi."}, {"role": "user", "text": "हाँ।"},
                     {"role": "assistant", "text": op},
@@ -5102,7 +5102,7 @@ def test_pickup_scraps_are_not_counted_as_lost_answers():
 def test_played_invariants_name_todays_faults():
     """The two Call-Health faults added 2026-09-15 read the PLAYED transcript."""
     from app import report as rp, diagnostics as dg
-    op = "नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से।"
+    op = "नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से।"
     o = b.CallOutcome(corr="t", context={})
     o.transcript = [{"role": "assistant", "text": op},
                     {"role": "user", "text": "मैं बच्ची का पिता बोलता हूँ"},
@@ -5219,10 +5219,10 @@ async def test_unplayed_tail_is_exactly_what_the_caller_did_not_hear():
                        played_text=lambda: played["t"])
     g.push_frame = rec.push
     b.FrameProcessor.process_frame = _noop_super
-    await _reply(g, "Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है। ",
+    await _reply(g, "Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है। ",
                  "क्या मैं बच्चे के बारे में थोड़ा जान सकती हूँ — नाम क्या है? ",
                  "और अभी किस class में पढ़ रहा है?")
-    played["t"] = "Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है"
+    played["t"] = "Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है"
     await g.process_frame(InterruptionFrame(), b.FrameDirection.DOWNSTREAM)
     tail = g.take_unplayed_tail()
     assert tail.startswith("क्या मैं बच्चे के बारे में") and "किस class में पढ़ रहा है?" in tail, tail
@@ -5242,7 +5242,7 @@ async def test_a_backchannel_resumes_the_cut_words_verbatim_with_no_model():
         return t
     tc = _replay_collector(rec, bot_speaking=False, resume_unplayed=take,
                            recently_cut=lambda: True)   # the VAD onset cut the reply
-    tc._outcome.transcript.append({"role": "assistant", "text": "Shiksha Nation में हमारा focus…"})
+    tc._outcome.transcript.append({"role": "assistant", "text": "Example Academy में हमारा focus…"})
     await _feed(tc, "हम्म।")
     assert _spoken_texts(rec) and "किस class में पढ़ रहा है?" in _spoken_texts(rec)[0]
     assert not any("carry on" in c for c in rec.cues()), rec.cues()
@@ -5910,7 +5910,7 @@ def test_a_greeting_during_the_opening_is_absorbed():
 
 # ── call 1f2b97ab (2026-10-01): "अभी time नहीं है madam" at 10.4 s of a 12.4 s
 #    cached opening -> the opening again from "नमस्ते जी", twice; hung up at 15 s ─
-_SHREYA_OPENING = ("नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से । आपने अपने बच्चे के लिए "
+_SHREYA_OPENING = ("नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से । आपने अपने बच्चे के लिए "
                    "live classes की inquiry की थी, उसी के बारे में दो मिनट बात करनी थी। क्या मैं "
                    "जान सकती हूँ कि मैं बच्चे के माता-पिता में से किससे बात कर रही हूँ?")
 
@@ -6190,7 +6190,7 @@ async def test_an_acknowledgement_over_the_closing_question_is_answered_when_the
     b.FrameProcessor.process_frame = _noop_super
     await _feed(tc, "हाँ।")                                      # over the question
     tc._outcome.transcript.append({"role": "assistant",
-                                   "text": "क्या आप Shiksha Nation से जुड़ना चाहेंगे?"})
+                                   "text": "क्या आप Example Academy से जुड़ना चाहेंगे?"})
     state["speaking"] = False
     await tc.process_frame(BotStoppedSpeakingFrame(), b.FrameDirection.UPSTREAM)
     await asyncio.sleep(0.6)
@@ -7012,7 +7012,7 @@ async def test_a_long_reply_stops_at_the_length_budget_but_asks_its_question():
     g.push_frame = rec.push
     b.FrameProcessor.process_frame = _noop_super
     await _reply(g, "ठीक है सर। ",
-                 "Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
+                 "Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
                  "बच्चों की concept clarity मजबूत करने पर काम करते हैं, ताकि वो school exams में "
                  "बेहतर perform करें और पूरे confidence के साथ अच्छे marks ला सकें। ",
                  "हमारे यहाँ 50+ full-time faculties हैं, और हर faculty class के बाद तीन-चार घंटे "
@@ -7023,7 +7023,7 @@ async def test_a_long_reply_stops_at_the_length_budget_but_asks_its_question():
     assert not any("faculties" in t for t in said), "the stacked sentence should be held"
     assert said[-1].startswith("क्या आप"), said
     rec.text.clear()
-    long_one = "Shiksha Nation में " + "बहुत अच्छी पढ़ाई होती है, " * 12 + "सच में।"
+    long_one = "Example Academy में " + "बहुत अच्छी पढ़ाई होती है, " * 12 + "सच में।"
     await _reply(g, long_one)
     assert [t.strip() for t in rec.text if t.strip()] == [long_one.strip()], \
         "the first sentence always plays, however long"
@@ -7138,14 +7138,14 @@ def test_an_opening_cut_at_pickup_and_said_again_is_not_a_replay():
     """Call f9b9f575: "नमस्कार," (cut by the callee's "हॅलो."), then the whole
     opening — scored OPENING_REPLAYED, RED."""
     from app import report as rp
-    opening = ("नमस्कार, मी श्रेया बोलतेय Shiksha Nation मधून. तुम्ही तुमच्या मुलासाठी live "
+    opening = ("नमस्कार, मी श्रेया बोलतेय Example Academy मधून. तुम्ही तुमच्या मुलासाठी live "
                "classes बद्दल चौकशी केली होती.")
     class _O:
         transcript = [{"role": "assistant", "text": "नमस्कार,"},
                       {"role": "user", "text": "हॅलो."},
                       {"role": "assistant", "text": opening},
                       {"role": "user", "text": "बरोबर।"},
-                      {"role": "assistant", "text": "Shiksha Nation मध्ये आमचा focus फक्त syllabus वर नाही."}]
+                      {"role": "assistant", "text": "Example Academy मध्ये आमचा focus फक्त syllabus वर नाही."}]
     replays, _, _ = rp._played_invariants(_O())
     assert replays == 0
     class _Replayed:
@@ -7340,10 +7340,10 @@ def test_a_hindi_final_ending_in_a_connective_is_unfinished():
 @pytest.mark.asyncio
 async def test_a_short_line_left_by_the_repeat_filter_still_recovers():
     """Call f6764346 (2026-09-30): the reply was "समझ सकती हूँ सर।" + the
-    Shiksha Nation line, which had already been said. Only the empathy line
+    Example Academy line, which had already been said. Only the empathy line
     reached the caller, it counted as real content, and nothing recovered —
     8.2 s of silence, then "are you there?"."""
-    WHY = ("Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
+    WHY = ("Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
            "बच्चों की concept clarity मजबूत करने पर काम करते हैं।")
     caller = {"t": "हाँ जी बताइए।"}
     g, rec, asked = _nr_with_steps(caller)
@@ -7357,7 +7357,7 @@ async def test_a_short_line_left_by_the_repeat_filter_still_recovers():
 
 @pytest.mark.asyncio
 async def test_a_short_answer_with_a_question_is_not_treated_as_empty():
-    WHY = ("Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
+    WHY = ("Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
            "बच्चों की concept clarity मजबूत करने पर काम करते हैं।")
     caller = {"t": "हाँ जी।"}
     g, rec, asked = _nr_with_steps(caller)
@@ -7396,13 +7396,13 @@ async def test_a_killed_responses_late_fragment_is_never_spoken():
     # The next response is handled normally.
     caller["t"] = "Mother."
     rec.text.clear()
-    await _reply(g, "जी मैम, Shiksha Nation में हमारा focus concept clarity पर है। ",
+    await _reply(g, "जी मैम, Example Academy में हमारा focus concept clarity पर है। ",
                  "बच्चा किस class में है?")
     assert any("class" in t for t in rec.text), rec.text
 
 
 # ── Call 963347ab (2026-09-30): three silences, three causes ───────────────
-PITCH_963 = ("Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
+PITCH_963 = ("Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से "
              "बच्चों की concept clarity मजबूत करने पर काम करते हैं, ताकि वो school exams में "
              "बेहतर perform करें और पूरे confidence के साथ अच्छे marks ला सकें। ")
 

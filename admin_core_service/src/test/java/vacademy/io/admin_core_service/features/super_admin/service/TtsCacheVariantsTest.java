@@ -9,9 +9,9 @@ class TtsCacheVariantsTest {
 
     @Test
     void punctuationAndAddressVariantsShareOneCanonicalLine() {
-        String a = "Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से काम करते हैं।";
-        String b = "Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है हम Day one से काम करते हैं।";
-        String c = "सर, Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है — हम Day one से काम करते हैं।";
+        String a = "Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है, हम Day one से काम करते हैं।";
+        String b = "Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है हम Day one से काम करते हैं।";
+        String c = "सर, Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है — हम Day one से काम करते हैं।";
         assertEquals(TtsCacheAnalyticsService.canonicalLine(a), TtsCacheAnalyticsService.canonicalLine(b));
         assertEquals(TtsCacheAnalyticsService.canonicalLine(a), TtsCacheAnalyticsService.canonicalLine(c));
     }

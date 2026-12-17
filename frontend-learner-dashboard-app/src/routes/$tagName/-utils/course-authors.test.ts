@@ -13,7 +13,7 @@ const prodInstructors = [
     username: "admin_brahmvarchas",
     email: "anshu@brahmvarchas.org",
     full_name: "Admin Brahmvarchas",
-    mobile_number: "919311683145",
+    mobile_number: "919000010183",
     profile_pic_file_id: null,
     roles: ["ADMIN"],
     author_subtitle: "लेखक परिचय",
@@ -43,7 +43,7 @@ describe("mapCourseAuthors", () => {
     });
     const serialised = JSON.stringify(authors);
     expect(serialised).not.toContain("@");
-    expect(serialised).not.toContain("919311683145");
+    expect(serialised).not.toContain("919000010183");
     expect(serialised).not.toContain("admin_brahmvarchas");
   });
 

@@ -8,17 +8,17 @@ import { parseInboxSearch } from '@/routes/communication/inbox/-utils/inbox-sear
  */
 describe('the ?phone= search param', () => {
     it('keeps a phone number so a refresh re-opens the same chat', () => {
-        expect(parseInboxSearch({ phone: '919811586839' })).toEqual({ phone: '919811586839' });
-        expect(parseInboxSearch({ phone: '+919811586839' })).toEqual({ phone: '+919811586839' });
+        expect(parseInboxSearch({ phone: '919000010161' })).toEqual({ phone: '919000010161' });
+        expect(parseInboxSearch({ phone: '+919000010161' })).toEqual({ phone: '+919000010161' });
     });
 
     it('trims stray whitespace from a pasted link', () => {
-        expect(parseInboxSearch({ phone: ' 919811586839 ' })).toEqual({ phone: '919811586839' });
+        expect(parseInboxSearch({ phone: ' 919000010161 ' })).toEqual({ phone: '919000010161' });
     });
 
     it('drops anything that is not a phone number rather than querying with it', () => {
         expect(parseInboxSearch({ phone: 'null' })).toEqual({});
-        expect(parseInboxSearch({ phone: '919811586839; DROP TABLE' })).toEqual({});
+        expect(parseInboxSearch({ phone: '919000010161; DROP TABLE' })).toEqual({});
         expect(parseInboxSearch({ phone: '12' })).toEqual({});
         expect(parseInboxSearch({ phone: '9'.repeat(40) })).toEqual({});
         expect(parseInboxSearch({ phone: '' })).toEqual({});

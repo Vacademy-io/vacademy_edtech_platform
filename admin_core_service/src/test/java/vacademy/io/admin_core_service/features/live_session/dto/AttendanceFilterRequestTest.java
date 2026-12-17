@@ -24,7 +24,7 @@ class AttendanceFilterRequestTest {
     void bindsInstituteIdFromSnakeCaseBody() throws Exception {
         String body = """
                 {
-                  "institute_id": "35675130-7c65-41d6-a869-0811d2e1753e",
+                  "institute_id": "11111111-2222-4333-8444-555555555555",
                   "name": "",
                   "start_date": "2020-01-01",
                   "end_date": "2026-09-07",
@@ -35,7 +35,7 @@ class AttendanceFilterRequestTest {
 
         AttendanceFilterRequest req = mapper.readValue(body, AttendanceFilterRequest.class);
 
-        assertEquals("35675130-7c65-41d6-a869-0811d2e1753e", req.getInstituteId());
+        assertEquals("11111111-2222-4333-8444-555555555555", req.getInstituteId());
         assertNull(req.getBatchIds());
         assertNull(req.getLiveSessionIds());
     }
@@ -54,7 +54,7 @@ class AttendanceFilterRequestTest {
     @Test
     void camelCaseInstituteIdIsNotAccepted() throws Exception {
         String body = """
-                {"instituteId": "35675130-7c65-41d6-a869-0811d2e1753e"}
+                {"instituteId": "11111111-2222-4333-8444-555555555555"}
                 """;
 
         AttendanceFilterRequest req = mapper.readValue(body, AttendanceFilterRequest.class);

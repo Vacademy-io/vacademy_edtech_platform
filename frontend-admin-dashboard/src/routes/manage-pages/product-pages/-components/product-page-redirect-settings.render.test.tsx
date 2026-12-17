@@ -39,22 +39,22 @@ describe('the after-enrollment redirect settings', () => {
 
     it('spells out the destination and the wait for a usable URL', () => {
         renderCard({
-            afterPaymentRedirectUrl: 'https://shikshanation.com/thank-you',
+            afterPaymentRedirectUrl: 'https://exampleacademy.com/thank-you',
             afterPaymentRedirectDelaySeconds: 3,
         });
         expect(screen.getByText(/success screen for 3 seconds/i)).toBeInTheDocument();
-        expect(screen.getByText('https://shikshanation.com/thank-you')).toBeInTheDocument();
+        expect(screen.getByText('https://exampleacademy.com/thank-you')).toBeInTheDocument();
         // The URL is openable from here — checking it must not require enrolling.
         expect(screen.getByRole('link', { name: /test/i })).toHaveAttribute(
             'href',
-            'https://shikshanation.com/thank-you'
+            'https://exampleacademy.com/thank-you'
         );
         expect(screen.getByText('Wait Before Redirecting')).toBeInTheDocument();
     });
 
     it('drops the wait from the sentence when the redirect is immediate', () => {
         renderCard({
-            afterPaymentRedirectUrl: 'https://shikshanation.com/thank-you',
+            afterPaymentRedirectUrl: 'https://exampleacademy.com/thank-you',
             afterPaymentRedirectDelaySeconds: 0,
         });
         expect(screen.getByText(/go straight to/i)).toBeInTheDocument();
@@ -63,14 +63,14 @@ describe('the after-enrollment redirect settings', () => {
     it('warns instead of silently ignoring a value the browser cannot open', () => {
         // A bare host is the likely typo: the browser would resolve it as a
         // relative path off /product-pages/, so the checkout discards it.
-        renderCard({ afterPaymentRedirectUrl: 'shikshanation.com/thank-you' });
+        renderCard({ afterPaymentRedirectUrl: 'exampleacademy.com/thank-you' });
         expect(screen.getByText(/isn't a destination a browser can open/i)).toBeInTheDocument();
         expect(screen.queryByText('Wait Before Redirecting')).not.toBeInTheDocument();
     });
 
     it('sets the wait from a preset chip', () => {
         const onChange = renderCard({
-            afterPaymentRedirectUrl: 'https://shikshanation.com/thank-you',
+            afterPaymentRedirectUrl: 'https://exampleacademy.com/thank-you',
             afterPaymentRedirectDelaySeconds: 3,
         });
         fireEvent.click(screen.getByRole('button', { name: '5s' }));
@@ -81,7 +81,7 @@ describe('the after-enrollment redirect settings', () => {
 
     it('keeps a hand-typed wait inside the range the checkout honours', () => {
         const onChange = renderCard({
-            afterPaymentRedirectUrl: 'https://shikshanation.com/thank-you',
+            afterPaymentRedirectUrl: 'https://exampleacademy.com/thank-you',
             afterPaymentRedirectDelaySeconds: 3,
         });
         fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '900' } });

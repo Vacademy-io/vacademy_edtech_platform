@@ -163,7 +163,7 @@ describe('isInstalmentFirst', () => {
     });
 
     it('stays off where a few instalment plans sit among one-time sales', () => {
-        expect(isInstalmentFirst(2, 14032)).toBe(false); // Shiksha Nation
+        expect(isInstalmentFirst(2, 14032)).toBe(false); // Example Academy
         expect(isInstalmentFirst(25, 299)).toBe(false); // Enark
     });
 

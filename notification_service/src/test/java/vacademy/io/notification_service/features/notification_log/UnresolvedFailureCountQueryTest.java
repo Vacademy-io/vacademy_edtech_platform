@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UnresolvedFailureCountQueryTest {
 
     private static final String INSTITUTE = "inst-1";
-    private static final String PHONE = "919555622068";
+    private static final String PHONE = "919000010149";
 
     @Autowired
     private NotificationLogRepository repository;
@@ -146,7 +146,7 @@ class UnresolvedFailureCountQueryTest {
     @Test
     @DisplayName("conversations are counted independently of each other")
     void countsArePerConversation() {
-        String other = "919205105065";
+        String other = "919000010151";
         outgoing(PHONE, "2026-09-06T13:51:00Z", "FAILED");
         outgoing(PHONE, "2026-09-06T23:30:00Z", "READ");
         outgoing(other, "2026-09-05T12:21:00Z", "FAILED");

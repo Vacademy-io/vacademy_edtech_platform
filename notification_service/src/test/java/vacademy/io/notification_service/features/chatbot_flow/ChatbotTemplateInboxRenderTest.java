@@ -176,7 +176,7 @@ class ChatbotTemplateInboxRenderTest {
 
     private FlowExecutionContext context() {
         return FlowExecutionContext.builder()
-                .phoneNumber("918379090773")
+                .phoneNumber("919000010162")
                 .instituteId(INSTITUTE)
                 .channelType("WHATSAPP_META")
                 .build();
@@ -250,7 +250,7 @@ class ChatbotTemplateInboxRenderTest {
         logFailed.setAccessible(true);
         logFailed.invoke(engine, templateNode(), context, "boom");
 
-        verify(failureService).logFailure(eq(INSTITUTE), eq("918379090773"), any(), any(),
+        verify(failureService).logFailure(eq(INSTITUTE), eq("919000010162"), any(), any(),
                 eq("template"), eq("Template: unlockx_school"), eq("CHATBOT_FLOW"), eq("boom"), eq(send));
         assertThat(context.getLastTemplateSend()).isNull();
     }

@@ -100,7 +100,7 @@ class InstituteAccessValidatorStaffTest {
     }
 
     @Test
-    @DisplayName("requireInstituteStaff: COUNSELLOR + STUDENT may place human calls (ShikshaNation counsellors)")
+    @DisplayName("requireInstituteStaff: COUNSELLOR + STUDENT may place human calls (ExampleAcademy counsellors)")
     void counsellorEnrolledAsStudentIsInstituteStaff() {
         assertDoesNotThrow(() -> validator.requireInstituteStaff(principal(false, "STUDENT", "counsellor"), INSTITUTE));
     }

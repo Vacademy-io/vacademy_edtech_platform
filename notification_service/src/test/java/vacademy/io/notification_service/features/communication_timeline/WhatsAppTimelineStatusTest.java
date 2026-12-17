@@ -52,7 +52,7 @@ class WhatsAppTimelineStatusTest {
         NotificationLog log = new NotificationLog();
         log.setId("log-1");
         log.setNotificationType("WHATSAPP_MESSAGE_OUTGOING");
-        log.setChannelId("917999873846");
+        log.setChannelId("919000010166");
         log.setUserId("user-1");
         log.setSourceId("wamid.ONE");
         log.setSource("whatsapp-service");

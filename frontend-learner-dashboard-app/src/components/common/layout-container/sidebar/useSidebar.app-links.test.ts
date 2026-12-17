@@ -40,13 +40,13 @@ vi.mock("@/utils/ios-iap-compliance", () => ({
 const { default: useStore } = await import("./useSidebar");
 
 const DETAILS = {
-  institute_name: "Shiksha Nation",
+  institute_name: "Example Academy",
   institute_logo_file_id: "logo-1",
   playStoreAppLink: "https://play.google.com/store/apps/details?id=com.sn",
   appStoreAppLink: "https://apps.apple.com/app/id123",
   windowsAppLink: "https://example.com/sn.exe",
   macAppLink: "https://example.com/sn.dmg",
-  learnerPortalUrl: "learner.shikshanation.com",
+  learnerPortalUrl: "learner.exampleacademy.com",
 };
 
 describe("useSidebar app/portal links", () => {
@@ -67,7 +67,7 @@ describe("useSidebar app/portal links", () => {
   it("populates the links when called WITH a name (the navbar's path)", async () => {
     prefs.InstituteDetails = JSON.stringify(DETAILS);
 
-    await useStore.getState().setInstituteDetails("Shiksha Nation", "", null);
+    await useStore.getState().setInstituteDetails("Example Academy", "", null);
 
     const state = useStore.getState();
     expect(state.playStoreAppLink).toBe(DETAILS.playStoreAppLink);
@@ -81,7 +81,7 @@ describe("useSidebar app/portal links", () => {
   it("keeps the domain-routing logo link when the navbar passes null", async () => {
     branding.value = { homeIconClickRoute: "https://example.com" };
 
-    await useStore.getState().setInstituteDetails("Shiksha Nation", "", null);
+    await useStore.getState().setInstituteDetails("Example Academy", "", null);
 
     expect(useStore.getState().homeIconClickRoute).toBe("https://example.com");
   });
@@ -91,7 +91,7 @@ describe("useSidebar app/portal links", () => {
 
     await useStore
       .getState()
-      .setInstituteDetails("Shiksha Nation", "", "https://other.example.com");
+      .setInstituteDetails("Example Academy", "", "https://other.example.com");
 
     expect(useStore.getState().homeIconClickRoute).toBe("https://other.example.com");
   });
@@ -146,6 +146,6 @@ describe("useSidebar app/portal links", () => {
     expect(state.windowsAppLink).toBeNull();
     expect(state.appStoreAppLink).toBe(DETAILS.appStoreAppLink);
     expect(state.macAppLink).toBe(DETAILS.macAppLink);
-    expect(state.learnerPortalUrl).toBe("https://learner.shikshanation.com");
+    expect(state.learnerPortalUrl).toBe("https://learner.exampleacademy.com");
   });
 });

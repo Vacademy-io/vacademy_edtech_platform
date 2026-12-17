@@ -87,10 +87,10 @@ def test_primary_client_is_named_after_the_institute():
     """White-label: the AI app shows "<client name> wants access"."""
     class _Db:
         def execute(self, stmt, params=None):
-            return SimpleNamespace(first=lambda: ("Shiksha Nation",))
+            return SimpleNamespace(first=lambda: ("Example Academy",))
     repo = _FakeRepo()
     _ensure_auto_client(repo, _principal(), db=_Db())
-    assert repo.saved[0]["client_name"] == "Shiksha Nation"
+    assert repo.saved[0]["client_name"] == "Example Academy"
 
 
 def test_primary_client_is_minted_even_when_custom_clients_exist():

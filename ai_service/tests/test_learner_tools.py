@@ -621,7 +621,7 @@ async def test_get_and_edit_target_the_learner_not_the_connected_admin(backend):
     also a learner of the institute — exactly the live report: every lookup came back as the admin."""
     from app.services.assistant_tool_registry import execute_tool
     backend.learners["admin-1"] = {**SARTHAK, "user_id": "admin-1", "full_name": "ManshuAdmin",
-                                   "email": "admin@x.com", "mobile_number": "919682419977"}
+                                   "email": "admin@x.com", "mobile_number": "919000010181"}
     setting = {"enabled_tools": ["learners", "learner_profile_edits"], "role_overrides": {}}
     got = json.loads(await execute_tool("learners", {"action": "get", "learner_id": "u-sarthak"}, ctx(), setting))
     assert got["learner"]["learner_id"] == "u-sarthak" and got["learner"]["full_name"] == "Sarthak Rao"

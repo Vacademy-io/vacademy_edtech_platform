@@ -491,7 +491,7 @@ export function isValidMobile(v: string): boolean {
  * Clean a phone cell before it is validated or stored.
  *
  * A phone column that has passed through Excel / pandas as a NUMBER exports as
- * "9425677707.0". On 2026-09-11 a list uploaded that way put 43 such numbers into
+ * "9000010165.0". On 2026-09-11 a list uploaded that way put 43 such numbers into
  * lead profiles; at dial time the backend stripped the "." and sent Plivo
  * "+94256777070" — a Sri Lankan number — and every call failed. The trailing
  * ".0" is dropped here (no real phone number ends in ".0"); a genuine decimal or

@@ -48,7 +48,7 @@ class AiVoiceCarrierPlatformManagedTest {
         cfg.setEnabled(true);
         cfg.setProviderSecretsEnc("enc");
         cfg.setProviderConfig(TelephonyJson.write(managed
-                ? Map.of("authId", "MAPLATFORM", "callerId", "+918035614126", "platformManaged", "true")
+                ? Map.of("authId", "MAPLATFORM", "callerId", "+919000010177", "platformManaged", "true")
                 : Map.of("authId", "MAOWN", "callerId", "+918000000000")));
         when(repo.findAiVoiceByInstituteId(INST)).thenReturn(Optional.of(cfg));
         when(repo.findPrimaryByInstituteId(INST)).thenReturn(Optional.empty());
@@ -81,7 +81,7 @@ class AiVoiceCarrierPlatformManagedTest {
         AiVoiceCarrierViewDTO view = service.view(INST);
         assertTrue(view.isPlatformManaged());
         assertNull(view.getAuthId());
-        assertEquals("+918035614126", view.getCallerId());
+        assertEquals("+919000010177", view.getCallerId());
         assertTrue(view.isReady());
     }
 

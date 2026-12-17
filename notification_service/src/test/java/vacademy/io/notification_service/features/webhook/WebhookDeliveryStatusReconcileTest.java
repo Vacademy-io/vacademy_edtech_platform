@@ -66,7 +66,7 @@ class WebhookDeliveryStatusReconcileTest {
                 .vendor("META")
                 .channel(UnifiedWebhookEvent.Channels.WHATSAPP)
                 .eventType(type)
-                .phoneNumber("917999873846")
+                .phoneNumber("919000010166")
                 .businessChannelId("1087323804474788")
                 .timestamp(Instant.parse("2026-08-31T06:51:48Z"))
                 .rawPayload(Map.of("statuses", "…"));

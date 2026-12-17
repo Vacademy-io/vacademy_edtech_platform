@@ -1972,7 +1972,7 @@ public class PaymentLogService {
 
     /**
      * The digits of a search that reads as a phone number, for matching {@code student.mobile_number}
-     * whatever way either side is formatted — "+91 95886-97989" and "919588697989" are the same
+     * whatever way either side is formatted — "+91 90000-10173" and "919000010173" are the same
      * learner. Longer than ten digits keeps the last ten, so a country code on one side only still
      * matches. Anything else (a name, an email, a short amount such as "500") returns "" and the
      * phone match is skipped: a 3-digit fragment would pull in every learner whose number contains it.

@@ -43,7 +43,7 @@ describe('hostProduct', () => {
 
     it('leaves institute and platform hosts to their own branding', () => {
         expect(hostProduct('dash.vacademy.io')).toBeNull();
-        expect(hostProduct('admin.shikshanation.com')).toBeNull();
+        expect(hostProduct('admin.exampleacademy.com')).toBeNull();
         expect(hostProduct('app.voomsales.com')).toBeNull();
     });
 });

@@ -57,7 +57,7 @@ public class AudienceInternalController {
      * Get user details by phone number from custom field values
      * Searches in custom_field_values table and returns complete user with all custom fields
      * 
-     * Example: GET /admin-core-service/internal/user/by-phone?phoneNumber=+916263442911
+     * Example: GET /admin-core-service/internal/user/by-phone?phoneNumber=+919000010179
      * 
      * @param phoneNumber Phone number to search for
      * @return UserWithCustomFieldsDTO containing complete user details and custom fields

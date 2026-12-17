@@ -16,7 +16,7 @@ class OAuthReturnUrlPolicyTest {
 
     /** Domain-routing rows as domain|subdomain, shaped like production's. */
     private static final Set<String> ROWS = Set.of(
-            "shikshanation.com|admin",
+            "exampleacademy.com|admin",
             "parchamclasses.in|*",
             "parchamclasses.in|www",
             "co.in|the7cs");
@@ -44,13 +44,13 @@ class OAuthReturnUrlPolicyTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "https://dash.vacademy.io/login/oauth/redirect?assess=false&lms=false",
-            "https://shiksha-nation.vacademy.io/login/oauth/learner",
+            "https://example-academy.vacademy.io/login/oauth/learner",
             "https://vacademy.io/x",
             "https://app.vimotion.ai/",
             "https://DASH.VACADEMY.IO./login",
             "http://localhost:5173/login",
             "https://127.0.0.1:5173/login",
-            "https://admin.shikshanation.com/login",
+            "https://admin.exampleacademy.com/login",
             "https://parchamclasses.in/login/oauth/learner",
             "https://www.parchamclasses.in/login",
             "https://anything.parchamclasses.in/login",
@@ -66,11 +66,11 @@ class OAuthReturnUrlPolicyTest {
             "https://vacademy.io.example.com/login",
             "https://notvacademy.io/login",
             "https://localhost.example.com/login",
-            "https://learner.shikshanation.com/login",
-            "https://shikshanation.com/login",
+            "https://learner.exampleacademy.com/login",
+            "https://exampleacademy.com/login",
             "https://other.co.in/login",
             "http://dash.vacademy.io/login",
-            "http://admin.shikshanation.com/login",
+            "http://admin.exampleacademy.com/login",
             "https://dash.vacademy.io@example.com/login",
             "https://user:pass@dash.vacademy.io/login",
             "https://example.com\\@dash.vacademy.io/login",
@@ -97,26 +97,26 @@ class OAuthReturnUrlPolicyTest {
 
     @Test
     void anAnswerIsCached() {
-        allowed("https://admin.shikshanation.com/a");
-        allowed("https://admin.shikshanation.com/b");
+        allowed("https://admin.exampleacademy.com/a");
+        allowed("https://admin.exampleacademy.com/b");
 
-        assertThat(lookups).containsExactly("shikshanation.com|admin");
+        assertThat(lookups).containsExactly("exampleacademy.com|admin");
     }
 
     @Test
     void anOutageRefusesAHostNeverSeen() {
         adminCoreDown.set(true);
 
-        assertThat(allowed("https://admin.shikshanation.com/login")).isFalse();
+        assertThat(allowed("https://admin.exampleacademy.com/login")).isFalse();
     }
 
     @Test
     void anOutageIsNotRememberedAsAnUnknownHost() {
         adminCoreDown.set(true);
-        allowed("https://admin.shikshanation.com/login");
+        allowed("https://admin.exampleacademy.com/login");
         adminCoreDown.set(false);
 
-        assertThat(allowed("https://admin.shikshanation.com/login")).isTrue();
+        assertThat(allowed("https://admin.exampleacademy.com/login")).isTrue();
     }
 
     @Test

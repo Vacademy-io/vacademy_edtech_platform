@@ -316,9 +316,7 @@ public interface UserRepository extends CrudRepository<User, String> {
         Optional<User> findFirstByEmailOrderByCreatedAtDesc(String email);
 
         /**
-         * Find user by username and institute ID for trusted login.
-         * ⚠️ TEMPORARY: Used for emergency trusted login when email service is down.
-         * TODO: Consider removing when email service is restored.
+         * Find a learner by username and institute ID, for sign-in from a personal link.
          */
         @Query(value = """
                         SELECT DISTINCT u.* FROM users u

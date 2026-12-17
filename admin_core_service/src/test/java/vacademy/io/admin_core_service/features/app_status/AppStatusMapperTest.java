@@ -44,7 +44,7 @@ class AppStatusMapperTest {
     private static JsonNode android(String platformStatus, String versions, String submissions) {
         return record("{"
                 + "\"id\":\"app-1\","
-                + "\"basics\":{\"name\":\"Shiksha Nation\",\"displayName\":\"Shiksha Nation\","
+                + "\"basics\":{\"name\":\"Example Academy\",\"displayName\":\"Example Academy\","
                 + "\"packageName\":\"com.vacademy.sn\",\"instituteId\":\"inst-1\"},"
                 + "\"platforms\":{\"ANDROID\":{\"enabled\":true,"
                 + "\"status\":\"" + platformStatus + "\","

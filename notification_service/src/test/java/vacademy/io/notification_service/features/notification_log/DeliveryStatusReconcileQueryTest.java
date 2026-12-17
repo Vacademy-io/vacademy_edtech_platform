@@ -40,7 +40,7 @@ class DeliveryStatusReconcileQueryTest {
         NotificationLog log = new NotificationLog();
         log.setId(UUID.randomUUID().toString());
         log.setNotificationType("WHATSAPP_MESSAGE_OUTGOING");
-        log.setChannelId("917999873846");
+        log.setChannelId("919000010166");
         log.setSourceId(providerMessageId);
         log.setSource("whatsapp-service");
         log.setBody("WhatsApp Template: whatsappenquirymsg | Provider: META | Status: SUCCESS | Params: {}");
@@ -118,7 +118,7 @@ class DeliveryStatusReconcileQueryTest {
         NotificationLog unsaved = new NotificationLog();
         unsaved.setId(UUID.randomUUID().toString());
         unsaved.setNotificationType("WHATSAPP_STATUS_EVENT");
-        unsaved.setChannelId("917999873846");
+        unsaved.setChannelId("919000010166");
         unsaved.setSourceId(wamid);
         unsaved.setSource("META");
         unsaved.setNotificationDate(Instant.parse("2026-08-31T06:51:48Z"));

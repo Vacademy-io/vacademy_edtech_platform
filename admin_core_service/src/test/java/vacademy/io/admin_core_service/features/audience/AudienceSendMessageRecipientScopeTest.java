@@ -107,9 +107,9 @@ class AudienceSendMessageRecipientScopeTest {
     private List<AudienceResponse> leads() {
         return List.of(
                 AudienceResponse.builder().id("resp-1").userId("user-1")
-                        .parentName("Manshu").parentMobile("919682419977").build(),
+                        .parentName("Manshu").parentMobile("919000010181").build(),
                 AudienceResponse.builder().id("resp-2").userId("user-2")
-                        .parentName("Himang").parentMobile("919166908033").build(),
+                        .parentName("Himang").parentMobile("919000010167").build(),
                 AudienceResponse.builder().id("resp-3").userId("user-3")
                         .parentName("Neeraj").parentMobile("442323232323").build());
     }
@@ -137,7 +137,7 @@ class AudienceSendMessageRecipientScopeTest {
         SendAudienceMessageResponseDTO response = service.sendAudienceMessage(
                 whatsappRequest(List.of("resp-2")));
 
-        assertEquals(List.of("919166908033"), sentPhones(),
+        assertEquals(List.of("919000010167"), sentPhones(),
                 "one lead ticked must mean one recipient, not the whole audience");
         assertEquals(1, response.getRecipientCount());
     }
@@ -146,7 +146,7 @@ class AudienceSendMessageRecipientScopeTest {
     void sendsToEveryLeadWhenNothingIsTicked() {
         service.sendAudienceMessage(whatsappRequest(null));
 
-        assertEquals(List.of("919682419977", "919166908033", "442323232323"), sentPhones(),
+        assertEquals(List.of("919000010181", "919000010167", "442323232323"), sentPhones(),
                 "no selection must keep the original whole-audience blast");
     }
 

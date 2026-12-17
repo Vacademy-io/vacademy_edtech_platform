@@ -7,7 +7,7 @@ import type { MappingRow } from '../-types/product-page-types';
 
 /**
  * The Courses tab used to fetch an invite list AND full invite details per
- * course row, so opening it on Shiksha Nation's 163-course page fired ~326
+ * course row, so opening it on Example Academy's 163-course page fired ~326
  * requests at once. These tests pin the request count, which nothing else
  * would notice creeping back.
  */

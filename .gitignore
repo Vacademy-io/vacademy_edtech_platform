@@ -151,3 +151,8 @@ loadtest/answer-sheet.pdf
 
 # Replay output holds callers' words — never commit it.
 voice_bot_service/sim_replay.json
+
+# Local tool state and build output
+.wrangler/
+.gemini/
+output-metadata.json

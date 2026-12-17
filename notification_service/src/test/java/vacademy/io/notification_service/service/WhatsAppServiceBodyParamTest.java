@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
  */
 class WhatsAppServiceBodyParamTest {
 
-    private static final String PHONE = "919392152337";
+    private static final String PHONE = "919000010160";
     private static final String INSTITUTE = "inst-1";
 
     @Test

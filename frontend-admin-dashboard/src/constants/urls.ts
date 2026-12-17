@@ -2107,7 +2107,7 @@ export const ENGAGEMENT_DAILY_REPORT_ITEMS = `${BASE_URL}/admin-core-service/v1/
 export const ENGAGEMENT_DIAGNOSIS = `${BASE_URL}/admin-core-service/v1/engagement/reports/diagnosis`;
 
 // ---- ERP · HR & Payroll (admin-core-service) ----
-// Backend: see docs/erp/hr-payroll-review-and-gap-plan.md. Every endpoint is
+// Backend: the HR and payroll features of admin_core_service. Every endpoint is
 // institute-scoped via an `instituteId` query param (never a body field) and
 // role-gated server-side (HR_ADMIN / HR_MANAGER); the UI's role hooks only
 // decide what to *offer*.

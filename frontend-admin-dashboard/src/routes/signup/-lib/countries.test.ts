@@ -13,7 +13,7 @@ describe('sign-up countries', () => {
     });
 
     it('takes an Indian phone number as India and another number as unknown', () => {
-        expect(guessCountry('919425677707')).toBe(INDIA);
+        expect(guessCountry('919000010165')).toBe(INDIA);
         expect(guessCountry('971501234567')).toBe('');
         expect(guessCountry('14155550123')).toBe('');
     });

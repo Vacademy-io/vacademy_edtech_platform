@@ -283,7 +283,7 @@ class CachedTextHandoff:
     the sentence's TTSTextFrame after run_tts returns, i.e. BEHIND the whole
     blob, so the text reached the played transcript only if the clip played to
     its END. At the cut NoRepeatGate un-recorded it as never played ("un-recording
-    never-played 'shiksha nation में हमारा focus…'") and the model's next reply
+    never-played 'example academy में हमारा focus…'") and the model's next reply
     said all 13 s of it again. A LIVE Navana sentence would have counted: its
     text is released at 60 % of its audio.
 

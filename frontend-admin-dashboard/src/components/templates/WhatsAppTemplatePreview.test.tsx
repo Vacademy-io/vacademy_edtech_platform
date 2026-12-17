@@ -11,7 +11,7 @@ import { WhatsAppTemplatePreview } from './WhatsAppTemplatePreview';
 const template = {
     name: 'batch_portal_update',
     headerType: 'TEXT',
-    headerText: 'Shiksha Nation',
+    headerText: 'Example Academy',
     bodyText: 'Dear {{1}},\nYour {{2}} batch starts tomorrow.',
     footerText: 'Reply STOP to opt out',
     bodyVariableNames: ['name', 'course_name'],
@@ -22,7 +22,7 @@ describe('WhatsAppTemplatePreview', () => {
     it('renders header, body, footer and buttons', () => {
         render(<WhatsAppTemplatePreview template={template} />);
 
-        expect(screen.getByText('Shiksha Nation')).toBeInTheDocument();
+        expect(screen.getByText('Example Academy')).toBeInTheDocument();
         expect(screen.getByText(/Your/)).toBeInTheDocument();
         expect(screen.getByText('Reply STOP to opt out')).toBeInTheDocument();
         expect(screen.getByText('Open the app')).toBeInTheDocument();

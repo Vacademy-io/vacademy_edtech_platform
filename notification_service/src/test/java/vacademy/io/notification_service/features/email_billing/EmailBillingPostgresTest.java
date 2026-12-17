@@ -155,14 +155,14 @@ class EmailBillingPostgresTest {
     @Test
     void blockedEmailsAreKeptListedAndResolvedOnce() {
         BlockedEmailStore blocked = new BlockedEmailStore(jdbc, new ObjectMapper(), mock(ApplicationEventPublisher.class));
-        blocked.save(INST, "a@gmail.com", List.of("acc@x.com"), "BCC", "Subj", "<p>b</p>", "UTILITY_EMAIL",
+        blocked.save(INST, "person27@example.com", List.of("acc@x.com"), "BCC", "Subj", "<p>b</p>", "UTILITY_EMAIL",
                 "unified-send", null, null, "u1", Map.of("r.pdf", new byte[]{1, 2, 3}), 2);
-        blocked.save(INST, "b@gmail.com", null, null, "Big", "<p>b</p>", null, "unified-send", null, null, null,
+        blocked.save(INST, "person45@example.com", null, null, "Big", "<p>b</p>", null, "unified-send", null, null, null,
                 Map.of("huge.pdf", new byte[(int) BlockedEmailStore.MAX_KEPT_ATTACHMENT_BYTES + 1]), 12);
 
         assertEquals(2, blocked.count(INST, "BLOCKED"));
         BlockedEmailStore.BlockedEmail small = blocked.list(INST, "BLOCKED", 10, 0).stream()
-                .filter(b -> b.toEmail().equals("a@gmail.com")).findFirst().orElseThrow();
+                .filter(b -> b.toEmail().equals("person27@example.com")).findFirst().orElseThrow();
         assertArrayEquals(new byte[]{1, 2, 3}, small.attachments().get("r.pdf"));
         assertEquals(List.of("acc@x.com"), small.cc());
         assertTrue(blocked.list(INST, "BLOCKED", 10, 0).stream().anyMatch(BlockedEmailStore.BlockedEmail::attachmentsDropped));

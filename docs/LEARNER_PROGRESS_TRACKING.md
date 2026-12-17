@@ -671,11 +671,11 @@ Two existing docs describe this system and both are now **stale**. Believe this 
 |---|---|
 | `SLIDES_AND_TRACKING_GUIDE.md`: "8 slide types" | **10** — AUDIO and ASSESSMENT were added |
 | `SLIDES_AND_TRACKING_GUIDE.md`: 6-type cascade | **9** types / 8 operations |
-| `CERTIFICATE_SYSTEM_AUDIT.md` §5: 7-type cascade `{VIDEO, DOCUMENT, ASSIGNMENT, QUESTION, QUIZ, HTML_VIDEO, AUDIO}` | **9** types — SCORM and ASSESSMENT added |
-| `CERTIFICATE_SYSTEM_AUDIT.md` §13: "SCORM and ASSESSMENT are invisible to course %" | **Fixed.** Both are in the cascade and write their own operations |
-| `CERTIFICATE_SYSTEM_AUDIT.md` §5: "Slide-status filter keeps DRAFT/DELETED out" | Directionally right, mechanically wrong — the filter is on `chapter_to_slides.status`; `slide.status` is never read by that query |
-| `CERTIFICATE_SYSTEM_AUDIT.md` §13: "`VIDEO_QUESTION` is tracked but never aggregated" | ✅ **Still true** |
-| `CERTIFICATE_SYSTEM_AUDIT.md` §2: Presentation slides block course completion | ✅ **Still true** |
+| Earlier certificate notes §5: 7-type cascade `{VIDEO, DOCUMENT, ASSIGNMENT, QUESTION, QUIZ, HTML_VIDEO, AUDIO}` | **9** types — SCORM and ASSESSMENT added |
+| Earlier certificate notes §13: "SCORM and ASSESSMENT are invisible to course %" | **Fixed.** Both are in the cascade and write their own operations |
+| Earlier certificate notes §5: "Slide-status filter keeps DRAFT/DELETED out" | Directionally right, mechanically wrong — the filter is on `chapter_to_slides.status`; `slide.status` is never read by that query |
+| Earlier certificate notes §13: "`VIDEO_QUESTION` is tracked but never aggregated" | ✅ **Still true** |
+| Earlier certificate notes §2: Presentation slides block course completion | ✅ **Still true** |
 
 ---
 
@@ -856,5 +856,5 @@ Any rows here mean B-P5 has already bitten this learner.
 ### Related documents
 
 - [`../admin_core_service/.../slide/SLIDES_AND_TRACKING_GUIDE.md`](../admin_core_service/src/main/java/vacademy/io/admin_core_service/features/slide/SLIDES_AND_TRACKING_GUIDE.md) — slide system reference (**stale** on type/cascade counts, see §12)
-- [`CERTIFICATE_SYSTEM_AUDIT.md`](CERTIFICATE_SYSTEM_AUDIT.md) — how the certificate threshold consumes course % (**stale** on cascade membership, see §12)
+- The earlier certificate notes (internal) — how the certificate threshold consumes course % (**stale** on cascade membership, see §12)
 - [`STUDENT_REPORT_DATA_SOURCES.md`](STUDENT_REPORT_DATA_SOURCES.md) — reporting consumers

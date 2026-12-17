@@ -78,7 +78,7 @@ class AppStatusServiceTest {
     }
 
     private static final String ONE_APP =
-            "{\"id\":\"app-1\",\"basics\":{\"name\":\"Shiksha Nation\"},"
+            "{\"id\":\"app-1\",\"basics\":{\"name\":\"Example Academy\"},"
                     + "\"platforms\":{\"ANDROID\":{\"enabled\":true,\"status\":\"LIVE\"}}}";
 
     /**
@@ -120,7 +120,7 @@ class AppStatusServiceTest {
 
         assertEquals("inst-1", response.getInstituteId());
         assertEquals(1, response.getApps().size());
-        assertEquals("Shiksha Nation", response.getApps().get(0).getName());
+        assertEquals("Example Academy", response.getApps().get(0).getName());
     }
 
     @Test

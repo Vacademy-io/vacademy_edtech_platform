@@ -7,7 +7,7 @@ import {
     type SlideDownloadPermissionData,
 } from '../slide-download-permission';
 
-/** The live Shiksha Nation blob at the time this rule was written. */
+/** The live Example Academy blob at the time this rule was written. */
 const SN_SETTING: SlideDownloadPermissionData = {
     version: 1,
     slideTypes: {

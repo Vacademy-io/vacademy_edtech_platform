@@ -130,7 +130,7 @@ class CertificateNumberServiceTest {
     @Test
     void derivesThreeCharacterPrefixFromInstituteName() {
         assertEquals("EDU", service.resolvePrefix(institute("EduStream"), null));
-        assertEquals("SHI", service.resolvePrefix(institute("Shiksha Nation"), null));
+        assertEquals("EXA", service.resolvePrefix(institute("Example Academy"), null));
         assertEquals("COD", service.resolvePrefix(institute("CodeCircle.org"), null));
         // Punctuation and spaces are skipped, not counted.
         assertEquals("ABC", service.resolvePrefix(institute("A.B.C. School"), null));
@@ -154,7 +154,7 @@ class CertificateNumberServiceTest {
     @Test
     void configuredPrefixWinsOverInstituteName() {
         CertificateNumberingDto dto = CertificateNumberingDto.builder().prefix("AIIMS").build();
-        assertEquals("AIIMS", service.resolvePrefix(institute("Shiksha Nation"), dto));
+        assertEquals("AIIMS", service.resolvePrefix(institute("Example Academy"), dto));
     }
 
     // --- Start number and reset scope -------------------------------------

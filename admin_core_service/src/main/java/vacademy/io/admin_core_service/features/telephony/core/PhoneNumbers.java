@@ -9,7 +9,7 @@ package vacademy.io.admin_core_service.features.telephony.core;
  *
  * <p>Incident 2026-09-11, 43 failed AI calls in one campaign: the audience list had
  * been through Excel/pandas with the phone column as a NUMBER, so every lead was
- * stored as {@code 9425677707.0}. Stripping non-digits turned that into the 11-digit
+ * stored as {@code 9000010165.0}. Stripping non-digits turned that into the 11-digit
  * {@code 94256777070}, which fell through to the "already has a country code" branch
  * and was dialled as {@code +94256777070} — a Sri Lankan number. Plivo refused it and
  * each row died as {@code provider_initiate_failure}. A trailing {@code .0} is now
@@ -27,7 +27,7 @@ public final class PhoneNumbers {
      */
     public static String toE164(String raw) {
         if (raw == null) return null;
-        // Float artefact from spreadsheets: "9425677707.0" / "9425677707.00".
+        // Float artefact from spreadsheets: "9000010165.0" / "9000010165.00".
         String cleaned = raw.trim().replaceAll("\\.0+$", "");
         // Scientific notation means the digits are already gone ("9.43E+09");
         // refuse rather than dial whatever survives the strip.

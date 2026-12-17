@@ -1337,7 +1337,7 @@ _QUESTION_TOPICS = (
 
 
 # ── parroting the caller's own answer back at them ─────────────────────────
-# Founder, 2026-08-12, after a live Shiksha Nation call: "every time the person
+# Founder, 2026-08-12, after a live Example Academy call: "every time the person
 # answers, the AI again says okay. It asked how many marks, the person said
 # ninety-four, and it comes back 'okay, you got ninety-four'. There is no need to
 # reconfirm every time. It looks like an AI if you reconfirm everything."

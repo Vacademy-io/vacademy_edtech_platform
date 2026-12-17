@@ -1021,8 +1021,8 @@ def chk_hello_over_cached_opening(res):
 #    counts as heard once 60 % of its audio has played; a cached one must too. ─
 # The sentence as the cache served it: NoRepeatGate's echo trim had already
 # dropped the reply's "नमस्ते मैम," opener ("un-recording never-played
-# 'shiksha nation में हमारा focus…'").
-HI_FOCUS = ("Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है — हम हर "
+# 'example academy में हमारा focus…'").
+HI_FOCUS = ("Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है — हम हर "
             "बच्चे के concepts पूरी तरह clear करवाते हैं, हर हफ्ते उसका test लेते हैं और "
             "उसका progress आपके साथ WhatsApp पर share करते हैं।")
 HI_MOTHER = "जी, मैं उसकी मम्मी बोल रही हूँ।"
@@ -1030,7 +1030,7 @@ HI_FEES_ASK = "अच्छा, पर इसकी fees कितनी है?
 HI_FEES_REPLY = "Fees के बारे में मैं अभी बताती हूँ — बच्चा अभी किस class में है?"
 # _warm_cache renders 60 ms of audio per character.
 HI_FOCUS_SECS = 0.06 * len(HI_FOCUS.strip())
-_FOCUS_KEY = "Shiksha Nation में हमारा focus"
+_FOCUS_KEY = "Example Academy में हमारा focus"
 
 
 def _cut_cached_reply(key: str, share: float, heard: bool) -> "Scenario":

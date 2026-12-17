@@ -69,9 +69,9 @@ class _Db:
 
 
 def test_admin_portal_prefers_the_column_then_routing_then_default():
-    assert admin_portal_base(_Db(column="admin.shikshanation.com"), INST, "https://dash.vacademy.io") == "https://admin.shikshanation.com"
+    assert admin_portal_base(_Db(column="admin.exampleacademy.com"), INST, "https://dash.vacademy.io") == "https://admin.exampleacademy.com"
     assert admin_portal_base(_Db(column="https://admin.edzumo.com/"), INST, "https://dash.vacademy.io") == "https://admin.edzumo.com"
-    assert admin_portal_base(_Db(routing=[("shikshanation.com", "admin")]), INST, "https://dash.vacademy.io") == "https://admin.shikshanation.com"
+    assert admin_portal_base(_Db(routing=[("exampleacademy.com", "admin")]), INST, "https://dash.vacademy.io") == "https://admin.exampleacademy.com"
     assert admin_portal_base(_Db(routing=[("edzumo.com", "*")]), INST, "https://dash.vacademy.io") == "https://edzumo.com"
     assert admin_portal_base(_Db(), INST, "https://dash.vacademy.io/") == "https://dash.vacademy.io"
     assert admin_portal_base(None, INST, "https://dash.vacademy.io") == "https://dash.vacademy.io"

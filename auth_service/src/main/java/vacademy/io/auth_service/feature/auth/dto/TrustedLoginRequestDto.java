@@ -9,10 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * DTO for trusted login request (bypasses OTP verification).
- * 
- * ⚠️ TEMPORARY: This is an emergency endpoint for when email service is down.
- * TODO: Remove this endpoint once email service is restored.
+ * Request body for signing in from a personal link.
  */
 @Data
 @AllArgsConstructor

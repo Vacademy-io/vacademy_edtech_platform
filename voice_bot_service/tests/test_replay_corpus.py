@@ -24,7 +24,7 @@ def _g(req, trigger="हाँ जी", reply="जी सर, बच्चे �
 def test_two_runs_for_one_moment_are_flagged():
     # c05f6c83 at 33.95 / 34.01: the caller's turn and a "continue" cue.
     f = invariants(_res([_g(33.95, "तो किस बात की बात?", "सर, आपने inquiry की थी।"),
-                         _g(34.01, "[You have not moved the call forward yet…]", "जी सर, Shiksha Nation…")]))
+                         _g(34.01, "[You have not moved the call forward yet…]", "जी सर, Example Academy…")]))
     assert any(x.startswith("two replies for one moment") for x in f), f
 
 
@@ -52,7 +52,7 @@ def test_a_cue_storm_is_flagged():
 
 
 def test_opening_resaid_after_it_was_heard_is_flagged():
-    opening = ("नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से । आपने अपने बच्चे के लिए live classes "
+    opening = ("नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से । आपने अपने बच्चे के लिए live classes "
                "की inquiry की थी, उसी के बारे में दो मिनट बात करनी थी। क्या मैं जान सकती हूँ कि मैं "
                "बच्चे के माता-पिता में से किससे बात कर रही हूँ?")
     heard = _res([], bot=[[1.26, 11.62], [12.23, 13.39]], opening_resaid=1, opening_text=opening)

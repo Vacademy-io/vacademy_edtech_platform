@@ -699,7 +699,7 @@ There is **no "your access has expired" screen**. `expiry_date` and `session_exp
 
 ## 13. Student activity tracking
 
-Companion docs: `admin_core_service/.../features/slide/SLIDES_AND_TRACKING_GUIDE.md`, `docs/LEARNER_PROGRESS_TRACKING.md`, `docs/LEARNER_TRACKING_DEEP_REVIEW.md` (all partly stale; see §15).
+Companion docs: `admin_core_service/.../features/slide/SLIDES_AND_TRACKING_GUIDE.md`, `docs/LEARNER_PROGRESS_TRACKING.md` (all partly stale; see §15).
 
 ### 13.1 Write path: `activity_log` + breadcrumb tables
 
@@ -830,7 +830,7 @@ Publishing or deleting a slide bumps the batch's offline manifest version (`Offl
 - The wizard's `createDefaultInvitationForm` is `@Async` on a private method (runs synchronously).
 
 **Stale in-repo docs (superseded by code)**
-- `docs/LEARNER_PROGRESS_TRACKING.md` / `LEARNER_TRACKING_DEEP_REVIEW.md`: roll-up targets are now resolved server-side; `learner_operation` writes are atomic upserts (V409); manual mark-complete exists; document % returns NULL not 0; quiz % is status-filtered; batch recompute uses the merged-union CTE; async pool is bounded; certificate threshold is single-sourced.
+- `docs/LEARNER_PROGRESS_TRACKING.md`: roll-up targets are now resolved server-side; `learner_operation` writes are atomic upserts (V409); manual mark-complete exists; document % returns NULL not 0; quiz % is status-filtered; batch recompute uses the merged-union CTE; async pool is bounded; certificate threshold is single-sourced.
 - `features/PAYMENTS_MEMBERSHIPS_SYSTEM_DOCUMENTATION.md`: missing `CPO` type, wrong `enroll_invite.tag` values ("CUSTOM" does not exist), missing SSIGM statuses `PENDING_FOR_APPROVAL/INACTIVE/EXPIRED`, wrong `source`/`type` enums, missing autopay columns and `learner_access_log`.
 - `features/slide/SLIDES_AND_TRACKING_GUIDE.md`: lists 8 slide types (there are 10: + `AUDIO`, `ASSESSMENT`) and a fixed pool of 10 threads.
 

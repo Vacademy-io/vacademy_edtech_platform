@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
  */
 class EnrollmentCredentialsVariableTest {
 
-    private static final String PHONE = "916367185063";
+    private static final String PHONE = "919000010148";
 
     private static FlowExecutionContext ctx() {
         return FlowExecutionContext.builder().phoneNumber(PHONE).build();

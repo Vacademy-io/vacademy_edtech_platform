@@ -14,11 +14,11 @@ import {
 
 describe('resolveRedirectTarget', () => {
     it('accepts an absolute http(s) URL and a same-site path', () => {
-        expect(resolveRedirectTarget('https://shikshanation.com/thank-you')).toBe(
-            'https://shikshanation.com/thank-you'
+        expect(resolveRedirectTarget('https://exampleacademy.com/thank-you')).toBe(
+            'https://exampleacademy.com/thank-you'
         );
-        expect(resolveRedirectTarget('  https://shikshanation.com/thank-you  ')).toBe(
-            'https://shikshanation.com/thank-you'
+        expect(resolveRedirectTarget('  https://exampleacademy.com/thank-you  ')).toBe(
+            'https://exampleacademy.com/thank-you'
         );
         expect(resolveRedirectTarget('/dashboard')).toBe('/dashboard');
     });
@@ -26,14 +26,14 @@ describe('resolveRedirectTarget', () => {
     it('refuses anything a browser should not be sent to', () => {
         // A bare host is the likely typo — the browser would resolve it as a
         // relative path off /product-pages/, landing the buyer nowhere.
-        expect(resolveRedirectTarget('shikshanation.com/thank-you')).toBeNull();
+        expect(resolveRedirectTarget('exampleacademy.com/thank-you')).toBeNull();
         expect(resolveRedirectTarget('javascript:alert(1)')).toBeNull();
         expect(resolveRedirectTarget('')).toBeNull();
         expect(resolveRedirectTarget('   ')).toBeNull();
     });
 
     it('treats a protocol-relative value as the absolute URL it is', () => {
-        expect(resolveRedirectTarget('//shikshanation.com/thank-you')).toBeNull();
+        expect(resolveRedirectTarget('//exampleacademy.com/thank-you')).toBeNull();
     });
 });
 

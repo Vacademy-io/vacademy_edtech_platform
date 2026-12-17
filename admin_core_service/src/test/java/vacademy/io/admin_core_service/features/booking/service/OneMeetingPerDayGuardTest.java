@@ -36,7 +36,7 @@ class OneMeetingPerDayGuardTest {
     private static MeetingBookingRequestDTO request() {
         return MeetingBookingRequestDTO.builder()
                 .instituteId("i1").audienceResponseId("r-new").inviteeUserId("u-new")
-                .inviteeName("Priyanshu Mishra").inviteePhone("+91 99688 58268")
+                .inviteeName("Priyanshu Mishra").inviteePhone("+91 90000 10178")
                 .inviteeEmail("Priyanshu@Vidyayatan.com").build();
     }
 

@@ -179,20 +179,20 @@ class PaymentLogBalancesRoutingTest {
                 anyBoolean(), anyString(), anyString(), any()))
                 .thenReturn(empty());
         BillingSummaryRequestDTO r = request();
-        r.setSearchString("+91 95886-97989");
+        r.setSearchString("+91 90000-10173");
 
         service.getOutstandingLearners(r, 0, 20, true);
 
         verify(repo).findLearnersWithBalance(eq(INSTITUTE), eq(EPOCH), any(), eq(true),
-                eq(List.of("__none__")), eq(30), eq(false), eq("+91 95886-97989"), eq("9000010173"),
+                eq(List.of("__none__")), eq(30), eq(false), eq("+91 90000-10173"), eq("9000010173"),
                 eq(PageRequest.of(0, 20)));
     }
 
     @Test
     @DisplayName("Phone digits: only phone-shaped searches of 5+ digits, country code dropped")
     void phoneSearchDigits() {
-        assertEquals("9000010173", PaymentLogService.phoneSearchDigits("919588697989"));
-        assertEquals("9000010173", PaymentLogService.phoneSearchDigits("+91 (95886) 97989"));
+        assertEquals("9000010173", PaymentLogService.phoneSearchDigits("919000010173"));
+        assertEquals("9000010173", PaymentLogService.phoneSearchDigits("+91 (90000) 10173"));
         assertEquals("9000010173", PaymentLogService.phoneSearchDigits("9000010173"));
         assertEquals("97989", PaymentLogService.phoneSearchDigits("97989"));
         // Too short to mean a phone: an amount such as 500 must not pull in every number with "500".

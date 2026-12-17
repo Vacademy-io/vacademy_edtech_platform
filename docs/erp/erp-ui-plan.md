@@ -1,6 +1,6 @@
 # ERP UI Plan — HR & Payroll in the Admin Dashboard
 
-Date: 2026-08-27. Backend: everything through Phase F is built (see `hr-payroll-review-and-gap-plan.md`); Waves 1–E deployed, Phase F awaiting push. This spec maps every built API onto screens in `frontend-admin-dashboard`, following its existing conventions exactly.
+Date: 2026-08-27. Backend: everything through Phase F is built; Waves 1–E deployed, Phase F awaiting push. This spec maps every built API onto screens in `frontend-admin-dashboard`, following its existing conventions exactly.
 
 **Decisions (user-confirmed):** a new top-level **ERP** rail category beside CRM/LMS/AI; **My HR** (employee self-service) lives inside ERP as a non-adminOnly module; **payroll ops ship first**; written spec is the deliverable.
 

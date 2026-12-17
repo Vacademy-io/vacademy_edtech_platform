@@ -43,7 +43,7 @@ class CallBillingPulseTest {
             "5.0,  31, 30,  5.0000",
             "5.0,  60, 30,  5.0000",   // a full minute costs the same either way
 
-            // Shiksha Nation's agreed numbers: 2 credits per 30s AI = 4/min,
+            // Example Academy's agreed numbers: 2 credits per 30s AI = 4/min,
             // 0.2 per 30s telephony = 0.4/min
             "4.0,   5, 30,  2.0000",   // short call: 2 credits, not 6
             "4.0,  30, 30,  2.0000",
@@ -73,7 +73,7 @@ class CallBillingPulseTest {
     }
 
     @Test
-    @DisplayName("Shiksha Nation: a 5-second call drops from 6 credits to 2.2")
+    @DisplayName("Example Academy: a 5-second call drops from 6 credits to 2.2")
     void theShortCallCase() {
         BigDecimal before = cost(5.0, 5, 60).add(cost(1.0, 5, 60));   // 5 + 1
         BigDecimal after = cost(4.0, 5, 30).add(cost(0.4, 5, 30));    // 2 + 0.2

@@ -140,7 +140,7 @@ class PlivoRecordXmlTest {
                 "buildDialXml", String.class, String.class, String.class, boolean.class);
         m.setAccessible(true);
         return (String) m.invoke(new PlivoCallbackController(),
-                "+918031448921", "+917042693967", STATUS_BASE, record);
+                "+918031448921", "+919000010188", STATUS_BASE, record);
     }
 
     // ---- no-IVR inbound fallback: the path every institute without an IVR menu takes.
@@ -176,7 +176,7 @@ class PlivoRecordXmlTest {
     private static InboundRouteDecision decision(boolean record) {
         return InboundRouteDecision.builder()
                 .numbersToDial(List.of(
-                        InboundRouteDecision.DialLeg.builder().number("+917042693967").build()))
+                        InboundRouteDecision.DialLeg.builder().number("+919000010188").build()))
                 .maxRingingSeconds(30)
                 .record(record)
                 .build();

@@ -38,7 +38,7 @@ Send a notification on any channel. Automatically handles:
   "languageCode": "en",
   "recipients": [
     {
-      "phone": "919425677707",
+      "phone": "919000010165",
       "email": "user@example.com",
       "userId": "uuid-optional",
       "name": "Shreyash",
@@ -84,7 +84,7 @@ Send a notification on any channel. Automatically handles:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `phone` | string | WhatsApp | Phone number with country code, no `+`. E.g., `919425677707` |
+| `phone` | string | WhatsApp | Phone number with country code, no `+`. E.g., `919000010165` |
 | `email` | string | Email | Email address |
 | `userId` | string | Push/Alert | User UUID for push notifications and system alerts |
 | `name` | string | No | Display name (for logging) |
@@ -128,7 +128,7 @@ Send a notification on any channel. Automatically handles:
   "status": "COMPLETED",
   "results": [
     {
-      "phone": "919425677707",
+      "phone": "919000010165",
       "email": null,
       "success": true,
       "status": "SENT",
@@ -211,7 +211,7 @@ For per-recipient dynamic button URLs (e.g., unique payment links):
 ```json
 "recipients": [
   {
-    "phone": "919425677707",
+    "phone": "919000010165",
     "variables": {
       "1": "Shreyash",
       "_buttonUrl": "https://pay.example.com/inv/abc123"
@@ -308,7 +308,7 @@ Fire a notification event. The caller pre-resolves which channels and templates 
       "languageCode": "en",
       "recipients": [
         {
-          "phone": "919425677707",
+          "phone": "919000010165",
           "variables": {"1": "Shreyash"}
         }
       ]
@@ -388,7 +388,7 @@ Evict provider config cache after switching WhatsApp provider or updating creden
   "channel": "WHATSAPP",
   "templateName": "promo_with_image",
   "languageCode": "en",
-  "recipients": [{"phone": "919425677707", "variables": {"1": "Shreyash"}}],
+  "recipients": [{"phone": "919000010165", "variables": {"1": "Shreyash"}}],
   "options": {
     "headerType": "image",
     "headerUrl": "https://cdn.example.com/promo.jpg"
@@ -506,7 +506,7 @@ const result = await sendNotification({
   channel: 'WHATSAPP',
   templateName: 'hello_2_utility',
   languageCode: 'en',
-  recipients: [{ phone: '919425677707', variables: { '1': 'Shreyash' } }],
+  recipients: [{ phone: '919000010165', variables: { '1': 'Shreyash' } }],
 });
 
 // Bulk email with progress tracking

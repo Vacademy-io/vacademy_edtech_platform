@@ -71,7 +71,7 @@ public class WorkflowAiCatalogController {
                 "getOrCreateShortLink",
                 "params: destinationUrl (required — the long URL), source (e.g. 'LEARNER_JOIN'), sourceId "
                         + "(optional shortCode asks for a readable code, e.g. the learner's mobile number, "
-                        + "giving u.<host>/s/919829227181; ignored once a link exists, and a taken code "
+                        + "giving u.<host>/s/919000010182; ignored once a link exists, and a taken code "
                         + "gets a random suffix. Only use it where the destination needs a login — a "
                         + "readable code is a guessable one.) "
                         + "(e.g. the learner's userId), instituteId (pass #ctx['instituteId'] explicitly inside "

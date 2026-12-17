@@ -98,7 +98,7 @@ class CreditPackServiceTest {
 
         institute = new Institute();
         institute.setId(INST);
-        institute.setInstituteName("Shiksha Nation");
+        institute.setInstituteName("Example Academy");
         institute.setCountry("India");
         institute.setAddress("12 MG Road");
         when(instituteRepository.findById(INST)).thenReturn(Optional.of(institute));
@@ -171,7 +171,7 @@ class CreditPackServiceTest {
         assertEquals(9000L, p.getTaxAmountMinor());
         assertEquals(59000L, p.getTotalAmountMinor());
         // order-time snapshot (critique #2)
-        assertEquals("Shiksha Nation", p.getBuyerLegalName());
+        assertEquals("Example Academy", p.getBuyerLegalName());
         assertEquals("27", p.getBuyerStateCode());
         assertEquals("27", p.getPlaceOfSupply());
         assertEquals("IGST", p.getTaxHead());

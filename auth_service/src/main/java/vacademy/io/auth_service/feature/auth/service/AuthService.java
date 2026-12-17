@@ -898,7 +898,7 @@ public class AuthService {
 
     /**
      * Finds the latest user by mobile number, handling various formats.
-     * Supports: +917999742868, 9000010190, 917999742868, or any country code.
+     * Supports: +919000010190, 9000010190, 919000010190, or any country code.
      * 
      * @param mobileNumber the phone number in any format
      * @return Optional containing UserDTO if found, empty otherwise

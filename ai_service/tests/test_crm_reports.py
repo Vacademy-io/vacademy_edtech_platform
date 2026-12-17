@@ -666,7 +666,7 @@ async def test_custom_field_dimension_verification_and_contact_fields(backend):
     ("city", "City", "TEXT", False), ("course", "Course", "DROPDOWN", False), ("school_name", None, None, False),
     ("ad_name", None, None, False), ("adset_name", None, None, False), ("campaign_name", None, None, False),
     ("which_board_is_the_student_enrolled_in", None, None, False), ("page_path", None, None, False),
-    ("class_inst_35675130-7c65-41d6-a869-0811d2e1753e", "Class", "DROPDOWN", False),
+    ("class_inst_11111111-2222-4333-8444-555555555555", "Class", "DROPDOWN", False),
 ])
 def test_contact_fields_are_recognised(key, label, ftype, contact):
     assert ccr.is_contact_field(key, label, ftype) is contact

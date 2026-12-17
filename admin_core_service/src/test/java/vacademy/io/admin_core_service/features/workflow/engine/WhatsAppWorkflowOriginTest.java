@@ -32,9 +32,9 @@ class WhatsAppWorkflowOriginTest {
     void originFromContext() {
         MessageOrigin origin = SendWhatsAppNodeHandler.workflowOrigin(Map.of(
                 "workflowId", "b7e1c2a0",
-                WorkflowEngineService.WORKFLOW_NAME_KEY, "Shiksha Nation | UnlockX Registration WhatsApp"));
+                WorkflowEngineService.WORKFLOW_NAME_KEY, "Example Academy | UnlockX Registration WhatsApp"));
 
-        assertEquals(new MessageOrigin("WORKFLOW", "b7e1c2a0", "Shiksha Nation | UnlockX Registration WhatsApp"),
+        assertEquals(new MessageOrigin("WORKFLOW", "b7e1c2a0", "Example Academy | UnlockX Registration WhatsApp"),
                 origin);
     }
 
@@ -52,7 +52,7 @@ class WhatsAppWorkflowOriginTest {
         doReturn(null).when(service).sendUnified(any());
         WhatsappRequest request = new WhatsappRequest();
         request.setTemplateName("unlockx_registration1");
-        request.setUserDetails(List.of(Map.of("918379090773", Map.of("1", "Omkar"))));
+        request.setUserDetails(List.of(Map.of("919000010162", Map.of("1", "Omkar"))));
 
         service.sendWhatsappViaUnified(List.of(request), "inst-1", MessageOrigin.workflow("wf-1", "UnlockX"));
 
@@ -81,7 +81,7 @@ class WhatsAppWorkflowOriginTest {
         doReturn(null).when(service).sendUnified(any());
         WhatsappRequest request = new WhatsappRequest();
         request.setTemplateName("t");
-        request.setUserDetails(List.of(Map.of("918379090773", Map.of())));
+        request.setUserDetails(List.of(Map.of("919000010162", Map.of())));
 
         service.sendWhatsappViaUnified(request, "inst-1");
 

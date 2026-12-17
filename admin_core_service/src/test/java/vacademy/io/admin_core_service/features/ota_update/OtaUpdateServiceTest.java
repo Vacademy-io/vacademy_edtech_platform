@@ -81,7 +81,7 @@ class OtaUpdateServiceTest {
         @Test
         @DisplayName("a bundle targeting other apps is not this app's bundle")
         void otherAppsBundleIsSkipped() {
-            active(bundle("2.5.6", "com.shikshanation.new.app", "2026-08-26T00:00:00Z"));
+            active(bundle("2.5.6", "com.exampleacademy.new.app", "2026-08-26T00:00:00Z"));
 
             assertTrue(service.resolveServedBundle("ANDROID", "com.hcca.app").isEmpty());
         }

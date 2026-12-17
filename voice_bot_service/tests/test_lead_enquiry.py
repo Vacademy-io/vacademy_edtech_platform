@@ -1,7 +1,7 @@
 """The enquiry date and source in the prompt (call 6313b454, 2026-10-10).
 
 The parent asked "कब inquiry किए थे?", "कब?", "किस महीने में?" and the bot could only
-repeat "आपने Shiksha Nation में live classes के लिए inquiry की थी" — three times — before
+repeat "आपने Example Academy में live classes के लिए inquiry की थी" — three times — before
 "Not interested madam." admin_core now sends a leadEnquiry block; the bot turns it into
 one prompt line. The date is stated ONLY when admin_core marked it genuine: most leads
 called that week came from a bulk import whose stamp is the import day.
@@ -19,13 +19,13 @@ def _iso(days_ago: int) -> str:
 
 
 def test_genuine_date_is_named_with_source_and_age():
-    ctx = {"instituteName": "Shiksha Nation",
+    ctx = {"instituteName": "Example Academy",
            "leadEnquiry": {"sourceType": "META_LEAD_ADS", "dateKnown": True, "submittedAt": _iso(13)}}
     line = b._lead_enquiry_line(ctx)
     day = (datetime.now(timezone.utc) - timedelta(days=13)).astimezone(IST).date()
     assert day.strftime("%A %-d %B %Y") in line, line
     assert "13 days ago" in line or "12 days ago" in line or "14 days ago" in line
-    assert "Shiksha Nation's ads on Facebook or Instagram" in line
+    assert "Example Academy's ads on Facebook or Instagram" in line
     # Which of the two apps is not on record; the probe heard "Facebook पर" alone.
     assert "always name both: 'Facebook या Instagram'" in line
     assert "ONLY if they ask" in line
@@ -34,7 +34,7 @@ def test_genuine_date_is_named_with_source_and_age():
 
 def test_imported_lead_never_gets_a_date():
     recorded = datetime.now(timezone.utc) - timedelta(days=96)
-    ctx = {"instituteName": "Shiksha Nation",
+    ctx = {"instituteName": "Example Academy",
            "leadEnquiry": {"sourceType": "AUDIENCE_CAMPAIGN", "dateKnown": False,
                            "recordedAt": recorded.isoformat()}}
     line = b._lead_enquiry_line(ctx)
@@ -43,7 +43,7 @@ def test_imported_lead_never_gets_a_date():
     # The import day must not leak in any form.
     assert recorded.astimezone(IST).strftime("%B") not in line, line
     assert recorded.astimezone(IST).strftime("%-d %B") not in line
-    assert "an enquiry form for Shiksha Nation" in line
+    assert "an enquiry form for Example Academy" in line
 
 
 def test_recent_import_says_some_time_ago():
@@ -88,11 +88,11 @@ def _agent(prompt: str) -> dict:
 def test_prompt_carries_the_line_in_both_branches_and_only_when_sent():
     enq = {"sourceType": "META_LEAD_ADS", "dateKnown": True, "submittedAt": _iso(20)}
     for prompt in ("Bot: Hi! " * 80, "short"):          # authored script, thin prompt
-        with_it = b.build_system_prompt({"agent": _agent(prompt), "instituteName": "Shiksha Nation",
+        with_it = b.build_system_prompt({"agent": _agent(prompt), "instituteName": "Example Academy",
                                          "leadFields": {"Class": "9"}, "leadEnquiry": enq})
         assert "WHEN AND WHERE THEY ENQUIRED" in with_it
         # Sits right after what we already know about the lead.
         assert with_it.index("What you ALREADY KNOW") < with_it.index("WHEN AND WHERE THEY ENQUIRED")
-        without = b.build_system_prompt({"agent": _agent(prompt), "instituteName": "Shiksha Nation",
+        without = b.build_system_prompt({"agent": _agent(prompt), "instituteName": "Example Academy",
                                          "leadFields": {"Class": "9"}})
         assert "WHEN AND WHERE THEY ENQUIRED" not in without

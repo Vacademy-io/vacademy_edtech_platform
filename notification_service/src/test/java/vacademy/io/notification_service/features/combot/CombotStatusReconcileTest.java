@@ -65,7 +65,7 @@ class CombotStatusReconcileTest {
         return Map.of("statuses", List.of(Map.of(
                 "id", messageId,
                 "status", status,
-                "recipient_id", "917999873846")));
+                "recipient_id", "919000010166")));
     }
 
     @Test
@@ -95,7 +95,7 @@ class CombotStatusReconcileTest {
         Map<String, Object> payload = Map.of("statuses", List.of(Map.of(
                 "id", "wamid.FAILED_ONE",
                 "status", "failed",
-                "recipient_id", "917999873846",
+                "recipient_id", "919000010166",
                 "errors", List.of(Map.of(
                         "code", 131042,
                         "title", "Business eligibility payment issue")))));
@@ -115,7 +115,7 @@ class CombotStatusReconcileTest {
         Map<String, Object> payload = Map.of("statuses", List.of(Map.of(
                 "id", "wamid.DETAILS_ONLY",
                 "status", "failed",
-                "recipient_id", "917999873846",
+                "recipient_id", "919000010166",
                 "errors", List.of(Map.of(
                         "code", 131049,
                         "error_data", Map.of("details",
@@ -154,7 +154,7 @@ class CombotStatusReconcileTest {
     @Test
     @DisplayName("the simple Com.bot status webhook reconciles the same way")
     void simpleStatusWebhookMarksOutboundRow() {
-        service.processCombotStatusWebhook("wamid.SIMPLE", "917999873846", "delivered", Map.of());
+        service.processCombotStatusWebhook("wamid.SIMPLE", "919000010166", "delivered", Map.of());
 
         verify(notificationLogRepository).applyDeliveryStatusByProviderMessageId(
                 eq("wamid.SIMPLE"), eq("DELIVERED"), eq(null), eq(null), any());

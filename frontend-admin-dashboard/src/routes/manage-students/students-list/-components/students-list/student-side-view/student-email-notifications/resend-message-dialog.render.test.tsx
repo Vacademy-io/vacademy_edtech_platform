@@ -71,7 +71,7 @@ const whatsappItem = (bodyParams: Record<string, string>): CommunicationItem => 
     status: 'FAILED',
     statusTimeline: [],
     senderInfo: '918888888888',
-    recipientInfo: '919785544401',
+    recipientInfo: '919000010159',
     timestamp: '2026-09-24T11:39:19Z',
     source: 'whatsapp-service',
     sourceId: 'walk_in_confirmation',

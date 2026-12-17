@@ -1,5 +1,5 @@
 /**
- * The open conversation is carried in the URL as `?phone=919811586839`, so a refresh, a bookmark
+ * The open conversation is carried in the URL as `?phone=919000010161`, so a refresh, a bookmark
  * or a link pasted to a colleague re-opens the same chat rather than the empty "Select a
  * conversation" pane.
  */

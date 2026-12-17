@@ -46,7 +46,7 @@ class SharedWhatsappConfirmationTest {
         booking.setId("b1");
         booking.setInstituteId("i1");
         booking.setInviteeName("Priyanshu");
-        booking.setInviteePhone("+919968858268");
+        booking.setInviteePhone("+919000010178");
         booking.setMeetLink("https://meet.google.com/abc-defg-hij");
         booking.setScheduledStartUtc(Timestamp.from(Instant.parse("2026-10-30T04:30:00Z")));
         when(templates.ensure(eq("i1"), eq(EngagementSystemTemplates.Kind.MEETING_CONFIRMATION))).thenReturn(

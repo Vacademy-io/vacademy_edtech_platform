@@ -108,7 +108,7 @@ class AiCallQueueClaimMirrorTest {
                 "01800123456", "1800123456", "18601234567"}) {
             assertTrue(AiCallService.isTollFree(n), n);
         }
-        for (String n : new String[]{"+919876543210", "9876543210", "919166908033", "08023456789",
+        for (String n : new String[]{"+919876543210", "9876543210", "919000010167", "08023456789",
                 "+918035374489", "1800", "", null}) {
             assertFalse(AiCallService.isTollFree(n), String.valueOf(n));
         }

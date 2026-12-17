@@ -376,7 +376,7 @@ class Settings:
     #
     # rumik_term_map below solves one vendor's Devanagari problem and is applied only
     # on Rumik paths. This one exists because the same class of bug is not vendor-
-    # specific: Shiksha Nation's agent runs on smallest_pro, which reads "शिक्षा नेशन"
+    # specific: Example Academy's agent runs on smallest_pro, which reads "शिक्षा नेशन"
     # as "shiksha-NAI-shan". Rewriting the prompt to spell the name in Latin did NOT
     # fix it — the model composes Hindi and transliterates the name back — which is the
     # third time in this codebase that a prompt rule has lost to the model on exactly
