@@ -95,6 +95,10 @@
         "mobileNumber": "Numéro de mobile",
         "email": "E-mail",
         "avgDuration": "Durée moyenne",
+        "activePoints": "Points d'activité",
+        "raiseHands": "Mains levées",
+        "talkTime": "Temps de parole",
+        "engagementHint": "Totaux sur les dates choisies. Un tiret s'affiche tant que le rapport du cours n'est pas arrivé de BigBlueButton (parfois jusqu'au soir).",
         "liveClassesAttendance": "Cours en direct et présence",
         "attended": "Suivi(s)",
         "viewMore": "Voir plus"
@@ -115,7 +119,10 @@
         "enrollmentStatus": "Statut d'inscription",
         "attendancePercent": "Taux de présence %",
         "classesAttended": "Cours suivis",
-        "avgDuration": "Durée moyenne"
+        "avgDuration": "Durée moyenne",
+        "activePoints": "Points d'activité",
+        "raiseHands": "Mains levées",
+        "talkTime": "Temps de parole"
     },
     "dateFilter": {
         "label": "Plage de dates",

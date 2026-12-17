@@ -101,6 +101,10 @@
         "mobileNumber": "رقم الجوال",
         "email": "البريد الإلكتروني",
         "avgDuration": "متوسط المدة",
+        "activePoints": "نقاط النشاط",
+        "raiseHands": "رفع اليد",
+        "talkTime": "وقت التحدث",
+        "engagementHint": "الإجماليات للتواريخ المحددة. تظهر شرطة حتى يصل تقرير الحصة من BigBlueButton وقد يستغرق ذلك حتى المساء.",
         "liveClassesAttendance": "الحصص المباشرة والحضور",
         "attended": "حضر",
         "viewMore": "عرض المزيد"
@@ -121,7 +125,10 @@
         "enrollmentStatus": "حالة التسجيل",
         "attendancePercent": "نسبة الحضور %",
         "classesAttended": "الحصص المحضورة",
-        "avgDuration": "متوسط المدة"
+        "avgDuration": "متوسط المدة",
+        "activePoints": "نقاط النشاط",
+        "raiseHands": "رفع اليد",
+        "talkTime": "وقت التحدث"
     },
     "dateFilter": {
         "label": "نطاق التاريخ",
