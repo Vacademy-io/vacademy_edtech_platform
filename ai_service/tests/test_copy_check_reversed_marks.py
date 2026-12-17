@@ -44,7 +44,9 @@ class _Space:
     def __init__(self, answers):
         self.answers, self.calls = list(answers), 0
 
-    def find(self, width, height, y_min, reach, x_weight=0.35):
+    def find(self, width, height, y_min, reach, x_weight=0.35, below_k=None):
+        if below_k is not None:       # the own-answer-first attempts: no room here, the old steps follow
+            return None
         self.calls += 1
         spot = self.answers.pop(0) if self.answers else None
         return None if spot is None else fitz.Rect(spot[0], spot[1], spot[0] + width, spot[1] + height)
