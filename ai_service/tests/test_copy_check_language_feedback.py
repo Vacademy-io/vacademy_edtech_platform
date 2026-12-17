@@ -30,6 +30,24 @@ def test_enabled_only_for_highlight_in_english_or_hindi():
     assert not lf.enabled(None)
 
 
+def test_prose_papers_are_checked_with_the_switch_off():
+    written = [{"question_type": "SUBJECTIVE", "subject": "English"}]
+    mcq = [{"question_type": "MCQS"}]
+    # Nobody turned the toggle on: a paper of written answers is checked all the same.
+    assert lf.enabled({}, written)
+    assert lf.enabled({"subject": "Hindi", "language_feedback": None}, [{"question_type": "LONG_ANSWER"}])
+    assert lf.enabled({"subject": "Science"}, [{"question_type": "SHORT_ANSWER"}])
+    # ... also when the institute left it OFF (OFF is not in the context at all)
+    assert lf.enabled({"answer_language": "en"}, written)
+    # A maths paper, an all-objective paper and a language it cannot check are not.
+    assert not lf.enabled({"subject": "Mathematics"}, [{"question_type": "SUBJECTIVE"}])
+    assert not lf.enabled({"subject": "\u0917\u0923\u093f\u0924"}, [{"question_type": "SUBJECTIVE"}])
+    assert not lf.enabled({}, mcq)
+    assert not lf.enabled({"answer_language": "Santali"}, written)
+    # A maths paper whose institute asked for the check still gets it.
+    assert lf.enabled({"subject": "Maths", "language_feedback": "HIGHLIGHT"}, [{"question_type": "SUBJECTIVE"}])
+
+
 def test_hindi_is_checked_unless_the_paper_says_english():
     # The dashboard sends no answer_language; a partner exam that declares
     # "en" keeps the English-only check.
