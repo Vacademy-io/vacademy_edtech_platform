@@ -238,6 +238,15 @@ export const withDetailsSection = (
               sections: [{ ...newSection(title), kind: 'DETAILS', questions }, ...d.sections],
           };
 
+/**
+ * A saved survey with its public link switched on, everything else as it is. Questions are
+ * left out, so the server does not touch them (and it works after responses arrived).
+ */
+export const withPublicLink = (survey: Survey): Survey => ({
+    ...toSurveyPayload(draftFromSurvey(survey), false),
+    allow_public: true,
+});
+
 // ── Dates ────────────────────────────────────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, '0');

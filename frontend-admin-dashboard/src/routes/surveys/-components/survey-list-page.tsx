@@ -10,6 +10,7 @@ import {
     LinkSimple,
     PencilSimple,
     Plus,
+    ShareNetwork,
     WarningCircle,
 } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
@@ -41,6 +42,7 @@ import { useDeleteSurvey, useSetSurveyStatus, useSurveyList } from '../-hooks/us
 import type { SurveyRow, SurveyStatus } from '../-types/survey-types';
 import { surveyErrorMessage } from '../-utils/survey-errors';
 import { publicSurveyUrl } from '../-utils/survey-link';
+import { SurveyShareDialog } from './survey-share-dialog';
 
 type Filter = 'ALL' | SurveyStatus;
 
@@ -69,6 +71,8 @@ export function SurveyListPage() {
     const remove = useDeleteSurvey();
     const [filter, setFilter] = useState<Filter>('ALL');
     const [toDelete, setToDelete] = useState<SurveyRow | null>(null);
+    // The id, not the row: the dialog must show the link as soon as the list refetches.
+    const [shareId, setShareId] = useState<string | null>(null);
 
     useEffect(() => {
         setNavHeading(<h1 className="font-medium">{t('list.title')}</h1>);
@@ -128,7 +132,7 @@ export function SurveyListPage() {
             {
                 id: 'title',
                 header: t('list.columns.survey'),
-                size: 320,
+                size: 230,
                 cell: ({ row }) => (
                     <div className="flex flex-col">
                         <span className="text-body font-medium text-neutral-900">
@@ -146,7 +150,7 @@ export function SurveyListPage() {
             {
                 id: 'status',
                 header: t('list.columns.status'),
-                size: 140,
+                size: 120,
                 cell: ({ row }) => (
                     <StatusChip
                         text={t(`status.${row.original.status}`)}
@@ -158,7 +162,7 @@ export function SurveyListPage() {
             {
                 id: 'responses',
                 header: t('list.columns.responses'),
-                size: 120,
+                size: 100,
                 cell: ({ row }) => (
                     <span className="block text-end text-body tabular-nums text-neutral-900">
                         {row.original.response_count}
@@ -168,7 +172,7 @@ export function SurveyListPage() {
             {
                 id: 'closes',
                 header: t('list.columns.closes'),
-                size: 140,
+                size: 100,
                 cell: ({ row }) => (
                     <span className="text-body text-neutral-600">
                         {row.original.ends_at
@@ -180,14 +184,15 @@ export function SurveyListPage() {
             {
                 id: 'actions',
                 header: '',
-                size: 200,
+                size: 260,
                 cell: ({ row }) => {
                     const r = row.original;
                     return (
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1">
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
+                                className="sm:min-w-0"
                                 onClick={() =>
                                     void navigate({
                                         to: '/surveys/$surveyId',
@@ -201,6 +206,7 @@ export function SurveyListPage() {
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
+                                className="sm:min-w-0"
                                 onClick={() =>
                                     void navigate({
                                         to: '/surveys/$surveyId/results',
@@ -210,6 +216,15 @@ export function SurveyListPage() {
                             >
                                 <ChartBar className="me-1 size-3" />
                                 {t('list.results')}
+                            </MyButton>
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                className="sm:min-w-0"
+                                onClick={() => setShareId(r.id)}
+                            >
+                                <ShareNetwork className="me-1 size-3" />
+                                {t('list.share')}
                             </MyButton>
                             <DropdownMenu>
                                 <DropdownMenuTrigger
@@ -337,6 +352,11 @@ export function SurveyListPage() {
                     />
                 )}
             </div>
+
+            <SurveyShareDialog
+                survey={rows.find((r) => r.id === shareId) ?? null}
+                onClose={() => setShareId(null)}
+            />
 
             <AlertDialog open={!!toDelete} onOpenChange={(open) => !open && setToDelete(null)}>
                 <AlertDialogContent>
