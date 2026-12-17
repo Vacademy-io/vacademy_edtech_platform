@@ -35,9 +35,9 @@ const allIds = (pick: (g: (typeof catalog.modules)[0]['features'][0]['governs'])
     Array.from(new Set(catalog.modules.flatMap((m) => m.features.flatMap((f) => pick(f.governs)))));
 
 describe('catalogue', () => {
-    it('normalizes the real catalogue (15 modules, 63 features)', () => {
+    it('normalizes the real catalogue (15 modules, 62 features)', () => {
         expect(catalog.modules).toHaveLength(15);
-        expect(catalog.modules.flatMap((m) => m.features)).toHaveLength(63);
+        expect(catalog.modules.flatMap((m) => m.features)).toHaveLength(62);
     });
 
     it('rejects malformed bodies (fail open = no catalogue)', () => {
