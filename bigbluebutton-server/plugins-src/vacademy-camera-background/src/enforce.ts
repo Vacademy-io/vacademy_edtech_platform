@@ -94,20 +94,34 @@ export const lockPicker = (group: Element, onRelease?: () => void): void => {
   }
 };
 
+/**
+ * BBB's "None" choice in the picker: by name when it has one, else the first choice (BBB lists
+ * None, then Blur, then the images). Never the institute's image.
+ */
+export const findNoneButton = (root: ParentNode): HTMLButtonElement | null => {
+  const group = root.querySelector(GROUP);
+  if (!group) return null;
+  const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button")).filter((b) => !b.matches(IMAGE_BUTTON));
+  const named = buttons.find((b) => /none|no.?background|remove/i.test(`${b.getAttribute("data-test") ?? ""} ${b.getAttribute("aria-label") ?? ""}`));
+  return named ?? buttons[0] ?? null;
+};
+
 const isSelected = (element: Element | undefined | null): boolean =>
   !!element && element.getAttribute("aria-selected") === "true";
 
 /**
- * Picks the image in one camera screen. The picker lives on the second tab and is only built
- * while that tab is open, so the tab is opened briefly and the first tab restored after.
+ * Picks the image (or, for `mode` "none", BBB's None) in one camera screen. The picker lives
+ * on the second tab and is only built while that tab is open, so the tab is opened briefly and
+ * the first tab restored after.
  */
-const pickImage = (modal: HTMLElement): (() => void) => {
+const pickBackground = (modal: HTMLElement, mode: "image" | "none" = "image"): (() => void) => {
   const started = Date.now();
   const tabs = Array.from(modal.querySelectorAll<HTMLElement>('[role="tab"]'));
   const original = tabs.find(isSelected);
   let switched = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let cancelled = false;
+  let clicked = false;
 
   modal.style.visibility = "hidden";
   const reveal = () => {
@@ -125,12 +139,17 @@ const pickImage = (modal: HTMLElement): (() => void) => {
     if (cancelled) return;
     if (!modal.isConnected) return;
     const image = modal.querySelector<HTMLButtonElement>(IMAGE_BUTTON);
-    if (image) {
-      if (image.getAttribute("aria-pressed") === "true") {
+    const target = mode === "image" ? image : findNoneButton(modal);
+    if (target) {
+      const imageOn = image?.getAttribute("aria-pressed") === "true";
+      if (mode === "image" ? imageOn : target.getAttribute("aria-pressed") === "true" || (clicked && !imageOn)) {
         finish();
         return;
       }
-      if (!image.disabled) image.click();
+      if (!target.disabled) {
+        target.click();
+        clicked = true;
+      }
     } else if (!switched && tabs.length > 1 && !isSelected(tabs[1])) {
       switched = true;
       tabs[1]?.click();
@@ -168,22 +187,46 @@ export const attachCameraBackground = (doc: Document): (() => void) => {
     doc.querySelectorAll(`[${HIDDEN_ATTR}]`).forEach((el) => el.removeAttribute(HIDDEN_ATTR));
     doc.querySelectorAll(`[${NOTE_ATTR}]`).forEach((el) => el.remove());
   };
-  const release = (reason: string) => {
+  // True when the image could not load here: a camera screen then gets None, not a broken image.
+  let noneInstead = false;
+  const release = (reason: string, switchToNone = false) => {
     if (released) return;
     released = true;
+    noneInstead = switchToNone;
     console.warn(`[camera-background] background released: ${reason}`);
     running.forEach((stop) => stop());
     unlock();
+    if (switchToNone) {
+      // A camera screen that is already open may have picked the image before this was known.
+      const open = doc.querySelector<HTMLElement>(MODAL);
+      if (open) {
+        handled.add(open);
+        pickBackground(open, "none");
+      }
+    }
   };
 
   const sync = () => {
-    if (released) return;
+    if (released) {
+      // Image unusable on this device: every camera screen opened from now on gets None.
+      if (!noneInstead) return;
+      try {
+        const modal = doc.querySelector<HTMLElement>(MODAL);
+        if (modal && !handled.has(modal)) {
+          handled.add(modal);
+          pickBackground(modal, "none");
+        }
+      } catch (error) {
+        console.warn("[camera-background] could not switch the background off", error);
+      }
+      return;
+    }
     try {
       doc.querySelectorAll(GROUP).forEach((group) => lockPicker(group, () => release("turned off by the user")));
       const modal = doc.querySelector<HTMLElement>(MODAL);
       if (modal && !handled.has(modal)) {
         handled.add(modal);
-        running.push(pickImage(modal));
+        running.push(pickBackground(modal));
       }
     } catch (error) {
       console.warn("[camera-background] could not enforce the background", error);
@@ -197,7 +240,7 @@ export const attachCameraBackground = (doc: Document): (() => void) => {
   const imageUrl = imageUrlFromSettings(doc.defaultView);
   if (imageUrl) {
     void canLoadImage(imageUrl).then((ok) => {
-      if (!ok) release("image could not be loaded on this device");
+      if (!ok) release("image could not be loaded on this device", true);
     });
   }
 

@@ -127,6 +127,8 @@ public class ApplicationSecurityConfig {
             // BBB server fetches this when a class is created (no JWT): the public address of the
             // institute's camera background image and nothing else.
             "/admin-core-service/live-sessions/provider/meeting/bbb-client-settings",
+            // The camera background image itself (a picture loaded by the browser inside BBB).
+            "/admin-core-service/live-sessions/provider/meeting/bbb-camera-image/**",
             // BBB recording upload (server-to-server from BBB post-publish script, auth via X-BBB-Secret header)
             "/admin-core-service/live-sessions/provider/meeting/recording/init-upload",
             "/admin-core-service/live-sessions/provider/meeting/recording/complete",
