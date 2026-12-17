@@ -5,8 +5,8 @@ import { Reply } from "./reply";
 import type { Doubt } from "../types/get-doubts-type";
 
 // The avatar placeholder is an SVG imported as a React component by vite-plugin-svgr, which the
-// test runner does not load — stub the barrel so the real Reply/DoubtAvatar tree still renders.
-vi.mock("@/assets/svgs", () => ({ SmallDummyProfile: () => null }));
+// test runner does not load — stub the SVG file so the real Reply/DoubtAvatar tree still renders.
+vi.mock("@/assets/svgs/small-dummy-profile.svg", () => ({ default: () => null }));
 
 /**
  * The "My Queries" list renders <Reply> without an author map. Before this was allowed, the

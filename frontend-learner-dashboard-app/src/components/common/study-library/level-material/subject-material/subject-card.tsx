@@ -1,4 +1,4 @@
-import { SubjectDefaultImage } from "@/assets/svgs";
+import SubjectDefaultImage from "@/assets/svgs/subject-default-image.svg";
 import { CompletionStatusComponent } from "@/components/common/completion-status-component";
 import { useFileUpload } from "@/hooks/use-file-upload";
 import { SubjectType } from "@/stores/study-library/use-study-library-store";

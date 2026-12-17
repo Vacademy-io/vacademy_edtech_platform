@@ -7,7 +7,7 @@ export const Route = createFileRoute("/parent/application/")({
   component: Page,
 });
 
-export default function Page() {
+function Page() {
   const { selectedChild } = useParentPortalStore();
   return (
     <ParentPageLayout>

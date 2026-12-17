@@ -988,7 +988,7 @@ function AdmissionFormInner() {
 
 // ─── Page Shell ───────────────────────────────────────────────────────────────
 
-export default function Page() {
+function Page() {
   return (
     <ParentPageLayout>
       <AdmissionFormInner />
