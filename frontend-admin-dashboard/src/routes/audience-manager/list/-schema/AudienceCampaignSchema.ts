@@ -231,50 +231,60 @@ export const buildAudienceCampaignSchema = (t: TFunction, campaignTypeTerm: stri
 
 export type AudienceCampaignForm = z.infer<ReturnType<typeof buildAudienceCampaignSchema>>;
 
-// Set start date to today (date only, no time)
-const today = new Date();
-const todayDateOnly = today.toISOString().split('T')[0] || today.toISOString().substring(0, 10); // Format: YYYY-MM-DD
-const oneWeekLater = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-const oneWeekLaterDateOnly =
-    oneWeekLater.toISOString().split('T')[0] || oneWeekLater.toISOString().substring(0, 10); // Format: YYYY-MM-DD
+// YYYY-MM-DD in the user's LOCAL timezone. `toISOString()` is UTC, which shows
+// yesterday for IST users before 05:30.
+export const toLocalDateInput = (d: Date): string => {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 
-export const defaultFormValues: AudienceCampaignForm = {
-    campaign_name: '',
-    campaign_type: '',
-    description: '',
-    campaign_objective: '',
-    to_notify: '',
-    send_respondent_email: false,
-    start_date_local: todayDateOnly,
-    end_date_local: oneWeekLaterDateOnly,
-    status: 'ACTIVE',
-    sub_org_id: '',
-    json_web_metadata: '',
-    institute_custom_fields: '',
-    // Fresh `buttons` array: a shallow spread would share the module-level
-    // DEFAULT's array, so one stray mutation would poison every new form.
-    postSubmitConfiguration: { ...DEFAULT_POST_SUBMIT_CONFIGURATION, buttons: [] },
-    // Fresh `highlights` array for the same reason as `buttons` above — a
-    // shallow spread would share the module-level DEFAULT's array.
-    formAppearance: { ...DEFAULT_FORM_APPEARANCE, highlights: [] },
-    // Fresh nested objects, for the same reason as `buttons` / `highlights` above.
-    contactVerification: {
-        email: { ...DEFAULT_CONTACT_VERIFICATION.email },
-        phone: { ...DEFAULT_CONTACT_VERIFICATION.phone },
-    },
-    // custom_fields are loaded dynamically from settings via getCampaignCustomFields()
-    // If no fields are configured in settings, the form will start with an empty array
-    // Users can add fields manually or configure them in settings
-    custom_fields: [],
-    customHtml: '',
-    selectedOptionValue: 'textfield',
-    textFieldValue: '',
-    dropdownOptions: [],
-    isDialogOpen: false,
-    default_initial_score: 20,
-    campaign_image: '',
-    campaign_imageBlob: '',
-    uploadingStates: {
-        campaign_image: false,
-    },
+// A function, not a module-level constant: a constant's "today" is frozen the moment
+// the app loads, so a tab left open for days kept offering that old date as the start
+// date of every new list. Call it each time a form is opened or reset.
+export const getDefaultFormValues = (): AudienceCampaignForm => {
+    const now = new Date();
+    const todayDateOnly = toLocalDateInput(now);
+    const oneWeekLaterDateOnly = toLocalDateInput(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7)
+    );
+    return {
+        campaign_name: '',
+        campaign_type: '',
+        description: '',
+        campaign_objective: '',
+        to_notify: '',
+        send_respondent_email: false,
+        start_date_local: todayDateOnly,
+        end_date_local: oneWeekLaterDateOnly,
+        status: 'ACTIVE',
+        sub_org_id: '',
+        json_web_metadata: '',
+        institute_custom_fields: '',
+        // Fresh `buttons` array: a shallow spread would share the module-level
+        // DEFAULT's array, so one stray mutation would poison every new form.
+        postSubmitConfiguration: { ...DEFAULT_POST_SUBMIT_CONFIGURATION, buttons: [] },
+        // Fresh `highlights` array for the same reason as `buttons` above — a
+        // shallow spread would share the module-level DEFAULT's array.
+        formAppearance: { ...DEFAULT_FORM_APPEARANCE, highlights: [] },
+        // Fresh nested objects, for the same reason as `buttons` / `highlights` above.
+        contactVerification: {
+            email: { ...DEFAULT_CONTACT_VERIFICATION.email },
+            phone: { ...DEFAULT_CONTACT_VERIFICATION.phone },
+        },
+        // custom_fields are loaded dynamically from settings via getCampaignCustomFields()
+        // If no fields are configured in settings, the form will start with an empty array
+        // Users can add fields manually or configure them in settings
+        custom_fields: [],
+        customHtml: '',
+        selectedOptionValue: 'textfield',
+        textFieldValue: '',
+        dropdownOptions: [],
+        isDialogOpen: false,
+        default_initial_score: 20,
+        campaign_image: '',
+        campaign_imageBlob: '',
+        uploadingStates: {
+            campaign_image: false,
+        },
+    };
 };
