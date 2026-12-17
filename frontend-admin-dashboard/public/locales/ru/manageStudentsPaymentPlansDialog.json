@@ -33,7 +33,8 @@
         "fullPrice": "Полная стоимость: {{amount}}"
     },
     "actions": {
-        "addNewPaymentPlan": "+ Добавить новый тарифный план"
+        "addNewPaymentPlan": "+ Добавить новый тарифный план",
+        "showMore": "Показать ещё (осталось: {{count}})"
     },
     "search": {
         "placeholder": "Поиск планов по названию…",

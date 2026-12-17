@@ -41,6 +41,13 @@ import type { CPOFeeType } from '@/routes/financial-management/fee-plans/-types/
 import { formatPlanPrice } from '@/utils/finance-utils';
 import { getCurrencySymbol } from '@/constants/currencies';
 
+/**
+ * Cards drawn per section before "Show more". One institute has ~6,700 plans;
+ * drawing them all froze the page for seconds, and every CPO card also fetches
+ * its own details. Search and filters still run over the whole list.
+ */
+const PLANS_PER_STEP = 30;
+
 interface PaymentPlansDialogProps {
     form: UseFormReturn<InviteLinkFormValues>;
     /**
@@ -211,14 +218,33 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
         });
     }, [paymentsData]);
 
+    const [freeShown, setFreeShown] = useState(PLANS_PER_STEP);
+    const [paidShown, setPaidShown] = useState(PLANS_PER_STEP);
+
     // A reopened picker starts clean — a filter left over from the last visit
-    // would make the list look mysteriously short.
+    // would make the list look mysteriously short. Cleared on OPEN, not on close:
+    // the dialog stays on screen while it fades out, and clearing then put the full
+    // list back under the cursor.
     useEffect(() => {
-        if (!isOpen) {
+        if (isOpen) {
             setQuery('');
             setTypeFilter(null);
         }
     }, [isOpen]);
+
+    useEffect(() => {
+        setFreeShown(PLANS_PER_STEP);
+        setPaidShown(PLANS_PER_STEP);
+    }, [isOpen, query, typeFilter]);
+
+    // The first click decides. Cards stay clickable while the dialog fades out, so the
+    // second half of a double-click used to replace the choice with whichever plan was
+    // under the cursor — once, a free plan on a ₹25,000 course.
+    const choosePlan = (plan: unknown) => {
+        if (!form.getValues('showPlansDialog')) return;
+        form.setValue('selectedPlan', plan as InviteLinkFormValues['selectedPlan']);
+        form.setValue('showPlansDialog', false);
+    };
 
     // watch(), not getValues(): AddPaymentPlanDialog appends the new plan to these
     // arrays, and the list has to re-render for it to show up without a refetch.
@@ -327,16 +353,11 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
                     <div className="mb-4">
                         <div className="my-2 font-semibold">{t('sections.freePlans')}</div>
                         <div className="flex flex-col gap-4">
-                            {freePlans.map((plan) => (
+                            {freePlans.slice(0, freeShown).map((plan) => (
                                 <Card
                                     key={plan.id}
                                     className={`cursor-pointer border-2 ${form.watch('selectedPlan')?.id === plan.id ? 'border-primary' : 'border-gray-200'} transition-all`}
-                                    onClick={() => {
-                                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                        // @ts-expect-error
-                                        form.setValue('selectedPlan', plan);
-                                        form.setValue('showPlansDialog', false);
-                                    }}
+                                    onClick={() => choosePlan(plan)}
                                 >
                                     <div className="flex flex-col items-start gap-3 p-4">
                                         <div className="flex items-center gap-3">
@@ -379,6 +400,18 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
                                     </div>
                                 </Card>
                             ))}
+                            {freePlans.length > freeShown && (
+                                <MyButton
+                                    type="button"
+                                    scale="small"
+                                    buttonType="text"
+                                    onClick={() => setFreeShown((n) => n + PLANS_PER_STEP)}
+                                >
+                                    {t('actions.showMore', {
+                                        count: freePlans.length - freeShown,
+                                    })}
+                                </MyButton>
+                            )}
                         </div>
                     </div>
                     )}
@@ -386,17 +419,14 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
                     <div>
                         <div className="mb-2 font-semibold">{t('sections.paidPlans')}</div>
                         <div className="flex flex-col gap-4">
-                            {paidPlans.map((plan) => {
+                            {paidPlans.slice(0, paidShown).map((plan) => {
                                 if (plan.type?.toLowerCase() === 'cpo') {
                                     return (
                                         <CpoPlanCard
                                             key={plan.id}
                                             plan={plan}
                                             isSelected={form.watch('selectedPlan')?.id === plan.id}
-                                            onSelect={() => {
-                                                form.setValue('selectedPlan', plan);
-                                                form.setValue('showPlansDialog', false);
-                                            }}
+                                            onSelect={() => choosePlan(plan)}
                                         />
                                     );
                                 }
@@ -404,10 +434,7 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
                                 <Card
                                     key={plan.id}
                                     className={`cursor-pointer border-2 ${form.watch('selectedPlan')?.id === plan.id ? 'border-primary' : 'border-gray-200'} transition-all`}
-                                    onClick={() => {
-                                        form.setValue('selectedPlan', plan);
-                                        form.setValue('showPlansDialog', false);
-                                    }}
+                                    onClick={() => choosePlan(plan)}
                                 >
                                     <div className="flex flex-col items-start gap-3 p-4">
                                         <div className="flex items-center gap-3">
@@ -462,6 +489,18 @@ export function PaymentPlansDialog({ form, preserveSelection = false }: PaymentP
                                 </Card>
                                 );
                             })}
+                            {paidPlans.length > paidShown && (
+                                <MyButton
+                                    type="button"
+                                    scale="small"
+                                    buttonType="text"
+                                    onClick={() => setPaidShown((n) => n + PLANS_PER_STEP)}
+                                >
+                                    {t('actions.showMore', {
+                                        count: paidPlans.length - paidShown,
+                                    })}
+                                </MyButton>
+                            )}
                         </div>
                     </div>
                     )}
