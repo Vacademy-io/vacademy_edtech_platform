@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearch } from "@tanstack/react-router";
 import { FilePdf, FileText, PlayCircle } from "@phosphor-icons/react";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import { RouteMatcher } from "../../-services/route-matcher";
 import { useSiteNavigate } from "../../-utils/catalogue-route-search";
 import { useSiteT } from "../../-utils/catalogue-locale";
-import { useInstituteFreeLessons, type CourseFreeLessons, type FreeLesson } from "./free-preview-api";
+import { FREE_LESSONS_ROUTE, useInstituteFreeLessons, type CourseFreeLessons, type FreeLesson } from "./free-preview-api";
 import { readGate } from "./free-preview-gate";
 import { FreeLessonPlayer } from "./FreeLessonPlayer";
 import { FreeTag, freeLessonLimitText } from "./FreeTag";
@@ -51,7 +52,13 @@ export const FreeLessonsSection: React.FC<{
   const { t } = useTranslation("coursePlayerB");
   const siteT = useSiteT();
   const siteNavigate = useSiteNavigate();
-  const { data: courses, isLoading, isError } = useInstituteFreeLessons(instituteId);
+  const { data: allCourses, isLoading, isError } = useInstituteFreeLessons(instituteId);
+  // "/free-lessons?course=<course id>": only that course's lessons. An id that matches nothing shows every course.
+  const search = useSearch({ strict: false }) as Record<string, unknown>;
+  const courseParam = typeof search?.course === "string" ? search.course.trim() : "";
+  const onlyCourse = courseParam ? allCourses?.filter((c) => c.course_id === courseParam) : undefined;
+  const filtered = !!onlyCourse?.length;
+  const courses = filtered ? onlyCourse : allCourses;
   const [open, setOpen] = useState<{ course: CourseFreeLessons; slideId: string } | null>(null);
   const coursePath = (id: string) => `${RouteMatcher.basePath(tagName)}/${id}`;
   const goTo = (path: string) => void siteNavigate(path);
@@ -77,6 +84,15 @@ export const FreeLessonsSection: React.FC<{
             {t("freePreview.seeCourses", "See all courses")}
           </button>
         </div>
+      )}
+
+      {filtered && (allCourses?.length ?? 0) > 1 && (
+        <a
+          href={RouteMatcher.pagePath(tagName, FREE_LESSONS_ROUTE)}
+          className="mt-4 inline-block text-sm font-semibold text-palette-primary hover:underline"
+        >
+          {t("freePreview.allCoursesFree", "See free lessons from all courses")}
+        </a>
       )}
 
       <div className="mt-8 space-y-6">
