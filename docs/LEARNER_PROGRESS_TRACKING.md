@@ -700,7 +700,7 @@ the slide is dropped from both numerator and denominator. Learner effort is reco
 The code fix stops new drift, but a stored roll-up is only rewritten when fresh activity arrives with
 the right ids. Learners already stranded on a wrong value stay wrong **forever** without the backfill.
 The idempotent, audit-first script is at
-[`docs/runbooks/learner-progress-rollup-backfill.sql`](runbooks/learner-progress-rollup-backfill.sql).
+`docs/runbooks/learner-progress-rollup-backfill.sql`.
 On a local prod-dump copy it corrected 3,091 chapter / 2,460 module / 1,830 subject / 691
 package_session rows. It can *lower* inflated values — that is a product call. **Ask before running.**
 
@@ -855,7 +855,6 @@ Any rows here mean B-P5 has already bitten this learner.
 
 ### Related documents
 
-- [`runbooks/learner-progress-rollup-backfill.sql`](runbooks/learner-progress-rollup-backfill.sql) — audit + idempotent repair for stale roll-ups
 - [`../admin_core_service/.../slide/SLIDES_AND_TRACKING_GUIDE.md`](../admin_core_service/src/main/java/vacademy/io/admin_core_service/features/slide/SLIDES_AND_TRACKING_GUIDE.md) — slide system reference (**stale** on type/cascade counts, see §12)
 - [`CERTIFICATE_SYSTEM_AUDIT.md`](CERTIFICATE_SYSTEM_AUDIT.md) — how the certificate threshold consumes course % (**stale** on cascade membership, see §12)
 - [`STUDENT_REPORT_DATA_SOURCES.md`](STUDENT_REPORT_DATA_SOURCES.md) — reporting consumers

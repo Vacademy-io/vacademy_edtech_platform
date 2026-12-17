@@ -21,7 +21,7 @@ same numbers. They answer two different questions and are deliberately kept apar
 What is _never_ due: a `PENDING_FOR_PAYMENT` plan (a checkout the learner never finished — no
 access, no debt), a one-time purchase (paid, or not enrolled — there is nothing to bill), the
 coupon discount on a paid plan, and anything on a cancelled / terminated / expired enrolment. The
-previous model (plan list price minus payments) counted all four; on ShikshaNation it reported
+previous model (plan list price minus payments) counted all four; on one client it reported
 ₹11 lakh due of which ₹5.9 lakh was abandoned carts and ₹2.5 lakh was coupon discounts.
 
 A live, priced one-time plan with **no payment recorded** (an admin activated it by hand) is

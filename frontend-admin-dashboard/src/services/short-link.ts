@@ -40,7 +40,7 @@ export interface GetOrCreateShortLinkRequest {
     destinationUrl: string;
     /**
      * Selects the institute's own short domain when one is configured in
-     * media_service's `backend_base_url` table (e.g. `u.shikshanation.com`);
+     * media_service's `backend_base_url` table (e.g. `u.example.com`);
      * everyone else lands on the platform default, `u.vacademy.io`.
      */
     instituteId?: string;

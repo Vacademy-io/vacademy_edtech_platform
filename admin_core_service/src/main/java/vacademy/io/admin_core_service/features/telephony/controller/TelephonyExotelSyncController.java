@@ -143,7 +143,7 @@ public class TelephonyExotelSyncController {
         }
         if (raw == null || raw.isEmpty()) return ResponseEntity.ok(out);
 
-        // Exotel's actual production response (verified against shikshanation1
+        // Exotel's actual production response (verified against one client
         // account on 2026-06-05) is dramatically simpler than their public
         // docs claim: just {"Balance": {"Amount": 618.3}}. No Account wrapper,
         // no Currency / PricingPlan / DateUpdated. Extract Amount directly

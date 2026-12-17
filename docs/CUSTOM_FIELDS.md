@@ -28,7 +28,6 @@
 >
 > 10. **Live session field keys include instituteId.** The legacy `Step2Service.saveNewCustomField` now uses `CustomFieldKeyGenerator` instead of manual `toLowerCase().replaceAll()`.
 >
-> 11. **Existing dirty data in production is NOT touched** by deploy. See [CUSTOM_FIELDS_PROD_CLEANUP.md](CUSTOM_FIELDS_PROD_CLEANUP.md) for the per-institute cleanup runbook.
 >
 > ### Key API endpoints (new)
 >

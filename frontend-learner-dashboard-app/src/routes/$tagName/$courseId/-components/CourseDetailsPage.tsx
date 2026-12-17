@@ -899,7 +899,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           // A course sold on a Product Page is ALREADY public there — name,
           // price and an anonymous enrol button — so the catalogue publish
           // flag must not hide its details page. Most product-page courses are
-          // not catalogue-published (214 of 219 on Shiksha Nation), which would
+          // not catalogue-published (214 of 219 on one client), which would
           // have dead-ended nearly every "View course" click.
           //
           // Membership is verified against the product page itself rather than

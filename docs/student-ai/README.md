@@ -127,8 +127,8 @@ One JSON blob per institute, stored at `institutes.setting_json → setting.CHAT
 {
   "enable": true,
   "role": "Tutor",
-  "assistant_name": "Shiksha Nation Chatbot",
-  "institute_name": "Shiksha Nation",
+  "assistant_name": "one client Chatbot",
+  "institute_name": "one client",
   "core_instruction": "You are a helpful tutor assisting students with their doubts.",
   "hard_rules": [
     "Never provide the final answer directly.",

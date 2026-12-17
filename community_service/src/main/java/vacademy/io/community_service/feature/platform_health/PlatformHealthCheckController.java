@@ -52,14 +52,19 @@ public class PlatformHealthCheckController {
 
     @PostMapping("/check")
     public ResponseEntity<Map<String, Object>> checkAll(
+            @org.springframework.web.bind.annotation.RequestAttribute("user") vacademy.io.common.auth.model.CustomUserDetails user,
             @RequestParam(defaultValue = "false") boolean notify) {
+        // It can message the on-call team, so it is not for every signed-in person.
+        vacademy.io.common.auth.util.SuperAdminAuthUtil.requireSuperAdmin(user);
         return ResponseEntity.ok(service.runAll(notify));
     }
 
     @PostMapping("/check/{name}")
     public ResponseEntity<Map<String, Object>> checkOne(
+            @org.springframework.web.bind.annotation.RequestAttribute("user") vacademy.io.common.auth.model.CustomUserDetails user,
             @org.springframework.web.bind.annotation.PathVariable String name,
             @RequestParam(defaultValue = "false") boolean notify) {
+        vacademy.io.common.auth.util.SuperAdminAuthUtil.requireSuperAdmin(user);
         return ResponseEntity.ok(service.runTargetByName(name, notify));
     }
 }

@@ -22,6 +22,12 @@ class ContentLibraryRulesTest {
             "assessment_service", "obj.diksha.gov.in");
 
     @Test
+    void takesOnlyLicencesAPaidProductMayUse() {
+        for (String fine : new String[]{"CC BY 4.0", "cc by-sa 3.0", "AGPL 3.0", "Apache 2.0", "Public domain"}) assertThat(ContentLibraryService.reusable(fine)).as(fine).isTrue();
+        for (String not : new String[]{"CC BY-NC 4.0", "CC BY-ND 4.0", "GPL 3.0", "All rights reserved", "", null}) assertThat(ContentLibraryService.reusable(not)).as(not).isFalse();
+    }
+
+    @Test
     void copiesOnlyFromKnownSites() {
         assertThat(files.canCopyFrom("https://obj.diksha.gov.in/a/b%20c.mp4")).isTrue();
         assertThat(files.canCopyFrom("https://obj.diksha.gov.in/a/b c.mp4")).isTrue();

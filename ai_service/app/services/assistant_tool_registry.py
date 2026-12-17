@@ -1066,7 +1066,7 @@ async def load_institute_profile(ctx: ToolContext) -> Dict[str, Any]:
     Who the institute is: name, logo, theme, contact, portals, terminology.
 
     White-label institutes are their OWN brand to their staff; an assistant that
-    says "Vacademy" to a Shiksha Nation admin is wrong. This is what tools and
+    says "Vacademy" to a client admin is wrong. This is what tools and
     the MCP server hand the model so it speaks in the institute's name.
     """
     data = await _admin_core_json(

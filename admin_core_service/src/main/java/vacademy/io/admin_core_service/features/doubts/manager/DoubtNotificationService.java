@@ -461,7 +461,7 @@ public class DoubtNotificationService {
      *       not configured (most institutes only set up LEARNER routing), fall through to the
      *       LEARNER row's domain and synthesize {@code admin.<domain>} as the subdomain — this
      *       matches the convention used by Vacademy's white-labeled deployments
-     *       (e.g. learner.shikshanation.com / admin.shikshanation.com).</li>
+     *       (e.g. learner.example.com / admin.example.com).</li>
      *   <li>For {@code LEARNER} audience: read role=LEARNER from {@code institute_domain_routing}.</li>
      *   <li>If neither lookup succeeds → {@code "#"} (no navigation, but the email still renders).</li>
      * </ol>

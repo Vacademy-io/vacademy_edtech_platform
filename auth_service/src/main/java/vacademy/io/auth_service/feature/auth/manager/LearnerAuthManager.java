@@ -55,6 +55,7 @@ import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.service.RefreshTokenService;
+import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
@@ -874,6 +875,12 @@ public class LearnerAuthManager {
                 if (SuperAdminAuthUtil.isSuperAdminUserId(user.getId())) {
                         throw new VacademyException(HttpStatus.FORBIDDEN,
                                         "Cannot generate a learner token for a platform staff account");
+                }
+                // The same holds for an institute's staff: staff can open a learner's portal, and must
+                // not get a colleague's or an admin's account that way. They sign in themselves.
+                if (userRoleRepository.findByUser(user).stream().anyMatch(UserRoleService::isLiveStaffRole)) {
+                        throw new VacademyException(HttpStatus.FORBIDDEN,
+                                        "This person is also staff, so they need to sign in themselves");
                 }
 
                 Optional<UserRole> userRole = userRoleRepository.findFirstByUserIdAndInstituteIdAndRoleNamesAndStatuses(

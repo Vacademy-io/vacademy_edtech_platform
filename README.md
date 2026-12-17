@@ -68,8 +68,6 @@ xdg-open docs/features/vacademy-features.html  # Linux
 | **[Feature Catalog](docs/features/vacademy-features.html)** | Full feature catalog ([Markdown version](docs/features/vacademy-features.md)) | Everyone / Evaluators |
 | **[Local Development Guide](docs/deployment/LOCAL_DEVELOPMENT.md)** | Complete setup for local development | Developers |
 | **[GitHub Secrets Configuration](docs/deployment/GITHUB_SECRETS.md)** | Production secrets management | DevOps/Administrators |
-| **[Security Migration Summary](docs/guides/SECURITY_MIGRATION_SUMMARY.md)** | Security improvements overview | Technical Teams |
-| **[Stage Properties Migration](docs/guides/STAGE_PROPERTIES_MIGRATION_UPDATE.md)** | Environment variable migration details | DevOps/Developers |
 
 ## 🚀 Quick Links
 
@@ -338,8 +336,6 @@ All sensitive configuration is managed through environment variables:
 For detailed setup and configuration, see:
 - **[Local Development Guide](docs/deployment/LOCAL_DEVELOPMENT.md)** - Complete local setup instructions
 - **[GitHub Secrets Configuration](docs/deployment/GITHUB_SECRETS.md)** - Production secrets management
-- **[Security Migration Summary](docs/guides/SECURITY_MIGRATION_SUMMARY.md)** - Security improvements overview
-- **[Stage Properties Migration](docs/guides/STAGE_PROPERTIES_MIGRATION_UPDATE.md)** - Environment variable migration details
 
 ## 📁 Monorepo Structure
 
@@ -360,7 +356,6 @@ vacademy_edtech_platform/
 │   ├── deployment/                 # Setup & deployment guides
 │   ├── guides/                     # Feature & integration guides
 │   ├── sentry/                     # Observability & logging docs
-│   └── jumpstart/                  # Jumpstart program docs
 ├── scripts/                        # Dev & deployment scripts
 │   ├── db/                         # Database setup SQL
 │   └── k8s/                        # Kubernetes scripts
@@ -583,7 +578,6 @@ We welcome contributions! Here's how to get started:
 ### **Key Resources**
 - **[Local Development Guide](docs/deployment/LOCAL_DEVELOPMENT.md)** - Complete setup instructions
 - **[API Documentation](http://localhost/swagger-ui.html)** - Interactive API docs (when running locally)
-- **[Architecture Docs](docs/guides/SECURITY_MIGRATION_SUMMARY.md)** - System design and security
 - **[Deployment Guide](docs/deployment/GITHUB_SECRETS.md)** - Production deployment instructions
 
 ---

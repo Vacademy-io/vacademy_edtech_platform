@@ -28,7 +28,7 @@ import java.util.Date;
  * <p><b>Not a Spring-managed singleton.</b> Different white-label institutes can own separate
  * Apple Developer accounts — the flat "one shared credential from an env var" design this started
  * with silently reported every app under any *other* account as "Not Registered", which is
- * actively wrong, not just unverified (found via Shiksha Nation, which has its own account). So
+ * actively wrong, not just unverified (found via one client, which has its own account). So
  * this is now a plain object built per credential by {@link StoreCredentialResolver}, which picks
  * the right one — institute-specific, falling back to a shared default — before constructing it.
  * Each instance caches its own signed JWT; nothing here is process-wide state.
@@ -161,7 +161,7 @@ public class AppStoreConnectClient {
             // can contain builds for other versions too, so "first builds entry" would be wrong.
             //
             // filter[platform] is not optional here. One ASC app record holds the versions for
-            // EVERY platform that bundle ships on, and Shiksha Nation and ZOE both ship iOS and
+            // EVERY platform that bundle ships on, and one client and ZOE both ship iOS and
             // macOS under a single bundle id — verified live: io.zoeedtech.app is on iOS 2.5.5
             // while its Mac app is on 1.0.1 with a 1.0.2 still in PREPARE_FOR_SUBMISSION. Without
             // the filter, the Mac App Store row would report the iPhone app's version and state.

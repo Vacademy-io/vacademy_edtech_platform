@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Staff check for the WhatsApp inbox, chatbot flow and message template screens.
+ * Staff check for the WhatsApp inbox, chatbot flow, message template and e-mail sending screens.
  * <p>
  * The caller must hold a role other than a learner role (STUDENT / PARENT / GUARDIAN) in at
  * least one institute, and, when the request names an {@code instituteId}, in that institute.
@@ -41,6 +41,7 @@ public class StaffScreenGuard implements HandlerInterceptor {
             "/notification-service/v1/chatbot-flow/**",
             "/notification-service/v1/templates/**",
             "/notification-service/v1/whatsapp-templates/**",
+            "/notification-service/v1/email-sending/**",
     };
 
     private static final Set<String> LEARNER_ROLE_NAMES = Set.of("STUDENT", "PARENT", "GUARDIAN");
@@ -61,9 +62,11 @@ public class StaffScreenGuard implements HandlerInterceptor {
         Set<String> institutes = user == null ? Set.of()
                 : staffInstitutes(user, request.getHeader("clientId"), claimedRoles(request));
         request.setAttribute(STAFF_INSTITUTES, institutes);
-        String reason = refusal(user, institutes, request.getParameter("instituteId"));
-        if (reason != null) {
-            refuse(request, user, reason, request.getParameter("instituteId"));
+        for (String named : namedInstitutes(request)) {
+            String reason = refusal(user, institutes, named);
+            if (reason != null) {
+                refuse(request, user, reason, named);
+            }
         }
         return true;
     }
@@ -94,6 +97,17 @@ public class StaffScreenGuard implements HandlerInterceptor {
         if (user == null || !InstituteStaffAccess.isPlatformSuperAdmin(user)) {
             refuse(request, user, "PLATFORM_ADMIN_REQUIRED", null);
         }
+    }
+
+    /** The institute in the query and the one in the path; a single null when neither is there. */
+    static java.util.List<String> namedInstitutes(HttpServletRequest request) {
+        java.util.List<String> named = new java.util.ArrayList<>();
+        named.add(request.getParameter("instituteId"));
+        if (request.getAttribute(org.springframework.web.servlet.HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE)
+                instanceof Map<?, ?> path && path.get("instituteId") != null) {
+            named.add(path.get("instituteId").toString());
+        }
+        return named;
     }
 
     /** Null when allowed, else the reason. */

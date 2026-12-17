@@ -41,6 +41,9 @@ import static org.mockito.Mockito.when;
  */
 class AccountEndpointGuardWiringTest {
 
+    private final vacademy.io.common.auth.service.ClientAuthenticationService clients =
+            org.mockito.Mockito.mock(vacademy.io.common.auth.service.ClientAuthenticationService.class);
+
     private final UserAccountAccessGuard guard = mock(UserAccountAccessGuard.class);
     private final CustomUserDetails caller = caller("attacker");
 
@@ -102,7 +105,7 @@ class AccountEndpointGuardWiringTest {
     @Test
     void usersOfStatusDropsPasswordsTheCallerMayNotSee() {
         RoleService roleService = mock(RoleService.class);
-        RoleController controller = new RoleController(roleService, mock(AdminRoleGrantGuard.class), guard);
+        RoleController controller = new RoleController(roleService, mock(AdminRoleGrantGuard.class), guard, clients);
         UserWithRolesDTO learner = new UserWithRolesDTO();
         learner.setId("learner");
         learner.setPassword("l-pass");
@@ -114,7 +117,7 @@ class AccountEndpointGuardWiringTest {
         when(guard.loginsCallerMayView(eq(caller), anyCollection())).thenReturn(Set.of("learner"));
 
         PagedUserWithRolesResponse response =
-                controller.getUsersOfStatus(new UserRoleFilterDTO(), "inst-a", null, null, caller).getBody();
+                controller.getUsersOfStatus(new UserRoleFilterDTO(), "inst-a", null, null, caller, null, null).getBody();
         assertEquals("l-pass", response.getContent().get(0).getPassword());
         assertNull(response.getContent().get(1).getPassword());
     }

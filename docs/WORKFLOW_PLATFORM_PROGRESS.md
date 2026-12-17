@@ -484,7 +484,7 @@ Resolves a lead by `responseId`/`leadId` (never `eventId`) and calls `changeLead
 
 ### CALL_AI
 
-Places an AI voice call and drives a re-dial loop using the DELAY pause/resume machinery (`pause_reason` `AI_CALL_RETRY`/`AI_CALL_RECHECK`). Downstream nodes branch on `#ctx['callOutcome']`. This is the highest-volume node in production (Shiksha Nation "AI-call new leads").
+Places an AI voice call and drives a re-dial loop using the DELAY pause/resume machinery (`pause_reason` `AI_CALL_RETRY`/`AI_CALL_RECHECK`). Downstream nodes branch on `#ctx['callOutcome']`. This is the highest-volume node in production (one client "AI-call new leads").
 
 > **Dead / stub node types:** `ROUTER` is in the `NodeType` enum and the FE palette but has **no handler** — a workflow containing it can't execute that node. `SEND_PUSH_NOTIFICATION` is a stub (see above). Don't author either.
 

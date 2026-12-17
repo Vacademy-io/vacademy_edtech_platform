@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { AI_SERVICE_BASE_URL } from '@/constants/urls';
+import { signedInHeaders } from '@/lib/auth/signed-in-headers';
 
 // This is a plain service function (not a component/hook), so it cannot call
 // useTranslation() itself — the guide's convention is to thread the caller's
@@ -160,6 +161,7 @@ export async function generateContent(
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    ...(await signedInHeaders()),
                 },
                 body: JSON.stringify({
                     course_tree: { todos },

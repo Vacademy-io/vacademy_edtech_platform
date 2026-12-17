@@ -118,7 +118,7 @@ public class AuthService {
      * Makes a configured portal URL safe to drop straight into an email href.
      *
      * <p>Two shapes arrive broken. Institutes store the portal as a bare host
-     * ({@code learner.shikshanation.com}) far more often than as a full origin, and a schemeless
+     * ({@code learner.example.com}) far more often than as a full origin, and a schemeless
      * href is a <em>relative</em> link — mail clients resolve it against their own domain, so the
      * button goes nowhere. And a URL that reached us percent-encoded (an over-encoded
      * {@code loginUrl} query param) must be decoded before it is linked, or the href reads
