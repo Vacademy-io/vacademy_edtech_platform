@@ -2328,6 +2328,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
         (catalogueData?.globalSettings as any)?.courseCatalogeType?.enabled !==
           true && (
           <CourseDetailsView
+            courseId={courseId}
             title={siteT(courseData.title)}
             subtitle={courseData.description ? plainText(siteT(courseData.description)) : summaryOf(courseData.aboutCourse)}
             aboutHtml={siteT(courseData.aboutCourse || "")}
