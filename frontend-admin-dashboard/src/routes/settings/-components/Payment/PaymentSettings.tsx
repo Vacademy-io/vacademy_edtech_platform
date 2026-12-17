@@ -44,6 +44,7 @@ import {
     useInstituteDefaultCurrency,
     useSavePaymentSetting,
 } from '@/services/payment-setting';
+import { roundDiscountedPrice } from '@/utils/discounted-price';
 
 interface Interval {
     /** payment_plan.id — round-tripped so a save updates the plan instead of replacing it. */
@@ -502,6 +503,7 @@ const PaymentSettings = () => {
                     discountedPrice = originalPrice - parseFloat(discount.amount);
                 }
                 if (discountedPrice < 0) discountedPrice = 0;
+                discountedPrice = roundDiscountedPrice(discountedPrice, plan.currency);
             }
 
             return {

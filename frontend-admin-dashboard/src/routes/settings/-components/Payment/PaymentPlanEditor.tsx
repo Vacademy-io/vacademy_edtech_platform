@@ -24,6 +24,7 @@ import { FreePlanConfiguration } from './PaymentPlanCreator/FreePlanConfiguratio
 import { ApprovalToggle } from './PaymentPlanCreator/ApprovalToggle';
 import { PlanChangeToggle } from './PaymentPlanCreator/PlanChangeToggle';
 import { RegionalPricingSection } from './PaymentPlanCreator/RegionalPricingSection';
+import { roundDiscountedPrice } from '@/utils/discounted-price';
 
 interface CustomInterval {
     /** payment_plan.id — carried so an edit updates this plan instead of replacing it. */
@@ -939,6 +940,13 @@ export const PaymentPlanEditor: React.FC<PaymentPlanEditorProps> = ({
                                                         );
                                                     }
 
+                                                    if (finalPrice !== originalPrice) {
+                                                        finalPrice = roundDiscountedPrice(
+                                                            finalPrice,
+                                                            planData.currency
+                                                        );
+                                                    }
+
                                                     return (
                                                         <tr key={idx} className="hover:bg-gray-50">
                                                             <td className="border border-gray-200 px-4 py-2">
@@ -1268,6 +1276,13 @@ export const PaymentPlanEditor: React.FC<PaymentPlanEditorProps> = ({
                                                                 0,
                                                                 originalPrice -
                                                                     parseFloat(discountAmount)
+                                                            );
+                                                        }
+
+                                                        if (finalPrice !== originalPrice) {
+                                                            finalPrice = roundDiscountedPrice(
+                                                                finalPrice,
+                                                                planData.currency
                                                             );
                                                         }
 
