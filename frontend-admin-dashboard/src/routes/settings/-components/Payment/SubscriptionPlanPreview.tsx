@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Check, X, Calendar } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { getCurrencySymbol } from './utils/utils';
+import { roundDiscountedPrice } from '@/utils/discounted-price';
 
 interface SubscriptionPlan {
     enabled: boolean;
@@ -79,7 +80,8 @@ const getIncludedFeatures = (features: string[], planFeatures?: string[]) => {
 const calculateDiscountedPrice = (
     originalPrice: number,
     discountCoupons: DiscountCoupon[],
-    planType: string
+    planType: string,
+    currency: string
 ) => {
     if (!discountCoupons || discountCoupons.length === 0) {
         return { discountedPrice: originalPrice, appliedDiscount: null };
@@ -109,6 +111,8 @@ const calculateDiscountedPrice = (
         } else if (coupon.type === 'fixed') {
             discountedPrice = Math.max(0, originalPrice - coupon.value);
         }
+
+        discountedPrice = roundDiscountedPrice(discountedPrice, currency);
 
         if (discountedPrice < bestDiscountedPrice) {
             bestDiscountedPrice = discountedPrice;
@@ -242,7 +246,8 @@ export const SubscriptionPlanPreview: React.FC<SubscriptionPlanPreviewProps> = (
                                                     calculateDiscountedPrice(
                                                         originalPrice,
                                                         discountCoupons,
-                                                        plan.type
+                                                        plan.type,
+                                                        currency
                                                     );
 
                                                 return (

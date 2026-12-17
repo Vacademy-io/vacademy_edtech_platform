@@ -10,6 +10,7 @@ import { PaymentPlan, PaymentPlans } from '@/types/payment';
 import { getCurrencySymbol } from './utils/utils';
 import { useCPOFullDetails } from '@/routes/financial-management/fee-plans/-services/cpo-service';
 import type { CPOPackage } from '@/routes/financial-management/fee-plans/-types/cpo-types';
+import { roundDiscountedPrice } from '@/utils/discounted-price';
 
 const getTypeIcon = (type: string) => {
     switch (type) {
@@ -80,6 +81,8 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
                                 });
                             }
 
+                            discountedPrice = roundDiscountedPrice(discountedPrice, plan.currency);
+
                             const intervalTitle =
                                 interval.title || `${interval.value} ${interval.unit}`;
                             details.push(
@@ -141,6 +144,8 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
                         amount: upfrontDiscount.amount,
                     });
                 }
+
+                discountedPrice = roundDiscountedPrice(discountedPrice, plan.currency);
 
                 details.push(
                     <div key="upfront-discounted" className="flex items-center gap-2">
