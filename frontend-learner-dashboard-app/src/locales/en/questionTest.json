@@ -1,4 +1,28 @@
 {
+    "survey": {
+        "defaultTitle": "Survey",
+        "empty": "This survey has no questions yet.",
+        "sectionOf": "Section {{current}} of {{total}}",
+        "pageOf": "Page {{current}} of {{total}}",
+        "rateEach": "Select one option for each statement.",
+        "clear": "Clear selection",
+        "sectionLabel": "Section {{number}}",
+        "progressAria": "Survey progress",
+        "progressText": "{{answered}} of {{total}} answered",
+        "sectionAnswered": "{{answered}} of {{total}} answered in this section",
+        "statement": "Statement",
+        "selectAll": "Select all that apply.",
+        "typeHere": "Type your answer here",
+        "back": "Back",
+        "next": "Next section",
+        "submit": "Submit survey",
+        "submitting": "Submitting...",
+        "confirmTitle": "Submit your survey?",
+        "confirmAll": "You have answered every question. You cannot change your answers after you submit.",
+        "confirmSkipped_one": "You have {{count}} unanswered question. You cannot change your answers after you submit.",
+        "confirmSkipped_other": "You have {{count}} unanswered questions. You cannot change your answers after you submit.",
+        "keepEditing": "Keep editing"
+    },
     "common": {
         "submit": "Submit",
         "returnToTest": "Return to Test",
