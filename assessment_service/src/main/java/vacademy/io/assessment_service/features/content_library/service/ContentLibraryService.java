@@ -38,8 +38,11 @@ public class ContentLibraryService {
 
     static final Set<String> KINDS = Set.of("VIDEO", "PDF", "INTERACTIVE");
     private static final Set<String> DELIVERIES = Set.of("FILE", "YOUTUBE", "LINK");
-    /** Licences that allow use inside a paid product, and things we made ourselves. Anything else is refused at import. */
-    private static final Set<String> LICENCES = Set.of("CC BY", "CC BY-SA", "CC0", "PUBLIC DOMAIN", "OWN WORK");
+    /**
+     * Licences that allow use inside a paid product, and things we made ourselves. Anything else is refused at import.
+     * AGPL asks that every page links to its source and to our changes; interactive_library/tools/build_vlabs.mjs does that.
+     */
+    private static final Set<String> LICENCES = Set.of("CC BY", "CC BY-SA", "CC0", "PUBLIC DOMAIN", "APACHE", "AGPL", "OWN WORK");
     static final int MAX_PER_CALL = 500;
     private static final int MAX_PAGE = 100;
     private static final int PACK_VIDEOS = 5;
@@ -306,7 +309,7 @@ public class ContentLibraryService {
     }
 
     /** "CC BY-SA 4.0" is fine, "CC BY-NC-SA 4.0" and "CC BY-ND 4.0" are not. */
-    static boolean reusable(String licence) {
+    public static boolean reusable(String licence) {
         if (licence == null) return false;
         String name = licence.trim().toUpperCase(Locale.ROOT).replaceAll("\\s+\\d+(\\.\\d+)?$", "");
         return LICENCES.contains(name);

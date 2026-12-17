@@ -421,6 +421,11 @@ def create_app() -> FastAPI:
     app.add_middleware(_demo_read_only.DemoReadOnlyMiddleware, base_path=settings.api_base_path)
     app.add_exception_handler(_demo_read_only.DemoReadOnlyRefused, _demo_read_only.refused_handler)
 
+    # Dashboard-only AI tools need a staff sign-in (core/caller_rules.py). Inside CORS for
+    # the same reason as above. AI_CALLER_RULES_MODE=log (default) | enforce | off.
+    from .core.caller_rules import CallerRulesMiddleware
+    app.add_middleware(CallerRulesMiddleware, base_path=settings.api_base_path)
+
     # HTTPException answers keep messages meant for people and drop internals
     # (SQL, paths, tracebacks); 5xx get a plain sentence + a log reference.
     # ERROR_DETAIL_SANITIZE=false restores the raw details.

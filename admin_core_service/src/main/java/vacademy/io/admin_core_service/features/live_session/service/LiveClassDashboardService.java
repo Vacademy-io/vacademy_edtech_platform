@@ -148,7 +148,7 @@ public class LiveClassDashboardService {
      *
      * <p>{@code att} and {@code fb_rated} are MATERIALIZED on purpose: inlined,
      * Postgres re-parses the JSON text once per referencing expression (ten
-     * times per attendance row), which made a 30-day Shiksha Nation load ~3x slower.
+     * times per attendance row), which made a 30-day one client load ~3x slower.
      */
     static final String CLASS_SQL = SCOPE_CTES + """
             ,

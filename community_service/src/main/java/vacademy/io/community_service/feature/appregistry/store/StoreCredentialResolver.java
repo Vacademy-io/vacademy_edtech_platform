@@ -16,7 +16,7 @@ import java.util.function.Function;
  *
  * <ol>
  *   <li>An institute-specific {@code store_credential} row — an institute with its own developer
- *       account (Shiksha Nation has its own Apple Developer account, distinct from the team most
+ *       account (one client has its own Apple Developer account, distinct from the team most
  *       other brands share) overrides the shared default here.</li>
  *   <li>The shared default row ({@code institute_id IS NULL}) in the same table.</li>
  *   <li>For App Store Connect only: the original env-var credential from {@code vacademy-secrets},

@@ -31,6 +31,9 @@ public class AdminCoreServiceClient {
     private final RestTemplate restTemplate;
     private final InternalClientUtils internalClientUtils;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.common.core.internal_api_wrapper.HmacUtils hmacUtils;
+
     @Value("${admin.core.service.baseurl:http://admin-core-service.vacademy.svc.cluster.local:8072}")
     private String adminCoreServiceBaseUrl;
 
@@ -391,6 +394,11 @@ public class AdminCoreServiceClient {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            String secret = hmacUtils.retrieveSecretKeyFromDatabase(clientName);
+            if (secret != null) {
+                headers.set("clientName", clientName);
+                headers.set("Signature", secret);
+            }
 
             HttpEntity<List<String>> entity = new HttpEntity<>(tagIds, headers);
 

@@ -635,7 +635,7 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
          * What this deliberately leaves out, because each one used to be reported as debt:
          * <ul>
          *   <li>PENDING_FOR_PAYMENT plans — a checkout the learner opened and never finished. No
-         *       access was granted, nothing is owed. ShikshaNation carried ₹5.9L of these, one
+         *       access was granted, nothing is owed. One client carried ₹5.9L of these, one
          *       learner alone holding 22 abandoned copies of the same plan.</li>
          *   <li>The coupon discount on a one-time plan — billing at {@code pp.actual_price} (the
          *       list price) reported the discount itself as outstanding on 47 fully paid learners.</li>

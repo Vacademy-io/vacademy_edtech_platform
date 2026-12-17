@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { BASE_URL, AI_SERVICE_BASE_URL } from '@/constants/urls';
+import { signedInHeaders } from '@/lib/auth/signed-in-headers';
 import { SlideGeneration, SlideType } from '../../../shared/types';
 
 // This is a plain service function (not a component/hook), so it cannot call
@@ -63,6 +64,7 @@ export async function generateCourseOutline(
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            ...(await signedInHeaders()),
         },
         body: JSON.stringify(payload),
     });

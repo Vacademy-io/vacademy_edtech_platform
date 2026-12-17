@@ -13,7 +13,7 @@ export const formatForecastMonth = (month: string): string => {
 
 /**
  * Instalments are the institute's main fee model: at least half its live plans are instalment
- * plans. Having one is not enough — Shiksha Nation holds 2 instalment plans against 14,000 one-time
+ * plans. Having one is not enough — one client holds 2 instalment plans against 14,000 one-time
  * ones, and a page that led with their schedule would bury everything it actually sells.
  *
  * Both counts come from the billing summary and cover the whole institute, not the date window or

@@ -261,7 +261,7 @@ public class LearnerEnrollRequestService {
         // The enroll invite is the single source of truth for which institute this
         // enrollment belongs to. The FE supplies instituteId separately (derived from
         // its host/domain context in the invite URL), and it can drift from the
-        // invite's institute — e.g. a Shiksha Nation invite opened with an IDEED host
+        // invite's institute — e.g. A client invite opened with an IDEED host
         // context. Left unchecked, that mismatched id was stamped verbatim onto the
         // auth user_role authority (AuthService) and the SSIGM row, while user_plan
         // still pointed at the invite — enrolling the learner into the WRONG institute

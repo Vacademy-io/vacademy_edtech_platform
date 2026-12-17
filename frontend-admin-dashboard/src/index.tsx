@@ -301,7 +301,7 @@ if (!rootElement.innerHTML) {
             // The isNative() guard is load-bearing: the web build has no
             // VITE_CAP_FLAVOR, so getFlavor() falls back to DEFAULT_FLAVOR_KEY
             // ('vacademy-admin'), which carries a fixed brandingDomain. Without
-            // this guard EVERY web host (e.g. admin.shikshanation.com) would
+            // this guard EVERY web host (e.g. admin.example.com) would
             // resolve vacademy.io/admin-app → Vacademy CRM instead of its own
             // domain. Only real native apps use fixed-domain flavor branding.
             const flavor = getFlavor();

@@ -770,7 +770,7 @@ public class InstituteAccessValidator {
      * Staff roles that outrank a learner role the same principal also holds. Only roles an
      * admin hands out belong here: TEACHER does not, because self-signup assigns
      * {@code [STUDENT, TEACHER]} to learners. COUNSELLOR is only ever assigned by an admin,
-     * and CRM institutes (e.g. ShikshaNation) enrol their counsellors as STUDENT too.
+     * and some CRM institutes enrol their counsellors as STUDENT too.
      */
     private static final Set<String> LEARNER_OVERRIDING_ROLE_NAMES = Set.of("ADMIN", "COUNSELLOR");
 

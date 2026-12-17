@@ -123,6 +123,8 @@ public class AuthServiceClient {
             if (StringUtils.hasText(clientId)) {
                 headers.set("clientId", clientId);
             }
+            // The listing is for staff; chat asks for learners too, after applying the chat rules.
+            sign(headers);
 
             Map<String, Object> body = new HashMap<>();
             if (roleNames != null && !roleNames.isEmpty()) {

@@ -22,7 +22,7 @@ One Capacitor web bundle, one Xcode target per brand.
 | entitlements | `App/<Key>.entitlements` | push (`aps-environment` may say `development`; the App Store profile overrides it), Sign in with Apple, `applinks:` for the brand's own host only |
 | Apple sign-in server side | `auth_service/src/main/resources/application-{dev,stage,prod,k8s-local}.properties` → `apple.native.audiences` | fail-closed allowlist of bundle ids. **Must be deployed before review** or the "Continue with Apple" button errors and Apple rejects (HCCA) |
 | Firebase | project **vacademy-app-2** (sender 779885739059) | new brands go here; API key / project id are shared, only `GOOGLE_APP_ID` + `BUNDLE_ID` are per app |
-| Apple team | 35NLZB49QN (developer@vidyayatan.com) | bundle id, profiles, ASC records; a second team (7XKD5M7288) owns ZOE and Shiksha Nation Mac |
+| Apple team | 35NLZB49QN (developer@vidyayatan.com) | bundle id, profiles, ASC records; a second team (7XKD5M7288) owns ZOE and one client Mac |
 
 Naming convention: iOS `io.<brand>.app`, Android `com.<brand>.app` (they differ on purpose). Target/scheme names
 are ASCII without apostrophes ("Sreedhar TTS"); the display name keeps them ("Sreedhar's TTS").

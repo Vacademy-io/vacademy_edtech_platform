@@ -214,6 +214,8 @@ export interface HtmlSlideIframeProps {
  * `sandbox="allow-scripts"` WITHOUT `allow-same-origin` gives the document a
  * unique opaque origin: its CSS/JS/animations run but it is fully isolated from
  * the learner app (cannot read the parent DOM, cookies, or storage).
+ * A link opened in a new tab is an ordinary tab (`allow-popups-to-escape-sandbox`): sites such as
+ * the Scratch editor stay blank when the tab inherits this sandbox.
  */
 export const HtmlSlideIframe = ({
   html,
@@ -307,7 +309,7 @@ export const HtmlSlideIframe = ({
       ref={iframeRef}
       data-lesson-frame
       title={title || t("htmlSlideIframe.documentTitle")}
-      sandbox="allow-scripts allow-popups"
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
       srcDoc={srcDoc}
       onLoad={onLoad}
       className={className ? cn("w-full border-0 bg-white", className) : "w-full border-0 bg-white"}

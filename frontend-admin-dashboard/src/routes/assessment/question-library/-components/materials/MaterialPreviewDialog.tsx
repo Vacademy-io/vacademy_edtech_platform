@@ -48,7 +48,7 @@ export const MaterialPreviewDialog = ({
                         <iframe
                             title={material.title}
                             src={material.content_url}
-                            sandbox="allow-scripts allow-popups"
+                            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                             allow="fullscreen *"
                             className="h-[70vh] w-full rounded-md border border-neutral-200"
                         />

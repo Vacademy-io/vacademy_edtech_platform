@@ -1230,7 +1230,7 @@ public class CopyIntakeService {
 
     /**
      * Where the completion email goes. The principal carries the username, which
-     * is an email only for some institutes (Shiksha Nation logins are "custom11"
+     * is an email only for some institutes (one client logins are "custom11"
      * style), so the address is looked up; until 2026-09-20 the username was
      * stored here and the email step was skipped for every such batch.
      */

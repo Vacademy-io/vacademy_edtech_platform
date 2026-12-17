@@ -18,13 +18,18 @@ public class AddEditPresentationController {
     @Autowired
     PresentationCrudManager presentationCrudManager;
 
+    @Autowired
+    PresentationAccess access;
+
     @PostMapping("/add-presentation")
-    public ResponseEntity<AddPresentationDto> addPresentation(@RequestBody AddPresentationDto addPresentationDto, @RequestParam(required = false) String instituteId) {
+    public ResponseEntity<AddPresentationDto> addPresentation(@RequestBody AddPresentationDto addPresentationDto, @RequestParam(required = false) String instituteId, @RequestHeader(value = "clientId", required = false) String clientId) {
+        access.toInstitute(instituteId, clientId);
         return presentationCrudManager.addPresentation(addPresentationDto, instituteId);
     }
 
     @PostMapping("/edit-presentation")
-    public ResponseEntity<List<PresentationSlideDto>> editPresentation(@RequestBody EditPresentationDto editPresentationDto) {
+    public ResponseEntity<List<PresentationSlideDto>> editPresentation(@RequestBody EditPresentationDto editPresentationDto, @RequestHeader(value = "clientId", required = false) String clientId) {
+        access.toPresentation(editPresentationDto.getId(), clientId);
         return presentationCrudManager.editPresentation(editPresentationDto);
     }
 
@@ -34,7 +39,8 @@ public class AddEditPresentationController {
     }
 
     @GetMapping("/get-all-presentation")
-    public ResponseEntity<List<AddPresentationDto>> getAllPresentation(@RequestParam String instituteId) {
+    public ResponseEntity<List<AddPresentationDto>> getAllPresentation(@RequestParam String instituteId, @RequestHeader(value = "clientId", required = false) String clientId) {
+        access.toInstitute(instituteId, clientId);
         return presentationCrudManager.getAllPresentation(instituteId);
 
     }
@@ -45,7 +51,8 @@ public class AddEditPresentationController {
     public ResponseEntity<PresentationSlideDto> addSlideInPresentation(
             @RequestParam String presentationId,
             @PathVariable Integer afterSlideOrder,
-            @RequestBody PresentationSlideDto newSlideDto) {
+            @RequestBody PresentationSlideDto newSlideDto, @RequestHeader(value = "clientId", required = false) String clientId) {
+        access.toPresentation(presentationId, clientId);
         return presentationCrudManager.addSlideAfterIndex(presentationId, afterSlideOrder, newSlideDto);
     }
 

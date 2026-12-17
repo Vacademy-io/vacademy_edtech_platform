@@ -106,6 +106,7 @@ public class UserDetailController {
 
     @GetMapping("/jwt-update-time")
     public ResponseEntity<UserJwtUpdateDetail> getUserJwtUpdateTime(@RequestAttribute("user") CustomUserDetails userDetails,@RequestParam("userId") String userId) {
+        userAccountAccessGuard.requireCanReadUser(userDetails, userId);
         return ResponseEntity.ok(userService.getUserJwtUpdateDetail(userDetails,userId));
     }
 

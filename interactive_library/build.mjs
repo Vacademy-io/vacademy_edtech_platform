@@ -52,3 +52,6 @@ for (const [slug, page] of Object.entries(PAGES)) {
 // PhET simulations are kept as published: this page only adds a language choice and the credit they ask for.
 await mkdir('dist/phet', { recursive: true });
 await writeFile('dist/phet/index.html', (await readFile('src/phet.html', 'utf8')).replace('/*css*/', css));
+// The coding games are kept as published too: tools/prepare_blockly.py puts them beside this page.
+await mkdir('dist/blocks', { recursive: true });
+await writeFile('dist/blocks/index.html', (await readFile('src/blocks.html', 'utf8')).replace('/*css*/', css));

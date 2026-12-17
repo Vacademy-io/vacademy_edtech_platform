@@ -5,6 +5,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useSidebar } from '@/components/ui/sidebar';
 import { MyButton } from '@/components/design-system/button';
 import { BASE_URL, AI_SERVICE_BASE_URL } from '@/constants/urls';
+import { signedInHeaders } from '@/lib/auth/signed-in-headers';
 import {
     useToolPricingQuery,
     useAiCreditsQuery,
@@ -921,6 +922,7 @@ export function RouteComponent() {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        ...(await signedInHeaders()),
                     },
                     body: JSON.stringify(payload),
                 });
