@@ -13,6 +13,7 @@ import {
   UserCircleMinus,
   ClipboardText,
   DownloadSimple,
+  ListChecks,
 } from "@phosphor-icons/react";
 import i18next, { type TFunction, type i18n as I18nInstance } from "i18next";
 import {
@@ -544,6 +545,12 @@ export const getHamBurgerSidebarItemsData = (t: TFunction): SidebarItemsType[] =
     to: "/my-reports",
   },
   {
+    icon: ListChecks,
+    id: "surveys",
+    title: t("sidebar.hamburgerMenu.surveys", { ns: "layoutCommonA" }),
+    to: "/surveys",
+  },
+  {
     icon: ClipboardText,
     id: "onboarding",
     title: t("sidebar.hamburgerMenu.onboarding", { ns: "layoutCommonA" }),
@@ -644,6 +651,26 @@ export async function filterHamburgerMenuItemsWithPermissions(
     HamBurgerSidebarItemsData = HamBurgerSidebarItemsData.filter(
       (item) => item.id !== "onboarding"
     );
+  }
+
+  // Surveys are offered only while at least one is open to this learner, so an
+  // institute that does not use them never shows the entry. Loaded on demand for
+  // the same reason as the onboarding gate above.
+  if (HamBurgerSidebarItemsData.some((item) => item.id === "surveys")) {
+    let show = false;
+    try {
+      const instituteId = await (await import("@/constants/helper")).getInstituteId();
+      show = instituteId
+        ? await (await import("@/services/survey")).hasSurveysForMe(instituteId)
+        : false;
+    } catch {
+      show = false;
+    }
+    if (!show) {
+      HamBurgerSidebarItemsData = HamBurgerSidebarItemsData.filter(
+        (item) => item.id !== "surveys"
+      );
+    }
   }
 
   return HamBurgerSidebarItemsData;
