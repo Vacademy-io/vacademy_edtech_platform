@@ -1,15 +1,13 @@
+import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle, ClipboardText, EyeSlash } from "@phosphor-icons/react";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { LoadingState, ErrorState, EmptyState } from "@/components/design-system/states";
 import { Button } from "@/components/ui/button";
-import {
-  currentInstituteId,
-  fetchAvailableSurveys,
-  type AvailableSurvey,
-} from "@/services/survey";
+import { useMySurveys } from "@/components/survey/use-my-surveys";
+import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
+import type { AvailableSurvey } from "@/services/survey";
 
 export const Route = createFileRoute("/surveys/")({
   component: SurveysPage,
@@ -17,11 +15,13 @@ export const Route = createFileRoute("/surveys/")({
 
 function SurveysPage() {
   const { t } = useTranslation("survey");
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["my-surveys"],
-    queryFn: async () => fetchAvailableSurveys(await currentInstituteId()),
-  });
+  const { data, isLoading, isError, refetch } = useMySurveys();
   const surveys = data ?? [];
+  const { setNavHeading } = useNavHeadingStore();
+
+  useEffect(() => {
+    setNavHeading(t("list.title"));
+  }, [setNavHeading, t]);
 
   return (
     <LayoutContainer>

@@ -96,6 +96,7 @@ import { cn } from "@/lib/utils";
 import { getChatbotSettings } from "@/services/chatbot-settings";
 import { MyMembershipWidget } from "./-components/MyMembershipWidget";
 import { OneOffDuesCard } from "./-components/OneOffDuesCard";
+import { SurveysCard } from "./-components/SurveysCard";
 import { FeesDueCard } from "@/components/fees/fees-due-card";
 import { MyBooksWidget } from "./-components/MyBooksWidget";
 import { MyOrdersWidget } from "./-components/MyOrdersWidget";
@@ -1885,6 +1886,7 @@ function DashboardComponent() {
                 headerRow
               ) : null
             }
+            notice={homePreview ? null : <SurveysCard />}
             renderBuiltin={renderBuiltin}
             isLg={isLgScreen}
             isPhone={isPhoneDevice}
@@ -1963,6 +1965,10 @@ function DashboardComponent() {
                     unless the institute switched the feature on and something is due. */}
                 <div className="empty:hidden">
                   <OneOffDuesCard />
+                </div>
+                {/* Surveys still to be filled. Renders null when there is none. */}
+                <div className="empty:hidden">
+                  <SurveysCard />
                 </div>
                 {/* Fee-plan installments overdue or due within 7 days, linking to Fees.
                     Renders null (not even a wrapper) unless the learner has a fee plan

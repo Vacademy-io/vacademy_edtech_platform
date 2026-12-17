@@ -61,6 +61,8 @@ public final class SurveyDTO {
         private String id;
         private String title;
         private String description;
+        /** "DETAILS" for the registration-form block; null for an ordinary section. */
+        private String kind;
         private List<Question> questions;
     }
 
@@ -92,6 +94,8 @@ public final class SurveyDTO {
         private List<String> targetPackageIds;
         /** Batches (package session ids) the survey is assigned to. */
         private List<String> targetPackageSessionIds;
+        /** Students assigned one by one (user ids). */
+        private List<String> targetUserIds;
         private List<Section> sections;
         private Integer responseCount;
     }

@@ -44,6 +44,8 @@ export interface SurveySection {
     id?: string;
     title: string;
     description?: string | null;
+    /** 'DETAILS' marks the registration-form block (who the person is); absent for questions. */
+    kind?: 'DETAILS' | null;
     questions: SurveyQuestion[];
 }
 
@@ -69,6 +71,8 @@ export interface Survey {
     target_package_ids: string[];
     /** Batches (package session ids) the survey is assigned to. */
     target_package_session_ids: string[];
+    /** Students assigned one by one (user ids). */
+    target_user_ids?: string[];
     /** Omitted on save once responses exist: the questions are then locked. */
     sections?: SurveySection[];
     response_count?: number;

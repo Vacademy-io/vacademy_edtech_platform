@@ -12,6 +12,7 @@ import {
     optionsFromPreset,
     retypeQuestion,
     toSurveyPayload,
+    withDetailsSection,
 } from './survey-draft';
 
 const filled = () => {
@@ -153,5 +154,24 @@ describe('list helpers', () => {
         expect(r.options.every((o) => o.score === null)).toBe(true);
         expect(retypeQuestion(q, 'SHORT_TEXT').options).toEqual([]);
         expect(newSection('x').questions).toEqual([]);
+    });
+});
+
+describe('registration form block', () => {
+    it('sits first, round-trips its kind, and is not sent when empty', () => {
+        const base = emptyDraft();
+        base.title = 'S';
+        base.sections[0]!.title = 'Questions';
+
+        const empty = withDetailsSection(base, 'Your details', []);
+        expect(empty.sections.map((s) => s.kind)).toEqual(['DETAILS', undefined]);
+        expect(toSurveyPayload(empty, true).sections).toHaveLength(1);
+
+        const name = { ...newQuestion('SHORT_TEXT'), title: 'Full Name' };
+        const filled = withDetailsSection(base, 'Your details', [name]);
+        const body = toSurveyPayload(filled, true);
+        expect(body.sections?.map((s) => s.kind)).toEqual(['DETAILS', undefined]);
+        expect(draftFromSurvey(body).sections[0]!.kind).toBe('DETAILS');
+        expect(withDetailsSection(filled, 'Other', []).sections).toHaveLength(2);
     });
 });

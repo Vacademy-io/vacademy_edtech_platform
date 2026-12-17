@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    ArrowDown,
-    ArrowUp,
-    Envelope,
-    ListChecks,
-    ListPlus,
-    Phone,
-    Plus,
-    Trash,
-    User,
-} from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, ListPlus, Plus, Trash } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyDropdown } from '@/components/design-system/dropdown';
@@ -32,8 +22,7 @@ import {
     type RatingPresetId,
 } from '../-utils/survey-draft';
 import type { SurveyQuestionType } from '../-types/survey-types';
-import { BUILT_IN_SURVEY_FIELDS, questionFromBuiltIn } from '../-utils/survey-fields';
-import { SurveyFieldPicker } from './survey-field-picker';
+import { SurveyDetailsFields } from './survey-details-fields';
 import { SurveyQuestionCard } from './survey-question-card';
 
 interface Props {
@@ -47,7 +36,11 @@ interface Props {
 export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuestions }: Props) {
     const { t } = useTranslation('survey');
     const [bulkFor, setBulkFor] = useState<string | null>(null);
-    const [pickFor, setPickFor] = useState<string | null>(null);
+    // The registration form is its own block above the question sections.
+    const details = sections.find((s) => s.kind === 'DETAILS');
+    const questionSections = sections.filter((s) => s.kind !== 'DETAILS');
+    const changeQuestionSections = (next: DraftSection[]) =>
+        onChange(details ? [details, ...next] : next);
 
     const typeLabels = QUESTION_TYPES.map((type) => t(`type.${type}`));
     const typeFromLabel = (label: string): SurveyQuestionType =>
@@ -56,27 +49,35 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
     const patchSection = (key: string, patch: Partial<DraftSection>) =>
         onChange(sections.map((s) => (s.key === key ? { ...s, ...patch } : s)));
 
-    const setQuestions = (key: string, questions: DraftQuestion[]) => patchSection(key, { questions });
+    const setQuestions = (key: string, questions: DraftQuestion[]) =>
+        patchSection(key, { questions });
 
     const atLimit = totalQuestions >= MAX_QUESTIONS;
 
-    const addTo = (key: string, added: DraftQuestion[]) => {
-        const target = sections.find((s) => s.key === key);
-        if (target) setQuestions(key, [...target.questions, ...added]);
-    };
-    const allTitles = sections.flatMap((s) => s.questions.map((q) => q.title));
-    const builtInIcons = { full_name: User, email: Envelope, phone: Phone } as const;
-
     return (
         <div className="flex flex-col gap-6">
-            {sections.map((section, si) => {
+            {details ? (
+                <SurveyDetailsFields
+                    section={details}
+                    onChange={(next) =>
+                        onChange(sections.map((s) => (s.key === next.key ? next : s)))
+                    }
+                    problems={problems.filter((p) => p.sectionKey === details.key)}
+                    atLimit={atLimit}
+                />
+            ) : null}
+
+            {questionSections.map((section, si) => {
                 const sectionProblems = problems.filter((p) => p.sectionKey === section.key);
                 return (
                     <div key={section.key} className="flex flex-col gap-3">
                         <div className="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50/40 p-4">
                             <div className="flex items-center gap-2">
                                 <span className="text-caption font-semibold uppercase text-primary-500">
-                                    {t('section.label', { n: si + 1, total: sections.length })}
+                                    {t('section.label', {
+                                        n: si + 1,
+                                        total: questionSections.length,
+                                    })}
                                 </span>
                                 <span className="flex-1" />
                                 <MyButton
@@ -85,7 +86,9 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                     scale="medium"
                                     aria-label={t('section.moveUp')}
                                     disable={si === 0}
-                                    onClick={() => onChange(moveItem(sections, si, -1))}
+                                    onClick={() =>
+                                        changeQuestionSections(moveItem(questionSections, si, -1))
+                                    }
                                 >
                                     <ArrowUp className="size-4" />
                                 </MyButton>
@@ -94,8 +97,10 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                     layoutVariant="icon"
                                     scale="medium"
                                     aria-label={t('section.moveDown')}
-                                    disable={si === sections.length - 1}
-                                    onClick={() => onChange(moveItem(sections, si, 1))}
+                                    disable={si === questionSections.length - 1}
+                                    onClick={() =>
+                                        changeQuestionSections(moveItem(questionSections, si, 1))
+                                    }
                                 >
                                     <ArrowDown className="size-4" />
                                 </MyButton>
@@ -104,8 +109,10 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                     layoutVariant="icon"
                                     scale="medium"
                                     aria-label={t('section.delete')}
-                                    disable={sections.length <= 1}
-                                    onClick={() => onChange(sections.filter((s) => s.key !== section.key))}
+                                    disable={questionSections.length <= 1}
+                                    onClick={() =>
+                                        onChange(sections.filter((s) => s.key !== section.key))
+                                    }
                                 >
                                     <Trash className="size-4 text-danger-600" />
                                 </MyButton>
@@ -113,7 +120,9 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                             <SurveyInput
                                 label={t('section.title')}
                                 input={section.title}
-                                onChangeFunction={(e) => patchSection(section.key, { title: e.target.value })}
+                                onChangeFunction={(e) =>
+                                    patchSection(section.key, { title: e.target.value })
+                                }
                                 error={
                                     sectionProblems.some((p) => p.code === 'sectionTitle')
                                         ? t('problems.sectionTitle')
@@ -146,14 +155,21 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                 index={qi}
                                 isFirst={qi === 0}
                                 isLast={qi === section.questions.length - 1}
-                                problems={problems.filter((p) => p.questionKey === q.key).map((p) => p.code)}
+                                problems={problems
+                                    .filter((p) => p.questionKey === q.key)
+                                    .map((p) => p.code)}
                                 onChange={(next) =>
                                     setQuestions(
                                         section.key,
                                         section.questions.map((x) => (x.key === q.key ? next : x))
                                     )
                                 }
-                                onMove={(delta) => setQuestions(section.key, moveItem(section.questions, qi, delta))}
+                                onMove={(delta) =>
+                                    setQuestions(
+                                        section.key,
+                                        moveItem(section.questions, qi, delta)
+                                    )
+                                }
                                 onDuplicate={() =>
                                     setQuestions(section.key, [
                                         ...section.questions.slice(0, qi + 1),
@@ -202,40 +218,6 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                                 </>
                             )}
                         </div>
-
-                        {atLimit ? null : (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-caption text-neutral-500">
-                                    {t('fields.quickAdd')}
-                                </span>
-                                {BUILT_IN_SURVEY_FIELDS.map((f) => {
-                                    const Icon = builtInIcons[f.id];
-                                    return (
-                                        <MyButton
-                                            key={f.id}
-                                            buttonType="secondary"
-                                            scale="small"
-                                            onClick={() =>
-                                                addTo(section.key, [
-                                                    { ...questionFromBuiltIn(f), title: t(`fields.${f.id}`) },
-                                                ])
-                                            }
-                                        >
-                                            <Icon className="me-1 size-3" />
-                                            {t(`fields.${f.id}`)}
-                                        </MyButton>
-                                    );
-                                })}
-                                <MyButton
-                                    buttonType="text"
-                                    scale="small"
-                                    onClick={() => setPickFor(section.key)}
-                                >
-                                    <ListChecks className="me-1 size-4" />
-                                    {t('fields.fromInstitute')}
-                                </MyButton>
-                            </div>
-                        )}
                     </div>
                 );
             })}
@@ -250,17 +232,6 @@ export function SurveyQuestionsEditor({ sections, onChange, problems, totalQuest
                     {t('section.add')}
                 </MyButton>
             </div>
-
-            <SurveyFieldPicker
-                open={pickFor !== null}
-                existingTitles={allTitles}
-                room={MAX_QUESTIONS - totalQuestions}
-                onClose={() => setPickFor(null)}
-                onAdd={(questions) => {
-                    if (pickFor) addTo(pickFor, questions);
-                    setPickFor(null);
-                }}
-            />
 
             <BulkStatementsDialog
                 open={bulkFor !== null}
@@ -383,7 +354,11 @@ function BulkStatementsDialog({
                 </div>
                 <label className="flex items-center justify-between gap-4 text-body text-neutral-900">
                     {t('question.required')}
-                    <Switch checked={required} onCheckedChange={setRequired} aria-label={t('question.required')} />
+                    <Switch
+                        checked={required}
+                        onCheckedChange={setRequired}
+                        aria-label={t('question.required')}
+                    />
                 </label>
             </div>
         </MyDialog>

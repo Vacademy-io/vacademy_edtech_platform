@@ -30,6 +30,8 @@ export interface LearnerHomeRendererProps {
   home: ResolvedHomeBuilder;
   /** The avatar / greeting / date row; drawn unless settings.show_header is false. */
   header?: ReactNode;
+  /** Drawn under the header whatever the institute's blocks are; may render null. */
+  notice?: ReactNode;
   /** A built-in widget's fragment, for the column it sits in. */
   renderBuiltin: (widget: BuiltinWidget, placement: HomePlacement) => ReactNode;
   /** >= 1024 px: bands and the 2/3 + 1/3 grid; below: one column in list order. */
@@ -149,6 +151,7 @@ export function LearnerHomeRenderer(props: LearnerHomeRendererProps) {
         data-learner-home={`v${home.layout_version}`}
       >
         {showHeader && props.header}
+        {props.notice ? <div className="empty:hidden">{props.notice}</div> : null}
         {!isLg ? (
           blocks.map(renderBlock)
         ) : (
