@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultFormValues, toLocalDateInput } from './AudienceCampaignSchema';
 
 describe('getDefaultFormValues', () => {
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => {
+        vi.useRealTimers();
+    });
 
     it('uses the date at call time, not at module load', () => {
         vi.useFakeTimers();

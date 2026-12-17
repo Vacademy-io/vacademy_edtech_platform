@@ -1,3 +1,4 @@
+import { getServerErrorMessage } from '@/routes/study-library/courses/course-details/-utils/server-error-message';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -408,7 +409,12 @@ const PaymentSettings = () => {
 
     const handleError = (error: unknown, operation: string) => {
         console.error(`Error in ${operation}:`, error);
-        toast.error(t('errors.generic', { operation: operationLabels[operation] || operation }));
+        toast.error(
+            getServerErrorMessage(
+                error,
+                t('errors.generic', { operation: operationLabels[operation] || operation })
+            )
+        );
     };
 
     const handleSetDefaultPlan = async (planId: string) => {
