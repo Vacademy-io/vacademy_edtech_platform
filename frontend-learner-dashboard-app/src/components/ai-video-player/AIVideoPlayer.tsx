@@ -86,6 +86,10 @@ const DEFAULT_META: TimelineMeta = {
 
 
 
+/** Lets a worksheet print when the player's Print button asks it to. */
+const PRINT_ON_REQUEST =
+  '<script>addEventListener("message",function(e){if(e.data&&e.data.type==="PRINT")window.print()})</script>';
+
 export const AIVideoPlayer: React.FC<AIVideoPlayerProps> = ({
   timelineUrl,
   audioUrl,
@@ -772,9 +776,8 @@ export const AIVideoPlayer: React.FC<AIVideoPlayerProps> = ({
 
   // Print handler for WORKSHEET content
   const handlePrint = useCallback(() => {
-    if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.print();
-    }
+    // The page runs apart from this app, so it is asked to print itself.
+    iframeRef.current?.contentWindow?.postMessage({ type: "PRINT" }, "*");
   }, []);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -951,7 +954,7 @@ export const AIVideoPlayer: React.FC<AIVideoPlayerProps> = ({
                 contentType,
                 index > 0,
                 meta.palette
-              ) : frame.html;
+              ) : contentType === 'WORKSHEET' ? frame.html + PRINT_ON_REQUEST : frame.html;
 
               // Crossfade opacity — mirror of generate_video.py:2094-2099. Computed
               // at render time using the current playhead so adjacent shots blend
@@ -978,7 +981,8 @@ export const AIVideoPlayer: React.FC<AIVideoPlayerProps> = ({
                   key={`frame-${frame.id}-${index}`}
                   srcDoc={htmlDoc}
                   className="border-0 bg-transparent absolute"
-                  sandbox="allow-scripts allow-same-origin allow-modals"
+                  // No allow-same-origin: the page's scripts must not reach this app's storage.
+                  sandbox="allow-scripts allow-modals"
                   allow="autoplay"
                   title={t("frameLayerTitle", { id: frame.id })}
                   style={{
