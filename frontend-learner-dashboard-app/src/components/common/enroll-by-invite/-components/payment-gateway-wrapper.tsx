@@ -1,7 +1,7 @@
 import { ReactNode, Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Elements } from "@stripe/react-stripe-js";
-import { loadStripe, Stripe } from "@stripe/stripe-js";
+import { loadStripe, Stripe } from "@stripe/stripe-js/pure";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { handlePaymentGatewaykeys } from "../-services/enroll-invite-services";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
