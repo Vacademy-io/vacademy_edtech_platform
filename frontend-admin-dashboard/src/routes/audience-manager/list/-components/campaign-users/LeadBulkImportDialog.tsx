@@ -608,7 +608,9 @@ export function LeadBulkImportDialog({
             <DialogContent
                 className={cn(
                     // Base DialogContent pins a fixed 400px width; override to full width so max-w widens it.
-                    'max-h-screen w-full overflow-y-auto transition-all duration-200',
+                    // grid-cols-[minmax(0,1fr)] + overflow-x-hidden: the wide preview table must scroll
+                    // inside its own box, never stretch the dialog grid or scroll the whole dialog sideways.
+                    'max-h-screen w-full grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden transition-all duration-200',
                     step === 'preview' ? 'sm:max-w-6xl' : 'sm:max-w-4xl'
                 )}
             >
@@ -769,7 +771,7 @@ export function LeadBulkImportDialog({
 
                 {/* ===== STEP 2: PREVIEW ===== */}
                 {step === 'preview' && (
-                    <div className="flex flex-col gap-5 py-2">
+                    <div className="flex min-w-0 flex-col gap-5 py-2">
                         {/* Summary stat tiles */}
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <StatTile
@@ -940,8 +942,8 @@ export function LeadBulkImportDialog({
                         </div>
 
                         {/* Preview table */}
-                        <div className="overflow-hidden rounded-md border border-border">
-                            <div className="max-h-72 overflow-auto">
+                        <div className="min-w-0 max-w-full overflow-hidden rounded-md border border-border">
+                            <div className="max-h-72 overflow-auto overscroll-x-contain">
                                 <table className="w-full text-caption">
                                     <thead className="sticky top-0 z-10 bg-muted">
                                         <tr>
@@ -1114,7 +1116,7 @@ export function LeadBulkImportDialog({
 
                 {/* ===== STEP 3: RESULTS ===== */}
                 {step === 'results' && result && (
-                    <div className="flex flex-col gap-5 py-2">
+                    <div className="flex min-w-0 flex-col gap-5 py-2">
                         {/* Summary stat tiles */}
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <SummaryCard
