@@ -110,8 +110,31 @@ describe("firstScreenSource", () => {
         ["another layout block above the page", { global: { layout: { header: { type: "header" }, announcement: {} } } }],
         ["a first section that is not an htmlBlock", { component: { type: "heroSection" } }],
         ["a wrapper style the edge would miss", { component: { style: { paddingTop: "40px" } } }],
+        ["a block the app may hide by a condition", { component: { showCondition: { field: "x.y", value: true } } }],
+        ["a block the app may hide by the address", { component: { visibleWhen: [{ param: "p" }] } }],
+        ["a shop", { global: { commerce: { publishableKey: "k" } } }],
+        ["a mandatory lead form", { global: { leadCollection: { enabled: true, mandatory: true } } }],
+        [
+            "a header setting that could change its height",
+            { global: { layout: { header: { type: "header", props: { title: "A", barSize: "compact" } } } } },
+        ],
     ])("is null for %s", (_name, over) => {
         expect(firstScreenSource(catalogue(over))).toBeNull();
+    });
+
+    it("is null for an intro screen, a page that hides the header, or a page with its own header", () => {
+        expect(firstScreenSource({ ...catalogue(), introPage: { enabled: true } })).toBeNull();
+        const hidden = catalogue();
+        Object.assign(hidden.pages[0]!, { hideSiteChrome: true });
+        expect(firstScreenSource(hidden)).toBeNull();
+        const own = catalogue();
+        own.pages[0]!.components.push({ type: "header", props: {} } as never);
+        expect(firstScreenSource(own)).toBeNull();
+    });
+
+    it("still covers a lead form that is optional, and follows a dark page", () => {
+        expect(firstScreenSource(catalogue({ global: { leadCollection: { enabled: true, mandatory: false } } }))).not.toBeNull();
+        expect(firstScreenSource(catalogue({ global: { mode: "dark" } }))).toMatchObject({ pageColor: "#f8fafc" });
     });
 });
 
