@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { setToStorage } from "@/lib/auth/preferences-storage";
+import { setToStorage } from "@/lib/auth/capacitor-preferences";
 import {
   getTokenDecodedData,
   setTokenInStorage,
