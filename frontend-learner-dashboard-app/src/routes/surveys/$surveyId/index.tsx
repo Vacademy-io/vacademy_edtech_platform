@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,7 @@ import {
   submitSurvey,
   type SurveyAnswerIn,
 } from "@/services/survey";
+import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
 
 export const Route = createFileRoute("/surveys/$surveyId/")({
   component: SurveyFillPage,
@@ -24,6 +26,11 @@ function SurveyFillPage() {
   const { surveyId } = Route.useParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { setNavHeading } = useNavHeadingStore();
+
+  useEffect(() => {
+    setNavHeading(t("list.title"));
+  }, [setNavHeading, t]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["survey", surveyId],

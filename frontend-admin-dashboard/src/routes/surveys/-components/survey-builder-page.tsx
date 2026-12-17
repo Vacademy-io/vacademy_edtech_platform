@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ArrowLeft, ChartBar, Info, WarningCircle } from '@phosphor-icons/react';
@@ -11,6 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { fetchInstituteDefaultFields } from '@/services/custom-field-mappings';
 import { useSaveSurvey, useSetSurveyStatus, useSurvey } from '../-hooks/use-surveys';
 import type { Survey, SurveyStatus } from '../-types/survey-types';
 import {
@@ -19,10 +22,16 @@ import {
     emptyDraft,
     questionCount,
     toSurveyPayload,
+    withDetailsSection,
     type DraftSurvey,
 } from '../-utils/survey-draft';
 import { surveyErrorMessage } from '../-utils/survey-errors';
-import { identifiesRespondent } from '../-utils/survey-fields';
+import {
+    DETAILS_SECTION_TITLE,
+    builtInDetailQuestions,
+    detailQuestionsFromInstitute,
+    identifiesRespondent,
+} from '../-utils/survey-fields';
 import { SurveyInput } from './survey-bits';
 import { SurveyQuestionsEditor } from './survey-questions-editor';
 import { SurveySettingsForm } from './survey-settings-form';
@@ -43,10 +52,22 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
     const save = useSaveSurvey();
     const changeStatus = useSetSurveyStatus();
 
-    const [draft, setDraft] = useState<DraftSurvey | null>(surveyId ? null : emptyDraft());
-    const [savedJson, setSavedJson] = useState<string>(
-        surveyId ? '' : JSON.stringify(toSurveyPayload(emptyDraft(), true))
+    // A new survey starts with the registration form the other forms start with.
+    const [blank] = useState(() =>
+        withDetailsSection(emptyDraft(), DETAILS_SECTION_TITLE, builtInDetailQuestions())
     );
+    const [draft, setDraft] = useState<DraftSurvey | null>(surveyId ? null : blank);
+    const [savedJson, setSavedJson] = useState<string>(
+        surveyId ? '' : JSON.stringify(toSurveyPayload(blank, true))
+    );
+    const instituteId = getCurrentInstituteId() || '';
+    const instituteFields = useQuery({
+        queryKey: ['survey-institute-fields', instituteId],
+        queryFn: () => fetchInstituteDefaultFields(instituteId),
+        enabled: !surveyId && !!instituteId,
+        staleTime: 60 * 1000,
+    });
+    const seeded = useRef(false);
     const [attempted, setAttempted] = useState(false);
     const [tab, setTab] = useState('questions');
     const loadedFor = useRef<string | undefined>(undefined);
@@ -64,10 +85,26 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
         const s = query.data;
         if (!s || loadedFor.current === s.id) return;
         loadedFor.current = s.id;
-        const d = draftFromSurvey(s);
+        const d = withDetailsSection(draftFromSurvey(s), DETAILS_SECTION_TITLE, []);
         setDraft(d);
         setSavedJson(JSON.stringify(toSurveyPayload(d, true)));
     }, [query.data]);
+
+    // Swap the starting trio for the institute's own default fields once they arrive, unless
+    // the admin has already started on the survey.
+    useEffect(() => {
+        const own = instituteFields.data;
+        if (!own || seeded.current || !draft) return;
+        seeded.current = true;
+        if (surveyId || JSON.stringify(toSurveyPayload(draft, true)) !== savedJson) return;
+        const questions = detailQuestionsFromInstitute(own);
+        const next = {
+            ...draft,
+            sections: draft.sections.map((s) => (s.kind === 'DETAILS' ? { ...s, questions } : s)),
+        };
+        setDraft(next);
+        setSavedJson(JSON.stringify(toSurveyPayload(next, true)));
+    }, [instituteFields.data, draft, savedJson, surveyId]);
 
     const server: Survey | undefined = query.data;
     const responseCount = server?.response_count ?? 0;
@@ -176,7 +213,11 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
                     <AlertTitle>{t('builder.loadErrorTitle')}</AlertTitle>
                     <AlertDescription className="flex flex-wrap items-center gap-3">
                         {surveyErrorMessage(query.error, t('builder.loadErrorBody'))}
-                        <MyButton buttonType="secondary" scale="small" onClick={() => void query.refetch()}>
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={() => void query.refetch()}
+                        >
                             {t('common.retry')}
                         </MyButton>
                         <MyButton buttonType="secondary" scale="small" onClick={goList}>
@@ -194,7 +235,9 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
         minGroupSize: shownProblems.some((p) => p.code === 'minGroupSize'),
         endBeforeStart: shownProblems.some((p) => p.code === 'endBeforeStart'),
     };
-    const titleProblem = shownProblems.find((p) => p.code === 'titleRequired' || p.code === 'titleTooLong');
+    const titleProblem = shownProblems.find(
+        (p) => p.code === 'titleRequired' || p.code === 'titleTooLong'
+    );
     const slug = server?.public_slug;
 
     return (
@@ -267,7 +310,9 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
                     <Alert variant="destructive">
                         <WarningCircle className="size-4" />
                         <AlertTitle>{t('builder.problemsTitle')}</AlertTitle>
-                        <AlertDescription>{t('builder.problemsBody', { count: problems.length })}</AlertDescription>
+                        <AlertDescription>
+                            {t('builder.problemsBody', { count: problems.length })}
+                        </AlertDescription>
                     </Alert>
                 ) : null}
 
@@ -282,7 +327,10 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
                         className="sm:w-full"
                     />
                     <div className="flex flex-col gap-1">
-                        <label htmlFor="survey-description" className="text-subtitle text-neutral-900">
+                        <label
+                            htmlFor="survey-description"
+                            className="text-subtitle text-neutral-900"
+                        >
                             {t('builder.description')}
                         </label>
                         <Textarea
@@ -345,7 +393,9 @@ export function SurveyBuilderPage({ surveyId }: { surveyId?: string }) {
                             {draft.allowPublic && slug ? (
                                 <SurveyShareCard slug={slug} published={status === 'PUBLISHED'} />
                             ) : draft.allowPublic ? (
-                                <p className="text-caption text-neutral-500">{t('share.saveFirst')}</p>
+                                <p className="text-caption text-neutral-500">
+                                    {t('share.saveFirst')}
+                                </p>
                             ) : null}
                         </div>
                     </TabsContent>
