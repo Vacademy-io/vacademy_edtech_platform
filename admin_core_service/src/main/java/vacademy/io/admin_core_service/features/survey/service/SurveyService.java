@@ -106,6 +106,9 @@ public class SurveyService {
         survey.setTargetPackageSessionIds(jdbc.queryForList(
                 "SELECT package_session_id FROM survey_target_batch WHERE survey_id = :id ORDER BY package_session_id",
                 new MapSqlParameterSource("id", surveyId), String.class));
+        survey.setTargetUserIds(jdbc.queryForList(
+                "SELECT user_id FROM survey_target_user WHERE survey_id = :id ORDER BY user_id",
+                new MapSqlParameterSource("id", surveyId), String.class));
         survey.setSections(loadSections(surveyId));
         survey.setResponseCount(jdbc.queryForObject("SELECT count(*) FROM survey_response WHERE survey_id = :id",
                 new MapSqlParameterSource("id", surveyId), Integer.class));
@@ -176,7 +179,8 @@ public class SurveyService {
                 VALUES (:id, :inst, :title, :description, :thanks, 'DRAFT', :anonymous, :minGroup, :learners, :staff,
                     :pub, :slug, :multiple, :startsAt, :endsAt, :by, :now, :now)
                 """, p);
-        replaceTargets(id, in.getTargetPackageIds(), in.getTargetPackageSessionIds());
+        replaceTargets(id, in.getTargetPackageIds(), in.getTargetPackageSessionIds(),
+                in.getTargetUserIds());
         if (in.getSections() != null) {
             replaceStructure(id, in.getSections());
         }
@@ -212,7 +216,8 @@ public class SurveyService {
                     starts_at = :startsAt, ends_at = :endsAt, updated_at = :now
                 WHERE id = :id
                 """, p);
-        replaceTargets(surveyId, in.getTargetPackageIds(), in.getTargetPackageSessionIds());
+        replaceTargets(surveyId, in.getTargetPackageIds(), in.getTargetPackageSessionIds(),
+                in.getTargetUserIds());
         if (in.getSections() != null) {
             replaceStructure(surveyId, in.getSections());
         }
@@ -345,10 +350,16 @@ public class SurveyService {
                 .addValue("endsAt", utc(parse(in.getEndsAt())));
     }
 
-    private void replaceTargets(String surveyId, List<String> courseIds, List<String> batchIds) {
+    private void replaceTargets(String surveyId, List<String> courseIds, List<String> batchIds,
+                                List<String> userIds) {
         MapSqlParameterSource p = new MapSqlParameterSource("id", surveyId);
         jdbc.update("DELETE FROM survey_target_course WHERE survey_id = :id", p);
         jdbc.update("DELETE FROM survey_target_batch WHERE survey_id = :id", p);
+        jdbc.update("DELETE FROM survey_target_user WHERE survey_id = :id", p);
+        for (String u : distinct(userIds)) {
+            jdbc.update("INSERT INTO survey_target_user (survey_id, user_id) VALUES (:id, :u)",
+                    new MapSqlParameterSource("id", surveyId).addValue("u", u));
+        }
         for (String c : distinct(courseIds)) {
             jdbc.update("INSERT INTO survey_target_course (survey_id, package_id) VALUES (:id, :c)",
                     new MapSqlParameterSource("id", surveyId).addValue("c", c));

@@ -140,8 +140,16 @@ public class SurveyRespondentService {
         }
         List<String> batches = s.getTargetPackageSessionIds() == null ? List.of() : s.getTargetPackageSessionIds();
         List<String> courses = s.getTargetPackageIds() == null ? List.of() : s.getTargetPackageIds();
-        if (batches.isEmpty() && courses.isEmpty()) {
+        List<String> users = s.getTargetUserIds() == null ? List.of() : s.getTargetUserIds();
+        if (batches.isEmpty() && courses.isEmpty() && users.isEmpty()) {
             return true;
+        }
+        // Named one by one, or through a batch or course below: either is enough.
+        if (users.contains(userId)) {
+            return true;
+        }
+        if (batches.isEmpty() && courses.isEmpty()) {
+            return false;
         }
         // Enrolled (active) in any assigned batch, or in any batch of an assigned course. A learner who
         // enrols later qualifies from then on: this is checked each time, not copied at publish.

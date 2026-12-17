@@ -30,7 +30,7 @@ import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import testAccessSchema from '../-utils/add-participants-schema';
 import { useTestAccessStore } from '../-utils/zustand-global-states/step3-adding-participants';
-import { Route } from '..';
+import { useParams } from '@tanstack/react-router';
 import { Step3ParticipantsListIndiviudalStudentInterface } from '@/types/assessments/student-questionwise-status';
 import { getInstituteId } from '@/constants/helper';
 import { handleGetIndividualStudentList } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/assessment-details-services';
@@ -45,16 +45,30 @@ export const getCurrentSession = (): string => {
     return `${currentYear}-${currentYear + 1}`;
 };
 
-export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormType> }) => {
+/**
+ * The student picker: filters, table and checkboxes. The assessment wizard passes `form`.
+ * Another screen (the survey builder) passes `selection` instead: the chosen user ids are then
+ * held by the caller and survive paging, searching and filtering.
+ */
+export const StudentListTab = ({
+    form,
+    selection,
+}: {
+    form?: UseFormReturn<TestAccessFormType>;
+    selection?: { ids: string[]; onChange: (ids: string[]) => void };
+}) => {
     const { t } = useTranslation('assessmentColumns');
     const assessmentColumns = useMemo(() => buildAssessmentColumns(t), [t]);
-    const { assessmentId } = Route.useParams();
+    const { assessmentId = '' } = useParams({ strict: false }) as { assessmentId?: string };
     const storeDataStep3 = useTestAccessStore((state) => state);
     const instituteId = getInstituteId();
     const { data: studentList } = useSuspenseQuery(
-        handleGetIndividualStudentList({ instituteId, assessmentId })
+        selection
+            ? { queryKey: ['student-picker-none'], queryFn: async () => [] }
+            : handleGetIndividualStudentList({ instituteId, assessmentId })
     );
     const preExistingStudentIds = useMemo(() => {
+        if (selection) return [];
         if (assessmentId !== 'defaultId')
             return studentList
                 .filter(
@@ -76,7 +90,7 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
         })) || [];
     const { t: tAllFilters } = useTranslation('manageStudentsAllFilters');
     const [isAssessment] = useState(true);
-    const { setValue } = form;
+    const setValue = form?.setValue;
 
     const {
         columnFilters,
@@ -155,6 +169,22 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
         // Get current page data
         const currentPageData = studentTableFilteredData?.content || [];
 
+        if (selection) {
+            const next =
+                typeof updaterOrValue === 'function'
+                    ? updaterOrValue(mapSelectionsToRowIndices())
+                    : updaterOrValue;
+            // Only the rows on screen change; everyone picked elsewhere stays picked.
+            const ids = new Set(selection.ids);
+            currentPageData.forEach((student, index) => {
+                if (!student.user_id) return;
+                if (next[index]) ids.add(student.user_id);
+                else ids.delete(student.user_id);
+            });
+            selection.onChange([...ids]);
+            return;
+        }
+
         // If we receive a function updater
         if (typeof updaterOrValue === 'function') {
             setRowSelections((prev) => {
@@ -204,6 +234,7 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
 
     const handleResetSelections = () => {
         setRowSelections({});
+        selection?.onChange([]);
     };
 
     const mapSelectionsToRowIndices = (): RowSelectionState => {
@@ -213,7 +244,10 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
 
         // Map user_id selections back to row indexes for the table
         currentPageData.forEach((student, index) => {
-            if (student.user_id && currentPageUserIdSelections[student.user_id]) {
+            const picked = selection
+                ? selection.ids.includes(student.user_id)
+                : Boolean(currentPageUserIdSelections[student.user_id]);
+            if (student.user_id && picked) {
                 indexBasedSelections[index] = true;
             }
         });
@@ -242,13 +276,16 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
         return getSelectedStudents().map((student) => student.user_id);
     };
 
-    const totalSelectedCount = Object.values(rowSelections).reduce(
-        (count, pageSelection) => count + Object.keys(pageSelection).length,
-        0
-    );
+    const totalSelectedCount = selection
+        ? selection.ids.length
+        : Object.values(rowSelections).reduce(
+              (count, pageSelection) => count + Object.keys(pageSelection).length,
+              0
+          );
 
     // Update form state when row selections change
     useEffect(() => {
+        if (!setValue) return;
         const selectedStudents = getSelectedStudents();
 
         const studentDetails = selectedStudents.map((student) => ({

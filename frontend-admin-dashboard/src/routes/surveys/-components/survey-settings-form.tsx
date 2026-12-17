@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { DraftSurvey } from '../-utils/survey-draft';
+import { SurveyAudiencePicker } from './survey-audience-picker';
 import { SettingsCard, SwitchRow, SurveyInput } from './survey-bits';
 
 interface Props {
@@ -20,34 +21,30 @@ export function SurveySettingsForm({ draft, onChange, locked, problems }: Props)
     const { t } = useTranslation('survey');
     const { instituteDetails } = useInstituteDetailsStore();
 
-    // Courses are the packages behind the institute's batches; a batch is a package session.
-    const { courseOptions, batchOptions } = useMemo(() => {
+    // Courses are the packages behind the institute's batches.
+    const courseOptions = useMemo(() => {
         const courses = new Map<string, OptionType>();
-        const batches: OptionType[] = [];
         for (const b of instituteDetails?.batches_for_sessions ?? []) {
             const pkg = b.package_dto;
             if (pkg?.id && !courses.has(pkg.id)) {
                 courses.set(pkg.id, { value: pkg.id, label: pkg.package_name });
             }
-            batches.push({
-                value: b.id,
-                label: [pkg?.package_name, b.level?.level_name, b.session?.session_name]
-                    .filter(Boolean)
-                    .join(' · '),
-            });
         }
-        const byLabel = (a: OptionType, b: OptionType) => a.label.localeCompare(b.label);
-        return {
-            courseOptions: [...courses.values()].sort(byLabel),
-            batchOptions: batches.sort(byLabel),
-        };
+        return [...courses.values()].sort((a, b) => a.label.localeCompare(b.label));
     }, [instituteDetails?.batches_for_sessions]);
 
-    const targeted = draft.targetPackageIds.length + draft.targetPackageSessionIds.length > 0;
+    const targeted =
+        draft.targetPackageIds.length +
+            draft.targetPackageSessionIds.length +
+            draft.targetUserIds.length >
+        0;
 
     return (
         <div className="flex flex-col gap-4">
-            <SettingsCard title={t('settings.audience.title')} description={t('settings.audience.description')}>
+            <SettingsCard
+                title={t('settings.audience.title')}
+                description={t('settings.audience.description')}
+            >
                 <SwitchRow
                     id="survey-allow-learners"
                     label={t('settings.audience.learners')}
@@ -62,30 +59,22 @@ export function SurveySettingsForm({ draft, onChange, locked, problems }: Props)
                                 ? t('settings.audience.targetedNote')
                                 : t('settings.audience.everyoneNote')}
                         </p>
-                        <div className="flex flex-col gap-1">
-                            <Label className="text-subtitle font-regular">
-                                {t('settings.audience.courses')}
-                            </Label>
-                            <MultiSelect
-                                options={courseOptions}
-                                selected={draft.targetPackageIds}
-                                onChange={(v) => onChange({ targetPackageIds: v })}
-                                placeholder={t('settings.audience.coursesPlaceholder')}
-                                checkboxes
-                            />
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <Label className="text-subtitle font-regular">
-                                {t('settings.audience.batches')}
-                            </Label>
-                            <MultiSelect
-                                options={batchOptions}
-                                selected={draft.targetPackageSessionIds}
-                                onChange={(v) => onChange({ targetPackageSessionIds: v })}
-                                placeholder={t('settings.audience.batchesPlaceholder')}
-                                checkboxes
-                            />
-                        </div>
+                        {/* A whole course picked before batches were chosen this way. */}
+                        {draft.targetPackageIds.length > 0 ? (
+                            <div className="flex flex-col gap-1">
+                                <Label className="text-subtitle font-regular">
+                                    {t('settings.audience.courses')}
+                                </Label>
+                                <MultiSelect
+                                    options={courseOptions}
+                                    selected={draft.targetPackageIds}
+                                    onChange={(v) => onChange({ targetPackageIds: v })}
+                                    placeholder={t('settings.audience.coursesPlaceholder')}
+                                    checkboxes
+                                />
+                            </div>
+                        ) : null}
+                        <SurveyAudiencePicker draft={draft} onChange={onChange} />
                     </div>
                 ) : null}
                 <SwitchRow
@@ -108,7 +97,11 @@ export function SurveySettingsForm({ draft, onChange, locked, problems }: Props)
                 <SwitchRow
                     id="survey-anonymous"
                     label={t('settings.privacy.anonymous')}
-                    help={locked ? t('settings.privacy.lockedHelp') : t('settings.privacy.anonymousHelp')}
+                    help={
+                        locked
+                            ? t('settings.privacy.lockedHelp')
+                            : t('settings.privacy.anonymousHelp')
+                    }
                     checked={draft.anonymous}
                     onChange={(v) => onChange({ anonymous: v })}
                     disabled={locked}
@@ -120,19 +113,29 @@ export function SurveySettingsForm({ draft, onChange, locked, problems }: Props)
                             inputType="number"
                             input={String(draft.minGroupSize)}
                             onChangeFunction={(e) =>
-                                onChange({ minGroupSize: Math.max(0, Math.floor(Number(e.target.value) || 0)) })
+                                onChange({
+                                    minGroupSize: Math.max(
+                                        0,
+                                        Math.floor(Number(e.target.value) || 0)
+                                    ),
+                                })
                             }
                             error={problems.minGroupSize ? t('problems.minGroupSize') : undefined}
                             size="medium"
                             className="sm:w-40"
                             min={2}
                         />
-                        <p className="text-caption text-neutral-500">{t('settings.privacy.minGroupHelp')}</p>
+                        <p className="text-caption text-neutral-500">
+                            {t('settings.privacy.minGroupHelp')}
+                        </p>
                     </div>
                 ) : null}
             </SettingsCard>
 
-            <SettingsCard title={t('settings.schedule.title')} description={t('settings.schedule.description')}>
+            <SettingsCard
+                title={t('settings.schedule.title')}
+                description={t('settings.schedule.description')}
+            >
                 <div className="grid gap-4 md:grid-cols-2">
                     <SurveyInput
                         label={t('settings.schedule.opens')}
@@ -159,7 +162,10 @@ export function SurveySettingsForm({ draft, onChange, locked, problems }: Props)
                 />
             </SettingsCard>
 
-            <SettingsCard title={t('settings.thanks.title')} description={t('settings.thanks.description')}>
+            <SettingsCard
+                title={t('settings.thanks.title')}
+                description={t('settings.thanks.description')}
+            >
                 <Textarea
                     value={draft.thankYouMessage}
                     onChange={(e) => onChange({ thankYouMessage: e.target.value })}

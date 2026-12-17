@@ -94,6 +94,8 @@ public final class SurveyDTO {
         private List<String> targetPackageIds;
         /** Batches (package session ids) the survey is assigned to. */
         private List<String> targetPackageSessionIds;
+        /** Students assigned one by one (user ids). */
+        private List<String> targetUserIds;
         private List<Section> sections;
         private Integer responseCount;
     }
