@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -27,20 +27,24 @@ final class SurveyContactFields {
     static final String DETAILS = "DETAILS";
     static final String SECTION_TITLE = "Your details";
 
-    private static final Pattern NAME_ANYWHERE =
-            Pattern.compile("^\\W*(full\\s+|your\\s+)?name\\W*$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern NAME_IN_DETAILS =
-            Pattern.compile("\\bname\\b", Pattern.CASE_INSENSITIVE);
+    /*
+     * A question only counts as asking the respondent's own detail when its whole title says so.
+     * "School name", "Father's name" or "Friend's email" must not stop the link asking theirs; a
+     * title this misses (another language, say) only means the detail is asked a second time.
+     */
+    private static final Pattern NAME = ownDetail("name");
+    private static final Pattern EMAIL = ownDetail("e-?mail(?:\\s*(?:id|address))?");
+    private static final Pattern PHONE = ownDetail("(?:phone|mobile|whatsapp|contact)(?:\\s*(?:number|no))?");
 
     /** {@code position} is below zero so these sort ahead of the builder's own questions. */
-    private record Field(String key, String type, String title, int position,
-                         BiPredicate<Section, Question> alreadyAsked) {
+    private record Field(String key, String type, String title, int position, Predicate<Question> alreadyAsked) {
     }
 
     private static final List<Field> FIELDS = List.of(
-            new Field("name", "SHORT_TEXT", "Full Name", -3, SurveyContactFields::asksName),
-            new Field("email", "EMAIL", "Email", -2, (s, q) -> "EMAIL".equals(q.getType())),
-            new Field("phone", "PHONE", "Phone Number", -1, (s, q) -> "PHONE".equals(q.getType())));
+            new Field("name", "SHORT_TEXT", "Full Name", -3, q -> asks(q, NAME, "SHORT_TEXT")),
+            new Field("email", "EMAIL", "Email", -2, q -> asks(q, EMAIL, "EMAIL", "SHORT_TEXT")),
+            new Field("phone", "PHONE", "Phone Number", -1,
+                    q -> asks(q, PHONE, "PHONE", "NUMBER", "SHORT_TEXT")));
 
     private SurveyContactFields() {
     }
@@ -67,7 +71,7 @@ final class SurveyContactFields {
         List<Question> out = new ArrayList<>();
         for (Field f : FIELDS) {
             boolean asked = s.getSections().stream()
-                    .anyMatch(sec -> sec.getQuestions().stream().anyMatch(q -> f.alreadyAsked().test(sec, q)));
+                    .anyMatch(sec -> sec.getQuestions().stream().anyMatch(f.alreadyAsked()));
             if (!asked) {
                 out.add(Question.builder().id(questionId(s.getId(), f.key())).type(f.type()).title(f.title())
                         .required(true).options(List.of()).build());
@@ -122,12 +126,16 @@ final class SurveyContactFields {
         return out;
     }
 
-    private static boolean asksName(Section section, Question q) {
-        if (!"SHORT_TEXT".equals(q.getType()) || q.getTitle() == null) {
-            return false;
-        }
-        return NAME_ANYWHERE.matcher(q.getTitle()).find()
-                || (DETAILS.equals(section.getKind()) && NAME_IN_DETAILS.matcher(q.getTitle()).find());
+    private static boolean asks(Question q, Pattern title, String... types) {
+        return q.getTitle() != null && List.of(types).contains(q.getType()) && title.matcher(q.getTitle()).find();
+    }
+
+    private static Pattern ownDetail(String detail) {
+        return Pattern.compile(
+                "^\\W*(?:(?:your|my|full|first|student|learner|participant|candidate|personal|work|primary)"
+                        + "(?:['’]s)?\\s+)*" + detail + "\\W*$",
+                // Unicode-aware, so that words in other scripts are words and not punctuation.
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
     }
 
     private static Section withQuestions(Section sec, List<Question> questions) {

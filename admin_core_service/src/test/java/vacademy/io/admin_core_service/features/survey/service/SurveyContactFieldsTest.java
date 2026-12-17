@@ -60,10 +60,22 @@ class SurveyContactFieldsTest {
     }
 
     @Test
-    void aQuestionThatOnlyMentionsAnotherNameDoesNotCountAsTheirName() {
-        Survey s = survey(false, section("feedback", null, question("q1", "SHORT_TEXT", "School name")));
+    void someoneElsesDetailsDoNotCountAsTheRespondentsOwn() {
+        Survey s = survey(false, section("details", "DETAILS",
+                question("a", "SHORT_TEXT", "School name"), question("b", "SHORT_TEXT", "Father's name"),
+                question("c", "EMAIL", "Friend's email"), question("d", "PHONE", "Parent phone number"),
+                question("e", "SHORT_TEXT", "पिता का Name")));
 
-        assertThat(titles(SurveyContactFields.forPublicLink(s))).contains("Full Name");
+        assertThat(SurveyContactFields.missing(s)).extracting(Question::getTitle)
+                .containsExactly("Full Name", "Email", "Phone Number");
+    }
+
+    @Test
+    void theUsualWaysOfWritingTheirOwnDetailsAreNotAskedTwice() {
+        Survey s = survey(false, section("feedback", null, question("a", "SHORT_TEXT", "* Student's Name:"),
+                question("b", "SHORT_TEXT", "E-mail ID"), question("c", "NUMBER", "WhatsApp No.")));
+
+        assertThat(SurveyContactFields.missing(s)).isEmpty();
     }
 
     @Test
