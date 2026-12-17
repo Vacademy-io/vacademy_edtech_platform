@@ -1,5 +1,5 @@
 import { DoubtType, StudentDetailsType } from "../types/add-doubt-type"
-import { getFromStorage } from "@/lib/auth/preferences-storage";
+import { getFromStorage } from "@/lib/auth/capacitor-preferences";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import { useAddDoubt } from "../services/AddDoubt";
 import { PaperPlaneRight, CircleNotch } from "@phosphor-icons/react";

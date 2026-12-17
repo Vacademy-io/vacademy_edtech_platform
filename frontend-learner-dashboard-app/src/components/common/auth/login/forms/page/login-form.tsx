@@ -78,7 +78,7 @@ import {
   SystemTerms,
 } from "@/types/naming-settings";
 
-import { getFromStorage, setToStorage } from "@/lib/auth/preferences-storage";
+import { getFromStorage, setToStorage } from "@/lib/auth/capacitor-preferences";
 
 // Re-exported so existing imports from this file keep working.
 export { getFromStorage, setToStorage };

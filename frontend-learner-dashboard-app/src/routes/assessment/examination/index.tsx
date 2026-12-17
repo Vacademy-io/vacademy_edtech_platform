@@ -4,7 +4,7 @@ import { ScheduleTestMainComponent } from "./-components/ScheduleTestMainCompone
 // import { Helmet } from "react-helmet";
 import { TokenKey } from "@/constants/auth/tokens";
 import { getTokenFromStorage } from "@/lib/auth/sessionUtility";
-import { getFromStorage } from "@/lib/auth/preferences-storage";
+import { getFromStorage } from "@/lib/auth/capacitor-preferences";
 import { z } from "zod";
 
 const examinationSearchSchema = z.object({
