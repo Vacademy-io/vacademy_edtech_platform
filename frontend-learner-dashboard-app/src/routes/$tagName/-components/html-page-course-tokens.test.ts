@@ -244,6 +244,17 @@ describe("html details page on a course route", () => {
     await act(async () => root.unmount());
   });
 
+  it("shows a {{#course.has_free_lessons}} block only when the course has free lessons, and re-fills when they load", async () => {
+    const html = '<p class="x">a</p>{{#course.has_free_lessons}}<a class="free">Try free lessons</a>{{/course.has_free_lessons}}';
+    const { root, shadow } = await mount(html, course);
+    expect(shadow.querySelector(".free")).toBeNull();
+    await act(async () => {
+      root.render(React.createElement(HtmlPageSection, { html, css: "", tagName: "tag", courseData: { ...course, hasFreeLessons: true } }));
+    });
+    expect(shadow.querySelector(".free")).not.toBeNull();
+    await act(async () => root.unmount());
+  });
+
   it("leaves tokens untouched-as-empty when there is no course (ordinary pages)", async () => {
     const { root, shadow } = await mount("<p>{{course.title}}</p>", undefined);
     expect(shadow.querySelector("p")!.textContent).toBe("{{course.title}}");

@@ -88,6 +88,8 @@ export interface CourseTokenSource {
     coursePageJson?: string | null;
     /** The course's authors (Add Course → Add Authors). */
     instructors?: ReadonlyArray<TemplateInstructor> | null;
+    /** The course has free lessons open to visitors: `{{#course.has_free_lessons}}…{{/course.has_free_lessons}}`. */
+    hasFreeLessons?: boolean;
 }
 
 const isPlaceholder = (v: string | undefined): boolean => !v || v.startsWith('/api/placeholder/') || v === 'null';
@@ -112,6 +114,7 @@ export const buildCourseTokens = (
     return {
         ...labels,
         id: c.courseId || '',
+        has_free_lessons: c.hasFreeLessons ? '1' : '',
         title: c.title || '',
         description_html: c.about_the_course_html || c.fullDescription || '',
         about_html: c.aboutCourse || '',
