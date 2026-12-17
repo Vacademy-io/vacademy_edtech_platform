@@ -44,6 +44,8 @@ export interface SurveySection {
     id?: string;
     title: string;
     description?: string | null;
+    /** 'DETAILS' marks the registration-form block (who the person is); absent for questions. */
+    kind?: 'DETAILS' | null;
     questions: SurveyQuestion[];
 }
 

@@ -61,6 +61,8 @@ public final class SurveyDTO {
         private String id;
         private String title;
         private String description;
+        /** "DETAILS" for the registration-form block; null for an ordinary section. */
+        private String kind;
         private List<Question> questions;
     }
 

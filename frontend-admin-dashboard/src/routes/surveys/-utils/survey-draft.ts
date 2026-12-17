@@ -39,6 +39,8 @@ export interface DraftSection {
     key: string;
     title: string;
     description: string;
+    /** The registration-form block, edited with the shared form-field rows. */
+    kind?: 'DETAILS';
     questions: DraftQuestion[];
 }
 
@@ -221,6 +223,19 @@ export const emptyDraft = (): DraftSurvey => ({
     sections: [newSection()],
 });
 
+/** The draft with its registration-form block first; an existing block is left as it is. */
+export const withDetailsSection = (
+    d: DraftSurvey,
+    title: string,
+    questions: DraftQuestion[]
+): DraftSurvey =>
+    d.sections.some((s) => s.kind === 'DETAILS')
+        ? d
+        : {
+              ...d,
+              sections: [{ ...newSection(title), kind: 'DETAILS', questions }, ...d.sections],
+          };
+
 // ── Dates ────────────────────────────────────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -281,6 +296,7 @@ export const draftFromSurvey = (s: Survey): DraftSurvey => ({
         key: newKey(),
         title: sec.title ?? '',
         description: sec.description ?? '',
+        ...(sec.kind === 'DETAILS' ? { kind: 'DETAILS' as const } : {}),
         questions: (sec.questions ?? []).map(toDraftQuestion),
     })),
 });
@@ -340,13 +356,17 @@ export const toSurveyPayload = (d: DraftSurvey, includeSections: boolean): Surve
         target_package_session_ids: d.targetPackageSessionIds,
     };
     if (includeSections) {
-        body.sections = d.sections.map(
-            (s): SurveySection => ({
-                title: s.title.trim(),
-                description: blankToNull(s.description),
-                questions: s.questions.map(toApiQuestion),
-            })
-        );
+        body.sections = d.sections
+            // A registration form with every field removed is not a page of the survey.
+            .filter((s) => !(s.kind === 'DETAILS' && s.questions.length === 0))
+            .map(
+                (s): SurveySection => ({
+                    title: s.title.trim(),
+                    description: blankToNull(s.description),
+                    ...(s.kind ? { kind: s.kind } : {}),
+                    questions: s.questions.map(toApiQuestion),
+                })
+            );
     }
     return body;
 };
@@ -400,9 +420,13 @@ export function draftProblems(d: DraftSurvey, checkStructure: boolean): DraftPro
                     out.push({ code: 'needOption', ...at });
                 }
                 if (q.options.length > MAX_OPTIONS) out.push({ code: 'tooManyOptions', ...at });
-                if (q.options.some((o) => !o.label.trim())) out.push({ code: 'optionLabel', ...at });
+                if (q.options.some((o) => !o.label.trim()))
+                    out.push({ code: 'optionLabel', ...at });
             }
-            if (q.type === 'SCALE' && !(q.scaleMin < q.scaleMax && q.scaleMin >= 0 && q.scaleMax <= 20)) {
+            if (
+                q.type === 'SCALE' &&
+                !(q.scaleMin < q.scaleMax && q.scaleMin >= 0 && q.scaleMax <= 20)
+            ) {
                 out.push({ code: 'scaleRange', ...at });
             }
             if (q.type === 'MULTI_CHOICE' && q.maxSelect !== null && q.maxSelect < 1) {

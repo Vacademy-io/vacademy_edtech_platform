@@ -149,11 +149,12 @@ public class SurveyService {
                             .breakdown(rs.getBoolean("breakdown"))
                             .build());
         });
-        return jdbc.query("SELECT id, title, description FROM survey_section WHERE survey_id = :id ORDER BY position",
+        return jdbc.query("SELECT id, title, description, kind FROM survey_section WHERE survey_id = :id ORDER BY position",
                 p, (rs, i) -> Section.builder()
                         .id(rs.getString("id"))
                         .title(rs.getString("title"))
                         .description(rs.getString("description"))
+                        .kind(rs.getString("kind"))
                         .questions(questionsBySection.getOrDefault(rs.getString("id"), List.of()))
                         .build());
     }
@@ -378,11 +379,13 @@ public class SurveyService {
         for (Section s : sections) {
             String sectionId = UUID.randomUUID().toString();
             jdbc.update("""
-                    INSERT INTO survey_section (id, survey_id, position, title, description)
-                    VALUES (:id, :sid, :pos, :title, :desc)
+                    INSERT INTO survey_section (id, survey_id, position, title, description, kind)
+                    VALUES (:id, :sid, :pos, :title, :desc, :kind)
                     """, new MapSqlParameterSource().addValue("id", sectionId).addValue("sid", surveyId)
                     .addValue("pos", sectionPos++).addValue("title", s.getTitle().trim())
-                    .addValue("desc", blankToNull(s.getDescription())));
+                    .addValue("desc", blankToNull(s.getDescription()))
+                    // Only the one kind the builder knows is stored; anything else is a plain section.
+                    .addValue("kind", "DETAILS".equals(s.getKind()) ? "DETAILS" : null));
             for (Question q : s.getQuestions() == null ? List.<Question>of() : s.getQuestions()) {
                 String questionId = UUID.randomUUID().toString();
                 jdbc.update("""
