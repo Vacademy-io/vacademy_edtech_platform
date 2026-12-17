@@ -224,14 +224,34 @@ def _answer_language(exam_context: Any) -> str:
     return str(ctx.get("answer_language") or "").strip().lower()
 
 
-def enabled(exam_context: Any) -> bool:
-    """HIGHLIGHT asked for, on a paper answered in English or Hindi (or no
-    language given - the dashboard sends none)."""
+# A paper in these subjects is figures and working: its few words are not a language to correct.
+_NUMERIC_SUBJECT = re.compile(
+    r"\b(maths?|mathematics?|arithmetic|algebra|geometry|trigonometry|calculus|statistics|numeracy|ganit)\b"
+    r"|\u0917\u0923\u093f\u0924", re.I)
+
+
+def auto_applies(exam_context: Any, questions: Any) -> bool:
+    """A copy whose written answers are prose is checked for spelling and grammar with no switch
+    turned on, as a teacher would: the dashboard's toggle was easy to leave off, and the copy of
+    an English, Hindi, science or social-science paper then came back with none of its errors
+    marked. Not a maths paper (the subject says so), and not one with no written answers.
+    The institute's own choice of HIGHLIGHT still decides everything else (see `enabled`)."""
+    ctx = exam_context if isinstance(exam_context, dict) else {}
+    qs = [q for q in (questions or []) if isinstance(q, dict)]
+    if not any(applies_to_question(q) for q in qs):
+        return False
+    subjects = {str(x).strip() for x in [ctx.get("subject")] + [q.get("subject") for q in qs] if x and str(x).strip()}
+    return not (subjects and all(_NUMERIC_SUBJECT.search(x) for x in subjects))
+
+
+def enabled(exam_context: Any, questions: Any = None) -> bool:
+    """HIGHLIGHT asked for, or the paper's written answers are prose (`auto_applies`), on a paper
+    answered in English or Hindi (or no language given - the dashboard sends none)."""
     ctx = exam_context if isinstance(exam_context, dict) else {}
     mode = str(ctx.get("language_feedback") or "").strip().upper()
     # A paper that marks by a printed deduction scheme needs its errors found
     # to be marked at all.
-    if mode != HIGHLIGHT and not deduction_scheme.parse(ctx):
+    if mode != HIGHLIGHT and not deduction_scheme.parse(ctx) and not auto_applies(ctx, questions):
         return False
     lang = _answer_language(ctx)
     if lang in (_ENGLISH | _HINDI):
