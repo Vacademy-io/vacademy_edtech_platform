@@ -12,6 +12,7 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Info } from '@phosphor-icons/react';
 import { PaymentPlans } from '@/types/payment';
+import { roundDiscountedPrice } from '@/utils/discounted-price';
 
 interface CustomInterval {
     value: number;
@@ -67,7 +68,9 @@ export const PlanDiscountsConfiguration: React.FC<PlanDiscountsConfigurationProp
         } else if (discountType === 'fixed' && discountAmount) {
             finalPrice = Math.max(0, originalPrice - parseFloat(discountAmount));
         }
-        return finalPrice;
+        return discountType === 'none' || !discountAmount
+            ? finalPrice
+            : roundDiscountedPrice(finalPrice, currency);
     };
 
     return (
