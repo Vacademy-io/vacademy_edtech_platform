@@ -9,7 +9,7 @@ export const Route = createFileRoute("/parent/payment/")({
   component: Page,
 });
 
-export default function Page() {
+function Page() {
   const { t } = useTranslation("parent");
   const selectedChild = useParentPortalStore((state) => state.selectedChild);
   const children = useParentPortalStore((state) => state.children);

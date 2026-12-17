@@ -7,7 +7,7 @@ export const Route = createFileRoute("/parent/documents/")({
   component: Page,
 });
 
-export default function Page() {
+function Page() {
   const { t } = useTranslation("parent");
   const placeholderChild: ChildProfile = {
     id: "",

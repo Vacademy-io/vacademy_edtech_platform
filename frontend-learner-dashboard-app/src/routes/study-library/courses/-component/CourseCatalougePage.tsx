@@ -53,7 +53,7 @@ import { lazyNamed } from "@/lib/lazy-named";
 
 // Only the "Live sessions" custom tab needs the live-class list; keep it out
 // of the Courses page chunk until then.
-const LiveClassView = lazyNamed(() => import("@/routes/study-library/live-class/index"), "LiveClassView");
+const LiveClassView = lazyNamed(() => import("@/routes/study-library/live-class/-components/LiveClassView"), "LiveClassView");
 
 /** Whether the learner app can show a custom tab (the admin screen flags the rest). */
 const isCustomTabUsable = (t: StudentAllCoursesCustomTab): boolean => {

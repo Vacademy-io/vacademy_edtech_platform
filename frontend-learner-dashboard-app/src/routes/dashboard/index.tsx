@@ -372,7 +372,7 @@ function ExploreButton({ fun, onClick, children }: { fun: boolean; onClick: () =
   );
 }
 
-export function DashboardComponent() {
+function DashboardComponent() {
   const { t } = useTranslation("dashboard");
   const { t: tEngagement } = useTranslation("dashboardEngagement");
   const [username, setUsername] = useState<string | null>(null);
