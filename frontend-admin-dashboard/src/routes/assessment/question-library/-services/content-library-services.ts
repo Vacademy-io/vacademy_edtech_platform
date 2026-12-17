@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { TREE_OUTLINE_LEVELS, useOpenCourses } from './question-library-services';
+import type { LibraryQuestion } from './question-library-services';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 
@@ -181,19 +182,25 @@ export const saveLibraryInterest = async (
         )
     ).data;
 
+export const fetchLibraryPack = async (
+    instituteId: string,
+    nodeId: string | null,
+    languages: string[]
+): Promise<LibraryPack> =>
+    (
+        await authenticatedAxiosInstance.get<LibraryPack>(`${LIBRARY}/pack`, {
+            params: {
+                instituteId,
+                nodeId,
+                languages: languages.length ? languages.join(',') : undefined,
+            },
+        })
+    ).data;
+
 export const useLibraryPack = (instituteId: string, nodeId: string | null, languages: string[]) =>
     useQuery({
         queryKey: [PACK_KEY, instituteId, nodeId, languages],
-        queryFn: async () =>
-            (
-                await authenticatedAxiosInstance.get<LibraryPack>(`${LIBRARY}/pack`, {
-                    params: {
-                        instituteId,
-                        nodeId,
-                        languages: languages.length ? languages.join(',') : undefined,
-                    },
-                })
-            ).data,
+        queryFn: () => fetchLibraryPack(instituteId, nodeId, languages),
         enabled: !!instituteId && !!nodeId,
         staleTime: 60_000,
     });
@@ -290,3 +297,84 @@ export const reviewMaterials = async (
 
 export const totalOf = (counts: KindCounts | undefined) =>
     MATERIAL_KINDS.reduce((sum, kind) => sum + (counts?.[kind] ?? 0), 0);
+
+// ---------------------------------------------------------------- one search over everything
+
+export const SEARCH_KEY = 'CONTENT_LIBRARY_SEARCH';
+
+export type SearchKind = MaterialKind | 'QUESTION';
+
+/** What results can be narrowed by, in the order shown. KIND has its own row of tabs. */
+export const SEARCH_TAG_GROUPS = [
+    'CLASS',
+    'SUBJECT',
+    'TOPIC',
+    'BOARD',
+    'LANGUAGE',
+    'AUDIENCE',
+] as const;
+export type SearchTagGroup = (typeof SEARCH_TAG_GROUPS)[number];
+export type SearchTags = Partial<Record<SearchTagGroup | 'KIND', string[]>>;
+
+export interface SearchTagCount {
+    value: string;
+    count: number;
+}
+
+export interface SearchTopic {
+    id: string;
+    name: string;
+    /** "NCERT › Class 10 › Science › Electricity" */
+    path: string;
+    counts: Partial<Record<SearchKind, number>>;
+}
+
+export interface SearchHit {
+    kind: SearchKind;
+    path: string;
+    for_teachers: boolean;
+    material?: LibraryMaterial | null;
+    question?: LibraryQuestion | null;
+}
+
+export interface LibrarySearchResult {
+    query: string;
+    /** Tags read from the typed words. Taking the phrase out of the text undoes one. */
+    detected: { group: SearchTagGroup | 'KIND'; value: string; phrase: string }[];
+    /** The spelling that was searched in place of the typed one. */
+    corrected?: string | null;
+    /** No item has every word, so these come near it. */
+    closest: boolean;
+    totals: Partial<Record<SearchKind, number>>;
+    tags: Partial<Record<SearchTagGroup | 'KIND', SearchTagCount[]>>;
+    topics: SearchTopic[];
+    /** A page of one kind when one is picked, otherwise the first few of every kind. */
+    hits: SearchHit[];
+    number: number;
+    size: number;
+    /** More items match than were counted. */
+    capped: boolean;
+}
+
+export const useLibrarySearch = (
+    instituteId: string,
+    query: string,
+    tags: SearchTags,
+    pageNo: number,
+    pageSize: number
+) =>
+    useQuery({
+        queryKey: [SEARCH_KEY, instituteId, query, tags, pageNo, pageSize],
+        queryFn: async () =>
+            (
+                await authenticatedAxiosInstance.post<LibrarySearchResult>(
+                    `${LIBRARY}/search`,
+                    { query, tags },
+                    { params: { instituteId, pageNo, pageSize } }
+                )
+            ).data,
+        enabled: !!instituteId && query.length > 1,
+        staleTime: 60_000,
+        // The old results stay until the new ones are in, so typing does not flicker.
+        placeholderData: keepPreviousData,
+    });

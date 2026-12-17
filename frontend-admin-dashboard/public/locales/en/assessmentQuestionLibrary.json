@@ -545,5 +545,50 @@
             "confirmRemove_one": "Remove {{count}} item from the library for every institute? Courses that already use it keep it.",
             "confirmRemove_other": "Remove {{count}} items from the library for every institute? Courses that already use them keep them."
         }
+    },
+    "search": {
+        "placeholder": "Search videos, PDFs, interactives and questions",
+        "label": "Search the whole library",
+        "hint": "Try: electricity class 10, photosynthesis experiment, fractions class 5 video",
+        "clear": "Clear search",
+        "corrected": "Showing results for “{{text}}”.",
+        "closest": "Nothing has all of these words. These come closest.",
+        "capped": "Many items match. Add a word or pick a tag to see the best ones.",
+        "empty": "Nothing found for “{{text}}”.",
+        "emptyHelp": "Check the spelling, use fewer words, or take off a tag.",
+        "failed": "The search did not work. Please try again.",
+        "all": "All",
+        "kinds": {
+            "VIDEO": "Videos",
+            "PDF": "PDFs",
+            "INTERACTIVE": "Interactive",
+            "QUESTION": "Questions"
+        },
+        "seeAll": "See all {{total}}",
+        "narrow": "Narrow down",
+        "groups": {
+            "CLASS": "Class",
+            "SUBJECT": "Subject",
+            "TOPIC": "Chapter",
+            "BOARD": "Board or section",
+            "LANGUAGE": "Language",
+            "AUDIENCE": "Made for"
+        },
+        "classValue": "Class {{number}}",
+        "audience": {
+            "STUDENT": "Students",
+            "TEACHER": "Teachers"
+        },
+        "more": "Show more",
+        "less": "Show less",
+        "picked": "Picked tags",
+        "removeTag": "Remove {{name}}",
+        "clearTags": "Clear all tags",
+        "topics": "Matching chapters",
+        "onlyTopic": "Show only this chapter",
+        "addTopic": "Add this chapter",
+        "addTopicHelp": "Adds the most used videos and PDFs of the chapter",
+        "topicEmpty": "This chapter has no videos, PDFs or activities to add.",
+        "questionsHelp": "To use these in a test, create an assessment and choose “Pick From Question Library”."
     }
 }
