@@ -397,6 +397,39 @@ const EnrollByInvite = ({
   // choose before the order is created — it can't be picked inside Checkout.
   const [mandateMethod, setMandateMethod] = useState<"card" | "upi">("upi");
   const authAmount = autopayConfig?.AUTH_AMOUNT ?? 1;
+  // Referral first-charge discount (apply_for_cycles=1): when the referee applied a code and the
+  // plan carries a PERCENTAGE/FLAT referee benefit, the FIRST paid cycle is discounted and every
+  // cycle after it is full price. Used only to spell the autopay consent as "<first>, then <full>".
+  // Read-only; mirrors review-step's referee_discount_json parsing. Null when no pricing discount.
+  const refereeFirstCharge = useMemo(() => {
+    const sp = enrollmentData.selectedPayment;
+    const full = getSelectedPaymentPrice(sp);
+    const json = (
+      sp as { referral_option?: { referee_discount_json?: string } } | null
+    )?.referral_option?.referee_discount_json;
+    if (!referRequest || !json || full <= 0) return null;
+    try {
+      const benefit = JSON.parse(json)?.tiers?.[0]?.benefits?.[0];
+      if (!benefit) return null;
+      let discount = 0;
+      if (benefit.type === "PERCENTAGE_DISCOUNT") {
+        const pct = Number(benefit.value?.percentage) || 0;
+        const raw = (full * pct) / 100;
+        const cap = benefit.value?.applyMaximumDiscountAmount
+          ? Number(benefit.value?.maxDiscountAmount) || full
+          : full;
+        discount = Math.min(raw, cap);
+      } else if (benefit.type === "FLAT_DISCOUNT") {
+        discount = Number(benefit.value?.amount) || 0;
+      } else {
+        return null;
+      }
+      if (discount <= 0) return null;
+      return { first: Math.max(0, full - discount), recurring: full };
+    } catch {
+      return null;
+    }
+  }, [enrollmentData.selectedPayment, referRequest]);
 
   // Per-field config for the billing-contact form. The admin writes this under
   // postformfillConfiguration.billingContactFields in the invite settingJson;
@@ -2923,8 +2956,20 @@ const EnrollByInvite = ({
                     </span>
                     {t("autopay.consentTrial.listSeparator")}{" "}
                     <span className="font-semibold">
-                      {enrollmentData.selectedPayment?.currency || "INR"}{" "}
-                      {getSelectedPaymentPrice(enrollmentData.selectedPayment)}
+                      {refereeFirstCharge ? (
+                        <>
+                          {enrollmentData.selectedPayment?.currency || "INR"}{" "}
+                          {refereeFirstCharge.first}{" "}
+                          {t("autopay.consentTrial.firstThen")}{" "}
+                          {enrollmentData.selectedPayment?.currency || "INR"}{" "}
+                          {refereeFirstCharge.recurring}
+                        </>
+                      ) : (
+                        <>
+                          {enrollmentData.selectedPayment?.currency || "INR"}{" "}
+                          {getSelectedPaymentPrice(enrollmentData.selectedPayment)}
+                        </>
+                      )}
                     </span>{" "}
                     {t("autopay.consentTrial.willBeChargedCycle")}
                   </>
