@@ -14,6 +14,8 @@ import { coursePageTrail, plainText } from "../-utils/course-page-context";
 import { embedUrlOf, seriesWindow, type CourseFaq, type PreviewVideo } from "../-utils/course-page-content";
 import type { CourseSeries, SeriesStep } from "../-hooks/use-course-series";
 import { AuthorAvatar } from "./AuthorAvatar";
+import { CourseReviewsPanel, Stars } from "./CourseReviews";
+import { useCourseReviews } from "../-hooks/use-course-reviews";
 
 /**
  * The course page's default layout (the "Course page – E-learning" and
@@ -208,8 +210,8 @@ export interface CoursePriceView {
   hint: string;
 }
 
-export type CourseTabId = "description" | "content" | "audience" | "language" | "faq" | "instructor";
-const TAB_IDS: CourseTabId[] = ["description", "content", "audience", "language", "faq", "instructor"];
+export type CourseTabId = "description" | "content" | "audience" | "language" | "faq" | "instructor" | "reviews";
+const TAB_IDS: CourseTabId[] = ["description", "content", "audience", "language", "faq", "instructor", "reviews"];
 
 export interface CourseDetailsViewProps {
   /** In the visitor's language. */
@@ -264,6 +266,8 @@ export interface CourseDetailsViewProps {
   /** The site's app banner, or null. */
   closingBanner: React.ReactNode;
   tagName: string;
+  /** The course (package) id: its approved student feedback becomes the Reviews tab. */
+  courseId?: string;
 }
 
 /** A course page link for a series step (the search the course cards use). */
@@ -312,6 +316,7 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
     related,
     closingBanner,
     tagName,
+    courseId,
   } = props;
   const { t } = useTranslation("coursePlayerB");
   const siteT = useSiteT();
@@ -319,6 +324,9 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
   const imageUrl = useCourseImage(showHeader ? imageCandidates : []);
   const [previewOpen, setPreviewOpen] = useState(false);
   const baseId = useId();
+  // Approved feedback only. No feedback (or a failed call) = no Reviews tab and no stars chip.
+  const reviewsQuery = useCourseReviews(courseId);
+  const reviews = reviewsQuery.data && reviewsQuery.data.summary.count > 0 && reviewsQuery.data.reviews.length > 0 ? reviewsQuery.data : null;
 
   // The tab says which course this is (restored when the page goes).
   useEffect(() => {
@@ -358,8 +366,9 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
         ),
       });
     }
+    if (reviews) list.push({ id: "reviews", label: t("courseDetails.page.tabReviews", "Reviews") });
     return list;
-  }, [hasAbout, hasAudience, hasLanguage, isBook, showContent, faqs.length, authors.length, authorRoles, t]);
+  }, [hasAbout, hasAudience, hasLanguage, isBook, showContent, faqs.length, authors.length, authorRoles, reviews, t]);
 
   // One panel at a time; #content, #faq… open (and are kept in) the address.
   const [active, setActive] = useState<CourseTabId | null>(hashTab);
@@ -513,6 +522,8 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
             ))}
           </div>
         );
+      case "reviews":
+        return reviews ? <CourseReviewsPanel data={reviews} /> : null;
       default:
         return null;
     }
@@ -560,6 +571,22 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
                 )}
                 <h1 className={TITLE}>{title}</h1>
                 {subtitle && <p className={cn(SUBTITLE, purchaseCard && "line-clamp-3")}>{subtitle}</p>}
+                {reviews && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openTab("reviews");
+                      document.getElementById(`${baseId}-panel`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className="inline-flex w-fit items-center gap-2 rounded-full text-sm text-palette-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palette-primary"
+                  >
+                    <Stars value={reviews.summary.average} />
+                    <span className="font-bold text-palette-text">{reviews.summary.average.toFixed(1)}</span>
+                    <span className="underline underline-offset-2">
+                      {t("courseDetails.page.reviewsCount", { count: reviews.summary.count, defaultValue: "{{count}} reviews" })}
+                    </span>
+                  </button>
+                )}
                 {facts.length > 1 && (
                   <dl className={cn(FACTS_BOX, "grid w-full grid-cols-2 overflow-hidden sm:flex")}>
                     {facts.map((f, i) => (
