@@ -62,6 +62,7 @@ public class SurveyRespondentService {
             if (s == null || !isOpen(s, now) || !eligible(s, userId, staff)) {
                 continue;
             }
+            s.setSections(SurveyContactFields.forSignedIn(s));
             out.add(AvailableSurvey.builder()
                     .id(s.getId())
                     .title(s.getTitle())
@@ -82,6 +83,7 @@ public class SurveyRespondentService {
                 || !isOpen(s, Instant.now()) || !eligible(s, userId, staff)) {
             throw new VacademyException(HttpStatus.NOT_FOUND, "Survey not found");
         }
+        s.setSections(SurveyContactFields.forSignedIn(s));
         return toRespondent(s, hasParticipated(s.getId(), userId));
     }
 
@@ -93,6 +95,7 @@ public class SurveyRespondentService {
                 || !isOpen(s, Instant.now()) || !eligible(s, userId, staff)) {
             throw new VacademyException(HttpStatus.NOT_FOUND, "Survey not found");
         }
+        s.setSections(SurveyContactFields.forSignedIn(s));
         return store(s, staff ? STAFF : LEARNER, userId, req);
     }
 
@@ -100,6 +103,7 @@ public class SurveyRespondentService {
 
     public RespondentSurvey forPublic(String slug) {
         Survey s = openPublic(slug);
+        s.setSections(SurveyContactFields.forPublicLink(s));
         return toRespondent(s, false);
     }
 
@@ -120,7 +124,37 @@ public class SurveyRespondentService {
         if (req != null && StringUtils.hasText(req.getWebsite())) {
             return SubmitResponse.builder().ok(true).thankYouMessage(s.getThankYouMessage()).build();
         }
+        saveContactQuestions(s);
+        s.setSections(SurveyContactFields.forPublicLink(s));
         return store(s, PUBLIC, null, req);
+    }
+
+    /**
+     * Answers hang off a saved question, so the contact questions the public link adds are saved with
+     * the first response. A failed submit rolls them back with everything else.
+     */
+    private void saveContactQuestions(Survey s) {
+        List<Question> added = SurveyContactFields.missing(s);
+        if (added.isEmpty()) {
+            return;
+        }
+        String sectionId = SurveyContactFields.targetSectionId(s);
+        if (s.getSections().stream().noneMatch(sec -> sectionId.equals(sec.getId()))) {
+            jdbc.update("""
+                    INSERT INTO survey_section (id, survey_id, position, title, kind)
+                    VALUES (:id, :sid, -1, :title, :kind) ON CONFLICT (id) DO NOTHING
+                    """, new MapSqlParameterSource().addValue("id", sectionId).addValue("sid", s.getId())
+                    .addValue("title", SurveyContactFields.SECTION_TITLE)
+                    .addValue("kind", SurveyContactFields.DETAILS));
+        }
+        for (Question q : added) {
+            jdbc.update("""
+                    INSERT INTO survey_question (id, survey_id, section_id, position, type, title, required)
+                    VALUES (:id, :sid, :sec, :pos, :type, :title, TRUE) ON CONFLICT (id) DO NOTHING
+                    """, new MapSqlParameterSource().addValue("id", q.getId()).addValue("sid", s.getId())
+                    .addValue("sec", sectionId).addValue("pos", SurveyContactFields.position(s.getId(), q.getId()))
+                    .addValue("type", q.getType()).addValue("title", q.getTitle()));
+        }
     }
 
     // ------------------------------------------------------------------ rules
