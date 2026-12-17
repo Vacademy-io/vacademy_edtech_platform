@@ -2248,25 +2248,12 @@
       ]
     },
     {
-      "id": "surveys",
-      "label": "Surveys",
-      "category": "LMS",
-      "also_in": [],
-      "route": "/surveys",
-      "order": 54,
-      "default_visible": {
-        "ADMIN": true,
-        "TEACHER": false
-      },
-      "sub_tabs": []
-    },
-    {
       "id": "question-banks",
       "label": "Questions Banks and Papers",
       "category": "LMS",
       "also_in": [],
       "route": "/assessment/question-papers",
-      "order": 55,
+      "order": 54,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2279,7 +2266,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/assessment/question-library",
-      "order": 56,
+      "order": 55,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2292,7 +2279,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/ai-center/ai-tools",
-      "order": 57,
+      "order": 56,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2305,7 +2292,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/knowledge-base",
-      "order": 58,
+      "order": 57,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2318,7 +2305,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/instructor-copilot",
-      "order": 59,
+      "order": 58,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2331,7 +2318,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/study-library/ai-copilot",
-      "order": 60,
+      "order": 59,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -2344,7 +2331,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/video-api-studio/console",
-      "order": 61,
+      "order": 60,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2357,7 +2344,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/video-api-studio",
-      "order": 62,
+      "order": 61,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2370,7 +2357,7 @@
       "category": "LMS",
       "also_in": [],
       "route": "/access-passes",
-      "order": 63,
+      "order": 62,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true

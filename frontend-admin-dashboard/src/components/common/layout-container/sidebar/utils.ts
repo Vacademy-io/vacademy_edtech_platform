@@ -1409,7 +1409,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
             },
             {
                 subItem: sidebarT('sidebar:createSurvey'),
-                subItemLink: '/assessment/create-assessment/defaultId/SURVEY?currentStep=0',
+                subItemLink: '/surveys/new',
                 subItemId: 'create-survey',
             },
             {
@@ -1431,15 +1431,6 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'evalezy',
             },
         ],
-    },
-    {
-        // Standalone surveys: forms filled by learners, staff or anyone with a link. Separate
-        // from the "Create survey" test type under Assessments, which runs in the test engine.
-        icon: ListChecks,
-        title: sidebarT('sidebar:surveys'),
-        id: 'surveys',
-        to: '/surveys',
-        category: 'LMS',
     },
     {
         icon: Files,

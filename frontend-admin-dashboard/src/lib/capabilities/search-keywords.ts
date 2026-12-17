@@ -41,7 +41,6 @@ const TAB_SEARCH_WORDS: Record<string, string> = {
     'learning-engagement': 'engagement streaks',
     'doubt-management': 'doubts doubt questions ask',
     'student-ai': 'chatbot tutor ai student assistant',
-    surveys: 'survey feedback questionnaire poll form culture satisfaction nps responses anonymous',
     'assessments-tests':
         'exam exams test tests quiz assessment marks results evaluation paper grading',
     'question-banks': 'question bank questions paper papers',
