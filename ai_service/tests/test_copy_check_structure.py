@@ -442,13 +442,23 @@ def test_list_layout_render():
 
 
 def test_a_one_mark_list_is_marked_by_its_ticks_and_crosses():
-    print("no unreadable 1/1 beside a one-mark answer")
+    print("a one-mark answer: its tick or cross, and its mark ringed in the column")
     lay = _list_layout()
     lay["structure"] = {"pages": {"p1": cs.ONE_LINE_LIST},
                         "answers": {f"q{i}": [f"p1_r{i}"] for i in range(1, 31)}, "pinned": []}
     pdf = _blank_pdf()
-    texts, marks = _render(pdf, lay)
+    badges = []
+    real_badge = annotator._draw_score_badge
+    annotator._draw_score_badge = lambda page, centre, *a, **k: (badges.append((centre.x, centre.y, a, k)),
+                                                                 real_badge(page, centre, *a, **k))[1]
+    try:
+        texts, marks = _render(pdf, lay)
+    finally:
+        annotator._draw_score_badge = real_badge
     row_of = lambda y: round((y - 36) / 24)
+    check("every row's mark is shown in a ring, one column, on its own row",
+          sorted(row_of(b[1]) for b in badges) == list(range(1, 31)) and max(b[0] for b in badges) - min(b[0] for b in badges) < 6,
+          str(sorted(row_of(b[1]) for b in badges)))
     check("not one mark is written as a number", not [t for t in texts if "/1" in t[0] or t[0] in ("0", "1")],
           str([t[0] for t in texts][:6]))
     check("every row still has its tick or cross", sorted(row_of(m[2] + m[3] / 2) for m in marks) == list(range(1, 31)))
@@ -479,7 +489,7 @@ def test_list_rows_follow_the_numbered_lines():
     check("each row sits on its question's line", all(abs(middle(q) - (tops[q - 1] + 7)) < 6 for q in range(1, 9)),
           str({q: round(middle(q)) for q in range(1, 9)}))
     # The last answer runs on to a second line: the extra line at the foot is not a question's.
-    ink[tops[7] + 40:tops[7] + 54, 20:120] = 1.0
+    ink[tops[7] + 40:tops[7] + 54, 80:150] = 1.0           # indented: no question number at the left edge
     rows3 = {k: fitz.Rect(r) for k, r in rows.items()}
     runon = annotator._number_list_rows(list(marks), rows3, dict(ends), dict(texts), imap, 57.0)
     by_q3 = {e[0]["question_number"]: e[2] for e in runon}
@@ -643,6 +653,7 @@ if __name__ == "__main__":
     test_letters_in_order()
     test_prompt_hint()
     test_list_layout_render()
+    test_a_one_mark_list_is_marked_by_its_ticks_and_crosses()
     test_list_rows_follow_the_numbered_lines()
     test_review_regressions()
     test_review_render()

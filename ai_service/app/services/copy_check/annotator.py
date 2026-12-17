@@ -4831,18 +4831,20 @@ def _number_list_rows(marks: list, rows: dict, ends: dict, row_texts: dict, imap
         if len(lines) < span or len(lines) > span + 2:
             return marks
         if len(lines) > span:
-            # The last answer's own second line (an assertion-reason option runs on): the question
-            # numbers run down from the list's first line, so the extra lines are the trailing ones,
-            # unless the rows clearly sit lower than that.
-            centres = {n: (rows[e[2]].y0 + rows[e[2]].y1) / 2.0 for e, n in entries if isinstance(n, int)}
-
-            def _cost(start: int) -> float:
-                return sum(abs((lines[start + n - numbers[0]][0] + lines[start + n - numbers[0]][1]) / 2.0 - c)
-                           for n, c in centres.items())
-
-            best = min(range(len(lines) - span + 1), key=_cost)
-            start = best if _cost(best) < _cost(0) * 0.5 else 0
-            lines = lines[start:start + span]
+            # Extra lines under or over the list (the last answer's own second line, a heading):
+            # every question line starts with its number at the list's left edge, and the others
+            # do not, so the lines that carry ink there are the questions'.
+            l0 = max(0, int((min(r.x0 for r in mrows) - 10.0) / sx) - off)
+            l1 = min(ink.shape[1], int((min(r.x0 for r in mrows) + 70.0) / sx) - off + 1)
+            if l1 - l0 < 3:
+                return marks
+            label = [float(ink[max(0, int(t / sy)):max(1, int(b_ / sy)), l0:l1].mean()) for t, b_ in lines]
+            keep = sorted(sorted(range(len(lines)), key=lambda i: -label[i])[:span])
+            weakest_kept = min(label[i] for i in keep)
+            strongest_left = max([label[i] for i in range(len(lines)) if i not in keep] or [0.0])
+            if weakest_kept < strongest_left * 2.0 or weakest_kept <= 0.0:
+                return marks
+            lines = [lines[i] for i in keep]
         by_row: dict[str, list] = {}
         for e, n in entries:
             by_row.setdefault(e[2], []).append((n, e))
@@ -5140,6 +5142,31 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
                                     rng, fitz.Rect(rect.x0, mid - pitch * 0.45, rect.x1, mid + pitch * 0.45), x, x)
                 done.add(id(mark))
                 x = max(x, words_end) + mark_size + 4.0
+                if one_mark_by_tick:
+                    # The mark itself, "1/1" in a ring, in the column at the paper's edge on this row
+                    # (the teacher who asked for the copy wants every question's mark shown, not
+                    # only its tick). Sized to the row so it never reaches the rows around it; on a
+                    # row the writing fills it goes on the free line under or over it.
+                    awarded_v = float(v.get("marks_awarded") or 0)
+                    base_r = max(14.0, min(pitch * 0.42, 26.0 * _page_k(page)))
+                    reach = _ring_reach(page, _badge_text(awarded_v, 1.0), base_r * _BADGE_DIGIT_K)
+                    shrink = min(1.0, pitch * 0.8 / max(1.0, reach[2] + reach[3]))
+                    reach = tuple(c * shrink + 1.0 for c in reach)
+                    spot = None
+                    for dy in (0.0, pitch * 0.2, -pitch * 0.2, pitch * 0.5, -pitch * 0.5, pitch):
+                        cx, cy_ring = edge - reach[1], mid + dy
+                        box = fitz.Rect(cx - reach[0], cy_ring - reach[2], cx + reach[1], cy_ring + reach[3])
+                        if (box.x0 > (x if dy == 0.0 else rect.x0) + 2.0 and _ink_under(imap, box) <= 0.04
+                                and not any(box.intersects(o) for o in placed)):
+                            spot = (cx, cy_ring, box)
+                            break
+                    if spot is not None:
+                        _draw_score_badge(page, fitz.Point(spot[0], spot[1]), awarded_v, out_of=1.0,
+                                          radius=base_r * shrink)
+                        placed.append(spot[2])
+                    else:
+                        done.discard(id(score))        # no room: the normal placement writes "Qn 1/1"
+                        scores.discard(q_no)
 
             note_ann = next((a for a in v.get("annotations") or []
                              if (a.get("style") or "").lower() == "margin_note" and a.get("text")), None)
