@@ -106,14 +106,13 @@ public class ApplicationSecurityConfig {
             "/admin-core-service/v1/perf/ping",
             // Applicant APIs for the application form. Only these stay open; the rest of
             // /v1/applicant/** (list, move-stage, onboard, parent/{id}, {id}/stages),
-            // /applicant/v1/enquiry/** and /v1/admission/submit require sign-in — every
+            // /applicant/v1/enquiry/** and /v1/admission/** require sign-in — every
             // caller (admin dashboard, parent portal) already sends a JWT. Anonymous
             // public forms use /admin-core-service/open/**.
             "/admin-core-service/v1/applicant/apply",
             "/admin-core-service/v1/applicant/*/payment/initiate",
             "/admin-core-service/v1/applicant/bulk-apply",
             "/admin-core-service/enrollment-policy/**",
-            "/admin-core-service/v1/admission/bulk-submit-with-admission",
             // BBB server-to-server callback (no JWT — called by BigBlueButton when meeting ends)
             "/admin-core-service/live-sessions/provider/meeting/bbb-callback",
             "/admin-core-service/live-sessions/provider/meeting/bbb-analytics-callback",

@@ -36,6 +36,7 @@ class ApplicantRoutesSignInTest {
             "GET,  /admin-core-service/applicant/v1/enquiry/details",
             "GET,  /admin-core-service/applicant/v1/enquiry/search",
             "POST, /admin-core-service/v1/admission/submit",
+            "POST, /admin-core-service/v1/admission/bulk-submit-with-admission",
             // already signed-in before this change; must stay that way
             "POST, /admin-core-service/v1/admission/responses/list",
             "GET,  /admin-core-service/v1/admission/dashboard/pipeline-metrics",
@@ -59,7 +60,6 @@ class ApplicantRoutesSignInTest {
             "POST, /admin-core-service/v1/applicant/apply",
             "POST, /admin-core-service/v1/applicant/abc-123/payment/initiate",
             "POST, /admin-core-service/v1/applicant/bulk-apply",
-            "POST, /admin-core-service/v1/admission/bulk-submit-with-admission",
             "POST, /admin-core-service/open/v1/applicant/abc-123/payment/initiate",
             "POST, /admin-core-service/open/v1/audience/lead/submit-with-enquiry",
             "GET,  /admin-core-service/public/ota/v1/check",
