@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,6 +29,8 @@ import java.util.Map;
  * <li>Admin (JWT, institute admin): GET / POST / DELETE {@code /camera-background}.</li>
  * <li>{@code GET /meeting/bbb-client-settings?instituteId=}: no JWT. The BBB server fetches it
  * when a class is created; it carries only the public address of the image.</li>
+ * <li>{@code GET /meeting/bbb-camera-image/{instituteId}/{version}/board.jpg}: no JWT. The image
+ * itself, so it loads even where the CDN host is blocked.</li>
  * </ul>
  */
 @RestController
@@ -66,8 +69,23 @@ public class BbbCameraBackgroundController {
 
     @GetMapping(value = "/meeting/bbb-client-settings", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> clientSettings(@RequestParam String instituteId) {
-        String json = service.activeConfig(instituteId).map(service::clientSettingsJson).orElse("{}");
+        String json = service.activeConfig(instituteId).map(c -> service.clientSettingsJson(c, instituteId)).orElse("{}");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(json);
+    }
+
+    /**
+     * The institute's image, served from here so a network that blocks the CDN host still gets
+     * it. No JWT (the browser inside BBB loads it as a picture); the folder is the version, so
+     * a replaced image is a new address and this one can be cached for good.
+     */
+    @GetMapping(value = "/meeting/bbb-camera-image/{instituteId}/{version}/board.jpg", produces = MediaType.IMAGE_JPEG_VALUE)
+    public ResponseEntity<byte[]> image(@PathVariable String instituteId, @PathVariable long version) {
+        return service.imageBytes(instituteId, version)
+                .map(bytes -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePublic().immutable())
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .body(bytes))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private Map<String, Object> view(String instituteId) {

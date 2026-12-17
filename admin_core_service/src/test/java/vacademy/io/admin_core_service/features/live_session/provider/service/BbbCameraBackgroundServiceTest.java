@@ -161,6 +161,38 @@ class BbbCameraBackgroundServiceTest {
     }
 
     @Test
+    @DisplayName("the image address points at this service when it has a public https address")
+    void clientSettingsServeImageFromHere() throws Exception {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "publicBaseUrl", "https://api.example.com/");
+        var config = new BbbCameraBackgroundService.Config("https://cdn.example.com/a/1/", 7);
+        JsonNode bg = mapper.readTree(service.clientSettingsJson(config, "inst-1")).path("public").path("virtualBackgrounds");
+        String expected = "https://api.example.com/admin-core-service/live-sessions/provider/meeting/bbb-camera-image/inst-1/7/";
+        assertEquals(expected, bg.path("imagesPath").asText());
+        assertEquals(expected, bg.path("thumbnailsPath").asText());
+    }
+
+    @Test
+    @DisplayName("without a public https address, or with the switch off, the CDN folder is used as before")
+    void clientSettingsFallBackToCdn() {
+        var config = new BbbCameraBackgroundService.Config("https://cdn.example.com/a/1/", 7);
+        // Local default is http://localhost: a page on https cannot load that, so keep the CDN.
+        assertEquals("https://cdn.example.com/a/1/", service.imageDirFor(config, "inst-1"));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "publicBaseUrl", "https://api.example.com");
+        assertEquals("https://cdn.example.com/a/1/", service.imageDirFor(config, null));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "serveImage", false);
+        assertEquals("https://cdn.example.com/a/1/", service.imageDirFor(config, "inst-1"));
+    }
+
+    @Test
+    @DisplayName("the image is only served for the current version of an active background")
+    void imageBytesOnlyForCurrentVersion() {
+        assertTrue(service.imageBytes("inst-1", 123).isEmpty()); // no background set
+        institute.setSetting(setting("{\"enabled\":true,\"imageDirUrl\":\"https://cdn.example.com/a/1/\",\"version\":5}"));
+        assertTrue(service.imageBytes("inst-1", 4).isEmpty()); // old version
+        assertTrue(service.imageBytes("missing", 5).isEmpty());
+    }
+
+    @Test
     @DisplayName("remove switches it off")
     void removeDisables() {
         service.remove("inst-1");
