@@ -13,7 +13,7 @@ import { Cross2Icon } from "@radix-ui/react-icons";
 import { MyButton } from "@/components/design-system/button";
 import { SpinnerGap } from "@phosphor-icons/react";
 import { Elements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { SiStripe } from "react-icons/si"; // design-lint-ignore: Stripe brand logo (no Phosphor equivalent)
 import { Lock } from "@phosphor-icons/react";

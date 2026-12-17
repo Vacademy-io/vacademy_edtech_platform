@@ -8,7 +8,7 @@ import {
 } from "./razorpay-checkout-form";
 import { CashfreeCheckoutForm } from "./cashfree-checkout-form";
 import { Elements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { useSearch } from "@tanstack/react-router";
 import { Route } from "@/routes/learner-invitation-response";
 import { useQuery } from "@tanstack/react-query";
