@@ -17,12 +17,14 @@ export const useStoreSale = (
   instituteId: string | null | undefined,
   settings: SiteCartSettings | null | undefined,
   enabled: boolean,
+  /** False holds the request back (the state stays "loading") until the section needs it. */
+  fetchNow = true,
 ): StoreSale => {
   const on = enabled && !!instituteId && isSiteCartEnabled(settings);
   const storeCode = on ? settings!.storeProductPageCode!.trim() : "";
   const { data, isError } = useQuery({
     ...handleGetProductPage(storeCode, on ? instituteId! : ""),
-    enabled: on,
+    enabled: on && fetchNow,
     // A store page that will not load sends sections to their own checkout;
     // one retry, so their buttons do not wait on it for long.
     retry: 1,

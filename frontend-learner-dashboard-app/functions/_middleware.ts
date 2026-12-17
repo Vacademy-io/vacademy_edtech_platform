@@ -1358,6 +1358,8 @@ async function commerceResponse(
 
 /** Ad and analytics parameters do not change what the home page shows. Anything else might. */
 const HARMLESS_PARAM_RE = /^(utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid)$/i;
+/** Phones say "Mobi" (tablets and desktops do not). */
+const PHONE_UA_RE = /Mobi/i;
 /** Past this the visitor gets the plain page: a slow backend must not delay it. */
 const FIRST_SCREEN_DEADLINE_MS = 800;
 /** Google Fonts answers by user agent; one fixed modern one gives woff2 and one cache entry. */
@@ -1380,6 +1382,9 @@ const isFirstScreenRequest = (request: Request, url: URL, env: unknown): boolean
   url.pathname === "/" &&
   [...url.searchParams.keys()].every((key) => HARMLESS_PARAM_RE.test(key)) &&
   (request.headers.get("accept") || "").includes("text/html") &&
+  // Phones only. On a wide screen the block's pictures sit beside the headline, and the
+  // copy leaves them blank: it looks broken there and measured no faster.
+  PHONE_UA_RE.test(request.headers.get("user-agent") || "") &&
   prerenderHosts(env).has(url.hostname.toLowerCase().replace(/^www\./, ""));
 
 async function buildFirstScreen(url: URL, signal: AbortSignal): Promise<{ head: string; body: string } | null> {
