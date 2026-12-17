@@ -46,10 +46,11 @@ public class OpenUserController {
         if (UniformAuthResponses.isOn(uniformAuthResponses)) {
             return ResponseEntity.notFound().build();
         }
-        // Open route: the stored password is never part of this answer. The internal
-        // (HMAC) by-email lookup shares findUserByEmail and is unchanged.
-        user.setPassword(null);
-        return ResponseEntity.ok(user);
+        // Open route: the answer only repeats the address that was asked for. Account details
+        // come from the signed /auth-service/internal/user/by-email, which is unchanged.
+        UserDTO answer = new UserDTO();
+        answer.setEmail(emailId);
+        return ResponseEntity.ok(answer);
     }
 
     /** The longest username an account can have. */

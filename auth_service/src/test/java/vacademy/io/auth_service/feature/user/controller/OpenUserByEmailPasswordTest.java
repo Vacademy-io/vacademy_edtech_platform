@@ -16,11 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** The open by-email lookup answers with the account's details but never its password. */
+/** The open by-email lookup says only that the address is known; it carries no account details. */
 class OpenUserByEmailPasswordTest {
 
     @Test
-    void answerOmitsThePasswordAndKeepsTheDetailsCallersRead() throws Exception {
+    void answerOnlyRepeatsTheAddressAskedFor() throws Exception {
         UserOperationService service = mock(UserOperationService.class);
         UserDTO found = new UserDTO();
         found.setId("acc-1");
@@ -39,11 +39,10 @@ class OpenUserByEmailPasswordTest {
         assertEquals(200, response.getStatusCode().value());
         JsonNode json = new ObjectMapper().valueToTree(response.getBody());
         assertTrue(json.path("password").isNull() || json.path("password").isMissingNode());
-        assertEquals("acc-1", json.path("id").asText());
         assertEquals("asha@example.com", json.path("email").asText());
-        assertEquals("Asha Rao", json.path("full_name").asText());
-        assertEquals("919999999999", json.path("mobile_number").asText());
-        assertEquals("STUDENT", json.path("roles").get(0).asText());
+        for (String field : List.of("id", "username", "full_name", "mobile_number", "date_of_birth", "address_line", "roles")) {
+            assertTrue(json.path(field).isNull() || json.path(field).isMissingNode(), field);
+        }
     }
 
     @Test
