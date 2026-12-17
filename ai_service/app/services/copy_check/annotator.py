@@ -3306,7 +3306,8 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     near = page.rect.height * 0.22
     last_top: Optional[float] = None
 
-    def fit(note: str, rect: Any, y_min: Optional[float], reach: float) -> Optional[tuple]:
+    def fit(note: str, rect: Any, y_min: Optional[float], reach: float,
+            below_k: Optional[float] = None) -> Optional[tuple]:
         size = min(base_size, 15.0 * scale * _note_k(page))
         while size >= 7.5 * scale - 0.01:
             best = None
@@ -3316,7 +3317,7 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
                     continue
                 width = block["widest"] * _ADVANCE_SLACK + 6.0
                 spot = space.find(width, block["height"] + block["lift"] + 2.0,
-                                  rect.y0, reach, y_min=y_min)
+                                  rect.y0, reach, y_min=y_min, below_k=below_k)
                 if spot is None:
                     continue
                 cost = abs(spot.y0 - rect.y0) + len(block["lines"]) * block["size"]
@@ -3333,8 +3334,11 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
         named = f"Q{q_no}: {note}" if q_no is not None else note
         found = fit(note, rect, y_min, near)
         if found is not None and abs(found[0].y0 - rect.y0) > line_h * 3.0:
-            # Away from its line: say which question it is about.
-            found = fit(named, rect, y_min, near)
+            # Away from its line: say which question it is about. Praise goes up into the answer's
+            # own lines before it goes down: below an answer's end are the next question's (a
+            # "Q12: ... correct" sat beside Q13's working).
+            above = None if lost else fit(named, rect, y_min, near, below_k=0.15)
+            found = above or fit(named, rect, y_min, near)
         if found is None and lost:
             found = fit(named, rect, None, page.rect.height)
         if found is None:
@@ -3407,12 +3411,16 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
         return _skipped_line_in_blank(page, space, q_no, y, out_of, radius, near, anywhere)
     # The last step is anywhere on the page, where the "Qn" is what says whose
     # mark it is.
-    for k, labelled, reach in ((1.0, True, near), (0.82, True, near), (0.82, False, near),
-                               (0.7, False, near), (0.82, True, anywhere)):
+    # A labelled mark stays with its own answer first (a little below its end at most): further
+    # down are the next question's lines, where "Q12 3/3" read as Q13's.
+    for k, labelled, reach, below in ((1.0, True, near, 0.25), (0.82, True, near, 0.25), (0.62, True, near, 0.25),
+                                      (1.0, True, near, None),
+                                      (0.82, True, near, None), (0.82, False, near, None),
+                                      (0.7, False, near, None), (0.82, True, anywhere, None)):
         size = radius * k * 0.62
         label_w = _pen_text_width(label, size) + 3.0 if labelled else 0.0
         width, height = label_w + (r_l + r_r) * k, (r_u + r_d) * k
-        spot = space.find(width, height, y - height, reach, x_weight=0.35)
+        spot = space.find(width, height, y - height, reach, x_weight=0.35, below_k=below)
         if spot is None:
             continue
         # A mark with no "Qn" says whose it is only by where it sits. Off the line its answer
