@@ -1,9 +1,11 @@
 package vacademy.io.assessment_service.features.open_evaluation.grade;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import vacademy.io.assessment_service.features.assessment.dto.evaluation_ai.CopyCheckGradeRequestDto;
 import vacademy.io.assessment_service.features.assessment.entity.AiEvaluationProcess;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.CopyCheckGradeContextProvider;
+import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGroupService;
 import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGroupStore;
 import vacademy.io.assessment_service.features.open_evaluation.exam.ApiExamStore;
@@ -35,6 +37,13 @@ public class ApiGradeContextProvider implements CopyCheckGradeContextProvider {
     private final ApiExamStore examStore;
     private final ChoiceGroupService choiceGroups;
     private final OpenQuestionService questions;
+    /** Reads the institute's own board and remark wording; absent in a test that has no admin-core. */
+    private AdminCoreServiceClient adminCore;
+
+    @Autowired(required = false)
+    void setAdminCore(AdminCoreServiceClient adminCore) {
+        this.adminCore = adminCore;
+    }
 
     public ApiGradeContextProvider(ApiExamStore examStore, ChoiceGroupService choiceGroups, OpenQuestionService questions) {
         this.examStore = examStore;
@@ -54,7 +63,9 @@ public class ApiGradeContextProvider implements CopyCheckGradeContextProvider {
             return;
         }
         ApiExamStore.ApiExamRow exam = found.get();
-        request.setExamContext(examContext(exam, examStore.commentGuidelines(exam.assessmentId())));
+        Map<String, Object> ctx = examContext(exam, examStore.commentGuidelines(exam.assessmentId()));
+        withInstituteStyle(ctx, exam.instituteId());
+        request.setExamContext(ctx);
         if (!choiceGroups.enabled()) {
             return;
         }
@@ -72,6 +83,48 @@ public class ApiGradeContextProvider implements CopyCheckGradeContextProvider {
         }
         request.setChoiceGroups(out);
         request.setPaperMax(ChoiceGroupService.totals(questions.load(exam.assessmentId()), groups).paperMax());
+    }
+
+    /**
+     * A copy sent through the API is checked in the institute's own style when its exam does not
+     * name one: the board and the remark wording saved in the institute's AI checking settings
+     * (the same {@code aiCopyCheck} section the dashboard reads) fill what the exam left out, so
+     * an integration that never sends {@code board} still gets its board's format without a
+     * change on its side. What the exam names wins. A failed lookup changes nothing.
+     */
+    private void withInstituteStyle(Map<String, Object> ctx, String instituteId) {
+        if (adminCore == null || instituteId == null
+                || (ctx.containsKey("board") && ctx.containsKey("comment_guidelines"))) {
+            return;
+        }
+        Map<String, Object> defaults;
+        try {
+            defaults = adminCore.getAiCopyCheckDefaults(instituteId);
+        } catch (Exception e) {
+            return;
+        }
+        if (defaults == null) {
+            return;
+        }
+        String board = trimmed(defaults.get("board"), 60);
+        if (!ctx.containsKey("board") && board != null) {
+            ctx.put("board", board);
+        }
+        String guidelines = trimmed(defaults.get("commentGuidelines"), 2000);
+        if (!ctx.containsKey("comment_guidelines") && guidelines != null) {
+            ctx.put("comment_guidelines", guidelines);
+        }
+    }
+
+    private static String trimmed(Object value, int cap) {
+        if (!(value instanceof String)) {
+            return null;
+        }
+        String v = ((String) value).trim();
+        if (v.isEmpty()) {
+            return null;
+        }
+        return v.length() > cap ? v.substring(0, cap) : v;
     }
 
     static Map<String, Object> examContext(ApiExamStore.ApiExamRow exam) {
