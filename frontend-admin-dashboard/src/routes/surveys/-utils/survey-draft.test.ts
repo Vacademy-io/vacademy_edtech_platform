@@ -13,6 +13,7 @@ import {
     retypeQuestion,
     toSurveyPayload,
     withDetailsSection,
+    withPublicLink,
 } from './survey-draft';
 
 const filled = () => {
@@ -173,5 +174,24 @@ describe('registration form block', () => {
         expect(body.sections?.map((s) => s.kind)).toEqual(['DETAILS', undefined]);
         expect(draftFromSurvey(body).sections[0]!.kind).toBe('DETAILS');
         expect(withDetailsSection(filled, 'Other', []).sections).toHaveLength(2);
+    });
+});
+
+describe('turning the public link on from the list', () => {
+    it('keeps the audience and settings and leaves the questions alone', () => {
+        const base = emptyDraft();
+        base.title = 'S';
+        base.allowPublic = false;
+        base.allowStaff = true;
+        base.targetUserIds = ['u1'];
+        base.targetPackageSessionIds = ['ps1'];
+        const saved = toSurveyPayload(base, true);
+
+        const body = withPublicLink(saved);
+        expect(body.allow_public).toBe(true);
+        expect(body.allow_staff).toBe(true);
+        expect(body.target_user_ids).toEqual(['u1']);
+        expect(body.target_package_session_ids).toEqual(['ps1']);
+        expect(body.sections).toBeUndefined();
     });
 });
