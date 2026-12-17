@@ -383,26 +383,8 @@
               "/assessment/create-assessment/defaultId/EXAM",
               "/assessment/create-assessment/defaultId/MOCK",
               "/assessment/create-assessment/defaultId/SURVEY",
+              "/surveys",
               "/evaluation/evaluations"
-            ]
-          },
-          "setting_keys": []
-        },
-        {
-          "key": "assessments.surveys",
-          "label": "Surveys",
-          "description": "Build standalone surveys and share them with learners, staff or a public link.",
-          "default_on": true,
-          "governs": {
-            "nav": [
-              "surveys"
-            ],
-            "widgets": [],
-            "quick_actions": [],
-            "assistant_groups": [],
-            "setup_steps": [],
-            "routes": [
-              "/surveys"
             ]
           },
           "setting_keys": []

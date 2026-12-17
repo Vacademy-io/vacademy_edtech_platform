@@ -47,8 +47,6 @@ function mapSidebarToTeacherConfig(menu: SidebarItemsType[]): SidebarTabConfig[]
                 item.id !== 'ai-copilot-tab' &&
                 // Learner home builder: institute ADMIN only (its API refuses teachers).
                 item.id !== 'learner-home' &&
-                // Surveys carry respondents' feedback: admins opt roles in.
-                item.id !== 'surveys' &&
                 // Website & forms performance shows revenue: admins opt roles in.
                 item.id !== 'website-forms-performance' &&
                 // ERP Finance (journal, P&L) left the hidden-by-default People group for
