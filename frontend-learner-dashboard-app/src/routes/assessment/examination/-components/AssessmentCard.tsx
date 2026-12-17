@@ -254,6 +254,8 @@ export const AssessmentCard = ({
       : (assessmentInfo.assessment_attempts ?? 0);
 
   const showPlayModeChip = assessment_types === "ASSESSMENT";
+  // A survey is filled once, like a form: no "attempts used" or "not attempted".
+  const isSurvey = assessmentInfo.play_mode === "SURVEY";
 
   // One quiet metadata line per card instead of a grid of colored info tiles.
   const metaParts: string[] = [];
@@ -273,7 +275,7 @@ export const AssessmentCard = ({
   if (assessmentInfo.duration && assessmentInfo.play_mode !== "SURVEY") {
     metaParts.push(formatDuration(assessmentInfo.duration * 60));
   }
-  if (isLive) {
+  if (isLive && !isSurvey) {
     const attempts = summarizeAttempts(usedAttempts, maxAttempts);
     if (attempts?.kind === "unlimited") {
       metaParts.push(t("card.meta.unlimitedAttempts"));
@@ -376,7 +378,9 @@ export const AssessmentCard = ({
               {notAttempted && (
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-muted-foreground">
                   <XCircle size={14} aria-hidden="true" />
-                  {t("card.meta.notAttempted")}
+                  {isSurvey
+                    ? t("card.meta.surveyNotSubmitted")
+                    : t("card.meta.notAttempted")}
                 </span>
               )}
             </div>
