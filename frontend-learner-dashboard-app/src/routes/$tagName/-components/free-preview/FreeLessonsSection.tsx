@@ -30,7 +30,8 @@ const CourseCover: React.FC<{ fileId?: string; alt: string }> = ({ fileId, alt }
     };
   }, [fileId]);
   return (
-    <div className="aspect-video w-full overflow-hidden rounded-xl bg-catalogue-bg-muted sm:w-64 sm:shrink-0">
+    // self-start: in the row layout the card would otherwise stretch this to the lesson list's height, which overrides aspect-video and crops the cover
+    <div className="aspect-video w-full self-start overflow-hidden rounded-xl bg-catalogue-bg-muted sm:w-64 sm:shrink-0">
       {url && <img src={url} alt={alt} className="size-full object-cover" />}
     </div>
   );
