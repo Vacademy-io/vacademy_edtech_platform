@@ -93,6 +93,10 @@
         "mobileNumber": "Mobile Number",
         "email": "Email",
         "avgDuration": "Avg Duration",
+        "activePoints": "Active Points",
+        "raiseHands": "Raise Hands",
+        "talkTime": "Talk Time",
+        "engagementHint": "Totals across the selected dates. Shows a dash until the class report arrives from BigBlueButton, which can take until the evening.",
         "liveClassesAttendance": "Live Classes and Attendance",
         "attended": "Attended",
         "viewMore": "View More"
@@ -113,7 +117,10 @@
         "enrollmentStatus": "Enrollment Status",
         "attendancePercent": "Attendance %",
         "classesAttended": "Classes Attended",
-        "avgDuration": "Avg Duration"
+        "avgDuration": "Avg Duration",
+        "activePoints": "Active Points",
+        "raiseHands": "Raise Hands",
+        "talkTime": "Talk Time"
     },
     "dateFilter": {
         "label": "Date range",
