@@ -23,8 +23,8 @@ class ContentLibraryRulesTest {
 
     @Test
     void takesOnlyLicencesAPaidProductMayUse() {
-        for (String fine : new String[]{"CC BY 4.0", "cc by-sa 3.0", "AGPL 3.0", "Apache 2.0", "Public domain"}) assertThat(ContentLibraryService.reusable(fine)).as(fine).isTrue();
-        for (String not : new String[]{"CC BY-NC 4.0", "CC BY-ND 4.0", "GPL 3.0", "All rights reserved", "", null}) assertThat(ContentLibraryService.reusable(not)).as(not).isFalse();
+        for (String fine : new String[]{"CC BY 4.0", "cc by-sa 3.0", "AGPL 3.0", "GPL 3.0", "MIT", "Apache 2.0", "Public domain"}) assertThat(ContentLibraryService.reusable(fine)).as(fine).isTrue();
+        for (String not : new String[]{"CC BY-NC 4.0", "CC BY-ND 4.0", "BUSL 1.1", "All rights reserved", "", null}) assertThat(ContentLibraryService.reusable(not)).as(not).isFalse();
     }
 
     @Test
