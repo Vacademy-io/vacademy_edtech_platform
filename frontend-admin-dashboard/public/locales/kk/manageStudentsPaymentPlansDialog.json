@@ -31,7 +31,8 @@
         "fullPrice": "Толық бағасы: {{amount}}"
     },
     "actions": {
-        "addNewPaymentPlan": "+ Жаңа төлем жоспарын қосу"
+        "addNewPaymentPlan": "+ Жаңа төлем жоспарын қосу",
+        "showMore": "Тағы көрсету ({{count}} қалды)"
     },
     "search": {
         "placeholder": "Жоспарларды атауы бойынша іздеу…",

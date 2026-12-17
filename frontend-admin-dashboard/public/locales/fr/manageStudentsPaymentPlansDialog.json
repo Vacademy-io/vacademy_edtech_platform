@@ -32,7 +32,8 @@
         "fullPrice": "Prix total : {{amount}}"
     },
     "actions": {
-        "addNewPaymentPlan": "+ Ajouter un nouveau plan de paiement"
+        "addNewPaymentPlan": "+ Ajouter un nouveau plan de paiement",
+        "showMore": "Afficher plus ({{count}} restants)"
     },
     "search": {
         "placeholder": "Rechercher un plan par nom…",

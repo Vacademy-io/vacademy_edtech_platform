@@ -31,7 +31,8 @@
         "fullPrice": "पूरी कीमत: {{amount}}"
     },
     "actions": {
-        "addNewPaymentPlan": "+ नई भुगतान योजना जोड़ें"
+        "addNewPaymentPlan": "+ नई भुगतान योजना जोड़ें",
+        "showMore": "और दिखाएँ ({{count}} बाकी)"
     },
     "search": {
         "placeholder": "नाम से योजनाएँ खोजें…",

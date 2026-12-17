@@ -35,7 +35,8 @@
         "fullPrice": "السعر الكامل: {{amount}}"
     },
     "actions": {
-        "addNewPaymentPlan": "+ إضافة خطة دفع جديدة"
+        "addNewPaymentPlan": "+ إضافة خطة دفع جديدة",
+        "showMore": "عرض المزيد (المتبقي: {{count}})"
     },
     "search": {
         "placeholder": "ابحث عن الخطط بالاسم…",
