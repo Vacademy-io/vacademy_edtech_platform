@@ -23,8 +23,9 @@ import java.time.Duration;
 
 /**
  * A survey opened by its public link, without signing in. The link is a random token; a survey
- * answers here only while it is published, inside its dates and opened to the public. Nothing
- * about the respondent is stored.
+ * answers here only while it is published, inside its dates and opened to the public. Nobody is
+ * identified from the request: a named survey asks for name, email and phone as questions, and an
+ * anonymous one stores nothing about the respondent.
  */
 @RestController
 @RequestMapping("/admin-core-service/open/v1/survey")
