@@ -68,4 +68,45 @@ public final class ContentLibraryDtos {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record ImportResponse(int saved, int nodesCreated, List<String> errors) {
     }
+
+    // ------------------------------------------------------------ search
+
+    /** tags: group (KIND, BOARD, CLASS, SUBJECT, TOPIC, LANGUAGE, AUDIENCE) to the values picked in it. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record SearchRequest(String query, Map<String, List<String>> tags) {
+    }
+
+    /** A tag taken from the typed words: "class 10" picks class 10. Taking the phrase out of the text undoes it. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record DetectedTag(String group, String value, String phrase) {
+    }
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record TagCount(String value, long count) {
+    }
+
+    /** A chapter named after the words asked for, and what it holds. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record TopicHit(String id, String name, String path, Map<String, Long> counts) {
+    }
+
+    /** Either material or question is set. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record SearchHit(String kind, String path, boolean forTeachers, Material material,
+                            vacademy.io.assessment_service.features.question_library.dto.LibraryQuestionDto question) {
+    }
+
+    /**
+     * With one kind picked, hits is a page of it; otherwise the first few of every kind.
+     * corrected: the spelling searched instead of the typed one. closest: no item has every word, so
+     * these have some. capped: so many items match that the counts are at least, not exactly.
+     */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record SearchResponse(String query, List<DetectedTag> detected, String corrected, boolean closest,
+                                 Map<String, Long> totals, Map<String, List<TagCount>> tags, List<TopicHit> topics,
+                                 List<SearchHit> hits, int number, int size, boolean capped) {
+        public static SearchResponse nothing() {
+            return new SearchResponse("", List.of(), null, false, Map.of(), Map.of(), List.of(), List.of(), 0, 0, false);
+        }
+    }
 }
