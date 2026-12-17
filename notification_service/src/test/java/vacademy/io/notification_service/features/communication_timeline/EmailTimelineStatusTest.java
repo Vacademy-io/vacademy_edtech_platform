@@ -53,7 +53,7 @@ class EmailTimelineStatusTest {
         NotificationLog log = new NotificationLog();
         log.setId("log-1");
         log.setNotificationType("EMAIL");
-        log.setChannelId("zainabm.edustream@gmail.com");
+        log.setChannelId("person20@example.com");
         log.setSenderBusinessChannelId("learn@edustream.ae");
         log.setUserId("user-1");
         log.setSource("unified-send");
@@ -68,7 +68,7 @@ class EmailTimelineStatusTest {
         event.setId("event-1");
         event.setNotificationType("EMAIL_EVENT");
         event.setSource("log-1"); // links back to the EMAIL row
-        event.setChannelId("zainabm.edustream@gmail.com");
+        event.setChannelId("person20@example.com");
         event.setBody("Email Event: " + eventType + "\nMessage ID: 0109-abc\n");
         event.setNotificationDate(REPORTED_AT);
         event.setCreatedAt(REPORTED_AT);

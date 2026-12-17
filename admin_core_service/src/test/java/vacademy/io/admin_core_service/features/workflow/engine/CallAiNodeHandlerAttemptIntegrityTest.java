@@ -33,7 +33,7 @@ import static org.mockito.Mockito.*;
  * <p>The node enqueues and then sleeps on a timer, but the dial is asynchronous: the
  * queue can be paused, out of credits, outside calling hours or simply deep. Counting
  * those as attempts is how a lead gets stamped Not Reachable while its call is still
- * queued — observed on Shiksha Nation, where the workflow gave up on 452 leads at once
+ * queued — observed on Example Academy, where the workflow gave up on 452 leads at once
  * and 155 of them were dialled afterwards, three with good outcomes nobody acted on.
  */
 @ExtendWith(MockitoExtension.class)

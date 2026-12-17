@@ -39,7 +39,7 @@ import { DueLearnerDetailSheet } from '../../-components/DueLearnerDetailSheet';
 const learner: OutstandingLearner = {
     user_id: 'u1',
     full_name: 'Rachna',
-    email: 'raachsri@gmail.com',
+    email: 'person44@example.com',
     mobile_number: null,
     course_name: 'Suchbliss Health & Wellness Membership',
     payment_type: 'Enroll Invite',

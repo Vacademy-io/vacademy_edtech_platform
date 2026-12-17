@@ -297,7 +297,7 @@ class Lint(unittest.TestCase):
         self.assertTrue(self.lint(body={"sendRules": [{"x": 1}]}))
 
     def test_real_addresses_and_numbers(self):
-        self.assertTrue(self.lint(body={"user_dto": {"email": "parent@gmail.com"}}))
+        self.assertTrue(self.lint(body={"user_dto": {"email": "person7@example.com"}}))
         self.assertTrue(self.lint(body={"new_users": [{"mobile_number": "919876543210"}]}))
         self.assertTrue(self.lint(body={"new_users": [{"mobile_number": "9876543210"}]}))
         self.assertEqual(self.lint(body={"new_users": [{"mobile_number": "911002012345"}]}), [])

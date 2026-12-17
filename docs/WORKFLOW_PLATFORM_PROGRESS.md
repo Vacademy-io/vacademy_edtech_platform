@@ -10,7 +10,6 @@ first.
 > **Related docs (cross-reference, don't duplicate):**
 > - [WORKFLOW_ENHANCEMENT.md](WORKFLOW_ENHANCEMENT.md) — chronological change log of past enhancements
 > - [WORKFLOW_CREATION_GUIDE.md](WORKFLOW_CREATION_GUIDE.md) — admin-facing "build your first workflow" walkthrough
-> - [WORKFLOW_AUDIT.md](WORKFLOW_AUDIT.md) — security / correctness audit findings
 > - [../admin_core_service/WORKFLOW_EXECUTION_LOG.md](../admin_core_service/WORKFLOW_EXECUTION_LOG.md) — execution log schema details
 
 ## How to use this doc

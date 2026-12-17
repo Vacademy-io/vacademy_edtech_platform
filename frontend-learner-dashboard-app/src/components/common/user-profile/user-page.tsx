@@ -739,7 +739,7 @@ export default function ProfilePage() {
                   learner actually has one, so free learners don't get an empty card.
                   Hidden on native iOS (reader-mode): a recurring-subscription /
                   autopay surface is exactly the paid-subscription content Apple
-                  flags under Guideline 3.1.1 (App Review 2026-07-19, io.shikshanation.learner). */}
+                  flags under Guideline 3.1.1 (App Review 2026-07-19). */}
               {studentData?.institute_id && hasAutopaySubscription && !shouldHidePaidPurchaseUI() && (
                 <div className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section">
                   <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">

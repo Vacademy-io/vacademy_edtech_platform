@@ -106,8 +106,8 @@ describe('the after-payment redirect', () => {
     };
 
     it('hands the buyer over to the configured page instead of the receipt', () => {
-        const html = render('https://shikshanation.com/thank-you');
-        expect(html).toContain('href="https://shikshanation.com/thank-you"');
+        const html = render('https://exampleacademy.com/thank-you');
+        expect(html).toContain('href="https://exampleacademy.com/thank-you"');
         expect(html).toContain('success.redirecting');
         // The receipt is skipped — it would only flash past before the handover.
         expect(html).not.toContain('success.goToMyCourses');
@@ -117,7 +117,7 @@ describe('the after-payment redirect', () => {
         // A `javascript:` URL, and a bare host the browser would resolve as a
         // relative path off /product-pages/ — both are institute typos, and
         // neither may replace a working receipt with a dead end.
-        for (const bad of ['javascript:alert(1)', 'shikshanation.com/thank-you', '']) {
+        for (const bad of ['javascript:alert(1)', 'exampleacademy.com/thank-you', '']) {
             const html = render(bad);
             expect(html).toContain('success.goToMyCourses');
             expect(html).not.toContain('success.redirecting');

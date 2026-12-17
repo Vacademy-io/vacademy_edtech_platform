@@ -71,7 +71,7 @@ class UnifiedSendTemplateHeaderTest {
 
         when(whatsAppService.sendWhatsappMessagesDetailed(anyString(), any(), any(), any(), any(), any(),
                 anyString(), any(), anyString(), any(), any(), any()))
-                .thenReturn(List.of(new WhatsAppService.WhatsAppSendResult("917999873846", true, null, "wamid.1")));
+                .thenReturn(List.of(new WhatsAppService.WhatsAppSendResult("919000010166", true, null, "wamid.1")));
     }
 
     private void storedTemplate(String headerType, String sampleUrl) {
@@ -91,7 +91,7 @@ class UnifiedSendTemplateHeaderTest {
                 .channel("WHATSAPP")
                 .templateName(TEMPLATE)
                 .languageCode("en")
-                .recipients(List.of(UnifiedSendRequest.Recipient.builder().phone("917999873846").build()))
+                .recipients(List.of(UnifiedSendRequest.Recipient.builder().phone("919000010166").build()))
                 .options(options)
                 .build();
     }
@@ -114,7 +114,7 @@ class UnifiedSendTemplateHeaderTest {
         ArgumentCaptor<String> headerType = ArgumentCaptor.forClass(String.class);
         verify(whatsAppService).sendWhatsappMessagesDetailed(eq(TEMPLATE), any(), headers.capture(),
                 any(), any(), any(), eq("en"), headerType.capture(), eq(INSTITUTE), any(), any(), any());
-        assertThat(headers.getValue()).containsEntry("917999873846", Map.of("link", BROCHURE));
+        assertThat(headers.getValue()).containsEntry("919000010166", Map.of("link", BROCHURE));
         assertThat(headerType.getValue()).isEqualTo("document");
     }
 
@@ -130,7 +130,7 @@ class UnifiedSendTemplateHeaderTest {
         ArgumentCaptor<Map<String, Map<String, String>>> headers = headerParamsCaptor();
         verify(whatsAppService).sendWhatsappMessagesDetailed(eq(TEMPLATE), any(), headers.capture(),
                 any(), any(), any(), eq("en"), eq("document"), eq(INSTITUTE), any(), any(), any());
-        assertThat(headers.getValue()).containsEntry("917999873846", Map.of("link", custom));
+        assertThat(headers.getValue()).containsEntry("919000010166", Map.of("link", custom));
     }
 
     @Test
@@ -145,7 +145,7 @@ class UnifiedSendTemplateHeaderTest {
         ArgumentCaptor<Map<String, String>> video = ArgumentCaptor.forClass(Map.class);
         verify(whatsAppService).sendWhatsappMessagesDetailed(eq(TEMPLATE), any(), eq(null),
                 video.capture(), any(), any(), eq("en"), eq("video"), eq(INSTITUTE), any(), any(), any());
-        assertThat(video.getValue()).containsEntry("917999873846", clip);
+        assertThat(video.getValue()).containsEntry("919000010166", clip);
     }
 
     @Test
@@ -191,14 +191,14 @@ class UnifiedSendTemplateHeaderTest {
         UnifiedSendRequest req = request(UnifiedSendRequest.SendOptions.builder()
                 .headerType("document").headerUrl("https://cdn.example.com/global.pdf").build());
         req.setRecipients(List.of(UnifiedSendRequest.Recipient.builder()
-                .phone("917999873846").variables(Map.of("_headerUrl", perLead)).build()));
+                .phone("919000010166").variables(Map.of("_headerUrl", perLead)).build()));
 
         service.send(req);
 
         ArgumentCaptor<Map<String, Map<String, String>>> headers = headerParamsCaptor();
         verify(whatsAppService).sendWhatsappMessagesDetailed(eq(TEMPLATE), any(), headers.capture(),
                 any(), any(), any(), eq("en"), eq("document"), eq(INSTITUTE), any(), any(), any());
-        assertThat(headers.getValue()).containsEntry("917999873846", Map.of("link", perLead));
+        assertThat(headers.getValue()).containsEntry("919000010166", Map.of("link", perLead));
     }
 
     @Test
@@ -214,7 +214,7 @@ class UnifiedSendTemplateHeaderTest {
                 .thenReturn(Optional.of(tpl));
         UnifiedSendRequest req = request(null);
         req.setRecipients(List.of(UnifiedSendRequest.Recipient.builder()
-                .phone("917999873846").variables(Map.of("name", "Asha", "course", "SAP HCM")).build()));
+                .phone("919000010166").variables(Map.of("name", "Asha", "course", "SAP HCM")).build()));
 
         service.send(req);
 
@@ -223,7 +223,7 @@ class UnifiedSendTemplateHeaderTest {
         verify(whatsAppService).sendWhatsappMessagesDetailed(eq(TEMPLATE), body.capture(), eq(null),
                 eq(null), any(), any(), eq("en"), eq(null), eq(INSTITUTE), any(), any(), any());
         assertThat(body.getValue()).hasSize(1);
-        assertThat(body.getValue().get(0).get("917999873846"))
+        assertThat(body.getValue().get(0).get("919000010166"))
                 .containsEntry("1", "Asha").containsEntry("2", "SAP HCM")
                 .doesNotContainKey("_headerUrl");
     }

@@ -14,7 +14,7 @@
 #   bash install-recording-hook.sh <BACKEND_URL> <BBB_SECRET>
 #
 # Example:
-#   bash install-recording-hook.sh https://api.vacademy.io 8VhLHf3B2ouubT3nTJlUzD6m69oa8hC32GdWdpuvDU
+#   bash install-recording-hook.sh https://api.vacademy.io "$(bbb-conf --secret | awk '/Secret:/{print $2}')"
 # =============================================================
 
 set -euo pipefail

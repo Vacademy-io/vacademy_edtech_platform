@@ -55,7 +55,7 @@ class PlatformRazorpayRecurringClientTest {
     void createCustomerUsesPlatformCredentialsAndNeverFailsOnAnExistingCustomer() {
         reply(200, "{\"id\":\"cust_1\"}");
 
-        assertEquals("cust_1", client.createCustomer("Shiksha Nation", "a@b.test", "+919876543210",
+        assertEquals("cust_1", client.createCustomer("Example Academy", "a@b.test", "+919876543210",
                 Map.of("institute_id", "inst-1")));
 
         Call c = calls.get(0);

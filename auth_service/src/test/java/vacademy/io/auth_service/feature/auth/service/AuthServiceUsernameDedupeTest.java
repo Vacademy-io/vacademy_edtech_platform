@@ -57,7 +57,7 @@ class AuthServiceUsernameDedupeTest {
         existing = User.builder()
                 .id("existing-id")
                 .username("john")
-                .email("john@gmail.com")
+                .email("person9@example.com")
                 .mobileNumber("9876543210")
                 .fullName("John Gmail")
                 .isRootUser(true)
@@ -247,7 +247,7 @@ class AuthServiceUsernameDedupeTest {
     @Test
     void adminEnrollmentByUsernameWithSameEmailStillMatches() {
         User user = authService.createUserForLearnerEnrollment(
-                request("John@Gmail.com", "john", null), INSTITUTE_ID, false, null);
+                request("person9@example.com", "john", null), INSTITUTE_ID, false, null);
 
         assertSame(existing, user);
     }
@@ -279,7 +279,7 @@ class AuthServiceUsernameDedupeTest {
                 request("john.edited@yahoo.com", "john", "9000000000"), INSTITUTE_ID, false, null);
 
         assertSame(existing, user);
-        assertEquals("john@gmail.com", user.getEmail());
+        assertEquals("person9@example.com", user.getEmail());
     }
 
     @Test

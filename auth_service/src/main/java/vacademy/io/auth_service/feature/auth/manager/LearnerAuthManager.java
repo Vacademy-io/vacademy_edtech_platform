@@ -908,12 +908,7 @@ public class LearnerAuthManager {
 
         }
 
-        // ============================================================================
-        // TRUSTED LOGIN - EMERGENCY ENDPOINT (TEMPORARY)
-        // ============================================================================
-        // ⚠️ WARNING: This endpoint bypasses OTP verification.
-        // TODO: Remove this endpoint once SES email service is restored.
-        // ============================================================================
+        // Sign-in from a personal link
 
         @Value("${security.trusted-login.enabled:false}")
         private boolean trustedLoginEnabled;
@@ -932,21 +927,11 @@ public class LearnerAuthManager {
         java.time.Clock trustedLoginClock = java.time.Clock.systemUTC();
 
         /**
-         * Emergency login by username without OTP verification.
-         * 
-         * ⚠️ TEMPORARY: This is an emergency endpoint for when email service (SES) is
-         * down
-         * and users cannot receive OTP codes.
-         * 
-         * Security measures:
-         * - Feature flag controlled (must be explicitly enabled)
-         * - All requests are logged for audit purposes
-         * - Only works for users with STUDENT role in the specified institute (if
-         * provided)
-         * 
+         * Signs a learner in from a personal link. Learner accounts only; every attempt is logged.
+         *
          * <p>Login codes ({@code ?lc=} on the link, see LoginCodeService): a code we issued
          * decides alone, for every institute: valid = signed in, anything else = 401, and the
-         * emergency flag is not consulted. The username and institute, when sent, must match
+         * enabled flag is not consulted. The username and institute, when sent, must match
          * the code's.
          *
          * <p>Without a code: a user who belongs to an institute that requires codes gets 401;

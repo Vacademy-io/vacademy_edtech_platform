@@ -36,15 +36,15 @@ class OtpEmailThrottleTest {
 
     @Test
     void sendsWhileUnderTheLimit() {
-        when(repo.countRecentForEmail("learner@gmail.com", 10)).thenReturn(4L);
-        assertTrue(service.sendEmailOtp("learner@gmail.com", null, "auth", "Asha", "inst-1"));
+        when(repo.countRecentForEmail("person37@example.com", 10)).thenReturn(4L);
+        assertTrue(service.sendEmailOtp("person37@example.com", null, "auth", "Asha", "inst-1"));
         verify(repo).save(any(EmailOtp.class));
     }
 
     @Test
     void stopsAtFiveInTenMinutes() throws Exception {
-        when(repo.countRecentForEmail("learner@gmail.com", 10)).thenReturn(5L);
-        assertFalse(service.sendEmailOtp(" learner@gmail.com", null, "auth", "Asha", "inst-1"));
+        when(repo.countRecentForEmail("person37@example.com", 10)).thenReturn(5L);
+        assertFalse(service.sendEmailOtp(" person37@example.com", null, "auth", "Asha", "inst-1"));
         verify(repo, never()).save(any(EmailOtp.class));
         verifyNoInteractions(email);
     }

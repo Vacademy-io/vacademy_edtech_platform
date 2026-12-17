@@ -436,7 +436,7 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
          * person routinely accumulates accounts — at SuchBliss four numbers already hold
          * consumed trials under more than one account, one of them across fourteen — so a
          * second free trial is available to anyone who signs up again. Compared on the last
-         * ten digits of the digits-only number because stored values mix 918130434435, bare
+         * ten digits of the digits-only number because stored values mix 919000010191, bare
          * ten-digit and non-Indian forms.
          *
          * <p>Same rule as the user-id variant: only a trial that took a SUCCESSFUL payment
@@ -1400,7 +1400,7 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
          * whose student mobile number ends in those ten digits -- where the phone number is the
          * identity, one number fronts several accounts and returning through a fresh signup is
          * normal. Pass an empty string, never null, to count the one account only. Only the ten
-         * digits are compared because stored numbers mix 918130434435, bare ten-digit and
+         * digits are compared because stored numbers mix 919000010191, bare ten-digit and
          * non-Indian forms.
          *
          * <p>Commerce plans are excluded, so buying a book does not make a first-time member read

@@ -222,12 +222,9 @@ env:
 secrets:
   dbPassword: ""
   appPassword: ""                 # APP_PASSWORD
-  # JWT secret. IMPORTANT: the Java services HARDCODE this in JwtService.java
-  # (static final) and ignore the env var; only ai-service (Python) reads
-  # JWT_SECRET_KEY. So it MUST equal the Java hardcoded value or ai-service can't
-  # validate tokens auth-service signs. Do NOT randomize until the Java code is
-  # changed to read it from config.
-  jwtSecretKey: "357638792F423F4428472B4B6250655368566D597133743677397A2443264629"
+  # JWT_SECRET_KEY: signs and checks every login token (Java services and ai-service).
+  # Required, one per install: install.sh generates it, or use `openssl rand -hex 32`.
+  jwtSecretKey: ""
   # Optional. A second key accepted for VERIFYING tokens only (never signing), by the
   # Java services and ai-service, so jwtSecretKey can change without signing anyone
   # out. Leave empty (one key, the default); set it only while changing jwtSecretKey.

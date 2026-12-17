@@ -29,7 +29,7 @@ public class UserWithCustomFieldsDTO {
     /**
      * Custom field values associated with this user
      * Key: field_key (e.g., "Phone Number", "Full Name")
-     * Value: field value (e.g., "+916263442911", "raj")
+     * Value: field value (e.g., "+919000010179", "raj")
      */
     private Map<String, String> customFields;
 }

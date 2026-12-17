@@ -9,9 +9,9 @@ class PhoneNumbersTest {
     /** Incident 2026-09-11: 43 leads stored as "…94.0" were dialled as Sri Lanka. */
     @Test
     void spreadsheetFloatSuffixIsNotACountryCode() {
-        assertEquals("+919425677707", PhoneNumbers.toE164("9425677707.0"));
-        assertEquals("+919425677707", PhoneNumbers.toE164("9425677707.00"));
-        assertEquals("+919425677707", PhoneNumbers.toE164(" 9425677707.0 "));
+        assertEquals("+919000010165", PhoneNumbers.toE164("9000010165.0"));
+        assertEquals("+919000010165", PhoneNumbers.toE164("9000010165.00"));
+        assertEquals("+919000010165", PhoneNumbers.toE164(" 9000010165.0 "));
     }
 
     @Test
@@ -22,11 +22,11 @@ class PhoneNumbersTest {
 
     @Test
     void indianFormsAllResolveToPlus91() {
-        assertEquals("+919425677707", PhoneNumbers.toE164("9425677707"));
-        assertEquals("+919425677707", PhoneNumbers.toE164("09425677707"));
-        assertEquals("+919425677707", PhoneNumbers.toE164("919425677707"));
-        assertEquals("+919425677707", PhoneNumbers.toE164("+91 94256 77707"));
-        assertEquals("+919425677707", PhoneNumbers.toE164("+91-94256-77707"));
+        assertEquals("+919000010165", PhoneNumbers.toE164("9000010165"));
+        assertEquals("+919000010165", PhoneNumbers.toE164("09000010165"));
+        assertEquals("+919000010165", PhoneNumbers.toE164("919000010165"));
+        assertEquals("+919000010165", PhoneNumbers.toE164("+91 90000 10165"));
+        assertEquals("+919000010165", PhoneNumbers.toE164("+91-90000-10165"));
     }
 
     @Test

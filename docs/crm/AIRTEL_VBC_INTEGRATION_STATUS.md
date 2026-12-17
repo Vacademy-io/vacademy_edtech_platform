@@ -164,7 +164,7 @@ Migrations `V339` + `V340` apply automatically on boot. Recordings/CDRs then lan
 - **CDR-to-S3 is the backbone** for Airtel logging + recording + outbound correlation — prefer it over the Reports/Recording APIs (which need elevated roles/HMAC).
 - **Token host ≠ API host** — configure `tokenUrl` (WSO2) and `baseUrl` (`api.vonage.com`) separately.
 - **click2dial returns no call id** — use `POLL_AND_MATCH` (via CDR or `GET /calls`).
-- **Number normalization:** Airtel uses E.164-ish (`918708690787`, `+919984443564`) and national `0XXXXXXXXXX`; match on **last-10 digits** (India: the full unique mobile). `RIGHT(...,10)` is correct for India — the generic `normalized_msisdn` column is **deliberately deferred** until a non-India provider lands.
+- **Number normalization:** Airtel uses E.164-ish (`918708690787`, `+919000010172`) and national `0XXXXXXXXXX`; match on **last-10 digits** (India: the full unique mobile). `RIGHT(...,10)` is correct for India — the generic `normalized_msisdn` column is **deliberately deferred** until a non-India provider lands.
 - **Exotel stays on legacy credential columns** (`usesGenericCredentialStore=false`) so its creds are never split across stores.
 - **Forward-fill:** the S3 export only ships calls placed *after* it was enabled; the ~5.6k pre-existing recordings (120-day retention) are backlog (separate bulk export if ever needed).
 - **`correlationStrategy()` + capability flags are forward-hooks** — declared now, wired by the Airtel adapter / VIP controller.

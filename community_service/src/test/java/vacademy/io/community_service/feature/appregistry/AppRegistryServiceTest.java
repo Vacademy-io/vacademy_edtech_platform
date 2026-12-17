@@ -184,11 +184,11 @@ class AppRegistryServiceTest {
             when(repository.findById("app-1")).thenReturn(Optional.empty());
 
             service.upsert("app-1", json("{\"id\":\"app-1\",\"archived\":true,\"basics\":{"
-                    + "\"name\":\"Shiksha Nation\",\"client\":\"SN\","
+                    + "\"name\":\"Example Academy\",\"client\":\"SN\","
                     + "\"packageName\":\"com.vacademy.sn\",\"instituteId\":\"inst-7\"}}"));
 
             AppRegistration row = captureSave();
-            assertEquals("Shiksha Nation", row.getName());
+            assertEquals("Example Academy", row.getName());
             assertEquals("SN", row.getClientName());
             assertEquals("com.vacademy.sn", row.getPackageName());
             assertEquals("inst-7", row.getInstituteId());

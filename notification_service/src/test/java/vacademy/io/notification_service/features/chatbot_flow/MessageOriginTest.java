@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
 class MessageOriginTest {
 
     private static final String INSTITUTE = "inst-1";
-    private static final String PHONE = "918379090773";
+    private static final String PHONE = "919000010162";
     private static final Instant SENT_AT = Instant.parse("2026-09-25T12:38:26Z");
 
     // ==================== Payload helper ====================

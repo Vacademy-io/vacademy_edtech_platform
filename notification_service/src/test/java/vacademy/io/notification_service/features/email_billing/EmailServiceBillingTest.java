@@ -35,7 +35,7 @@ import static org.mockito.Mockito.*;
 class EmailServiceBillingTest {
 
     private static final String INST = "inst-1";
-    private static final String TO = "learner@gmail.com";
+    private static final String TO = "person37@example.com";
 
     private JavaMailSender mailSender;
     private EmailDispatcher dispatcher;
@@ -74,11 +74,11 @@ class EmailServiceBillingTest {
         when(gate.allows(INST, EmailBillingClass.BILLABLE, 3)).thenReturn(false);
 
         EmailService.SendOutcome outcome = service.sendHtmlEmail(TO, "Webinar", "unified-send", "<p>hi</p>", INST,
-                null, null, "UTILITY_EMAIL", null, "user-1", List.of("a@gmail.com", "b@gmail.com"), "BCC",
+                null, null, "UTILITY_EMAIL", null, "user-1", List.of("person27@example.com", "person45@example.com"), "BCC",
                 EmailBillingClass.BILLABLE);
 
         assertEquals(EmailService.SendOutcome.SKIPPED_NO_CREDITS, outcome);
-        verify(blocked).save(eq(INST), eq(TO), eq(List.of("a@gmail.com", "b@gmail.com")), eq("BCC"), eq("Webinar"),
+        verify(blocked).save(eq(INST), eq(TO), eq(List.of("person27@example.com", "person45@example.com")), eq("BCC"), eq("Webinar"),
                 eq("<p>hi</p>"), eq("UTILITY_EMAIL"), eq("unified-send"), isNull(), isNull(), eq("user-1"), isNull(),
                 eq(3));
         verify(dispatcher, never()).sendEmail(any());
@@ -90,7 +90,7 @@ class EmailServiceBillingTest {
         when(gate.allows(any(), any(), anyInt())).thenReturn(true);
 
         EmailService.SendOutcome outcome = service.sendHtmlEmail(TO, "Class today", "unified-send", "<p>hi</p>",
-                INST, null, null, "UTILITY_EMAIL", null, null, List.of("a@gmail.com", "b@gmail.com"), "BCC",
+                INST, null, null, "UTILITY_EMAIL", null, null, List.of("person27@example.com", "person45@example.com"), "BCC",
                 EmailBillingClass.BILLABLE);
 
         assertEquals(EmailService.SendOutcome.SENT, outcome);

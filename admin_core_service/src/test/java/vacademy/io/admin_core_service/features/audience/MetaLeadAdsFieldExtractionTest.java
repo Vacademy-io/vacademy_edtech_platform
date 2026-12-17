@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  *
  * A Meta lead form's field names are chosen by whoever built the ad, so the
  * canonical "phone_number" is a convention and nothing more. Extraction used to
- * demand that exact key, so Shiksha Nation's NEET_2027 form — which asks "phone"
+ * demand that exact key, so Example Academy's NEET_2027 form — which asks "phone"
  * — produced leads whose user record had no mobile number at all, even though
  * the answer still reached custom_field_values via the connector mapping. The
  * visible symptom was an empty Contact column and a "Lead has no phone on file"
@@ -55,13 +55,13 @@ class MetaLeadAdsFieldExtractionTest {
         @Test
         void extractsPhoneFromABarePhoneKey() throws Exception {
             NormalizedLeadData lead = normalize("[" + field("full_name", "SURAIYA") + ","
-                    + field("email", "suraiyasultana7478@gmail.com") + ","
-                    + field("phone", "+918346062700") + ","
+                    + field("email", "person1@example.com") + ","
+                    + field("phone", "+919000010158") + ","
                     + field("city", "24 Paraganas South") + "]");
 
-            assertEquals("918346062700", lead.getPhone());
+            assertEquals("919000010158", lead.getPhone());
             assertEquals("SURAIYA", lead.getFullName());
-            assertEquals("suraiyasultana7478@gmail.com", lead.getEmail());
+            assertEquals("person1@example.com", lead.getEmail());
         }
 
         /** The canonical key must keep working exactly as before. */
@@ -86,8 +86,8 @@ class MetaLeadAdsFieldExtractionTest {
         /** An author-renamed question still resolves through the substring fallback. */
         @Test
         void resolvesARenamedPhoneQuestion() throws Exception {
-            NormalizedLeadData lead = normalize("[" + field("your_phone_no", "+918346062700") + "]");
-            assertEquals("918346062700", lead.getPhone());
+            NormalizedLeadData lead = normalize("[" + field("your_phone_no", "+919000010158") + "]");
+            assertEquals("919000010158", lead.getPhone());
         }
 
         /**
@@ -105,8 +105,8 @@ class MetaLeadAdsFieldExtractionTest {
         @Test
         void stillAcceptsARealNumberOnALooselyNamedQuestion() throws Exception {
             NormalizedLeadData lead = normalize("["
-                    + field("do_you_have_a_whatsapp_number?", "+918346062700") + "]");
-            assertEquals("918346062700", lead.getPhone());
+                    + field("do_you_have_a_whatsapp_number?", "+919000010158") + "]");
+            assertEquals("919000010158", lead.getPhone());
         }
 
         /** An exact alias is trusted as-is — Meta's own junk keeps its old behaviour. */
@@ -129,8 +129,8 @@ class MetaLeadAdsFieldExtractionTest {
         @Test
         void skipsABlankPhoneAnswer() throws Exception {
             NormalizedLeadData lead = normalize("[" + field("phone_number", "") + ","
-                    + field("mobile", "+918346062700") + "]");
-            assertEquals("918346062700", lead.getPhone());
+                    + field("mobile", "+919000010158") + "]");
+            assertEquals("919000010158", lead.getPhone());
         }
 
         @Test
@@ -146,8 +146,8 @@ class MetaLeadAdsFieldExtractionTest {
          */
         @Test
         void writesTheNormalizedNumberBackOntoTheMatchedKey() throws Exception {
-            NormalizedLeadData lead = normalize("[" + field("phone", "+918346062700") + "]");
-            assertEquals("918346062700", lead.getFields().get("phone"));
+            NormalizedLeadData lead = normalize("[" + field("phone", "+919000010158") + "]");
+            assertEquals("919000010158", lead.getFields().get("phone"));
         }
     }
 
@@ -170,7 +170,7 @@ class MetaLeadAdsFieldExtractionTest {
         void doesNotMistakeASchoolNameQuestionForTheLeadName() throws Exception {
             NormalizedLeadData lead = normalize("["
                     + field("name_of_school_/_organisation?", "Delhi Public School") + ","
-                    + field("phone", "+918346062700") + "]");
+                    + field("phone", "+919000010158") + "]");
             assertNull(lead.getFullName());
         }
 

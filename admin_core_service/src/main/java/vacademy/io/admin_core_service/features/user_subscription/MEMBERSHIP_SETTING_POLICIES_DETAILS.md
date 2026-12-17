@@ -164,7 +164,7 @@ Defines the lifecycle events at the moment of expiration.
             "user_details": {
                 "id": "3fb8b95d-872c-4bc2-a051-df25bdc48b14",
                 "full_name": "Punit Punde",
-                "email": "punitpunde@gmail.com",
+                "email": "person35@example.com",
                 "roles": ["STUDENT"]
             },
             "membership_status": "ENDED",

@@ -88,7 +88,7 @@ class IncomingMessageBodyTest {
                 "messaging_product", "whatsapp",
                 "metadata", Map.of("phone_number_id", CHANNEL_ID),
                 "contacts", List.of(Map.of(
-                        "wa_id", "918130054897",
+                        "wa_id", "919000010170",
                         "profile", Map.of("name", "samrendrakumarsinha134"))),
                 "messages", List.of(message));
     }
@@ -111,7 +111,7 @@ class IncomingMessageBodyTest {
     @DisplayName("a plain text message is stored verbatim, as before")
     void plainTextUnchanged() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.TEXT", "from", "918130054897", "type", "text",
+                "id", "wamid.TEXT", "from", "919000010170", "type", "text",
                 "text", Map.of("body", "2")));
 
         assertThat(saved.getBody()).isEqualTo("2");
@@ -122,7 +122,7 @@ class IncomingMessageBodyTest {
     @DisplayName("a voice note shows as [voice note] instead of an empty bubble")
     void voiceNoteGetsAPlaceholder() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.AUDIO", "from", "918130054897", "type", "audio",
+                "id", "wamid.AUDIO", "from", "919000010170", "type", "audio",
                 "audio", Map.of("id", "media-1", "mime_type", "audio/ogg; codecs=opus", "voice", true)));
 
         assertThat(saved.getBody()).isEqualTo("[voice note]");
@@ -134,7 +134,7 @@ class IncomingMessageBodyTest {
     @DisplayName("a document shows its filename")
     void documentShowsFilename() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.DOC", "from", "918130054897", "type", "document",
+                "id", "wamid.DOC", "from", "919000010170", "type", "document",
                 "document", Map.of("id", "media-2", "filename", "invoice.pdf")));
 
         assertThat(saved.getBody()).isEqualTo("[document: invoice.pdf]");
@@ -144,7 +144,7 @@ class IncomingMessageBodyTest {
     @DisplayName("a photo's caption is real user text: it displays AND routes")
     void imageCaptionIsUserText() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.IMG", "from", "918130054897", "type", "image",
+                "id", "wamid.IMG", "from", "919000010170", "type", "image",
                 "image", Map.of("id", "media-3", "caption", "3")));
 
         assertThat(saved.getBody()).isEqualTo("3");
@@ -155,7 +155,7 @@ class IncomingMessageBodyTest {
     @DisplayName("a bare photo still renders as [image]")
     void bareImageGetsAPlaceholder() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.IMG2", "from", "918130054897", "type", "image",
+                "id", "wamid.IMG2", "from", "919000010170", "type", "image",
                 "image", Map.of("id", "media-4")));
 
         assertThat(saved.getBody()).isEqualTo("[image]");
@@ -166,7 +166,7 @@ class IncomingMessageBodyTest {
     @DisplayName("an unknown future type is labelled rather than swallowed")
     void unknownTypeIsLabelled() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.NEW", "from", "918130054897", "type", "sticker",
+                "id", "wamid.NEW", "from", "919000010170", "type", "sticker",
                 "sticker", Map.of("id", "media-5")));
 
         assertThat(saved.getBody()).isEqualTo("[sticker]");
@@ -176,7 +176,7 @@ class IncomingMessageBodyTest {
     @DisplayName("the raw webhook message is kept on the row, so a blank bubble is diagnosable")
     void rawPayloadIsStored() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.AUDIO2", "from", "918130054897", "type", "audio",
+                "id", "wamid.AUDIO2", "from", "919000010170", "type", "audio",
                 "audio", Map.of("id", "media-6", "mime_type", "audio/ogg; codecs=opus", "voice", true)));
 
         assertThat(saved.getMessagePayload())
@@ -188,7 +188,7 @@ class IncomingMessageBodyTest {
     @DisplayName("a list reply keeps its title, and the sender name is still recorded")
     void listReplyUnchanged() {
         NotificationLog saved = processAndCaptureLog(Map.of(
-                "id", "wamid.LIST", "from", "918130054897", "type", "interactive",
+                "id", "wamid.LIST", "from", "919000010170", "type", "interactive",
                 "interactive", Map.of("type", "list_reply",
                         "list_reply", Map.of("id", "opt_crm", "title", "CRM"))));
 

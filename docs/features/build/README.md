@@ -34,7 +34,8 @@ content in `catalog.json`.
 
 ## Admin portal demo
 
-`../admin-portal-demo.html` is a second, standalone deliverable: a full-viewport,
+`../admin-portal-demo.html` is a second, standalone deliverable, built locally from your own
+`admin-demo.json` (neither file is kept in the repository; use made-up people only): a full-viewport,
 clickable walkthrough of the admin portal (no feature-catalog chrome).
 
 ```

@@ -36,10 +36,10 @@ class PlatformBillingProfileServiceTest {
         service = new PlatformBillingProfileService(repo);
         institute = spy(new Institute());
         institute.setId("inst-1");
-        institute.setInstituteName("Shiksha Nation");
+        institute.setInstituteName("Example Academy");
         institute.setAddress("12 MG Road");
         institute.setCity("Indore");
-        institute.setEmail("office@shiksha.test");
+        institute.setEmail("office@example.test");
     }
 
     @Test
@@ -49,11 +49,11 @@ class PlatformBillingProfileServiceTest {
 
         PlatformBillingProfileService.BuyerIdentity id = service.resolve(institute);
 
-        assertEquals("Shiksha Nation", id.legalName());
+        assertEquals("Example Academy", id.legalName());
         assertEquals("23AAYFV8247N1Z3", id.gstin());
         assertEquals("23", id.stateCode());
         assertEquals("12 MG Road, Indore", id.address());
-        assertEquals("office@shiksha.test", id.billingEmail());
+        assertEquals("office@example.test", id.billingEmail());
         verify(repo, never()).save(any());
     }
 
@@ -109,14 +109,14 @@ class PlatformBillingProfileServiceTest {
     @Test
     void profileFieldsWinOverTheInstitute() {
         institute.setGstin("23AAYFV8247N1Z3");
-        service.upsert("inst-1", "Shiksha Nation Pvt Ltd", null, "27", "Mumbai", "accounts@shiksha.test", "u1");
+        service.upsert("inst-1", "Example Academy Pvt Ltd", null, "27", "Mumbai", "accounts@example.test", "u1");
 
         PlatformBillingProfileService.BuyerIdentity id = service.resolve(institute);
 
-        assertEquals("Shiksha Nation Pvt Ltd", id.legalName());
+        assertEquals("Example Academy Pvt Ltd", id.legalName());
         assertNull(id.gstin(), "the profile says unregistered");
         assertEquals("27", id.stateCode());
         assertEquals("Mumbai", id.address());
-        assertEquals("accounts@shiksha.test", id.billingEmail());
+        assertEquals("accounts@example.test", id.billingEmail());
     }
 }

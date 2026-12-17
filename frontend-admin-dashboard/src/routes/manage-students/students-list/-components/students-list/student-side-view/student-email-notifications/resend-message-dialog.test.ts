@@ -239,7 +239,7 @@ describe('requiredVariableKeys', () => {
                 templateName: undefined,
                 fullBody: '<p>Dear Neeju, your seat is held.</p>',
             }),
-            'Welcome to Shiksha Nation'
+            'Welcome to Example Academy'
         );
         expect(vars).toEqual({});
     });

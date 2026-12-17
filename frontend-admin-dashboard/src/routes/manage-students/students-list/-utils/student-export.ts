@@ -33,7 +33,7 @@ export interface ExportColumn {
     defaultSelected: boolean;
     /**
      * Write the cell as forced text. Phone numbers are stored as long digit
-     * strings (e.g. 917736011420); written bare, Excel turns them into a number
+     * strings (e.g. 919000010153); written bare, Excel turns them into a number
      * and shows 9.17736E+11, dropping any leading + or 0.
      */
     asText?: boolean;

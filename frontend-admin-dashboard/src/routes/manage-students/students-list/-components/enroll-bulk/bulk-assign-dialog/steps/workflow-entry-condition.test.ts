@@ -16,7 +16,7 @@ const node = (id: string, type: string, config: object): WorkflowRawNode => ({
     is_end_node: false,
 });
 
-// Shape of Shiksha Nation's live "UnlockX Registration WhatsApp" workflow.
+// Shape of Example Academy's live "UnlockX Registration WhatsApp" workflow.
 const UNLOCKX =
     "#ctx['packageName'] != null && #ctx['packageName'].toLowerCase().contains('unlockx scholarship')";
 const unlockxNodes = [

@@ -653,7 +653,8 @@ public class LiveSessionProviderController {
      * ?scheduleId=xxx
      *
      * Called by BBB when a meeting ends (via meta_endCallbackUrl).
-     * No auth required — called server-to-server from BBB.
+     * Called server-to-server from BBB, so there is no user token; the request is checked by the
+     * signature in the callback URL (see ClassEndedSignature).
      *
      * Note: We do NOT call getMeetingInfo here because BBB destroys meeting
      * data once the meeting ends, so attendee info would be empty.
@@ -1113,8 +1114,7 @@ public class LiveSessionProviderController {
      * ?meetingId=xxx&fileName=recording.mp4&fileType=video/mp4
      *
      * Called by the BBB post-publish script to get a presigned S3 upload URL.
-     * No auth required — server-to-server from BBB.
-     * Simple secret check via X-BBB-Secret header.
+     * Server-to-server from BBB, so there is no user token; the X-BBB-Secret header is checked.
      */
     @PostMapping("/meeting/recording/init-upload")
     public ResponseEntity<Map<String, String>> initRecordingUpload(

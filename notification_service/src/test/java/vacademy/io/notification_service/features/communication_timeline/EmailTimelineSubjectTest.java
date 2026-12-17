@@ -52,8 +52,8 @@ class EmailTimelineSubjectTest {
         NotificationLog log = new NotificationLog();
         log.setId("log-1");
         log.setNotificationType("EMAIL");
-        log.setChannelId("niresha358@gmail.com");
-        log.setSenderBusinessChannelId("hello@shikshanation.com");
+        log.setChannelId("person15@example.com");
+        log.setSenderBusinessChannelId("hello@exampleacademy.com");
         log.setUserId("user-1");
         log.setSource("unified-send");
         log.setBody("<html><head><title>Inner heading</title></head><body>Welcome…</body></html>");
@@ -81,9 +81,9 @@ class EmailTimelineSubjectTest {
     @DisplayName("the stored subject comes back on its own field, not scraped from the HTML")
     void storedSubjectIsReturned() {
         UnifiedCommunicationDTO item = firstItemFor(
-                emailRow("{\"subject\":\"Welcome to Shiksha Nation\"}"));
+                emailRow("{\"subject\":\"Welcome to Example Academy\"}"));
 
-        assertThat(item.getSubject()).isEqualTo("Welcome to Shiksha Nation");
+        assertThat(item.getSubject()).isEqualTo("Welcome to Example Academy");
         // title keeps its old meaning — a truncation of the body — so nothing reading it shifts.
         assertThat(item.getTitle()).startsWith("<html>");
     }

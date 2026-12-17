@@ -16,7 +16,7 @@ class AiAgentAssistLintTest {
     @Test
     void cleanHindiPromptHasNoFindings() {
         String prompt = "Step 1: पूछिए \"आपका बच्चा किस क्लास में है?\" फिर step 2 पर जाइए।";
-        String opening = "नमस्ते {{name}} जी, मैं श्रेया बोल रही हूँ Shiksha Nation से। क्या अभी दो मिनट बात हो सकती है?";
+        String opening = "नमस्ते {{name}} जी, मैं श्रेया बोल रही हूँ Example Academy से। क्या अभी दो मिनट बात हो सकती है?";
         assertEquals(List.of(), AiAgentAssistService.lint(prompt, opening, "hinglish"));
     }
 

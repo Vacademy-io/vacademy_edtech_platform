@@ -356,7 +356,7 @@ def test_is_repeat_lets_genuinely_new_content_through():
     spoken = ["kya aap iski fees ke baare mein jaanna chahenge",
               "raman abhi kaun si class mein hai?"]
     for s in ("MGP ki fees chalis hazaar se saath hazaar ke beech hai.",
-              "Shreyash ji, main Shiksha Nation se baat kar rahi hoon.",
+              "Shreyash ji, main Example Academy se baat kar rahi hoon.",
               "Koi subject jisme zyada dikkat aati hai?"):
         assert not is_repeat(s, spoken), s
 

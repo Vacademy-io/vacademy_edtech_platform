@@ -84,7 +84,7 @@ public class AppStoreConnectClient {
      * The most recent review submission Apple has for this app on this platform.
      *
      * <p>Worth a second call because the version's own state does not always say the app is stuck:
-     * verified live on a real rejected app (io.shikshanation.app), the version reads
+     * verified live on a real rejected app, the version reads
      * READY_FOR_REVIEW while its submission reads UNRESOLVED_ISSUES. Going by the version alone,
      * an institute would be told their app is ready to submit when App Review has in fact bounced
      * it back.

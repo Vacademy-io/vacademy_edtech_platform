@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class UsageKeyClassifierTest {
 
-    private static final String SN = "35675130-7c65-41d6-a869-0811d2e1753e";
+    private static final String SN = "11111111-2222-4333-8444-555555555555";
     private static final String ZOE = "b41a7f71-0000-0000-0000-000000000000";
 
     private final UsageKeyClassifier classifier = new UsageKeyClassifier(

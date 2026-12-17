@@ -38,7 +38,7 @@ import static org.mockito.Mockito.when;
  * Live store-status sync: which store gets asked about which app, and what the answer is turned
  * into before an institute admin reads it.
  *
- * <p>The case that matters most here is the Mac one. Shiksha Nation and ZOE ship iOS and macOS
+ * <p>The case that matters most here is the Mac one. Example Academy and ZOE ship iOS and macOS
  * under a single bundle id, so "ask App Store Connect about this bundle" is an ambiguous question
  * — and answering it with the iPhone app's version on the Mac App Store row is wrong in a way
  * nobody would notice from the dashboard.
@@ -62,7 +62,7 @@ class StoreStatusSyncServiceTest {
     @InjectMocks
     private StoreStatusSyncService service;
 
-    /** An app shipped on iOS and macOS under one bundle id — the Shiksha Nation / ZOE shape. */
+    /** An app shipped on iOS and macOS under one bundle id — the Example Academy / ZOE shape. */
     private static AppRegistration appleApp(String id) {
         AppRegistration row = new AppRegistration();
         row.setId(id);
@@ -325,7 +325,7 @@ class StoreStatusSyncServiceTest {
         @Test
         @DisplayName("an app the credential cannot see is left alone, not marked Not Registered")
         void invisibleAppIsNotOverwritten() {
-            // Vidyayatan's App Store Connect key cannot see Shiksha Nation's or ZOE's apps — they
+            // Vidyayatan's App Store Connect key cannot see Example Academy's or ZOE's apps — they
             // live in a second Apple team. A sweep running under the wrong key must not rewrite a
             // verified Live release as Not Registered.
             AppRegistration row = appleApp("app-1");
@@ -372,7 +372,7 @@ class StoreStatusSyncServiceTest {
         @Test
         @DisplayName("App Review's unresolved issues outrank a version that still says ready")
         void unresolvedIssuesMakeItRejected() {
-            // Verified live on io.shikshanation.app: the version reads READY_FOR_REVIEW while its
+            // Verified live on io.exampleacademy.app: the version reads READY_FOR_REVIEW while its
             // submission reads UNRESOLVED_ISSUES. Going by the version alone tells an institute
             // their app is ready to submit when Apple has bounced it back.
             appleReturns("READY_FOR_REVIEW", "1.0.5");

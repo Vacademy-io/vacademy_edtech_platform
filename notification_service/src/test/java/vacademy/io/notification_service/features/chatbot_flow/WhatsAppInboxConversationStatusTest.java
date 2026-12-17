@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
 class WhatsAppInboxConversationStatusTest {
 
     private static final String INSTITUTE = "inst-1";
-    private static final String PHONE = "919555622068";
+    private static final String PHONE = "919000010149";
 
     private NotificationLogRepository logRepository;
     private WhatsAppInboxService service;

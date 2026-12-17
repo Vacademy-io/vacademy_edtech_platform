@@ -19,4 +19,4 @@ SIGN IN WITH APPLE is implemented and offered alongside Google (Guideline 4.8).
 PURCHASES
 There is no paid content in the app and no in-app purchase. Nothing needs to be bought to create an account or use any feature.
 
-Contact: Shreyash Jain - shreyash@vidyayatan.com - +91 9425677707
+Contact: Shreyash Jain - shreyash@vidyayatan.com - +91 9000010165

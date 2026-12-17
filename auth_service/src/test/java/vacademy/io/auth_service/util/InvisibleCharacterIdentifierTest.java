@@ -21,8 +21,8 @@ class InvisibleCharacterIdentifierTest {
 
     @Test
     void stripsLeadingZeroWidthSpaceFromEmail() {
-        assertEquals("benmevasahin@gmail.com",
-                TextSanitizer.cleanIdentifier(ZWSP + "benmevasahin@gmail.com"));
+        assertEquals("person31@example.com",
+                TextSanitizer.cleanIdentifier(ZWSP + "person31@example.com"));
     }
 
     @Test

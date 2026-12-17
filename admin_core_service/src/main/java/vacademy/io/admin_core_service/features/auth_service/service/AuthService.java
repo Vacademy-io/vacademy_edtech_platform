@@ -681,7 +681,7 @@ public class AuthService {
 
     /**
      * Fetch user by mobile number from auth_service.
-     * Handles various phone formats: +917999742868, 7999742868, 917999742868
+     * Handles various phone formats: +919000010190, 9000010190, 919000010190
      * 
      * @param mobileNumber User's phone number in any format
      * @return UserDTO if found, null if not found

@@ -11,13 +11,13 @@ import { TemplateSearchableSelect, toTemplateOptions } from './TemplateSearchabl
  */
 const longBody =
     'Dear {{1}}, To access your scheduled classes, attempt assigned tests, and track your daily ' +
-    'course updates, please log in to the official Shiksha Nation mobile application. You can ' +
+    'course updates, please log in to the official Example Academy mobile application. You can ' +
     'download it from the Play Store.';
 
 const options = [
     {
-        value: 'shiksha_nation_batch_portal_update_app',
-        name: 'shiksha_nation_batch_portal_update_app',
+        value: 'example_academy_batch_portal_update_app',
+        name: 'example_academy_batch_portal_update_app',
         status: 'APPROVED',
         category: 'MARKETING',
         language: 'en',
@@ -46,9 +46,9 @@ describe('TemplateSearchableSelect', () => {
         );
 
         fireEvent.click(screen.getByRole('combobox'));
-        fireEvent.click(screen.getByText('shiksha_nation_batch_portal_update_app'));
+        fireEvent.click(screen.getByText('example_academy_batch_portal_update_app'));
 
-        expect(onChange).toHaveBeenCalledWith('shiksha_nation_batch_portal_update_app');
+        expect(onChange).toHaveBeenCalledWith('example_academy_batch_portal_update_app');
     });
 
     it('spends both clamped lines on words, not on the body’s blank lines', async () => {

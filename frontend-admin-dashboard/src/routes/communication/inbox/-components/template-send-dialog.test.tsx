@@ -85,7 +85,7 @@ describe('TemplateSendDialog', () => {
         render(
             <TemplateSendDialog
                 template={null}
-                phone="917999873846"
+                phone="919000010166"
                 onClose={() => {}}
                 onSend={async () => {}}
             />
@@ -97,12 +97,12 @@ describe('TemplateSendDialog', () => {
         render(
             <TemplateSendDialog
                 template={base}
-                phone="917999873846"
+                phone="919000010166"
                 onClose={() => {}}
                 onSend={async () => {}}
             />
         );
-        expect(screen.getByText('To 917999873846')).toBeTruthy();
+        expect(screen.getByText('To 919000010166')).toBeTruthy();
         expect(screen.getByText(/Please find attached the course brochure/)).toBeTruthy();
         expect(screen.getByText(base.footerText as string)).toBeTruthy();
         expect(screen.getByText('Book Demo')).toBeTruthy();
@@ -117,7 +117,7 @@ describe('TemplateSendDialog', () => {
         render(
             <TemplateSendDialog
                 template={withVariables}
-                phone="917999873846"
+                phone="919000010166"
                 onClose={() => {}}
                 onSend={onSend}
             />
@@ -139,7 +139,7 @@ describe('TemplateSendDialog', () => {
         render(
             <TemplateSendDialog
                 template={{ ...withVariables, bodySampleValues: ['Asha', ''] }}
-                phone="917999873846"
+                phone="919000010166"
                 onClose={() => {}}
                 onSend={async () => {}}
             />
@@ -153,7 +153,7 @@ describe('TemplateSendDialog', () => {
         render(
             <TemplateSendDialog
                 template={{ ...base, headerSampleUrl: '' }}
-                phone="917999873846"
+                phone="919000010166"
                 onClose={() => {}}
                 onSend={async () => {}}
             />

@@ -52,7 +52,7 @@ class UsernameAvailabilityTest {
         holder = User.builder()
                 .id("holder-id")
                 .username("john")
-                .email("john@gmail.com")
+                .email("person9@example.com")
                 .mobileNumber("9876543210")
                 .build();
         when(instituteSettingsService.getUserIdentifier(anyString())).thenReturn("EMAIL");
@@ -103,7 +103,7 @@ class UsernameAvailabilityTest {
 
     @Test
     void sameEmailIsTheSameLearner() {
-        assertTrue(check("john", " John@Gmail.com ", null).available());
+        assertTrue(check("john", " person9@example.com ", null).available());
     }
 
     @Test

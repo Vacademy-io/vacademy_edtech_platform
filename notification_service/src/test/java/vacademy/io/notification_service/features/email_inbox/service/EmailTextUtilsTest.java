@@ -154,7 +154,7 @@ class EmailTextUtilsTest {
     @Test
     @DisplayName("real people and real business senders are NOT system senders")
     void realSendersAreNotSystem() {
-        assertThat(EmailTextUtils.isSystemSender("hariyaleneeraj31@gmail.com", "Re: testing")).isFalse();
+        assertThat(EmailTextUtils.isSystemSender("person8@example.com", "Re: testing")).isFalse();
         // 'noreply' alone is a business mailbox, not a mail-system daemon.
         assertThat(EmailTextUtils.isSystemSender("noreply@planetspark.info", "Your class is tomorrow")).isFalse();
         assertThat(EmailTextUtils.isSystemSender("no-reply@vacademy.io", null)).isFalse();

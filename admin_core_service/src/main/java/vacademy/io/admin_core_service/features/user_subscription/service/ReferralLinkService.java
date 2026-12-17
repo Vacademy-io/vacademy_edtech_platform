@@ -178,7 +178,7 @@ public class ReferralLinkService {
      *
      * Also returns {@code member_name}, so the caller can greet the same person whose code it
      * is. Blank when the stored name carries no letters at all -- phone numbers and stray
-     * characters typed into the name field are common, and a greeting like Hi 919682419977
+     * characters typed into the name field are common, and a greeting like Hi 919000010181
      * reads like a scam. The caller falls back to its own neutral default.
      *
      * @return {@code referral_code}, {@code short_referral_link}, {@code referral_link} and

@@ -36,7 +36,7 @@ class OneMeetingPerDayGuardTest {
     private static MeetingBookingRequestDTO request() {
         return MeetingBookingRequestDTO.builder()
                 .instituteId("i1").audienceResponseId("r-new").inviteeUserId("u-new")
-                .inviteeName("Priyanshu Mishra").inviteePhone("+91 99688 58268")
+                .inviteeName("Priyanshu Mishra").inviteePhone("+91 90000 10178")
                 .inviteeEmail("Priyanshu@Vidyayatan.com").build();
     }
 
@@ -62,7 +62,7 @@ class OneMeetingPerDayGuardTest {
         s.requireNoOtherMeetingThatDay(request(), OffsetDateTime.parse("2026-10-30T10:00:00+05:30"), IST);
         ArgumentCaptor<Timestamp> from = ArgumentCaptor.forClass(Timestamp.class);
         ArgumentCaptor<Timestamp> to = ArgumentCaptor.forClass(Timestamp.class);
-        verify(repo).findLiveBookingsOfPersonBetween(eq("i1"), eq("r-new"), eq("u-new"), eq("9968858268"),
+        verify(repo).findLiveBookingsOfPersonBetween(eq("i1"), eq("r-new"), eq("u-new"), eq("9000010178"),
                 eq("priyanshu@vidyayatan.com"), from.capture(), to.capture());
         assertEquals(Instant.parse("2026-10-29T18:30:00Z"), from.getValue().toInstant()); // 30 Oct 00:00 IST
         assertEquals(Instant.parse("2026-10-30T18:30:00Z"), to.getValue().toInstant());

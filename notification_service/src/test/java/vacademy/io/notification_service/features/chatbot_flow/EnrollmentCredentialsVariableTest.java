@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
  */
 class EnrollmentCredentialsVariableTest {
 
-    private static final String PHONE = "916367185063";
+    private static final String PHONE = "919000010148";
 
     private static FlowExecutionContext ctx() {
         return FlowExecutionContext.builder().phoneNumber(PHONE).build();
@@ -37,11 +37,11 @@ class EnrollmentCredentialsVariableTest {
     void resolvesCredentialsText() {
         EnrollmentCredentialsClient client = mock(EnrollmentCredentialsClient.class);
         when(client.fetchCredentialsText(PHONE)).thenReturn(
-                "Hi Manish Yadav,\n\nUsername: manishyadav838509@gmail.com\nPassword: abcd1234");
+                "Hi Manish Yadav,\n\nUsername: person39@example.com\nPassword: abcd1234");
 
         String out = new VariableResolver(client, null).resolve("{{credsText}}", credsVar(), ctx());
 
-        assertThat(out).contains("Username: manishyadav838509@gmail.com");
+        assertThat(out).contains("Username: person39@example.com");
         assertThat(out).contains("Password: abcd1234");
     }
 

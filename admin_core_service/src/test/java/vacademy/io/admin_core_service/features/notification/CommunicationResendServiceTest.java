@@ -64,7 +64,7 @@ class CommunicationResendServiceTest {
                 .sourceLogId("log-1")
                 .templateName("unlockx_registration1")
                 .languageCode("en")
-                .recipient("918709383266")
+                .recipient("919000010152")
                 .recipientUserId("user-1")
                 .recipientName("Shristy")
                 .variables(Map.of("name", "Shristy"));
@@ -78,7 +78,7 @@ class CommunicationResendServiceTest {
                 .recipient("shristy@gmail.com")
                 .recipientUserId("user-1")
                 .recipientName("Shristy")
-                .emailSubject("Welcome to Shiksha Nation")
+                .emailSubject("Welcome to Example Academy")
                 .emailBody("<p>Dear Shristy</p>");
     }
 
@@ -97,7 +97,7 @@ class CommunicationResendServiceTest {
         assertThat(sent.getChannel()).isEqualTo("WHATSAPP");
         assertThat(sent.getTemplateName()).isEqualTo("unlockx_registration1");
         assertThat(sent.getRecipients()).hasSize(1);
-        assertThat(sent.getRecipients().get(0).getPhone()).isEqualTo("918709383266");
+        assertThat(sent.getRecipients().get(0).getPhone()).isEqualTo("919000010152");
         assertThat(sent.getRecipients().get(0).getEmail()).isNull();
         assertThat(sent.getRecipients().get(0).getVariables()).containsEntry("name", "Shristy");
         assertThat(sent.getOptions().getSource())
@@ -134,7 +134,7 @@ class CommunicationResendServiceTest {
         assertThat(sent.getTemplateName()).isNull();
         assertThat(sent.getRecipients().get(0).getEmail()).isEqualTo("shristy@gmail.com");
         assertThat(sent.getRecipients().get(0).getPhone()).isNull();
-        assertThat(sent.getOptions().getEmailSubject()).isEqualTo("Welcome to Shiksha Nation");
+        assertThat(sent.getOptions().getEmailSubject()).isEqualTo("Welcome to Example Academy");
         assertThat(sent.getOptions().getEmailBody()).isEqualTo("<p>Dear Shristy</p>");
         // Left unset on purpose: the original send's type is not stored, and guessing it would
         // change which unsubscribe list the resend is checked against.
@@ -188,7 +188,7 @@ class CommunicationResendServiceTest {
     @DisplayName("an email resend is described by its subject even when it names a template")
     void emailDescribedBySubject() {
         assertThat(service.describe(email().templateName("VTC welcome email").build()))
-                .isEqualTo("resent email \"Welcome to Shiksha Nation\" to Shristy");
+                .isEqualTo("resent email \"Welcome to Example Academy\" to Shristy");
     }
 
     @Test
@@ -226,7 +226,7 @@ class CommunicationResendServiceTest {
         assertThat(service.describe(whatsapp().build()))
                 .isEqualTo("resent WhatsApp template unlockx_registration1 to Shristy");
         assertThat(service.describe(email().build()))
-                .isEqualTo("resent email \"Welcome to Shiksha Nation\" to Shristy");
+                .isEqualTo("resent email \"Welcome to Example Academy\" to Shristy");
     }
 
     // Whether the admin changed a variable before resending is the difference between a duplicate

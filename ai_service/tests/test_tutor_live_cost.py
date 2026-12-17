@@ -55,7 +55,7 @@ def _resolve(db):
 
 
 def test_course_voice_without_engine_uses_the_voice_engine(platform):
-    # Shiksha Nation's Gravitation: ttsVoice "dev", engine inherited (Smallest).
+    # Example Academy's Gravitation: ttsVoice "dev", engine inherited (Smallest).
     s = _resolve(_DB(package=_envelope({"enabled": True, "ttsVoice": "dev"})))
     assert (s.tts_provider, s.tts_voice) == ("sarvam", "dev")
 

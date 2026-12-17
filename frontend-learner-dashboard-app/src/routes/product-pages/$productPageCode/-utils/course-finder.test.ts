@@ -16,7 +16,7 @@ import type {
 /**
  * The rules deciding which courses a "choose your class" button reveals.
  *
- * Shiksha Nation's scholarship tests are the case that shaped them: nine
+ * Example Academy's scholarship tests are the case that shaped them: nine
  * courses, one per class, ALL on a single level called "Scholarship Test" with
  * the class only in the course name. Anything that groups by level name puts
  * all nine behind every button.

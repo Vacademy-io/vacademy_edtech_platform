@@ -97,8 +97,8 @@ class LeadDeduplicationEmailFallbackTest {
     @Test
     void phoneMatchStillWinsAndBlankEmailMatchesNothing() {
         withSettings(true, DedupAction.ALLOW_REASSIGN, false);
-        when(responses.existsByInstituteIdAndPhoneLast10("inst-1", "8347649467", null)).thenReturn(true);
-        assertTrue(service.checkDuplicate("inst-1", "aud-1", "a@x.com", "8347649467").isPresent());
+        when(responses.existsByInstituteIdAndPhoneLast10("inst-1", "9000010163", null)).thenReturn(true);
+        assertTrue(service.checkDuplicate("inst-1", "aud-1", "a@x.com", "9000010163").isPresent());
         verify(responses, never()).existsByInstituteIdAndParentEmailIgnoreCase(any(), any(), any());
 
         when(responses.existsByInstituteIdAndPhoneLast10("inst-1", "9023884961", null)).thenReturn(false);

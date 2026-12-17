@@ -577,8 +577,8 @@ async def test_whoami_returns_user_and_institute_without_any_toggle(monkeypatch)
 
     async def fake_admin(ctx_, method, path, params=None, body=None, timeout=None):
         assert path.endswith("/institute/v1/details-non-batches/inst-1")
-        return {"institute_name": "Shiksha Nation", "institute_logo_file_id": "logo-1", "institute_theme_code": "emerald",
-                "learner_portal_url": "https://learn.shikshanation.com", "admin_portal_url": "https://admin.shikshanation.com",
+        return {"institute_name": "Example Academy", "institute_logo_file_id": "logo-1", "institute_theme_code": "emerald",
+                "learner_portal_url": "https://learn.exampleacademy.com", "admin_portal_url": "https://admin.exampleacademy.com",
                 "setting": json.dumps({"setting": {"NAMING_SETTING": {"data": {"data": [
                     {"key": "Course", "systemValue": "Course", "customValue": "Program"},
                     {"key": "Level", "systemValue": "Level", "customValue": "Level"}]}}}})}
@@ -594,13 +594,13 @@ async def test_whoami_returns_user_and_institute_without_any_toggle(monkeypatch)
     out = json.loads(await execute_tool("whoami", {"institute_id": "evil"}, ctx(("TEACHER",)), {"enabled_tools": [], "role_overrides": {}}))
     assert out["user"] == {"user_id": "user-1", "roles": ["TEACHER"], "full_name": "Priya Sharma", "email": "priya@acme.edu",
                            "mobile": "+91 99", "profile_photo_url": "https://cdn/pic-1.png"}
-    assert out["institute"]["name"] == "Shiksha Nation" and out["institute"]["logo_url"] == "https://cdn/logo-1.png"
+    assert out["institute"]["name"] == "Example Academy" and out["institute"]["logo_url"] == "https://cdn/logo-1.png"
     assert out["institute"]["theme"] == "emerald" and out["institute"]["terminology"] == {"Course": "Program"}
-    assert "Priya Sharma" in out["note"] and "Shiksha Nation" in out["note"]
+    assert "Priya Sharma" in out["note"] and "Example Academy" in out["note"]
 
     # The overview's profile section is the same data, but that tool IS gated.
     out = json.loads(await execute_tool("get_institute_overview", {"sections": ["profile"]}, ctx(), {"enabled_tools": ["institute_overview"], "role_overrides": {}}))
-    assert out["profile"]["name"] == "Shiksha Nation"
+    assert out["profile"]["name"] == "Example Academy"
     denied = json.loads(await execute_tool("get_institute_overview", {"sections": ["profile"]}, ctx(), {"enabled_tools": [], "role_overrides": {}}))
     assert denied["error"] == "tool_not_permitted"
 

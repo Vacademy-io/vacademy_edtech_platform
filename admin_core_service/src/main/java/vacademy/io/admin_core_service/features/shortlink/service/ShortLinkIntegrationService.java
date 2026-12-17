@@ -92,7 +92,7 @@ public class ShortLinkIntegrationService {
      * at the hint.</p>
      *
      * @param shortCodeHint desired code, e.g. a mobile number so the link reads
-     *                      {@code u.suchbliss.com/s/919829227181}. Anything readable
+     *                      {@code u.suchbliss.com/s/919000010182}. Anything readable
      *                      here is also guessable — do not pass a hint that would let
      *                      someone enumerate learners where the destination is not
      *                      itself behind a login.

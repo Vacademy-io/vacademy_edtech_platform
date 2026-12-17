@@ -38,7 +38,7 @@ SMOKE = [
     "ये तो अच्छी बात है सर।", "that's actually a good performance।",
     "हमारे यहाँ 50+ faculties हैं और सभी full-time payroll पर हैं — वो सिर्फ class लेते हैं।",
     "So the reason I called — we work with yoga teachers on everything around their online classes.",
-    "Which number should I send the invite to?", "9 4 2 5 6 7 7 7 0 7",
+    "Which number should I send the invite to?", "9 0 0 0 0 1 0 1 6 5",
 ]
 
 _SENT = re.compile(r"(?<=[.!?।])\s+")

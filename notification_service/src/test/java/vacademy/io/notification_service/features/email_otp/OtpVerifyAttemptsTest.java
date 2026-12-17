@@ -36,9 +36,9 @@ class OtpVerifyAttemptsTest {
         ReflectionTestUtils.setField(service, "emailService", mock(EmailService.class));
         ReflectionTestUtils.setField(service, "originInstituteResolver", mock(OriginInstituteResolver.class));
         ReflectionTestUtils.setField(service, "productConfigClient", mock(ProductConfigClient.class));
-        stored = EmailOtp.builder().id("otp-1").email("learner@gmail.com").otp("123456")
+        stored = EmailOtp.builder().id("otp-1").email("person37@example.com").otp("123456")
                 .createdAt(new Date()).build();
-        when(repo.findTopByEmailOrderByCreatedAtDesc("learner@gmail.com")).thenReturn(Optional.of(stored));
+        when(repo.findTopByEmailOrderByCreatedAtDesc("person37@example.com")).thenReturn(Optional.of(stored));
         when(repo.takeVerifyAttempt(eq("otp-1"), anyInt())).thenAnswer(inv -> {
             int max = inv.getArgument(1);
             if (used.get() >= max) return 0;
@@ -53,41 +53,41 @@ class OtpVerifyAttemptsTest {
 
     @Test
     void correctCodeVerifiesAndIsMarked() {
-        assertTrue(service.verifyEmailOtp("123456", "learner@gmail.com"));
+        assertTrue(service.verifyEmailOtp("123456", "person37@example.com"));
         verify(repo).consumeVerified("otp-1");
     }
 
     @Test
     void wrongCodeFailsWithoutMarking() {
-        assertFalse(service.verifyEmailOtp("000000", "learner@gmail.com"));
+        assertFalse(service.verifyEmailOtp("000000", "person37@example.com"));
         verify(repo, never()).consumeVerified(any());
     }
 
     @Test
     void fourWrongThenCorrectStillVerifies() {
-        for (int i = 0; i < 4; i++) assertFalse(service.verifyEmailOtp("000000", "learner@gmail.com"));
-        assertTrue(service.verifyEmailOtp("123456", "learner@gmail.com"));
+        for (int i = 0; i < 4; i++) assertFalse(service.verifyEmailOtp("000000", "person37@example.com"));
+        assertTrue(service.verifyEmailOtp("123456", "person37@example.com"));
     }
 
     @Test
     void afterFiveWrongEvenTheCorrectCodeFails() {
-        for (int i = 0; i < 5; i++) assertFalse(service.verifyEmailOtp("000000", "learner@gmail.com"));
-        assertFalse(service.verifyEmailOtp("123456", "learner@gmail.com"));
+        for (int i = 0; i < 5; i++) assertFalse(service.verifyEmailOtp("000000", "person37@example.com"));
+        assertFalse(service.verifyEmailOtp("123456", "person37@example.com"));
         verify(repo, never()).consumeVerified(any());
     }
 
     @Test
     void correctCodeCanBeSubmittedAgainWithinItsWindow() {
         // Login retries after the session-limit dialog send the same code again.
-        assertTrue(service.verifyEmailOtp("123456", "learner@gmail.com"));
-        assertTrue(service.verifyEmailOtp("123456", "learner@gmail.com"));
+        assertTrue(service.verifyEmailOtp("123456", "person37@example.com"));
+        assertTrue(service.verifyEmailOtp("123456", "person37@example.com"));
     }
 
     @Test
     void expiredCodeKeepsTheSameMessage() {
         stored.setCreatedAt(new Date(System.currentTimeMillis() - 11 * 60 * 1000));
         VacademyException e = assertThrows(VacademyException.class,
-                () -> service.verifyEmailOtp("123456", "learner@gmail.com"));
+                () -> service.verifyEmailOtp("123456", "person37@example.com"));
         assertEquals("OTP has expired. Please request a new one.", e.getMessage());
         verify(repo, never()).takeVerifyAttempt(any(), anyInt());
     }

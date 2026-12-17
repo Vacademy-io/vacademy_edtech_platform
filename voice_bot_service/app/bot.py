@@ -3506,9 +3506,9 @@ class NoRepeatGate(FrameProcessor):
         # one full stop.
         text = re.sub(r"\.{2,}(\s*$)", r".\1", text)
         text = re.sub(r"\s*\.{2,}\s*", ", ", text)
-        # A 10-digit run is a phone number, and a TTS reads "9425677707" as a
+        # A 10-digit run is a phone number, and a TTS reads "9000010165" as a
         # nine-billion numeral (call 4565478b, 2026-09-10: "क्या मैं ये link आपके
-        # WhatsApp number 9425677707 पर भेज दूँ?"). Space the digits so it is
+        # WhatsApp number 9000010165 पर भेज दूँ?"). Space the digits so it is
         # read out one by one, which is also how the prompt asks for numbers.
         text = re.sub(r"(?<!\d)(\d{10})(?!\d)", lambda m: " ".join(m.group(1)), text)
         if "/" in text:
@@ -3894,7 +3894,7 @@ class NoRepeatGate(FrameProcessor):
                     logger.exception("no-repeat: next-step request failed")
             # A short line with no question is all that survived the
             # already-said drops: nothing new reached the caller. Call f6764346
-            # (2026-09-30): "समझ सकती हूँ सर। + the Shiksha Nation line (already
+            # (2026-09-30): "समझ सकती हूँ सर। + the Example Academy line (already
             # said)" left "समझ सकती हूँ सर।", 8.2 s of silence and "are you
             # there?". No word list can name every acknowledgment; the shape can.
             if (self._real_this_reply and (self._held_tail or self._held_question)
@@ -6137,7 +6137,7 @@ def opening_intro_secs(opening: str, names) -> float:
     is calling: up to the end of the last of `names` (the agent's name, the
     institute) found in it, at opening_expected_secs' rate. 0.0 when it names
     neither — a bare greeting, and the prompt already has the first reply
-    introduce. Shreya's "…मैं श्रेया बोल रही हूँ Shiksha Nation से" ends at
+    introduce. Shreya's "…मैं श्रेया बोल रही हूँ Example Academy से" ends at
     ~3.3 s of 14 (2.9 s of the real 12.4 s audio)."""
     low = (opening or "").casefold()
     end = 0
@@ -6194,7 +6194,7 @@ def _clean_lead_name(name) -> Optional[str]:
 
 
 def _lead_name_is_phone(name) -> bool:
-    """Is this "name" actually a phone number? ("919425677707", "+91 94256 77707")
+    """Is this "name" actually a phone number? ("919000010165", "+91 90000 10165")
     Mostly digits and at least seven of them — a real name never is, and digit-
     heavy junk ("Lead #4521-A") deserves the same treatment as a bare number."""
     s = str(name or "")
@@ -6715,7 +6715,7 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
            "Usually answer directly: \u2018Haan, accommodation shivir mein hi hai\u2019 beats \u2018Achha. "
            "Toh accommodation\u2026\u2019.")
     )
-    # Founder, 2026-08-12, on a live Shiksha Nation call: "every time the person
+    # Founder, 2026-08-12, on a live Example Academy call: "every time the person
     # answers, the AI again says okay. It asked how many marks, the person said
     # ninety-four, and it comes back 'okay, you got ninety-four'. There is no need
     # to reconfirm every time — it looks like an AI." Three turns in a row opened
@@ -7018,7 +7018,7 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
 
     # When a scripted opening is configured we SPEAK IT VERBATIM before the model
     # ever runs. Authored prompts are usually a call SCRIPT whose first block is
-    # that very introduction (Shiksha Nation's is written as "Bot: Hi! I'm Ameet
+    # that very introduction (Example Academy's is written as "Bot: Hi! I'm Ameet
     # calling from…"), so without this the model reads the script from the top and
     # delivers the introduction a second time — which is exactly what callers heard.
     # Naming the opening verbatim also gives LANGUAGE STABILITY something to anchor

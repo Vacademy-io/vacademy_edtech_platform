@@ -161,7 +161,7 @@ class EngagementMeetingIntentTest {
             moved.setMeetLink("https://meet.google.com/abc-defg-hij");
             when(publicBooking.reschedule(eq("tok-1"), any())).thenReturn(moved);
             llmSays("Theek hai, aapki meeting move ho gayi. Link: https://meet.google.com/abc-defg-hij");
-            assertTrue(svc.handle("i1", "WHATSAPP", "9968858268", null, "bhai meeting ko monday kar do", "w9"));
+            assertTrue(svc.handle("i1", "WHATSAPP", "9000010178", null, "bhai meeting ko monday kar do", "w9"));
             ArgumentCaptor<EngagementAction> sent = ArgumentCaptor.forClass(EngagementAction.class);
             verify(dispatcher).dispatchClaimed(sent.capture(), isNull(), any(), eq(true));
             assertEquals("WHATSAPP", sent.getValue().getChannel());
@@ -171,7 +171,7 @@ class EngagementMeetingIntentTest {
             when(dispatcher.dispatchClaimed(any(), any(), any(), eq(true))).thenAnswer(inv -> inv.getArgument(0));
             llmSays("Done! Join here: https://evil.example/phish");
             when(members.claimHandledReply(any(), any(), any())).thenReturn(1);
-            assertTrue(svc.handle("i1", "WHATSAPP", "9968858268", null, "please move it to monday", "w10"));
+            assertTrue(svc.handle("i1", "WHATSAPP", "9000010178", null, "please move it to monday", "w10"));
             verify(dispatcher).dispatchClaimed(sent.capture(), isNull(), any(), eq(true));
             assertFalse(sent.getValue().getDraftBody().contains("evil.example"), sent.getValue().getDraftBody());
         }
@@ -196,7 +196,7 @@ class EngagementMeetingIntentTest {
             doReturn(new EngagementMeetingIntentService.MeetingRequest("RESCHEDULE", null))
                     .when(svc).readRequest(any(), any(), any(), any(), any());
             llmSays("Zaroor! Aapko meeting kab rakhni hai? Din aur time bata dijiye.");
-            assertTrue(svc.handle("i1", "WHATSAPP", "9968858268", null, "can we reschedule my meeting", "w11"));
+            assertTrue(svc.handle("i1", "WHATSAPP", "9000010178", null, "can we reschedule my meeting", "w11"));
             ArgumentCaptor<EngagementAction> sent = ArgumentCaptor.forClass(EngagementAction.class);
             verify(dispatcher).dispatchClaimed(sent.capture(), isNull(), any(), eq(true));
             assertEquals("WHATSAPP", sent.getValue().getChannel());
@@ -209,7 +209,7 @@ class EngagementMeetingIntentTest {
         void cancelGoesToTeam() throws Exception {
             doReturn(new EngagementMeetingIntentService.MeetingRequest("CANCEL", null))
                     .when(svc).readRequest(any(), any(), any(), any(), any());
-            assertTrue(svc.handle("i1", "WHATSAPP", "9968858268", null, "Sorry I can't make it", "w1"));
+            assertTrue(svc.handle("i1", "WHATSAPP", "9000010178", null, "Sorry I can't make it", "w1"));
             verify(publicBooking, never()).reschedule(any(), any());
             ArgumentCaptor<EngagementAction> saved = ArgumentCaptor.forClass(EngagementAction.class);
             verify(actions).save(saved.capture());

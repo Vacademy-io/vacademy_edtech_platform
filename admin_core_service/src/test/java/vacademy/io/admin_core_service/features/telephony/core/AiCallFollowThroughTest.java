@@ -100,7 +100,7 @@ class AiCallFollowThroughTest {
         r.setCallLogId("log1");
         r.setCampaignId("agent1");
         r.setCustomerName("Priyanshu");
-        r.setPhoneNumber("+919968858268");
+        r.setPhoneNumber("+919000010178");
         r.setAiSummary("Teacher interested in Tutezy; asked for a callback.");
         r.setCallStart(callAt);
         return r;

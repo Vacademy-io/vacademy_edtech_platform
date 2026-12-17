@@ -277,7 +277,7 @@ public class LiveSessionPaymentService {
         return info;
     }
 
-    /** "rahul@gmail.com" → "ra•••@gmail.com". */
+    /** "person40@example.com" → "ra•••@gmail.com". */
     static String maskEmail(String email) {
         if (!StringUtils.hasText(email)) {
             return null;

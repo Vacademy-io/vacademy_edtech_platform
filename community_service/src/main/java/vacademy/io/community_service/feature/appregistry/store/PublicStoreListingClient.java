@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
  * <p><b>Two things it deliberately refuses to do.</b>
  * <ul>
  *   <li><b>macOS.</b> Apple's lookup keys on bundle id and ignores the {@code entity} filter for a
- *       bundle that ships both — verified live: {@code io.shikshanationapp.com} returns
+ *       bundle that ships both — verified live: one such bundle returns
  *       {@code kind=software} v1.0.2 for {@code entity=macSoftware} too. Reporting that on a Mac
  *       App Store row is the same defect as a missing {@code filter[platform]}, so Mac (and
  *       Windows, which has no public equivalent) simply are not covered here.</li>

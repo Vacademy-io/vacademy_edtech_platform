@@ -91,8 +91,8 @@ class CrmAuditNarratorNamingTest {
         when(audienceResponses.findByUserId("user-3")).thenReturn(List.of(response("Chandrama", "c@example.com", null)));
         assertEquals("Chandrama", narrator.leadUserFor("user-3"), "a name on the form beats the email");
 
-        when(audienceResponses.findByUserId("user-4")).thenReturn(List.of(response(null, null, "917355167749")));
-        assertEquals("917355167749", narrator.leadUserFor("user-4"));
+        when(audienceResponses.findByUserId("user-4")).thenReturn(List.of(response(null, null, "919000010189")));
+        assertEquals("919000010189", narrator.leadUserFor("user-4"));
     }
 
     @Test

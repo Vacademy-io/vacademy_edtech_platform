@@ -106,11 +106,11 @@ describe('role label', () => {
 });
 
 describe('filterInstitutesByQuery', () => {
-    const list = [{ name: 'Shiksha Nation' }, { name: 'École Normale' }, { name: 'Vacademy' }];
+    const list = [{ name: 'Example Academy' }, { name: 'École Normale' }, { name: 'Vacademy' }];
     it('matches case- and accent-insensitively; blank query returns all', () => {
         expect(filterInstitutesByQuery(list, '')).toHaveLength(3);
-        expect(filterInstitutesByQuery(list, '  nation ').map((i) => i.name)).toEqual([
-            'Shiksha Nation',
+        expect(filterInstitutesByQuery(list, '  example ').map((i) => i.name)).toEqual([
+            'Example Academy',
         ]);
         expect(filterInstitutesByQuery(list, 'ecole').map((i) => i.name)).toEqual([
             'École Normale',

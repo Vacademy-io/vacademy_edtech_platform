@@ -100,7 +100,7 @@ class LeadReattemptContactTest {
 
     @Test
     void aDifferentPhoneIsNamedAsTheNewNumber() {
-        primaryPhone("+918347649467");
+        primaryPhone("+919000010163");
         service.logReattempt(primary(), repeat(" +919023884961 "), "Google Ads", "Gujarat-ADCT");
         String[] entry = logged();
         assertEquals("Enquired again via Google Ads · Gujarat-ADCT · new number +919023884961", entry[0]);
@@ -109,8 +109,8 @@ class LeadReattemptContactTest {
 
     @Test
     void theSamePhoneLeavesTheEntryAsBefore() {
-        primaryPhone("918347649467");
-        service.logReattempt(primary(), repeat("+91 83476-49467"), "Google Ads", "Gujarat-ADCT");
+        primaryPhone("919000010163");
+        service.logReattempt(primary(), repeat("+91 90000-10163"), "Google Ads", "Gujarat-ADCT");
         String[] entry = logged();
         assertEquals("Enquired again via Google Ads · Gujarat-ADCT", entry[0]);
         assertNull(entry[1]);
@@ -137,51 +137,51 @@ class LeadReattemptContactTest {
 
     @Test
     void theLeadIsNeverLoadedAsAnEntity() {
-        primary("+918347649467", "old@gmail.com");
-        service.logReattempt(primary(), repeat("+919023884961", "new@gmail.com"), "Google Ads", null);
+        primary("+919000010163", "old@gmail.com");
+        service.logReattempt(primary(), repeat("+919023884961", "person2@example.com"), "Google Ads", null);
         verify(responses, never()).findById(any());
     }
 
     @Test
     void aDifferentRealEmailIsNamedAsTheNewEmail() {
-        primary("+918347649467", "old@gmail.com");
-        service.logReattempt(primary(), repeat("+918347649467", " New@Gmail.com "), "Meta Lead Ads", "PGDCC");
+        primary("+919000010163", "old@gmail.com");
+        service.logReattempt(primary(), repeat("+919000010163", " person2@example.com "), "Meta Lead Ads", "PGDCC");
         String[] entry = logged();
-        assertEquals("Enquired again via Meta Lead Ads · PGDCC · new email New@Gmail.com", entry[0]);
+        assertEquals("Enquired again via Meta Lead Ads · PGDCC · new email person2@example.com", entry[0]);
         assertNull(entry[1]);
-        assertEquals("New@Gmail.com", entry[2]);
+        assertEquals("person2@example.com", entry[2]);
     }
 
     @Test
     void sameEmailIgnoringCaseAddsNothing() {
-        primary("+918347649467", "Old@gmail.com");
-        service.logReattempt(primary(), repeat("+918347649467", "old@GMAIL.com"), "Meta Lead Ads", null);
+        primary("+919000010163", "Old@gmail.com");
+        service.logReattempt(primary(), repeat("+919000010163", "old@GMAIL.com"), "Meta Lead Ads", null);
         assertEquals("Enquired again via Meta Lead Ads", logged()[0]);
     }
 
     @Test
     void bothNewNumberAndNewEmailAreNamed() {
-        primary("+918347649467", "old@gmail.com");
-        service.logReattempt(primary(), repeat("+919023884961", "new@gmail.com"), "Google Ads", "Gujarat-ADCT");
-        assertEquals("Enquired again via Google Ads · Gujarat-ADCT · new number +919023884961 · new email new@gmail.com",
+        primary("+919000010163", "old@gmail.com");
+        service.logReattempt(primary(), repeat("+919023884961", "person2@example.com"), "Google Ads", "Gujarat-ADCT");
+        assertEquals("Enquired again via Google Ads · Gujarat-ADCT · new number +919023884961 · new email person2@example.com",
                 logged()[0]);
     }
 
     @Test
     void placeholderEmailsAreNeverNamed() {
-        primary("+918347649467", "old@gmail.com");
-        service.logReattempt(primary(), repeat("+918347649467", "raj918347649467@vacademy.com"), "Meta Lead Ads", null);
+        primary("+919000010163", "old@gmail.com");
+        service.logReattempt(primary(), repeat("+919000010163", "raj919000010163@vacademy.com"), "Meta Lead Ads", null);
         assertEquals("Enquired again via Meta Lead Ads", logged()[0]);
 
         reset(timeline);
-        service.logReattempt(primary(), repeat("+918347649467", "8347649467@emailid.no"), "Meta Lead Ads", null);
+        service.logReattempt(primary(), repeat("+919000010163", "9000010163@emailid.no"), "Meta Lead Ads", null);
         assertEquals("Enquired again via Meta Lead Ads", logged()[0]);
     }
 
     @Test
     void aRealEmailReplacingAPlaceholderIsNew() {
-        primary("+918347649467", "8347649467@emailid.no");
-        service.logReattempt(primary(), repeat("+918347649467", "real@gmail.com"), "Meta Lead Ads", null);
+        primary("+919000010163", "9000010163@emailid.no");
+        service.logReattempt(primary(), repeat("+919000010163", "real@gmail.com"), "Meta Lead Ads", null);
         assertEquals("Enquired again via Meta Lead Ads · new email real@gmail.com", logged()[0]);
     }
 
@@ -201,10 +201,10 @@ class LeadReattemptContactTest {
     @Test
     void enquiryContactsAreDistinctOldestFirstWithoutPlaceholders() {
         List<AudienceResponseRepository.EnquiryContactRow> rows = List.of(
-                row("r1", "+918347649467", "8347649467@emailid.no", "Re-marketing"),
-                row("r2", " +919023884961 ", "Payal@gmail.com", "Gujarat-ADCT"),
-                row("r3", "918347649467", "payal@GMAIL.com", "Walk-in"),
-                row("r4", null, "x918347649467@vacademy.com", "Empty"),
+                row("r1", "+919000010163", "9000010163@emailid.no", "Re-marketing"),
+                row("r2", " +919023884961 ", "person18@example.com", "Gujarat-ADCT"),
+                row("r3", "919000010163", "Person18@EXAMPLE.com", "Walk-in"),
+                row("r4", null, "x919000010163@vacademy.com", "Empty"),
                 row("r5", " ", "other@yahoo.com", "Website"));
         when(responses.findEnquiryContactsOfLeadPerson("resp-old")).thenReturn(rows);
         List<String> checked = new java.util.ArrayList<>();
@@ -212,17 +212,17 @@ class LeadReattemptContactTest {
         LeadEnquiryContactsDTO contacts = service.findEnquiryContacts("resp-old", checked::add);
 
         assertEquals(List.of("inst-1"), checked);
-        assertEquals(List.of("+918347649467", "+919023884961"),
+        assertEquals(List.of("+919000010163", "+919023884961"),
                 contacts.getPhones().stream().map(LeadEnquiryContactsDTO.Contact::getValue).toList());
         assertEquals("r1", contacts.getPhones().get(0).getResponseId());
-        assertEquals(List.of("Payal@gmail.com", "other@yahoo.com"),
+        assertEquals(List.of("person18@example.com", "other@yahoo.com"),
                 contacts.getEmails().stream().map(LeadEnquiryContactsDTO.Contact::getValue).toList());
         assertEquals("Gujarat-ADCT", contacts.getEmails().get(0).getCampaignName());
     }
 
     @Test
     void enquiryContactsAreRefusedWithoutAccessAndEmptyForAnUnknownLead() {
-        List<AudienceResponseRepository.EnquiryContactRow> one = List.of(row("r1", "+918347649467", null, "x"));
+        List<AudienceResponseRepository.EnquiryContactRow> one = List.of(row("r1", "+919000010163", null, "x"));
         when(responses.findEnquiryContactsOfLeadPerson("resp-old")).thenReturn(one);
         assertThrows(ForbiddenException.class, () -> service.findEnquiryContacts("resp-old", id -> {
             throw new ForbiddenException("no");

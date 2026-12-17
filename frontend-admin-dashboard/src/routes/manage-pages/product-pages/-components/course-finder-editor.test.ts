@@ -10,7 +10,7 @@ import { stripSharedPrefix } from './CourseFinderEditor';
 
 describe('stripSharedPrefix', () => {
     it('cuts at the separator, not mid-word', () => {
-        // Shiksha Nation's real course names. A character-exact common prefix
+        // Example Academy's real course names. A character-exact common prefix
         // is "UnlockX Scholarship Test - Class ", which would leave "6" / "7".
         const names = [
             'UnlockX Scholarship Test - Class 6',

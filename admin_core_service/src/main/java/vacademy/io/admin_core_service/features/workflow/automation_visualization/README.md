@@ -489,7 +489,7 @@ This example shows a workflow that syncs a user and their enrollments to an exte
         },
         "Admin Emails": [
           {
-            "Email": "punitpunde@gmail.com"
+            "Email": "person35@example.com"
           },
           {
             "Email": "another-admin@example.com"

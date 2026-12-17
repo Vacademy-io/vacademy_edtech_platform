@@ -70,8 +70,8 @@ const respondWith = (platforms: Array<Record<string, unknown>>) => {
             apps: [
                 {
                     id: 'app-1',
-                    name: 'Shiksha Nation',
-                    display_name: 'Shiksha Nation',
+                    name: 'Example Academy',
+                    display_name: 'Example Academy',
                     package_name: 'com.vacademy.sn',
                     platforms,
                 },
@@ -89,7 +89,7 @@ describe('AppStatusSettings — what an institute sees about its own app', () =>
         respondWith([platform()]);
         render(<AppStatusSettings />);
 
-        expect(await screen.findByText('Shiksha Nation')).toBeInTheDocument();
+        expect(await screen.findByText('Example Academy')).toBeInTheDocument();
         expect(screen.getByText('com.vacademy.sn')).toBeInTheDocument();
         expect(screen.getByText('2.4.5 (245)')).toBeInTheDocument();
         expect(screen.getByText('Live')).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('AppStatusSettings — what an institute sees about its own app', () =>
         it('shows no OTA line on Windows or macOS — those shells never receive a bundle', async () => {
             respondWith([
                 platform({ platform: 'MACOS', app_id: 'io.zoeedtech.app', ota: null }),
-                platform({ platform: 'WINDOWS', app_id: 'ShikshaNation.ZOEEdtech', ota: null }),
+                platform({ platform: 'WINDOWS', app_id: 'ExampleAcademy.ZOEEdtech', ota: null }),
             ]);
             render(<AppStatusSettings />);
 
@@ -322,7 +322,7 @@ describe('AppStatusSettings — what an institute sees about its own app', () =>
             respondWith([platform()]);
             render(<AppStatusSettings />);
 
-            await screen.findByText('Shiksha Nation');
+            await screen.findByText('Example Academy');
             expect(screen.queryByText('Rejected by the store')).not.toBeInTheDocument();
         });
     });

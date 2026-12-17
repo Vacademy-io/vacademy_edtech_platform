@@ -80,7 +80,7 @@ class UsageAllowanceServiceTest {
     }
 
     @Test
-    void proposalExampleShikshaNationScale() {
+    void proposalExampleExampleAcademyScale() {
         UsageAllowance a = allowance(10, 50, 5, 2);
         AllowanceStatus s = UsageAllowanceService.price(a, NOV, 30, 3137 * GB, 701 * GB);
         assertEquals(15635.0, s.getStorageCharge());

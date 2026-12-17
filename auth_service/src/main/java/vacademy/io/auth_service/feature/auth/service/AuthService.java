@@ -365,7 +365,7 @@ public class AuthService {
      * Username is the last dedupe key. A hit there is only the same person when nothing
      * on record says otherwise: generated usernames (4 letters + 4 characters) collide,
      * and learner signup sends the email prefix, so "john" from john@yahoo.com used to
-     * land on the account of john@gmail.com. Refuse the match only on positive evidence —
+     * land on the account of person9@example.com. Refuse the match only on positive evidence —
      * both sides carry an email and they differ, or both carry a phone and they differ —
      * so an account that has no email yet still matches as before.
      *
@@ -898,7 +898,7 @@ public class AuthService {
 
     /**
      * Finds the latest user by mobile number, handling various formats.
-     * Supports: +917999742868, 7999742868, 917999742868, or any country code.
+     * Supports: +919000010190, 9000010190, 919000010190, or any country code.
      * 
      * @param mobileNumber the phone number in any format
      * @return Optional containing UserDTO if found, empty otherwise

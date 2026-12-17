@@ -99,7 +99,7 @@ const page = (overrides: Partial<OutstandingLearnersPage['content'][number]>): O
         {
             user_id: 'u1',
             full_name: 'MD ARSELAN',
-            email: 'arsalaniyanomaniya@gmail.com',
+            email: 'person34@example.com',
             mobile_number: null,
             course_name: 'DNS / IMUCET Course - Installment',
             payment_type: 'Custom Installment',

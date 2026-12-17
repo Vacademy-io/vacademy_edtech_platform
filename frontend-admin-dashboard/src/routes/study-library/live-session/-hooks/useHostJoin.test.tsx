@@ -92,7 +92,7 @@ describe('useHostJoin — provider routing', () => {
         const tab = fakeTab();
         openSpy.mockReturnValueOnce(tab);
         get.mockResolvedValue({
-            data: { joinUrl: 'https://meet.google.com/abc-defg-hij', cohostEmail: 't@gmail.com' },
+            data: { joinUrl: 'https://meet.google.com/abc-defg-hij', cohostEmail: 'person23@example.com' },
         });
 
         await resolver()({ ...base, linkType: 'google meet' })?.run();
@@ -110,7 +110,7 @@ describe('useHostJoin — provider routing', () => {
         get.mockResolvedValue({
             data: {
                 joinUrl: 'https://meet.google.com/abc-defg-hij',
-                cohostEmail: 't@gmail.com',
+                cohostEmail: 'person23@example.com',
                 cohostJustAdded: true,
             },
         });

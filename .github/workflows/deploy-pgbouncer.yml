@@ -55,6 +55,7 @@ jobs:
         run: |
           helm template vacademy-services \
             ./vacademy_devops/vacademy-services \
+            --set env.required=false \
             --set pgbouncer.dbHost=${{ secrets.PGBOUNCER_DB_HOST }} \
             --set pgbouncer.dbReadHost=${{ secrets.PGBOUNCER_DB_READ_HOST }} \
             --set pgbouncer.dbUsername=${{ secrets.DB_USERNAME }} \
@@ -66,6 +67,7 @@ jobs:
         run: |
           helm template vacademy-services \
             ./vacademy_devops/vacademy-services \
+            --set env.required=false \
             --set pgbouncer.dbHost=${{ secrets.PGBOUNCER_DB_HOST }} \
             --set pgbouncer.dbReadHost=${{ secrets.PGBOUNCER_DB_READ_HOST }} \
             --set pgbouncer.dbUsername=${{ secrets.DB_USERNAME }} \
@@ -74,6 +76,7 @@ jobs:
             | kubectl apply -f -
           helm template vacademy-services \
             ./vacademy_devops/vacademy-services \
+            --set env.required=false \
             --set pgbouncer.dbHost=${{ secrets.PGBOUNCER_DB_HOST }} \
             --set pgbouncer.dbReadHost=${{ secrets.PGBOUNCER_DB_READ_HOST }} \
             --set pgbouncer.dbUsername=${{ secrets.DB_USERNAME }} \

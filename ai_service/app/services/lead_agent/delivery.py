@@ -95,7 +95,7 @@ def best_contacts(lead: dict, gate_cfg: Optional[dict] = None) -> Tuple[Optional
 
     The email: a decision maker's own mailbox first, then by whose it is: the organisation's own
     domain, a sister domain or a Gmail carrying its name, one tied to a named person, an unnamed Gmail
-    last (2026-10-29: aadharinstitute.com was sent iguruji.in@gmail.com while aadharinstitute@gmail.com
+    last (2026-10-29: one institute was sent person3@example.com while person28@example.com
     was on the lead). The phone by _phone_rank. Ties keep the rated order (best first).
 
     gate_cfg with org_email_only (models.Gate): only a business email is sent (engine_api.business_email:

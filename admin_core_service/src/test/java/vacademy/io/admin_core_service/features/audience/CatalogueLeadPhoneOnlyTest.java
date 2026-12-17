@@ -91,14 +91,14 @@ class CatalogueLeadPhoneOnlyTest {
     @Test
     @SuppressWarnings("unchecked")
     void phoneOnlyLeadIsStoredWithoutAnEmailOnTheLead() {
-        String id = service.submitCatalogueLead(lead(null, "+91 79998 73846"), true);
+        String id = service.submitCatalogueLead(lead(null, "+91 90000 10166"), true);
         assertEquals("3f2b8c4e-1a2b-4c3d-9e8f-001122334455", id);
 
         ArgumentCaptor<UserDTO> user = ArgumentCaptor.forClass(UserDTO.class);
         verify(auth).createUserFromAuthService(user.capture(), eq("inst-1"), eq(false));
         // The pipeline's own placeholder (as Meta/Google webhook leads use), never a made-up address.
-        assertEquals("rajsingh917999873846@vacademy.com", user.getValue().getEmail());
-        assertEquals("+91 79998 73846", user.getValue().getMobileNumber());
+        assertEquals("rajsingh919000010166@vacademy.com", user.getValue().getEmail());
+        assertEquals("+91 90000 10166", user.getValue().getMobileNumber());
 
         ArgumentCaptor<AudienceResponse> saved = ArgumentCaptor.forClass(AudienceResponse.class);
         verify(responses).save(saved.capture());
@@ -117,7 +117,7 @@ class CatalogueLeadPhoneOnlyTest {
 
     @Test
     void theCatalogueFormStillRequiresAnEmail() {
-        assertThrows(VacademyException.class, () -> service.submitCatalogueLead(lead(null, "+91 79998 73846")));
+        assertThrows(VacademyException.class, () -> service.submitCatalogueLead(lead(null, "+91 90000 10166")));
         assertThrows(VacademyException.class, () -> service.submitCatalogueLead(lead(null, null), true));
         verifyNoInteractions(auth);
     }

@@ -1144,7 +1144,7 @@ async def test_a_cached_sentence_is_heard_at_60_percent_of_its_audio_and_said_on
     Navana sentence's is released — and pipecat's late copy must be dropped:
     one TTSTextFrame per sentence, carrying the context's append_to_context."""
     from pipecat.frames.frames import TTSTextFrame
-    line = "Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है।"
+    line = "Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है।"
     tts = _install_queue_tts(monkeypatch, tmp_path, [(line, 1000)])
     await _speak(tts, line, "ctx-cached", append_to_context=False)
     kinds = _kinds(tts.queue)
@@ -1165,7 +1165,7 @@ async def test_a_cached_question_keeps_its_text_behind_the_whole_clip(monkeypatc
     at 66 % and was never heard. A clip ending in a question keeps pipecat's own
     text frame, after the last chunk, exactly as before; nothing is armed to drop."""
     from pipecat.frames.frames import TTSTextFrame
-    opening = ("नमस्ते जी, मैं श्रेया बोल रही हूँ Shiksha Nation से। आपने live classes की "
+    opening = ("नमस्ते जी, मैं श्रेया बोल रही हूँ Example Academy से। आपने live classes की "
                "inquiry की थी। क्या मैं जान सकती हूँ कि किससे बात कर रही हूँ?")
     tts = _install_queue_tts(monkeypatch, tmp_path, [(opening, 1000)])
     await _speak(tts, opening, "ctx-open", append_to_context=False)
@@ -1186,7 +1186,7 @@ def test_ends_in_question():
     assert f('He asked "really?"')
     assert f("कौन-सा time ठीक रहेगा？")
     assert not f("Hello, is this Raman? I am Aarushi from Vacademy.")
-    assert not f("Shiksha Nation में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है।")
+    assert not f("Example Academy में हमारा focus सिर्फ syllabus पूरा करने पर नहीं है।")
     assert not f("")
 
 

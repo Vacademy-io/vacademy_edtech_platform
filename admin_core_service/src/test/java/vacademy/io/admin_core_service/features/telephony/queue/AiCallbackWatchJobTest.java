@@ -20,7 +20,7 @@ class AiCallbackWatchJobTest {
         EngagementPointsOfContact poc = mock(EngagementPointsOfContact.class);
         TimelineEventService timeline = mock(TimelineEventService.class);
         when(repo.findUnreachedEngineCallbacks(any())).thenReturn(List.<Object[]>of(new Object[]{
-                "q1", "inst1", "resp1", "user1", "+919968858268", "Priyanshu", "The call was placed but not answered (NO_ANSWER)."}));
+                "q1", "inst1", "resp1", "user1", "+919000010178", "Priyanshu", "The call was placed but not answered (NO_ANSWER)."}));
         when(repo.markAlerted("q1")).thenReturn(1);
         new AiCallbackWatchJob(repo, poc, timeline).sweep();
         verify(repo).markAlerted("q1");

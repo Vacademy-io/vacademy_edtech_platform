@@ -10,14 +10,14 @@ class SelfSignupCountryTest {
 
     @Test
     void theFormsCountryWins() {
-        assertEquals("United Arab Emirates", SelfSignupManager.countryOf(" United Arab Emirates ", "919425677707"));
+        assertEquals("United Arab Emirates", SelfSignupManager.countryOf(" United Arab Emirates ", "919000010165"));
         assertEquals("India", SelfSignupManager.countryOf("India", "971501234567"));
     }
 
     @Test
     void anIndianPhoneMeansIndiaWhenTheFormSaysNothing() {
-        assertEquals("India", SelfSignupManager.countryOf(null, "919425677707"));
-        assertEquals("India", SelfSignupManager.countryOf("  ", "919425677707"));
+        assertEquals("India", SelfSignupManager.countryOf(null, "919000010165"));
+        assertEquals("India", SelfSignupManager.countryOf("  ", "919000010165"));
     }
 
     @Test
