@@ -37,7 +37,7 @@ public class ContentLibraryFiles {
     public ContentLibraryFiles(InternalClientUtils client, ObjectMapper mapper,
                                @Value("${media.service.baseurl}") String mediaBaseUrl,
                                @Value("${spring.application.name:assessment_service}") String clientName,
-                               @Value("${content.library.copy-hosts:obj.diksha.gov.in,files.odev.oci.diksha.gov.in}") String hosts) {
+                               @Value("${content.library.copy-hosts:obj.diksha.gov.in,files.odev.oci.diksha.gov.in,d1om4dxj9e7kkd.cloudfront.net}") String hosts) {
         this.client = client;
         this.mapper = mapper;
         this.mediaBaseUrl = mediaBaseUrl.trim();
