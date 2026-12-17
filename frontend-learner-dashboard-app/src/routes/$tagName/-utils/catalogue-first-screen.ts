@@ -121,6 +121,8 @@ export interface FirstScreenSource {
     /** The bar's own colour: a dark header paints the dark theme's surface over the site colour. */
     barBackground: string;
     foreground: string;
+    /** A dark page's text colour; "" on a light page, which inherits the app's as before. */
+    pageColor: string;
     /** The first htmlBlock, already strict. */
     html: string;
     css: string;
@@ -130,23 +132,44 @@ export interface FirstScreenSource {
     text: string;
 }
 
+/*
+ * The keys that have been checked against the renderer. A header, home page or first block
+ * carrying anything else is not pre-rendered: many of them change what is drawn
+ * (showCondition, visibleWhen, style, hideSiteChrome, barSize, ...), and a key added
+ * tomorrow should switch this off rather than make the copy disagree with the app.
+ */
+const HEADER_PROPS = new Set(["logo", "title", "navigation", "authLinks", "showSearch"]);
+const PAGE_KEYS = new Set(["id", "route", "title", "seo", "components", "enabled", "published"]);
+const BLOCK_KEYS = new Set(["id", "type", "props", "enabled"]);
+const only = (value: unknown, allowed: Set<string>): boolean =>
+    Object.keys((value as object) ?? {}).every((key) => allowed.has(key));
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- the catalogue JSON is untyped here */
 /** What to draw for this catalogue's home page, or null when it cannot be reproduced. */
 export const firstScreenSource = (catalogue: any): FirstScreenSource | null => {
     const global = catalogue?.globalSettings ?? {};
     // A translated site picks its language in the browser; the edge cannot know it.
     if (global.i18n) return null;
+    // A shop adds a category row to the header and pages of its own.
+    if (global.commerce) return null;
+    // An intro screen or a mandatory lead form comes before the page. The app takes the
+    // first "mandatory" anywhere in the JSON as the form's, so any true one counts.
+    if (catalogue?.introPage?.enabled) return null;
+    if (global.leadCollection?.enabled && /"mandatory"\s*:\s*true/.test(JSON.stringify(catalogue))) return null;
 
     const layout = global.layout ?? {};
     if (Object.keys(layout).some((k) => k !== "header" && k !== "footer")) return null;
     const header = layout.header;
-    if (header?.type !== "header" || header.enabled === false) return null;
+    if (header?.type !== "header" || header.enabled === false || !only(header.props, HEADER_PROPS)) return null;
 
     const home = (catalogue?.pages ?? []).find(
         (p: any) => p?.id === "home" || ["", "home", "homepage"].includes(String(p?.route || "").replace(/^\//, "").toLowerCase())
     );
-    const block = home?.components?.find((c: any) => c?.enabled !== false);
-    if (block?.type !== "htmlBlock" || (block.style && Object.keys(block.style).length)) return null;
+    if (!home || !only(home, PAGE_KEYS)) return null;
+    // A page with a header block of its own is laid out differently.
+    if (home.components?.some((c: any) => c?.type === "header")) return null;
+    const block = home.components?.find((c: any) => c?.enabled !== false);
+    if (block?.type !== "htmlBlock" || !only(block, BLOCK_KEYS)) return null;
 
     const rawHtml = String(block.props?.html || "");
     // The copy is on screen before the app's code has arrived. Its pictures would be fetched at
@@ -156,7 +179,8 @@ export const firstScreenSource = (catalogue: any): FirstScreenSource | null => {
     const css = toStrictCss(String(block.props?.css || ""));
     if (!html || css === null) return null;
 
-    const dark = String(header.style?.customClass || "").split(/\s+/).includes("dark");
+    const darkPage = global.mode === "dark";
+    const dark = darkPage || String(header.style?.customClass || "").split(/\s+/).includes("dark");
     const logo = String(header.props?.logo || "");
     const fonts = global.fonts?.enabled === false ? {} : (global.fonts ?? {});
     return {
@@ -165,6 +189,7 @@ export const firstScreenSource = (catalogue: any): FirstScreenSource | null => {
         background: safeColour(header.style?.backgroundColor) ?? (dark ? "#020817" : "#ffffff"),
         barBackground: dark ? "#020817" : (safeColour(header.style?.backgroundColor) ?? "#ffffff"),
         foreground: dark ? "#f8fafc" : "#0f172a",
+        pageColor: darkPage ? "#f8fafc" : "",
         html,
         css: `${css}img[data-held]{visibility:hidden}`,
         bodyFont: familyName(fonts.family),
@@ -232,6 +257,7 @@ export const renderFirstScreen = (source: FirstScreenSource, fonts: FontFaces): 
             .join("") +
         `<style id="vac-first-screen-css">${fonts.css}` +
         `#vac-first-screen{position:absolute;top:0;left:0;right:0;min-height:100vh;overflow:hidden;z-index:2147483000;background:${source.background};line-height:1.5;` +
+        (source.pageColor ? `color:${source.pageColor};` : "") +
         fontVar("--catalogue-body-font", source.bodyFont, "sans-serif") +
         fontVar("--catalogue-heading-font", source.headingFont, "serif") +
         `font-family:var(--catalogue-body-font,system-ui),system-ui,sans-serif}` +
