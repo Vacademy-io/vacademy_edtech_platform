@@ -9,7 +9,7 @@ import {
 import PDFViewer from "./pdf-viewer";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import { usePresenceHeartbeat } from "@/hooks/study-library/usePresenceHeartbeat";
-import { EmptySlideMaterial } from "@/assets/svgs";
+import EmptySlideMaterial from "@/assets/svgs/empty-slide-material.svg";
 import YouTubePlayerWrapper from "./youtube-player";
 import VimeoPlayerWrapper from "./vimeo-player";
 import { useFileUpload } from "@/hooks/use-file-upload";

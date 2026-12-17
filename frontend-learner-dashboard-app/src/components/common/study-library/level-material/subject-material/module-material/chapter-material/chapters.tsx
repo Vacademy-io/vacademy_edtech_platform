@@ -1,4 +1,4 @@
-import { EmptyChaptersImage } from "@/assets/svgs";
+import EmptyChaptersImage from "@/assets/svgs/empty_chapters_image.svg";
 import { ChapterCard } from "./chapter-card";
 import { Chapter } from "@/stores/study-library/use-modules-with-chapters-store";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";

@@ -3,7 +3,7 @@ import { getPublicUrl } from "@/services/upload_file";
 import { ModulesWithChapters } from "@/stores/study-library/use-modules-with-chapters-store";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ModuleDefaultImage } from "@/assets/svgs";
+import ModuleDefaultImage from "@/assets/svgs/module-default-image.svg";
 import { CompletionStatusComponent } from "@/components/common/completion-status-component";
 import { toTitleCase } from "@/lib/utils";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
