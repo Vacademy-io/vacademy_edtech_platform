@@ -17,7 +17,7 @@ const ALWAYS_HIDDEN_ROUTES = [
   '/login', '/signup', '/register', '/privacy-policy',
   '/terms-and-conditions', '/referral', '/institute-selection',
   '/delete-user', '/change-password', '/logout',
-  '/learner-invitation-response', '/payment-result', '/audience-response', '/apply',
+  '/learner-invitation-response', '/payment-result', '/audience-response', '/survey-response', '/apply',
   '/live-class-guest',
   // The Site Assistant's own iframe on an institute's website.
   '/site-assistant-embed',

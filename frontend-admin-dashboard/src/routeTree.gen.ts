@@ -22,6 +22,7 @@ import { Route as VimIndexRouteImport } from "./routes/vim/index"
 import { Route as VideoApiStudioIndexRouteImport } from "./routes/video-api-studio/index"
 import { Route as TrainingIndexRouteImport } from "./routes/training/index"
 import { Route as SyllabusProgressIndexRouteImport } from "./routes/syllabus-progress/index"
+import { Route as SurveysIndexRouteImport } from "./routes/surveys/index"
 import { Route as StudyLibraryIndexRouteImport } from "./routes/study-library/index"
 import { Route as SignupIndexRouteImport } from "./routes/signup/index"
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index"
@@ -94,6 +95,8 @@ import { Route as VideoApiStudioConsoleIndexRouteImport } from "./routes/video-a
 import { Route as UserTagsLinkIndexRouteImport } from "./routes/user-tags/link/index"
 import { Route as UserTagsInstituteIndexRouteImport } from "./routes/user-tags/institute/index"
 import { Route as TemplatesCreateIndexRouteImport } from "./routes/templates/create/index"
+import { Route as SurveysNewIndexRouteImport } from "./routes/surveys/new/index"
+import { Route as SurveysSurveyIdIndexRouteImport } from "./routes/surveys/$surveyId/index"
 import { Route as StudyLibraryVoltIndexRouteImport } from "./routes/study-library/volt/index"
 import { Route as StudyLibraryStudentAiIndexRouteImport } from "./routes/study-library/student-ai/index"
 import { Route as StudyLibraryReportsIndexRouteImport } from "./routes/study-library/reports/index"
@@ -222,6 +225,7 @@ import { Route as VimStudioProjectIdIndexRouteImport } from "./routes/vim/studio
 import { Route as VimReelsReelIdIndexRouteImport } from "./routes/vim/reels/$reelId/index"
 import { Route as VimEditVideoIdIndexRouteImport } from "./routes/vim/edit/$videoId/index"
 import { Route as VideoApiStudioEditVideoIdIndexRouteImport } from "./routes/video-api-studio/edit/$videoId/index"
+import { Route as SurveysSurveyIdResultsIndexRouteImport } from "./routes/surveys/$surveyId/results/index"
 import { Route as StudyLibraryVoltAddIndexRouteImport } from "./routes/study-library/volt/add/index"
 import { Route as StudyLibraryLiveSessionTimetableIndexRouteImport } from "./routes/study-library/live-session/timetable/index"
 import { Route as StudyLibraryLiveSessionTeacherReportIndexRouteImport } from "./routes/study-library/live-session/teacher-report/index"
@@ -419,6 +423,11 @@ const SyllabusProgressIndexRoute = SyllabusProgressIndexRouteImport.update({
 } as any).lazy(() =>
   import("./routes/syllabus-progress/index.lazy").then((d) => d.Route),
 )
+const SurveysIndexRoute = SurveysIndexRouteImport.update({
+  id: "/surveys/",
+  path: "/surveys/",
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import("./routes/surveys/index.lazy").then((d) => d.Route))
 const StudyLibraryIndexRoute = StudyLibraryIndexRouteImport.update({
   id: "/study-library/",
   path: "/study-library/",
@@ -881,6 +890,20 @@ const TemplatesCreateIndexRoute = TemplatesCreateIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() =>
   import("./routes/templates/create/index.lazy").then((d) => d.Route),
+)
+const SurveysNewIndexRoute = SurveysNewIndexRouteImport.update({
+  id: "/surveys/new/",
+  path: "/surveys/new/",
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import("./routes/surveys/new/index.lazy").then((d) => d.Route),
+)
+const SurveysSurveyIdIndexRoute = SurveysSurveyIdIndexRouteImport.update({
+  id: "/surveys/$surveyId/",
+  path: "/surveys/$surveyId/",
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import("./routes/surveys/$surveyId/index.lazy").then((d) => d.Route),
 )
 const StudyLibraryVoltIndexRoute = StudyLibraryVoltIndexRouteImport.update({
   id: "/study-library/volt/",
@@ -1926,6 +1949,16 @@ const VideoApiStudioEditVideoIdIndexRoute =
       (d) => d.Route,
     ),
   )
+const SurveysSurveyIdResultsIndexRoute =
+  SurveysSurveyIdResultsIndexRouteImport.update({
+    id: "/surveys/$surveyId/results/",
+    path: "/surveys/$surveyId/results/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/surveys/$surveyId/results/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
 const StudyLibraryVoltAddIndexRoute =
   StudyLibraryVoltAddIndexRouteImport.update({
     id: "/study-library/volt/add/",
@@ -2897,6 +2930,7 @@ export interface FileRoutesByFullPath {
   "/settings/": typeof SettingsIndexRoute
   "/signup/": typeof SignupIndexRoute
   "/study-library/": typeof StudyLibraryIndexRoute
+  "/surveys/": typeof SurveysIndexRoute
   "/syllabus-progress/": typeof SyllabusProgressIndexRoute
   "/training/": typeof TrainingIndexRoute
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
@@ -3024,6 +3058,8 @@ export interface FileRoutesByFullPath {
   "/study-library/reports/": typeof StudyLibraryReportsIndexRoute
   "/study-library/student-ai/": typeof StudyLibraryStudentAiIndexRoute
   "/study-library/volt/": typeof StudyLibraryVoltIndexRoute
+  "/surveys/$surveyId/": typeof SurveysSurveyIdIndexRoute
+  "/surveys/new/": typeof SurveysNewIndexRoute
   "/templates/create/": typeof TemplatesCreateIndexRoute
   "/user-tags/institute/": typeof UserTagsInstituteIndexRoute
   "/user-tags/link/": typeof UserTagsLinkIndexRoute
@@ -3107,6 +3143,7 @@ export interface FileRoutesByFullPath {
   "/study-library/live-session/teacher-report/": typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   "/study-library/live-session/timetable/": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add/": typeof StudyLibraryVoltAddIndexRoute
+  "/surveys/$surveyId/results/": typeof SurveysSurveyIdResultsIndexRoute
   "/video-api-studio/edit/$videoId/": typeof VideoApiStudioEditVideoIdIndexRoute
   "/vim/edit/$videoId/": typeof VimEditVideoIdIndexRoute
   "/vim/reels/$reelId/": typeof VimReelsReelIdIndexRoute
@@ -3217,6 +3254,7 @@ export interface FileRoutesByTo {
   "/settings": typeof SettingsIndexRoute
   "/signup": typeof SignupIndexRoute
   "/study-library": typeof StudyLibraryIndexRoute
+  "/surveys": typeof SurveysIndexRoute
   "/syllabus-progress": typeof SyllabusProgressIndexRoute
   "/training": typeof TrainingIndexRoute
   "/video-api-studio": typeof VideoApiStudioIndexRoute
@@ -3344,6 +3382,8 @@ export interface FileRoutesByTo {
   "/study-library/reports": typeof StudyLibraryReportsIndexRoute
   "/study-library/student-ai": typeof StudyLibraryStudentAiIndexRoute
   "/study-library/volt": typeof StudyLibraryVoltIndexRoute
+  "/surveys/$surveyId": typeof SurveysSurveyIdIndexRoute
+  "/surveys/new": typeof SurveysNewIndexRoute
   "/templates/create": typeof TemplatesCreateIndexRoute
   "/user-tags/institute": typeof UserTagsInstituteIndexRoute
   "/user-tags/link": typeof UserTagsLinkIndexRoute
@@ -3427,6 +3467,7 @@ export interface FileRoutesByTo {
   "/study-library/live-session/teacher-report": typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   "/study-library/live-session/timetable": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add": typeof StudyLibraryVoltAddIndexRoute
+  "/surveys/$surveyId/results": typeof SurveysSurveyIdResultsIndexRoute
   "/video-api-studio/edit/$videoId": typeof VideoApiStudioEditVideoIdIndexRoute
   "/vim/edit/$videoId": typeof VimEditVideoIdIndexRoute
   "/vim/reels/$reelId": typeof VimReelsReelIdIndexRoute
@@ -3540,6 +3581,7 @@ export interface FileRoutesById {
   "/settings/": typeof SettingsIndexRoute
   "/signup/": typeof SignupIndexRoute
   "/study-library/": typeof StudyLibraryIndexRoute
+  "/surveys/": typeof SurveysIndexRoute
   "/syllabus-progress/": typeof SyllabusProgressIndexRoute
   "/training/": typeof TrainingIndexRoute
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
@@ -3667,6 +3709,8 @@ export interface FileRoutesById {
   "/study-library/reports/": typeof StudyLibraryReportsIndexRoute
   "/study-library/student-ai/": typeof StudyLibraryStudentAiIndexRoute
   "/study-library/volt/": typeof StudyLibraryVoltIndexRoute
+  "/surveys/$surveyId/": typeof SurveysSurveyIdIndexRoute
+  "/surveys/new/": typeof SurveysNewIndexRoute
   "/templates/create/": typeof TemplatesCreateIndexRoute
   "/user-tags/institute/": typeof UserTagsInstituteIndexRoute
   "/user-tags/link/": typeof UserTagsLinkIndexRoute
@@ -3750,6 +3794,7 @@ export interface FileRoutesById {
   "/study-library/live-session/teacher-report/": typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   "/study-library/live-session/timetable/": typeof StudyLibraryLiveSessionTimetableIndexRoute
   "/study-library/volt/add/": typeof StudyLibraryVoltAddIndexRoute
+  "/surveys/$surveyId/results/": typeof SurveysSurveyIdResultsIndexRoute
   "/video-api-studio/edit/$videoId/": typeof VideoApiStudioEditVideoIdIndexRoute
   "/vim/edit/$videoId/": typeof VimEditVideoIdIndexRoute
   "/vim/reels/$reelId/": typeof VimReelsReelIdIndexRoute
@@ -3864,6 +3909,7 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/signup/"
     | "/study-library/"
+    | "/surveys/"
     | "/syllabus-progress/"
     | "/training/"
     | "/video-api-studio/"
@@ -3991,6 +4037,8 @@ export interface FileRouteTypes {
     | "/study-library/reports/"
     | "/study-library/student-ai/"
     | "/study-library/volt/"
+    | "/surveys/$surveyId/"
+    | "/surveys/new/"
     | "/templates/create/"
     | "/user-tags/institute/"
     | "/user-tags/link/"
@@ -4074,6 +4122,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/teacher-report/"
     | "/study-library/live-session/timetable/"
     | "/study-library/volt/add/"
+    | "/surveys/$surveyId/results/"
     | "/video-api-studio/edit/$videoId/"
     | "/vim/edit/$videoId/"
     | "/vim/reels/$reelId/"
@@ -4184,6 +4233,7 @@ export interface FileRouteTypes {
     | "/settings"
     | "/signup"
     | "/study-library"
+    | "/surveys"
     | "/syllabus-progress"
     | "/training"
     | "/video-api-studio"
@@ -4311,6 +4361,8 @@ export interface FileRouteTypes {
     | "/study-library/reports"
     | "/study-library/student-ai"
     | "/study-library/volt"
+    | "/surveys/$surveyId"
+    | "/surveys/new"
     | "/templates/create"
     | "/user-tags/institute"
     | "/user-tags/link"
@@ -4394,6 +4446,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/teacher-report"
     | "/study-library/live-session/timetable"
     | "/study-library/volt/add"
+    | "/surveys/$surveyId/results"
     | "/video-api-studio/edit/$videoId"
     | "/vim/edit/$videoId"
     | "/vim/reels/$reelId"
@@ -4506,6 +4559,7 @@ export interface FileRouteTypes {
     | "/settings/"
     | "/signup/"
     | "/study-library/"
+    | "/surveys/"
     | "/syllabus-progress/"
     | "/training/"
     | "/video-api-studio/"
@@ -4633,6 +4687,8 @@ export interface FileRouteTypes {
     | "/study-library/reports/"
     | "/study-library/student-ai/"
     | "/study-library/volt/"
+    | "/surveys/$surveyId/"
+    | "/surveys/new/"
     | "/templates/create/"
     | "/user-tags/institute/"
     | "/user-tags/link/"
@@ -4716,6 +4772,7 @@ export interface FileRouteTypes {
     | "/study-library/live-session/teacher-report/"
     | "/study-library/live-session/timetable/"
     | "/study-library/volt/add/"
+    | "/surveys/$surveyId/results/"
     | "/video-api-studio/edit/$videoId/"
     | "/vim/edit/$videoId/"
     | "/vim/reels/$reelId/"
@@ -4820,6 +4877,7 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute
   SignupIndexRoute: typeof SignupIndexRoute
   StudyLibraryIndexRoute: typeof StudyLibraryIndexRoute
+  SurveysIndexRoute: typeof SurveysIndexRoute
   SyllabusProgressIndexRoute: typeof SyllabusProgressIndexRoute
   TrainingIndexRoute: typeof TrainingIndexRoute
   VideoApiStudioIndexRoute: typeof VideoApiStudioIndexRoute
@@ -4947,6 +5005,8 @@ export interface RootRouteChildren {
   StudyLibraryReportsIndexRoute: typeof StudyLibraryReportsIndexRoute
   StudyLibraryStudentAiIndexRoute: typeof StudyLibraryStudentAiIndexRoute
   StudyLibraryVoltIndexRoute: typeof StudyLibraryVoltIndexRoute
+  SurveysSurveyIdIndexRoute: typeof SurveysSurveyIdIndexRoute
+  SurveysNewIndexRoute: typeof SurveysNewIndexRoute
   TemplatesCreateIndexRoute: typeof TemplatesCreateIndexRoute
   UserTagsInstituteIndexRoute: typeof UserTagsInstituteIndexRoute
   UserTagsLinkIndexRoute: typeof UserTagsLinkIndexRoute
@@ -5030,6 +5090,7 @@ export interface RootRouteChildren {
   StudyLibraryLiveSessionTeacherReportIndexRoute: typeof StudyLibraryLiveSessionTeacherReportIndexRoute
   StudyLibraryLiveSessionTimetableIndexRoute: typeof StudyLibraryLiveSessionTimetableIndexRoute
   StudyLibraryVoltAddIndexRoute: typeof StudyLibraryVoltAddIndexRoute
+  SurveysSurveyIdResultsIndexRoute: typeof SurveysSurveyIdResultsIndexRoute
   VideoApiStudioEditVideoIdIndexRoute: typeof VideoApiStudioEditVideoIdIndexRoute
   VimEditVideoIdIndexRoute: typeof VimEditVideoIdIndexRoute
   VimReelsReelIdIndexRoute: typeof VimReelsReelIdIndexRoute
@@ -5175,6 +5236,13 @@ declare module "@tanstack/react-router" {
       path: "/syllabus-progress"
       fullPath: "/syllabus-progress/"
       preLoaderRoute: typeof SyllabusProgressIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/surveys/": {
+      id: "/surveys/"
+      path: "/surveys"
+      fullPath: "/surveys/"
+      preLoaderRoute: typeof SurveysIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/study-library/": {
@@ -5679,6 +5747,20 @@ declare module "@tanstack/react-router" {
       path: "/templates/create"
       fullPath: "/templates/create/"
       preLoaderRoute: typeof TemplatesCreateIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/surveys/new/": {
+      id: "/surveys/new/"
+      path: "/surveys/new"
+      fullPath: "/surveys/new/"
+      preLoaderRoute: typeof SurveysNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/surveys/$surveyId/": {
+      id: "/surveys/$surveyId/"
+      path: "/surveys/$surveyId"
+      fullPath: "/surveys/$surveyId/"
+      preLoaderRoute: typeof SurveysSurveyIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/study-library/volt/": {
@@ -6577,6 +6659,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof VideoApiStudioEditVideoIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/surveys/$surveyId/results/": {
+      id: "/surveys/$surveyId/results/"
+      path: "/surveys/$surveyId/results"
+      fullPath: "/surveys/$surveyId/results/"
+      preLoaderRoute: typeof SurveysSurveyIdResultsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/study-library/volt/add/": {
       id: "/study-library/volt/add/"
       path: "/study-library/volt/add"
@@ -7416,6 +7505,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SignupIndexRoute: SignupIndexRoute,
   StudyLibraryIndexRoute: StudyLibraryIndexRoute,
+  SurveysIndexRoute: SurveysIndexRoute,
   SyllabusProgressIndexRoute: SyllabusProgressIndexRoute,
   TrainingIndexRoute: TrainingIndexRoute,
   VideoApiStudioIndexRoute: VideoApiStudioIndexRoute,
@@ -7563,6 +7653,8 @@ const rootRouteChildren: RootRouteChildren = {
   StudyLibraryReportsIndexRoute: StudyLibraryReportsIndexRoute,
   StudyLibraryStudentAiIndexRoute: StudyLibraryStudentAiIndexRoute,
   StudyLibraryVoltIndexRoute: StudyLibraryVoltIndexRoute,
+  SurveysSurveyIdIndexRoute: SurveysSurveyIdIndexRoute,
+  SurveysNewIndexRoute: SurveysNewIndexRoute,
   TemplatesCreateIndexRoute: TemplatesCreateIndexRoute,
   UserTagsInstituteIndexRoute: UserTagsInstituteIndexRoute,
   UserTagsLinkIndexRoute: UserTagsLinkIndexRoute,
@@ -7668,6 +7760,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudyLibraryLiveSessionTimetableIndexRoute:
     StudyLibraryLiveSessionTimetableIndexRoute,
   StudyLibraryVoltAddIndexRoute: StudyLibraryVoltAddIndexRoute,
+  SurveysSurveyIdResultsIndexRoute: SurveysSurveyIdResultsIndexRoute,
   VideoApiStudioEditVideoIdIndexRoute: VideoApiStudioEditVideoIdIndexRoute,
   VimEditVideoIdIndexRoute: VimEditVideoIdIndexRoute,
   VimReelsReelIdIndexRoute: VimReelsReelIdIndexRoute,

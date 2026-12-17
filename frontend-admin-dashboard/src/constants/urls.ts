@@ -2297,3 +2297,6 @@ export const CONTENT_SCOPE_ME = `${BASE_URL}/admin-core-service/content-scope/v1
 
 // "Teachers see only their assigned batches": what the signed-in user may see.
 export const TEACHER_SCOPE_ME = `${BASE_URL}/admin-core-service/teacher-scope/v1/me`;
+
+// Surveys: forms a learner, a staff member or anyone with the public link fills.
+export const SURVEY_BASE = `${BASE_URL}/admin-core-service/survey/v1`;

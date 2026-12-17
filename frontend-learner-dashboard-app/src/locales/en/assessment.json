@@ -93,6 +93,7 @@
       "endedOn": "Ended {{date}}",
       "resultsPending": "Results pending",
       "notAttempted": "Not attempted",
+      "surveyNotSubmitted": "Not submitted",
       "liveNow": "Live now",
       "closesIn": "Closes in {{time}}",
       "startsIn": "Starts in {{time}}",

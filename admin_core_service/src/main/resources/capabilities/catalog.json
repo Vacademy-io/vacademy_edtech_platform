@@ -389,6 +389,25 @@
           "setting_keys": []
         },
         {
+          "key": "assessments.surveys",
+          "label": "Surveys",
+          "description": "Build standalone surveys and share them with learners, staff or a public link.",
+          "default_on": true,
+          "governs": {
+            "nav": [
+              "surveys"
+            ],
+            "widgets": [],
+            "quick_actions": [],
+            "assistant_groups": [],
+            "setup_steps": [],
+            "routes": [
+              "/surveys"
+            ]
+          },
+          "setting_keys": []
+        },
+        {
           "key": "assessments.question_banks",
           "label": "Question banks",
           "description": "Question banks, question papers and the topic-wise question library.",
