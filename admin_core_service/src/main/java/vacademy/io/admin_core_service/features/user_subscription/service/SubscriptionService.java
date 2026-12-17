@@ -263,9 +263,7 @@ public class SubscriptionService {
                 .currency(currency)
                 .hasActiveMandate(liveMandate)
                 .packageSessionIds(packageSessionIds)
-                .planPrice(plan.getPaymentPlan() != null
-                        ? RegionalPriceLock.listPrice(plan)
-                        : null)
+                .planPrice(renewalCardPrice(plan, canRenewManually))
                 // Same resolver the renewal uses to extend end_date, so the period the
                 // learner is shown is the period they are actually charged for.
                 .planValidityDays(PlanValidityResolver.resolveValidityDays(plan))
@@ -286,6 +284,28 @@ public class SubscriptionService {
                 .canChangePlan(planChange.canChangePlan())
                 .scheduledPlanChange(planChange.scheduledChange())
                 .build();
+    }
+
+    /**
+     * The price the "Pay to continue" card shows: the plan's list price, less the referee's own
+     * referral discount (apply_for_cycles=1) when a manual renewal is offered — so the card equals
+     * the amount initiateRenewalPayment actually charges, and the invoice. Read only:
+     * previewReferralDiscount reserves nothing (unlike resolveReferralOnly), so rendering the
+     * subscriptions list never consumes a referral credit. Null (card hidden) when there is no
+     * payable plan price.
+     */
+    private Double renewalCardPrice(UserPlan plan, boolean canRenewManually) {
+        if (plan.getPaymentPlan() == null) {
+            return null;
+        }
+        double listPrice = RegionalPriceLock.listPrice(plan);
+        if (!canRenewManually) {
+            return listPrice;
+        }
+        var preview = renewalDiscountResolver.previewReferralDiscount(plan);
+        return preview != null
+                ? renewalDiscountResolver.applyDiscount(plan, listPrice, preview)
+                : listPrice;
     }
 
     /**

@@ -63,6 +63,19 @@ public class RenewalDiscountResolver {
     }
 
     /**
+     * A read-only preview of the discount the "Pay to continue" card should show: the plan's own
+     * referral discount (apply_for_cycles=1) and nothing else. Unlike {@link #resolveReferralOnly}
+     * it never falls back to {@code reserveCreditForRenewal}, so it reserves no referrer credit and
+     * is safe to call on a display/GET path. Null when the plan has no own referral discount for
+     * this cycle (a referrer credit is applied at charge time, not previewed here).
+     */
+    public AppliedCouponDiscount previewReferralDiscount(UserPlan plan) {
+        AppliedCouponDiscount own = resolvePlanDiscount(plan);
+        return own != null && AdminDiscountService.SOURCE_REFERRAL.equals(own.getDiscountSource())
+                ? own : null;
+    }
+
+    /**
      * {@code grossAmount} less the discount. A charge for a booked plan change is billed at the
      * target plan's base price, so the regional scale applies only when renewing the same plan.
      */
