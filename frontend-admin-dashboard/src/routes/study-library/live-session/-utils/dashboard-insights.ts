@@ -68,9 +68,10 @@ const AVATAR_TINTS = [
 ] as const;
 
 /** A stable tint per person, so the same teacher keeps one colour everywhere. */
-export const avatarTint = (id: string): string => {
+export const avatarTint = (id: string | null | undefined): string => {
+    const key = id ?? '';
     let hash = 0;
-    for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
     return AVATAR_TINTS[hash % AVATAR_TINTS.length] ?? AVATAR_TINTS[0];
 };
 

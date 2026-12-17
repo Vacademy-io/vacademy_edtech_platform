@@ -129,7 +129,11 @@ function CallingDashboardPage() {
             href: '/audience-manager/call-log',
         });
     }
-    const top = [...(daily.data?.by_counsellor ?? [])].sort((a, b) => b.connected - a.connected)[0];
+    // calls-daily groups by counsellor_user_id, so calls nobody owns (AI calls,
+    // unattributed inbound) come back as one row with user_id and name null.
+    // That row is not a counsellor: keep it out of the counsellor views.
+    const counsellorRows = (daily.data?.by_counsellor ?? []).filter((c) => !!c.user_id);
+    const top = [...counsellorRows].sort((a, b) => b.connected - a.connected)[0];
     if (top && top.connected > 0) {
         insights.push({
             key: 'top',
@@ -153,7 +157,7 @@ function CallingDashboardPage() {
         });
     }
 
-    const counsellors = [...(daily.data?.by_counsellor ?? [])]
+    const counsellors = [...counsellorRows]
         .sort((a, b) => b.dials - a.dials)
         .slice(0, 8);
     const maxDials = Math.max(1, ...counsellors.map((c) => c.dials));
