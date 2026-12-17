@@ -911,6 +911,7 @@
         "nextFree": "Next free lesson",
         "allFree": "All free lessons",
         "allCoursesFree": "See free lessons from all courses",
+        "courseEmpty": "This course has no free lessons yet.",
         "seeCourse": "See fees and join",
         "formTitle": "Enjoying the free lessons?",
         "formText": "Tell us who you are to open “{{lesson}}” and the other free lessons.",

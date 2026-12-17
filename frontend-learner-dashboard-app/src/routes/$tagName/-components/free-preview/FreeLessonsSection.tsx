@@ -53,12 +53,11 @@ export const FreeLessonsSection: React.FC<{
   const siteT = useSiteT();
   const siteNavigate = useSiteNavigate();
   const { data: allCourses, isLoading, isError } = useInstituteFreeLessons(instituteId);
-  // "/free-lessons?course=<course id>": only that course's lessons. An id that matches nothing shows every course.
+  // "/free-lessons?course=<course id>": only that course's lessons. A course with none (or an id that matches nothing) shows an empty note, never the other courses.
   const search = useSearch({ strict: false }) as Record<string, unknown>;
   const courseParam = typeof search?.course === "string" ? search.course.trim() : "";
-  const onlyCourse = courseParam ? allCourses?.filter((c) => c.course_id === courseParam) : undefined;
-  const filtered = !!onlyCourse?.length;
-  const courses = filtered ? onlyCourse : allCourses;
+  const courses = courseParam ? allCourses?.filter((c) => c.course_id === courseParam) : allCourses;
+  const filtered = !!courseParam;
   const [open, setOpen] = useState<{ course: CourseFreeLessons; slideId: string } | null>(null);
   const coursePath = (id: string) => `${RouteMatcher.basePath(tagName)}/${id}`;
   const goTo = (path: string) => void siteNavigate(path);
@@ -78,15 +77,25 @@ export const FreeLessonsSection: React.FC<{
       {!isLoading && (isError || !courses?.length) && (
         <div className="mt-8 rounded-2xl border border-catalogue-border px-6 py-12 text-center">
           <p className="text-catalogue-text-secondary">
-            {isError ? t("freePreview.pageError", "The free lessons could not be loaded. Please refresh the page.") : t("freePreview.pageEmpty", "There are no free lessons right now.")}
+            {isError
+              ? t("freePreview.pageError", "The free lessons could not be loaded. Please refresh the page.")
+              : filtered && allCourses?.length
+                ? t("freePreview.courseEmpty", "This course has no free lessons yet.")
+                : t("freePreview.pageEmpty", "There are no free lessons right now.")}
           </p>
-          <button type="button" onClick={() => goTo(RouteMatcher.pagePath(tagName))} className="mt-4 font-semibold text-palette-primary hover:underline">
-            {t("freePreview.seeCourses", "See all courses")}
-          </button>
+          {filtered && !isError && allCourses?.length ? (
+            <a href={RouteMatcher.pagePath(tagName, FREE_LESSONS_ROUTE)} className="mt-4 inline-block font-semibold text-palette-primary hover:underline">
+              {t("freePreview.allCoursesFree", "See free lessons from all courses")}
+            </a>
+          ) : (
+            <button type="button" onClick={() => goTo(RouteMatcher.pagePath(tagName))} className="mt-4 font-semibold text-palette-primary hover:underline">
+              {t("freePreview.seeCourses", "See all courses")}
+            </button>
+          )}
         </div>
       )}
 
-      {filtered && (allCourses?.length ?? 0) > 1 && (
+      {filtered && !!courses?.length && (allCourses?.length ?? 0) > 1 && (
         <a
           href={RouteMatcher.pagePath(tagName, FREE_LESSONS_ROUTE)}
           className="mt-4 inline-block text-sm font-semibold text-palette-primary hover:underline"

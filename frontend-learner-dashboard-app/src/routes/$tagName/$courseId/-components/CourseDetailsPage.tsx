@@ -1426,8 +1426,8 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
       subtitle: a.subtitle ? siteT(a.subtitle) : a.subtitle,
       description: a.description ? siteT(a.description) : a.description,
     }));
-    return { ...displayCourseData, instructors: authors };
-  }, [displayCourseData, showInstructors, siteT]);
+    return { ...displayCourseData, instructors: authors, hasFreeLessons: freeLessons.length > 0 };
+  }, [displayCourseData, showInstructors, siteT, freeLessons.length]);
 
   const hydrateSiteCart = useSiteCartStore((s) => s.hydrate);
   const addToSiteCart = useSiteCartStore((s) => s.add);
