@@ -338,6 +338,15 @@ export default defineConfig({
                 // shared code in shared chunks, which is what the old groups were
                 // trying to achieve.
                 manualChunks: (id) => {
+                    // React (and Rollup's CommonJS helper) are used by the entry AND by
+                    // the quill libraries below. Left unassigned, Rollup moves them INTO
+                    // the quill group (see above), so every page's entry had to fetch and
+                    // run the whole editor chunk just to get React. Pin them to a tiny
+                    // chunk of their own so the editor stays a lazy chunk.
+                    if (id.includes('node_modules/react/') || id.includes('commonjsHelpers')) {
+                        return 'react-core';
+                    }
+
                     // Quill editor - rich text editing.
                     // IMPORTANT: only match Quill *node_modules* — never src
                     // paths. The src/components/quill/* files transitively
