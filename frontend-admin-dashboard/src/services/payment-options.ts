@@ -19,6 +19,7 @@ import {
 } from '@/types/payment';
 import { DAYS_IN_MONTH } from '@/routes/settings/-constants/terms';
 import { InviteLinkDataInterface } from '@/schemas/study-library/invite-links-schema';
+import { roundDiscountedPrice } from '@/utils/discounted-price';
 
 export interface SavePaymentOptionRequest {
     name: string;
@@ -262,6 +263,7 @@ export const transformLocalPlanToApiFormatArray = (localPlan: PaymentPlan): Paym
                     discountedPrice = originalPrice - parseFloat(discount.amount);
                 }
                 if (discountedPrice < 0) discountedPrice = 0;
+                discountedPrice = roundDiscountedPrice(discountedPrice, localPlan.currency);
             }
             // Calculate validity_in_days based on unit and value
             const unit =
@@ -312,6 +314,7 @@ export const transformLocalPlanToApiFormatArray = (localPlan: PaymentPlan): Paym
                 discountedPrice = originalPrice - parseFloat(discount.amount);
             }
             if (discountedPrice < 0) discountedPrice = 0;
+            discountedPrice = roundDiscountedPrice(discountedPrice, localPlan.currency);
         }
         return [
             {
