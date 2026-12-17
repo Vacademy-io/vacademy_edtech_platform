@@ -34,7 +34,7 @@ import {
   trackPublic,
 } from "@/lib/public-tracking";
 import { useMemo } from "react";
-import { loadStripe, type Stripe as StripeJs } from "@stripe/stripe-js";
+import { loadStripe, type Stripe as StripeJs } from "@stripe/stripe-js/pure";
 import { Elements } from "@stripe/react-stripe-js";
 import { StripeCheckoutForm } from "@/components/common/enroll-by-invite/-components/stripe-checkout-form";
 import { EwayProvider } from "@/components/common/enroll-by-invite/-contexts/eway-context";
