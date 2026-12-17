@@ -33,6 +33,13 @@ import {
   type EdgeHead,
   type EdgeShop,
 } from "../src/routes/$tagName/-components/commerce/edge/commerce-edge";
+import {
+  firstScreenSource,
+  googleFontsCssUrl,
+  injectFirstScreen,
+  pickFontFaces,
+  renderFirstScreen,
+} from "../src/routes/$tagName/-utils/catalogue-first-screen";
 import { IMAGE_SIZES } from "../src/routes/$tagName/-components/commerce/logic/media";
 import { isCommerceReservedSegment } from "../src/routes/$tagName/-components/commerce/routes";
 import type { Category, ProductDetail, ProductList } from "../src/routes/$tagName/-components/commerce/api/types";
@@ -1344,6 +1351,97 @@ async function commerceResponse(
   }
 }
 
+// ── First screen for visitors ───────────────────────────────────────────────
+// Puts the site's header bar and first HTML block into "/" so a phone shows them
+// before the app has loaded. Off unless the host is listed in PRERENDER_HOSTS;
+// an unlisted host makes no extra call and gets the same response as before.
+
+/** Ad and analytics parameters do not change what the home page shows. Anything else might. */
+const HARMLESS_PARAM_RE = /^(utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid)$/i;
+/** Past this the visitor gets the plain page: a slow backend must not delay it. */
+const FIRST_SCREEN_DEADLINE_MS = 800;
+/** Google Fonts answers by user agent; one fixed modern one gives woff2 and one cache entry. */
+const FONT_UA =
+  "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
+
+function prerenderHosts(env: unknown): Set<string> {
+  const raw = (env as { PRERENDER_HOSTS?: unknown } | null | undefined)?.PRERENDER_HOSTS;
+  if (typeof raw !== "string") return new Set();
+  return new Set(
+    raw
+      .split(/[\s,]+/)
+      .map((h) => h.trim().toLowerCase().replace(/^www\./, ""))
+      .filter(Boolean)
+  );
+}
+
+const isFirstScreenRequest = (request: Request, url: URL, env: unknown): boolean =>
+  request.method === "GET" &&
+  url.pathname === "/" &&
+  [...url.searchParams.keys()].every((key) => HARMLESS_PARAM_RE.test(key)) &&
+  (request.headers.get("accept") || "").includes("text/html") &&
+  prerenderHosts(env).has(url.hostname.toLowerCase().replace(/^www\./, ""));
+
+async function buildFirstScreen(url: URL, signal: AbortSignal): Promise<{ head: string; body: string } | null> {
+  const backendBase = getBackendBase(url.hostname);
+  const { domain, subdomain } = parseDomainParts(url.hostname);
+  const branding = await fetchBranding(domain, subdomain, backendBase, signal);
+  const tag = nonEmpty(branding?.rootCatalogueTag);
+  if (!branding || !tag) return null; // "/" is not this site's catalogue home
+
+  const res = await fetch(
+    `${backendBase}/admin-core-service/public/course-catalogue/v1/institute/get/by-tag` +
+      `?instituteId=${encodeURIComponent(branding.instituteId)}&tagName=${encodeURIComponent(tag)}`,
+    // Short cache: after a publish this copy may lag the app's by this long.
+    { headers: { accept: "application/json" }, signal, cf: { cacheTtl: 60, cacheEverything: true } } as RequestInit
+  );
+  if (!res.ok) return null;
+  const data = (await res.json()) as { catalogue_json?: string };
+  if (!data?.catalogue_json) return null;
+  const source = firstScreenSource(JSON.parse(data.catalogue_json));
+  if (!source) return null;
+
+  const families = [
+    source.bodyFont,
+    source.css.includes("--catalogue-heading-font") ? source.headingFont : null,
+  ].filter((f): f is string => !!f);
+  const sheets = await Promise.all(
+    families.map((family) =>
+      fetch(googleFontsCssUrl(family), {
+        headers: { "user-agent": FONT_UA },
+        signal,
+        cf: { cacheTtl: 86400, cacheEverything: true },
+      } as RequestInit).then((r) => (r.ok ? r.text() : ""))
+    )
+  );
+  const fonts = pickFontFaces(sheets.join(""), source.text);
+  // Painted in a fallback face, the app's later copy would be the "largest" paint: worse than nothing.
+  if (families.length && !fonts.preload.length) return null;
+  return renderFirstScreen(source, fonts);
+}
+
+async function serveWithFirstScreen(context: Parameters<PagesFunction>[0], url: URL): Promise<Response> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), FIRST_SCREEN_DEADLINE_MS);
+  // The page must arrive whole: a 304 would leave the browser on the copy it already has.
+  const headersIn = new Headers(context.request.headers);
+  headersIn.delete("if-none-match");
+  headersIn.delete("if-modified-since");
+  const [response, screen] = await Promise.all([
+    context.next(new Request(context.request.url, { headers: headersIn })),
+    buildFirstScreen(url, abort.signal).catch(() => null),
+  ]);
+  clearTimeout(timer);
+  if (!screen || response.status !== 200 || !(response.headers.get("content-type") || "").includes("text/html")) {
+    return response;
+  }
+  const html = injectFirstScreen(await response.text(), screen);
+  const headers = new Headers(response.headers);
+  // The body changed; and without validators the browser never revalidates into a stale copy.
+  for (const name of ["content-length", "content-encoding", "etag", "last-modified"]) headers.delete(name);
+  return new Response(html, { status: response.status, statusText: response.statusText, headers });
+}
+
 export const onRequest: PagesFunction = async (context) => {
   // An uncaught fault or a CPU-limit kill in this worker serves the static asset instead of
   // an error page. (Absent in tests and in older runtimes, hence the guard.)
@@ -1396,6 +1494,9 @@ export const onRequest: PagesFunction = async (context) => {
   if (!CRAWLER_UA_REGEX.test(ua)) {
     if (request.method === "GET" && AUDIENCE_FORM_PATH.test(url.pathname)) {
       return serveAudienceFormShell(context, url);
+    }
+    if (isFirstScreenRequest(request, url, context.env)) {
+      return serveWithFirstScreen(context, url);
     }
     return context.next();
   }
