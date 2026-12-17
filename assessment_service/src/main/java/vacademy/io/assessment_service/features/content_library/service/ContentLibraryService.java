@@ -189,9 +189,13 @@ public class ContentLibraryService {
         return roman >= 0 ? roman + 1 : Integer.parseInt(value);
     }
 
-    /** Lesson plans stay in the library for teachers, but do not belong in a learner's chapter. */
+    private static final java.util.regex.Pattern FOR_TEACHERS = java.util.regex.Pattern.compile(
+            "\\b(lesson|unit|teaching)\\s*-?\\s*plans?\\b|\\banswer sheets?\\b"
+                    + "|\\((answers?|teachers?|for teachers?)\\b[^)]*\\)|\\bteacher (information|instructions|guide)\\b");
+
+    /** Lesson plans, teacher guides and answer sheets stay in the library, but do not belong in a learner's chapter. */
     public static boolean forTeachers(String title) {
-        return title.toLowerCase(Locale.ROOT).matches(".*\\b(lesson|unit|teaching)\\s*-?\\s*plans?\\b.*");
+        return FOR_TEACHERS.matcher(title.toLowerCase(Locale.ROOT)).find();
     }
 
     /** Topic names are typed with any of the dash characters; they mean the same topic. */
