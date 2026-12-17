@@ -1409,7 +1409,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
             },
             {
                 subItem: sidebarT('sidebar:createSurvey'),
-                subItemLink: '/assessment/create-assessment/defaultId/SURVEY?currentStep=0',
+                subItemLink: '/surveys/new',
                 subItemId: 'create-survey',
             },
             {

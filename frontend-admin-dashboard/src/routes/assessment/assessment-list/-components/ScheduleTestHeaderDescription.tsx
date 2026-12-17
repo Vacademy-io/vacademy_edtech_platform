@@ -1,6 +1,6 @@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { MyButton } from '@/components/design-system/button';
-import { CalendarBlank } from '@phosphor-icons/react';
+import { CalendarBlank, ListChecks } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { MyDialog } from '@/components/design-system/dialog';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
@@ -49,6 +49,11 @@ export const ScheduleTestHeaderDescription = ({
             setOfflineOpen(true);
             return;
         }
+        // Surveys have their own builder (questions, share link, anonymous results).
+        if (type === 'SURVEY') {
+            navigate({ to: '/surveys/new' });
+            return;
+        }
         handleRedirectRoute(type);
     };
 
@@ -76,6 +81,17 @@ export const ScheduleTestHeaderDescription = ({
                     settingsKey={SettingsTabs.Assessment}
                     label={t('assessmentSettingsLabel')}
                 />
+                {/* Surveys built in the survey builder: list, share link and results. */}
+                <MyButton
+                    scale="large"
+                    buttonType="secondary"
+                    layoutVariant="default"
+                    id="open-surveys"
+                    onClick={() => navigate({ to: '/surveys' })}
+                >
+                    <ListChecks size={24} />
+                    {t('surveysButton')}
+                </MyButton>
                 {canCreate && (
                     <MyDialog
                         open={typeDialogOpen}
