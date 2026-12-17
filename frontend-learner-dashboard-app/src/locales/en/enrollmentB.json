@@ -51,6 +51,7 @@
       "trialDaysLabel": "{{days}}-day free trial",
       "fromDay": ". From day",
       "listSeparator": ",",
+      "firstThen": "for the first cycle, then",
       "willBeChargedCycle": "will be charged each billing cycle to my saved payment method, unless I cancel before that."
     },
     "consentAutoRenew": {

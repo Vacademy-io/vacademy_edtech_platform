@@ -263,7 +263,8 @@ public class SubscriptionService {
                 .currency(currency)
                 .hasActiveMandate(liveMandate)
                 .packageSessionIds(packageSessionIds)
-                .planPrice(renewalCardPrice(plan, canRenewManually))
+                .planPrice(renewalCardPrice(plan))
+                .recurringPrice(recurringPrice(plan))
                 // Same resolver the renewal uses to extend end_date, so the period the
                 // learner is shown is the period they are actually charged for.
                 .planValidityDays(PlanValidityResolver.resolveValidityDays(plan))
@@ -287,25 +288,29 @@ public class SubscriptionService {
     }
 
     /**
-     * The price the "Pay to continue" card shows: the plan's list price, less the referee's own
-     * referral discount (apply_for_cycles=1) when a manual renewal is offered — so the card equals
-     * the amount initiateRenewalPayment actually charges, and the invoice. Read only:
-     * previewReferralDiscount reserves nothing (unlike resolveReferralOnly), so rendering the
-     * subscriptions list never consumes a referral credit. Null (card hidden) when there is no
-     * payable plan price.
+     * The next-charge price on the membership card — "Next payment" while autopay is on, "Pay to
+     * continue" once it is off — and the amount a manual renewal actually charges: the plan's list
+     * price less the referee's own referral discount (apply_for_cycles=1), via the same applyDiscount
+     * math the charge uses, so card == charge == invoice. Deliberately NOT gated on canRenewManually:
+     * the first autopay debit at trial end is discounted too, so the autopay "Next payment" must show
+     * it; once apply_for_cycles is spent previewReferralDiscount returns null and this reverts to the
+     * full price. Read only — previewReferralDiscount reserves nothing, so rendering the subscriptions
+     * list never consumes a referral credit. Null when there is no payable plan price.
      */
-    private Double renewalCardPrice(UserPlan plan, boolean canRenewManually) {
+    private Double renewalCardPrice(UserPlan plan) {
         if (plan.getPaymentPlan() == null) {
             return null;
         }
         double listPrice = RegionalPriceLock.listPrice(plan);
-        if (!canRenewManually) {
-            return listPrice;
-        }
         var preview = renewalDiscountResolver.previewReferralDiscount(plan);
         return preview != null
                 ? renewalDiscountResolver.applyDiscount(plan, listPrice, preview)
                 : listPrice;
+    }
+
+    /** The full per-cycle list price — what every renewal after the first-cycle discount costs. */
+    private Double recurringPrice(UserPlan plan) {
+        return plan.getPaymentPlan() != null ? RegionalPriceLock.listPrice(plan) : null;
     }
 
     /**
