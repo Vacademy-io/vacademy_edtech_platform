@@ -29,6 +29,9 @@ import { shouldSplitPassage } from "./passage-beside";
 import { useExamSkinIsolation } from "./themes/use-exam-skin-isolation";
 import { ConsoleLayout } from "./layouts/ConsoleLayout";
 import { ExamSummaryModal } from "./widgets/ExamSummaryModal";
+import { SurveyLayout } from "./layouts/SurveyLayout";
+import { SurveySubmitDialog } from "./layouts/SurveySubmitDialog";
+import { useAttemptContext } from "./engine/attempt-storage";
 
 export default function Page() {
   return (
@@ -41,6 +44,7 @@ export default function Page() {
 }
 
 const renderExamSummary = (props: SubmitDialogProps) => <ExamSummaryModal {...props} />;
+const renderSurveySubmit = (props: SubmitDialogProps) => <SurveySubmitDialog {...props} />;
 
 /**
  * Clocks, autosave, submit, proctoring and guards: mounted once and
@@ -49,9 +53,18 @@ const renderExamSummary = (props: SubmitDialogProps) => <ExamSummaryModal {...pr
  */
 function ThemedLiveTestEngine({ children }: { children: ReactNode }) {
   const { examTheme } = useLiveTestUi();
+  const { playMode } = useAttemptContext();
   const isConsole = renderedLayoutKind(examTheme) === "console";
+  // A survey confirms with plain "Submit survey?" wording, not the exam's
+  // question-status summary.
+  const renderSubmit =
+    playMode === "SURVEY"
+      ? renderSurveySubmit
+      : isConsole
+        ? renderExamSummary
+        : undefined;
   return (
-    <LiveTestEngine renderSubmitDialog={isConsole ? renderExamSummary : undefined}>
+    <LiveTestEngine renderSubmitDialog={renderSubmit}>
       {children}
     </LiveTestEngine>
   );
@@ -60,6 +73,7 @@ function ThemedLiveTestEngine({ children }: { children: ReactNode }) {
 /** Attempt-wide effects shared by every layout, then the theme's layout. */
 function LiveTestShell() {
   const { settings, examTheme } = useLiveTestUi();
+  const { playMode } = useLiveTestEngine();
   const setLiveTest = useLiveTestStore((s) => s.setLiveTest);
 
   // Stand down the app-level chrome (chatbot launcher, OTA banner, announcement
@@ -79,6 +93,9 @@ function LiveTestShell() {
   // A themed exam screen looks like the exam it copies, not the institute's
   // app skin; the default screen keeps the skin.
   useExamSkinIsolation(examTheme.id);
+
+  // A survey is a form, never an exam screen.
+  if (playMode === "SURVEY") return <SurveyLayout />;
 
   return renderedLayoutKind(examTheme) === "console" ? <ConsoleLayout /> : <DefaultLayout />;
 }
