@@ -4782,6 +4782,92 @@ def _draw_list_marks(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
     return done, scores, placements
 
 
+def _number_list_rows(marks: list, rows: dict, ends: dict, row_texts: dict, imap: Optional[dict],
+                      pitch: float) -> list:
+    """`marks` with each row put on the ink line its question is really written on.
+
+    On a numbered list the layout's row texts can sit a line off their boxes (a maths copy: "Test"
+    took the box of Q1's line, "Q1" that of Q2's ... and the OCR dropped Q7's row), so every tick and
+    ring landed one line low, Q1 got no mark and Q7 and Q8 shared a row. The questions are numbered
+    one after another and so are the lines, so when the writing in the list's own columns has
+    exactly one measured line per question number, question n goes on line n:
+      - each mark's row is moved onto its line;
+      - a row two questions shared keeps the later question, and the earlier one gets a row of its
+        own on its line.
+    Anything else (the counts differ, fewer than three questions, no ink) is left exactly as it is."""
+    import fitz
+    import numpy as np
+    from . import row_align
+
+    try:
+        entries = [(e, e[0].get("question_number")) for e in marks if e[2] in rows]
+        numbers = sorted({n for _e, n in entries if isinstance(n, int)})
+        if not imap or imap.get("ink") is None or pitch <= 0 or len(numbers) < 3 or len(numbers) != len(entries) and \
+                len(set(n for _e, n in entries)) != len(numbers):
+            return marks
+        span = numbers[-1] - numbers[0] + 1
+        mrows = [rows[e[2]] for e, _n in entries]
+        # A score the grader put on a row far from the list (a question's mark on the next block's
+        # row) must not stretch the window over that block's lines.
+        centres = sorted((r.y0 + r.y1) / 2.0 for r in mrows)
+        median = centres[len(centres) // 2]
+        mrows = [r for r in mrows if abs((r.y0 + r.y1) / 2.0 - median) <= pitch * (span + 1)]
+        if len(mrows) < 3:
+            return marks
+        x_lo = min(r.x0 for r in mrows) - 40.0
+        x_hi = sorted(r.x1 for r in mrows)[len(mrows) // 2] + 300.0
+        y_lo = min(r.y0 for r in mrows) - pitch * 0.8
+        y_hi = max(r.y1 for r in mrows) + pitch * 0.2
+        ink, sx, sy, off = imap["ink"], imap["sx"], imap["sy"], imap["x0"]
+        c0, c1 = max(0, int(x_lo / sx) - off), min(ink.shape[1], int(x_hi / sx) - off + 1)
+        r0, r1 = max(0, int(y_lo / sy)), min(ink.shape[0], int(y_hi / sy) + 1)
+        if c1 - c0 < 5 or r1 - r0 < 5:
+            return marks
+        prof = np.convolve(ink[r0:r1, c0:c1].mean(axis=1), np.ones(3) / 3.0, "same")
+        if float(prof.max()) <= 0.0:
+            return marks
+        runs = row_align._runs(prof > max(float(prof.max()) * 0.25, 0.01), 3)
+        lines = [((r0 + a) * sy, (r0 + b) * sy) for a, b in runs if (b - a) * sy <= pitch * 1.6]
+        if len(lines) < span or len(lines) > span + 2:
+            return marks
+        if len(lines) > span:
+            # The last answer's own second line (an assertion-reason option runs on): the question
+            # numbers run down from the list's first line, so the extra lines are the trailing ones,
+            # unless the rows clearly sit lower than that.
+            centres = {n: (rows[e[2]].y0 + rows[e[2]].y1) / 2.0 for e, n in entries if isinstance(n, int)}
+
+            def _cost(start: int) -> float:
+                return sum(abs((lines[start + n - numbers[0]][0] + lines[start + n - numbers[0]][1]) / 2.0 - c)
+                           for n, c in centres.items())
+
+            best = min(range(len(lines) - span + 1), key=_cost)
+            start = best if _cost(best) < _cost(0) * 0.5 else 0
+            lines = lines[start:start + span]
+        by_row: dict[str, list] = {}
+        for e, n in entries:
+            by_row.setdefault(e[2], []).append((n, e))
+        out = list(marks)
+        for row, group in by_row.items():
+            group.sort(key=lambda t: t[0] or 0)
+            for k, (n, e) in enumerate(group):
+                top, bottom = lines[n - numbers[0]]
+                base = rows[row]
+                if k == len(group) - 1:
+                    rows[row] = fitz.Rect(base.x0, top, base.x1, bottom)
+                    continue
+                key = f"{row}~{n}"
+                prior = next((rows[r] for _e2, nn in entries if nn == n - 1 for r in (_e2[2],) if r in rows), base)
+                rows[key] = fitz.Rect(prior.x0, top, prior.x1, bottom)
+                ends[key] = prior.x1
+                row_texts[key] = ""
+                out[out.index(e)] = (e[0], e[1], key)
+        return out
+    except Exception:
+        logger.warning("copy-check: could not put the list rows on their ink lines; using the boxes",
+                       exc_info=True)
+        return marks
+
+
 def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[str, Any], order: dict,
                      dims: dict, content: dict, paper: dict, ink_maps: dict, paper_rows: dict,
                      shade_by_page: dict, occupied: dict, line_h_by_page: dict, outside: bool,
@@ -4808,6 +4894,9 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
     objective = set(structure.get("answers") or {})
     if not kinds:
         return
+    # The row of a one-line answer. A question the OCR dropped from the page is scored on the row of
+    # the answer beside it (one copy: Q7 on Q8's row), and it is as objective as that one.
+    answer_rows = {str(r) for rows_ in (structure.get("answers") or {}).values() for r in rows_ or []}
 
     by_page: dict[str, list] = {}
     for v in verdicts:
@@ -4818,6 +4907,8 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
         row = str(score["target"])
         pid = str(score.get("page_id") or row.rsplit("_", 1)[0])
         kind = kinds.get(pid)
+        if kind == "mixed" and row in answer_rows and float(v.get("max_marks") or 0) <= 1.0:
+            objective.add(str(v.get("question_id")))
         if kind == "one_line_list" or (kind == "mixed" and str(v.get("question_id")) in objective):
             by_page.setdefault(pid, []).append((v, score, row))
 
@@ -4861,6 +4952,12 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
         if pitch <= 0.0:
             continue
         pitch = min(pitch, 40.0 * _page_k(page))
+        # On a tilted photo every row box can sit most of a row off the writing it names (a maths
+        # copy: ~40pt, with rows 54pt apart), and the nearest-line snap below then picks the NEXT
+        # line: Q1's tick landed on Q2's line, Q2's on Q3's. The row order is right even when the
+        # boxes are not (row_align), so when the rows pair with the measured ink lines and all
+        # the marked rows are off by the same amount, that pairing places them.
+        marks = _number_list_rows(marks, rows, ends, row_texts, imap, pitch)
         # A row's box can sit a little off its words, so the mark goes on the
         # measured line of writing nearest the box. Pairing rows and lines in
         # order (row_align) is not used here: a page's header rows shift that
@@ -4910,7 +5007,7 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
         _CLIP[0] = sheet
         score_size = max(10.0, min(pitch * 0.72, 20.0 * _page_k(page)))
         note_size = max(9.0, min(pitch * 0.58, 14.0 * _page_k(page)))
-        mark_size = max(12.0, min(pitch * 0.9, 24.0 * _page_k(page)))
+        mark_size = max(12.0, min(pitch * 0.75, 24.0 * _page_k(page)))
 
         used: set[str] = set()
         for v, score, row in sorted(marks, key=lambda t: rows[t[2]].y0 if t[2] in rows else 0.0):
@@ -4922,7 +5019,8 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             rng = _hand_rng("list-row", q_no, page_no, row)
             mid = row_middle(rect)
             band = fitz.Rect(rect.x0, mid - pitch * 0.45, sheet.x1, mid + pitch * 0.45)
-            ink_band = fitz.Rect(rect.x0, mid - pitch * 0.35, rect.x1, mid + pitch * 0.35)
+            # Across the writing's whole line: an OCR box can cover only the first words of it.
+            ink_band = fitz.Rect(rect.x0, mid - pitch * 0.35, max(rect.x1, edge), mid + pitch * 0.35)
             words_end = _words_end(imap, ink_band, pitch * 1.5)
             box_end = ends.get(row, rect.x1)
             if words_end is not None and words_end < box_end - pitch * 2.0:
@@ -4936,8 +5034,16 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
                 words_end = box_end
             # A stray stroke left of the row can stop the measure before the
             # words begin; the box then says more than the ink does.
-            words_end = (min(words_end, box_end + pitch)
-                         if words_end is not None and words_end > rect.x0 else box_end)
+            # (An OCR box can cover only the question number of a row whose text holds the whole answer
+            # - one copy's "Q1." box for "Q1. b) 10cm" - so the words the row's text holds
+            # count too, or the tick lands on the option letter.)
+            # A row made here for a question the reader dropped has no text and a borrowed box: the
+            # ink alone says where its line ends.
+            if words_end is not None and words_end > rect.x0:
+                words_end = (words_end if not row_text.strip() else
+                             min(words_end, max(box_end + pitch, rect.x0 + len(row_text.strip()) * pitch * 0.5)))
+            else:
+                words_end = box_end
             # Anything already on this row, the circled total at the top of page one.
             on_row = [o for o in placed if o.intersects(band)]
 
