@@ -47,6 +47,7 @@
     "publicLink": "Public link",
     "edit": "Edit",
     "results": "Results",
+    "share": "Share",
     "more": "More actions",
     "copyLink": "Copy public link",
     "publish": "Publish",
@@ -223,7 +224,10 @@
     "downloadQr": "Download QR",
     "qrFailed": "The QR code could not be downloaded.",
     "notPublished": "The link starts working once the survey is published.",
-    "saveFirst": "Save the survey to get its public link."
+    "saveFirst": "Save the survey to get its public link.",
+    "off": "The public link is off, so there is no link or QR code yet. Turn it on to let anyone with the link fill this survey without signing in.",
+    "turnOn": "Turn on public link",
+    "turnOnFailed": "The public link could not be turned on."
   },
   "results": {
     "heading": "Survey results",

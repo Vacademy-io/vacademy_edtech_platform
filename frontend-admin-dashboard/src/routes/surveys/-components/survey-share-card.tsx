@@ -10,17 +10,29 @@ import { SettingsCard, SurveyInput } from './survey-bits';
 
 const QR_ID = 'survey-public-link-qr';
 
+interface ShareProps {
+    slug: string | null | undefined;
+    published: boolean;
+}
+
 /**
  * The public link and its QR: Vacademy's own generator (react-qr-code, the full
  * link encoded, nothing to expire), the same one the UTM builder uses.
  */
-export function SurveyShareCard({
-    slug,
-    published,
-}: {
-    slug: string | null | undefined;
-    published: boolean;
-}) {
+export function SurveyShareCard({ slug, published }: ShareProps) {
+    const { t } = useTranslation('survey');
+
+    if (!slug) return null;
+
+    return (
+        <SettingsCard title={t('share.title')} description={t('share.description')}>
+            <SurveyShareLink slug={slug} published={published} />
+        </SettingsCard>
+    );
+}
+
+/** Link, copy, QR and QR download, without a surrounding card. */
+export function SurveyShareLink({ slug, published }: ShareProps) {
     const { t } = useTranslation('survey');
     const { instituteDetails } = useInstituteDetailsStore();
     const url = publicSurveyUrl(slug, instituteDetails?.learner_portal_base_url);
@@ -37,7 +49,7 @@ export function SurveyShareCard({
     };
 
     return (
-        <SettingsCard title={t('share.title')} description={t('share.description')}>
+        <div className="flex flex-col gap-3">
             {!published ? (
                 <p className="rounded-md bg-warning-50 px-3 py-2 text-caption text-warning-600">
                     {t('share.notPublished')}
@@ -73,6 +85,6 @@ export function SurveyShareCard({
                     </MyButton>
                 </div>
             </div>
-        </SettingsCard>
+        </div>
     );
 }
