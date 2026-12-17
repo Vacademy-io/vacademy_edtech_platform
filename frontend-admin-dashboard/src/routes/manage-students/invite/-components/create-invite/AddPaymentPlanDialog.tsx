@@ -1,3 +1,4 @@
+import { getServerErrorMessage } from '@/routes/study-library/courses/course-details/-utils/server-error-message';
 import { savePaymentOption, transformLocalPlanToApiFormatArray } from '@/services/payment-options';
 import { toast } from 'sonner';
 import { getInstituteId } from '@/constants/helper';
@@ -41,7 +42,7 @@ const AddPaymentPlanDialog = ({ form }: PaymentPlansDialogProps) => {
 
     const handleError = (error: unknown, operation: string) => {
         console.error(`Error in ${operation}:`, error);
-        toast.error(t('errors.generic', { operation }));
+        toast.error(getServerErrorMessage(error, t('errors.generic', { operation })));
     };
 
     const handleClosePaymentPlanCreator = () => {

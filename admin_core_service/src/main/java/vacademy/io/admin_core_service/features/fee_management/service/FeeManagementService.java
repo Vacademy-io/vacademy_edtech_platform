@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.fee_management.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class FeeManagementService {
 
@@ -199,10 +201,14 @@ public class FeeManagementService {
                                     List.of(EnrollInviteTag.DEFAULT.name()),
                                     List.of("ACTIVE"))
                             .map(EnrollInvite::getId)
-                            .orElseThrow(() -> new VacademyException(
-                                    "No default EnrollInvite found for package session: "
-                                            + link.getPackageSessionId()
-                                            + ". Please create a default invite first, or pass enrollInviteId explicitly."));
+                            .orElse(null);
+                    // Imported batches often have invite links but none marked DEFAULT. The plan is
+                    // still valid: staff pick it on the invite link they want.
+                    if (resolvedEnrollInviteId == null) {
+                        log.info("Fee plan {} created without a link for batch {}: it has no default invite",
+                                savedCpo.getId(), link.getPackageSessionId());
+                        continue;
+                    }
                 }
 
                 AssignCpoToPackageSessionDTO dto = new AssignCpoToPackageSessionDTO(
