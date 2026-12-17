@@ -48,6 +48,10 @@ class ContentLibraryRulesTest {
         assertThat(ContentLibraryService.titleKey("\u0935\u093f\u0926\u094d\u092f\u0941\u0924")).isNotBlank();
         assertThat(ContentLibraryService.forTeachers("LESSON PLAN-CARBON")).isTrue();
         assertThat(ContentLibraryService.forTeachers("Plant cells")).isFalse();
+        assertThat(ContentLibraryService.forTeachers("1.4 Density of solids (teacher instructions)")).isTrue();
+        assertThat(ContentLibraryService.forTeachers("B6 Renewable energies (answer sheet 3)")).isTrue();
+        assertThat(ContentLibraryService.forTeachers("Guideline (for teachers)")).isTrue();
+        assertThat(ContentLibraryService.forTeachers("1.4 Density of solids (student instructions)")).isFalse();
     }
 
     /** A real DIKSHA file, streamed into a stand-in for our storage. Needs the internet, so it is opt-in. */
