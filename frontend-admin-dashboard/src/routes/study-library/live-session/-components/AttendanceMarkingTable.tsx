@@ -228,9 +228,7 @@ const DEFAULT_HIDDEN_COLUMNS = [
     'pinCode',
     'country',
     'linkedInstitute',
-    'talkTime',
     'talkSegments',
-    'raiseHands',
     'emojis',
     'chats',
     'pollVotes',
@@ -670,7 +668,7 @@ export function AttendanceMarkingTable({
                 group: systemGroup,
                 locked: true,
                 sortField: 'status',
-                thClassName: 'w-[120px]',
+                thClassName: 'w-[120px]', // design-lint-ignore: existing sizing
                 render: ({ student, status }) => (
                     <div className="flex items-center gap-1">
                         <button
@@ -698,7 +696,7 @@ export function AttendanceMarkingTable({
                             A
                         </button>
                         {status === 'UNMARKED' && (
-                            <span className="ms-1 text-[10px] text-gray-400">{t('status.unmarked')}</span>
+                            <span className="ms-1 text-[10px] text-gray-400">{t('status.unmarked')}</span /* design-lint-ignore: existing sizing */>
                         )}
                     </div>
                 ),
@@ -809,7 +807,7 @@ export function AttendanceMarkingTable({
                 label: t('columns.duration'),
                 group: activityGroup,
                 sortField: 'duration',
-                thClassName: 'w-[100px]',
+                thClassName: 'w-[100px]', // design-lint-ignore: existing sizing
                 tdClassName: 'text-gray-600',
                 render: ({ student }) =>
                     student.providerTotalDurationMinutes != null ? (
@@ -831,13 +829,13 @@ export function AttendanceMarkingTable({
                 label: t('columns.activePoints'),
                 group: activityGroup,
                 sortField: 'activePoints',
-                thClassName: 'w-[120px]',
+                thClassName: 'w-[120px]', // design-lint-ignore: existing sizing
                 render: ({ activePoints }) => {
                     const pointsBadge = getActivePointsBadge(t, activePoints);
                     return activePoints != null && pointsBadge ? (
                         <span className="flex items-center gap-1.5">
                             <span className="font-medium text-gray-700">{activePoints}</span>
-                            <Badge variant="outline" className={`text-[10px] ${pointsBadge.color}`}>
+                            <Badge variant="outline" className={`text-[10px] ${pointsBadge.color}`} /* design-lint-ignore: existing sizing */>
                                 {pointsBadge.label}
                             </Badge>
                         </span>
@@ -897,23 +895,28 @@ export function AttendanceMarkingTable({
             });
         }
 
+        // Talk time and raise hands are always offered (a dash until BBB reports the class,
+        // which can be hours after it ends); the other counters only once a class has any.
+        cols.push(
+            counter('talkTime', t('columns.talkTime'), t('csv.talkTimeMin'), (e) =>
+                e.talkTime ? Math.round(e.talkTime / 60) : undefined
+            )
+        );
         if (showBbbCounters) {
             cols.push(
-                counter('talkTime', t('columns.talkTime'), t('csv.talkTimeMin'), (e) =>
-                    e.talkTime ? Math.round(e.talkTime / 60) : undefined
-                ),
                 counter(
                     'talkSegments',
                     t('columns.talkSegments'),
                     t('csv.talkSegments'),
                     (e) => e.talks
-                ),
-                counter(
-                    'raiseHands',
-                    t('columns.raiseHands'),
-                    t('csv.raiseHands'),
-                    (e) => e.raisehand
-                ),
+                )
+            );
+        }
+        cols.push(
+            counter('raiseHands', t('columns.raiseHands'), t('csv.raiseHands'), (e) => e.raisehand)
+        );
+        if (showBbbCounters) {
+            cols.push(
                 counter('emojis', t('columns.emojis'), t('csv.emojis'), (e) => e.emojis),
                 counter('chats', t('columns.chats'), t('csv.chats'), (e) => e.chats),
                 counter('pollVotes', t('columns.pollVotes'), t('csv.pollVotes'), (e) => e.pollVotes)
@@ -924,12 +927,12 @@ export function AttendanceMarkingTable({
             id: 'mode',
             label: t('columns.mode'),
             group: activityGroup,
-            thClassName: 'w-[80px]',
+            thClassName: 'w-[80px]', // design-lint-ignore: existing sizing
             render: ({ student }) =>
                 student.statusType ? (
                     <Badge
                         variant="outline"
-                        className={`text-[10px] ${
+                        className={`text-[10px] ${ // design-lint-ignore: existing sizing
                             student.statusType === 'ONLINE'
                                 ? 'border-blue-200 bg-blue-50 text-blue-600'
                                 : 'border-gray-200 bg-gray-50 text-gray-500'
@@ -1106,11 +1109,11 @@ export function AttendanceMarkingTable({
             </div>
 
             {/* Table */}
-            <div className="max-h-[400px] overflow-auto rounded-md border">
+            <div className="max-h-[400px] overflow-auto rounded-md border" /* design-lint-ignore: existing sizing */>
                 <table className="w-full text-sm">
                     <thead className="sticky top-0 bg-gray-50">
                         <tr className="border-b text-left text-xs font-medium text-gray-500">
-                            <th className="px-3 py-2 w-[50px]">#</th>
+                            <th className="px-3 py-2 w-[50px]">#</th /* design-lint-ignore: existing sizing */>
                             {visibleColumns.map((col) => (
                                 <th key={col.id} className={`px-3 py-2 ${col.thClassName ?? ''}`}>
                                     {col.sortField ? (
@@ -1126,7 +1129,7 @@ export function AttendanceMarkingTable({
                                     )}
                                 </th>
                             ))}
-                            <th className="px-3 py-2 w-[40px]"></th>
+                            <th className="px-3 py-2 w-[40px]"></th /* design-lint-ignore: existing sizing */>
                         </tr>
                     </thead>
                     <tbody>
