@@ -100,6 +100,9 @@ export const HtmlPageSection = ({
         ? (courseData?.instructors ?? []).map((i) => `${i.name}:${i.profilePicId ?? ''}`).join('|')
         : '';
 
+    // Only a page that tests {{#course.has_free_lessons}} re-fills when they load (they arrive after the course).
+    const freeLessonsKey = (html || '').includes('has_free_lessons') ? String(!!courseData?.hasFreeLessons) : '';
+
     // Only a page with a video spot re-fills when the course's video changes.
     const videoKey = usesVideoToken(html || '') ? courseData?.courseMediaRaw || '' : '';
 
@@ -226,7 +229,7 @@ export const HtmlPageSection = ({
             setVideoMounts([]);
             setCourseVideo(null);
         };
-    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey, hideEnrol]);
+    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey, freeLessonsKey, hideEnrol]);
 
     return (
         <>
