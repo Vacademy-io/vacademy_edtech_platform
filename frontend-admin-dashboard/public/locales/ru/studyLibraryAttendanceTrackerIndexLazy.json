@@ -97,6 +97,10 @@
         "mobileNumber": "Номер телефона",
         "email": "Эл. почта",
         "avgDuration": "Ср. длительность",
+        "activePoints": "Баллы активности",
+        "raiseHands": "Поднятые руки",
+        "talkTime": "Время речи",
+        "engagementHint": "Итоги за выбранные даты. Пока отчёт урока не пришёл из BigBlueButton (до вечера), показывается прочерк.",
         "liveClassesAttendance": "Онлайн-занятия и посещаемость",
         "attended": "Посещено",
         "viewMore": "Показать ещё"
@@ -117,7 +121,10 @@
         "enrollmentStatus": "Статус зачисления",
         "attendancePercent": "Посещаемость %",
         "classesAttended": "Посещено занятий",
-        "avgDuration": "Ср. длительность"
+        "avgDuration": "Ср. длительность",
+        "activePoints": "Баллы активности",
+        "raiseHands": "Поднятые руки",
+        "talkTime": "Время речи"
     },
     "dateFilter": {
         "label": "Диапазон дат",

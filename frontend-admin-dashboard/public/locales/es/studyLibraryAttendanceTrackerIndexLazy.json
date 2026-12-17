@@ -95,6 +95,10 @@
         "mobileNumber": "Número de móvil",
         "email": "Correo electrónico",
         "avgDuration": "Duración media",
+        "activePoints": "Puntos de actividad",
+        "raiseHands": "Manos levantadas",
+        "talkTime": "Tiempo de habla",
+        "engagementHint": "Totales de las fechas elegidas. Muestra un guion hasta que llega el informe de la clase desde BigBlueButton, lo que puede tardar hasta la tarde.",
         "liveClassesAttendance": "Clases en vivo y asistencia",
         "attended": "Asistidas",
         "viewMore": "Ver más"
@@ -115,7 +119,10 @@
         "enrollmentStatus": "Estado de matrícula",
         "attendancePercent": "Asistencia %",
         "classesAttended": "Clases asistidas",
-        "avgDuration": "Duración media"
+        "avgDuration": "Duración media",
+        "activePoints": "Puntos de actividad",
+        "raiseHands": "Manos levantadas",
+        "talkTime": "Tiempo de habla"
     },
     "dateFilter": {
         "label": "Rango de fechas",

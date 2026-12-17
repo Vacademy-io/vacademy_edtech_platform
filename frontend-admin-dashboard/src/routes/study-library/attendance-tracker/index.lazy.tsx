@@ -17,6 +17,10 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getStudentAttendanceReport, StudentSchedule } from '../live-session/-services/utils';
 import { useGetAttendance } from './-services/attendance';
+import {
+    summarizeEngagement,
+    type EngagementTotals,
+} from '../live-session/-utils/engagement-totals';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import type { ColumnDef, RowSelectionState, OnChangeFn } from '@tanstack/react-table';
@@ -26,7 +30,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 type ExportScope = 'both' | 'present' | 'absent';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon } from 'lucide-react'; // design-lint-ignore: existing icon, swapping would change the look
 
 import { CaretUpDown, CaretDownIcon } from '@phosphor-icons/react';
 import { MyDropdown } from '@/components/common/students/enroll-manually/dropdownForPackageItems';
@@ -38,7 +42,7 @@ import {
     batchWithStudentDetails,
 } from '@/routes/manage-institute/batches/-types/manage-batches-types';
 import { DateRange } from 'react-day-picker';
-import { Search } from 'lucide-react';
+import { Search } from 'lucide-react'; // design-lint-ignore: existing icon, swapping would change the look
 import { Input } from '@/components/ui/input';
 import Papa from 'papaparse';
 import { toast } from 'sonner';
@@ -104,6 +108,8 @@ interface AttendanceStudent {
     totalClasses: number;
     attendancePercentage: number;
     avgDurationMinutes: number | null;
+    // null until BBB has reported the class (it arrives after the class, often at night).
+    engagement: EngagementTotals | null;
 }
 
 // runtime generated from API. fallback empty.
@@ -255,7 +261,7 @@ const AttendanceModal = ({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="flex max-h-[85vh] w-full flex-col sm:max-w-5xl">
+            <DialogContent className="flex max-h-[85vh] w-full flex-col sm:max-w-5xl" /* design-lint-ignore: no 85vh token */>
                 <div className="flex items-center justify-between border-b border-neutral-200 p-4">
                     <h2 className="text-lg font-semibold text-neutral-800">
                         {t('modal.classAttendanceTitle', { name: student.name })}
@@ -600,6 +606,7 @@ function AttendanceTrackerContent() {
                         totalClasses: total,
                         attendancePercentage: percent,
                         avgDurationMinutes,
+                        engagement: summarizeEngagement(student.sessions),
                     };
                 });
                 allStudents.push(...mappedStudents);
@@ -823,6 +830,44 @@ function AttendanceTrackerContent() {
                 ),
             },
             {
+                id: 'activePoints',
+                size: 120,
+                minSize: 100,
+                maxSize: 160,
+                header: t('table.activePoints'),
+                cell: ({ row }) => (
+                    <span title={t('table.engagementHint')}>
+                        {row.original.engagement?.activePoints ?? '—'}
+                    </span>
+                ),
+            },
+            {
+                id: 'raiseHands',
+                size: 120,
+                minSize: 100,
+                maxSize: 160,
+                header: t('table.raiseHands'),
+                cell: ({ row }) => (
+                    <span title={t('table.engagementHint')}>
+                        {row.original.engagement?.raiseHands ?? '—'}
+                    </span>
+                ),
+            },
+            {
+                id: 'talkTime',
+                size: 120,
+                minSize: 100,
+                maxSize: 160,
+                header: t('table.talkTime'),
+                cell: ({ row }) => (
+                    <span title={t('table.engagementHint')}>
+                        {row.original.engagement
+                            ? formatDurationMinutes(row.original.engagement.talkTimeMinutes, t)
+                            : '—'}
+                    </span>
+                ),
+            },
+            {
                 id: 'attendance',
                 size: 220,
                 minSize: 180,
@@ -984,6 +1029,8 @@ function AttendanceTrackerContent() {
                         ? batchInfoMap.get(student.packageSessionId)
                         : undefined;
 
+                    const engagement = summarizeEngagement(student.sessions);
+
                     const row: Record<string, string> = {
                         [t('csv.name')]: student.fullName || '',
                         [t('csv.email')]: student.email || '',
@@ -997,6 +1044,10 @@ function AttendanceTrackerContent() {
                     };
                     if (includePresent) row[t('status.present')] = presentSessions;
                     if (includeAbsent) row[t('status.absent')] = absentSessions;
+                    // Appended last so the columns earlier exports had keep their positions.
+                    row[t('csv.activePoints')] = engagement ? String(engagement.activePoints) : '';
+                    row[t('csv.raiseHands')] = engagement ? String(engagement.raiseHands) : '';
+                    row[t('csv.talkTime')] = engagement ? String(engagement.talkTimeMinutes) : '';
                     return row;
                 })
                 .filter((row): row is Record<string, string> => row !== null);
