@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { MyPagination } from '@/components/design-system/pagination';
 
 const BATCHES_PER_PAGE = 9;
-import { Route } from '..';
+import { useParams } from '@tanstack/react-router';
 import {
     Select,
     SelectContent,
@@ -134,13 +134,15 @@ export function AddingParticipantsTab({
     );
 }
 
-const Step3BatchList = ({
+/** The course / batch grid. Also used by the survey builder (which passes `initialSelected`). */
+export const Step3BatchList = ({
     batchData,
     form,
     totalBatches,
     selectedSection,
     setSelectedSection,
     sectionsInfo,
+    initialSelected,
 }: {
     batchData: BatchData;
     form: UseFormReturn<TestAccessFormType>;
@@ -148,9 +150,11 @@ const Step3BatchList = ({
     selectedSection: string;
     setSelectedSection: React.Dispatch<React.SetStateAction<string | undefined>>;
     sectionsInfo: SectionInfoInterface[];
+    /** Batch ids already chosen, grouped by course name. */
+    initialSelected?: Record<string, string[]>;
 }) => {
     const { t } = useTranslation('assessmentAddingParticipantsTab');
-    const params = Route.useParams();
+    const params = useParams({ strict: false }) as { assessmentId?: string };
     const assessmentId = params.assessmentId ?? '';
     const { setValue, watch } = form;
     const [searchQuery, setSearchQuery] = useState('');
@@ -163,7 +167,7 @@ const Step3BatchList = ({
 
     // Ensure checkedState only contains string IDs
     const [checkedState, setCheckedState] = useState<Record<string, string[]>>(
-        assessmentId === 'defaultId' ? {} : transformedBatches
+        initialSelected ?? (assessmentId === 'defaultId' ? {} : transformedBatches)
     );
 
     watch('select_batch.batch_details');

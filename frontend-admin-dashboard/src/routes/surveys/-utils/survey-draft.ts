@@ -59,6 +59,7 @@ export interface DraftSurvey {
     endsAt: string;
     targetPackageIds: string[];
     targetPackageSessionIds: string[];
+    targetUserIds: string[];
     sections: DraftSection[];
 }
 
@@ -220,6 +221,7 @@ export const emptyDraft = (): DraftSurvey => ({
     endsAt: '',
     targetPackageIds: [],
     targetPackageSessionIds: [],
+    targetUserIds: [],
     sections: [newSection()],
 });
 
@@ -292,6 +294,7 @@ export const draftFromSurvey = (s: Survey): DraftSurvey => ({
     endsAt: isoToLocalInput(s.ends_at),
     targetPackageIds: s.target_package_ids ?? [],
     targetPackageSessionIds: s.target_package_session_ids ?? [],
+    targetUserIds: s.target_user_ids ?? [],
     sections: (s.sections ?? []).map((sec) => ({
         key: newKey(),
         title: sec.title ?? '',
@@ -354,6 +357,7 @@ export const toSurveyPayload = (d: DraftSurvey, includeSections: boolean): Surve
         ends_at: localInputToIso(d.endsAt),
         target_package_ids: d.targetPackageIds,
         target_package_session_ids: d.targetPackageSessionIds,
+        target_user_ids: d.targetUserIds,
     };
     if (includeSections) {
         body.sections = d.sections
