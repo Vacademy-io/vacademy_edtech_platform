@@ -63,9 +63,19 @@ public class EmailController {
         throw new RuntimeException("Invalid OTP");
     }
 
+    /** The subjects the learner app sends, one per language. */
+    private static final java.util.Set<String> CODE_SUBJECTS = java.util.Set.of("Email Verification",
+            "ईमेल सत्यापन", "Vérification de l'e-mail", "التحقق من البريد الإلكتروني",
+            "Электрондық поштаны растау", "Подтверждение электронной почты");
+
+    /** This route needs no login, so the subject comes from a fixed list, not from the caller. */
+    static String codeSubject(String asked) {
+        return asked != null && CODE_SUBJECTS.contains(asked.trim()) ? asked.trim() : "Email Verification";
+    }
+
     @PostMapping("/send-email-otp")
     public ResponseEntity<String> sendEmailOtp(@RequestBody EmailOTPRequest request, @RequestParam(name = "instituteId", required = false) String instituteId) {
-        otpService.sendEmailOtp(request.getTo(), request.getSubject(), request.getService(), request.getName(), instituteId);
+        otpService.sendEmailOtp(request.getTo(), codeSubject(request.getSubject()), request.getService(), request.getName(), instituteId);
         return ResponseEntity.ok("Email OTP sent successfully");
     }
 }

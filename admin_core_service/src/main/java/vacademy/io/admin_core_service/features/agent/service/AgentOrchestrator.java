@@ -129,6 +129,13 @@ public class AgentOrchestrator {
      */
     public SseEmitter subscribeToStream(String sessionId) {
         log.info("[AgentOrchestrator] Client subscribing to session: {}", sessionId);
+        // The browser cannot send a sign-in with this request, so the conversation must already
+        // exist: it was started by a signed-in /chat call that returned this id.
+        ConversationSession known = conversationManager.getSession(sessionId);
+        if (known == null || known.isExpired()) {
+            throw new vacademy.io.common.exceptions.VacademyException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "This conversation was not found or has ended");
+        }
 
         SseEmitter emitter = new SseEmitter(5 * 60 * 1000L); // 5 minutes timeout
 

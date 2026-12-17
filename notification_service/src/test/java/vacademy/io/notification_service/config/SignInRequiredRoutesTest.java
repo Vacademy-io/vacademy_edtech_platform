@@ -62,6 +62,7 @@ class SignInRequiredRoutesTest {
     }
 
     private static final String[] SIGN_IN_ROUTES = {
+            "/v1/admin-app/request-link",
             "/v1/inbox/conversations",
             "/v1/inbox/escalations",
             "/v1/channel-mapping",
@@ -122,7 +123,6 @@ class SignInRequiredRoutesTest {
                 "/v1/message-replies/m-1",
                 "/v1/institute-settings/institute/inst-1",
                 "/v1/tracking/click",
-                "/v1/admin-app/x",
                 "/v1/combot/send-template",
                 "/v1/combot/filter-inactive-phones",
                 "/push-notifications/register",
