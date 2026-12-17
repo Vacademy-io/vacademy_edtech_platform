@@ -9,7 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { toast } from 'sonner';
 import { useAudienceCampaignForm } from '../../-hooks/useAudienceCampaignForm';
-import { AudienceCampaignForm, defaultFormValues } from '../../-schema/AudienceCampaignSchema';
+import {
+    AudienceCampaignForm,
+    getDefaultFormValues,
+    toLocalDateInput,
+} from '../../-schema/AudienceCampaignSchema';
 import { useCreateAudienceCampaign } from '../../-hooks/useCreateAudienceCampaign';
 import { useUpdateAudienceCampaign } from '../../-hooks/useUpdateAudienceCampaign';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -125,6 +129,7 @@ const buildInitialFormValues = (
         customFieldsToUse = existingCustomFields;
     }
 
+    const defaultFormValues = getDefaultFormValues();
     const initialValues = {
         ...defaultFormValues,
         campaign_name: campaign.campaign_name || '',
@@ -373,14 +378,9 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
 
     // Set start date to today (date only) when form initializes (create mode only)
     useEffect(() => {
-        if (campaignData) return;
-        const today = new Date();
-        const todayDateOnly =
-            today.toISOString().split('T')[0] || today.toISOString().substring(0, 10); // Format: YYYY-MM-DD
-        if (todayDateOnly) {
-            setValue('start_date_local', todayDateOnly, { shouldValidate: false });
-        }
-    }, [campaignData, setValue]);
+        if (isEditMode || campaignData) return; // editing keeps the saved start/end dates
+        setValue('start_date_local', toLocalDateInput(new Date()), { shouldValidate: false });
+    }, [isEditMode, campaignData, setValue]);
 
     // File upload setup
     const { uploadFile, getPublicUrl } = useFileUpload();
@@ -447,7 +447,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                 }, 50);
             }
         } else {
-            form.reset(defaultFormValues);
+            form.reset(getDefaultFormValues());
         }
     }, [form, initialFormValues, isEditMode, isLoadingCampaign, setValue]);
 
@@ -934,9 +934,8 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
         // Create only: a new campaign cannot start before today. This was the
         // Start Date input's native `min`, which the form's `noValidate` now
         // skips. Edit mode is exempt — a running campaign started in the past.
-        // Same UTC "today" as that `min`.
         if (!isEditMode) {
-            const todayDateOnly = new Date().toISOString().split('T')[0] ?? '';
+            const todayDateOnly = toLocalDateInput(new Date());
             const startDateOnly = (data.start_date_local || '').split('T')[0] ?? '';
             if (startDateOnly && startDateOnly < todayDateOnly) {
                 toast.error(t('errors.startDateInPast'));
@@ -1326,10 +1325,7 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                                 }
 
                                 // Set minimum date to today (date only)
-                                const today = new Date();
-                                const minDate =
-                                    today.toISOString().split('T')[0] ||
-                                    today.toISOString().substring(0, 10); // Format: YYYY-MM-DD
+                                const minDate = toLocalDateInput(new Date());
 
                                 return (
                                     <input
