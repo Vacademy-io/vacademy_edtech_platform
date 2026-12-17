@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import vacademy.io.assessment_service.features.assessment.dto.evaluation_ai.CopyCheckGradeRequestDto;
 import vacademy.io.assessment_service.features.assessment.entity.AiEvaluationProcess;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
+import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGroupService;
 import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGroupStore;
 import vacademy.io.assessment_service.features.open_evaluation.exam.ApiExamStore;
@@ -14,9 +15,11 @@ import vacademy.io.assessment_service.features.open_evaluation.exam.OpenQuestion
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -71,6 +74,52 @@ class ApiGradeContextProviderTest {
 
         assertThat(request.getExamContext()).containsEntry("board", "CBSE")
                 .containsEntry("comment_guidelines", "Write in two words.");
+    }
+
+    @Test
+    void an_exam_with_no_board_takes_the_institutes_board_and_remark_wording() {
+        AdminCoreServiceClient adminCore = mock(AdminCoreServiceClient.class);
+        when(adminCore.getAiCopyCheckDefaults(anyString()))
+                .thenReturn(Map.of("board", " CBSE ", "commentGuidelines", "Use the marking-scheme steps."));
+        provider.setAdminCore(adminCore);
+        when(choiceGroups.enabled()).thenReturn(false);
+        CopyCheckGradeRequestDto request = CopyCheckGradeRequestDto.builder().build();
+
+        provider.contribute(process, request);
+
+        assertThat(request.getExamContext()).containsEntry("board", "CBSE")
+                .containsEntry("comment_guidelines", "Use the marking-scheme steps.");
+    }
+
+    @Test
+    void the_exams_own_board_wins_over_the_institutes() {
+        ApiExamStore.ApiExamRow base = examStore.find("inst-1", "exam-1").orElseThrow();
+        ApiExamStore.ApiExamRow icse = new ApiExamStore.ApiExamRow(base.assessmentId(), base.instituteId(), base.keyId(),
+                null, "handwritten", "school", "Maths", "ICSE", null, "en", "en", null,
+                base.conductedOn(), false, null, null, Instant.now(), Instant.now(), "Class X", "PUBLISHED", false);
+        when(examStore.find("inst-1", "exam-1")).thenReturn(Optional.of(icse));
+        AdminCoreServiceClient adminCore = mock(AdminCoreServiceClient.class);
+        when(adminCore.getAiCopyCheckDefaults(anyString())).thenReturn(Map.of("board", "CBSE"));
+        provider.setAdminCore(adminCore);
+        when(choiceGroups.enabled()).thenReturn(false);
+        CopyCheckGradeRequestDto request = CopyCheckGradeRequestDto.builder().build();
+
+        provider.contribute(process, request);
+
+        assertThat(request.getExamContext()).containsEntry("board", "ICSE");
+    }
+
+    @Test
+    void a_failed_institute_lookup_leaves_the_exam_as_it_was() {
+        AdminCoreServiceClient adminCore = mock(AdminCoreServiceClient.class);
+        when(adminCore.getAiCopyCheckDefaults(anyString())).thenThrow(new IllegalStateException("down"));
+        provider.setAdminCore(adminCore);
+        when(choiceGroups.enabled()).thenReturn(false);
+        CopyCheckGradeRequestDto request = CopyCheckGradeRequestDto.builder().build();
+
+        provider.contribute(process, request);
+
+        assertThat(request.getExamContext()).doesNotContainKeys("board", "comment_guidelines");
     }
 
     @Test
