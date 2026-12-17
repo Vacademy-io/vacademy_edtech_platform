@@ -65,6 +65,7 @@ import {
   ListChecks,
   BookOpenText,
   Wallet,
+  ClipboardText,
 } from "@phosphor-icons/react";
 import {
   NavHouseIcon,
@@ -89,6 +90,7 @@ import type { Student } from "@/types/user/user-detail";
 import { X } from "@phosphor-icons/react";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useFeeDues } from "@/components/fees/use-fees";
+import { useMySurveys } from "@/components/survey/use-my-surveys";
 import { FEES_TAB_ID } from "@/components/fees/fees-model";
 
 // Local letter-based icon factory for tabs without predefined icons
@@ -129,6 +131,14 @@ const NavSyllabusIcon = ({ className }: { className?: string; weight?: unknown }
 
 /** Sidebar tab id of the injected "My syllabus" entry. */
 const MY_SYLLABUS_TAB_ID = "my-syllabus";
+
+/** "Surveys" nav icon — light weight to match the thin-line nav set. */
+const NavSurveysIcon = ({ className }: { className?: string; weight?: unknown }) => (
+  <ClipboardText weight="light" className={className} aria-hidden />
+);
+
+/** Sidebar tab id of the injected "Surveys" entry. */
+const SURVEYS_TAB_ID = "surveys";
 
 const humanizeText = (text: string) => {
   if (!text) return "";
@@ -267,6 +277,8 @@ export const MySidebar = ({
   const hasMySyllabus = hasSyllabus(useMySyllabus({ retry: false }).data);
   // "Fees" shows only when the institute opted in and the learner has fee-plan installments (fail closed).
   const hasFees = useFeeDues().show;
+  // "Surveys" shows only while at least one survey is open to this learner (fail closed).
+  const hasSurveys = (useMySurveys().data?.length ?? 0) > 0;
   // A learner with no mentor still needs a way in to Find a mentor, so the tab
   // also appears when their institute lists mentors for browsing. The directory
   // is only fetched in that case — learners who already have a mentor see the
@@ -323,6 +335,7 @@ export const MySidebar = ({
       [DAILY_TASKS_TAB_ID]: NavDailyTasksIcon,
       [MY_SYLLABUS_TAB_ID]: NavSyllabusIcon,
       [FEES_TAB_ID]: NavFeesIcon,
+      [SURVEYS_TAB_ID]: NavSurveysIcon,
     }),
     []
   );
@@ -337,6 +350,7 @@ export const MySidebar = ({
       [DAILY_TASKS_TAB_ID]: "/engagement",
       [MY_SYLLABUS_TAB_ID]: "/syllabus-progress",
       [FEES_TAB_ID]: "/fees",
+      [SURVEYS_TAB_ID]: "/surveys",
     }),
     []
   );
@@ -354,6 +368,7 @@ export const MySidebar = ({
       [DAILY_TASKS_TAB_ID]: tEngagement("nav.dailyTasks"),
       [MY_SYLLABUS_TAB_ID]: tSyllabus("nav.mySyllabus"),
       [FEES_TAB_ID]: t("sidebar.tabs.fees"),
+      [SURVEYS_TAB_ID]: t("sidebar.tabs.surveys"),
     }),
     // t's identity is stable across a language switch in react-i18next; key
     // off i18n.language too so this fallback map actually re-translates.
@@ -575,9 +590,21 @@ export const MySidebar = ({
     return [...tabs, { id: FEES_TAB_ID, route: "/fees", order: 0, visible: true }];
   };
 
+  // "Surveys" is data-driven the same way: only while the institute has a survey
+  // open to this learner, so an institute that never uses surveys sees no change.
+  const ensureSurveysTab = (
+    tabs: StudentSidebarTabConfig[],
+    show: boolean
+  ): StudentSidebarTabConfig[] => {
+    if (!show) return tabs.filter((tab) => tab.id !== SURVEYS_TAB_ID);
+    if (tabs.some((tab) => tab.id === SURVEYS_TAB_ID)) return tabs;
+    return [...tabs, { id: SURVEYS_TAB_ID, route: "/surveys", order: 0, visible: true }];
+  };
+
   const filteredSidebarItems = useMemo(
     () =>
       transformTabsToSidebarItems(
+        ensureSurveysTab(
         ensureFeesTab(
         ensureSyllabusTab(
           ensureDailyTasksTab(
@@ -592,6 +619,8 @@ export const MySidebar = ({
           hasMySyllabus
         ),
           hasFees
+        ),
+          hasSurveys
         )
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -603,6 +632,7 @@ export const MySidebar = ({
       hasEngagementPlan,
       hasMySyllabus,
       hasFees,
+      hasSurveys,
       labelByTabId,
     ]
   );
