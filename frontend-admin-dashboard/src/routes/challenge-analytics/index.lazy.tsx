@@ -59,11 +59,10 @@ function ChallengeAnalyticsDashboard() {
 
     // State for date range
     const [startDate, setStartDate] = useState(() => {
-        const start = subDays(new Date(), 30);
-        return format(start, "yyyy-MM-dd'T'HH:mm:ss");
+        return `${format(subDays(new Date(), 29), 'yyyy-MM-dd')}T00:00:00`;
     });
     const [endDate, setEndDate] = useState(() => {
-        return format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
+        return `${format(new Date(), 'yyyy-MM-dd')}T23:59:59`;
     });
 
     // State for selected templates (for completion cohort)

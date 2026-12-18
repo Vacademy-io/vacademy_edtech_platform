@@ -1,3 +1,4 @@
+import { getBrowserTimezoneOrUndefined } from '@/utils/timezone';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { NOTIFICATION_HUB_BASE } from '@/constants/urls';
 
@@ -67,10 +68,14 @@ export interface HubEmailEventList {
     content: HubEmailEventItem[];
 }
 
+/** With a zone the server counts whole local days; without one, 1 day is the last 24 hours. */
+const windowZone = (windowDays: number) =>
+    windowDays === 1 ? undefined : getBrowserTimezoneOrUndefined();
+
 export async function getHubOverview(instituteId: string, windowDays = 7): Promise<HubOverview> {
     const { data } = await authenticatedAxiosInstance.get<HubOverview>(
         `${NOTIFICATION_HUB_BASE}/overview`,
-        { params: { instituteId, windowDays } }
+        { params: { instituteId, windowDays, timeZone: windowZone(windowDays) } }
     );
     return data;
 }
@@ -84,7 +89,16 @@ export async function getHubEmailEvents(
 ): Promise<HubEmailEventList> {
     const { data } = await authenticatedAxiosInstance.get<HubEmailEventList>(
         `${NOTIFICATION_HUB_BASE}/emails`,
-        { params: { instituteId, eventType, windowDays, page, size } }
+        {
+            params: {
+                instituteId,
+                eventType,
+                windowDays,
+                page,
+                size,
+                timeZone: windowZone(windowDays),
+            },
+        }
     );
     return data;
 }

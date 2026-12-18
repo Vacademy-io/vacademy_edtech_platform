@@ -1,6 +1,6 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { getInstituteId } from '@/constants/helper';
 import { cn } from '@/lib/utils';
@@ -16,19 +16,10 @@ import {
     type HubRecentItem,
 } from '../../-services/hub-api';
 
-function buildWindowOptions(t: TFunction): Array<{ label: string; days: number }> {
-    return [
-        { label: t('window.last24h'), days: 1 },
-        { label: t('window.last7Days'), days: 7 },
-        { label: t('window.last30Days'), days: 30 },
-    ];
-}
-
 const RECENT_PAGE_SIZE = 20;
 
 export function OverviewTab() {
     const { t } = useTranslation('communicationOverviewTab');
-    const windowOptions = buildWindowOptions(t);
     const instituteId = getInstituteId() || '';
     const [windowDays, setWindowDays] = useState(7);
     const [overview, setOverview] = useState<HubOverview | null>(null);
@@ -94,24 +85,7 @@ export function OverviewTab() {
         <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
             {/* Controls */}
             <div className="flex flex-wrap items-center gap-3">
-                <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-                    {windowOptions.map((opt) => (
-                        <button
-                            key={opt.days}
-                            type="button"
-                            onClick={() => setWindowDays(opt.days)}
-                            aria-pressed={windowDays === opt.days}
-                            className={cn(
-                                'rounded-md px-3 py-1 font-medium transition-colors',
-                                windowDays === opt.days
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            <span className="text-caption">{opt.label}</span>
-                        </button>
-                    ))}
-                </div>
+                <DaysRangeBar days={windowDays} onDaysChange={setWindowDays} exactHours />
                 <span className="text-caption text-neutral-500">{t('windowHint')}</span>
                 <MyButton
                     buttonType="secondary"

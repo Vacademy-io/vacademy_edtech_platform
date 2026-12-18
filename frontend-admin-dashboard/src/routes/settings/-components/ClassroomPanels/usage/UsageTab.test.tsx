@@ -6,13 +6,14 @@ import en from '../../../../../../public/locales/en/settingsClassroomPanels.json
 import ar from '../../../../../../public/locales/ar/settingsClassroomPanels.json';
 import fr from '../../../../../../public/locales/fr/settingsClassroomPanels.json';
 import hi from '../../../../../../public/locales/hi/settingsClassroomPanels.json';
+import bar from '../../../../../../public/locales/en/dateRangeBar.json';
 
 /** Resolve against the REAL en catalogue so a missing key shows up as a raw key. */
 const translate = (key: string, vars?: Record<string, unknown>): string => {
     const value = key.split('.').reduce<unknown>((node, part) => {
         if (node && typeof node === 'object') return (node as Record<string, unknown>)[part];
         return undefined;
-    }, en);
+    }, { ...en, ...bar });
     if (typeof value !== 'string') return key;
     return value.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => String(vars?.[name] ?? ''));
 };
@@ -312,7 +313,7 @@ describe('Usage date range', () => {
     it('a preset asks for its own dates', async () => {
         renderTab();
         await screen.findByText('182.5');
-        fireEvent.click(screen.getByRole('button', { name: en.usage.range.last30 }));
+        fireEvent.click(screen.getByRole('button', { name: bar.presets.last30 }));
         await waitFor(() => expect(usageCalls()).toHaveLength(2));
         expect(usageCalls()[1]).toMatchObject({ from: '2026-10-11', to: '2026-11-09' });
     });
@@ -320,19 +321,17 @@ describe('Usage date range', () => {
     it(`a custom range over ${USAGE_MAX_DAYS} days is refused before any request`, async () => {
         renderTab();
         await screen.findByText('182.5');
-        fireEvent.click(screen.getByRole('button', { name: en.usage.range.custom }));
-        fireEvent.change(screen.getByLabelText(en.usage.range.from), {
-            target: { value: '2026-07-01' },
-        });
-        expect((await screen.findByRole('alert')).textContent).toBe(
-            `Pick at most ${USAGE_MAX_DAYS} days.`
-        );
+        fireEvent.click(screen.getByRole('button', { name: bar.presets.custom }));
+        const [start, end] = screen.getAllByPlaceholderText('DD/MM/YYYY');
+        const apply = screen.getByRole('button', { name: bar.apply }) as HTMLButtonElement;
+        fireEvent.change(start!, { target: { value: '01/07/2026' } });
+        fireEvent.change(end!, { target: { value: '09/11/2026' } });
+        expect(screen.getByText(`Pick at most ${USAGE_MAX_DAYS} days`)).toBeTruthy();
+        expect(apply.disabled).toBe(true);
         expect(usageCalls()).toHaveLength(1);
-        expect(screen.queryByText('182.5')).toBeNull();
 
-        fireEvent.change(screen.getByLabelText(en.usage.range.from), {
-            target: { value: '2026-10-01' },
-        });
+        fireEvent.change(start!, { target: { value: '01/10/2026' } });
+        fireEvent.click(apply);
         await waitFor(() => expect(usageCalls()).toHaveLength(2));
         expect(usageCalls()[1]).toMatchObject({ from: '2026-10-01', to: '2026-11-09' });
     });

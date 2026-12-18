@@ -1,3 +1,5 @@
+import { DateRangeBar, type DateRangeChange } from '@/components/design-system/date-range-bar';
+import { dayRangeToIso, formatDay, resolveDateRange } from '@/lib/date-range-presets';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -26,13 +28,9 @@ import {
     CartesianGrid,
 } from 'recharts';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { isRealCurrency } from '@/utils/payment-currency';
 import {
     fetchCollectionSummary,
-    rangeToWindow,
-    COLLECTION_RANGES,
-    type CollectionRangeKey,
 } from '../-services/collection-summary-service';
 
 interface RevenueTrendsWidgetProps {
@@ -111,24 +109,31 @@ const buildShortDay =
     };
 
 /**
- * "Amount collected" panel with a 3d / 7d / 24d / All time filter. Sums PAID
+ * "Amount collected" panel with the shared date range bar. Sums PAID
  * payments over the window (backend aggregate) and plots the per-day series.
  * Institute-wide for a parent admin; pass `subOrgId` for a sub-org admin's own
  * collection. Renders nothing on error so it never shows a broken/zero card.
  */
 export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWidgetProps) {
     const instituteId = getCurrentInstituteId();
-    const [range, setRange] = useState<CollectionRangeKey>('7d');
+    const [range, setRange] = useState<DateRangeChange>(() => ({
+        ...resolveDateRange('last7'),
+        preset: 'last7',
+    }));
     const { t } = useTranslation('dashboardRevenueTrendsWidget');
+    const { t: tRange, i18n } = useTranslation('dateRangeBar');
     const shortDay = useMemo(() => buildShortDay(t), [t]);
 
+    const window = useMemo(() => dayRangeToIso(range), [range]);
     const { data, isLoading, isError } = useQuery({
-        queryKey: ['collection-summary', instituteId, subOrgId ?? null, range],
+        queryKey: ['collection-summary', instituteId, subOrgId ?? null, window.start, window.end],
         queryFn: () =>
             fetchCollectionSummary({
                 institute_id: instituteId || '',
                 ...(subOrgId ? { sub_org_id: subOrgId } : {}),
-                ...rangeToWindow(range),
+                // The API reads a UTC date-time with no zone suffix; blank means all time.
+                start_date_in_utc: window.start ? window.start.slice(0, 19) : undefined,
+                end_date_in_utc: window.end ? window.end.slice(0, 19) : undefined,
             }),
         enabled: !!instituteId,
         staleTime: 60_000,
@@ -145,12 +150,15 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
     const total = data?.total_amount ?? 0;
     const count = data?.total_count ?? 0;
     const currency = data?.currency ?? null;
-    const rangeLabel = t(`ranges.${range}`);
+    const rangeLabel =
+        range.preset === 'custom'
+            ? `${formatDay(range.start, i18n.language)} – ${formatDay(range.end, i18n.language)}`
+            : tRange(`presets.${range.preset}`).toLowerCase();
     const CurrencyIcon = currencyIcon(currency);
 
     return (
         <Card className="p-4 shadow-sm">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3">
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
                         <CurrencyIcon size={14} weight="duotone" />
@@ -160,34 +168,19 @@ export default function RevenueTrendsWidget({ subOrgId, title }: RevenueTrendsWi
                             {title || t('heading')}
                         </h3>
                         <p className="line-clamp-1 text-xs text-neutral-500">
-                            {t('subtitle', { range: rangeLabel.toLowerCase() })}
+                            {t('subtitle', { range: rangeLabel })}
                         </p>
                     </div>
                 </div>
 
-                {/* Time-range segmented control */}
-                <div
-                    role="group"
-                    aria-label={t('rangeGroup')}
-                    className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                >
-                    {COLLECTION_RANGES.map((r) => (
-                        <button
-                            key={r.key}
-                            type="button"
-                            onClick={() => setRange(r.key)}
-                            aria-pressed={range === r.key}
-                            className={cn(
-                                'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                range === r.key
-                                    ? 'bg-primary-500 text-white shadow-sm'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {t(`ranges.${r.key}`)}
-                        </button>
-                    ))}
-                </div>
+                <DateRangeBar
+                    value={range}
+                    preset={range.preset}
+                    onChange={setRange}
+                    extraPresets={['all']}
+                    exactHours
+                    disableFuture
+                />
             </div>
 
             {/* KPI row */}

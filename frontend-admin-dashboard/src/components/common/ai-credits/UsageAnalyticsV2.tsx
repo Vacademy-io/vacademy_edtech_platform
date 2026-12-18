@@ -4,6 +4,7 @@
  * labels from the use-case catalog), by role, top users (admins only) and a
  * daily trend. Mounted only when usage-config reports history_v2_enabled.
  */
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChartBar } from '@phosphor-icons/react';
@@ -18,7 +19,6 @@ import {
 } from '@/services/ai-credits/usage-v2';
 import { lastIstDays } from './usageV2Format';
 
-const DAY_CHIPS = [7, 14, 30];
 const TOP_USERS = 10;
 
 interface UsageAnalyticsV2Props {
@@ -215,24 +215,8 @@ export function UsageAnalyticsV2({ instituteId, isAdmin }: UsageAnalyticsV2Props
     return (
         <div className="space-y-3">
             {/* Period + metric */}
-            <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                    {DAY_CHIPS.map((d) => (
-                        <button
-                            key={d}
-                            type="button"
-                            onClick={() => setDays(d)}
-                            className={cn(
-                                'rounded-full px-2.5 py-1 text-2xs font-medium transition-all',
-                                days === d
-                                    ? 'bg-purple-600 text-white shadow-sm'
-                                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                            )}
-                        >
-                            {d}d
-                        </button>
-                    ))}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <DaysRangeBar days={days} onDaysChange={setDays} extraPresets={[]} />
                 <div className="flex items-center rounded-full bg-neutral-100 p-0.5">
                     {(['charged', 'list'] as UsageMetric[]).map((m) => (
                         <button

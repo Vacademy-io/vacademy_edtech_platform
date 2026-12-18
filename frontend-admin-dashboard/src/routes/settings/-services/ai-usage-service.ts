@@ -310,14 +310,3 @@ export const useConversationMessagesQuery = (sessionId: string | null, enabled =
         staleTime: 60_000,
         retry: false,
     });
-
-// ── Date helper: DateRangeFilter gives DD/MM/YYYY → epoch millis ──────────────
-export const ddmmyyyyToMillis = (s: string | undefined, endOfDay = false): number | undefined => {
-    if (!s) return undefined;
-    const [d, m, y] = s.split('/').map(Number);
-    if (!d || !m || !y) return undefined;
-    const date = endOfDay
-        ? new Date(y, m - 1, d, 23, 59, 59, 999)
-        : new Date(y, m - 1, d, 0, 0, 0, 0);
-    return date.getTime();
-};

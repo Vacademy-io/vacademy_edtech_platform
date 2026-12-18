@@ -33,6 +33,8 @@
     },
     "hero": {
         "eyebrow": "Leads · last {{days}} days",
+        "eyebrowRange": "العملاء المحتملون · {{range}}",
+        "compareDay": "الـ24 ساعة السابقة: {{total}} عميل محتمل",
         "unit": "new leads",
         "sub": "{{converted}} converted · {{rate}} conversion",
         "compare": "Previous {{days}} days: {{total}} leads",

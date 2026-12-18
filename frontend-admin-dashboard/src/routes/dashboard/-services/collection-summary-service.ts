@@ -27,37 +27,6 @@ export interface CollectionSummaryRequest {
     time_zone?: string;
 }
 
-/** Time windows for the "amount collected" panel. `days: null` = all time. */
-export type CollectionRangeKey = '3d' | '7d' | '24d' | 'all';
-export const COLLECTION_RANGES: {
-    key: CollectionRangeKey;
-    label: string;
-    days: number | null;
-}[] = [
-    { key: '3d', label: '3 days', days: 3 },
-    { key: '7d', label: '7 days', days: 7 },
-    { key: '24d', label: '24 days', days: 24 },
-    { key: 'all', label: 'All', days: null },
-];
-
-/** ISO local date-time (no timezone suffix) that the backend parses as LocalDateTime. */
-const toLocalIso = (d: Date): string => d.toISOString().slice(0, 19);
-
-/**
- * Build the {start,end} window for a range, relative to now. Returns undefined
- * dates for 'all' so the backend sums from epoch.
- */
-export function rangeToWindow(range: CollectionRangeKey): {
-    start_date_in_utc?: string;
-    end_date_in_utc?: string;
-} {
-    const cfg = COLLECTION_RANGES.find((r) => r.key === range);
-    if (!cfg || cfg.days == null) return {};
-    const end = new Date();
-    const start = new Date(end.getTime() - cfg.days * 24 * 60 * 60 * 1000);
-    return { start_date_in_utc: toLocalIso(start), end_date_in_utc: toLocalIso(end) };
-}
-
 /**
  * The zone the per-day buckets should be cut in. payment_log.created_at is a UTC instant, so
  * without this the backend split days on UTC midnight and a payment taken at 00:30 IST was charted

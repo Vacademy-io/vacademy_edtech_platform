@@ -10,7 +10,8 @@ import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { DateRangeFilter, type DateRangeResult } from '@/components/design-system/date-range-filter';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, resolveDateRange, type PickedRange } from '@/lib/date-range-presets';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import {
     useUsageUsersQuery,
@@ -19,7 +20,6 @@ import {
     fetchAllLogs,
     fetchAllSessions,
     fetchAllMessages,
-    ddmmyyyyToMillis,
     type UsageDateRange,
     type UserUsageRow,
 } from '../../-services/ai-usage-service';
@@ -64,14 +64,6 @@ const senderLabel = (mt: string | null): string => {
 
 const dateTime = (ms: number | null): string => (ms ? new Date(ms).toLocaleString() : '');
 
-const defaultRange = (): UsageDateRange => {
-    const now = new Date();
-    const start = new Date(now);
-    start.setDate(now.getDate() - 7);
-    start.setHours(0, 0, 0, 0);
-    return { startDate: start.getTime(), endDate: now.getTime() };
-};
-
 function RoleChips({ roles }: { roles: string | null }) {
     if (!roles) return <span className="text-neutral-400">—</span>;
     const list = Array.from(new Set(roles.split(',').map((r) => r.trim()).filter(Boolean)));
@@ -91,7 +83,11 @@ function RoleChips({ roles }: { roles: string | null }) {
 
 export function AiUsageSection() {
     const { t } = useTranslation('settingsAiUsage');
-    const [range, setRange] = useState<UsageDateRange>(defaultRange);
+    const [days, setDays] = useState<PickedRange>(() => resolveDateRange('last7'));
+    const range: UsageDateRange = useMemo(() => {
+        const { from, to } = dayRangeToDates(days);
+        return { startDate: from?.getTime(), endDate: to?.getTime() };
+    }, [days]);
     const [roleTab, setRoleTab] = useState<string | null>(null); // null = All
     const [nameInput, setNameInput] = useState('');
     const [debouncedName] = useDebounce(nameInput, 300);
@@ -100,18 +96,6 @@ export function AiUsageSection() {
 
     const summaryQ = useUsageSummaryQuery(range);
     const usersQ = useUsageUsersQuery(page, PAGE_SIZE, { ...range, role: roleTab, name: debouncedName });
-
-    const onDateChange = (r: DateRangeResult | null) => {
-        setPage(0);
-        if (!r) {
-            setRange(defaultRange());
-            return;
-        }
-        setRange({
-            startDate: ddmmyyyyToMillis(r.startDate),
-            endDate: ddmmyyyyToMillis(r.endDate, true),
-        });
-    };
 
     const roleTabs = useMemo(
         () => (summaryQ.data ?? []).slice().sort((a, b) => b.totalCredits - a.totalCredits),
@@ -341,7 +325,16 @@ export function AiUsageSection() {
                         </RoleTabButton>
                     ))}
                 </div>
-                <DateRangeFilter onChange={onDateChange} defaultFilter="7 Days" />
+                <DateRangeBar
+                    value={days}
+                    preset={days.preset}
+                    exactHours
+                    onChange={(next) => {
+                        setPage(0);
+                        setDays(next);
+                    }}
+                    disableFuture
+                />
             </div>
 
             {/* Name search + export */}

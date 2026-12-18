@@ -1,3 +1,4 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -6,12 +7,6 @@ import { Label } from '@/components/ui/label';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getCatalogueAnalytics, type NamedCount } from '../-services/analytics-service';
-
-const RANGES = [
-    { days: 7, label: '7 days' },
-    { days: 30, label: '30 days' },
-    { days: 90, label: '90 days' },
-];
 
 const Stat = ({
     icon: Icon,
@@ -100,26 +95,12 @@ export const SiteAnalyticsPanel = () => {
 
     return (
         <div className="space-y-4 p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     <ChartLine className="size-5 text-primary-500" />
                     <h3 className="text-title font-semibold text-gray-800">Site analytics</h3>
                 </div>
-                <div className="flex gap-1">
-                    {RANGES.map((r) => (
-                        <button
-                            key={r.days}
-                            onClick={() => setDays(r.days)}
-                            className={`rounded-full border px-3 py-1 text-caption font-medium ${
-                                days === r.days
-                                    ? 'border-primary-400 bg-primary-50 text-primary-500'
-                                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
-                            }`}
-                        >
-                            {r.label}
-                        </button>
-                    ))}
-                </div>
+                <DaysRangeBar days={days} onDaysChange={setDays} exactHours />
             </div>
 
             {empty ? (

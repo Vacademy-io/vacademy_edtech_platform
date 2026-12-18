@@ -1,3 +1,4 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -29,11 +30,9 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn } from '@/lib/utils';
 import {
     fetchPublicPagesAnalytics,
-    PUBLIC_PAGES_RANGES,
     type PublicPagesAnalytics,
     type PublicPagesFilter,
     type PublicPagesLink,
-    type PublicPagesRange,
 } from '../-services/public-pages-analytics';
 import { PublicPagesFilterBar, type TypeFilter } from './PublicPagesFilterBar';
 
@@ -151,7 +150,7 @@ export default function PublicPagesAnalyticsWidget({
     const instituteId = getCurrentInstituteId();
     const { t, i18n } = useTranslation('dashboardPublicPagesWidget');
     const locale = i18n.language || 'en';
-    const [days, setDays] = useState<PublicPagesRange>(30);
+    const [days, setDays] = useState(30);
     const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
     const [entity, setEntity] = useState<PublicPagesLink | null>(null);
 
@@ -230,12 +229,7 @@ export default function PublicPagesAnalyticsWidget({
     return (
         <Card className="p-4 shadow-sm">
             {/* Header + range */}
-            <div
-                className={cn(
-                    'flex flex-col gap-3 sm:flex-row sm:items-center',
-                    showTitle ? 'sm:justify-between' : 'sm:justify-end'
-                )}
-            >
+            <div className="flex flex-col gap-3">
                 {showTitle && (
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
@@ -249,28 +243,7 @@ export default function PublicPagesAnalyticsWidget({
                     </div>
                 </div>
                 )}
-                <div
-                    role="group"
-                    aria-label={t('rangeGroup')}
-                    className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                >
-                    {PUBLIC_PAGES_RANGES.map((r) => (
-                        <button
-                            key={r}
-                            type="button"
-                            onClick={() => setDays(r)}
-                            aria-pressed={days === r}
-                            className={cn(
-                                'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                days === r
-                                    ? 'bg-primary-500 text-white shadow-sm'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {t('range', { count: r })}
-                        </button>
-                    ))}
-                </div>
+                <DaysRangeBar days={days} onDaysChange={setDays} exactHours />
             </div>
 
             <PublicPagesFilterBar

@@ -4,8 +4,8 @@ import { BASE_URL } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 export type GroupDashboardId = 'contacts' | 'automations' | 'engagement';
-export type GroupRangeDays = 7 | 30 | 90;
-export const GROUP_RANGE_OPTIONS: GroupRangeDays[] = [7, 30, 90];
+/** The day counts the server answers; anything else falls back to 30 there. */
+export type GroupRangeDays = 1 | 7 | 15 | 30 | 90;
 
 export interface GroupDashboardResponse<S> {
     group: GroupDashboardId;
