@@ -27,12 +27,8 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { fetchPaymentDashboard, type PaymentDashboard } from '@/services/payment-dashboard';
-import { DateRangeDropdown } from '@/routes/manage-payments/-components/DateRangeDropdown';
-import {
-    rangeToLocalIsoWindow,
-    resolvePreset,
-    type DateRangeValue,
-} from '@/routes/manage-payments/-utils/dateRange';
+import { DateRangeBar, type DateRangeChange } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, resolveDateRange } from '@/lib/date-range-presets';
 import {
     exportEntriesToCsv,
     fetchAllPaymentLogs,
@@ -41,7 +37,6 @@ import {
 import {
     AGEING_LABELS,
     AGEING_ORDER,
-    DASHBOARD_PERIODS,
     SOURCE_LABELS,
     batchParts,
     buildHighlights,
@@ -50,11 +45,9 @@ import {
     formatFull,
     monthLabel,
     percentChange,
-    resolveDashboardPeriod,
     toApiDateTime,
     toMethodSlices,
     type CourseRow,
-    type DashboardPeriodKey,
     type Highlight,
 } from '../-utils/dashboardMath';
 import { BarList, DeltaPill, InfoTip, MiniStat, SectionCard, SegmentBar } from './DashboardParts';
@@ -86,11 +79,6 @@ const formatWindow = (start: string | null, end: string | null): string => {
     return `${fmt(start, !sameYear)} – ${fmt(end, true)}`;
 };
 
-const PERIOD_TABS: { key: DashboardPeriodKey; label: string }[] = [
-    ...DASHBOARD_PERIODS,
-    { key: 'custom', label: 'Custom' },
-];
-
 const HIGHLIGHT_STYLES: Record<Highlight['tone'], { icon: typeof TrendUp; className: string }> = {
     brand: { icon: TrendUp, className: 'bg-primary-50 text-primary-500' },
     info: { icon: Lightning, className: 'bg-info-50 text-info-600' },
@@ -104,8 +92,10 @@ export function PaymentDashboardView() {
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
     const batchTerm = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
 
-    const [period, setPeriod] = useState<DashboardPeriodKey>('fy');
-    const [customRange, setCustomRange] = useState<DateRangeValue>(() => resolvePreset('30d'));
+    const [period, setPeriod] = useState<DateRangeChange>(() => ({
+        ...resolveDateRange('thisFy'),
+        preset: 'thisFy',
+    }));
     const [courseId, setCourseId] = useState<string>(ALL);
     const [batchId, setBatchId] = useState<string>(ALL);
     // A course picked from the Courses table can be one the institute list does not carry (an
@@ -115,10 +105,13 @@ export function PaymentDashboardView() {
 
     // The window is fixed when the period is picked, so the query key does not tick with the clock.
     const window = useMemo(() => {
-        if (period === 'custom') return rangeToLocalIsoWindow(customRange);
-        const r = resolveDashboardPeriod(period);
-        return { start: r.start ? toApiDateTime(r.start) : undefined, end: toApiDateTime(r.end) };
-    }, [period, customRange]);
+        const { from, to } = dayRangeToDates(period);
+        const now = new Date();
+        return {
+            start: from ? toApiDateTime(from) : undefined,
+            end: toApiDateTime(to && to < now ? to : now),
+        };
+    }, [period]);
 
     const batches = useMemo(() => instituteDetails?.batches_for_sessions ?? [], [instituteDetails]);
     const courseOptions = useMemo(() => {
@@ -294,32 +287,15 @@ export function PaymentDashboardView() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <div
-                        className="flex flex-wrap rounded-lg border border-neutral-200 bg-white p-0.5 shadow-sm"
-                        role="tablist"
-                    >
-                        {PERIOD_TABS.map((p) => (
-                            <button
-                                key={p.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={period === p.key}
-                                onClick={() => setPeriod(p.key)}
-                                className={cn(
-                                    'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
-                                    period === p.key
-                                        ? 'bg-primary-500 text-white shadow-sm'
-                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                )}
-                            >
-                                {p.label}
-                            </button>
-                        ))}
-                    </div>
-                    {/* Only a custom period has dates to pick; the presets are the tabs themselves. */}
-                    {period === 'custom' && (
-                        <DateRangeDropdown value={customRange} onChange={setCustomRange} />
-                    )}
+                    <DateRangeBar
+                        value={period}
+                        preset={period.preset}
+                        onChange={setPeriod}
+                        extraPresets={['thisMonth', 'last3Months', 'thisFy', 'last12Months', 'all']}
+                        exactHours
+                        showYears
+                        disableFuture
+                    />
                     <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
                         <SearchableSelect
                             options={courseOptions}

@@ -46,12 +46,12 @@ that make up part of "Pending". Due opens the Due learners list instead.
 
 ### 🔍 Filtering
 
-#### Date range (`DateRangeDropdown`, toolbar)
+#### Date range (`DateRangeBar`, toolbar)
 
-A single dropdown at the top of the page — Today / Yesterday / Last 7·30·90 days / This month /
-Last month / All time, plus a custom two-date calendar. Presets are cut on local day boundaries and
-sent to the API as UTC instants (`-utils/dateRange.ts`). The Payment Dashboard uses the same
-control, so a window means the same thing on both screens.
+The shared date range bar (`@/components/design-system/date-range-bar`), the same one every page
+uses. Extra choices for this page (yesterday, months, years, all time) sit under "More", and Custom
+takes typed dates or a past year. Ranges are cut on local day boundaries and sent to the API as UTC
+instants.
 
 #### Centre (`CentreFilterSelect`, toolbar)
 

@@ -7,44 +7,6 @@ import type {
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
-/** The period presets on the dashboard toolbar. */
-export type DashboardPeriodKey = 'this_month' | '3m' | 'fy' | '12m' | 'all' | 'custom';
-
-export const DASHBOARD_PERIODS: { key: Exclude<DashboardPeriodKey, 'custom'>; label: string }[] = [
-    { key: 'this_month', label: 'This month' },
-    { key: '3m', label: '3 months' },
-    { key: 'fy', label: 'This FY' },
-    { key: '12m', label: '12 months' },
-    { key: 'all', label: 'All time' },
-];
-
-/**
- * A preset as a concrete window, cut at the admin's local midnights. All time has no start.
- * "3 months" and "12 months" include the current month (e.g. Jul–Sep for 3 months in September),
- * and the financial year runs April–March.
- */
-export const resolveDashboardPeriod = (
-    key: Exclude<DashboardPeriodKey, 'custom'>,
-    now: Date = new Date()
-): { start?: Date; end: Date } => {
-    const end = new Date(now);
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    switch (key) {
-        case 'this_month':
-            return { start: new Date(y, m, 1), end };
-        case '3m':
-            return { start: new Date(y, m - 2, 1), end };
-        case '12m':
-            return { start: new Date(y, m - 11, 1), end };
-        case 'fy':
-            return { start: new Date(m >= 3 ? y : y - 1, 3, 1), end };
-        case 'all':
-        default:
-            return { end };
-    }
-};
-
 /** The API wants a UTC local date-time without the zone suffix (YYYY-MM-DDTHH:mm:ss). */
 export const toApiDateTime = (d: Date): string => d.toISOString().slice(0, 19);
 

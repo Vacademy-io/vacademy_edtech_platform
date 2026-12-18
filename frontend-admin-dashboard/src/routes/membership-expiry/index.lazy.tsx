@@ -209,8 +209,6 @@ function MembershipExpiryPage() {
           <MembershipExpiryFilters
             startDate={startDate}
             endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
             packageSessionFilter={packageSessionFilter}
             onPackageSessionFilterChange={handlePackageSessionFilterChange}
             batchesForSessions={batchesForSessions}

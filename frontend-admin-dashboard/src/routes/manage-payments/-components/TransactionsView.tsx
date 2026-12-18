@@ -53,7 +53,8 @@ import { PaymentDetailSheet } from './PaymentDetailSheet';
 import { SendRemindersModal } from './SendRemindersModal';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { CentreFilterSelect } from '@/components/common/centre-filter-select';
-import { DateRangeDropdown } from './DateRangeDropdown';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToIso, hourPresetBetween, toDay } from '@/lib/date-range-presets';
 import {
     exportEntriesToCsv,
     fetchAllPaymentLogs,
@@ -1064,7 +1065,32 @@ export function TransactionsView() {
                 {/* Toolbar: date window (one click, no filter panel) + live subline + actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">
-                        <DateRangeDropdown value={dateRange} onChange={handleDateRangeChange} />
+                        <DateRangeBar
+                            value={{
+                                start: startDate ? toDay(new Date(startDate)) : '',
+                                end: endDate ? toDay(new Date(endDate)) : '',
+                            }}
+                            onChange={(next) =>
+                                handleDateRangeChange(
+                                    next.preset === 'all'
+                                        ? ALL_TIME_RANGE
+                                        : { ...dayRangeToIso(next), preset: 'custom' }
+                                )
+                            }
+                            extraPresets={[
+                                'today',
+                                'yesterday',
+                                'last90',
+                                'thisMonth',
+                                'lastMonth',
+                                'thisYear',
+                                'lastYear',
+                                'all',
+                            ]}
+                            preset={hourPresetBetween(startDate, endDate)}
+                            exactHours
+                            showYears
+                        />
                         <CentreFilterSelect
                             selected={selectedCentres}
                             onChange={(centres) => {

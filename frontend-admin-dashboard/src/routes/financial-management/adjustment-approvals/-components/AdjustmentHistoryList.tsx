@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -157,22 +158,16 @@ export function AdjustmentHistoryList({
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <label className="text-xs font-medium text-gray-500">{t('filters.from')}</label>
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                            className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                        <label className="text-xs font-medium text-gray-500">{t('filters.to')}</label>
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
-                            className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
+                    <DateRangeBar
+                        value={{ start: startDate, end: endDate }}
+                        onChange={({ start, end }) => {
+                            setStartDate(start);
+                            setEndDate(end);
+                        }}
+                        extraPresets={['all']}
+                        openEnded
+                        disableFuture
+                    />
 
                     {hasActiveFilters && (
                         <button
