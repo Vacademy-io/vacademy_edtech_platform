@@ -1,0 +1,23 @@
+{
+    "label": "{{kind}} del encabezado",
+    "upload": "Subir",
+    "uploading": "Subiendo…",
+    "helpText": "Esta plantilla tiene un encabezado de {{kind}}, que WhatsApp exige en cada envío: sin él el mensaje falla. Sube un archivo o pega un enlace ({{formats}}). Se rellena con el contenido aprobado junto con la plantilla.",
+    "previewAlt": "Vista previa del encabezado",
+    "mediaKind": {
+        "image": "imagen",
+        "video": "vídeo",
+        "document": "documento"
+    },
+    "formats": {
+        "image": "JPG o PNG, hasta 5 MB",
+        "video": "MP4 o 3GP, hasta 16 MB",
+        "document": "PDF, hasta 100 MB"
+    },
+    "toast": {
+        "wrongType": "Ese archivo no es un {{kind}} válido para WhatsApp. Usa: {{formats}}.",
+        "tooLarge": "El archivo es demasiado grande. Usa: {{formats}}.",
+        "uploaded": "{{kind}} del encabezado subido.",
+        "uploadFailed": "No se pudo subir el {{kind}} del encabezado. Inténtalo de nuevo."
+    }
+}
