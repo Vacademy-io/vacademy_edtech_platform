@@ -91,7 +91,7 @@ jobs:
         run: npx electron-builder build --win -c ./electron-builder.${{ inputs.flavor }}-store.json --publish never
 
       - name: Upload AppX artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.flavor }}-appx
           path: frontend-learner-dashboard-app/electron/dist-store/*.appx
