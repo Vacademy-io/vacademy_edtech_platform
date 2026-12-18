@@ -535,8 +535,8 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     const [mode, setMode] = useState<Mode>('visual');
     const [dirty, setDirty] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
-    // "Find topics" (blog topic researcher): only for an institute Vacademy switched it on for;
-    // anywhere else the topics API answers 403 and the button stays hidden.
+    // "Find topics" (blog topic researcher): only once an admin turned on Blog topic
+    // suggestions in Settings -> AI Settings (its agent is ACTIVE).
     const [findTopicsOpen, setFindTopicsOpen] = useState(false);
     const [pickedTopic, setPickedTopic] = useState<BlogTopicSuggestion | null>(null);
     const topicsAccess = useQuery({
@@ -546,7 +546,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         retry: false,
         staleTime: 5 * 60 * 1000,
     });
-    const canFindTopics = isNew && canWrite && topicsAccess.isSuccess;
+    const canFindTopics = isNew && canWrite && topicsAccess.data?.agent?.status === 'ACTIVE';
     useEffect(() => {
         onDirtyChange?.(dirty);
     }, [dirty, onDirtyChange]);

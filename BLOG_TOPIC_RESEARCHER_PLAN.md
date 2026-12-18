@@ -32,13 +32,18 @@ The person can change any field before Generate.
 
 ## Switches
 
-| Setting (ai_platform_settings) | Default | Meaning |
-|---|---|---|
-| `blog_topics.enabled` | off | Platform kill switch. Off = no searches, no AI, no calls. |
-| `blog_topics.institutes` | `[]` | JSON string: institute ids allowed, or `["*"]`. |
-| `blog_topics.model` | empty | Model tried first; then the `blog_topics` use-case chain. |
+**The institute's own switch:** Settings → AI Settings → **Blog topics** → "Suggest blog topics"
+(`BlogTopicsSettingsSection.tsx`, admins only). On creates the agent (`POST /agent`) or resumes it
+(`PATCH /agent {status: ACTIVE}`); off pauses it, keeping the topics found so far. Nothing runs and
+nothing is spent for an institute that never turned it on.
 
-An institute opts in by creating its agent (`POST /blog-topics/v1/agent`), once it is allowed.
+**Vacademy's override** (ai_platform_settings, super-admin):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `blog_topics.enabled` | on | Off = every agent stops and the AI Settings card is hidden (API answers 403). |
+| `blog_topics.institutes` | `["*"]` | JSON string: which institutes may turn it on. |
+| `blog_topics.model` | empty | Model tried first; then the `blog_topics` use-case chain. |
 
 ## Data sources (no DataForSEO)
 
@@ -142,11 +147,8 @@ unless the institute is switched on.
 As in the spec, there is no separate topics page. Website Builder → Blog → **New post** has a
 **Find topics** button next to the title (`FindTopicsDialog.tsx`):
 
-- It shows only for an institute Vacademy switched the researcher on for (`blog_topics.enabled` and
-  the institute in `blog_topics.institutes`). Everywhere else `GET /agent` answers 403 and the form
-  looks as before. Nobody sets anything in the browser.
-- The first time, it offers "Start finding topics" (creates the agent). Then it lists new-post
-  suggestions: blog type, title, why now, keyword, searches a month, ranking difficulty; details show
+- It shows only once an admin turned on Blog topics in AI Settings (the agent is ACTIVE); otherwise
+  the form looks as before. It lists new-post suggestions: blog type, title, why now, keyword, searches a month, ranking difficulty; details show
   sources, audience, what to cover and the angle. "Not relevant" removes one with a reason.
 - **Use topic** fills title, category, layout and the keyword as a tag, and shows a writing brief
   (keyword, audience, cover, angle and questions, sources) above the article. When the post is saved,
