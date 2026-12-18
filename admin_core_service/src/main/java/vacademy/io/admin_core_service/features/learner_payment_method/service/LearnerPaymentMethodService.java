@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
@@ -28,6 +29,7 @@ import vacademy.io.common.payment.enums.PaymentGateway;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -366,6 +368,20 @@ public class LearnerPaymentMethodService {
             throw new VacademyException("Billing details update is not supported for payment gateway: " + vendor);
         }
         UserInstitutePaymentGatewayMapping mapping = requireMapping(userId, instituteId, vendor);
+
+        // Both gateways accept only an ISO alpha-2 country. The form is free
+        // text, so "HK ", "Hong Kong" or "Hong Kong SAR" reached eWay raw and
+        // came back as V6053 (Invalid Customer CountryCode) -> HTTP 510.
+        if (StringUtils.hasText(billing.getCountry())) {
+            String countryCode = CountryCodeNormalizer.toAlpha2(billing.getCountry());
+            if (countryCode == null) {
+                throw new VacademyException(HttpStatus.BAD_REQUEST,
+                        "We could not recognise the country \"" + billing.getCountry().trim()
+                                + "\". Please enter its 2-letter code, for example AU.");
+            }
+            billing.setCountry(countryCode);
+        }
+
         Map<String, Object> gatewayData = institutePaymentGatewayMappingService
                 .findInstitutePaymentGatewaySpecifData(vendor, instituteId);
 
@@ -383,7 +399,8 @@ public class LearnerPaymentMethodService {
                     nameParts.length > 1 ? nameParts[1] : "",
                     StringUtils.hasText(billing.getEmail()) ? billing.getEmail()
                             : (stored != null ? stored.Email : null),
-                    StringUtils.hasText(billing.getCountry()) ? billing.getCountry()
+                    // eWay wants the code in lower case
+                    StringUtils.hasText(billing.getCountry()) ? billing.getCountry().toLowerCase(Locale.ROOT)
                             : (stored != null ? stored.Country : null),
                     gatewayData);
             replaceEwayCustomerData(mapping, response);
