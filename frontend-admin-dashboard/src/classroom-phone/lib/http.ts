@@ -93,6 +93,7 @@ export interface PhoneRequest {
     bearer?: boolean;
     clientId?: string;
     timeoutMs?: number;
+    headers?: Record<string, string>;
 }
 
 export interface PhoneResponse<T> {
@@ -106,7 +107,7 @@ export async function request<T>(
 ): Promise<PhoneResponse<T>> {
     const { method = 'GET', body, query, bearer, clientId, timeoutMs } = options;
 
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const token = bearer ? getAccessToken() : null;
     if (bearer) {
