@@ -172,6 +172,14 @@ export default function LiveSessionCard({
         session.recurrence_type === 'weekly' &&
         !!session.schedule_id &&
         timeInfo.startInstant.getTime() > Date.now();
+    // A substitute teacher can be set until the class is over, not only before it starts: cover is
+    // usually arranged at the last minute, and the backend accepts any date from today on.
+    const canChangeTeacherThisDate =
+        canEdit &&
+        !isDraft &&
+        session.recurrence_type === 'weekly' &&
+        !!session.schedule_id &&
+        timeInfo.endInstant.getTime() > Date.now();
     // Use mutateAsync to ensure data is fetched before opening dialog
     const {
         mutateAsync: fetchReportAsync,
@@ -370,7 +378,7 @@ export default function LiveSessionCard({
                                         {tCard('actions.rescheduleDate')}
                                     </DropdownMenuItem>
                                 )}
-                                {canMoveThisDate && (
+                                {canChangeTeacherThisDate && (
                                     <DropdownMenuItem
                                         className="cursor-pointer gap-2"
                                         onClick={() => setOpenTeacherDialog(true)}
@@ -517,7 +525,7 @@ export default function LiveSessionCard({
                     }}
                 />
             )}
-            {canMoveThisDate && (
+            {canChangeTeacherThisDate && (
                 <ChangeTeacherDateDialog
                     open={openTeacherDialog}
                     onOpenChange={setOpenTeacherDialog}

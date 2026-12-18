@@ -187,7 +187,9 @@ class LiveSessionSearchSqlTest {
                 + " WHERE i.session_id = s.id AND i.status = 'ACTIVE' AND i.user_id IN :instructorUserIds )"
                 + " OR ( s.created_by_user_id IN :instructorUserIds"
                 + " AND NOT EXISTS ( SELECT 1 FROM live_session_instructors i2"
-                + " WHERE i2.session_id = s.id AND i2.status = 'ACTIVE' ) ) )"), where);
+                + " WHERE i2.session_id = s.id AND i2.status = 'ACTIVE' ) )"
+                + " OR EXISTS ( SELECT 1 FROM session_schedule_instructors si"
+                + " WHERE si.schedule_id = ss.id AND si.user_id IN :instructorUserIds ) )"), where);
         assertTrue(boundNames.contains("instructorUserIds"));
         verify(query, atLeast(2)).setParameter("instructorUserIds", List.of("teacher-1"));
     }
@@ -217,6 +219,19 @@ class LiveSessionSearchSqlTest {
         assertTrue(where.contains(":visibilityCallerId"), where);
         assertTrue(where.contains(":visibilityAllowedUserIds"), where);
         assertTrue(where.contains(":instructorUserIds"), where);
+    }
+
+    @Test
+    void aDateSubstituteSeesTheClassUnderVisibilityAndTheTeacherFilter() {
+        SessionSearchRequest request = base();
+        request.setTodayInSessionTimezone(Boolean.TRUE);
+        request.setInstructorUserIds(List.of("teacher-1"));
+        String where = run(request, new LiveSessionVisibilityScope(true, "teacher-1", Set.of("teacher-1")))
+                .replaceAll("\\s+", " ");
+        assertTrue(where.contains("session_schedule_instructors lsv WHERE lsv.schedule_id = ss.id"
+                + " AND lsv.user_id IN :visibilityAllowedUserIds"), where);
+        assertTrue(where.contains("session_schedule_instructors si WHERE si.schedule_id = ss.id"
+                + " AND si.user_id IN :instructorUserIds"), where);
     }
 
     // ---- gluing ----
