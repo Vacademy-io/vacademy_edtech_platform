@@ -30,6 +30,8 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
 
     /** Config cache: instituteId → {config, fetchedAt}. TTL = 5 minutes. */
     private Map<String, CachedConfig> configCache = new ConcurrentHashMap<>();
+    /** Sent in place of an empty body variable; Meta rejects blank text parameters. */
+    private static final String BLANK_PARAM_PLACEHOLDER = "-";
     private static final long CONFIG_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
     private record CachedConfig(ProviderConfig config, long fetchedAt) {
@@ -114,7 +116,15 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
             Map<String, Object> bodyComponent = new LinkedHashMap<>();
             bodyComponent.put("type", "body");
             List<Map<String, String>> parameters = new ArrayList<>();
-            for (String val : bodyParams) {
+            for (int i = 0; i < bodyParams.size(); i++) {
+                String val = bodyParams.get(i);
+                // Meta rejects a blank text parameter (131008 "missing text value") and fails the
+                // whole message, so a recipient with one empty field would never get it.
+                if (val == null || val.isBlank()) {
+                    log.warn("Blank value for WhatsApp body variable {{{}}} in template {}; sending placeholder",
+                            i + 1, templateName);
+                    val = BLANK_PARAM_PLACEHOLDER;
+                }
                 parameters.add(Map.of("type", "text", "text", val));
             }
             bodyComponent.put("parameters", parameters);
