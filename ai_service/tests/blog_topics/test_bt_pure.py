@@ -339,3 +339,22 @@ def test_ai_answers_parses_followups_and_citations(no_cache, monkeypatch):
     assert out["answer"] == "NEET is tough."
     assert out["follow_ups"] == ["How many hours should I study for NEET?", "Is coaching needed for NEET?"]
     assert out["citations"] == ["https://allen.ac.in/x"]
+
+
+# ----------------------------------------------------------------------
+# SQL: no accidental bind parameters (no Postgres needed)
+# ----------------------------------------------------------------------
+def test_store_sql_has_no_digit_bind_params():
+    """A JSON literal such as '{"sweep_hour":1}' inside text() makes ":1" a bind parameter, so the
+    statement fails at run time (it broke POST /agent). Every bind in the store must be a real name."""
+    import re
+    from sqlalchemy import text
+
+    src = Path(store.__file__).read_text(encoding="utf-8")
+    blocks = re.findall(r'text\((f?)"""(.*?)"""', src, re.S)
+    assert blocks
+    for is_f, sql in blocks:
+        if is_f:
+            sql = re.sub(r"\{[A-Z_]+\}", "x", sql)
+        bad = [n for n in text(sql).compile().binds if not re.match(r"[A-Za-z_]", n)]
+        assert not bad, f"bind params {bad} in: {sql.strip()[:120]}"
