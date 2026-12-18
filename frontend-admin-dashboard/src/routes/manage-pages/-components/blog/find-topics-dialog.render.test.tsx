@@ -1,84 +1,141 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { FindTopicsDialog } from './FindTopicsDialog';
 
 /**
- * "Find topics" on the New post form: the researcher's suggestions, one click
- * fills the form. Until an admin turns it on in AI Settings, it says where.
+ * Find topics on New post: opening runs one search (with live steps), then shows
+ * ONE topic, why it was picked and what it beat. "Find another" runs again
+ * without the topics already shown.
  */
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('../../-hooks/use-catalogue-permissions', () => ({
-    useCataloguePermissions: () => ({ canWrite: true, canPublish: true }),
-}));
 
-const suggestion = {
+const topic = {
     id: 'topic-1',
     kind: 'NEW',
-    status: 'SUGGESTED',
     title: 'Allen vs Aakash for NEET droppers',
-    blog_type: 'COMPARISON',
+    format: 'COMPARISON',
     blog_type_label: 'Comparison',
-    target_keyword: 'allen vs aakash',
-    why_now: 'Asked on 6 sales calls this month',
+    primary_keyword: 'allen vs aakash',
+    why_now: null,
     score: 82,
-    monthly_searches: 1300,
-    difficulty: 30,
-    own_rank: null,
-    sources: { call: 6, paa: 2 },
-    expires_at: null,
-    form: {
-        topic_id: 'topic-1',
-        title: 'Allen vs Aakash for NEET droppers',
-        blog_type: 'COMPARISON',
-        target_keyword: 'allen vs aakash',
-        audience: 'NEET droppers',
-        competitors: ['Allen', 'Aakash'],
-        angle: 'Fees and results side by side.',
-        questions: [],
-        sources: [],
-        length: 'STANDARD',
-        language: 'en',
-        tone: 'PROFESSIONAL',
-        lead_campaign_id: null,
-        category: null,
-        layout: 'SIDEBAR_TOC',
-        refresh_post_id: null,
+    metrics: { volume: 1300, difficulty: 20 },
+    evidence: { sources: { call: 4 } },
+    form: { title: 'Allen vs Aakash for NEET droppers', target_keyword: 'allen vs aakash' },
+};
+const STEPS = ['brief', 'collect', 'group', 'measure', 'rank'];
+const running = (step: string) => ({
+    id: 'job-1',
+    status: 'running',
+    step,
+    steps: STEPS,
+    error: null,
+    credits: null,
+});
+const done = {
+    id: 'job-1',
+    status: 'done',
+    step: 'rank',
+    steps: STEPS,
+    error: null,
+    credits: 6,
+    topic,
+    why: {
+        score: 82,
+        reasons: [
+            'Your leads asked about it on sales calls (4 times)',
+            'About 1,300 searches a month',
+        ],
+        versus: [
+            {
+                id: 'topic-2',
+                title: 'NEET fees 2027',
+                score: 61,
+                lost_on: 'fewer people search for it',
+            },
+        ],
+        notes: [],
     },
 };
 
-let agent: unknown = { id: 'a1', status: 'ACTIVE', last_daily_sweep: '2026-12-18' };
-vi.mock('@tanstack/react-query', async (orig) => ({
-    ...(await orig<Record<string, unknown>>()),
-    useQuery: ({ queryKey }: { queryKey: unknown[] }) =>
-        queryKey[0] === 'blog-topics-agent'
-            ? { data: { agent }, isLoading: false, isError: false }
-            : { data: { suggestions: [suggestion] }, isLoading: false, isError: false },
-    useMutation: () => ({ mutate: vi.fn(), isPending: false }),
-    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+const startFind = vi.fn();
+const getFind = vi.fn();
+const rejectTopic = vi.fn(() => Promise.resolve());
+vi.mock('../../-services/blog-topics-api', () => ({
+    startFind: (ids: string[]) => startFind(ids),
+    getFind: (id: string) => getFind(id),
+    rejectTopic: (id: string, r: string) => rejectTopic(id, r),
+    apiError: (err: { response?: { data?: { detail?: unknown } } }) =>
+        err?.response?.data?.detail ?? {},
 }));
 
+const flush = async () => {
+    await act(async () => {
+        await Promise.resolve();
+    });
+};
+
 beforeEach(() => {
-    agent = { id: 'a1', status: 'ACTIVE', last_daily_sweep: '2026-12-18' };
+    vi.useFakeTimers();
+    startFind.mockReset().mockResolvedValue(running('collect'));
+    getFind.mockReset().mockResolvedValue(done);
+    rejectTopic.mockClear();
+});
+afterEach(() => {
+    vi.useRealTimers();
 });
 
 describe('FindTopicsDialog', () => {
-    it('lists suggestions with type, keyword and why now; Use topic hands it back and closes', () => {
+    it('shows the steps while it searches, then one topic with why and what it beat', async () => {
         const onPick = vi.fn();
         const onOpenChange = vi.fn();
         render(<FindTopicsDialog open onOpenChange={onOpenChange} onPick={onPick} />);
+        await flush();
+        expect(startFind).toHaveBeenCalledWith([]);
+        expect(
+            screen.getByText("Reading Google searches, forums, news and your leads' questions")
+        ).toBeTruthy();
+        expect(screen.queryByText('Use this topic')).toBeNull();
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(2100);
+        });
+        expect(getFind).toHaveBeenCalledWith('job-1');
         expect(screen.getByText('Allen vs Aakash for NEET droppers')).toBeTruthy();
-        expect(screen.getByText('Comparison')).toBeTruthy();
-        expect(screen.getByText('Asked on 6 sales calls this month')).toBeTruthy();
-        fireEvent.click(screen.getByText('Use topic'));
-        expect(onPick).toHaveBeenCalledWith(suggestion);
+        expect(screen.getByText('Your leads asked about it on sales calls (4 times)')).toBeTruthy();
+        expect(screen.getByText('NEET fees 2027')).toBeTruthy();
+        expect(screen.getByText(/fewer people search for it/)).toBeTruthy();
+        expect(screen.getByText('Used 6 AI credits.')).toBeTruthy();
+
+        fireEvent.click(screen.getByText('Use this topic'));
+        expect(onPick).toHaveBeenCalledWith(topic);
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('points to AI Settings when the institute has not turned suggestions on', () => {
-        agent = null;
+    it('Find another searches again without the topic already shown', async () => {
+        startFind.mockResolvedValueOnce(done);
         render(<FindTopicsDialog open onOpenChange={vi.fn()} onPick={vi.fn()} />);
-        expect(screen.getByText('Blog topic suggestions are off')).toBeTruthy();
-        expect(screen.queryByText('Use topic')).toBeNull();
+        await flush();
+        expect(screen.getByText('Allen vs Aakash for NEET droppers')).toBeTruthy();
+        fireEvent.click(screen.getByText('Find another'));
+        await flush();
+        expect(startFind).toHaveBeenLastCalledWith(['topic-1']);
+    });
+
+    it('says when the AI credits run out', async () => {
+        startFind.mockRejectedValueOnce({
+            response: {
+                data: {
+                    detail: {
+                        code: 'no_credits',
+                        message: 'Not enough AI credits to find a topic.',
+                    },
+                },
+            },
+        });
+        render(<FindTopicsDialog open onOpenChange={vi.fn()} onPick={vi.fn()} />);
+        await flush();
+        expect(screen.getByText('Not enough AI credits to find a topic.')).toBeTruthy();
+        expect(screen.getByText('Try again')).toBeTruthy();
     });
 });

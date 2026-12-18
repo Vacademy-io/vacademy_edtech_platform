@@ -1,9 +1,9 @@
 """Platform switches for the blog topic researcher (ai_platform_settings, 30 s cache).
 
-An institute opts in itself: an admin turns on "Blog topic suggestions" in Settings -> AI Settings,
-which creates (or resumes) its agent; nothing runs and nothing is spent for an institute that has not.
-These platform switches are Vacademy's override on top: by default every institute may opt in;
-blog_topics.enabled off stops every agent, and blog_topics.institutes can narrow who may opt in.
+Find topics sits on Blog -> New post for every institute; research runs only when someone presses it,
+and each run is charged to the institute's AI credits. These switches are Vacademy's override:
+blog_topics.enabled off hides the button everywhere and refuses every run; blog_topics.institutes can
+narrow which institutes see it.
 
 Readers never raise: a settings outage reads as the default. Like the Lead Agent, the institutes
 list is a JSON STRING: json.dumps(["<institute id>"]) or ["*"].
@@ -30,15 +30,15 @@ def _register_specs() -> None:
     specs = (
         SettingSpec(
             key=ENABLED_KEY, group="blog_topics", label="Blog topic researcher: on (platform kill switch)",
-            description=("On (default) = institutes may turn on Blog topic suggestions in their AI Settings, "
-                         "and the agents of those that did run. Off = no institute's researcher searches, calls "
-                         "a paid API or AI, and the setting is hidden. Takes up to 30 s."),
+            description=("On (default) = Find topics shows on Blog -> New post; each press runs one search "
+                         "charged to the institute's AI credits. Off = the button is hidden and nothing runs. "
+                         "Takes up to 30 s."),
             type="bool", default=lambda: True,
         ),
         SettingSpec(
             key=INSTITUTES_KEY, group="blog_topics", label="Blog topic researcher: institutes (JSON)",
-            description=('JSON array of institute ids that may turn the researcher on, or ["*"] (default) = '
-                         'every institute. Nothing runs for an institute until its admin turns it on.'),
+            description=('JSON array of institute ids that see Find topics, or ["*"] (default) = every '
+                         'institute.'),
             type="string", default=lambda: '["*"]', max_length=6000,
         ),
         SettingSpec(
@@ -83,7 +83,7 @@ def institute_allowed(institute_id: str | None) -> bool:
 
 
 def available(institute_id: str | None) -> bool:
-    """The platform switch is on AND the institute may opt in. Whether it did is its agent."""
+    """The platform switch is on AND the institute is allowed."""
     return platform_enabled() and institute_allowed(institute_id)
 
 

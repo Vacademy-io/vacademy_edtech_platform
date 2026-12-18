@@ -1,6 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CaretDown, CaretUp, Lightbulb, X } from '@phosphor-icons/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle, CircleNotch, Circle, Lightbulb, Sparkle } from '@phosphor-icons/react';
 import {
     Dialog,
     DialogContent,
@@ -11,217 +10,131 @@ import {
 import { MyButton } from '@/components/design-system/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useCataloguePermissions } from '../../-hooks/use-catalogue-permissions';
 import {
-    getTopicAgent,
-    listTopicSuggestions,
+    apiError,
+    getFind,
     rejectTopic,
-    type BlogTopicSuggestion,
+    startFind,
+    type FindJob,
+    type FindStep,
+    type FoundTopic,
 } from '../../-services/blog-topics-api';
 
 /**
- * "Find topics" on the New post form (blog generator spec, "Suggested topics"):
- * 10–20 topic ideas from the blog topic researcher, each with its blog type,
- * target keyword and why it is timely. Picking one fills the form. A topic that
- * does not fit can be rejected with a one-line reason the researcher learns from.
+ * Find topics on Blog -> New post (blog generator spec, "Suggested topics").
+ *
+ * One press = one research run, charged to the institute's AI credits: the
+ * dialog shows each step while it runs, then ONE topic with why it beat the
+ * runners-up. "Find another" runs again without the topics already shown;
+ * "Not relevant" tells the researcher why (it learns from it) and finds
+ * another. Closing and reopening shows the last topic again without a new run.
  */
 
-const SOURCE_LABELS: Record<string, string> = {
-    autocomplete: 'Google suggestions',
-    paa: 'People also ask',
-    related: 'Related searches',
-    forum: 'Forums',
-    news: 'News',
-    competitor: 'Competitor posts',
-    call: 'Sales calls',
-    chat: 'Website chat',
-    ai_answer: 'AI answers',
-    planner: 'Keyword Planner',
+const STEP_LABELS: Record<FindStep, string> = {
+    brief: 'Understanding your courses',
+    collect: "Reading Google searches, forums, news and your leads' questions",
+    group: 'Grouping what people ask into topics',
+    measure: 'Checking search volume and who ranks today',
+    rank: 'Picking the best topic for you',
 };
+const POLL_MS = 2000;
 
-const formatDate = (iso?: string | null) => {
-    if (!iso) return null;
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-        ? null
-        : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-};
+const ease = (d?: number | null) =>
+    d == null ? null : d < 35 ? 'Easy' : d < 65 ? 'Medium' : 'Hard';
 
-const difficultyLabel = (d: number | null) => {
-    if (d == null) return '—';
-    if (d < 35) return 'Easy';
-    if (d < 65) return 'Medium';
-    return 'Hard';
-};
-
-const errorMessage = (err: unknown, fallback: string) =>
-    (err as { response?: { data?: { detail?: { message?: string } } } })?.response?.data?.detail
-        ?.message || fallback;
-
-const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div>
-        <dt className="text-xs font-medium text-neutral-500">{label}</dt>
-        <dd className="mt-0.5 whitespace-pre-line text-sm text-neutral-700">{children}</dd>
-    </div>
-);
-
-const Empty = ({ title, body, action }: { title: string; body: string; action?: ReactNode }) => (
-    <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center">
-        <Lightbulb className="mx-auto size-8 text-neutral-300" />
-        <p className="mt-2 text-sm font-medium text-neutral-700">{title}</p>
-        <p className="mx-auto mt-1 max-w-md text-xs text-neutral-500">{body}</p>
-        {action && <div className="mt-4">{action}</div>}
-    </div>
-);
-
-const TopicRow = ({
-    topic,
-    canWrite,
-    onPick,
-    onRejected,
-}: {
-    topic: BlogTopicSuggestion;
-    canWrite: boolean;
-    onPick: (t: BlogTopicSuggestion) => void;
-    onRejected: () => void;
-}) => {
-    const { toast } = useToast();
-    const [expanded, setExpanded] = useState(false);
-    const [rejecting, setRejecting] = useState(false);
-    const [reason, setReason] = useState('');
-    const f = topic.form;
-    const sources = Object.entries(topic.sources || {}).sort((a, b) => b[1] - a[1]);
-
-    const reject = useMutation({
-        mutationFn: () => rejectTopic(topic.id, reason.trim()),
-        onSuccess: () => {
-            toast({
-                title: 'Topic removed',
-                description: 'Topics like this one will not be suggested again.',
-            });
-            onRejected();
-        },
-        onError: (err) =>
-            toast({
-                title: 'Error',
-                description: errorMessage(err, 'Could not remove the topic'),
-                variant: 'destructive',
-            }),
-    });
-
+const Steps = ({ job }: { job: FindJob }) => {
+    const current = Math.max(0, job.steps.indexOf(job.step ?? job.steps[0]!));
     return (
-        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3">
-            <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-                            {topic.blog_type_label}
-                        </span>
-                        {topic.expires_at && (
-                            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">
-                                Trending until {formatDate(topic.expires_at)}
-                            </span>
+        <div className="py-4">
+            <ul className="space-y-3">
+                {job.steps.map((s, i) => (
+                    <li key={s} className="flex items-center gap-3 text-sm">
+                        {i < current ? (
+                            <CheckCircle weight="fill" className="size-5 text-emerald-500" />
+                        ) : i === current ? (
+                            <CircleNotch className="size-5 animate-spin text-primary-500" />
+                        ) : (
+                            <Circle className="size-5 text-neutral-300" />
                         )}
-                    </div>
-                    <p className="mt-1.5 font-medium text-neutral-800">{topic.title}</p>
-                    {topic.why_now && (
-                        <p className="mt-0.5 text-sm text-neutral-500">{topic.why_now}</p>
+                        <span className={i <= current ? 'text-neutral-800' : 'text-neutral-400'}>
+                            {STEP_LABELS[s]}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            <p className="mt-5 text-xs text-neutral-500">
+                This takes about a minute. It uses AI credits.
+            </p>
+        </div>
+    );
+};
+
+const Result = ({ job }: { job: FindJob }) => {
+    const t = job.topic as FoundTopic;
+    const why = job.why;
+    const volume = t.metrics?.volume;
+    const rank = ease(t.metrics?.difficulty);
+    return (
+        <div className="space-y-4">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+                    {t.blog_type_label}
+                </span>
+                <p className="mt-2 text-lg font-semibold text-neutral-800">{t.title}</p>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-500">
+                    <span>
+                        Keyword{' '}
+                        <span className="font-medium text-neutral-700">{t.primary_keyword}</span>
+                    </span>
+                    {volume != null && (
+                        <span>
+                            <span className="font-medium text-neutral-700">
+                                {volume.toLocaleString()}
+                            </span>{' '}
+                            searches a month
+                        </span>
                     )}
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
+                    {rank && (
                         <span>
-                            Keyword{' '}
-                            <span className="font-medium text-neutral-700">
-                                {topic.target_keyword}
-                            </span>
+                            Ranking <span className="font-medium text-neutral-700">{rank}</span>
                         </span>
-                        {topic.monthly_searches != null && (
-                            <span>
-                                <span className="font-medium text-neutral-700">
-                                    {topic.monthly_searches.toLocaleString()}
-                                </span>{' '}
-                                searches a month
-                            </span>
-                        )}
-                        <span>
-                            Ranking{' '}
-                            <span className="font-medium text-neutral-700">
-                                {difficultyLabel(topic.difficulty)}
-                            </span>
-                        </span>
-                    </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                    <MyButton buttonType="primary" scale="small" onClick={() => onPick(topic)}>
-                        Use topic
-                    </MyButton>
-                    {canWrite && (
-                        <button
-                            type="button"
-                            aria-label="Not relevant"
-                            title="Not relevant"
-                            onClick={() => setRejecting((r) => !r)}
-                            className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600"
-                        >
-                            <X className="size-4" />
-                        </button>
                     )}
                 </div>
             </div>
 
-            {rejecting && (
-                <div className="mt-3 flex flex-col gap-2 border-t border-neutral-100 pt-3">
-                    <Textarea
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        placeholder="Why doesn't this fit? e.g. We don't teach this subject"
-                        maxLength={500}
-                        rows={2}
-                    />
-                    <div className="flex justify-end gap-2">
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() => setRejecting(false)}
-                        >
-                            Cancel
-                        </MyButton>
-                        <MyButton
-                            buttonType="primary"
-                            scale="small"
-                            disable={reason.trim().length < 3 || reject.isPending}
-                            onClick={() => reject.mutate()}
-                        >
-                            Remove topic
-                        </MyButton>
-                    </div>
+            {why && why.reasons.length > 0 && (
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">Why this topic</p>
+                    <ul className="mt-1.5 space-y-1">
+                        {why.reasons.map((r) => (
+                            <li key={r} className="flex gap-2 text-sm text-neutral-700">
+                                <CheckCircle
+                                    weight="fill"
+                                    className="mt-0.5 size-4 shrink-0 text-emerald-500"
+                                />
+                                {r}
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             )}
 
-            <button
-                type="button"
-                onClick={() => setExpanded((e) => !e)}
-                className="mt-2 flex items-center gap-1 text-xs font-medium text-primary-500 hover:underline"
-            >
-                {expanded ? <CaretUp className="size-3" /> : <CaretDown className="size-3" />}
-                {expanded ? 'Hide details' : 'Details'}
-            </button>
-            {expanded && (
-                <dl className="mt-2 grid gap-3 sm:grid-cols-2">
-                    {sources.length > 0 && (
-                        <Detail label="Seen in">
-                            {sources.map(([s, n]) => `${SOURCE_LABELS[s] || s} (${n})`).join(', ')}
-                        </Detail>
-                    )}
-                    {f.audience && <Detail label="Audience">{f.audience}</Detail>}
-                    {f.competitors.length > 0 && (
-                        <Detail label="Cover">{f.competitors.join(', ')}</Detail>
-                    )}
-                    {f.angle && (
-                        <div className="sm:col-span-2">
-                            <Detail label="Angle">{f.angle}</Detail>
-                        </div>
-                    )}
-                </dl>
+            {why && why.versus.length > 0 && (
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">Chosen over</p>
+                    <ul className="mt-1.5 space-y-1">
+                        {why.versus.map((v) => (
+                            <li key={v.id} className="text-sm text-neutral-600">
+                                <span className="text-neutral-800">{v.title}</span>
+                                <span className="text-neutral-500"> · {v.lost_on}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {job.credits != null && job.credits > 0 && (
+                <p className="text-xs text-neutral-500">Used {job.credits} AI credits.</p>
             )}
         </div>
     );
@@ -230,85 +143,197 @@ const TopicRow = ({
 interface FindTopicsDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onPick: (topic: BlogTopicSuggestion) => void;
+    onPick: (topic: FoundTopic) => void;
 }
 
 export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialogProps) => {
-    const queryClient = useQueryClient();
-    const { canWrite } = useCataloguePermissions();
+    const { toast } = useToast();
+    const [job, setJob] = useState<FindJob | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [shown, setShown] = useState<string[]>([]);
+    const [rejecting, setRejecting] = useState(false);
+    const [reason, setReason] = useState('');
+    const timer = useRef<ReturnType<typeof setTimeout>>();
+    const alive = useRef(true);
 
-    const agentQuery = useQuery({
-        queryKey: ['blog-topics-agent'],
-        queryFn: getTopicAgent,
-        enabled: open,
-        retry: false,
-    });
-    const agent = agentQuery.data?.agent ?? null;
+    useEffect(() => {
+        alive.current = true;
+        return () => {
+            alive.current = false;
+            clearTimeout(timer.current);
+        };
+    }, []);
 
-    // New posts only: a topic an existing post already covers is an update, not a new post.
-    const suggestionsQuery = useQuery({
-        queryKey: ['blog-topics-suggestions', 'NEW'],
-        queryFn: () => listTopicSuggestions('NEW'),
-        enabled: open && !!agent,
-    });
+    const poll = useCallback((id: string) => {
+        timer.current = setTimeout(async () => {
+            try {
+                const next = await getFind(id);
+                if (!alive.current) return;
+                setJob(next);
+                if (next.status === 'running') poll(id);
+            } catch (err) {
+                if (alive.current)
+                    setError(apiError(err).message || 'Could not check on the search.');
+            }
+        }, POLL_MS);
+    }, []);
 
-    const refresh = () => {
-        queryClient.invalidateQueries({ queryKey: ['blog-topics-agent'] });
-        queryClient.invalidateQueries({ queryKey: ['blog-topics-suggestions'] });
+    const find = useCallback(
+        async (exclude: string[]) => {
+            clearTimeout(timer.current);
+            setError(null);
+            setRejecting(false);
+            setReason('');
+            setJob(null);
+            try {
+                const started = await startFind(exclude);
+                if (!alive.current) return;
+                setJob(started);
+                if (started.status === 'running') poll(started.id);
+            } catch (err) {
+                if (alive.current) {
+                    setError(
+                        apiError(err).message || 'Could not start finding topics. Please try again.'
+                    );
+                }
+            }
+        },
+        [poll]
+    );
+
+    // Opening the dialog finds a topic, unless one is already on screen.
+    useEffect(() => {
+        if (open && !job && !error) void find(shown);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open]);
+
+    const findAnother = () => {
+        const ids = job?.topic ? Array.from(new Set([...shown, job.topic.id])) : shown;
+        setShown(ids);
+        void find(ids);
     };
 
-    const suggestions = suggestionsQuery.data?.suggestions ?? [];
-    const updated = formatDate(agent?.last_daily_sweep);
+    const notRelevant = async () => {
+        if (!job?.topic) return;
+        try {
+            await rejectTopic(job.topic.id, reason.trim());
+            toast({
+                title: 'Noted',
+                description: 'Topics like this one will not be suggested again.',
+            });
+            findAnother();
+        } catch (err) {
+            toast({
+                title: 'Error',
+                description: apiError(err).message || 'Could not save that',
+                variant: 'destructive',
+            });
+        }
+    };
 
-    let body: ReactNode;
-    if (agentQuery.isLoading || (agent && suggestionsQuery.isLoading)) {
-        body = <p className="py-10 text-center text-sm text-neutral-500">Finding topics…</p>;
-    } else if (agentQuery.isError || suggestionsQuery.isError) {
-        body = <Empty title="Topics could not be loaded" body="Please try again in a moment." />;
-    } else if (agent?.status !== 'ACTIVE') {
-        body = (
-            <Empty
-                title="Blog topic suggestions are off"
-                body="An admin can turn them on in Settings → AI Settings → Blog topics."
-            />
-        );
-    } else if (suggestions.length === 0) {
-        body = (
-            <Empty
-                title="No topics yet"
-                body="Topics are being researched. The first ones appear within an hour, then refresh every day."
-            />
-        );
-    } else {
-        body = (
-            <div className="space-y-2">
-                {suggestions.map((t) => (
-                    <TopicRow
-                        key={t.id}
-                        topic={t}
-                        canWrite={canWrite}
-                        onPick={(x) => {
-                            onPick(x);
-                            onOpenChange(false);
-                        }}
-                        onRejected={refresh}
-                    />
-                ))}
-            </div>
-        );
-    }
+    const running = !error && (!job || job.status === 'running');
+    const failed =
+        error || (job?.status === 'failed' ? job.error || 'Finding topics failed.' : null);
+    const done = !error && job?.status === 'done';
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[85vh] w-[94vw] max-w-3xl flex-col gap-4 overflow-hidden">
+            <DialogContent className="flex max-h-[85vh] w-[94vw] max-w-xl flex-col gap-4 overflow-hidden">
                 <DialogHeader>
-                    <DialogTitle>Suggested topics</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2">
+                        <Lightbulb className="size-5 text-primary-500" /> Find a topic
+                    </DialogTitle>
                     <DialogDescription>
-                        What your future learners are searching for now, best first.
-                        {updated ? ` Updated ${updated}.` : ''}
+                        The topic your future learners are searching for now that is most likely to
+                        bring enquiries.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="min-h-0 flex-1 overflow-y-auto pr-1">{body}</div>
+
+                <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                    {running && job && <Steps job={job} />}
+                    {running && !job && (
+                        <p className="py-10 text-center text-sm text-neutral-500">Starting…</p>
+                    )}
+                    {failed && (
+                        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
+                            <p className="text-sm font-medium text-neutral-700">{failed}</p>
+                        </div>
+                    )}
+                    {done && !job?.topic && (
+                        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
+                            <p className="text-sm font-medium text-neutral-700">
+                                No new topic this time
+                            </p>
+                            <p className="mt-1 text-xs text-neutral-500">
+                                Everything found was already shown to you. Try again later.
+                            </p>
+                        </div>
+                    )}
+                    {done && job?.topic && <Result job={job} />}
+
+                    {done && job?.topic && rejecting && (
+                        <div className="mt-4 space-y-2 border-t border-neutral-100 pt-4">
+                            <Textarea
+                                value={reason}
+                                onChange={(e) => setReason(e.target.value)}
+                                placeholder="Why doesn't it fit? e.g. We don't teach this subject"
+                                maxLength={500}
+                                rows={2}
+                            />
+                            <div className="flex justify-end gap-2">
+                                <MyButton
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onClick={() => setRejecting(false)}
+                                >
+                                    Cancel
+                                </MyButton>
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="small"
+                                    disable={reason.trim().length < 3}
+                                    onClick={notRelevant}
+                                >
+                                    Save and find another
+                                </MyButton>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {!running && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
+                        {done && job?.topic && !rejecting ? (
+                            <button
+                                type="button"
+                                onClick={() => setRejecting(true)}
+                                className="text-sm text-neutral-500 hover:text-neutral-700 hover:underline"
+                            >
+                                Not relevant
+                            </button>
+                        ) : (
+                            <span />
+                        )}
+                        <div className="flex gap-2">
+                            <MyButton buttonType="secondary" scale="medium" onClick={findAnother}>
+                                <Sparkle className="size-4" />{' '}
+                                {failed ? 'Try again' : 'Find another'}
+                            </MyButton>
+                            {done && job?.topic && (
+                                <MyButton
+                                    buttonType="primary"
+                                    scale="medium"
+                                    onClick={() => {
+                                        onPick(job.topic as FoundTopic);
+                                        onOpenChange(false);
+                                    }}
+                                >
+                                    Use this topic
+                                </MyButton>
+                            )}
+                        </div>
+                    </div>
+                )}
             </DialogContent>
         </Dialog>
     );

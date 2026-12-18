@@ -152,6 +152,27 @@ def test_agent_lifecycle_lease_signals_topics(factory):
         db.commit()
 
 
+def test_find_job_one_at_a_time_and_cursor_keeps_it(factory):
+    from app.services.blog_topics import store
+
+    with factory() as db:
+        a = store.create_agent(db, "inst-find", "u1")
+        assert a["settings_json"] == {"tz": "Asia/Kolkata", "sweep_hour": 1}
+        job = {"id": "j1", "status": "running", "step": "brief", "started_at": "2999-01-01T00:00:00+00:00"}
+        assert store.claim_find(db, a["id"], job) is None
+        # a second press while it runs gets the running job back
+        assert store.claim_find(db, a["id"], {**job, "id": "j2"})["id"] == "j1"
+        store.set_find(db, a["id"], "j1", {"step": "group"})
+        store.set_find(db, a["id"], "j-other", {"step": "nope"})  # only the current job is written
+        store.set_cursor(db, a["id"], {"ac_seed": 3, "find": {"id": "stale"}})
+        f = store.get_find(db, a["id"])
+        assert f["id"] == "j1" and f["step"] == "group"
+        assert store.get_agent(db, "inst-find")["cursor_json"]["ac_seed"] == 3
+        store.set_find(db, a["id"], "j1", {"status": "done", "topic_id": "t1"})
+        assert store.claim_find(db, a["id"], {**job, "id": "j3"}) is None
+        db.commit()
+
+
 def test_readers_of_institute_data(factory):
     from app.services.blog_topics import store
 

@@ -6,7 +6,6 @@ import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -14,7 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from app.services.blog_topics import brief as brief_mod  # noqa: E402
-from app.services.blog_topics import clustering, collectors, form, providers, scheduler, scoring, store  # noqa: E402
+from app.services.blog_topics import clustering, collectors, form, providers, scoring, store  # noqa: E402
 
 
 # ----------------------------------------------------------------------
@@ -145,22 +144,61 @@ def test_score_neutral_without_data_and_rewards_fit():
 
 
 # ----------------------------------------------------------------------
-# schedule
+# Find topics: why this topic, what the run cost, the job's view
 # ----------------------------------------------------------------------
-IST = ZoneInfo("Asia/Kolkata")
-AGENT = {"settings_json": {"tz": "Asia/Kolkata", "sweep_hour": 1}}
+def _scored(t):
+    sc = scoring.score(t)
+    return {**t, "score": sc["score"], "score_json": {"parts": sc["parts"], "notes": sc["notes"]}}
 
 
-def test_due_sweeps_daily_once_after_hour_then_news_weekly():
-    before = datetime(2026, 12, 17, 0, 30, tzinfo=IST)
-    assert scheduler.due_sweeps(AGENT, {}, before) == []
-    at = datetime(2026, 12, 17, 1, 5, tzinfo=IST)
-    assert scheduler.due_sweeps(AGENT, {}, at) == ["daily", "news", "weekly"]
-    cur = {"daily_day": "2026-12-17", "news_at": at.isoformat(), "weekly_at": at.isoformat()}
-    assert scheduler.due_sweeps(AGENT, cur, at + timedelta(hours=5)) == []
-    assert scheduler.due_sweeps(AGENT, cur, at + timedelta(hours=6)) == ["news"]
-    assert scheduler.due_sweeps(AGENT, cur, at + timedelta(days=1)) == ["daily", "news"]
-    assert scheduler.due_sweeps(AGENT, {**cur, "force": ["weekly"]}, at + timedelta(minutes=1)) == ["weekly"]
+def test_explain_gives_reasons_and_where_each_runner_up_lost():
+    top = _scored({"id": "a", "title": "Allen vs Aakash", "format": "COMPARISON", "intent": "COMMERCIAL",
+                   "buyer_fit": 3, "evidence_json": {"sources": {"call": 4, "paa": 2}},
+                   "metrics_json": {"volume": 1300, "volume_total": 1300, "difficulty": 20, "momentum": 0.8}})
+    fewer_searches = _scored({**top, "id": "b", "title": "NEET fees 2027",
+                              "metrics_json": {**top["metrics_json"], "volume": 30, "volume_total": 30}})
+    weak_fit = _scored({**top, "id": "c", "title": "History of exams", "format": "HOW_TO",
+                        "intent": "INFORMATIONAL", "buyer_fit": 0})
+    why = scoring.explain(top, [fewer_searches, weak_fit])
+    assert why["reasons"][0] == "Your leads asked about it on sales calls (4 times)"
+    assert "People comparing options are the closest to enrolling" in why["reasons"]
+    assert "About 1,300 searches a month" in why["reasons"]
+    assert any(r.startswith("Easy to rank for") for r in why["reasons"])
+    assert [v["id"] for v in why["versus"]] == ["b", "c"]
+    assert why["versus"][0]["lost_on"] == "fewer people search for it"
+    assert why["versus"][1]["lost_on"] == "a weaker link to your courses"
+
+
+def test_explain_tie_says_slightly_lower():
+    t = _scored({"id": "a", "title": "x", "format": "HOW_TO", "intent": "INFORMATIONAL", "buyer_fit": 1,
+                 "evidence_json": {"sources": {"paa": 1}}, "metrics_json": {}})
+    assert scoring.explain(t, [{**t, "id": "b"}])["versus"][0]["lost_on"] == "a slightly lower score overall"
+
+
+def test_run_cost_adds_searches_and_ai_calls():
+    from app.services.blog_topics.cost import RunCost
+    from app.services.blog_topics.llm import CallContext, _account
+
+    run = RunCost()
+    counter = providers.Counter("agent-x", datetime(2026, 12, 18).date(), run=run)
+    counter.count(0.001, search=True)   # the day counter fails without a database; the run still counts
+    counter.count(0.005)
+    _account(CallContext(institute_id="i", run=run), "some/model", {"prompt_tokens": 100, "completion_tokens": 20,
+                                                                      "cost": 0.002}, "cluster")
+    s = run.summary()
+    assert (s["searches"], s["paid_calls"], s["llm_calls"]) == (1, 1, 1)
+    assert s["usd"] == pytest.approx(0.008) and s["prompt_tokens"] == 100 and s["model"] == "some/model"
+
+
+def test_find_view_marks_a_stale_run_failed():
+    from app.services.blog_topics import finder
+
+    old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    v = finder.view("a", {"id": "j", "status": "running", "step": "group", "started_at": old}, "inst")
+    assert v["status"] == "failed" and "too long" in v["error"]
+    fresh = finder.view("a", {"id": "j", "status": "running", "step": "group",
+                              "started_at": datetime.now(timezone.utc).isoformat()}, "inst")
+    assert fresh["status"] == "running" and fresh["steps"] == list(finder.STEPS)
 
 
 # ----------------------------------------------------------------------

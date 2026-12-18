@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import unquote, urlparse
 from xml.etree import ElementTree
 
@@ -66,12 +66,13 @@ def _is_own(url: str, brief: Dict[str, Any]) -> bool:
     return any(host == h or host.endswith("." + h) for h in brief.get("own_hosts") or [])
 
 
-async def autocomplete(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter) -> Result:
+async def autocomplete(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter, *, n: Optional[int] = None,
+                       modifiers: Sequence[str] = MODIFIERS) -> Result:
     gl, hl = _ctx(brief)
     out: List[Dict[str, Any]] = []
     sugg = providers.suggest()
-    for seed in rotate(brief.get("seeds") or [], cursor, "ac_seed", SEEDS_PER_DAY["autocomplete"]):
-        for mod in MODIFIERS:
+    for seed in rotate(brief.get("seeds") or [], cursor, "ac_seed", n or SEEDS_PER_DAY["autocomplete"]):
+        for mod in modifiers:
             q = f"{mod} {seed}".strip() if mod in ("how to", "what is", "which", "best") else f"{seed} {mod}".strip()
             try:
                 items = await sugg.suggest(q, gl=gl, hl=hl, counter=counter)
@@ -83,11 +84,11 @@ async def autocomplete(brief: Dict[str, Any], cursor: Dict[str, Any], counter: C
     return out, None
 
 
-async def serp(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter) -> Result:
+async def serp(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter, *, n: Optional[int] = None) -> Result:
     gl, hl = _ctx(brief)
     out: List[Dict[str, Any]] = []
     domains: Dict[str, int] = dict(cursor.get("serp_domains") or {})
-    for seed in rotate(brief.get("seeds") or [], cursor, "serp_seed", SEEDS_PER_DAY["serp"]):
+    for seed in rotate(brief.get("seeds") or [], cursor, "serp_seed", n or SEEDS_PER_DAY["serp"]):
         try:
             res = await providers.serper().serp(seed, gl=gl, hl=hl, counter=counter)
         except ProviderUnavailable as exc:
@@ -106,10 +107,10 @@ async def serp(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter) 
     return out, None
 
 
-async def forums(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter) -> Result:
+async def forums(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter, *, n: Optional[int] = None) -> Result:
     gl, hl = _ctx(brief)
     out: List[Dict[str, Any]] = []
-    for seed in rotate(brief.get("seeds") or [], cursor, "forum_seed", SEEDS_PER_DAY["forums"]):
+    for seed in rotate(brief.get("seeds") or [], cursor, "forum_seed", n or SEEDS_PER_DAY["forums"]):
         try:
             res = await providers.serper().serp(f"{seed} {FORUM_SITES}", gl=gl, hl=hl, counter=counter)
         except ProviderUnavailable as exc:
@@ -124,10 +125,10 @@ async def forums(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter
     return out, None
 
 
-async def news(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter) -> Result:
+async def news(brief: Dict[str, Any], cursor: Dict[str, Any], counter: Counter, *, n: Optional[int] = None) -> Result:
     gl, hl = _ctx(brief)
     out: List[Dict[str, Any]] = []
-    for seed in rotate(brief.get("seeds") or [], cursor, "news_seed", SEEDS_PER_DAY["news"]):
+    for seed in rotate(brief.get("seeds") or [], cursor, "news_seed", n or SEEDS_PER_DAY["news"]):
         try:
             items = await providers.serper().news(seed, gl=gl, hl=hl, counter=counter)
         except ProviderUnavailable as exc:

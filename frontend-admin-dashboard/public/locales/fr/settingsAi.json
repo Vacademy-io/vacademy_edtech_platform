@@ -14,8 +14,7 @@
         "video": "Vidéo",
         "usage": "Utilisation",
         "limits": "Limites",
-        "plan": "Forfait",
-        "blogTopics": "Sujets de blog"
+        "plan": "Forfait"
     },
     "common": {
         "saving": "Enregistrement...",
@@ -166,23 +165,5 @@
         "noteLabel": "Remarque :",
         "noteText": "Vos clés API sont stockées en toute sécurité et utilisées uniquement pour la génération de cours par IA. Ne partagez jamais vos clés avec qui que ce soit.",
         "gotIt": "Compris"
-    },
-    "blogTopics": {
-        "title": "Suggestions de sujets de blog",
-        "description": "Repère ce que recherchent vos futurs apprenants : recherches Google, forums, actualités, blogs des concurrents et questions de vos prospects. Les meilleurs sujets apparaissent dans Find topics lorsque vous rédigez un nouvel article.",
-        "toggle": {
-            "label": "Suggérer des sujets de blog",
-            "hint": "Recherché chaque jour et classé selon la probabilité d’apporter des demandes. Désactiver met en pause ; les sujets trouvés sont conservés."
-        },
-        "status": {
-            "updated": "Dernière mise à jour {{date}} · {{count}} sujets en attente dans Find topics.",
-            "first": "Recherche en cours. Les premiers sujets apparaissent dans l’heure."
-        },
-        "adminOnly": "Seul un administrateur de l’établissement peut modifier ce réglage.",
-        "toasts": {
-            "on": "Suggestions de sujets activées",
-            "off": "Suggestions de sujets en pause",
-            "error": "Impossible de modifier les suggestions de sujets"
-        }
     }
 }
