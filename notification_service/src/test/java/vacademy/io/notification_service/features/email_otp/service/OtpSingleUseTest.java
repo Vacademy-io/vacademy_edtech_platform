@@ -31,6 +31,7 @@ class OtpSingleUseTest {
     private final OtpRepository repo = mock(OtpRepository.class);
     private final EmailOtp row = EmailOtp.builder().id("otp-1").email("a@example.com").service("login").otp(CODE).build();
     private boolean heldTooLong;
+    private boolean usedMomentsAgo;
 
     /** The repository's updates, on one row. */
     OtpSingleUseTest() {
@@ -41,6 +42,7 @@ class OtpSingleUseTest {
         when(repo.holdForLogin("otp-1")).thenAnswer(i -> used() ? 0 : set("held:0"));
         when(repo.countHeldLongerThan(eq("otp-1"), anyInt()))
                 .thenAnswer(i -> heldTooLong && row.getIsVerified().startsWith("held:") ? 1L : 0L);
+        when(repo.countUsedWithin(eq("otp-1"), anyInt())).thenAnswer(i -> usedMomentsAgo && used() ? 1L : 0L);
     }
 
     private boolean used() {
@@ -75,6 +77,7 @@ class OtpSingleUseTest {
     void reset() {
         mode("log");
         new OTPService().setAccountLimit("log", 15, 60);
+        new OTPService().setRepeatGraceSeconds(20);
     }
 
     @Test
@@ -124,6 +127,50 @@ class OtpSingleUseTest {
         assertTrue(enter(CODE, true));
         assertTrue(enter(CODE, true));
         assertTrue(completeLogin());
+        assertFalse(completeLogin());
+    }
+
+    @Test
+    void aSignInSentTwiceMomentsApartSucceedsBothTimes() {
+        mode("enforce");
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        usedMomentsAgo = true;
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        assertEquals("true", row.getIsVerified());
+    }
+
+    @Test
+    void theRepeatGraceIsForSignInsOnlyAndShort() {
+        mode("enforce");
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        usedMomentsAgo = true;
+        assertFalse(enter(CODE, false));
+        usedMomentsAgo = false;
+        assertFalse(enter(CODE, true));
+        assertFalse(completeLogin());
+    }
+
+    @Test
+    void wrongEntriesCountDuringTheRepeatGrace() {
+        mode("enforce");
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        usedMomentsAgo = true;
+        for (int i = 0; i < 5; i++) assertFalse(enter("000000", true));
+        assertFalse(enter(CODE, true));
+    }
+
+    @Test
+    void theRepeatGraceCanBeTurnedOff() {
+        mode("enforce");
+        new OTPService().setRepeatGraceSeconds(0);
+        assertTrue(enter(CODE, true));
+        assertTrue(completeLogin());
+        usedMomentsAgo = true;
+        assertFalse(enter(CODE, true));
         assertFalse(completeLogin());
     }
 
