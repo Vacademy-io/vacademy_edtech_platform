@@ -185,6 +185,22 @@ class Serper:
                     for n in (data.get("news") or []) if n.get("title")]
         return await _cached_call("serper", "news", q, {"gl": gl, "hl": hl}, fetch)
 
+    async def places(self, q: str, *, gl: str, hl: str = "en",
+                     counter: Optional[Counter] = None) -> List[Dict[str, Any]]:
+        """Google Maps results for a local search ("NEET coaching in Indore"): the institutes around one,
+        [{name, address, rating, reviews, website, category}]."""
+        async def fetch():
+            data = await self._post("/places", {"q": q, "gl": gl, "hl": hl}, counter)
+            out = []
+            for p in data.get("places") or []:
+                if not p.get("title"):
+                    continue
+                out.append({"name": str(p["title"])[:150], "address": str(p.get("address") or "")[:200],
+                            "rating": p.get("rating"), "reviews": p.get("ratingCount"),
+                            "website": p.get("website"), "category": p.get("category")})
+            return out
+        return await _cached_call("serper", "places", q, {"gl": gl, "hl": hl}, fetch)
+
     async def autocomplete(self, q: str, *, gl: str, hl: str = "en",
                            counter: Optional[Counter] = None) -> List[str]:
         data = await self._post("/autocomplete", {"q": q, "gl": gl, "hl": hl}, counter)

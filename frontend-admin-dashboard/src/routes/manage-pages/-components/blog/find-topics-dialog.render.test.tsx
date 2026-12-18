@@ -54,6 +54,10 @@ const done = {
                 lost_on: 'fewer people search for it',
             },
         ],
+        competing_with: [
+            { name: 'Allen Career Institute', rating: 4.5, reviews: 900, source: 'maps', rank: 2 },
+            { name: 'Motion', rating: null, reviews: null, source: 'leads', rank: null },
+        ],
         notes: [],
     },
 };
@@ -93,7 +97,9 @@ describe('FindTopicsDialog', () => {
         await flush();
         expect(startFind).toHaveBeenCalledWith([]);
         expect(
-            screen.getByText("Reading Google searches, forums, news and your leads' questions")
+            screen.getByText(
+                "Reading Google searches, rivals near you, forums, news and your leads' questions"
+            )
         ).toBeTruthy();
         expect(screen.queryByText('Use this topic')).toBeNull();
 
@@ -105,6 +111,10 @@ describe('FindTopicsDialog', () => {
         expect(screen.getByText('Your leads asked about it on sales calls (4 times)')).toBeTruthy();
         expect(screen.getByText('NEET fees 2027')).toBeTruthy();
         expect(screen.getByText(/fewer people search for it/)).toBeTruthy();
+        expect(screen.getByText('Competing with')).toBeTruthy();
+        expect(screen.getByText(/4.5★ \(900 reviews\)/)).toBeTruthy();
+        expect(screen.getByText(/ranks #2 for this today/)).toBeTruthy();
+        expect(screen.getByText(/your leads mention them/)).toBeTruthy();
         expect(screen.getByText('Used 6 AI credits.')).toBeTruthy();
 
         fireEvent.click(screen.getByText('Use this topic'));

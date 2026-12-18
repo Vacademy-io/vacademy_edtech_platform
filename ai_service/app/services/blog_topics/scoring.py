@@ -5,8 +5,10 @@ Enrichment (per tick, the ENRICH_PER_TICK open topics with the oldest metrics):
   * Serper top 10 for the primary keyword -> our own difficulty estimate, and where the institute ranks
 
 Score 0-100 (score_json keeps the parts):
-  buyer fit + intent 35 | volume 20 | winnability 20 | momentum 15 | evidence 10
+  buyer fit 30 | lead intent 15 | volume 15 | winnability 15 | momentum 10 | evidence 15
 Comparison and alternatives topics get extra intent (the spec: their readers are closest to buying).
+Lead intent is about THIS institute: its place or areas in the keyword, its brand or a rival named,
+comparison / best-of types, buying words, and questions its own leads asked.
 A part with no data (no Keyword Planner yet) counts as neutral, half its weight, and says so.
 """
 from __future__ import annotations
@@ -24,7 +26,9 @@ from .providers import Counter, ProviderFailed, ProviderUnavailable
 logger = logging.getLogger(__name__)
 
 ENRICH_PER_TICK = 20
-WEIGHTS = {"fit": 35, "volume": 20, "winnability": 20, "momentum": 15, "evidence": 10}
+WEIGHTS = {"fit": 30, "lead": 15, "volume": 15, "winnability": 15, "momentum": 10, "evidence": 15}
+BUY_WORDS = ("fees", "fee", "price", "cost", "admission", "near me", " vs ", "versus", "review", "best ",
+             "top ", "alternative", "batch", "scholarship", "demo", "join", "which is better")
 WEAK_DOMAINS = ("reddit.com", "quora.com", "youtube.com", "medium.com", "blogspot.com", "wordpress.com",
                 "facebook.com", "linkedin.com", "pinterest.com", "scribd.com", "slideshare.net", "brainly.in",
                 "brainly.com", "instagram.com", "x.com", "twitter.com")
@@ -102,7 +106,37 @@ def volume_part(volume: Optional[float]) -> Optional[float]:
     return max(0.0, min(1.0, math.log10(volume + 1) / 4))  # 10,000+ a month = full marks
 
 
-def score(topic: Dict[str, Any]) -> Dict[str, Any]:
+def _named(text: str, names: List[str]) -> List[str]:
+    t = f" {store.norm_keyword(text)} "
+    return [n for n in names if n and len(store.norm_keyword(n)) >= 3 and f" {store.norm_keyword(n)} " in t]
+
+
+def lead_intent(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
+                rivals: Optional[List[Dict[str, Any]]] = None) -> float:
+    """0-1: how directly the topic can bring THIS institute enquiries."""
+    brief = brief or {}
+    text = f"{topic.get('primary_keyword') or ''} {topic.get('title') or ''}"
+    low = f" {text.lower()} "
+    ev = (topic.get("evidence_json") or {}).get("sources") or {}
+    v = 0.0
+    if _named(text, brief.get("local_areas") or []):
+        v += 0.35
+    if _named(text, [brief.get("brand") or ""] + [r.get("name") or "" for r in rivals or []]
+              + list(brief.get("rival_names") or [])):
+        v += 0.3
+    if topic.get("format") in ("COMPARISON", "ALTERNATIVES", "BEST_LIST"):
+        v += 0.25
+    if any(w in low for w in BUY_WORDS):
+        v += 0.2
+    if any(s in ev for s in INTERNAL_SOURCES):
+        v += 0.2
+    if any(s in ev for s in ("local", "maps", "rival")):
+        v += 0.1
+    return min(1.0, v)
+
+
+def score(topic: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
+          rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     """{score, parts:{name: {value 0-1 | None, points}}, notes}."""
     m = topic.get("metrics_json") or {}
     ev = (topic.get("evidence_json") or {}).get("sources") or {}
@@ -122,7 +156,9 @@ def score(topic: Dict[str, Any]) -> Dict[str, Any]:
     parts: Dict[str, Dict[str, Any]] = {}
     total = 0.0
     notes: List[str] = []
-    for name, value in (("fit", fit), ("volume", vol), ("winnability", win), ("momentum", mom), ("evidence", evidence)):
+    lead = lead_intent(topic, brief, rivals)
+    for name, value in (("fit", fit), ("lead", lead), ("volume", vol), ("winnability", win), ("momentum", mom),
+                        ("evidence", evidence)):
         used = 0.5 if value is None else float(value)
         if value is None:
             notes.append(f"{name}: no data yet")
@@ -188,11 +224,16 @@ async def enrich_topics(topics: List[Dict[str, Any]], brief: Dict[str, Any], cou
     return {"enriched": len(topics), "planner": planner_note}
 
 
-def rescore_all(agent_id: str) -> int:
+def rescore_all(agent_id: str, brief: Optional[Dict[str, Any]] = None,
+                rivals: Optional[List[Dict[str, Any]]] = None) -> int:
     with btdb.session() as db:
+        if brief is None:
+            agent = store.get_agent_by_id(db, agent_id) or {}
+            brief = agent.get("brief_json") or {}
+            rivals = rivals if rivals is not None else (agent.get("cursor_json") or {}).get("rivals")
         topics = store.open_topics(db, agent_id)
         for t in topics:
-            s = score(t)
+            s = score(t, brief, rivals)
             store.set_score(db, t["id"], s["score"], {"parts": s["parts"], "notes": s["notes"]})
     return len(topics)
 
@@ -212,9 +253,13 @@ SOURCE_PHRASES = {
     "planner": "Google Ads lists it as a searched keyword",
     "ai_answer": "AI assistants are asked about it",
     "ai_followup": "AI assistants are asked about it",
+    "local": "people search for it in your area",
+    "maps": "your local rivals show up for it on Google Maps",
+    "rival": "people search for it about your rivals",
 }
 LOSES_ON = {
     "fit": "a weaker link to your courses",
+    "lead": "less likely to bring you enquiries",
     "volume": "fewer people search for it",
     "winnability": "it is harder to rank for",
     "momentum": "searches for it are not rising as fast",
@@ -222,14 +267,52 @@ LOSES_ON = {
 }
 
 
-def _points(t: Dict[str, Any]) -> Dict[str, float]:
-    parts = ((t.get("score_json") or {}).get("parts")) or score(t)["parts"]
+def _points(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
+            rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, float]:
+    parts = ((t.get("score_json") or {}).get("parts")) or score(t, brief, rivals)["parts"]
     return {k: float((v or {}).get("points") or 0) for k, v in parts.items()}
 
 
-def reasons(t: Dict[str, Any]) -> List[str]:
+def _rival_label(r: Dict[str, Any]) -> str:
+    return r["name"] + (f" ({r['rating']}★, {r.get('reviews') or 0} reviews)" if r.get("rating") else "")
+
+
+def competing_with(t: Dict[str, Any], rivals: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """The rivals this topic goes up against: named in it, or ranking for its keyword today."""
+    rivals = rivals or []
+    plan = t.get("plan_json") or {}
+    named = [store.norm_keyword(n) for n in plan.get("competitors") or [] if store.norm_keyword(n)]
+    text = f"{t.get('title') or ''} {t.get('primary_keyword') or ''}"
+
+    def same(a: str, b: str) -> bool:  # "allen" and "allen career institute" are one rival
+        return f" {a} " in f" {b} " or f" {b} " in f" {a} "
+    ranked = {(urlparse(r.get("url") or "").hostname or "").lower().removeprefix("www."): r.get("rank")
+              for r in ((t.get("metrics_json") or {}).get("top_results") or [])}
+    out: List[Dict[str, Any]] = []
+    for r in rivals:
+        rn = store.norm_keyword(r["name"])
+        hit_name = bool(rn) and (any(same(rn, n) for n in named) or bool(_named(text, [r["name"]])))
+        rank = ranked.get(r.get("domain") or "")
+        if hit_name or rank:
+            out.append({"name": r["name"], "rating": r.get("rating"), "reviews": r.get("reviews"),
+                        "source": r.get("source"), "rank": rank})
+    return out[:3]
+
+
+def reasons(t: Dict[str, Any], brief: Optional[Dict[str, Any]] = None,
+            rivals: Optional[List[Dict[str, Any]]] = None) -> List[str]:
     """The plain reasons a topic is worth writing, strongest first."""
     out: List[str] = []
+    brief = brief or {}
+    text = f"{t.get('primary_keyword') or ''} {t.get('title') or ''}"
+    areas = _named(text, brief.get("local_areas") or [])
+    if areas:
+        out.append(f"It targets people searching in {areas[0]}, where you are")
+    for c in competing_with(t, rivals):
+        if c.get("rank"):
+            out.append(f"{_rival_label(c)} ranks #{c['rank']} for it today; a better post can take that traffic")
+        elif c.get("source") == "leads":
+            out.append(f"Your leads compare you with {c['name']}")
     m = t.get("metrics_json") or {}
     ev = (t.get("evidence_json") or {}).get("sources") or {}
     for src in sorted(ev, key=lambda k: (k not in INTERNAL_SOURCES, -int(ev[k] or 0))):
@@ -251,18 +334,21 @@ def reasons(t: Dict[str, Any]) -> List[str]:
         out.append("Easy to rank for: forums and small sites hold the top results")
     if m.get("momentum") is not None and float(m["momentum"]) >= 0.65:
         out.append("Searches have been rising over the last months")
-    return out[:6]
+    return list(dict.fromkeys(out))[:7]
 
 
-def explain(top: Dict[str, Any], others: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Why `top` was picked: its reasons, and for each runner-up the part where it falls furthest behind."""
-    tp = _points(top)
+def explain(top: Dict[str, Any], others: List[Dict[str, Any]], brief: Optional[Dict[str, Any]] = None,
+            rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """Why `top` was picked: its reasons, the rivals it goes up against, and for each runner-up the part
+    where it falls furthest behind."""
+    tp = _points(top, brief, rivals)
     versus = []
     for o in others[:3]:
-        op = _points(o)
+        op = _points(o, brief, rivals)
         gaps = {k: tp.get(k, 0) - op.get(k, 0) for k in WEIGHTS}
         part, gap = max(gaps.items(), key=lambda kv: kv[1])
         versus.append({"id": o.get("id"), "title": o.get("title"), "score": float(o.get("score") or 0),
                        "lost_on": LOSES_ON[part] if gap > 0.5 else "a slightly lower score overall"})
-    return {"score": float(top.get("score") or 0), "reasons": reasons(top), "versus": versus,
+    return {"score": float(top.get("score") or 0), "reasons": reasons(top, brief, rivals), "versus": versus,
+            "competing_with": competing_with(top, rivals),
             "notes": (top.get("score_json") or {}).get("notes") or []}
