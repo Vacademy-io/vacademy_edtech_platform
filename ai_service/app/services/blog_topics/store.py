@@ -26,6 +26,7 @@ TOPIC_COLS = ("id, agent_id, institute_id, kind, status, title, primary_keyword,
               "metrics_json, metrics_at, score, score_json, expires_at, decided_by, decided_at, reject_reason, "
               "first_seen_at, last_seen_at, created_at, updated_at")
 OPEN_STATUSES = ("SUGGESTED", "ACCEPTED")
+DEFAULT_SETTINGS = {"tz": "Asia/Kolkata", "sweep_hour": 1}
 
 
 def _j(v: Any) -> str:
@@ -76,12 +77,12 @@ def get_agent_by_id(db: Session, agent_id: str) -> Optional[Dict[str, Any]]:
 def create_agent(db: Session, institute_id: str, created_by: Optional[str],
                  settings: Optional[dict] = None, monthly_usd_cap: Optional[float] = None) -> Dict[str, Any]:
     """The institute's live agent; creates it when there is none (the partial unique index keeps one)."""
+    # the defaults go in as a parameter: a JSON literal here would hold ":1", which text() reads as a bind
     db.execute(text("""
         INSERT INTO blog_topic_agent (institute_id, created_by, settings_json, monthly_usd_cap)
-        VALUES (:i, :u, '{"tz":"Asia/Kolkata","sweep_hour":1}'::jsonb || COALESCE(CAST(:s AS jsonb), '{}'::jsonb),
-                COALESCE(CAST(:c AS numeric), 30))
+        VALUES (:i, :u, CAST(:s AS jsonb), COALESCE(CAST(:c AS numeric), 30))
         ON CONFLICT (institute_id) WHERE status <> 'ARCHIVED' DO NOTHING
-    """), {"i": institute_id, "u": created_by, "s": _j(settings) if settings else None,
+    """), {"i": institute_id, "u": created_by, "s": _j({**DEFAULT_SETTINGS, **(settings or {})}),
            "c": monthly_usd_cap})
     return get_agent(db, institute_id)  # type: ignore[return-value]
 
