@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Info } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { SearchableSelect } from '@/components/design-system/searchable-select';
+import { MultiSelect } from '@/components/design-system/multi-select';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -84,11 +84,26 @@ function answersById(
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** Stamps the batch on every row, so a multi-batch run can say which batch a row is for. */
+function withBatch(res: SubOrgBulkResult, packageSessionId: string): SubOrgBulkResult {
+    return {
+        ...res,
+        results: res.results.map((r) => ({
+            ...r,
+            package_session_id: r.package_session_id || packageSessionId,
+        })),
+    };
+}
+
 /**
  * Sub-org page → Learners tab → "Add learners". Lets the parent institute's admin add many
- * learners to one batch of the sub-org at once: search existing learners, upload a CSV or
- * type them in (the same picker as Bulk Assign). A learner already enrolled in that batch is
- * moved into the sub-org instead of being enrolled twice.
+ * learners to one or more batches of the sub-org at once: search existing learners, upload a
+ * CSV or type them in (the same picker as Bulk Assign). A learner already enrolled in a batch
+ * is moved into the sub-org instead of being enrolled twice.
+ *
+ * Several batches run one after another through the same add call. A new learner gets the
+ * account with the first batch; later batches find that account by email (or mobile) and only
+ * enroll, so nobody ends up with two accounts.
  */
 export function AddLearnersToSubOrgDialog({
     open,
@@ -106,9 +121,9 @@ export function AddLearnersToSubOrgDialog({
     const batchTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
 
     const [step, setStep] = useState<Step>('PICK');
-    const [packageSessionId, setPackageSessionId] = useState('');
+    const [packageSessionIds, setPackageSessionIds] = useState<string[]>([]);
     const [learners, setLearners] = useState<SelectedLearner[]>([]);
-    const [progress, setProgress] = useState({ done: 0, total: 0 });
+    const [progress, setProgress] = useState({ done: 0, total: 0, course: '', index: 0, count: 0 });
     const [result, setResult] = useState<SubOrgBulkResult>(EMPTY_SUB_ORG_BULK_RESULT);
 
     const batchOptions = useMemo<BatchOption[]>(() => {
@@ -127,6 +142,10 @@ export function AddLearnersToSubOrgDialog({
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [batches, instituteDetails]);
     const usingSubOrgBatches = batches.length > 0;
+    const batchLabels = useMemo(
+        () => Object.fromEntries(batchOptions.map((b) => [b.id, b.label])),
+        [batchOptions]
+    );
 
     // Reset on open only. `batches` is rebuilt on every render of the panel, so it must not
     // be a dependency here or every render would wipe the picked learners.
@@ -134,46 +153,62 @@ export function AddLearnersToSubOrgDialog({
         if (!open) return;
         setStep('PICK');
         setLearners([]);
-        setProgress({ done: 0, total: 0 });
+        setProgress({ done: 0, total: 0, course: '', index: 0, count: 0 });
         setResult(EMPTY_SUB_ORG_BULK_RESULT);
-        setPackageSessionId('');
+        setPackageSessionIds([]);
     }, [open]);
 
     // A sub-org with a single batch needs no choice.
     const onlyBatchId = batches.length === 1 ? batches[0]!.id : '';
     useEffect(() => {
-        if (open && onlyBatchId) setPackageSessionId((current) => current || onlyBatchId);
+        if (open && onlyBatchId) {
+            setPackageSessionIds((current) => (current.length > 0 ? current : [onlyBatchId]));
+        }
     }, [open, onlyBatchId]);
 
     const runAdd = async () => {
-        if (!packageSessionId || learners.length === 0) return;
+        if (packageSessionIds.length === 0 || learners.length === 0) return;
         const rows = learners.map(toRequestLearner);
         const chunks = chunkList(rows, SUB_ORG_ADD_CHUNK_SIZE);
+        const courseCount = packageSessionIds.length;
         setStep('RUNNING');
-        setProgress({ done: 0, total: rows.length });
+        setProgress({
+            done: 0,
+            total: rows.length * courseCount,
+            course: '',
+            index: 0,
+            count: courseCount,
+        });
         let total = EMPTY_SUB_ORG_BULK_RESULT;
-        for (const part of chunks) {
-            try {
-                const res = await bulkAddSubOrgMembers({
-                    institute_id: instituteId,
-                    sub_org_id: subOrgId,
-                    package_session_id: packageSessionId,
-                    learners: part,
-                });
-                total = mergeSubOrgBulkResults(total, res);
-            } catch (err) {
-                const message =
-                    (err as { response?: { data?: { message?: string } } })?.response?.data
-                        ?.message || t('errors.requestFailed');
-                total = mergeSubOrgBulkResults(
-                    total,
-                    failedChunk(
+        // One batch at a time: a new learner's account is created by the first batch, and
+        // the next batches must find it rather than race to create a second one.
+        for (const [courseIndex, packageSessionId] of packageSessionIds.entries()) {
+            setProgress((p) => ({
+                ...p,
+                course: batchLabels[packageSessionId] ?? '',
+                index: courseIndex + 1,
+            }));
+            for (const part of chunks) {
+                try {
+                    const res = await bulkAddSubOrgMembers({
+                        institute_id: instituteId,
+                        sub_org_id: subOrgId,
+                        package_session_id: packageSessionId,
+                        learners: part,
+                    });
+                    total = mergeSubOrgBulkResults(total, withBatch(res, packageSessionId));
+                } catch (err) {
+                    const message =
+                        (err as { response?: { data?: { message?: string } } })?.response?.data
+                            ?.message || t('errors.requestFailed');
+                    const failed = failedChunk(
                         part.map((p) => ({ user_id: p.id, name: p.full_name, email: p.email })),
                         message
-                    )
-                );
+                    );
+                    total = mergeSubOrgBulkResults(total, withBatch(failed, packageSessionId));
+                }
+                setProgress((p) => ({ ...p, done: Math.min(p.total, p.done + part.length) }));
             }
-            setProgress((p) => ({ ...p, done: Math.min(p.total, p.done + part.length) }));
         }
         setResult(total);
         setStep('RESULTS');
@@ -182,7 +217,7 @@ export function AddLearnersToSubOrgDialog({
         if (total.failed === 0) {
             toast.success(
                 t('toasts.done', {
-                    count: total.added + total.moved + total.already_member,
+                    count: learners.length,
                     name: subOrgName || subOrgTerm,
                 })
             );
@@ -204,7 +239,7 @@ export function AddLearnersToSubOrgDialog({
                 <MyButton
                     buttonType="primary"
                     scale="medium"
-                    disable={!packageSessionId || learners.length === 0}
+                    disable={packageSessionIds.length === 0 || learners.length === 0}
                     onClick={runAdd}
                 >
                     {t('buttons.add', { count: learners.length })}
@@ -248,14 +283,19 @@ export function AddLearnersToSubOrgDialog({
                                 {t('noBatches', { term: batchTerm })}
                             </p>
                         ) : (
-                            <SearchableSelect
+                            <MultiSelect
                                 options={batchOptions.map((b) => ({ label: b.label, value: b.id }))}
-                                value={packageSessionId}
-                                onChange={setPackageSessionId}
+                                selected={packageSessionIds}
+                                onChange={setPackageSessionIds}
                                 placeholder={t('fields.batchPlaceholder', { term: batchTerm })}
-                                searchPlaceholder={t('fields.search')}
-                                emptyText={t('fields.noMatch')}
+                                portal={false}
+                                checkboxes
                             />
+                        )}
+                        {batchOptions.length > 1 && (
+                            <p className="text-caption text-neutral-500">
+                                {t('multiHint', { term: batchTerm })}
+                            </p>
                         )}
                         {!usingSubOrgBatches && batchOptions.length > 0 && (
                             <p className="text-caption text-neutral-500">
@@ -281,13 +321,25 @@ export function AddLearnersToSubOrgDialog({
                     <p className="text-body text-neutral-700">
                         {t('running', { done: progress.done, total: progress.total })}
                     </p>
+                    {progress.count > 1 && (
+                        <p className="text-caption text-neutral-500">
+                            {t('runningCourse', {
+                                course: progress.course,
+                                index: progress.index,
+                                count: progress.count,
+                            })}
+                        </p>
+                    )}
                     <Progress value={progress.total ? (progress.done / progress.total) * 100 : 0} />
                 </div>
             )}
 
             {step === 'RESULTS' && (
                 <div className="p-4 sm:p-6">
-                    <SubOrgBulkResults result={result} />
+                    <SubOrgBulkResults
+                        result={result}
+                        batchLabels={packageSessionIds.length > 1 ? batchLabels : undefined}
+                    />
                 </div>
             )}
         </MyDialog>
