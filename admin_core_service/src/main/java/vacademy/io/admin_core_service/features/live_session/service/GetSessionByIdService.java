@@ -65,6 +65,8 @@ public class GetSessionByIdService {
         // Public-registration OTP verification toggles, for edit-wizard prefill.
         private Boolean requireEmailVerification;
         private Boolean requirePhoneVerification;
+        // "Publish to course catalogue" (public sessions), for edit-wizard prefill.
+        private Boolean publishToCatalogue;
         // WhatsApp template used for the phone-verification OTP (null = default).
         private String whatsappOtpTemplateName;
         // "Save registrants to audience list(s)" config, for edit-wizard prefill.
@@ -95,6 +97,7 @@ public class GetSessionByIdService {
             response.setInstructors(instructorService.getInstructorDetails(session));
             response.setRequireEmailVerification(session.getRequireEmailVerification());
             response.setRequirePhoneVerification(session.getRequirePhoneVerification());
+            response.setPublishToCatalogue(session.getPublishToCatalogue());
             response.setWhatsappOtpTemplateName(session.getWhatsappOtpTemplateName());
             if (session.getAudiencePushConfigJson() != null && !session.getAudiencePushConfigJson().isBlank()) {
                 try {
