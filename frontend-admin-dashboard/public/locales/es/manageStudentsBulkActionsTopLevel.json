@@ -3,5 +3,10 @@
     "selectedCount_many": "Seleccionados",
     "selectedCount_other": "Seleccionados",
     "reset": "Restablecer",
-    "bulkActions": "Acciones masivas"
+    "bulkActions": "Acciones masivas",
+    "selectAllMatching": "Seleccionar todos ({{count}})",
+    "selecting": "Seleccionando…",
+    "selectingProgress": "Seleccionando {{loaded}} de {{total}}…",
+    "allSelected": "Todos seleccionados ({{count}})",
+    "selectAllError": "No se pudo seleccionar a todos — inténtalo de nuevo."
 }
