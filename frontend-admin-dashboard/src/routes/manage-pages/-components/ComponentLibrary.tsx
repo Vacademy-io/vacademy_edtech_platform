@@ -71,6 +71,7 @@ const COMPONENT_GROUPS: { title: string; keys: string[] }[] = [
             'productPageOffer',
             'folderBrowser',
             'accessPassGrid',
+            'liveSessions',
             'learningPath',
             'courseCatalog',
             'productCourseGrid',
