@@ -103,6 +103,26 @@ public class GoogleAdsApiClient {
         }
     }
 
+    /**
+     * Keyword Planner: {@code customers/{id}:generateKeywordHistoricalMetrics} or
+     * {@code :generateKeywordIdeas} (method is the part after the colon). Returns the raw response.
+     * Retries once with a fresh token on an auth error, like the connection-based search.
+     */
+    public JsonNode keywordPlan(String method, String customerId, String loginCustomerId,
+                                Map<String, Object> body, MarketingConnection connection) {
+        requireConfigured();
+        String url = apiBase() + "/customers/" + digits(customerId) + ":" + method;
+        String token = googleOAuthTokenService.getAccessToken(connection);
+        try {
+            return googleApiClient.postJson(url, body, token, headers(loginCustomerId));
+        } catch (MarketingApiException e) {
+            if (!e.isAuthError() || "USER_PERMISSION_DENIED".equals(e.getPlatformCode())) throw e;
+            googleOAuthTokenService.evict(connection.getId());
+            return googleApiClient.postJson(url, body, googleOAuthTokenService.getAccessToken(connection),
+                    headers(loginCustomerId));
+        }
+    }
+
     /** Strips dashes and anything else that is not a digit ("123-456-7890" to "1234567890"). */
     public static String digits(String id) {
         return id == null ? "" : id.replaceAll("[^0-9]", "");
