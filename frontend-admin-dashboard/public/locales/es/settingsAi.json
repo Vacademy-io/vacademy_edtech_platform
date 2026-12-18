@@ -14,7 +14,8 @@
         "video": "Video",
         "usage": "Uso",
         "limits": "Límites",
-        "plan": "Plan"
+        "plan": "Plan",
+        "blogTopics": "Temas del blog"
     },
     "common": {
         "saving": "Guardando...",
@@ -165,5 +166,23 @@
         "noteLabel": "Nota:",
         "noteText": "Tus claves de API se almacenan de forma segura y se usan solo para la generación de cursos con IA. Nunca compartas tus claves con nadie.",
         "gotIt": "Entendido"
+    },
+    "blogTopics": {
+        "title": "Sugerencias de temas para el blog",
+        "description": "Descubre lo que buscan tus futuros alumnos: búsquedas de Google, foros, noticias, blogs de la competencia y las preguntas de tus leads. Los mejores temas aparecen en Find topics al escribir una nueva entrada.",
+        "toggle": {
+            "label": "Sugerir temas para el blog",
+            "hint": "Se investiga cada día y se ordena por la probabilidad de generar consultas. Al desactivarlo se pausa; los temas encontrados se conservan."
+        },
+        "status": {
+            "updated": "Última actualización {{date}} · {{count}} temas esperando en Find topics.",
+            "first": "Investigando. Los primeros temas aparecen en menos de una hora."
+        },
+        "adminOnly": "Solo un administrador de la institución puede cambiar esto.",
+        "toasts": {
+            "on": "Sugerencias de temas activadas",
+            "off": "Sugerencias de temas en pausa",
+            "error": "No se pudieron cambiar las sugerencias de temas"
+        }
     }
 }
