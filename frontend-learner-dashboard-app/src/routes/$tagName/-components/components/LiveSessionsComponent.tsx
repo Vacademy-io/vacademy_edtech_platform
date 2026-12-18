@@ -1,10 +1,9 @@
-import React, { useMemo } from "react";
+import React, { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useRouter } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { FitImage } from "@/components/common/fit-image/FitImage";
 import { cn } from "@/lib/utils";
-import { LiveSessionDetailDialog } from "@/components/common/live-session-detail/LiveSessionDetailDialog";
 import {
   formatSessionPrice,
   formatSessionWhen,
@@ -15,12 +14,26 @@ import {
 /**
  * Catalogue section `liveSessions`: the institute's upcoming public live classes and
  * webinars that an admin ticked "Publish to Course Catalogue" for, as cards. Read live
- * from the open catalogue endpoint; a card's button opens the session's registration page
- * (the template the institute chose for public classes, including one built in this
- * builder). Visitors never see an empty section; the builder preview explains it.
+ * from the open catalogue endpoint; a card opens the session's own full page, the public
+ * registration page (the template the institute chose for public classes, including one
+ * built in this builder), in the same tab and on the site's own domain. Visitors never see
+ * an empty section; the builder preview explains it.
  */
 
 const WEBINAR_PARAM = "webinar";
+
+/** The session's full page on this site's own domain (the API link may name another). */
+const sessionPagePath = (s: Pick<CatalogueLiveSession, "session_id" | "registration_url">): string => {
+  if (s.registration_url) {
+    try {
+      const url = new URL(s.registration_url);
+      return `${url.pathname}${url.search}`;
+    } catch {
+      // fall through to the standard route
+    }
+  }
+  return `/register/live-class?sessionId=${encodeURIComponent(s.session_id)}`;
+};
 
 const COLUMN_CLASSES: Record<number, string> = {
   2: "lg:grid-cols-2",
@@ -52,7 +65,6 @@ export const LiveSessionsComponent: React.FC<LiveSessionsProps> = ({
   columns = 3,
   limit = 6,
   days = 90,
-  registerLabel,
   showPrice = true,
   backgroundColor,
   instituteId,
@@ -71,20 +83,13 @@ export const LiveSessionsComponent: React.FC<LiveSessionsProps> = ({
     retry: false,
   });
 
-  // Deep link: ?webinar=<session id> opens that session's details, like ?pass= on access passes.
+  // Old deep link ?webinar=<session id> (it opened a details popup): go to the full page.
   const location = useLocation();
-  const router = useRouter();
-  const openId = useMemo(
-    () => new URLSearchParams(location.searchStr || "").get(WEBINAR_PARAM),
-    [location.searchStr],
-  );
-  const setOpen = (id: string | null) => {
-    const params = new URLSearchParams(location.searchStr || "");
-    if (id) params.set(WEBINAR_PARAM, id);
-    else params.delete(WEBINAR_PARAM);
-    const qs = params.toString();
-    router.history.push(`${location.pathname}${qs ? `?${qs}` : ""}`);
-  };
+  const webinarId = new URLSearchParams(location.searchStr || "").get(WEBINAR_PARAM);
+  useEffect(() => {
+    if (!webinarId || isPreviewMode) return;
+    window.location.replace(sessionPagePath({ session_id: webinarId, registration_url: null }));
+  }, [webinarId, isPreviewMode]);
 
   if (!instituteId) return null;
   if (!isLoading && sessions.length === 0) {
@@ -125,10 +130,9 @@ export const LiveSessionsComponent: React.FC<LiveSessionsProps> = ({
                 </div>
               ))
             : sessions.map((s: CatalogueLiveSession) => (
-                <button
+                <a
                   key={s.schedule_id}
-                  type="button"
-                  onClick={() => setOpen(s.session_id)}
+                  href={isPreviewMode ? undefined : sessionPagePath(s)}
                   className="catalogue-card-elevated group flex h-full w-full flex-col overflow-hidden text-start"
                 >
                   <div className="relative aspect-[16/8] w-full overflow-hidden bg-catalogue-bg-muted">
@@ -162,18 +166,10 @@ export const LiveSessionsComponent: React.FC<LiveSessionsProps> = ({
                       </span>
                     </div>
                   </div>
-                </button>
+                </a>
               ))}
         </div>
       </div>
-      <LiveSessionDetailDialog
-        instituteId={instituteId}
-        sessionId={openId}
-        onClose={() => setOpen(null)}
-        variant="site"
-        registerLabel={registerLabel}
-        isPreviewMode={isPreviewMode}
-      />
     </section>
   );
 };
