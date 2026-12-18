@@ -110,8 +110,51 @@ def set_brief(db: Session, agent_id: str, brief: dict, source: str, brief_hash: 
 
 
 def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:
-    db.execute(text("UPDATE blog_topic_agent SET cursor_json = CAST(:c AS jsonb) WHERE id = :a"),
-               {"c": _j(cursor), "a": agent_id})
+    """Rotation and sweep state. The running Find job ("find") is kept as it is in the row."""
+    c = {k: v for k, v in (cursor or {}).items() if k != "find"}
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = CASE WHEN cursor_json->'find' IS NULL THEN CAST(:c AS jsonb)
+                                  ELSE CAST(:c AS jsonb) || jsonb_build_object('find', cursor_json->'find') END
+         WHERE id = :a
+    """), {"c": _j(c), "a": agent_id})
+
+
+# ----------------------------------------------------------------------
+# Find topics jobs: one at a time per institute, state in cursor_json.find so any replica can answer
+# ----------------------------------------------------------------------
+FIND_STALE_S = 5 * 60
+
+
+def claim_find(db: Session, agent_id: str, job: dict) -> Optional[dict]:
+    """Start `job` unless one is running (and not stale). Returns None when claimed, else the running job."""
+    row = db.execute(text("""
+        UPDATE blog_topic_agent SET cursor_json = jsonb_set(cursor_json, '{find}', CAST(:j AS jsonb)),
+                                    updated_at = now()
+         WHERE id = :a
+           AND (COALESCE(cursor_json->'find'->>'status', '') <> 'running'
+                OR CAST(cursor_json->'find'->>'started_at' AS timestamptz)
+                   < now() - (CAST(:s AS integer) * interval '1 second'))
+        RETURNING id
+    """), {"j": _j(job), "a": agent_id, "s": FIND_STALE_S}).first()
+    if row:
+        return None
+    cur = db.execute(text("SELECT cursor_json->'find' FROM blog_topic_agent WHERE id = :a"), {"a": agent_id}).scalar()
+    return _plain(cur) or {}
+
+
+def set_find(db: Session, agent_id: str, job_id: str, patch: dict) -> None:
+    """Merge `patch` into the job, only while it is still this job."""
+    db.execute(text("""
+        UPDATE blog_topic_agent
+           SET cursor_json = jsonb_set(cursor_json, '{find}', (cursor_json->'find') || CAST(:p AS jsonb))
+         WHERE id = :a AND cursor_json->'find'->>'id' = :j
+    """), {"p": _j(patch), "a": agent_id, "j": job_id})
+
+
+def get_find(db: Session, agent_id: str) -> Optional[dict]:
+    v = db.execute(text("SELECT cursor_json->'find' FROM blog_topic_agent WHERE id = :a"), {"a": agent_id}).scalar()
+    return _plain(v)
 
 
 def set_error(db: Session, agent_id: str, error: Optional[str]) -> None:

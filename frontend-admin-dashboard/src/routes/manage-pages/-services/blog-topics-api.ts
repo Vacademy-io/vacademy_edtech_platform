@@ -4,9 +4,10 @@
  * Calls go through authenticatedAxiosInstance, which adds the staff JWT and the
  * institute `clientId`; the server takes the institute from those.
  *
- * An admin turns the researcher on in Settings -> AI Settings -> Blog topic
- * suggestions (creates or resumes the agent). Every call answers 403
- * `not_available` only when Vacademy has switched the feature off.
+ * Find topics (Blog -> New post): startFind runs one research run, charged to
+ * the institute's AI credits; getFind polls it until it returns ONE topic and
+ * why it beat the runners-up. Every call answers 403 `not_available` when
+ * Vacademy has switched the feature off.
  */
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { AI_SERVICE_BASE_URL } from '@/constants/urls';
@@ -79,7 +80,61 @@ export interface BlogTopicAgentState {
     month_cost_usd?: number;
 }
 
-/** True when the researcher is not switched on for this institute (403 not_available). */
+export type FindStep = 'brief' | 'collect' | 'group' | 'measure' | 'rank';
+
+/** The topic a Find run picked, with the Create blog form's fields. */
+export interface FoundTopic {
+    id: string;
+    kind: 'NEW' | 'REFRESH';
+    title: string;
+    format: BlogTopicType;
+    blog_type_label: string;
+    primary_keyword: string;
+    why_now: string | null;
+    score: number | null;
+    metrics: { volume?: number | null; difficulty?: number | null; own_rank?: number | null };
+    evidence: { sources?: Record<string, number> };
+    form: BlogTopicForm;
+}
+
+export interface FindWhy {
+    score: number;
+    reasons: string[];
+    versus: Array<{ id: string; title: string; score: number; lost_on: string }>;
+    notes: string[];
+}
+
+export interface FindJob {
+    id: string;
+    status: 'running' | 'done' | 'failed';
+    step: FindStep | null;
+    steps: FindStep[];
+    error: string | null;
+    credits: number | null;
+    /** Set when done; null when nothing new was found. */
+    topic?: FoundTopic | null;
+    why?: FindWhy | null;
+}
+
+/** Start a Find run. 402 `no_credits`, 429 `monthly_cap`. A run already going comes back as is. */
+export const startFind = async (excludeIds: string[]): Promise<FindJob> => {
+    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/find`, {
+        exclude_ids: excludeIds,
+    });
+    return res.data;
+};
+
+export const getFind = async (jobId: string): Promise<FindJob> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/find/${jobId}`);
+    return res.data;
+};
+
+/** The API error code (`no_credits`, `monthly_cap`, `not_available`, ...) and its message. */
+export const apiError = (err: unknown): { code?: string; message?: string } =>
+    (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })?.response
+        ?.data?.detail ?? {};
+
+/** True when Vacademy has switched the feature off (403 not_available). */
 export const isNotAvailable = (err: unknown): boolean => {
     const r = (err as { response?: { status?: number; data?: { detail?: { code?: string } } } })
         ?.response;
@@ -89,23 +144,6 @@ export const isNotAvailable = (err: unknown): boolean => {
 export const getTopicAgent = async (): Promise<BlogTopicAgentState> => {
     const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/agent`);
     return res.data;
-};
-
-export const createTopicAgent = async (): Promise<{ agent: BlogTopicAgent }> => {
-    const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/agent`, {});
-    return res.data;
-};
-
-/** Turn the researcher on (resume) or off (pause) for the institute. */
-export const updateTopicAgent = async (patch: {
-    status: 'ACTIVE' | 'PAUSED';
-}): Promise<{ agent: BlogTopicAgent }> => {
-    const res = await authenticatedAxiosInstance.patch(`${BLOG_TOPICS_BASE}/agent`, patch);
-    return res.data;
-};
-
-export const runTopicAgent = async (): Promise<void> => {
-    await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/agent/run`, {});
 };
 
 export const listTopicSuggestions = async (

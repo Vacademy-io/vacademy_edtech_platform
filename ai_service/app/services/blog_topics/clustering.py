@@ -148,10 +148,11 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
     return rows
 
 
-async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallContext) -> Dict[str, int]:
-    """Clusters up to MAX_BATCHES batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
+async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallContext,
+              max_batches: int = MAX_BATCHES) -> Dict[str, int]:
+    """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
-    for _ in range(MAX_BATCHES):
+    for _ in range(max_batches):
         def load():
             with btdb.session() as db:
                 return (store.unclustered(db, agent["id"], BATCH), store.topics_for_prompt(db, agent["id"]),

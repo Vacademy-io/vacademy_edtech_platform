@@ -31,7 +31,6 @@ import {
     Gauge,
     SealCheck,
     Brain,
-    Lightbulb,
 } from '@phosphor-icons/react';
 import {
     SettingsPageShell,
@@ -134,11 +133,6 @@ import { useAIModelsList } from '@/hooks/useAiModels';
 import KnowledgeBase from './KnowledgeBase';
 import { StudentAiSettingsSection } from './StudentAiSettingsSection';
 import { AiInsightsSettingsSection } from './AiInsightsSettingsSection';
-import {
-    BLOG_TOPICS_SECTION_ID,
-    BlogTopicsSettingsSection,
-    useBlogTopicsAgent,
-} from './BlogTopicsSettingsSection';
 import { CourseKnowledgeSettingsSection } from './CourseKnowledgeSettingsSection';
 import { useCourseKnowledgeStatus } from '@/services/course-knowledge-settings';
 import { noAutofillProps } from '@/lib/no-autofill';
@@ -170,8 +164,7 @@ const getAiSettingsSections = (
     showLimits: boolean,
     showPlan = false,
     planLabel?: string,
-    showCourseKnowledge = false,
-    showBlogTopics = false
+    showCourseKnowledge = false
 ): SettingsSectionGroup[] => [
     {
         sections: [
@@ -188,10 +181,6 @@ const getAiSettingsSections = (
                 : []),
             { id: 'grp-student-ai', label: t('sections.studentAi'), icon: Student },
             { id: 'grp-learner-insights', label: t('sections.learnerInsights'), icon: ChartLineUp },
-            // Hidden only when Vacademy has switched the blog topic researcher off.
-            ...(showBlogTopics
-                ? [{ id: BLOG_TOPICS_SECTION_ID, label: t('sections.blogTopics'), icon: Lightbulb }]
-                : []),
             { id: 'grp-knowledge', label: t('sections.knowledgeBase'), icon: Books },
             { id: 'grp-prompt', label: t('sections.coursePrompt'), icon: Article },
             { id: 'grp-video', label: t('sections.video'), icon: FilmStrip },
@@ -220,15 +209,12 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
     // available=false (the default for every institute) leaves this page unchanged.
     const courseKnowledgeStatusQuery = useCourseKnowledgeStatus();
     const showCourseKnowledge = !!courseKnowledgeStatusQuery.data?.available;
-    const blogTopicsQuery = useBlogTopicsAgent();
-    const showBlogTopics = blogTopicsQuery.isSuccess;
     const AI_SETTINGS_SECTIONS = getAiSettingsSections(
         t,
         showLimits,
         showPlan,
         storefrontVisible ? tPlans('tab') : undefined,
-        showCourseKnowledge,
-        showBlogTopics
+        showCourseKnowledge
     );
     const [initialSection] = useState(readAiSectionParam);
     const watermarkPositions = buildWatermarkPositions(t);
@@ -1227,13 +1213,6 @@ const AiSettings: React.FC<AiSettingsProps> = ({ isTab }) => {
                     {/* Who can see the per-attempt AI insight reports */}
                     <AiInsightsSettingsSection />
                 </section>
-
-                {showBlogTopics && (
-                    <section id={BLOG_TOPICS_SECTION_ID} className="space-y-6">
-                        {/* Blog topic suggestions: the institute's own switch for the topic researcher */}
-                        <BlogTopicsSettingsSection />
-                    </section>
-                )}
 
                 <section id="grp-knowledge" className="space-y-6">
                     {/* Knowledge Base */}
