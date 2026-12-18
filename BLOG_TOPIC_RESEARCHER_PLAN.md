@@ -137,18 +137,21 @@ unless the institute is switched on.
 
 `PATCH /agent` settings also take `tone`, `lead_campaign_id` and `category`, the form's defaults.
 
-## Admin dashboard: Topics tab (hidden)
+## Admin dashboard: "Find topics" on the New post form
 
-Website Builder → Blog gets a **Posts | Topics** switch (`BlogManagerDialog.tsx`), hidden until launch:
-`BLOG_TOPICS_TAB_VISIBLE = false`. To try it before then: `localStorage.setItem('blogTopicsTab', '1')`.
+As in the spec, there is no separate topics page. Website Builder → Blog → **New post** has a
+**Find topics** button next to the title (`FindTopicsDialog.tsx`):
 
-- Topics (`BlogTopicsPanel.tsx`): "Start topic research" when the institute has no agent; then the
-  suggestions with score, blog type, keyword, searches a month, ranking difficulty, why now, and on
-  expand the form fields (audience, what to cover, angle, sources). Filters: All / New posts / Updates.
-- **Write post** opens the editor with title, category, layout and the keyword as a tag filled in; once
-  the draft is saved the topic is marked used (`/use` with the post id) and leaves the list. An update
-  topic opens the existing post. **Reject** asks for a one-line reason.
-- When the Create blog form ships, its "Find topics" button reads the same `/suggestions`.
+- It shows only for an institute Vacademy switched the researcher on for (`blog_topics.enabled` and
+  the institute in `blog_topics.institutes`). Everywhere else `GET /agent` answers 403 and the form
+  looks as before. Nobody sets anything in the browser.
+- The first time, it offers "Start finding topics" (creates the agent). Then it lists new-post
+  suggestions: blog type, title, why now, keyword, searches a month, ranking difficulty; details show
+  sources, audience, what to cover and the angle. "Not relevant" removes one with a reason.
+- **Use topic** fills title, category, layout and the keyword as a tag, and shows a writing brief
+  (keyword, audience, cover, angle and questions, sources) above the article. When the post is saved,
+  the topic is marked used (`/use` with the post id) and leaves the list.
+- When the generator's Create blog form ships, the same button fills its fields from `form`.
 
 ## Not in this phase
 
