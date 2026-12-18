@@ -139,13 +139,20 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
                             )
                             AND s.created_by_user_id IN :visibilityAllowedUserIds
                         )
+                        OR EXISTS (
+                            SELECT 1 FROM session_schedule_instructors lsv
+                            WHERE lsv.schedule_id = ss.id
+                              AND lsv.user_id IN :visibilityAllowedUserIds
+                        )
                     )""");
             parameters.put("visibilityCallerId", scope.callerUserId());
             parameters.put("visibilityAllowedUserIds", scope.bindableUserIds());
         }
 
         // Teaches-this-class filter: the same effective rule as
-        // LiveSessionInstructorService, an ACTIVE instructor, else the creator.
+        // LiveSessionInstructorService, an ACTIVE instructor, else the creator --
+        // plus a substitute chosen for just this date (session_schedule_instructors),
+        // so a cover teacher sees the class on the day they are covering.
         List<String> instructorUserIds = request.getInstructorUserIds();
         if (instructorUserIds != null) {
             if (instructorUserIds.isEmpty()) {
@@ -167,6 +174,11 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
                                     WHERE i2.session_id = s.id
                                       AND i2.status = 'ACTIVE'
                                 )
+                            )
+                            OR EXISTS (
+                                SELECT 1 FROM session_schedule_instructors si
+                                WHERE si.schedule_id = ss.id
+                                  AND si.user_id IN :instructorUserIds
                             )
                         )""");
                 parameters.put("instructorUserIds", instructorUserIds);
