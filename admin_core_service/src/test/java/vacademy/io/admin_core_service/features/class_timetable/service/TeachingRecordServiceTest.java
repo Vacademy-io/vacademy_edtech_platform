@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.DeliveryMode;
+import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeacherReport;
 import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeacherSummary;
 import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingCorrectionRequest;
 import vacademy.io.admin_core_service.features.class_timetable.dto.TeachingReportDtos.TeachingRecord;
@@ -51,9 +52,10 @@ class TeachingRecordServiceTest {
     private final LiveSessionVisibilityService visibility = mock(LiveSessionVisibilityService.class);
     private final InstituteAccessValidator validator = mock(InstituteAccessValidator.class);
     private final HrMonthLockService monthLock = mock(HrMonthLockService.class);
+    private final TeacherReportRoleGrant roleGrant = mock(TeacherReportRoleGrant.class);
     private final CustomUserDetails user = mock(CustomUserDetails.class);
     private final TeachingRecordService service = new TeachingRecordService(classes, repository, settings,
-            mock(LiveSessionInstructorService.class), visibility, validator, monthLock);
+            mock(LiveSessionInstructorService.class), visibility, validator, monthLock, roleGrant);
 
     @BeforeEach
     void setUp() {
@@ -177,6 +179,17 @@ class TeachingRecordServiceTest {
         assertThat(service.report("inst", DAY, DAY, user).teachers()).hasSize(2);
         when(user.getUserId()).thenReturn("boss");
         assertThat(service.report("inst", DAY, DAY, user).records()).extracting(r -> r.teacher().id()).containsExactly("u");
+    }
+
+    @Test
+    void aRoleWithTheReportSwitchedOnSeesEveryTeacherButCannotCorrect() {
+        when(classes.findPublished(any(), any(), any())).thenReturn(List.of(date(DeliveryMode.ONLINE, false, "t", "u")));
+        when(user.getUserId()).thenReturn("coordinator");
+        assertThat(service.report("inst", DAY, DAY, user).records()).isEmpty();
+        when(roleGrant.grants("inst", "coordinator")).thenReturn(true);
+        TeacherReport report = service.report("inst", DAY, DAY, user);
+        assertThat(report.records()).hasSize(2);
+        assertThat(report.canCorrect()).isFalse();
     }
 
     @Test
