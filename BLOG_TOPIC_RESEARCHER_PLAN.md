@@ -1,15 +1,10 @@
 # Blog topic researcher
 
 The topic engine of the automated blog generator (spec: "Automated blog generator spec", 16 Dec 2026),
-built first. An agent per institute finds what the institute's future learners search for, and keeps a
-ranked list of blog topics for the course-catalogue blog (`catalogue_blog_post`). It never writes a post.
-
-It feeds the blog engine two ways:
-
-1. **"Find topics" in the Create blog form**: `GET /suggestions` gives 10–20 topics, each with blog type,
-   target keyword and why it is timely, plus `form`, the form's fields filled in. Generate on one calls
-   `POST /topics/{id}/use` (it leaves the list) and starts the draft from `form`.
-2. **Autopilot** (later): the scheduler takes the first suggestion the same way.
+built first. It finds what an institute's future learners search for and suggests ONE blog topic at a
+time for the course-catalogue blog (`catalogue_blog_post`), with why it beat the others. It never writes
+a post, and **nothing runs in the background**: research runs only when someone presses **Find topics**
+on Blog → New post, and each run is charged to the institute's AI credits.
 
 ## The form, filled from a topic (`form.py`)
 
@@ -32,18 +27,17 @@ The person can change any field before Generate.
 
 ## Switches
 
-**The institute's own switch:** Settings → AI Settings → **Blog topics** → "Suggest blog topics"
-(`BlogTopicsSettingsSection.tsx`, admins only). On creates the agent (`POST /agent`) or resumes it
-(`PATCH /agent {status: ACTIVE}`); off pauses it, keeping the topics found so far. Nothing runs and
-nothing is spent for an institute that never turned it on.
-
-**Vacademy's override** (ai_platform_settings, super-admin):
+There is no institute setting: Find topics shows on New post for anyone who can write posts.
+Vacademy's override (ai_platform_settings, super-admin):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `blog_topics.enabled` | on | Off = every agent stops and the AI Settings card is hidden (API answers 403). |
-| `blog_topics.institutes` | `["*"]` | JSON string: which institutes may turn it on. |
+| `blog_topics.enabled` | on | Off = the button is hidden everywhere and `/find` answers 403. |
+| `blog_topics.institutes` | `["*"]` | JSON string: which institutes see it. |
 | `blog_topics.model` | empty | Model tried first; then the `blog_topics` use-case chain. |
+
+Per institute, `blog_topic_agent.monthly_usd_cap` (default $30) stops runs for the rest of the month
+(`/find` answers 429 `monthly_cap`).
 
 ## Data sources (no DataForSEO)
 
@@ -86,7 +80,7 @@ Every reply is cached in `blog_topic_search_cache`. Expected spend is about $5�
      `target_post_id`.
    - It is shown rejected topics with their reasons, and must not suggest similar ones again.
    - News-driven topics expire after 7 days.
-4. **Enrich** (`scoring.py`): up to 20 topics per tick get Keyword Planner metrics plus the top-10
+4. **Enrich** (`scoring.py`): the best candidates of a run get Keyword Planner metrics plus the top-10
    difficulty and our own rank.
 5. **Score** (0–100):
 
@@ -101,59 +95,57 @@ Every reply is cached in `blog_topic_search_cache`. Expected spend is about $5�
    A part with no data counts as half its points and is listed in `score_notes`.
 6. **Expire**: SUGGESTED topics that are past `expires_at`, or unseen for 60 days, become EXPIRED.
 
-Scheduler (`scheduler.py`):
-- Ticks every 5 minutes and leases one agent at a time (`tick_owner` / `tick_until`, SKIP LOCKED).
-- The daily sweep runs on the first tick after `settings.sweep_hour` (default 01:00, Asia/Kolkata).
-- Retention runs once a day: cache older than 31 days, signals unseen for 120 days.
+One Find run (`finder.py`, `POST /find`, polled with `GET /find/{job}`; ~30–60 s):
 
-AI calls are system work: they are written as record-only usage rows under use case `blog_topics`, and
-never charged to the institute per call.
+| Step | What |
+|---|---|
+| brief | the niche brief (AI, first run only; reused 30 days) |
+| collect | at once: autocomplete (3 seeds × 5 patterns), People also ask (3), forums (2), news (2), competitors' feeds (≤25 s), leads' questions, Keyword Planner ideas; seeds rotate each run |
+| group | the AI groups the new signals (≤2 batches) into topics |
+| measure | Keyword Planner + Serper top 10 for the 6 best candidates without fresh metrics |
+| rank | rescore, pick the best NEW topic not in `exclude_ids`, and explain it (`scoring.explain`): its reasons in plain words, and for up to 3 runners-up the part where each falls furthest behind |
 
-## Tables (V851)
+The job lives in `blog_topic_agent.cursor_json.find` (any replica can answer the poll); one run at a time
+per institute; a run older than 5 minutes counts as failed. "Find another" posts again with the topics
+already shown in `exclude_ids`. Weekly AI-answers (Perplexity) are not part of a run.
 
-- `blog_topic_agent`: one live agent per institute.
-- `blog_topic_signal`: the signals.
-- `blog_topic`: the topics; unique on (agent, normalised keyword).
-- `blog_topic_day`: per-day counters and cost.
-- `blog_topic_search_cache`: cached provider replies.
-- `blog_topic_competitor_url`: URLs seen per competitor.
+**Credits:** before a run, the balance must cover about $0.06 at the live USD→credit rate (else 402
+`no_credits`). After it, the run's real cost (Serper searches + AI tokens, `cost.RunCost`) is converted at
+the live rate and deducted as ONE row (`record_usage_and_deduct_credits`, use case `blog_topics`,
+idempotency key `blog-topics:find:<job>`). No per-call record-only rows.
+
+`scheduler.py` only deletes old cache and signals once a day; it spends nothing.
 
 ## API (`/blog-topics/v1`)
 
-Staff of the institute can read, use a topic and mark it written; set-up and accept / reject need an
-institute admin. Every call answers 403 `not_available`
-unless the institute is switched on.
+Staff of the institute use Find topics, use a topic, mark it written and reject one (with a reason the AI
+learns from); editing the brief needs an institute admin. Every call answers 403 `not_available` when
+Vacademy switched the feature off.
 
 | Method | Path | Does |
 |---|---|---|
-| GET | `/agent` | Agent, brief, settings, last sweeps, watched competitors, topic counts, month cost |
-| POST | `/agent` | Create, `{monthly_usd_cap?, settings?{tz, sweep_hour}}`; the first sweep runs at the next tick |
-| PATCH | `/agent` | `{status ACTIVE/PAUSED, monthly_usd_cap, settings}` |
+| POST | `/find {exclude_ids}` | Start a run (402 `no_credits`, 429 `monthly_cap`); a run already going is returned |
+| GET | `/find/{job_id}` | `{status running/done/failed, step, steps, topic{…, form}, why{reasons, versus}, credits}` |
+| GET | `/agent` | Brief, topic counts, month cost (also how the editor knows the feature is on) |
 | PUT | `/agent/brief` | Edit the brief (stored as EDITED) |
-| POST | `/agent/rebuild-brief` | Derive it again on the next tick |
-| POST | `/agent/run` | `{sweeps: [daily, news, weekly, brief]}`: run them on the next tick |
 | GET | `/agent/stats?days=30` | Per-day counters |
-| GET | `/suggestions?limit=20&kind=` | "Find topics": best open topics, each with `form` (staff) |
-| GET | `/topics?status=SUGGESTED,ACCEPTED&kind=&limit=&offset=` | Ranked list, any status |
-| GET | `/topics/{id}` | Topic, metrics, score parts, evidence signals, `form` |
-| POST | `/topics/{id}/use {post_id?}` | Generate pressed: SUGGESTED/ACCEPTED -> IN_DRAFT, 409 if taken (staff) |
-| POST | `/topics/{id}/written {post_id?}` | Post published (staff) |
-| POST | `/topics/{id}/accept`, `/reject {reason}`, `/reopen` | Admin decisions; reopen clears the draft link |
-
-`PATCH /agent` settings also take `tone`, `lead_campaign_id` and `category`, the form's defaults.
+| GET | `/suggestions`, `/topics`, `/topics/{id}` | Lists and evidence (for later screens) |
+| POST | `/topics/{id}/use {post_id?}` | Draft saved from it: -> IN_DRAFT |
+| POST | `/topics/{id}/written {post_id?}`, `/reject {reason}` | Published; not relevant |
+| POST | `/topics/{id}/accept`, `/reopen` | Admin decisions |
 
 ## Admin dashboard: "Find topics" on the New post form
 
-As in the spec, there is no separate topics page. Website Builder → Blog → **New post** has a
-**Find topics** button next to the title (`FindTopicsDialog.tsx`):
+Website Builder → Blog → **New post** shows a strip above the title: "Not sure what to write about?
+**Find topics**" (`FindTopicsDialog.tsx`). The dialog:
 
-- It shows only once an admin turned on Blog topics in AI Settings (the agent is ACTIVE); otherwise
-  the form looks as before. It lists new-post suggestions: blog type, title, why now, keyword, searches a month, ranking difficulty; details show
-  sources, audience, what to cover and the angle. "Not relevant" removes one with a reason.
-- **Use topic** fills title, category, layout and the keyword as a tag, and shows a writing brief
-  (keyword, audience, cover, angle and questions, sources) above the article. When the post is saved,
-  the topic is marked used (`/use` with the post id) and leaves the list.
-- When the generator's Create blog form ships, the same button fills its fields from `form`.
+- runs a search and shows each step as it goes;
+- then ONE topic: blog type, title, keyword, searches a month, ranking; **Why this topic** (its reasons)
+  and **Chosen over** (runners-up, each with what it lost on); the credits it used;
+- **Use this topic** fills title, category, layout and the keyword tag and shows a writing brief above the
+  article; the topic is marked used with the post id when the post is saved;
+- **Find another** runs again without the topics already shown; **Not relevant** asks for a reason,
+  then finds another. Reopening the dialog shows the last topic without a new run.
 
 ## Not in this phase
 

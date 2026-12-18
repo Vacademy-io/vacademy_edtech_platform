@@ -138,6 +138,12 @@ async def enrich(agent: Dict[str, Any], brief: Dict[str, Any], counter: Counter)
         with btdb.session() as db:
             return store.topics_to_enrich(db, agent["id"], ENRICH_PER_TICK)
     topics = await asyncio.to_thread(load)
+    return await enrich_topics(topics, brief, counter)
+
+
+async def enrich_topics(topics: List[Dict[str, Any]], brief: Dict[str, Any], counter: Counter) -> Dict[str, Any]:
+    """Keyword Planner volume + Serper top 10 for these topics, saved on each; the Serper calls run at once.
+    Returns {"enriched", "planner"} where planner says why volume is missing."""
     if not topics:
         return {"enriched": 0, "planner": None}
     gl, hl = brief.get("country") or "in", (brief.get("languages") or ["en"])[0]
@@ -150,7 +156,8 @@ async def enrich(agent: Dict[str, Any], brief: Dict[str, Any], counter: Counter)
         vols = await providers.planner().metrics(keywords, gl=gl, hl=hl, counter=counter)
     except (ProviderUnavailable, ProviderFailed) as exc:
         planner_note = str(exc)[:300]
-    for t in topics:
+
+    async def one(t: Dict[str, Any]) -> None:
         metrics: Dict[str, Any] = {}
         primary = vols.get(store.norm_keyword(t["primary_keyword"]))
         if primary:
@@ -176,6 +183,8 @@ async def enrich(agent: Dict[str, Any], brief: Dict[str, Any], counter: Counter)
             with btdb.session() as db:
                 store.set_metrics(db, tid, mm)
         await asyncio.to_thread(save)
+
+    await asyncio.gather(*(one(t) for t in topics))
     return {"enriched": len(topics), "planner": planner_note}
 
 
@@ -186,3 +195,74 @@ def rescore_all(agent_id: str) -> int:
             s = score(t)
             store.set_score(db, t["id"], s["score"], {"parts": s["parts"], "notes": s["notes"]})
     return len(topics)
+
+
+# ----------------------------------------------------------------------
+# why this topic, over the others (plain words for the Find topics card)
+# ----------------------------------------------------------------------
+SOURCE_PHRASES = {
+    "call": "your leads asked about it on sales calls",
+    "chat": "visitors asked your website assistant about it",
+    "paa": "Google lists it under People also ask",
+    "autocomplete": "Google suggests it as people type",
+    "related": "it shows up in Google's related searches",
+    "forum": "people discuss it on Reddit and Quora",
+    "news": "it is in the news this week",
+    "competitor": "a competitor has just written about it",
+    "planner": "Google Ads lists it as a searched keyword",
+    "ai_answer": "AI assistants are asked about it",
+    "ai_followup": "AI assistants are asked about it",
+}
+LOSES_ON = {
+    "fit": "a weaker link to your courses",
+    "volume": "fewer people search for it",
+    "winnability": "it is harder to rank for",
+    "momentum": "searches for it are not rising as fast",
+    "evidence": "fewer signals back it up",
+}
+
+
+def _points(t: Dict[str, Any]) -> Dict[str, float]:
+    parts = ((t.get("score_json") or {}).get("parts")) or score(t)["parts"]
+    return {k: float((v or {}).get("points") or 0) for k, v in parts.items()}
+
+
+def reasons(t: Dict[str, Any]) -> List[str]:
+    """The plain reasons a topic is worth writing, strongest first."""
+    out: List[str] = []
+    m = t.get("metrics_json") or {}
+    ev = (t.get("evidence_json") or {}).get("sources") or {}
+    for src in sorted(ev, key=lambda k: (k not in INTERNAL_SOURCES, -int(ev[k] or 0))):
+        phrase = SOURCE_PHRASES.get(src)
+        if phrase:
+            n = int(ev[src] or 0)
+            sentence = phrase[0].upper() + phrase[1:] + (f" ({n} times)" if src in INTERNAL_SOURCES and n > 1 else "")
+            if sentence not in out:
+                out.append(sentence)
+    if t.get("format") in ("COMPARISON", "ALTERNATIVES"):
+        out.append("People comparing options are the closest to enrolling")
+    elif int(t.get("buyer_fit") or 0) >= 3:
+        out.append("The reader is choosing a course, which is what you sell")
+    if m.get("volume"):
+        out.append(f"About {int(m['volume']):,} searches a month")
+    if m.get("own_rank"):
+        out.append(f"You already rank #{int(m['own_rank'])} for it, so a post can climb fast")
+    elif m.get("difficulty") is not None and float(m["difficulty"]) < 35:
+        out.append("Easy to rank for: forums and small sites hold the top results")
+    if m.get("momentum") is not None and float(m["momentum"]) >= 0.65:
+        out.append("Searches have been rising over the last months")
+    return out[:6]
+
+
+def explain(top: Dict[str, Any], others: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Why `top` was picked: its reasons, and for each runner-up the part where it falls furthest behind."""
+    tp = _points(top)
+    versus = []
+    for o in others[:3]:
+        op = _points(o)
+        gaps = {k: tp.get(k, 0) - op.get(k, 0) for k in WEIGHTS}
+        part, gap = max(gaps.items(), key=lambda kv: kv[1])
+        versus.append({"id": o.get("id"), "title": o.get("title"), "score": float(o.get("score") or 0),
+                       "lost_on": LOSES_ON[part] if gap > 0.5 else "a slightly lower score overall"})
+    return {"score": float(top.get("score") or 0), "reasons": reasons(top), "versus": versus,
+            "notes": (top.get("score_json") or {}).get("notes") or []}

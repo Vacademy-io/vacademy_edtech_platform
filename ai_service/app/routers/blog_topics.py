@@ -1,13 +1,13 @@
 """Blog topic researcher API, prefix /blog-topics/v1 (BLOG_TOPIC_RESEARCHER_PLAN.md).
 
-`Authorization: Bearer <JWT>` + `clientId: <instituteId>` -> get_pinned_principal. Staff read and use a
-topic; the agent's set-up and accept / reject need an institute admin. Every endpoint is 403 not_available
-unless blog_topics.enabled is on and the institute is on blog_topics.institutes. One agent per institute,
-so the agent has no id in the path.
+`Authorization: Bearer <JWT>` + `clientId: <instituteId>` -> get_pinned_principal. Staff use Find
+topics; editing the brief and rejecting need an institute admin. Every endpoint is 403 not_available
+when Vacademy has switched the feature off (blog_topics.enabled / blog_topics.institutes).
 
-The blog engine's Create blog form calls GET /suggestions for its "Find topics" list; each suggestion
-carries `form`, the form's fields filled in. Generate on a suggestion calls POST /topics/{id}/use, which
-takes it off the list; POST /topics/{id}/written when the post is published.
+Find topics on Blog -> New post: POST /find starts one research run (charged to the institute's AI
+credits) and GET /find/{job_id} polls it until it returns ONE topic with why it beat the runners-up.
+"Find another" posts again with the topics already shown in exclude_ids. Nothing runs in the
+background. Use topic -> POST /topics/{id}/use once the post is saved.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from ..core.security import get_pinned_principal
 from ..schemas.auth import PinnedPrincipal
 from ..services.blog_topics import brief as brief_mod
 from ..services.blog_topics import db as btdb
-from ..services.blog_topics import flags, form, scheduler, store
+from ..services.blog_topics import finder, flags, form, store
 
 router = APIRouter(prefix="/blog-topics/v1", tags=["blog-topics"])
 
@@ -86,29 +86,9 @@ def _public_agent(agent: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-class SettingsIn(BaseModel):
+class FindIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    tz: Optional[str] = Field(None, max_length=64)
-    sweep_hour: Optional[int] = Field(None, ge=0, le=23)
-    # defaults for the Create blog form when it is filled from a suggestion
-    tone: Optional[Literal["PROFESSIONAL", "FRIENDLY"]] = None
-    lead_campaign_id: Optional[str] = Field(None, max_length=64)
-    category: Optional[str] = Field(None, max_length=128)
-
-
-class AgentIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    monthly_usd_cap: Optional[float] = Field(None, ge=0, le=1000)
-    settings: Optional[SettingsIn] = None
-
-
-class AgentPatch(AgentIn):
-    status: Optional[Literal["ACTIVE", "PAUSED"]] = None
-
-
-class RunIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    sweeps: List[Literal["daily", "news", "weekly", "brief"]] = Field(default_factory=lambda: ["daily", "news", "weekly"])
+    exclude_ids: List[str] = Field(default_factory=list, max_length=200)
 
 
 class RejectIn(BaseModel):
@@ -124,19 +104,6 @@ class UseIn(BaseModel):
 class WrittenIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     post_id: Optional[str] = Field(None, max_length=255)
-
-
-def _settings(body: AgentIn) -> Optional[dict]:
-    if body.settings is None:
-        return None
-    s = body.settings.model_dump(exclude_none=True)
-    if "tz" in s:
-        from zoneinfo import ZoneInfo
-        try:
-            ZoneInfo(s["tz"])
-        except Exception:  # noqa: BLE001
-            raise _err(422, "bad_tz", f"Unknown time zone {s['tz']!r}.") from None
-    return s
 
 
 # ----------------------------------------------------------------------
@@ -159,25 +126,6 @@ async def get_agent(s: Staff = Depends(staff)):
     return {"agent": out, "topic_counts": counts, "month_cost_usd": round(spent, 4)}
 
 
-@router.post("/agent", status_code=201)
-async def create_agent(body: AgentIn, s: Staff = Depends(admin)):
-    def create():
-        with btdb.session() as db:
-            agent = store.create_agent(db, s.institute_id, s.user_id, _settings(body), body.monthly_usd_cap)
-            store.force_tick(db, agent["id"], ["daily", "news", "weekly"])
-            return agent
-    agent = await asyncio.to_thread(create)
-    return {"agent": _public_agent(agent)}
-
-
-@router.patch("/agent")
-async def update_agent(body: AgentPatch, s: Staff = Depends(admin)):
-    agent = await _agent_or_404(s)
-    await asyncio.to_thread(_db, store.update_agent, agent["id"], status=body.status, settings=_settings(body),
-                            monthly_usd_cap=body.monthly_usd_cap)
-    return {"agent": _public_agent(await _agent_or_404(s))}
-
-
 @router.put("/agent/brief")
 async def edit_brief(body: Dict[str, Any], s: Staff = Depends(admin)):
     """An admin's brief (audience, offer, country, languages, seeds, buyer_queries, competitors, avoid).
@@ -190,29 +138,62 @@ async def edit_brief(body: Dict[str, Any], s: Staff = Depends(admin)):
     return {"brief": brief}
 
 
-@router.post("/agent/rebuild-brief", status_code=202)
-async def rebuild_brief(s: Staff = Depends(admin)):
-    """Derive the brief again from the courses (drops an admin's edits) on the next tick."""
-    agent = await _agent_or_404(s)
-    await asyncio.to_thread(_db, store.force_tick, agent["id"], ["brief"])
-    return {"queued": True}
-
-
-@router.post("/agent/run", status_code=202)
-async def run_now(body: Optional[RunIn] = None, s: Staff = Depends(admin)):
-    agent = await _agent_or_404(s)
-    if agent["status"] != "ACTIVE":
-        raise _err(409, "paused", "The researcher is paused.")
-    sweeps = (body or RunIn()).sweeps
-    await asyncio.to_thread(_db, store.force_tick, agent["id"], sweeps)
-    return {"queued": True, "sweeps": sweeps, "next_tick_within_s": scheduler.TICK_S}
-
-
 @router.get("/agent/stats")
 async def stats(days: int = Query(30, ge=1, le=120), s: Staff = Depends(staff)):
     agent = await _agent_or_404(s)
     rows = await asyncio.to_thread(_db, store.day_stats, agent["id"], date.today() - timedelta(days=days))
     return {"days": rows}
+
+
+# ----------------------------------------------------------------------
+# Find topics (Blog -> New post)
+# ----------------------------------------------------------------------
+def _job_view(agent: Dict[str, Any], job: Dict[str, Any], institute_id: str) -> Dict[str, Any]:
+    out = finder.view(agent["id"], job, institute_id)
+    t = out.pop("topic", None)
+    if t:
+        out["topic"] = {**_public_topic(t), "blog_type_label": form.TYPE_LABELS.get(t["format"], t["format"]),
+                        "form": form.prefill(t, agent.get("brief_json"), agent.get("settings_json"))}
+    elif out.get("status") == "done":
+        out["topic"] = None
+    return out
+
+
+@router.post("/find", status_code=202)
+async def find(body: Optional[FindIn] = None, s: Staff = Depends(staff)):
+    """Start one research run. 402 no_credits when the AI credits cannot cover it, 429 monthly_cap when the
+    institute's monthly budget for this feature is used up. A run already going is returned as is."""
+    body = body or FindIn()
+
+    def prepare():
+        with btdb.session() as db:
+            agent = store.get_agent(db, s.institute_id) or store.create_agent(db, s.institute_id, s.user_id)
+            spent = store.month_cost(db, agent["id"], date.today().replace(day=1))
+            return agent, spent
+    agent, spent = await asyncio.to_thread(prepare)
+    cap = float(agent.get("monthly_usd_cap") or 0)
+    if cap and spent >= cap:
+        raise _err(status.HTTP_429_TOO_MANY_REQUESTS, "monthly_cap",
+                   "This month's limit for finding blog topics is used up. It resets on the 1st.")
+    have, need = await asyncio.gather(asyncio.to_thread(finder.balance, s.institute_id),
+                                      asyncio.to_thread(finder.estimate_credits))
+    if have < need:
+        raise _err(status.HTTP_402_PAYMENT_REQUIRED, "no_credits",
+                   "Not enough AI credits to find a topic. Add credits and try again.")
+    job = await finder.start(agent, s.user_id, body.exclude_ids)
+    return _job_view(agent, job, s.institute_id)
+
+
+@router.get("/find/{job_id}")
+async def find_status(job_id: str, s: Staff = Depends(staff)):
+    def load():
+        with btdb.session() as db:
+            agent = store.get_agent(db, s.institute_id)
+            return agent, (store.get_find(db, agent["id"]) if agent else None)
+    agent, job = await asyncio.to_thread(load)
+    if not agent or not job or job.get("id") != job_id:
+        raise _err(404, "not_found", "No such search. Press Find topics again.")
+    return _job_view(agent, job, s.institute_id)
 
 
 # ----------------------------------------------------------------------
@@ -302,7 +283,7 @@ async def accept(topic_id: str, s: Staff = Depends(admin)):
 
 
 @router.post("/topics/{topic_id}/reject")
-async def reject(topic_id: str, body: RejectIn, s: Staff = Depends(admin)):
+async def reject(topic_id: str, body: RejectIn, s: Staff = Depends(staff)):
     """The reason is shown to the AI next time, so it stops suggesting topics like this one."""
     return await _decide(topic_id, s, "REJECTED", reason=body.reason.strip())
 

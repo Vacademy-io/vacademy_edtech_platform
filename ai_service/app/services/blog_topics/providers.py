@@ -32,6 +32,7 @@ import httpx
 from ..web_search_service import _DEFAULT_MODEL as _WEB_SEARCH_MODEL
 from . import db as btdb
 from . import store
+from .cost import RunCost
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +69,11 @@ class ProviderFailed(Exception):
 class Counter:
     agent_id: str
     day: date
+    run: Optional[RunCost] = None  # a Find topics run: what it spent, for its credit charge
 
     def count(self, usd: float, *, search: bool = False) -> None:
+        if self.run is not None:
+            self.run.add_call(usd, search=search)
         try:
             with btdb.session() as db:
                 store.bump_day(db, self.agent_id, self.day, searches=1 if search else 0, paid_calls=0 if search else 1,

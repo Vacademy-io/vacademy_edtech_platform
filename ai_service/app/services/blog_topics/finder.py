@@ -1,0 +1,255 @@
+"""Find topics: one research run when someone presses the button on Blog -> New post.
+
+Nothing runs in the background. A run:
+  1. brief    the niche brief (built by AI the first time, then reused for 30 days)
+  2. collect  Google suggestions, People also ask, forums, news, competitors' new posts, the leads'
+              questions and Keyword Planner ideas, all at once, on search terms rotated each run so
+              "Find another" digs somewhere new
+  3. group    the AI groups what was found into topics (merging into the ones found before)
+  4. measure  search volume and the top 10 for the best few candidates
+  5. rank     score, pick ONE new-post topic, and say why it beats the runners-up
+
+The job's state lives in blog_topic_agent.cursor_json.find, so whichever replica answers the poll sees
+it. One run at a time per institute. The run's cost (searches + AI) is charged to the institute's AI
+credits as one row once it succeeds.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import uuid
+from datetime import datetime, timezone
+from decimal import Decimal
+from typing import Any, Dict, List, Optional, Sequence
+
+from . import brief as brief_mod
+from . import clustering, collectors, llm, scoring, store
+from . import db as btdb
+from .cost import RunCost
+from .providers import Counter
+
+logger = logging.getLogger(__name__)
+
+STEPS = ("brief", "collect", "group", "measure", "rank")
+AC_SEEDS, AC_MODIFIERS = 3, ("", "best", "vs", "how to", "fees")
+SERP_SEEDS, FORUM_SEEDS, NEWS_SEEDS = 3, 2, 2
+COMPETITOR_TIMEOUT_S = 25
+GROUP_BATCHES = 2
+MEASURE_TOP = 6
+METRICS_FRESH_DAYS = 14
+EST_USD = 0.06  # the affordability check before a run: ~25 searches + 2 AI calls, rounded up
+USE_CASE = "blog_topics"
+
+_TASKS: set = set()  # keeps the running tasks referenced
+
+
+def _db(fn, *a, **kw):
+    with btdb.session() as db:
+        return fn(db, *a, **kw)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+# ----------------------------------------------------------------------
+# credits
+# ----------------------------------------------------------------------
+def estimate_credits() -> Decimal:
+    from ..credit_service import CreditService
+    with btdb.session() as db:
+        return CreditService(db).usd_to_credits(EST_USD)
+
+
+def balance(institute_id: str) -> Decimal:
+    from ..credit_service import CreditService
+    with btdb.session() as db:
+        return CreditService(db).ensure_credits_exist(institute_id).current_balance
+
+
+def charge(institute_id: str, user_id: Optional[str], job_id: str, run: RunCost) -> float:
+    """The run's cost as one AI-credit charge (use case blog_topics). Best-effort: the topic is already
+    found, so a billing failure is logged, never raised. Returns the credits charged."""
+    spent = run.summary()
+    if spent["usd"] <= 0:
+        return 0.0
+    try:
+        from ...models.ai_token_usage import RequestType
+        from ..ai_billing import provider_for_model
+        from ..credit_service import CreditService
+        from ..token_usage_service import TokenUsageService
+
+        with btdb.session() as db:
+            credits = CreditService(db).usd_to_credits(spent["usd"])
+            if credits <= 0:
+                return 0.0
+            model = spent["model"] or "blog-topics"
+            TokenUsageService(db).record_usage_and_deduct_credits(
+                api_provider=provider_for_model(model), request_type=RequestType.AGENT,
+                prompt_tokens=spent["prompt_tokens"], completion_tokens=spent["completion_tokens"],
+                total_tokens=spent["prompt_tokens"] + spent["completion_tokens"],
+                institute_id=institute_id, user_id=user_id, model=model, request_id=job_id,
+                total_price=spent["usd"], precomputed_credits=credits,
+                idempotency_key=f"blog-topics:find:{job_id}", allow_negative=True,
+                description="Blog topics: find a topic", use_case=USE_CASE,
+                metadata={"feature": "blog_topics", "job_id": job_id, **spent},
+            )
+            return float(credits)
+    except Exception:  # noqa: BLE001
+        logger.exception("blog topics: could not charge find %s to %s", job_id, institute_id)
+        return 0.0
+
+
+# ----------------------------------------------------------------------
+# the run
+# ----------------------------------------------------------------------
+def _fresh(t: Dict[str, Any]) -> bool:
+    at = t.get("metrics_at")
+    if not at:
+        return False
+    try:
+        when = datetime.fromisoformat(str(at))
+    except ValueError:
+        return False
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - when).days < METRICS_FRESH_DAYS
+
+
+def candidates(agent_id: str, exclude: Sequence[str]) -> List[Dict[str, Any]]:
+    """Open new-post topics not yet shown in this sitting, best first by their current score."""
+    skip = set(exclude or ())
+    with btdb.session() as db:
+        rows = store.list_topics(db, agent_id, statuses=["SUGGESTED", "ACCEPTED"], kind="NEW", limit=300, offset=0)
+    out = [t for t in rows if t["id"] not in skip]
+    for t in out:
+        if not (t.get("score_json") or {}).get("parts"):
+            s = scoring.score(t)
+            t["score"], t["score_json"] = s["score"], {"parts": s["parts"], "notes": s["notes"]}
+    return sorted(out, key=lambda t: -float(t.get("score") or 0))
+
+
+async def _collect(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[str, Any],
+                   counter: Counter) -> Dict[str, Any]:
+    async def guarded(name: str, coro):
+        try:
+            return name, await coro
+        except Exception as exc:  # noqa: BLE001 - one source never stops the others
+            logger.warning("blog topics: %s failed for %s: %s", name, agent["id"], exc)
+            return name, ([], f"{type(exc).__name__}")
+
+    async def competitors_capped():
+        try:
+            return await asyncio.wait_for(collectors.competitors(agent, brief, cursor), COMPETITOR_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            return [], "timed out"
+
+    results = await asyncio.gather(
+        guarded("autocomplete", collectors.autocomplete(brief, cursor, counter, n=AC_SEEDS, modifiers=AC_MODIFIERS)),
+        guarded("serp", collectors.serp(brief, cursor, counter, n=SERP_SEEDS)),
+        guarded("forums", collectors.forums(brief, cursor, counter, n=FORUM_SEEDS)),
+        guarded("news", collectors.news(brief, cursor, counter, n=NEWS_SEEDS)),
+        guarded("competitors", competitors_capped()),
+        guarded("internal", collectors.internal(agent, cursor)),
+        guarded("planner_ideas", collectors.planner_ideas(brief, counter)),
+    )
+    signals: List[Dict[str, Any]] = []
+    found: Dict[str, int] = {}
+    for name, (sig, _note) in results:
+        signals += sig
+        found[name] = len(sig)
+
+    def save():
+        with btdb.session() as db:
+            new = store.add_signals(db, agent["id"], signals) if signals else 0
+            store.set_cursor(db, agent["id"], cursor)
+            return new
+    found["new"] = await asyncio.to_thread(save)
+    return found
+
+
+async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclude: Sequence[str]) -> None:
+    """One Find run; writes its progress and result to the job."""
+    agent_id, institute_id = agent["id"], agent["institute_id"]
+    day = datetime.now(timezone.utc).date()
+    cost = RunCost()
+    ctx = llm.CallContext(institute_id=institute_id, agent_id=agent_id, day=day, run=cost)
+    counter = Counter(agent_id, day, run=cost)
+
+    async def step(name: str) -> None:
+        await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {"step": name})
+
+    try:
+        await step("brief")
+        brief = await brief_mod.ensure_brief(agent, ctx=ctx)
+        cursor = dict(agent.get("cursor_json") or {})
+
+        await step("collect")
+        found = await _collect(agent, brief, cursor, counter)
+
+        await step("group")
+        try:
+            await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES)
+        except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
+            logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
+
+        await step("measure")
+        pool = await asyncio.to_thread(candidates, agent_id, exclude)
+        stale = [t for t in pool[:MEASURE_TOP] if not _fresh(t)]
+        await scoring.enrich_topics(stale, brief, counter)
+
+        await step("rank")
+        await asyncio.to_thread(scoring.rescore_all, agent_id)
+        pool = await asyncio.to_thread(candidates, agent_id, exclude)
+        if not pool:
+            await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
+                "status": "done", "topic_id": None, "finished_at": _now(), "found": found,
+                "credits": await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)})
+            return
+        top, others = pool[0], pool[1:4]
+        why = scoring.explain(top, others)
+        credits = await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)
+        await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
+            "status": "done", "topic_id": top["id"], "why": why, "found": found,
+            "finished_at": _now(), "credits": credits})
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("blog topics: find %s failed for %s", job_id, agent_id)
+        msg = ("The AI could not read your courses right now." if isinstance(exc, (llm.LLMUnavailable, llm.InvalidOutput))
+               else "Something went wrong while finding topics.")
+        await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
+            "status": "failed", "error": msg, "finished_at": _now()})
+
+
+async def start(agent: Dict[str, Any], user_id: Optional[str], exclude: Sequence[str]) -> Dict[str, Any]:
+    """Claims the institute's Find slot and starts the run in this process. Returns the job (the one
+    already running when the slot was taken)."""
+    job = {"id": str(uuid.uuid4()), "status": "running", "step": "brief", "started_at": _now(), "by": user_id,
+           "exclude": list(exclude or [])[:200]}
+    running = await asyncio.to_thread(_db, store.claim_find, agent["id"], job)
+    if running is not None:
+        return running
+    task = asyncio.get_running_loop().create_task(run(agent, job["id"], user_id, job["exclude"]),
+                                                name=f"blog-topics-find-{job['id']}")
+    _TASKS.add(task)
+    task.add_done_callback(_TASKS.discard)
+    return job
+
+
+def view(agent_id: str, job: Dict[str, Any], institute_id: str) -> Dict[str, Any]:
+    """What the dialog shows: progress, or the topic and why."""
+    out = {"id": job.get("id"), "status": job.get("status"), "step": job.get("step"), "steps": list(STEPS),
+           "started_at": job.get("started_at"), "error": job.get("error"), "credits": job.get("credits")}
+    if job.get("status") == "running":
+        try:
+            started = datetime.fromisoformat(str(job.get("started_at")))
+            if (datetime.now(timezone.utc) - started).total_seconds() > store.FIND_STALE_S:
+                out.update(status="failed", error="Finding topics took too long. Please try again.")
+        except ValueError:
+            pass
+    if job.get("status") == "done":
+        out["topic"] = None
+        if job.get("topic_id"):
+            with btdb.session() as db:
+                out["topic"] = store.get_topic(db, job["topic_id"], institute_id)
+        out["why"] = job.get("why")
+    return out
