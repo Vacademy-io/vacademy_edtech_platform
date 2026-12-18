@@ -84,7 +84,7 @@ public class PublicLiveSessionService {
     static final String SQL = """
             SELECT s.id AS session_id, ss.id AS schedule_id, s.title, s.subject, s.description_html,
                    s.timezone, s.bbb_config_json, ss.meeting_date, ss.start_time, ss.last_entry_time,
-                   pp.actual_price, pp.currency
+                   pp.actual_price, pp.currency, s.cover_file_id
             FROM live_session s
             JOIN session_schedules ss ON ss.session_id = s.id
             LEFT JOIN LATERAL (
@@ -105,6 +105,8 @@ public class PublicLiveSessionService {
               AND COALESCE(ss.status, '') NOT IN ('DELETED', 'CANCELLED')
               AND ss.meeting_date BETWEEN :fromDate AND :toDate
               AND (:attendanceOnly = FALSE OR s.show_to_learners IS TRUE)
+              AND (:catalogueOnly = FALSE OR s.publish_to_catalogue IS TRUE)
+              AND (:sessionFilter = FALSE OR s.id = :sessionId)
             ORDER BY ss.meeting_date, ss.start_time, ss.id
             LIMIT :scanLimit
             """;
@@ -112,7 +114,13 @@ public class PublicLiveSessionService {
     /** One occurrence as read from the database. */
     record Row(String sessionId, String scheduleId, String title, String subject, String descriptionHtml,
                String timezone, String bbbConfigJson, LocalDate meetingDate, LocalTime startTime,
-               LocalTime lastEntryTime, Double price, String currency) {
+               LocalTime lastEntryTime, Double price, String currency, String coverFileId) {
+        Row(String sessionId, String scheduleId, String title, String subject, String descriptionHtml,
+            String timezone, String bbbConfigJson, LocalDate meetingDate, LocalTime startTime,
+            LocalTime lastEntryTime, Double price, String currency) {
+            this(sessionId, scheduleId, title, subject, descriptionHtml, timezone, bbbConfigJson, meetingDate,
+                    startTime, lastEntryTime, price, currency, null);
+        }
     }
 
     /** Validated query. */
@@ -169,6 +177,16 @@ public class PublicLiveSessionService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> list(Query query) {
+        return list(query, false);
+    }
+
+    /**
+     * {@code catalogueOnly}: only sessions whose admin ticked "Publish to course catalogue"
+     * ({@code live_session.publish_to_catalogue}); the website and the Catalogue API use this.
+     * The plain {@link #list(Query)} stays every public session (Site Assistant).
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> list(Query query, boolean catalogueOnly) {
         Map<String, Object> out = new LinkedHashMap<>();
         Optional<Institute> institute = instituteRepository.findById(query.instituteId());
         if (institute.isEmpty()) {
@@ -176,17 +194,77 @@ public class PublicLiveSessionService {
             return out;
         }
         Instant to = query.from().plus(Duration.ofDays(query.days()));
-        boolean attendanceOnly = attendanceOnlyModeService.isEnabled(query.instituteId());
-        MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("instituteId", query.instituteId())
-                .addValue("fromDate", Date.valueOf(query.from().atOffset(ZoneOffset.UTC).toLocalDate().minusDays(1)))
-                .addValue("toDate", Date.valueOf(to.atOffset(ZoneOffset.UTC).toLocalDate().plusDays(1)))
-                .addValue("attendanceOnly", attendanceOnly)
-                .addValue("scanLimit", SCAN_LIMIT);
-        List<Row> rows = jdbc.query(SQL, params, (rs, i) -> mapRow(rs));
+        List<Row> rows = fetchRows(query.instituteId(), query.from(), to, catalogueOnly, null);
         String base = learnerPortalUrlResolver.resolveBaseUrl(query.instituteId(), institute.get());
-        out.put("data", select(rows, query.from(), to, query.limit(), base));
+        List<Map<String, Object>> items = select(rows, query.from(), to, query.limit(), base);
+        // The cover id is only for the catalogue listing; the plain public list keeps its shape.
+        if (!catalogueOnly) items.forEach(m -> m.remove("cover_file_id"));
+        out.put("data", items);
         return out;
+    }
+
+    /** The published-session rows of a window; {@code sessionId} narrows to one session when set. */
+    private List<Row> fetchRows(String instituteId, Instant from, Instant to, boolean catalogueOnly,
+                                String sessionId) {
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("instituteId", instituteId)
+                .addValue("fromDate", Date.valueOf(from.atOffset(ZoneOffset.UTC).toLocalDate().minusDays(1)))
+                .addValue("toDate", Date.valueOf(to.atOffset(ZoneOffset.UTC).toLocalDate().plusDays(1)))
+                .addValue("attendanceOnly", attendanceOnlyModeService.isEnabled(instituteId))
+                .addValue("catalogueOnly", catalogueOnly)
+                .addValue("sessionFilter", sessionId != null)
+                .addValue("sessionId", sessionId == null ? "" : sessionId)
+                .addValue("scanLimit", SCAN_LIMIT);
+        return jdbc.query(SQL, params, (rs, i) -> mapRow(rs));
+    }
+
+    /**
+     * One catalogue-published session for its details page: the list view's fields plus the
+     * sanitised full description, the subject, the length of the first upcoming class and every
+     * upcoming occurrence ({@code occurrences}). Empty when the session is not public, not
+     * published to the catalogue, not of this institute, or has nothing upcoming.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Map<String, Object>> detail(String instituteId, String sessionId) {
+        if (!StringUtils.hasText(instituteId) || !ID.matcher(instituteId.trim()).matches()
+                || !StringUtils.hasText(sessionId) || !ID.matcher(sessionId.trim()).matches()) {
+            return Optional.empty();
+        }
+        Optional<Institute> institute = instituteRepository.findById(instituteId.trim());
+        if (institute.isEmpty()) return Optional.empty();
+        Instant from = clock.instant();
+        Instant to = from.plus(Duration.ofDays(MAX_DAYS));
+        List<Row> rows = fetchRows(instituteId.trim(), from, to, true, sessionId.trim());
+        String base = learnerPortalUrlResolver.resolveBaseUrl(instituteId.trim(), institute.get());
+        List<Map<String, Object>> occurrences = select(rows, from, to, MAX_LIMIT, base);
+        if (occurrences.isEmpty()) return Optional.empty();
+        Row first = rows.get(0);
+        Map<String, Object> out = new LinkedHashMap<>(occurrences.get(0));
+        out.put("subject", StringUtils.hasText(first.subject()) ? first.subject() : null);
+        out.put("description_html", StringUtils.hasText(first.descriptionHtml())
+                ? vacademy.io.admin_core_service.features.catalog_api.rules.CatalogHtml.sanitize(first.descriptionHtml())
+                : null);
+        out.put("duration_minutes", durationMinutes(out));
+        List<Map<String, Object>> slim = new ArrayList<>();
+        for (Map<String, Object> o : occurrences) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("schedule_id", o.get("schedule_id"));
+            m.put("starts_at", o.get("starts_at"));
+            m.put("ends_at", o.get("ends_at"));
+            slim.add(m);
+        }
+        out.put("occurrences", slim);
+        return Optional.of(out);
+    }
+
+    private static Long durationMinutes(Map<String, Object> view) {
+        try {
+            long mins = Duration.between(Instant.parse((String) view.get("starts_at")),
+                    Instant.parse((String) view.get("ends_at"))).toMinutes();
+            return mins > 0 ? mins : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** The window filter and the public view, free of I/O (unit-tested). */
@@ -225,6 +303,7 @@ public class PublicLiveSessionService {
         m.put("registration_url", registrationUrl(portalBase, r.sessionId()));
         m.put("join_url", null);
         m.put("recorded", recorded(r.bbbConfigJson()));
+        if (StringUtils.hasText(r.coverFileId())) m.put("cover_file_id", r.coverFileId());
         return m;
     }
 
@@ -262,7 +341,7 @@ public class PublicLiveSessionService {
                 rs.getString("subject"), rs.getString("description_html"), rs.getString("timezone"),
                 rs.getString("bbb_config_json"), date == null ? null : date.toLocalDate(),
                 start == null ? null : start.toLocalTime(), end == null ? null : end.toLocalTime(),
-                priceOrNull, rs.getString("currency"));
+                priceOrNull, rs.getString("currency"), rs.getString("cover_file_id"));
     }
 
     private static Instant parseInstant(String s) {
