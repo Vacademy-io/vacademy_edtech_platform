@@ -29,6 +29,11 @@ public class RefreshToken {
     private String loginKey;
     /** The token this one replaced. Still accepted: the answer carrying the new one may have been lost. */
     private String previousToken;
+    /**
+     * How the second sign-in step was met for this login: CODE, TOTP, RECOVERY, DEVICE, ONE_TIME,
+     * PAUSED, NO_CHANNEL or NOT_ASKED. Null for a login issued before the step existed.
+     */
+    private String secondStep;
     @ManyToOne
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     private User userInfo;

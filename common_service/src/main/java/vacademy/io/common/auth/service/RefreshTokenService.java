@@ -91,6 +91,11 @@ public class RefreshTokenService {
     }
 
     public RefreshToken createRefreshToken(String username, String clientName) {
+        return createRefreshToken(username, clientName, null);
+    }
+
+    /** @param secondStep how the second sign-in step was met (see RefreshToken.secondStep); null = not recorded */
+    public RefreshToken createRefreshToken(String username, String clientName, String secondStep) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found with username: " + username));
 
@@ -108,6 +113,7 @@ public class RefreshTokenService {
         refreshToken.setToken(mint(user));
         refreshToken.setExpiryDate(newExpiry());
         refreshToken.setClientName(clientName);
+        refreshToken.setSecondStep(secondStep);
         RefreshToken saved = refreshTokenRepository.save(refreshToken);
         stampSignIn(user);
         return saved;
@@ -122,6 +128,8 @@ public class RefreshTokenService {
         dropStale(refreshTokenRepository.findAllByUserInfo(user));
         return refreshTokenRepository.save(RefreshToken.builder().userInfo(user).loginKey(newLoginKey())
                 .clientName(login.getClientName())
+                // A login made from another keeps the level that one was signed in with.
+                .secondStep(login.getSecondStep())
                 // Tells its holder that this login is already its own, so it asks for one only once.
                 .token(mint(user, new HashMap<>(Map.of("own", true)))).expiryDate(newExpiry()).build());
     }
