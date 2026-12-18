@@ -88,7 +88,26 @@ public class ChatbotFlowEngine {
                         || ChatbotNodeType.AI_RESPONSE.name().equals(currentNode.getNodeType())
                         || ChatbotNodeType.ASK_FIELD.name().equals(currentNode.getNodeType()));
 
-                if (isWaitingNode) {
+                // An explicit button/list tap is an unambiguous request to start the flow its CTA
+                // belongs to, so it must take precedence over an in-progress AI/ASK_FIELD session.
+                // Without this, a tap while sitting on an AI_RESPONSE node is consumed by the AI
+                // (it returns waitForInput=true and we return above before the trigger check), so a
+                // member mid-conversation who taps e.g. "Get my code" gets an AI reply instead of
+                // their referral code. Only BUTTON_REPLY triggers are considered, so ordinary text
+                // chat still continues the active session; restricted to a DIFFERENT flow so a tap
+                // meant for the current flow is left to the normal handling below.
+                String tapFlowId = findButtonTriggerFlowId(instituteId, channelType, messageType,
+                        buttonId, buttonPayload, listReplyId);
+                boolean redirectTap = tapFlowId != null && !tapFlowId.equals(session.getFlowId());
+
+                if (redirectTap) {
+                    log.info("Button/list tap matches BUTTON_REPLY trigger for flow={} — ending active "
+                            + "session {} (flow {}) so the tapped flow runs instead of being consumed "
+                            + "by it", tapFlowId, session.getId(), session.getFlowId());
+                    completeSession(session);
+                    // Fall through to the trigger scan below, which starts the tapped flow — the
+                    // same path a tap takes when there is no active session (already proven in prod).
+                } else if (isWaitingNode) {
                     // Session is waiting for user input on a CONDITION/AI_RESPONSE node.
                     // FIRST try to resume the session with this input — the CONDITION node
                     // will evaluate whether the input matches one of its branches.
@@ -630,6 +649,76 @@ public class ChatbotFlowEngine {
                                                 String buttonId, String buttonPayload, String listReplyId) {
         return findMatchingTriggerFlowId(instituteId, channelType, userText,
                 messageType, buttonId, buttonPayload, listReplyId) != null;
+    }
+
+    /**
+     * The id of an ACTIVE flow whose BUTTON_REPLY trigger matches this explicit button/list tap,
+     * or null when the inbound is not such a tap or matches no button trigger. Only BUTTON_REPLY
+     * triggers are considered here (never FIRST_CONTACT or keyword catch-alls), so an ordinary text
+     * message never produces a redirect and the AI/ASK_FIELD conversation is left intact. Lets a
+     * template button tap take precedence over an in-progress session.
+     */
+    private String findButtonTriggerFlowId(String instituteId, String channelType, String messageType,
+                                           String buttonId, String buttonPayload, String listReplyId) {
+        boolean isTap = "button".equalsIgnoreCase(messageType)
+                || (buttonId != null && !buttonId.isBlank())
+                || (buttonPayload != null && !buttonPayload.isBlank())
+                || (listReplyId != null && !listReplyId.isBlank());
+        if (!isTap) {
+            return null;
+        }
+
+        // Same active-flow collection as the main trigger scan (channel + generic WHATSAPP + variants).
+        List<ChatbotFlow> activeFlows = new ArrayList<>(flowRepository
+                .findByInstituteIdAndChannelTypeAndStatus(instituteId, channelType,
+                        ChatbotFlowStatus.ACTIVE.name()));
+        if (!channelType.equals("WHATSAPP")) {
+            activeFlows.addAll(flowRepository.findByInstituteIdAndChannelTypeAndStatus(
+                    instituteId, "WHATSAPP", ChatbotFlowStatus.ACTIVE.name()));
+        }
+        for (String fallbackType : List.of("WHATSAPP_META", "WHATSAPP_WATI", "WHATSAPP_COMBOT")) {
+            if (!fallbackType.equals(channelType)) {
+                activeFlows.addAll(flowRepository.findByInstituteIdAndChannelTypeAndStatus(
+                        instituteId, fallbackType, ChatbotFlowStatus.ACTIVE.name()));
+            }
+        }
+        Set<String> seenFlowIds = new HashSet<>();
+        activeFlows.removeIf(f -> !seenFlowIds.add(f.getId()));
+
+        FlowExecutionContext ctx = FlowExecutionContext.builder()
+                .messageType(messageType).buttonId(buttonId)
+                .buttonPayload(buttonPayload).listReplyId(listReplyId)
+                .build();
+
+        String bestFlowId = null;
+        int bestPriority = Integer.MIN_VALUE;
+        for (ChatbotFlow flow : activeFlows) {
+            for (ChatbotFlowNode triggerNode : nodeRepository
+                    .findByFlowIdAndNodeType(flow.getId(), ChatbotNodeType.TRIGGER.name())) {
+                Map<String, Object> cfg = parseJson(triggerNode.getConfig());
+                String triggerType = cfg != null ? String.valueOf(cfg.getOrDefault("triggerType", "")) : "";
+                if (!"BUTTON_REPLY".equals(triggerType)) {
+                    continue;
+                }
+                ChatbotNodeExecutor executor = findExecutor(triggerNode.getNodeType());
+                if (executor == null) {
+                    continue;
+                }
+                NodeExecutionResult result = executor.execute(triggerNode, null, null, ctx);
+                if (result.isSuccess()) {
+                    int priority = 0;
+                    Object p = cfg.get("priority");
+                    if (p instanceof Number) {
+                        priority = ((Number) p).intValue();
+                    }
+                    if (bestFlowId == null || priority > bestPriority) {
+                        bestFlowId = flow.getId();
+                        bestPriority = priority;
+                    }
+                }
+            }
+        }
+        return bestFlowId;
     }
 
     /**
