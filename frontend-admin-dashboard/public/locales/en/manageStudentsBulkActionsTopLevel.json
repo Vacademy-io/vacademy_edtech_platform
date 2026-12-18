@@ -2,5 +2,10 @@
     "selectedCount_one": "Selected",
     "selectedCount_other": "Selected",
     "reset": "Reset",
-    "bulkActions": "Bulk Actions"
+    "bulkActions": "Bulk Actions",
+    "selectAllMatching": "Select all {{count, number}}",
+    "selecting": "Selecting…",
+    "selectingProgress": "Selecting {{loaded}} of {{total}}…",
+    "allSelected": "All {{count, number}} selected",
+    "selectAllError": "Could not select everyone — try again."
 }

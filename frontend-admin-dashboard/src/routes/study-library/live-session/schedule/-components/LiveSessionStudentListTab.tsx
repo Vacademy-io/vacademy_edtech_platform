@@ -32,6 +32,8 @@ import { z } from 'zod';
 import { addParticipantsSchema } from '../-schema/schema';
 import { FilterConfig } from '@/routes/manage-students/students-list/-types/students-list-types';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { MyButton } from '@/components/design-system/button';
+import { reportApiError } from '@/lib/report-api-error';
 
 type FormData = z.infer<typeof addParticipantsSchema>;
 
@@ -43,6 +45,7 @@ export const getCurrentSession = (): string => {
 
 export const LiveSessionStudentListTab = ({ form }: { form: UseFormReturn<FormData> }) => {
     const { t } = useTranslation('assessmentColumns');
+    const { t: tBulk, i18n } = useTranslation('manageStudentsBulkActionsTopLevel');
     const assessmentColumns = useMemo(() => buildAssessmentColumns(t), [t]);
     const instituteId = getInstituteId();
     const { isError, isLoading } = useSuspenseQuery(useInstituteQuery());
@@ -100,6 +103,8 @@ export const LiveSessionStudentListTab = ({ form }: { form: UseFormReturn<FormDa
         page,
         handleSort,
         handlePageChange,
+        totalElements,
+        fetchAllMatching,
     } = useStudentTable(appliedFilters, setAppliedFilters);
 
     const studentTableFilteredData = isAssessment
@@ -124,117 +129,97 @@ export const LiveSessionStudentListTab = ({ form }: { form: UseFormReturn<FormDa
           }
         : studentTableData;
 
-    const [allPagesData, setAllPagesData] = useState<Record<number, StudentTable[]>>({});
-    const [rowSelections, setRowSelections] = useState<Record<number, Record<string, boolean>>>({});
+    // Everyone ticked so far (user ids), so picks survive paging, searching and filtering.
+    // Starts from the form: this tab unmounts when the admin switches to Batch and back.
+    const [selectedIds, setSelectedIds] = useState<string[]>(
+        () => form.getValues('selectedLearners') ?? []
+    );
+    const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+    const [isSelectingAll, setIsSelectingAll] = useState(false);
+    const [selectAllProgress, setSelectAllProgress] = useState<{
+        loaded: number;
+        total: number;
+    } | null>(null);
+    // What the last "Select all" picked, and under which filters, so the button can tell
+    // "everyone matching is picked" apart from "some are picked".
+    const [lastSelectAll, setLastSelectAll] = useState<{ key: string; ids: string[] } | null>(null);
+    const filtersKey = JSON.stringify(appliedFilters);
 
     const handleRowSelectionChange: OnChangeFn<RowSelectionState> = (updaterOrValue) => {
-        // Get current page data
         const currentPageData = studentTableFilteredData?.content || [];
+        const next =
+            typeof updaterOrValue === 'function'
+                ? updaterOrValue(mapSelectionsToRowIndices())
+                : updaterOrValue;
 
-        // If we receive a function updater
-        if (typeof updaterOrValue === 'function') {
-            setRowSelections((prev) => {
-                // Get current page selections
-                const currentPageSelections = prev[page] || {};
-                // Call the updater function with current selections
-                const newIndexSelections = updaterOrValue(currentPageSelections);
-
-                // Map row indexes to user_ids
-                const newUserIdSelections: Record<string, boolean> = {};
-
-                // Convert index-based selection to user_id-based selection
-                Object.entries(newIndexSelections).forEach(([index, isSelected]) => {
-                    const rowIndex = parseInt(index);
-                    const student = currentPageData[rowIndex];
-                    if (student && student.user_id) {
-                        newUserIdSelections[student.user_id] = isSelected;
-                    }
-                });
-
-                return {
-                    ...prev,
-                    [page]: newUserIdSelections,
-                };
+        // Only the rows on screen change; everyone picked elsewhere stays picked.
+        setSelectedIds((prev) => {
+            const ids = new Set(prev);
+            currentPageData.forEach((student, index) => {
+                if (!student.user_id) return;
+                if (next[index]) ids.add(student.user_id);
+                else ids.delete(student.user_id);
             });
-        } else {
-            // If we receive a direct value (object)
-            const newIndexSelections = updaterOrValue;
-            const newUserIdSelections: Record<string, boolean> = {};
-
-            // Convert index-based selection to user_id-based selection
-            Object.entries(newIndexSelections).forEach(([index, isSelected]) => {
-                const rowIndex = parseInt(index);
-                const student = currentPageData[rowIndex];
-                if (student && student.user_id) {
-                    newUserIdSelections[student.user_id] = isSelected;
-                }
-            });
-
-            setRowSelections((prev) => ({
-                ...prev,
-                [page]: newUserIdSelections,
-            }));
-        }
+            return [...ids];
+        });
     };
 
     const handleResetSelections = () => {
-        setRowSelections({});
+        setSelectedIds([]);
+        setLastSelectAll(null);
     };
 
     const mapSelectionsToRowIndices = (): RowSelectionState => {
         const currentPageData = studentTableFilteredData?.content || [];
-        const currentPageUserIdSelections = rowSelections[page] || {};
         const indexBasedSelections: RowSelectionState = {};
-
-        // Map user_id selections back to row indexes for the table
         currentPageData.forEach((student, index) => {
-            if (student.user_id && currentPageUserIdSelections[student.user_id]) {
+            if (student.user_id && selectedIdSet.has(student.user_id)) {
                 indexBasedSelections[index] = true;
             }
         });
-
         return indexBasedSelections;
     };
 
-    const getSelectedStudents = (): StudentTable[] => {
-        return Object.entries(rowSelections).flatMap(([pageNum, selections]) => {
-            const pageData = allPagesData[parseInt(pageNum)];
+    const totalSelectedCount = selectedIds.length;
 
-            if (!pageData) return [];
-            const selectedStudents = Object.entries(selections).filter(
-                ([, isSelected]) => isSelected
+    // "Select all": every active learner matching the filters on screen, not just this page.
+    // Added to whoever is already picked, so nothing picked earlier is lost.
+    const handleSelectAll = async () => {
+        setIsSelectingAll(true);
+        setSelectAllProgress({ loaded: 0, total: totalElements });
+        try {
+            const rows = await fetchAllMatching((loaded, total) =>
+                setSelectAllProgress({ loaded, total })
             );
-
-            const filteredStudents = pageData.filter((student) =>
-                selectedStudents.some(([id]) => id === student.user_id)
-            );
-
-            return filteredStudents;
-        });
-    };
-
-    const getSelectedStudentIds = (): string[] => {
-        // Setting the selected student IDs for live session
-        const selectedUserIds = getSelectedStudents().map((student) => student.user_id);
-        setValue('selectedLearners', selectedUserIds);
-
-        // Returning the IDs of the selected students
-        return selectedUserIds;
-    };
-
-    const totalSelectedCount = Object.values(rowSelections).reduce(
-        (count, pageSelection) => count + Object.keys(pageSelection).length,
-        0
-    );
-
-    useEffect(() => {
-        if (studentTableData?.content) {
-            setAllPagesData((prev) => ({
-                ...prev,
-                [page]: studentTableData.content,
-            }));
+            const matching = [
+                ...new Set(
+                    rows
+                        .filter((row) => row.status === 'ACTIVE' && row.user_id)
+                        .map((row) => row.user_id)
+                ),
+            ];
+            setSelectedIds((prev) => [...new Set([...prev, ...matching])]);
+            setLastSelectAll({ key: filtersKey, ids: matching });
+        } catch (error) {
+            reportApiError(error, {
+                feature: 'live-session-students-select-all',
+                fallbackMessage: tBulk('selectAllError'),
+            });
+        } finally {
+            setIsSelectingAll(false);
+            setSelectAllProgress(null);
         }
-    }, [studentTableData?.content, page]);
+    };
+
+    const everyoneMatchingSelected =
+        lastSelectAll !== null &&
+        lastSelectAll.key === filtersKey &&
+        lastSelectAll.ids.every((id) => selectedIdSet.has(id));
+
+    // Hand the picked learners to the live session form.
+    useEffect(() => {
+        setValue('selectedLearners', selectedIds);
+    }, [selectedIds, setValue]);
 
     if (isLoading) return <DashboardLoader />;
     if (isError) return <SmartErrorPage />;
@@ -265,6 +250,40 @@ export const LiveSessionStudentListTab = ({ form }: { form: UseFormReturn<FormDa
                     isAssessment={isAssessment}
                     sessionList={sessionList}
                 />
+                {totalElements > 0 && (
+                    <div className="flex items-center gap-3">
+                        {everyoneMatchingSelected ? (
+                            <span className="text-caption text-neutral-500">
+                                {tBulk('allSelected', {
+                                    count: lastSelectAll?.ids.length ?? 0,
+                                })}
+                            </span>
+                        ) : (
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                disable={isSelectingAll}
+                                onClick={handleSelectAll}
+                            >
+                                {isSelectingAll
+                                    ? selectAllProgress && selectAllProgress.loaded > 0
+                                        ? tBulk('selectingProgress', {
+                                              loaded: selectAllProgress.loaded.toLocaleString(
+                                                  i18n.language
+                                              ),
+                                              total: selectAllProgress.total.toLocaleString(
+                                                  i18n.language
+                                              ),
+                                          })
+                                        : tBulk('selecting')
+                                    : tBulk('selectAllMatching', {
+                                          count: totalElements,
+                                      })}
+                            </MyButton>
+                        )}
+                    </div>
+                )}
                 <div className="max-w-full">
                     <MyTable<StudentTable>
                         data={studentTableFilteredData as TableData<StudentTable>}
@@ -285,8 +304,8 @@ export const LiveSessionStudentListTab = ({ form }: { form: UseFormReturn<FormDa
                 <div className="flex">
                     <BulkActions
                         selectedCount={totalSelectedCount}
-                        selectedStudentIds={getSelectedStudentIds()}
-                        selectedStudents={getSelectedStudents()}
+                        selectedStudentIds={selectedIds}
+                        selectedStudents={[]}
                         onReset={handleResetSelections}
                         isAssessment={isAssessment}
                     />
