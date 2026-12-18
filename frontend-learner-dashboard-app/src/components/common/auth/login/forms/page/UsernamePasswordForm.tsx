@@ -8,7 +8,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { loginUser, PortalAccessError, SessionLimitError, SignInPausedError } from "@/components/common/auth/login/hooks/login-button";
+import {
+  completeSecondStep,
+  loginUser,
+  PortalAccessError,
+  SecondStepRequiredError,
+  SessionLimitError,
+  SignInPausedError,
+  SignInUpdateNeededError,
+  type LoginTokens,
+} from "@/components/common/auth/login/hooks/login-button";
+import { SecondStepForm } from "@/components/common/auth/login/components/SecondStepForm";
+import type { SecondStepChallenge } from "@/lib/auth/sign-in-step";
 import { SessionLimitDialog } from "@/components/common/auth/login/components/SessionLimitDialog";
 import { TokenKey } from "@/constants/auth/tokens";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -71,6 +82,8 @@ export function UsernameLogin({
   const [sessionLimitOpen, setSessionLimitOpen] = useState(false);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [pendingLoginValues, setPendingLoginValues] = useState<FormValues | null>(null);
+  // Set only when the server asks for the second sign-in step (staff accounts).
+  const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
   const { setInstituteId } = useInstituteFeatureStore();
   const domainRouting = useDomainRouting();
 
@@ -98,18 +111,7 @@ export function UsernameLogin({
     }
   }, [initialUsername, initialPassword, form]);
 
-  const mutation = useMutation({
-    mutationFn: (values: FormValues) =>
-      loginUser(
-        values.username,
-        values.password,
-        domainRouting.convertUsernamePasswordToLowercase,
-        domainRouting.instituteId,
-      ),
-    onMutate: () => {
-      setIsLoading(true);
-    },
-    onSuccess: async (response) => {
+  const finishSignIn = async (response: LoginTokens) => {
       if (response) {
         try {
           // Store tokens in Capacitor Storage
@@ -259,10 +261,27 @@ export function UsernameLogin({
       } else {
         form.reset();
       }
+    };
+
+  const mutation = useMutation({
+    mutationFn: (values: FormValues) =>
+      loginUser(
+        values.username,
+        values.password,
+        domainRouting.convertUsernamePasswordToLowercase,
+        domainRouting.instituteId,
+      ),
+    onMutate: () => {
+      setIsLoading(true);
     },
+    onSuccess: finishSignIn,
     onError: (error) => {
       setIsLoading(false);
-      if (error instanceof SessionLimitError) {
+      if (error instanceof SecondStepRequiredError) {
+        setSecondStep(error.challenge);
+      } else if (error instanceof SignInUpdateNeededError) {
+        toast.error(error.message);
+      } else if (error instanceof SessionLimitError) {
         setActiveSessions(error.activeSessions);
         setPendingLoginValues(form.getValues());
         setSessionLimitOpen(true);
@@ -313,6 +332,26 @@ export function UsernameLogin({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSubmit, initialUsername, initialPassword]);
+
+  if (secondStep) {
+    return (
+      <div className="w-full space-y-5">
+        {isLoading && <FullScreenLoader label="Signing you in…" />}
+        <SecondStepForm
+          challenge={secondStep}
+          onSignedIn={async (tokens) => {
+            const saved = await completeSecondStep(tokens);
+            setIsLoading(true);
+            await finishSignIn(saved);
+          }}
+          onBack={() => {
+            setSecondStep(null);
+            form.setValue("password", "");
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-5">
