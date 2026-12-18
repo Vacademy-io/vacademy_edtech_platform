@@ -1927,11 +1927,11 @@
           "label": "Teacher report",
           "route": "/study-library/live-session/teacher-report",
           "order": 4,
-          "admin_only": false,
+          "admin_only": true,
           "also_in": [],
           "default_visible": {
             "ADMIN": true,
-            "TEACHER": true
+            "TEACHER": false
           }
         },
         {
@@ -2200,7 +2200,7 @@
         {
           "id": "create-survey",
           "label": "Create survey",
-          "route": "/assessment/create-assessment/defaultId/SURVEY?currentStep=0",
+          "route": "/surveys/new",
           "order": 5,
           "admin_only": false,
           "also_in": [],

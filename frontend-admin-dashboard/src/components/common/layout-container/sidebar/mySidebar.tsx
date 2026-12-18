@@ -255,7 +255,6 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
     // The timetable belongs to institutes that teach in rooms; hidden until that setting is read.
     const { settings: liveSessionSettings } = useLiveSessionSettings();
     const hasClassTimetable = teachesInPerson(liveSessionSettings);
-    const canSeeTeacherReport = isUserAdmin();
 
     const isCrmIntelligenceEnabled = useCallIntelligenceEnabled();
     const hasCrmIntelligenceData = useHasCallIntelligenceData(!isCrmIntelligenceEnabled);
@@ -335,8 +334,7 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
             !isMentor ||
             !isLeadLookupEnabled ||
             !isSyllabusProgressEnabled ||
-            !hasClassTimetable ||
-            !canSeeTeacherReport;
+            !hasClassTimetable;
         // Drop My HR entirely for non-employees — it is a whole module, not a
         // sub-item, so it is filtered from the item list rather than within one.
         // Admissions is dropped the same way for staff while the institute has it switched off.
@@ -356,7 +354,6 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                           (isMentor || s.subItemId !== 'mentorship-my-mentorship') &&
                           (isLeadLookupEnabled || s.subItemId !== 'lead-lookup') &&
                           (hasClassTimetable || s.subItemId !== 'class-timetable') &&
-                          (canSeeTeacherReport || s.subItemId !== 'teacher-report') &&
                           (isSyllabusProgressEnabled || s.subItemId !== 'syllabus-progress') &&
                           (canCreateAssessment ||
                               !ASSESSMENT_CREATE_SUB_ITEM_IDS.has(s.subItemId || ''))
