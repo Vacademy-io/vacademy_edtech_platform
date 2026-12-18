@@ -1245,6 +1245,20 @@
       "dataBound": "Renders the institute's LIVE published Access Passes (one purchase that unlocks several courses) as cards with a details dialog and a Buy button into the pass's checkout. Passes are created by the admin in LMS → Access Passes, so NEVER invent pass names, prices or courses. Set ONLY title/subtitle/buyLabel/columns (2-4) and the showCourses/showPrice toggles; leave tag as an empty string unless the admin names a pass tag to filter by. Use it when the brief mentions memberships, passes or all-access bundles; it renders nothing until a pass is published."
     },
     {
+      "type": "liveSessions",
+      "templateKey": "liveSessions",
+      "exampleProps": {
+        "title": "Upcoming live classes & webinars",
+        "subtitle": "Register free or reserve your seat.",
+        "columns": 3,
+        "limit": 6,
+        "days": 90,
+        "registerLabel": "Register",
+        "showPrice": true
+      },
+      "dataBound": "Renders the institute's LIVE upcoming public live classes and webinars that an admin published to the catalogue (small cards with date and price; a card opens the class's details with full description and a Register button). Sessions are scheduled by the admin, so NEVER invent class titles, dates or prices. Set ONLY title/subtitle/registerLabel/columns (2-4)/limit (1-24)/days (1-90) and the showPrice toggle. Use it when the brief mentions webinars, live classes or masterclasses; it renders nothing until a public class is published to the catalogue."
+    },
+    {
       "type": "folderBrowser",
       "templateKey": "folderBrowser",
       "exampleProps": {

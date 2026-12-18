@@ -1089,6 +1089,22 @@ export const buildComponentTemplates = (t: TFunction): Record<string, Omit<Compo
         },
     },
 
+    // Upcoming PUBLIC live classes / webinars the admin ticked "Publish to Course
+    // Catalogue" for, as cards. Read live; nothing is stored in the page but the look.
+    liveSessions: {
+        type: 'liveSessions',
+        enabled: true,
+        props: {
+            title: t('liveSessions.title'),
+            subtitle: t('liveSessions.subtitle'),
+            columns: 3,
+            limit: 6,
+            days: 90,
+            registerLabel: t('liveSessions.registerLabel'),
+            showPrice: true,
+        },
+    },
+
     // Admin-curated folders (Class → Subject → …) from a shared library in
     // Manage Pages → Folders; a product page inside the open folder shows its
     // courses with add-to-cart. Only the library id is stored — the tree is

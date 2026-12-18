@@ -179,6 +179,12 @@ public class Step2Service {
         if (request.getRequirePhoneVerification() != null) {
             session.setRequirePhoneVerification(request.getRequirePhoneVerification());
         }
+        // Only a PUBLIC session can sit in the catalogue: switching to PRIVATE clears the flag.
+        if (!LiveSessionAccessEnum.PUBLIC.name().equalsIgnoreCase(request.getAccessType())) {
+            session.setPublishToCatalogue(false);
+        } else if (request.getPublishToCatalogue() != null) {
+            session.setPublishToCatalogue(request.getPublishToCatalogue());
+        }
         if (request.getWhatsappOtpTemplateName() != null) {
             session.setWhatsappOtpTemplateName(
                     request.getWhatsappOtpTemplateName().isBlank()

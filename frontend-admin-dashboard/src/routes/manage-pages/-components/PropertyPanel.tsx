@@ -73,6 +73,7 @@ import { PromoPopupEditor } from './PromoPopupEditor';
 import { FolderBrowserEditor } from './folders/FolderBrowserEditor';
 import { JobOpeningsEditor } from './jobs/JobOpeningsEditor';
 import { AccessPassGridEditor } from './access-pass/AccessPassGridEditor';
+import { LiveSessionsEditor } from './live-sessions/LiveSessionsEditor';
 import { CatalogDiscoveryEditor } from './catalog/CatalogDiscoveryEditor';
 import { CatalogDesignGroups } from './catalog/CatalogDesignGroups';
 import { RowActions } from './catalog/design-fields';
@@ -2511,6 +2512,8 @@ const ComponentEditor = ({ component, pageId, updateComponent, siteConfig }: any
             return <ProductPageOfferEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
         case 'folderBrowser':
             return <FolderBrowserEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
+        case 'liveSessions':
+            return <LiveSessionsEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
         case 'accessPassGrid':
             return <AccessPassGridEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
         case 'learningPath':
