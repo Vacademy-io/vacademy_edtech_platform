@@ -66,6 +66,11 @@ import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.common.common.dto.CustomFieldValueDTO;
 import org.springframework.web.client.RestTemplate;
 
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
+
 import java.util.*;
 
 @Component
@@ -148,6 +153,10 @@ public class LearnerAuthManager {
         /** Optional so unit tests built with @InjectMocks behave as switched off. */
         @Autowired(required = false)
         private UniformAuthResponses uniformAuthResponses;
+
+        /** Optional for the same reason: absent = the second sign-in step is off. */
+        @Autowired(required = false)
+        private SignInStepGate signInStepGate;
 
         /** Optional so unit tests built with @InjectMocks behave as before (sign-in given). */
         @Autowired(required = false)
@@ -507,6 +516,28 @@ public class LearnerAuthManager {
                 learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
                                 user.getId(), List.of(UserRoleStatus.ACTIVE.name()));
 
+                SignInContext ctx = SignInContext.builder().clientName(authRequestDTO.getClientName())
+                                .instituteId(authRequestDTO.getInstituteId())
+                                .portalInstituteId(authRequestDTO.getPortalInstituteId())
+                                .deviceType(authRequestDTO.getDeviceType()).userName(userName).build();
+                // Staff signing in here are asked for the second step before anything changes:
+                // the other logins stay, and the device limit is checked once it is passed.
+                SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.LEARNER_PASSWORD,
+                                ctx);
+                if (!step.proceeds()) {
+                        return step.challenge();
+                }
+                return finishPasswordLogin(user, ctx, step.level());
+        }
+
+        /**
+         * Issues the session of a learner password sign-in whose credentials (and second step, when
+         * one was asked) have been checked. Applies the device limit.
+         *
+         * @param level how the second step was met; null when the step is off
+         */
+        public JwtResponseDto finishPasswordLogin(User user, SignInContext ctx, String level) {
+                String userName = ctx.getUserName() != null ? ctx.getUserName() : user.getUsername();
                 refreshTokenService.beforeNewLogin(user);
 
                 List<UserRole> roles = userRoleRepository.findUserRolesByUserIdAndStatusesAndRoleNames(user.getId(),
@@ -515,7 +546,7 @@ public class LearnerAuthManager {
                         throw new UsernameNotFoundException("Invalid user request!");
 
                 // Resolve instituteId: use request value, or single-institute fallback
-                String instituteId = authRequestDTO.getInstituteId();
+                String instituteId = ctx.getInstituteId();
                 if (instituteId == null || instituteId.isBlank()) {
                         // Count distinct institutes from user roles
                         java.util.Set<String> instituteIds = roles.stream()
@@ -545,8 +576,8 @@ public class LearnerAuthManager {
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
 
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(userName,
-                                authRequestDTO.getClientName());
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, userName,
+                                ctx.getClientName(), level);
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
                                 permissions, refreshToken.getLoginKey());
@@ -555,7 +586,7 @@ public class LearnerAuthManager {
                 if (instituteId != null) {
                         userSessionService.createSession(
                                         user.getId(), instituteId,
-                                        accessToken, authRequestDTO.getDeviceType());
+                                        accessToken, ctx.getDeviceType());
                 }
 
                 return JwtResponseDto.builder()
@@ -704,8 +735,10 @@ public class LearnerAuthManager {
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(),
-                                authRequestDTO.getClientName());
+                // An e-mailed code is already a one-time proof: no second step.
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                                user.getUsername(), authRequestDTO.getClientName(),
+                                SignInStepGate.oneTime(signInStepGate));
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
                                 permissions, refreshToken.getLoginKey());
@@ -848,8 +881,10 @@ public class LearnerAuthManager {
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(),
-                                authRequestDTO.getClientName());
+                // An e-mailed code is already a one-time proof: no second step.
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                                user.getUsername(), authRequestDTO.getClientName(),
+                                SignInStepGate.oneTime(signInStepGate));
 
                 String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
                                 permissions, 10, refreshToken.getLoginKey());
@@ -975,7 +1010,7 @@ public class LearnerAuthManager {
                                         });
                         log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via login code from IP {}",
                                         codeUser.getUsername(), codeUser.getId(), requestIP);
-                        return issueTrustedLoginTokens(codeUser, loginCodeService.instituteOf(code).orElse(instituteId));
+                        return trustedSignIn(codeUser, loginCodeService.instituteOf(code).orElse(instituteId));
                 }
 
                 // Check if feature is enabled
@@ -1042,7 +1077,7 @@ public class LearnerAuthManager {
                 log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via trusted endpoint from IP {}",
                                 username, user.getId(), requestIP);
 
-                return issueTrustedLoginTokens(user, instituteId);
+                return trustedSignIn(user, instituteId);
         }
 
         /**
@@ -1106,6 +1141,26 @@ public class LearnerAuthManager {
          * For callers that have already checked the link, its code or an emailed code.
          */
         public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId) {
+                // Its callers checked a one-time code (link OTP), so there is no second step.
+                return issueTrustedLoginTokens(user, instituteId, SignInStepGate.oneTime(signInStepGate));
+        }
+
+        /**
+         * A personal link or login code: a user who is also staff is asked for the second step first,
+         * before their other logins are touched.
+         */
+        private JwtResponseDto trustedSignIn(User user, String instituteId) {
+                SignInContext ctx = SignInContext.builder().clientName("VACADEMY-WEB-TRUSTED")
+                                .instituteId(instituteId).tokenDays(10).build();
+                SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.TRUSTED_LINK, ctx);
+                if (!step.proceeds()) {
+                        return step.challenge();
+                }
+                return issueTrustedLoginTokens(user, instituteId, step.level());
+        }
+
+        /** @param level how the second step was met (see RefreshToken.secondStep); null = not recorded */
+        public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId, String level) {
                 // Delete existing refresh tokens (same as regular login)
                 refreshTokenService.beforeNewLogin(user);
 
@@ -1114,10 +1169,10 @@ public class LearnerAuthManager {
                                 .map(UserPermission::getPermissionId).toList();
 
                 // Create refresh token
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
                                 user.getUsername(),
-                                "VACADEMY-WEB-TRUSTED" // Mark the client name for audit purposes
-                );
+                                "VACADEMY-WEB-TRUSTED", // Mark the client name for audit purposes
+                                level);
 
                 // Generate JWT with 10-day expiry (same as login-otp-ten-days)
                 String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(),

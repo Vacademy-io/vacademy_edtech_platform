@@ -31,6 +31,10 @@ import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.common.auth.dto.RefreshTokenRequestDTO;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
@@ -134,6 +138,10 @@ public class AuthManager {
     /** Optional so unit tests built with @InjectMocks behave as switched off. */
     @Autowired(required = false)
     private UniformAuthResponses uniformAuthResponses;
+
+    /** Optional for the same reason: absent = the second sign-in step is off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AuthManager.class);
 
@@ -254,49 +262,69 @@ public class AuthManager {
             // immediately. Nothing is deleted.
             trialAccessGuard.assertNotExpired(authRequestDTO.getInstituteId());
 
-            refreshTokenService.beforeNewLogin(userOptional.get());
-
             User user = userOptional.get();
+            // Refused before anything changes, as it always was (no staff role here = no sign-in).
+            pickStaffRole(user, authRequestDTO.getInstituteId());
 
-            List<UserRole> allUserRoles = userRoleRepository.findByUser(user);
-            List<UserRole> eligibleStaffRoles = allUserRoles.stream()
-                    .filter(UserRoleService::grantsAccess)
-                    .filter(ur -> ur.getRole() != null && ur.getRole().getName() != null
-                            && !AuthConstants.STUDENT_ROLE.equals(ur.getRole().getName()))
-                    .toList();
-            // Prefer the institute being signed into, so its invite is the one accepted.
-            String requestedInstituteId = authRequestDTO.getInstituteId();
-            Optional<UserRole> nonStudentRole = eligibleStaffRoles.stream()
-                    .filter(ur -> requestedInstituteId != null
-                            && requestedInstituteId.equals(ur.getInstituteId()))
-                    .findFirst()
-                    .or(() -> eligibleStaffRoles.stream().findFirst());
-
-            // Accept the pending invitation in that institute. Only INVITED rows move: the
-            // old blanket update also re-activated roles an admin had disabled or deleted,
-            // so "Disable access" was undone by the member's next sign-in.
-            if (nonStudentRole.isPresent()) {
-                userRoleRepository.activateInvitedRolesByInstituteIdAndUserId(
-                        nonStudentRole.get().getInstituteId(),
-                        List.of(user.getId()));
-            } else {
-                throw new UsernameNotFoundException("invalid user request..!!");
+            SignInContext ctx = SignInContext.builder().clientName(authRequestDTO.getClientName())
+                    .instituteId(authRequestDTO.getInstituteId()).userName(authRequestDTO.getUserName()).build();
+            // Before the other logins are ended or an invite accepted: a sign-in waiting for its
+            // second step changes nothing on the account.
+            SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.ADMIN_PASSWORD, ctx);
+            if (!step.proceeds()) {
+                return step.challenge();
             }
-
-            RefreshToken refreshToken = refreshTokenService.createRefreshToken(authRequestDTO.getUserName(),
-                    authRequestDTO.getClientName());
-            List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
-                    .map(UserPermission::getPermissionId).toList();
-
-            String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions, refreshToken.getLoginKey());
-
-            return JwtResponseDto.builder()
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken.getToken()).build();
+            return finishPasswordLogin(user, ctx, step.level());
 
         } else {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
+    }
+
+    /** The staff role this sign-in is for: the requested institute's first, else any live one. */
+    private UserRole pickStaffRole(User user, String requestedInstituteId) {
+        List<UserRole> allUserRoles = userRoleRepository.findByUser(user);
+        List<UserRole> eligibleStaffRoles = allUserRoles.stream()
+                .filter(UserRoleService::grantsAccess)
+                .filter(ur -> ur.getRole() != null && ur.getRole().getName() != null
+                        && !AuthConstants.STUDENT_ROLE.equals(ur.getRole().getName()))
+                .toList();
+        // Prefer the institute being signed into, so its invite is the one accepted.
+        return eligibleStaffRoles.stream()
+                .filter(ur -> requestedInstituteId != null
+                        && requestedInstituteId.equals(ur.getInstituteId()))
+                .findFirst()
+                .or(() -> eligibleStaffRoles.stream().findFirst())
+                .orElseThrow(() -> new UsernameNotFoundException("invalid user request..!!"));
+    }
+
+    /**
+     * Issues the session of a staff password sign-in whose credentials (and second step, when one
+     * was asked) have been checked.
+     *
+     * @param level how the second step was met; null when the step is off
+     */
+    public JwtResponseDto finishPasswordLogin(User user, SignInContext ctx, String level) {
+        refreshTokenService.beforeNewLogin(user);
+
+        UserRole nonStudentRole = pickStaffRole(user, ctx.getInstituteId());
+        // Accept the pending invitation in that institute. Only INVITED rows move: the
+        // old blanket update also re-activated roles an admin had disabled or deleted,
+        // so "Disable access" was undone by the member's next sign-in.
+        userRoleRepository.activateInvitedRolesByInstituteIdAndUserId(nonStudentRole.getInstituteId(),
+                List.of(user.getId()));
+
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                ctx.getUserName() != null ? ctx.getUserName() : user.getUsername(), ctx.getClientName(), level);
+        List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
+                .map(UserPermission::getPermissionId).toList();
+
+        String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions,
+                refreshToken.getLoginKey());
+
+        return JwtResponseDto.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken()).build();
     }
 
     public JwtResponseDto refreshToken(RefreshTokenRequestDTO refreshTokenRequestDTO) {
@@ -528,7 +556,9 @@ public class AuthManager {
         // After the check, so a form sent twice cannot drop the new refresh token.
         refreshTokenService.beforeNewLogin(user);
 
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(username, authRequestDTO.getClientName());
+        // An e-mailed or WhatsApp code is already a one-time proof: no second step.
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, username,
+                authRequestDTO.getClientName(), SignInStepGate.oneTime(signInStepGate));
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
 

@@ -1,6 +1,10 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
 import vacademy.io.auth_service.feature.util.LogMask;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 
@@ -64,6 +68,10 @@ public class LearnerOAuth2Manager {
     @Autowired
     private UserSessionService userSessionService;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     public JwtResponseDto loginUserByEmail(String fullName, String email, String instituteId) throws Exception {
         return loginUserByEmail(fullName, email, instituteId, null, null);
     }
@@ -94,9 +102,6 @@ public class LearnerOAuth2Manager {
             User user = userOptional.get();
             log.info("User found: id={}", user.getId());
 
-            log.debug("Deleting all existing refresh tokens for user {}", user.getUsername());
-            refreshTokenService.beforeNewLogin(user);
-
             List<UserRole> userRoles = userRoleRepository.findByUserAndStatusAndRoleName(
                     user,
                     UserRoleStatus.ACTIVE.name(),
@@ -120,38 +125,19 @@ public class LearnerOAuth2Manager {
                 }
             }
 
-            // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
-            Optional<java.util.List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
-                    .checkSessionLimit(user.getId(), instituteId);
-            if (sessionCheck.isPresent()) {
-                return JwtResponseDto.builder()
-                        .sessionLimitExceeded(true)
-                        .activeSessions(sessionCheck.get())
-                        .build();
+            // Google and Apple prove the e-mail; GitHub does not, so staff are asked for the second
+            // step before their other logins are touched.
+            String level = SignInStepGate.oneTime(signInStepGate);
+            if ("github".equalsIgnoreCase(vendorId)) {
+                SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.OAUTH_GITHUB,
+                        SignInContext.builder().clientName("oauth2-client").instituteId(instituteId)
+                                .userType("learner").build());
+                if (!step.proceeds()) {
+                    return step.challenge();
+                }
+                level = step.level();
             }
-            // ── END SESSION LIMIT CHECK ──
-
-            log.info("Generating new access & refresh tokens for user {}", user.getUsername());
-            RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(), "oauth2-client");
-            List<String> userPermissions = userPermissionRepository.findByUserId(user.getId())
-                    .stream()
-                    .map(UserPermission::getPermissionId)
-                    .toList();
-            log.debug("User permissions for {}: {}", user.getUsername(), userPermissions);
-
-            String accessToken = jwtService.generateLearnerPortalToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
-
-            // Register the new session (noop for institutes without limit configured)
-            userSessionService.createSession(user.getId(), instituteId, accessToken, "WEB"); // Google login usually
-                                                                                             // from Web
-
-            JwtResponseDto response = JwtResponseDto.builder()
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken.getToken())
-                    .build();
-
-            log.info("Successfully logged in user {} with new JWT tokens", user.getUsername());
-            return response;
+            return finishLogin(user, instituteId, level);
         }
 
         log.warn("No user found for email {}. Checking signup policy for institute {}", LogMask.email(email), instituteId);
@@ -170,6 +156,53 @@ public class LearnerOAuth2Manager {
 
         log.error("No user found and no valid signup policy for institute {}", instituteId);
         return null;
+    }
+
+    /**
+     * Issues the session of a learner OAuth sign-in (device limit included).
+     *
+     * @param level how the second step was met; null = not recorded
+     */
+    public JwtResponseDto finishLogin(User user, String instituteId, String level) {
+        refreshTokenService.beforeNewLogin(user);
+        List<UserRole> userRoles = userRoleRepository.findByUserAndStatusAndRoleName(
+                user,
+                UserRoleStatus.ACTIVE.name(),
+                "STUDENT");
+
+        // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
+        Optional<java.util.List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
+                .checkSessionLimit(user.getId(), instituteId);
+        if (sessionCheck.isPresent()) {
+            return JwtResponseDto.builder()
+                    .sessionLimitExceeded(true)
+                    .activeSessions(sessionCheck.get())
+                    .build();
+        }
+        // ── END SESSION LIMIT CHECK ──
+
+        log.info("Generating new access & refresh tokens for user {}", user.getUsername());
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, user.getUsername(),
+                "oauth2-client", level);
+        List<String> userPermissions = userPermissionRepository.findByUserId(user.getId())
+                .stream()
+                .map(UserPermission::getPermissionId)
+                .toList();
+        log.debug("User permissions for {}: {}", user.getUsername(), userPermissions);
+
+        String accessToken = jwtService.generateLearnerPortalToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
+
+        // Register the new session (noop for institutes without limit configured)
+        userSessionService.createSession(user.getId(), instituteId, accessToken, "WEB"); // Google login usually
+                                                                                         // from Web
+
+        JwtResponseDto response = JwtResponseDto.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken())
+                .build();
+
+        log.info("Successfully logged in user {} with new JWT tokens", user.getUsername());
+        return response;
     }
 
     // Backward compatibility method

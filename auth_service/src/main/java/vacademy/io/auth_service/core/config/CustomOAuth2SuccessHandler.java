@@ -1,5 +1,7 @@
 package vacademy.io.auth_service.core.config;
 
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepRefusedException;
 import vacademy.io.common.core.internal_api_wrapper.ProductConfigClient;
 import vacademy.io.common.product.ProductConfigDTO;
 import vacademy.io.auth_service.feature.selfsignup.service.SelfSignupTokenService;
@@ -98,6 +100,8 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         String handoff;
         /** The portal renews its access token by itself (AccessTokenLimit). */
         boolean renews; // "code" when the portal redeems one-time codes
+        /** The portal can show the second sign-in step ({@code "sign_in_step":1}); a redirect cannot carry headers. */
+        boolean signInStep;
     }
 
     @Override
@@ -155,6 +159,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
         log.debug("Processing OAuth2 user for provider: {}", oauthToken.getAuthorizedClientRegistrationId());
         request.setAttribute(AccessTokenLimit.RENEWS_ATTRIBUTE, state.renews);
+        request.setAttribute(SignInStepGate.CLIENT_ATTRIBUTE, state.signInStep);
         processOAuth2User(oauthToken, redirectUrl, response, encodedState, instituteId, derivedUserType, derivedAccountType);
     }
 
@@ -240,6 +245,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             }
 
             result.renews = stateNode.path("renews").asInt(0) == 1;
+            result.signInStep = stateNode.path("sign_in_step").asInt(0) == 1;
             if (stateNode.has("handoff")) {
                 result.handoff = stateNode.get("handoff").asText(null);
             }
@@ -289,6 +295,9 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             // Handle login flow
             handleLoginFlow(userInfo, redirectUrl, response, encodedState, isEmailVerified, userType);
 
+        } catch (SignInStepRefusedException e) {
+            // A portal that cannot show the second step gets no tokens.
+            sendErrorRedirect(response, redirectUrl, e.getCode().toLowerCase(Locale.ROOT));
         } catch (Exception e) {
             log.error("An unexpected error occurred during OAuth2 user processing.", e);
             sendErrorRedirect(response, redirectUrl, "internal_processing_error");
@@ -557,6 +566,12 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             return;
         }
 
+        if (Boolean.TRUE.equals(jwtResponseDto.getSecondStepRequired())) {
+            log.info("Second sign-in step asked during OAuth2 login. Redirecting with the challenge.");
+            response.sendRedirect(secondStepRedirectUrl(redirectUrl, jwtResponseDto));
+            return;
+        }
+
         if (useCode(encodedState)) {
             Optional<String> code = handoffCodes == null ? Optional.empty()
                     : handoffCodes.issue(jwtResponseDto.getAccessToken(), jwtResponseDto.getRefreshToken());
@@ -574,6 +589,27 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 URLEncoder.encode(jwtResponseDto.getRefreshToken(), StandardCharsets.UTF_8));
 
         response.sendRedirect(tokenizedRedirectUrl);
+    }
+
+    /**
+     * The return URL with what the portal needs to show the second step (no tokens). In the
+     * fragment, so the challenge stays out of server logs, unless the URL already has one.
+     */
+    static String secondStepRedirectUrl(String redirectUrl, JwtResponseDto step) {
+        StringBuilder params = new StringBuilder("second_step_required=true&challenge=")
+                .append(URLEncoder.encode(step.getChallenge(), StandardCharsets.UTF_8))
+                .append("&methods=").append(URLEncoder.encode(String.join(",", step.getMethods()), StandardCharsets.UTF_8))
+                .append("&expires_in=").append(step.getExpiresIn());
+        if (step.getEmailHint() != null) {
+            params.append("&email_hint=").append(URLEncoder.encode(step.getEmailHint(), StandardCharsets.UTF_8));
+        }
+        if (step.getPhoneHint() != null) {
+            params.append("&phone_hint=").append(URLEncoder.encode(step.getPhoneHint(), StandardCharsets.UTF_8));
+        }
+        if (!redirectUrl.contains("#")) {
+            return redirectUrl + "#" + params;
+        }
+        return redirectUrl + (redirectUrl.contains("?") ? "&" : "?") + params;
     }
 
     /** Whether this login's tokens go out as a one-time code (security.oauth.token-handoff). */
@@ -634,9 +670,11 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             if ("learner".equalsIgnoreCase(userType)) {
                 return getLearnerOAuth2Manager().loginUserByEmail(fullName, email, instituteId, subjectId, vendorId);
             } else {
-                return getAdminOAuth2Manager().loginUserByEmail(email);
+                return getAdminOAuth2Manager().loginUserByEmail(email, vendorId);
             }
             
+        } catch (SignInStepRefusedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Failed to generate token for user '{}'. Exception: {}", LogMask.email(email), e.getMessage());
             // It's often better to log the full stack trace for debugging

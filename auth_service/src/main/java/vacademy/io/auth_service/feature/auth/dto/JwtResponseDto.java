@@ -31,4 +31,36 @@ public class JwtResponseDto {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty("account_exists")
     private Boolean accountExists;
+
+    // Two-step sign-in. All omitted unless a second step is asked for; then no tokens are sent.
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("second_step_required")
+    private Boolean secondStepRequired;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("challenge")
+    private String challenge;
+
+    /** EMAIL, WHATSAPP, TOTP, RECOVERY: the ways this user can meet the step. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("methods")
+    private List<String> methods;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("email_hint")
+    private String emailHint;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("phone_hint")
+    private String phoneHint;
+
+    /** Seconds the challenge stays valid. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("expires_in")
+    private Integer expiresIn;
+
+    /** Sent once, after a passed step with remember_device: present it as X-Sign-In-Device next time. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("device_trust")
+    private String deviceTrust;
 }
