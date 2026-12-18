@@ -65,15 +65,20 @@ public class TeachingRecordService {
     private final LiveSessionVisibilityService visibilityService;
     private final InstituteAccessValidator validator;
     private final HrMonthLockService monthLock;
+    private final TeacherReportRoleGrant roleGrant;
 
-    /** An admin sees the teachers their role may see; anyone else sees only themselves. */
+    /**
+     * An admin, or a custom role whose Display Settings switch the report on, sees the teachers their role
+     * may see; anyone else sees only themselves. Only an admin can correct a time.
+     */
     public TeacherReport report(String instituteId, LocalDate from, LocalDate to, CustomUserDetails user) {
         if (from.isAfter(to) || ChronoUnit.DAYS.between(from, to) > MAX_RANGE_DAYS) {
             throw ClassVenueService.bad("Pick a range of at most " + MAX_RANGE_DAYS + " days");
         }
         boolean admin = validator.isInstituteAdminOrSuperAdmin(user);
+        boolean seesOthers = admin || roleGrant.grants(instituteId, user.getUserId());
         List<TeachingRecord> records = records(instituteId, from, to);
-        if (!admin) {
+        if (!seesOthers) {
             records = records.stream().filter(r -> r.teacher().id().equals(user.getUserId())).toList();
         } else {
             LiveSessionVisibilityScope scope = visibilityService.resolveScope(instituteId, user);
