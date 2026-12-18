@@ -2,9 +2,11 @@
  * Blog topic researcher (ai_service /blog-topics/v1).
  *
  * Calls go through authenticatedAxiosInstance, which adds the staff JWT and the
- * institute `clientId`; the server takes the institute from those. Every call
- * answers 403 `not_available` until the institute is switched on for the
- * researcher (ai_platform_settings blog_topics.*).
+ * institute `clientId`; the server takes the institute from those.
+ *
+ * An admin turns the researcher on in Settings -> AI Settings -> Blog topic
+ * suggestions (creates or resumes the agent). Every call answers 403
+ * `not_available` only when Vacademy has switched the feature off.
  */
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { AI_SERVICE_BASE_URL } from '@/constants/urls';
@@ -63,6 +65,8 @@ export interface BlogTopicSuggestion {
 export interface BlogTopicAgent {
     id: string;
     status: 'ACTIVE' | 'PAUSED';
+    monthly_usd_cap: number | string | null;
+    created_at: string | null;
     last_tick_at: string | null;
     last_error: string | null;
     last_daily_sweep: string | null;
@@ -89,6 +93,14 @@ export const getTopicAgent = async (): Promise<BlogTopicAgentState> => {
 
 export const createTopicAgent = async (): Promise<{ agent: BlogTopicAgent }> => {
     const res = await authenticatedAxiosInstance.post(`${BLOG_TOPICS_BASE}/agent`, {});
+    return res.data;
+};
+
+/** Turn the researcher on (resume) or off (pause) for the institute. */
+export const updateTopicAgent = async (patch: {
+    status: 'ACTIVE' | 'PAUSED';
+}): Promise<{ agent: BlogTopicAgent }> => {
+    const res = await authenticatedAxiosInstance.patch(`${BLOG_TOPICS_BASE}/agent`, patch);
     return res.data;
 };
 

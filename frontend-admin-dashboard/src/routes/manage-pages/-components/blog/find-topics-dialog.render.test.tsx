@@ -4,7 +4,7 @@ import { FindTopicsDialog } from './FindTopicsDialog';
 
 /**
  * "Find topics" on the New post form: the researcher's suggestions, one click
- * fills the form. Before the institute has started it, the dialog offers to.
+ * fills the form. Until an admin turns it on in AI Settings, it says where.
  */
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -75,10 +75,10 @@ describe('FindTopicsDialog', () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('offers to start finding topics when the institute has not yet', () => {
+    it('points to AI Settings when the institute has not turned suggestions on', () => {
         agent = null;
         render(<FindTopicsDialog open onOpenChange={vi.fn()} onPick={vi.fn()} />);
-        expect(screen.getByText('Start finding topics')).toBeTruthy();
+        expect(screen.getByText('Blog topic suggestions are off')).toBeTruthy();
         expect(screen.queryByText('Use topic')).toBeNull();
     });
 });
