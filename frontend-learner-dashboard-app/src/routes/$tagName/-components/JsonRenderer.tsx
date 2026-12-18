@@ -101,6 +101,7 @@ import { TestimonialSectionComponent } from "./components/TestimonialSectionComp
 import { CartComponent } from "./components/CartComponent";
 import { BuyRentSectionComponent } from "./components/BuyRentSectionComponent";
 import { MembershipPlansComponent } from "./components/MembershipPlansComponent";
+import { LiveSessionsComponent } from "./components/LiveSessionsComponent";
 import { BookCatalogueComponent } from "./components/BookCatalogueComponent";
 import { BookDetailsComponent } from "./components/BookDetailsComponent";
 import { DocumentViewerComponent } from "./components/DocumentViewerComponent";
@@ -612,6 +613,17 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
             tagName={tagName}
             isPreviewMode={isPreviewMode}
             globalSettings={globalSettings}
+          />
+        );
+
+      case "liveSessions":
+        // Upcoming public live classes / webinars published to the catalogue, read live.
+        return (
+          <LiveSessionsComponent
+            key={id}
+            {...props}
+            instituteId={instituteId}
+            isPreviewMode={isPreviewMode}
           />
         );
 

@@ -27,6 +27,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { FolderBrowserPreview } from './folders/FolderBrowserPreview';
 import { JobOpeningsPreview } from './jobs/JobOpeningsPreview';
 import { AccessPassGridPreview } from './access-pass/AccessPassGridPreview';
+import { LiveSessionsPreview } from './live-sessions/LiveSessionsPreview';
 import { LearningPathPreview } from './learning-path/LearningPathPreview';
 
 interface P { props: any }
@@ -2014,6 +2015,8 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
             return <ProductPageOfferPreview props={props} />;
         case 'folderBrowser':
             return <FolderBrowserPreview props={props} />;
+        case 'liveSessions':
+            return <LiveSessionsPreview props={props} />;
         case 'accessPassGrid':
             return <AccessPassGridPreview props={props} />;
         case 'learningPath':

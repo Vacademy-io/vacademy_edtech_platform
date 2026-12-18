@@ -303,6 +303,11 @@
         "subtitle": "One purchase, several courses.",
         "buyLabel": "Get the pass"
     },
+    "liveSessions": {
+        "title": "Upcoming live classes & webinars",
+        "subtitle": "Register free or reserve your seat.",
+        "registerLabel": "Register"
+    },
     "promoPopup": {
         "badge": "Limited time",
         "heading": "Flash sale on all courses",
