@@ -28,7 +28,7 @@ import {
     isPanelApiError,
 } from '@/classroom-shared/apiTypes';
 import { expireSignIn, getAccessToken } from './auth';
-import { deviceTrustBody, signInStepHeaders } from '@/lib/auth/sign-in-step';
+import { signInStepHeaders } from '@/lib/auth/sign-in-step';
 import { isSignInFailure, PhoneApiError, request } from './http';
 
 const NAV_TIMEOUT_MS = 6000;
@@ -276,7 +276,6 @@ export const loginPassword = (username: string, password: string, instituteId?: 
                 password,
                 client_name: 'ADMIN_PORTAL',
                 ...(instituteId ? { institute_id: instituteId } : {}),
-                ...deviceTrustBody(),
             },
         })
     );

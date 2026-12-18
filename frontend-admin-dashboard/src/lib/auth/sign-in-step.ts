@@ -13,7 +13,16 @@ import { BACKEND_BASE_URL } from '@/config/baseUrl';
  */
 export const SIGN_IN_STEP_HEADER = 'X-Client-Sign-In-Step';
 
-export const signInStepHeaders = (): Record<string, string> => ({ [SIGN_IN_STEP_HEADER]: '1' });
+/** The server reads a remembered device from this header (never from the body). */
+export const SIGN_IN_DEVICE_HEADER = 'X-Sign-In-Device';
+
+/** Headers a sign-in adds: the step marker, and the remembered-device mark when there is one. */
+export const signInStepHeaders = (): Record<string, string> => {
+    const trust = getDeviceTrust();
+    return trust
+        ? { [SIGN_IN_STEP_HEADER]: '1', [SIGN_IN_DEVICE_HEADER]: trust }
+        : { [SIGN_IN_STEP_HEADER]: '1' };
+};
 
 export const SECOND_STEP_METHODS = ['EMAIL', 'WHATSAPP', 'TOTP', 'RECOVERY'] as const;
 export type SecondStepMethod = (typeof SECOND_STEP_METHODS)[number];
@@ -91,11 +100,6 @@ export function clearDeviceTrust(): void {
     }
 }
 
-/** Body fields a password sign-in adds: the remembered-device mark, when there is one. */
-export const deviceTrustBody = (): { device_trust?: string } => {
-    const trust = getDeviceTrust();
-    return trust ? { device_trust: trust } : {};
-};
 
 // ----------------------------------------------------------------------- requests ---
 

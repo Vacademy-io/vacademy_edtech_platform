@@ -4,7 +4,6 @@ import { Storage } from "@capacitor/storage";
 import { TokenKey } from "@/constants/auth/tokens";
 import {
     bodyMentionsUnsupportedClient,
-    deviceTrustBody,
     parseSignInAnswer,
     secondStepChallengeSchema,
     signInStepHeaders,
@@ -101,7 +100,6 @@ async function attemptLogin(
             // institute_id: INSTITUTE_ID,
             // Login pages only: lets the server keep a white-label portal to its own learners.
             ...(portalInstituteId && { portal_institute_id: portalInstituteId }),
-            ...deviceTrustBody(),
         }),
     });
 
