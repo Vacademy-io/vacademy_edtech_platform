@@ -28,6 +28,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import type { BlogDraftPrefill } from '../../-stores/blog-manager-store';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -508,9 +509,17 @@ interface BlogPostEditorProps {
     /** A brand-new post got its id — the host swaps to editing it. */
     onCreated: (postId: string) => void;
     onDirtyChange?: (dirty: boolean) => void;
+    /** A new post written from a suggested topic starts with these fields. */
+    prefill?: BlogDraftPrefill | null;
 }
 
-export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: BlogPostEditorProps) => {
+export const BlogPostEditor = ({
+    postId,
+    onBack,
+    onCreated,
+    onDirtyChange,
+    prefill,
+}: BlogPostEditorProps) => {
     const isNew = !postId || postId === 'new';
     const instituteId = getCurrentInstituteId();
     const { toast } = useToast();
@@ -528,7 +537,17 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         return (token && getTokenDecodedData(token)?.fullname) || '';
     }, []);
 
-    const [form, setForm] = useState<FormState>(() => emptyForm(authorDefault));
+    const [form, setForm] = useState<FormState>(() => {
+        const empty = emptyForm(authorDefault);
+        if (!isNew || !prefill) return empty;
+        return {
+            ...empty,
+            title: prefill.title,
+            category: prefill.category || '',
+            template: prefill.template || empty.template,
+            tagsText: (prefill.tags || []).join(', '),
+        };
+    });
     const [mode, setMode] = useState<Mode>('visual');
     const [dirty, setDirty] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);

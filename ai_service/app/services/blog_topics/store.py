@@ -1,0 +1,514 @@
+"""SQL for the blog topic researcher (tables from V850). Every function takes an open session.
+
+Raw SQL through SQLAlchemy text(), like the Lead Agent's store: admin_core owns the schema,
+ai_service reads and writes it.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, Dict, Iterable, List, Optional, Sequence
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+TICK_LEASE_S = 20 * 60
+CACHE_DAYS = {"autocomplete": 7, "serp": 7, "news": 1, "planner": 30, "ideas": 30, "ai_answer": 7, "page": 3}
+DAY_COUNTERS = ("signals", "topics_new", "searches", "paid_calls", "llm_calls", "cost_usd")
+AGENT_COLS = ("id, institute_id, status, brief_json, brief_source, brief_hash, brief_built_at, settings_json, "
+              "cursor_json, monthly_usd_cap, last_tick_at, last_error, created_by, created_at, updated_at")
+TOPIC_COLS = ("id, agent_id, institute_id, kind, status, title, primary_keyword, keyword_norm, secondary_keywords, "
+              "questions_json, format, intent, buyer_fit, language, why_now, target_post_id, plan_json, post_id, "
+              "evidence_json, "
+              "metrics_json, metrics_at, score, score_json, expires_at, decided_by, decided_at, reject_reason, "
+              "first_seen_at, last_seen_at, created_at, updated_at")
+OPEN_STATUSES = ("SUGGESTED", "ACCEPTED")
+
+
+def _j(v: Any) -> str:
+    return json.dumps(v, default=str, ensure_ascii=False)
+
+
+def _plain(v: Any) -> Any:
+    if isinstance(v, Decimal):
+        return float(v)
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    return v
+
+
+def _row(row) -> Optional[Dict[str, Any]]:
+    return None if row is None else {k: _plain(v) for k, v in dict(row).items()}
+
+
+def _rows(rows) -> List[Dict[str, Any]]:
+    return [_row(r) for r in rows]
+
+
+def norm_keyword(s: str) -> str:
+    """Lower case, punctuation to spaces, one space: the identity of a topic per agent."""
+    s = re.sub(r"[^\w\s]", " ", str(s or "").lower(), flags=re.UNICODE)
+    return " ".join(s.split())[:200]
+
+
+def text_hash(s: str) -> str:
+    return hashlib.sha256(norm_keyword(s).encode("utf-8")).hexdigest()
+
+
+# ----------------------------------------------------------------------
+# agents
+# ----------------------------------------------------------------------
+def get_agent(db: Session, institute_id: str) -> Optional[Dict[str, Any]]:
+    return _row(db.execute(text(f"""
+        SELECT {AGENT_COLS} FROM blog_topic_agent
+         WHERE institute_id = :i AND status <> 'ARCHIVED' ORDER BY created_at DESC LIMIT 1
+    """), {"i": institute_id}).mappings().first())
+
+
+def get_agent_by_id(db: Session, agent_id: str) -> Optional[Dict[str, Any]]:
+    return _row(db.execute(text(f"SELECT {AGENT_COLS} FROM blog_topic_agent WHERE id = :a"),
+                           {"a": agent_id}).mappings().first())
+
+
+def create_agent(db: Session, institute_id: str, created_by: Optional[str],
+                 settings: Optional[dict] = None, monthly_usd_cap: Optional[float] = None) -> Dict[str, Any]:
+    """The institute's live agent; creates it when there is none (the partial unique index keeps one)."""
+    db.execute(text("""
+        INSERT INTO blog_topic_agent (institute_id, created_by, settings_json, monthly_usd_cap)
+        VALUES (:i, :u, '{"tz":"Asia/Kolkata","sweep_hour":1}'::jsonb || COALESCE(CAST(:s AS jsonb), '{}'::jsonb),
+                COALESCE(CAST(:c AS numeric), 30))
+        ON CONFLICT (institute_id) WHERE status <> 'ARCHIVED' DO NOTHING
+    """), {"i": institute_id, "u": created_by, "s": _j(settings) if settings else None,
+           "c": monthly_usd_cap})
+    return get_agent(db, institute_id)  # type: ignore[return-value]
+
+
+def update_agent(db: Session, agent_id: str, *, status: Optional[str] = None, settings: Optional[dict] = None,
+                 monthly_usd_cap: Optional[float] = None) -> None:
+    sets, params = ["updated_at = now()"], {"a": agent_id}
+    if status:
+        sets.append("status = :st")
+        params["st"] = status
+    if settings is not None:
+        sets.append("settings_json = settings_json || CAST(:s AS jsonb)")
+        params["s"] = _j(settings)
+    if monthly_usd_cap is not None:
+        sets.append("monthly_usd_cap = :c")
+        params["c"] = monthly_usd_cap
+    db.execute(text(f"UPDATE blog_topic_agent SET {', '.join(sets)} WHERE id = :a"), params)
+
+
+def set_brief(db: Session, agent_id: str, brief: dict, source: str, brief_hash: Optional[str]) -> None:
+    db.execute(text("""
+        UPDATE blog_topic_agent SET brief_json = CAST(:b AS jsonb), brief_source = :src, brief_hash = :h,
+               brief_built_at = now(), updated_at = now() WHERE id = :a
+    """), {"b": _j(brief), "src": source, "h": brief_hash, "a": agent_id})
+
+
+def set_cursor(db: Session, agent_id: str, cursor: dict) -> None:
+    db.execute(text("UPDATE blog_topic_agent SET cursor_json = CAST(:c AS jsonb) WHERE id = :a"),
+               {"c": _j(cursor), "a": agent_id})
+
+
+def set_error(db: Session, agent_id: str, error: Optional[str]) -> None:
+    db.execute(text("UPDATE blog_topic_agent SET last_error = :e WHERE id = :a"),
+               {"e": (error or None) and str(error)[:2000], "a": agent_id})
+
+
+def claim_next_agent(db: Session, *, institutes: Optional[Sequence[str]], owner: str, min_interval_s: int,
+                     lease_s: int = TICK_LEASE_S, only_agent: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Lease ONE due ACTIVE agent (tick_owner / tick_until, SKIP LOCKED). institutes None = all."""
+    params: Dict[str, Any] = {"gap": int(min_interval_s), "owner": owner[:64], "lease": int(lease_s)}
+    where = ["status = 'ACTIVE'", "(tick_until IS NULL OR tick_until < now())",
+             "(last_tick_at IS NULL OR last_tick_at < now() - (CAST(:gap AS integer) * interval '1 second'))"]
+    if institutes is not None:
+        where.append("institute_id = ANY(CAST(:ids AS VARCHAR[]))")
+        params["ids"] = list(institutes)
+    if only_agent:
+        where.append("id = :only")
+        params["only"] = only_agent
+    cols = ", ".join("a." + c.strip() for c in AGENT_COLS.split(","))
+    return _row(db.execute(text(f"""
+        WITH due AS (
+            SELECT id FROM blog_topic_agent WHERE {' AND '.join(where)}
+             ORDER BY last_tick_at NULLS FIRST LIMIT 1 FOR UPDATE SKIP LOCKED
+        )
+        UPDATE blog_topic_agent a SET last_tick_at = now(), tick_owner = CAST(:owner AS VARCHAR),
+               tick_until = now() + (CAST(:lease AS integer) * interval '1 second')
+          FROM due WHERE a.id = due.id
+        RETURNING {cols}
+    """), params).mappings().first())
+
+
+def renew_tick(db: Session, agent_id: str, owner: str, lease_s: int = TICK_LEASE_S) -> bool:
+    return db.execute(text("""
+        UPDATE blog_topic_agent SET tick_until = now() + (CAST(:lease AS integer) * interval '1 second')
+         WHERE id = :a AND tick_owner = :o AND tick_until > now() RETURNING id
+    """), {"a": agent_id, "o": owner[:64], "lease": int(lease_s)}).first() is not None
+
+
+def release_tick(db: Session, agent_id: str, owner: str) -> None:
+    db.execute(text("""
+        UPDATE blog_topic_agent SET tick_owner = NULL, tick_until = NULL, last_tick_at = now()
+         WHERE id = :a AND tick_owner = :o
+    """), {"a": agent_id, "o": owner[:64]})
+
+
+def force_tick(db: Session, agent_id: str, force: Iterable[str] = ()) -> None:
+    """Run now: the next tick picks the agent up; `force` names sweeps to run even if not due."""
+    db.execute(text("""
+        UPDATE blog_topic_agent SET last_tick_at = NULL,
+               cursor_json = cursor_json || jsonb_build_object('force', CAST(:f AS jsonb))
+         WHERE id = :a
+    """), {"a": agent_id, "f": _j(sorted(set(force)))})
+
+
+# ----------------------------------------------------------------------
+# day counters and money
+# ----------------------------------------------------------------------
+def bump_day(db: Session, agent_id: str, day: date, **deltas: Any) -> None:
+    cols = [c for c in DAY_COUNTERS if deltas.get(c)]
+    if not cols:
+        return
+    params: Dict[str, Any] = {"a": agent_id, "d": day, **{c: deltas[c] for c in cols}}
+    db.execute(text(f"""
+        INSERT INTO blog_topic_day (agent_id, day, {', '.join(cols)})
+        VALUES (:a, :d, {', '.join(':' + c for c in cols)})
+        ON CONFLICT (agent_id, day) DO UPDATE SET
+            {', '.join(f'{c} = blog_topic_day.{c} + EXCLUDED.{c}' for c in cols)}
+    """), params)
+
+
+def month_cost(db: Session, agent_id: str, since: date) -> float:
+    row = db.execute(text("SELECT COALESCE(SUM(cost_usd), 0) FROM blog_topic_day WHERE agent_id = :a AND day >= :d"),
+                     {"a": agent_id, "d": since}).first()
+    return float(row[0] or 0)
+
+
+def day_stats(db: Session, agent_id: str, since: date) -> List[Dict[str, Any]]:
+    return _rows(db.execute(text(f"""
+        SELECT day, {', '.join(DAY_COUNTERS)} FROM blog_topic_day WHERE agent_id = :a AND day >= :d ORDER BY day
+    """), {"a": agent_id, "d": since}).mappings())
+
+
+# ----------------------------------------------------------------------
+# provider cache
+# ----------------------------------------------------------------------
+def cached(db: Session, key: str, kind: str) -> Optional[Any]:
+    row = db.execute(text("""
+        SELECT results_json FROM blog_topic_search_cache
+         WHERE key = :k AND created_at > now() - (CAST(:d AS integer) * interval '1 day')
+    """), {"k": key, "d": CACHE_DAYS.get(kind, 7)}).first()
+    return row[0] if row else None
+
+
+def put_cache(db: Session, *, key: str, provider: str, kind: str, query: str, results: Any) -> None:
+    db.execute(text("""
+        INSERT INTO blog_topic_search_cache (key, provider, kind, query, results_json, created_at)
+        VALUES (:k, :p, :kind, :q, CAST(:r AS jsonb), now())
+        ON CONFLICT (key) DO UPDATE SET results_json = EXCLUDED.results_json, created_at = now()
+    """), {"k": key, "p": provider[:16], "kind": kind[:24], "q": query[:2000], "r": _j(results)})
+
+
+def delete_old_cache(db: Session, max_age_days: int = 31) -> int:
+    return len(db.execute(text(
+        "DELETE FROM blog_topic_search_cache WHERE created_at < now() - (CAST(:d AS integer) * interval '1 day') "
+        "RETURNING key"), {"d": int(max_age_days)}).fetchall())
+
+
+# ----------------------------------------------------------------------
+# signals
+# ----------------------------------------------------------------------
+def add_signals(db: Session, agent_id: str, signals: Sequence[Dict[str, Any]]) -> int:
+    """Upsert signals; a repeat bumps hits and last_seen_at (and re-opens it for clustering when it was
+    clustered more than 7 days ago, so a question that keeps coming back keeps its topic fresh).
+    Returns how many were new."""
+    new = 0
+    for s in signals:
+        txt = " ".join(str(s.get("text") or "").split())[:500]
+        if len(txt) < 3:
+            continue
+        row = db.execute(text("""
+            INSERT INTO blog_topic_signal (agent_id, source, text, text_hash, seed, url, meta_json)
+            VALUES (:a, :src, :t, :h, :seed, :url, CAST(:m AS jsonb))
+            ON CONFLICT (agent_id, source, text_hash) DO UPDATE SET
+                hits = blog_topic_signal.hits + 1, last_seen_at = now(),
+                meta_json = blog_topic_signal.meta_json || EXCLUDED.meta_json,
+                clustered_at = CASE WHEN blog_topic_signal.clustered_at < now() - interval '7 days'
+                                    THEN NULL ELSE blog_topic_signal.clustered_at END
+            RETURNING (xmax = 0) AS inserted
+        """), {"a": agent_id, "src": str(s.get("source") or "other")[:24], "t": txt, "h": text_hash(txt),
+               "seed": (str(s["seed"])[:200] if s.get("seed") else None),
+               "url": (str(s["url"])[:1000] if s.get("url") else None), "m": _j(s.get("meta") or {})}).first()
+        if row and row[0]:
+            new += 1
+    return new
+
+
+def unclustered(db: Session, agent_id: str, limit: int) -> List[Dict[str, Any]]:
+    return _rows(db.execute(text("""
+        SELECT id, source, text, seed, url, meta_json, hits FROM blog_topic_signal
+         WHERE agent_id = :a AND clustered_at IS NULL
+         ORDER BY hits DESC, first_seen_at LIMIT :n
+    """), {"a": agent_id, "n": int(limit)}).mappings())
+
+
+def mark_clustered(db: Session, signal_ids: Sequence[int], topic_id: Optional[str]) -> None:
+    if not signal_ids:
+        return
+    db.execute(text("""
+        UPDATE blog_topic_signal SET clustered_at = now(), topic_id = COALESCE(:t, topic_id)
+         WHERE id = ANY(CAST(:ids AS BIGINT[]))
+    """), {"t": topic_id, "ids": [int(i) for i in signal_ids]})
+
+
+def delete_old_signals(db: Session, days: int = 120) -> int:
+    return len(db.execute(text(
+        "DELETE FROM blog_topic_signal WHERE last_seen_at < now() - (CAST(:d AS integer) * interval '1 day') "
+        "RETURNING id"), {"d": int(days)}).fetchall())
+
+
+# ----------------------------------------------------------------------
+# competitor URLs
+# ----------------------------------------------------------------------
+def new_competitor_urls(db: Session, agent_id: str, domain: str, urls: Sequence[Dict[str, Any]]) -> List[str]:
+    """Remembers the URLs; returns the ones never seen before. The first crawl of a domain returns []
+    (everything is old news then), so only later additions become signals."""
+    seen_before = db.execute(text("SELECT 1 FROM blog_topic_competitor_url WHERE agent_id = :a AND domain = :d LIMIT 1"),
+                             {"a": agent_id, "d": domain}).first() is not None
+    fresh: List[str] = []
+    for u in urls:
+        url = str(u.get("url") or "")[:1000]
+        if not url:
+            continue
+        row = db.execute(text("""
+            INSERT INTO blog_topic_competitor_url (agent_id, url_hash, domain, url, lastmod)
+            VALUES (:a, :h, :d, :u, :lm) ON CONFLICT DO NOTHING RETURNING url
+        """), {"a": agent_id, "h": hashlib.sha256(url.encode()).hexdigest(), "d": domain[:255], "u": url,
+               "lm": (str(u.get("lastmod"))[:40] if u.get("lastmod") else None)}).first()
+        if row and seen_before:
+            fresh.append(url)
+    return fresh
+
+
+# ----------------------------------------------------------------------
+# topics
+# ----------------------------------------------------------------------
+def topics_for_prompt(db: Session, agent_id: str, limit: int = 150) -> List[Dict[str, Any]]:
+    """Open and rejected topics, so the AI merges into them and learns from rejections."""
+    return _rows(db.execute(text("""
+        SELECT id, status, title, primary_keyword, keyword_norm, reject_reason FROM blog_topic
+         WHERE agent_id = :a AND status IN ('SUGGESTED','ACCEPTED','REJECTED','IN_DRAFT','WRITTEN')
+         ORDER BY (status = 'REJECTED'), last_seen_at DESC LIMIT :n
+    """), {"a": agent_id, "n": int(limit)}).mappings())
+
+
+def upsert_topic(db: Session, agent: Dict[str, Any], t: Dict[str, Any]) -> tuple[str, bool]:
+    """Insert or refresh a topic by (agent, keyword_norm). A REJECTED / IN_DRAFT / WRITTEN topic keeps its status;
+    an EXPIRED one comes back as SUGGESTED. Evidence is merged. Returns (id, created)."""
+    row = db.execute(text("""
+        INSERT INTO blog_topic (agent_id, institute_id, kind, title, primary_keyword, keyword_norm,
+                                secondary_keywords, questions_json, format, intent, buyer_fit, language, why_now,
+                                target_post_id, plan_json, evidence_json, expires_at)
+        VALUES (:a, :i, :kind, :title, :kw, :norm, CAST(:sec AS jsonb), CAST(:q AS jsonb), :fmt, :intent, :fit,
+                :lang, :why, :target, CAST(:plan AS jsonb), CAST(:ev AS jsonb), :exp)
+        ON CONFLICT (agent_id, keyword_norm) DO UPDATE SET
+            title = CASE WHEN blog_topic.status IN ('SUGGESTED','EXPIRED') THEN EXCLUDED.title ELSE blog_topic.title END,
+            kind = EXCLUDED.kind, target_post_id = EXCLUDED.target_post_id,
+            secondary_keywords = EXCLUDED.secondary_keywords, questions_json = EXCLUDED.questions_json,
+            why_now = EXCLUDED.why_now, buyer_fit = EXCLUDED.buyer_fit, format = EXCLUDED.format,
+            intent = EXCLUDED.intent, plan_json = EXCLUDED.plan_json,
+            evidence_json = jsonb_build_object(
+                'signals', COALESCE(EXCLUDED.evidence_json->'signals', '[]'::jsonb)
+                           || COALESCE(blog_topic.evidence_json->'signals', '[]'::jsonb),
+                'sources', COALESCE(EXCLUDED.evidence_json->'sources', '{}'::jsonb)),
+            status = CASE WHEN blog_topic.status = 'EXPIRED' THEN 'SUGGESTED' ELSE blog_topic.status END,
+            expires_at = EXCLUDED.expires_at, last_seen_at = now(), updated_at = now()
+        RETURNING id, (xmax = 0) AS inserted
+    """), {"a": agent["id"], "i": agent["institute_id"], "kind": t.get("kind") or "NEW",
+           "title": str(t["title"])[:300], "kw": str(t["primary_keyword"])[:200],
+           "norm": norm_keyword(t["primary_keyword"]), "sec": _j(t.get("secondary_keywords") or []),
+           "q": _j(t.get("questions") or []), "fmt": str(t.get("format") or "HOW_TO")[:24],
+           "intent": str(t.get("intent") or "INFORMATIONAL")[:16], "fit": int(t.get("buyer_fit") or 0),
+           "lang": str(t.get("language") or "en")[:8], "why": (str(t.get("why_now") or "")[:600] or None),
+           "target": t.get("target_post_id"), "plan": _j(t.get("plan") or {}), "ev": _j(t.get("evidence") or {}),
+           "exp": t.get("expires_at")}).first()
+    # keep the evidence list short: the newest 30 (new evidence is put first)
+    db.execute(text("""
+        UPDATE blog_topic SET evidence_json = jsonb_set(evidence_json, '{signals}',
+               COALESCE((SELECT jsonb_agg(e) FROM (SELECT e FROM jsonb_array_elements(evidence_json->'signals') e
+                                                   LIMIT 30) x), '[]'::jsonb))
+         WHERE id = :id AND jsonb_array_length(COALESCE(evidence_json->'signals','[]'::jsonb)) > 30
+    """), {"id": row[0]})
+    return row[0], bool(row[1])
+
+
+def topics_to_enrich(db: Session, agent_id: str, limit: int, max_age_days: int = 14) -> List[Dict[str, Any]]:
+    return _rows(db.execute(text(f"""
+        SELECT {TOPIC_COLS} FROM blog_topic
+         WHERE agent_id = :a AND status IN ('SUGGESTED','ACCEPTED')
+           AND (metrics_at IS NULL OR metrics_at < now() - (CAST(:d AS integer) * interval '1 day'))
+         ORDER BY metrics_at NULLS FIRST, buyer_fit DESC, last_seen_at DESC LIMIT :n
+    """), {"a": agent_id, "d": int(max_age_days), "n": int(limit)}).mappings())
+
+
+def open_topics(db: Session, agent_id: str) -> List[Dict[str, Any]]:
+    return _rows(db.execute(text(f"SELECT {TOPIC_COLS} FROM blog_topic WHERE agent_id = :a AND status IN "
+                                 "('SUGGESTED','ACCEPTED')"), {"a": agent_id}).mappings())
+
+
+def set_metrics(db: Session, topic_id: str, metrics: dict) -> None:
+    db.execute(text("""
+        UPDATE blog_topic SET metrics_json = metrics_json || CAST(:m AS jsonb), metrics_at = now(), updated_at = now()
+         WHERE id = :id
+    """), {"m": _j(metrics), "id": topic_id})
+
+
+def set_score(db: Session, topic_id: str, score: float, parts: dict) -> None:
+    db.execute(text("UPDATE blog_topic SET score = :s, score_json = CAST(:p AS jsonb) WHERE id = :id"),
+               {"s": round(float(score), 2), "p": _j(parts), "id": topic_id})
+
+
+def expire_topics(db: Session, agent_id: str, unseen_days: int = 60) -> int:
+    """SUGGESTED topics past expires_at (trend topics) or unseen for `unseen_days` become EXPIRED."""
+    return len(db.execute(text("""
+        UPDATE blog_topic SET status = 'EXPIRED', updated_at = now()
+         WHERE agent_id = :a AND status = 'SUGGESTED'
+           AND ((expires_at IS NOT NULL AND expires_at < now())
+                OR last_seen_at < now() - (CAST(:d AS integer) * interval '1 day'))
+        RETURNING id
+    """), {"a": agent_id, "d": int(unseen_days)}).fetchall())
+
+
+def list_topics(db: Session, agent_id: str, *, statuses: Sequence[str], kind: Optional[str], limit: int,
+                offset: int) -> List[Dict[str, Any]]:
+    params: Dict[str, Any] = {"a": agent_id, "st": list(statuses), "n": int(limit), "o": int(offset)}
+    where = "agent_id = :a AND status = ANY(CAST(:st AS VARCHAR[]))"
+    if kind:
+        where += " AND kind = :k"
+        params["k"] = kind
+    return _rows(db.execute(text(f"""
+        SELECT {TOPIC_COLS} FROM blog_topic WHERE {where} ORDER BY score DESC, last_seen_at DESC LIMIT :n OFFSET :o
+    """), params).mappings())
+
+
+def count_topics(db: Session, agent_id: str) -> Dict[str, int]:
+    return {r[0]: int(r[1]) for r in db.execute(text(
+        "SELECT status, count(*) FROM blog_topic WHERE agent_id = :a GROUP BY status"), {"a": agent_id})}
+
+
+def get_topic(db: Session, topic_id: str, institute_id: str) -> Optional[Dict[str, Any]]:
+    return _row(db.execute(text(f"SELECT {TOPIC_COLS} FROM blog_topic WHERE id = :id AND institute_id = :i"),
+                           {"id": topic_id, "i": institute_id}).mappings().first())
+
+
+def decide_topic(db: Session, topic_id: str, institute_id: str, *, status: str, user_id: Optional[str],
+                 reason: Optional[str] = None, post_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    row = db.execute(text("""
+        UPDATE blog_topic SET status = :st, decided_by = :u, decided_at = now(), reject_reason = :r,
+               post_id = CASE WHEN :st = 'SUGGESTED' THEN NULL ELSE COALESCE(:p, post_id) END, updated_at = now()
+         WHERE id = :id AND institute_id = :i RETURNING id
+    """), {"st": status, "u": user_id, "r": (reason or None) and reason[:500], "p": post_id, "id": topic_id,
+           "i": institute_id}).first()
+    return get_topic(db, topic_id, institute_id) if row else None
+
+
+def use_topic(db: Session, topic_id: str, institute_id: str, *, user_id: Optional[str],
+              post_id: Optional[str]) -> tuple[Optional[Dict[str, Any]], bool]:
+    """Generate was pressed on a suggestion: SUGGESTED / ACCEPTED -> IN_DRAFT, once. Returns (topic, moved);
+    moved is False when the topic was already taken (a second click, another admin, the scheduler)."""
+    row = db.execute(text("""
+        UPDATE blog_topic SET status = 'IN_DRAFT', decided_by = :u, decided_at = now(),
+               post_id = COALESCE(:p, post_id), updated_at = now()
+         WHERE id = :id AND institute_id = :i AND status IN ('SUGGESTED','ACCEPTED') RETURNING id
+    """), {"u": user_id, "p": post_id, "id": topic_id, "i": institute_id}).first()
+    return get_topic(db, topic_id, institute_id), row is not None
+
+
+def topic_signals(db: Session, topic_id: str, limit: int = 50) -> List[Dict[str, Any]]:
+    return _rows(db.execute(text("""
+        SELECT source, text, url, hits, first_seen_at, last_seen_at FROM blog_topic_signal
+         WHERE topic_id = :t ORDER BY hits DESC, last_seen_at DESC LIMIT :n
+    """), {"t": topic_id, "n": int(limit)}).mappings())
+
+
+# ----------------------------------------------------------------------
+# what the institute is and already wrote (read-only)
+# ----------------------------------------------------------------------
+def institute_profile(db: Session, institute_id: str) -> Dict[str, Any]:
+    row = db.execute(text("""
+        SELECT name, type, country, state, city, website_url FROM institutes WHERE id = :i
+    """), {"i": institute_id}).mappings().first()
+    return _row(row) or {}
+
+
+def institute_courses(db: Session, institute_id: str, limit: int = 40) -> List[Dict[str, Any]]:
+    """Published / active courses: what the blog should sell. Long text is cut for the prompt."""
+    return _rows(db.execute(text("""
+        SELECT p.id, p.package_name AS name, p.comma_separated_tags AS tags,
+               LEFT(regexp_replace(COALESCE(p.why_learn, ''), '<[^>]+>', ' ', 'g'), 400) AS why_learn,
+               LEFT(regexp_replace(COALESCE(p.who_should_learn, ''), '<[^>]+>', ' ', 'g'), 400) AS who_should_learn,
+               LEFT(regexp_replace(COALESCE(p.about_the_course, ''), '<[^>]+>', ' ', 'g'), 600) AS about
+          FROM package p JOIN package_institute pi ON pi.package_id = p.id
+         WHERE pi.institute_id = :i AND p.status = 'ACTIVE'
+         ORDER BY COALESCE(p.is_course_published_to_catalaouge, FALSE) DESC, p.updated_at DESC NULLS LAST
+         LIMIT :n
+    """), {"i": institute_id, "n": int(limit)}).mappings())
+
+
+def institute_posts(db: Session, institute_id: str, limit: int = 300) -> List[Dict[str, Any]]:
+    """Existing catalogue blog posts (not archived): coverage check and REFRESH targets."""
+    return _rows(db.execute(text("""
+        SELECT id, slug, title, category, status, seo_title, LEFT(COALESCE(excerpt, ''), 200) AS excerpt,
+               published_at, updated_at
+          FROM catalogue_blog_post WHERE institute_id = :i AND status <> 'ARCHIVED'
+         ORDER BY COALESCE(published_at, updated_at) DESC NULLS LAST LIMIT :n
+    """), {"i": institute_id, "n": int(limit)}).mappings())
+
+
+def institute_hosts(db: Session, institute_id: str) -> List[str]:
+    rows = db.execute(text("""
+        SELECT DISTINCT lower(CASE WHEN subdomain IS NULL OR subdomain = '' OR subdomain = '@' THEN domain
+                                   ELSE subdomain || '.' || domain END)
+          FROM institute_domain_routing WHERE institute_id = :i AND domain IS NOT NULL
+    """), {"i": institute_id}).fetchall()
+    return [r[0] for r in rows if r[0]]
+
+
+def call_questions(db: Session, institute_id: str, since_days: int = 30, limit: int = 400) -> List[str]:
+    """Questions and objections leads raised on analysed calls (text only, no ids)."""
+    rows = db.execute(text("""
+        SELECT q.value AS q FROM call_intelligence ci,
+               jsonb_array_elements(COALESCE(ci.analysis_json->'call_analysis'->'questions_by_lead', '[]'::jsonb)) q
+         WHERE ci.institute_id = :i AND ci.call_started_at > now() - (CAST(:d AS integer) * interval '1 day')
+        UNION ALL
+        SELECT o.value->'objection' FROM call_intelligence ci,
+               jsonb_array_elements(COALESCE(ci.analysis_json->'call_analysis'->'objections', '[]'::jsonb)) o
+         WHERE ci.institute_id = :i AND ci.call_started_at > now() - (CAST(:d AS integer) * interval '1 day')
+        LIMIT :n
+    """), {"i": institute_id, "d": int(since_days), "n": int(limit)}).fetchall()
+    out = []
+    for (v,) in rows:
+        if isinstance(v, str):
+            out.append(v)
+        elif isinstance(v, dict) and v.get("question"):
+            out.append(str(v["question"]))
+    return out
+
+
+def chat_questions(db: Session, institute_id: str, since_days: int = 30, limit: int = 400) -> List[str]:
+    """What site visitors asked the site assistant (user turns only)."""
+    rows = db.execute(text("""
+        SELECT LEFT(m.content, 300) FROM site_assistant_message m
+          JOIN site_assistant_conversation c ON c.id = m.conversation_id
+         WHERE c.institute_id = :i AND m.role = 'user' AND c.channel <> 'PREVIEW'
+           AND m.created_at > now() - (CAST(:d AS integer) * interval '1 day')
+         ORDER BY m.created_at DESC LIMIT :n
+    """), {"i": institute_id, "d": int(since_days), "n": int(limit)}).fetchall()
+    return [r[0] for r in rows if r[0]]
+
+
+__all__ = [n for n in dir() if not n.startswith("_")]

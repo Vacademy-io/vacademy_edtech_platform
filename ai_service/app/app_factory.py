@@ -53,6 +53,7 @@ from .routers.knowledge_base import router as knowledge_base_router
 from .routers.course_knowledge import router as course_knowledge_router
 from .routers.course_knowledge_links import router as course_knowledge_links_router
 from .routers.lead_agent import router as lead_agent_router
+from .routers.blog_topics import router as blog_topics_router
 from .routers.kb_paper import router as kb_paper_router
 from .routers.kb_companion import router as kb_companion_router
 from .routers.read_aloud import router as read_aloud_router
@@ -237,6 +238,12 @@ async def _lifespan(app: FastAPI):
         start_lead_agent_workers()
     except Exception as exc:  # noqa: BLE001
         _logger.warning("lead agent workers startup skipped: %s", exc)
+    # Blog topic researcher loop: idle while blog_topics.enabled is off.
+    try:
+        from .services.blog_topics.scheduler import start as start_blog_topics
+        start_blog_topics()
+    except Exception as exc:  # noqa: BLE001
+        _logger.warning("blog topics scheduler startup skipped: %s", exc)
 
     # MCP: the Streamable HTTP session manager needs a task group alive for the
     # whole app lifetime. Mounting the SDK's ASGI app bypasses its own lifespan,
@@ -249,6 +256,7 @@ async def _lifespan(app: FastAPI):
             await _drain_ai_video_legs(_logger)
             await _stop_course_knowledge_worker(_logger)
             await _stop_lead_agent_workers(_logger)
+            await _stop_blog_topics(_logger)
         return
 
     try:
@@ -304,6 +312,7 @@ async def _lifespan(app: FastAPI):
         await _drain_ai_video_legs(_logger)
         await _stop_course_knowledge_worker(_logger)
         await _stop_lead_agent_workers(_logger)
+        await _stop_blog_topics(_logger)
 
 
 async def _drain_ai_video_legs(logger: logging.Logger) -> None:
@@ -338,6 +347,15 @@ async def _stop_lead_agent_workers(logger: logging.Logger) -> None:
         await stop_lead_agent_workers()
     except Exception as exc:  # noqa: BLE001
         logger.warning("lead agent workers shutdown skipped: %s", exc)
+
+
+async def _stop_blog_topics(logger: logging.Logger) -> None:
+    """Shutdown: cancel the blog topic researcher loop (a crash here must not block shutdown)."""
+    try:
+        from .services.blog_topics.scheduler import stop
+        await stop()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("blog topics scheduler shutdown skipped: %s", exc)
 
 
 def api_docs_enabled() -> bool:
@@ -549,6 +567,7 @@ def create_app() -> FastAPI:
     app.include_router(course_knowledge_links_router, prefix=settings.api_base_path)
     # Lead Agent (admin_core V612 tables): admin API + Chrome extension protocol.
     app.include_router(lead_agent_router, prefix=settings.api_base_path)
+    app.include_router(blog_topics_router, prefix=settings.api_base_path)
     # Question papers generated from a knowledge base (V436). Shares the
     # /knowledge-base/v1 prefix and the same Caller auth dependency.
     app.include_router(kb_paper_router, prefix=settings.api_base_path)
