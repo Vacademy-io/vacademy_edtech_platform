@@ -72,7 +72,8 @@ SYSTEM = (
     "You are the content strategist of an education institute's blog. You receive search signals people "
     "produced (autocomplete suggestions, People-also-ask questions, forum threads, competitors' new posts, "
     "news, questions leads asked on calls and in chat, AI-assistant follow-ups, Keyword Planner ideas) and "
-    "group them into blog post topics that would bring the institute's future learners to its site.\n"
+    "group them into blog post topics that would bring the institute's future learners to its site and turn "
+    "them into enquiries.\n"
     "Rules:\n"
     "- One topic = one post = one primary keyword. Merge near-duplicates. Prefer the phrasing people search.\n"
     "- If a signal belongs to one of the EXISTING TOPICS, return that topic with existing_keyword set.\n"
@@ -81,6 +82,13 @@ SYSTEM = (
     "- Never suggest a topic like a REJECTED one (read the reasons), nor anything in the brief's avoid list.\n"
     "- Drop navigational searches for other brands, spam, and anything unrelated to the audience.\n"
     "- Leads' questions are already anonymised; never put a person, phone or place of a person in a topic.\n"
+    "- Write for THIS institute, not a generic one: use its BRAND, CATEGORY, LOCAL AREAS and SELLING POINTS. "
+    "  Local signals (source local / maps, or a city in the text) make local topics with the place in the "
+    "  title and keyword, e.g. 'Best NEET coaching in Indore (2027): fees, results, batches'.\n"
+    "- RIVALS are real institutes around it or named by its leads. Signals about a rival (source rival) "
+    "  make COMPARISON ('<Brand> vs <Rival>') or ALTERNATIVES ('<Rival> alternatives in <City>') topics; "
+    "  name the rivals the post covers in competitors, only from RIVALS. The institute is one fair option, "
+    "  never a fake winner; claims about it come only from SELLING POINTS.\n"
     "- Prefer buyer topics: a reader comparing options, looking for alternatives, or asking about fees and "
     "  choice is closest to enrolling. Signals like '[name] vs', '[name] alternatives', 'best ... for' "
     "  make COMPARISON, ALTERNATIVES and BEST_LIST topics; name what they compare in competitors.\n"
@@ -89,10 +97,17 @@ SYSTEM = (
 
 
 def _prompt(brief: Dict[str, Any], signals: List[Dict[str, Any]], topics: List[Dict[str, Any]],
-            posts: List[Dict[str, Any]]) -> str:
-    lines = ["BRIEF:", json.dumps({k: brief.get(k) for k in ("audience", "offer", "country", "languages",
+            posts: List[Dict[str, Any]], rivals: Optional[List[Dict[str, Any]]] = None) -> str:
+    lines = ["BRIEF:", json.dumps({k: brief.get(k) for k in ("brand", "category", "local_areas", "audience", "offer",
+                                                              "country", "languages", "selling_points",
                                                               "competitors", "avoid")},
-                                  ensure_ascii=False), "", "EXISTING TOPICS (keyword | status | title | reject reason):"]
+                                  ensure_ascii=False)]
+    if rivals:
+        lines += ["", "RIVALS (name | where found | Google rating | website):"]
+        lines += [f"- {r['name']} | {r.get('source')} | "
+                  + (f"{r['rating']}★ ({r.get('reviews') or 0} reviews)" if r.get("rating") else "-")
+                  + f" | {r.get('domain') or '-'}" for r in rivals[:12]]
+    lines += ["", "EXISTING TOPICS (keyword | status | title | reject reason):"]
     for t in topics:
         lines.append(f"- {t['primary_keyword']} | {t['status']} | {t['title']}"
                      + (f" | {t['reject_reason']}" if t.get("reject_reason") else ""))
@@ -149,7 +164,7 @@ def to_rows(out: ClusterOut, signals: List[Dict[str, Any]], topics: List[Dict[st
 
 
 async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallContext,
-              max_batches: int = MAX_BATCHES) -> Dict[str, int]:
+              max_batches: int = MAX_BATCHES, rivals: Optional[List[Dict[str, Any]]] = None) -> Dict[str, int]:
     """Clusters up to max_batches batches of new signals. Returns {"batches", "topics_new", "topics_seen"}."""
     stats = {"batches": 0, "topics_new": 0, "topics_seen": 0}
     for _ in range(max_batches):
@@ -160,7 +175,7 @@ async def run(agent: Dict[str, Any], brief: Dict[str, Any], *, ctx: llm.CallCont
         signals, topics, posts = await asyncio.to_thread(load)
         if not signals:
             break
-        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts), ClusterOut, purpose="cluster", ctx=ctx)
+        out = await llm.ask(SYSTEM, _prompt(brief, signals, topics, posts, rivals), ClusterOut, purpose="cluster", ctx=ctx)
         rows = to_rows(out, signals, topics, posts)
 
         def save():

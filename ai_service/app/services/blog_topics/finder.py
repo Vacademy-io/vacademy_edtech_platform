@@ -3,8 +3,9 @@
 Nothing runs in the background. A run:
   1. brief    the niche brief (built by AI the first time, then reused for 30 days)
   2. collect  Google suggestions, People also ask, forums, news, competitors' new posts, the leads'
-              questions and Keyword Planner ideas, all at once, on search terms rotated each run so
-              "Find another" digs somewhere new
+              questions and Keyword Planner ideas, plus local searches and the rivals around the
+              institute (Google Maps) and what people search about them, all at once, on search terms
+              rotated each run so "Find another" digs somewhere new
   3. group    the AI groups what was found into topics (merging into the ones found before)
   4. measure  search volume and the top 10 for the best few candidates
   5. rank     score, pick ONE new-post topic, and say why it beats the runners-up
@@ -116,7 +117,8 @@ def _fresh(t: Dict[str, Any]) -> bool:
     return (datetime.now(timezone.utc) - when).days < METRICS_FRESH_DAYS
 
 
-def candidates(agent_id: str, exclude: Sequence[str]) -> List[Dict[str, Any]]:
+def candidates(agent_id: str, exclude: Sequence[str], brief: Optional[Dict[str, Any]] = None,
+               rivals: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
     """Open new-post topics not yet shown in this sitting, best first by their current score."""
     skip = set(exclude or ())
     with btdb.session() as db:
@@ -124,7 +126,7 @@ def candidates(agent_id: str, exclude: Sequence[str]) -> List[Dict[str, Any]]:
     out = [t for t in rows if t["id"] not in skip]
     for t in out:
         if not (t.get("score_json") or {}).get("parts"):
-            s = scoring.score(t)
+            s = scoring.score(t, brief, rivals)
             t["score"], t["score_json"] = s["score"], {"parts": s["parts"], "notes": s["notes"]}
     return sorted(out, key=lambda t: -float(t.get("score") or 0))
 
@@ -152,6 +154,7 @@ async def _collect(agent: Dict[str, Any], brief: Dict[str, Any], cursor: Dict[st
         guarded("competitors", competitors_capped()),
         guarded("internal", collectors.internal(agent, cursor)),
         guarded("planner_ideas", collectors.planner_ideas(brief, counter)),
+        guarded("local_and_rivals", collectors.local_and_rivals(brief, cursor, counter)),
     )
     signals: List[Dict[str, Any]] = []
     found: Dict[str, int] = {}
@@ -187,27 +190,29 @@ async def run(agent: Dict[str, Any], job_id: str, user_id: Optional[str], exclud
         await step("collect")
         found = await _collect(agent, brief, cursor, counter)
 
+        rivals = cursor.get("rivals") or []
+
         await step("group")
         try:
-            await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES)
+            await clustering.run(agent, brief, ctx=ctx, max_batches=GROUP_BATCHES, rivals=rivals)
         except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
             logger.warning("blog topics: grouping failed for %s: %s", agent_id, exc)
 
         await step("measure")
-        pool = await asyncio.to_thread(candidates, agent_id, exclude)
+        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals)
         stale = [t for t in pool[:MEASURE_TOP] if not _fresh(t)]
         await scoring.enrich_topics(stale, brief, counter)
 
         await step("rank")
-        await asyncio.to_thread(scoring.rescore_all, agent_id)
-        pool = await asyncio.to_thread(candidates, agent_id, exclude)
+        await asyncio.to_thread(scoring.rescore_all, agent_id, brief, rivals)
+        pool = await asyncio.to_thread(candidates, agent_id, exclude, brief, rivals)
         if not pool:
             await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
                 "status": "done", "topic_id": None, "finished_at": _now(), "found": found,
                 "credits": await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)})
             return
         top, others = pool[0], pool[1:4]
-        why = scoring.explain(top, others)
+        why = scoring.explain(top, others, brief, rivals)
         credits = await asyncio.to_thread(charge, institute_id, user_id, job_id, cost)
         await asyncio.to_thread(_db, store.set_find, agent_id, job_id, {
             "status": "done", "topic_id": top["id"], "why": why, "found": found,

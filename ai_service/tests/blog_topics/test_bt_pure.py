@@ -130,14 +130,14 @@ def test_momentum_flat_rising_falling_and_unknown():
 def test_score_neutral_without_data_and_rewards_fit():
     base = {"intent": "COMMERCIAL", "buyer_fit": 3, "metrics_json": {}, "evidence_json": {"sources": {"paa": 2}}}
     s = scoring.score(base)
-    assert set(s["parts"]) == {"fit", "volume", "winnability", "momentum", "evidence"}
+    assert set(s["parts"]) == {"fit", "lead", "volume", "winnability", "momentum", "evidence"}
     assert "volume: no data yet" in s["notes"]
-    assert s["parts"]["volume"]["points"] == 10.0  # half of 20
+    assert s["parts"]["volume"]["points"] == 7.5  # half of 15
     low = scoring.score({**base, "buyer_fit": 0, "intent": "INFORMATIONAL"})
     assert low["score"] < s["score"]
     rich = scoring.score({**base, "metrics_json": {"volume_total": 10000, "difficulty": 10, "momentum": 1.0},
                           "evidence_json": {"sources": {"paa": 3, "call": 2, "forum": 1}}})
-    assert rich["score"] > 90
+    assert rich["score"] > 80
     # comparison and alternatives readers are closest to buying
     info = {**base, "buyer_fit": 2, "intent": "INFORMATIONAL"}
     assert scoring.score({**info, "format": "COMPARISON"})["score"] > scoring.score({**info, "format": "HOW_TO"})["score"]
@@ -217,8 +217,11 @@ def test_brief_normalize_cleans_country_domains_and_dupes():
 
 def test_brief_rebuild_rules():
     now = datetime.now(timezone.utc)
-    auto = {"brief_json": {"x": 1}, "brief_source": "AUTO", "brief_hash": "h", "brief_built_at": now.isoformat()}
+    auto = {"brief_json": {"x": 1, "version": brief_mod.BRIEF_VERSION}, "brief_source": "AUTO", "brief_hash": "h",
+            "brief_built_at": now.isoformat()}
     assert not brief_mod.needs_rebuild(auto, "h")
+    # a brief from before the institute data (version 1) is rebuilt once
+    assert brief_mod.needs_rebuild({**auto, "brief_json": {"x": 1}}, "h")
     assert brief_mod.needs_rebuild(auto, "other")
     assert brief_mod.needs_rebuild({**auto, "brief_built_at": (now - timedelta(days=31)).isoformat()}, "h")
     assert not brief_mod.needs_rebuild({**auto, "brief_source": "EDITED"}, "other")
@@ -396,3 +399,106 @@ def test_store_sql_has_no_digit_bind_params():
             sql = re.sub(r"\{[A-Z_]+\}", "x", sql)
         bad = [n for n in text(sql).compile().binds if not re.match(r"[A-Za-z_]", n)]
         assert not bad, f"bind params {bad} in: {sql.strip()[:120]}"
+
+
+# ----------------------------------------------------------------------
+# institute data, local searches and rivals
+# ----------------------------------------------------------------------
+BRIEF = {"brand": "Sharma Academy", "category": "NEET coaching", "local_areas": ["Indore", "Dewas"],
+         "rival_names": ["Allen"], "own_hosts": ["sharmaacademy.in"], "country": "in", "languages": ["en"]}
+
+
+def test_website_text_keeps_readable_copy_only():
+    site = json.dumps({"pages": [{"sections": [
+        {"type": "hero", "props": {"title": "Indore's NEET coaching since 2009", "subtitle": "<b>Small batches</b> of 30",
+                                   "image": "https://cdn.x/y.png", "bg": "#ff0000"}},
+        {"type": "testimonials", "items": [{"quote": "Got AIR 512 after one year here", "name": "Riya"}]},
+        {"type": "stats", "props": {"title": "Indore's NEET coaching since 2009"}}]}]})
+    t = brief_mod.website_text([site, "not json"])
+    assert t.splitlines() == ["Indore's NEET coaching since 2009", "Small batches of 30",
+                              "Got AIR 512 after one year here"]
+
+
+def test_brief_normalize_keeps_institute_fields():
+    b = brief_mod.normalize({"audience": "a", "offer": "o", "country": "India", "languages": ["en"], "seeds": ["x"],
+                             "buyer_queries": [], "competitors": [], "brand": " Sharma  Academy ",
+                             "category": "NEET coaching", "local_areas": ["Indore", "indore", "Dewas"],
+                             "selling_points": ["Since 2009"], "rival_names": ["Allen", "Aakash"]})
+    assert b["brand"] == "Sharma Academy" and b["local_areas"] == ["Indore", "Dewas"]
+    assert b["rival_names"] == ["Allen", "Aakash"] and b["version"] == brief_mod.BRIEF_VERSION
+
+
+def test_merge_rivals_leads_maps_and_search_without_self():
+    places = [{"name": "Allen Career Institute Indore", "rating": 4.5, "reviews": 900, "website": "https://allen.ac.in"},
+              {"name": "Sharma Academy", "rating": 4.8, "reviews": 50, "website": "https://sharmaacademy.in"},
+              {"name": "Motion Education", "rating": 4.2, "reviews": 300, "website": None}]
+    out = collectors.merge_rivals([], places, BRIEF, {"pw.live": 3, "reddit.com": 9, "allen.ac.in": 4, "once.in": 1})
+    names = [r["name"] for r in out]
+    # the lead-named "Allen" and the Maps "Allen Career Institute Indore" are one rival, with the Maps rating
+    assert names == ["Allen", "Motion Education", "pw.live"]
+    assert out[0]["source"] == "leads" and out[0]["rating"] == 4.5 and out[0]["domain"] == "allen.ac.in"
+    assert out[2]["source"] == "search"
+    assert collectors.merge_rivals([], [{"name": "IIT Academy"}], {**BRIEF, "rival_names": ["IIT"]}, {}) \
+        == [{"name": "IIT", "domain": None, "rating": None, "reviews": None, "address": None, "source": "leads"},
+            {"name": "IIT Academy", "domain": None, "rating": None, "reviews": None, "address": None, "source": "maps"}]
+
+
+def test_local_and_rivals_collects_maps_local_and_rival_searches(no_cache, monkeypatch):
+    calls = []
+
+    class FakeSerper:
+        async def places(self, q, **kw):
+            calls.append(("places", q))
+            return [{"name": "Allen Career Institute", "rating": 4.5, "reviews": 900, "website": "https://allen.ac.in"}]
+
+        async def serp(self, q, **kw):
+            calls.append(("serp", q))
+            return {"paa": [{"question": "Which is the best NEET coaching in Indore?"}],
+                    "organic": [{"url": "https://allen.ac.in/indore", "rank": 1}]}
+
+    class FakeSuggest:
+        async def suggest(self, q, **kw):
+            calls.append(("suggest", q))
+            return [f"{q} 2027"]
+
+    monkeypatch.setattr(providers, "serper", lambda: FakeSerper())
+    monkeypatch.setattr(providers, "suggest", lambda: FakeSuggest())
+    cursor = {}
+    signals, note = asyncio.run(collectors.local_and_rivals(BRIEF, cursor, None))
+    assert note is None
+    by = {}
+    for s in signals:
+        by.setdefault(s["source"], []).append(s["text"])
+    assert by["maps"][0].startswith("Top NEET coaching in Indore on Google Maps: Allen Career Institute (4.5★")
+    assert "best NEET coaching in Indore 2027" in by["local"]
+    assert "Which is the best NEET coaching in Indore?" in by["local"]
+    assert "NEET coaching in Dewas 2027" in by["local"]
+    assert by["rival"][:2] == ["Allen vs 2027", "Allen fees 2027"]
+    assert cursor["rivals"][0]["name"] == "Allen" and cursor["rivals"][0]["rating"] == 4.5
+
+
+def test_lead_intent_rewards_local_rival_and_buying_topics():
+    generic = {"primary_keyword": "what is neet", "title": "What is NEET", "format": "HOW_TO",
+               "evidence_json": {"sources": {"paa": 1}}}
+    local = {**generic, "primary_keyword": "best neet coaching in indore fees", "title": "Best NEET coaching in Indore",
+             "format": "BEST_LIST", "evidence_json": {"sources": {"local": 2, "call": 1}}}
+    rival = {**generic, "primary_keyword": "sharma academy vs allen", "title": "Sharma Academy vs Allen",
+             "format": "COMPARISON"}
+    assert scoring.lead_intent(generic, BRIEF) == 0.0
+    assert scoring.lead_intent(local, BRIEF) == 1.0
+    assert scoring.lead_intent(rival, BRIEF) == pytest.approx(0.75)
+
+
+def test_explain_names_the_rivals_and_the_place():
+    rivals = [{"name": "Allen Career Institute", "domain": "allen.ac.in", "rating": 4.5, "reviews": 900,
+               "source": "maps"}, {"name": "Motion", "domain": None, "source": "leads"}]
+    top = _scored({"id": "a", "title": "Allen vs Motion: NEET coaching in Indore", "format": "COMPARISON",
+                   "primary_keyword": "allen vs motion indore", "intent": "COMMERCIAL", "buyer_fit": 3,
+                   "plan_json": {"competitors": ["Allen", "Motion"]}, "evidence_json": {"sources": {"rival": 2}},
+                   "metrics_json": {"top_results": [{"rank": 2, "url": "https://www.allen.ac.in/indore"}]}})
+    why = scoring.explain(top, [], BRIEF, rivals)
+    assert why["reasons"][0] == "It targets people searching in Indore, where you are"
+    assert "Allen Career Institute (4.5★, 900 reviews) ranks #2 for it today; a better post can take that traffic" \
+        in why["reasons"]
+    assert "Your leads compare you with Motion" in why["reasons"]
+    assert [c["name"] for c in why["competing_with"]] == ["Allen Career Institute", "Motion"]

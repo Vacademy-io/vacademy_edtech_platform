@@ -32,7 +32,7 @@ import {
 
 const STEP_LABELS: Record<FindStep, string> = {
     brief: 'Understanding your courses',
-    collect: "Reading Google searches, forums, news and your leads' questions",
+    collect: "Reading Google searches, rivals near you, forums, news and your leads' questions",
     group: 'Grouping what people ask into topics',
     measure: 'Checking search volume and who ranks today',
     rank: 'Picking the best topic for you',
@@ -113,6 +113,37 @@ const Result = ({ job }: { job: FindJob }) => {
                                     className="mt-0.5 size-4 shrink-0 text-emerald-500"
                                 />
                                 {r}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {why && (why.competing_with ?? []).length > 0 && (
+                <div>
+                    <p className="text-sm font-medium text-neutral-800">Competing with</p>
+                    <ul className="mt-1.5 space-y-1">
+                        {(why.competing_with ?? []).map((r) => (
+                            <li key={r.name} className="text-sm text-neutral-700">
+                                {r.name}
+                                {r.rating != null && (
+                                    <span className="text-neutral-500">
+                                        {' '}
+                                        · {r.rating}★ ({(r.reviews ?? 0).toLocaleString()} reviews)
+                                    </span>
+                                )}
+                                {r.rank != null && (
+                                    <span className="text-neutral-500">
+                                        {' '}
+                                        · ranks #{r.rank} for this today
+                                    </span>
+                                )}
+                                {r.source === 'leads' && (
+                                    <span className="text-neutral-500">
+                                        {' '}
+                                        · your leads mention them
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ul>
