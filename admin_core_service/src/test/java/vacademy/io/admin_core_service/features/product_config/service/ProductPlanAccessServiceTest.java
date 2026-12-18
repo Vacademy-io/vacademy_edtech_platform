@@ -1,15 +1,24 @@
 package vacademy.io.admin_core_service.features.product_config.service;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import vacademy.io.admin_core_service.features.product_config.dto.ProductPlanAccessDTO;
 import vacademy.io.admin_core_service.features.product_config.dto.ProductPlanDTO;
+import vacademy.io.admin_core_service.features.product_config.dto.ProductSettingsDTO;
 
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ProductPlanAccessServiceTest {
 
@@ -88,5 +97,56 @@ class ProductPlanAccessServiceTest {
         ProductPlanAccessDTO paid = ProductPlanAccessService.decide("evalezy", buying,
                 new ProductPlanAccessService.LivePlan("evalezy_starter", null), PLANS, 12, null, NOW);
         assertEquals(ProductPlanAccessDTO.STATUS_PLAN, paid.getStatus());
+    }
+
+    /** access() for an Evalezy workspace with no live plan; its trial (when tagged one) ended long ago. */
+    private static ProductPlanAccessDTO accessOf(String leadTag, Boolean boughtPages) {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        PlatformProductService products = mock(PlatformProductService.class);
+        when(products.find("evalezy")).thenReturn(Optional.of(new ProductSettingsDTO()));
+        Timestamp ended = "FREE_TRIAL".equals(leadTag) ? Timestamp.from(NOW.minus(300, ChronoUnit.DAYS)) : null;
+        when(jdbc.query(contains("FROM institutes"), any(RowMapper.class), eq("inst")))
+                .thenReturn(List.of(new ProductPlanAccessService.InstituteRow("evalezy", leadTag, ended)));
+        when(jdbc.query(contains("institute_ai_subscription"), any(RowMapper.class), eq("inst"))).thenReturn(List.of());
+        var bought = when(jdbc.queryForObject(contains("PRODUCT_PAGES"), eq(Boolean.class), eq("inst")));
+        if (boughtPages == null) {
+            bought.thenThrow(new RuntimeException("db down"));
+        } else {
+            bought.thenReturn(boughtPages);
+        }
+        return new ProductPlanAccessService(jdbc, products).access("inst");
+    }
+
+    @Test
+    void aWorkspaceThatBoughtPagesIsPayAsYouGoNotALapsedTrial() {
+        ProductPlanAccessDTO a = accessOf("FREE_TRIAL", true);
+        assertTrue(a.isPayAsYouGo());
+        assertFalse(a.isTrialExpired());
+        assertNull(a.getTrialEndsAt());
+        assertEquals(1, a.getSeatLimit());
+    }
+
+    @Test
+    void aBuyAccountThatBoughtPagesInsteadIsNotHeldForPayment() {
+        ProductPlanAccessDTO a = accessOf("LEAD", true);
+        assertTrue(a.isPayAsYouGo());
+        assertEquals(ProductPlanAccessDTO.STATUS_TRIAL, a.getStatus());
+        assertEquals(1, a.getSeatLimit());
+    }
+
+    @Test
+    void withoutBoughtPagesNothingChanges() {
+        for (Boolean bought : new Boolean[] {false, null}) {
+            ProductPlanAccessDTO trial = accessOf("FREE_TRIAL", bought);
+            assertFalse(trial.isPayAsYouGo());
+            assertTrue(trial.isTrialExpired());
+            assertNotNull(trial.getTrialEndsAt());
+            assertEquals(ProductPlanAccessDTO.STATUS_PAYMENT_PENDING, accessOf("LEAD", bought).getStatus());
+        }
+        // Set up by us: still "managed", with no user limit, even after it buys pages.
+        ProductPlanAccessDTO managed = accessOf("PROD", true);
+        assertEquals(ProductPlanAccessDTO.STATUS_MANAGED, managed.getStatus());
+        assertFalse(managed.isPayAsYouGo());
+        assertNull(managed.getSeatLimit());
     }
 }

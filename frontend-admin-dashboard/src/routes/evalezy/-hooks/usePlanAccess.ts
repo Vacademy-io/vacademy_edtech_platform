@@ -29,6 +29,8 @@ export interface PlanAccess {
     seat_limit: number | null;
     trial_ends_at: string | null;
     trial_expired: boolean;
+    /** No plan, but it bought pages: "Pay as you go", not a trial. */
+    pay_as_you_go?: boolean;
     plans: ProductPlan[] | null;
     plan_validity_months: number | null;
     extra_credit_price_inr: number | null;
