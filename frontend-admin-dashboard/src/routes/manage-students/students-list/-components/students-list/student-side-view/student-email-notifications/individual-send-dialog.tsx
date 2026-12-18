@@ -51,6 +51,7 @@ import {
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { EmailDeliveryFields } from '@/components/messaging/EmailDeliveryFields';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { WhatsAppHeaderMediaField } from '@/components/messaging/WhatsAppHeaderMediaField';
 import {
     copyOptions,
     DEFAULT_EMAIL_DELIVERY,
@@ -294,6 +295,7 @@ export function IndividualSendDialog({
     // header component on every send of such a template — the sample approved with the
     // template is NOT attached automatically — so omitting it fails the whole send.
     const [headerMediaUrl, setHeaderMediaUrl] = useState('');
+    const [headerUploading, setHeaderUploading] = useState(false);
 
     // Custom fields setup (so we can show field names instead of IDs in the mapper)
     const [customFieldSetup, setCustomFieldSetup] = useState<CustomFieldSetupItem[]>([]);
@@ -325,6 +327,7 @@ export function IndividualSendDialog({
             setSelectedWaTemplate(null);
             setLanguageCode('en');
             setHeaderMediaUrl('');
+            setHeaderUploading(false);
             setVariableMapping({});
             setLiteralValues({});
             setIsSending(false);
@@ -576,7 +579,11 @@ export function IndividualSendDialog({
             case 2:
                 // A media-header template without its media is guaranteed to be rejected
                 // by the provider, so block it here instead of failing at send time.
-                return (!waHeaderKind || headerMediaUrl.trim() !== '') && !credentialsPending;
+                return (
+                    !headerUploading &&
+                    (!waHeaderKind || headerMediaUrl.trim() !== '') &&
+                    !credentialsPending
+                );
             default:
                 return false;
         }
@@ -589,6 +596,7 @@ export function IndividualSendDialog({
         selectedWaTemplate,
         waHeaderKind,
         headerMediaUrl,
+        headerUploading,
         credentialsPending,
     ]);
 
@@ -998,34 +1006,16 @@ export function IndividualSendDialog({
 
     // Media header input — rendered for any template whose header is IMAGE/VIDEO/DOCUMENT.
     // Without it the provider rejects the send outright, so it is a required field.
-    const renderHeaderMediaField = () => {
-        if (!waHeaderKind) return null;
-        const url = headerMediaUrl.trim();
-        const kindLabel = t(`mediaKind.${waHeaderKind}`);
-        return (
-            <div className="mb-4 space-y-2 rounded-md border bg-muted/30 p-4">
-                <Label>
-                    {t('headerMediaField.label', { kind: kindLabel })}{' '}
-                    <span className="text-danger-600">*</span>
-                </Label>
-                <Input
-                    value={headerMediaUrl}
-                    onChange={(e) => setHeaderMediaUrl(e.target.value)}
-                    placeholder="https://..."
-                />
-                <p className="text-xs text-muted-foreground">
-                    {t('headerMediaField.helpText', { kind: kindLabel })}
-                </p>
-                {waHeaderKind === 'image' && url && (
-                    <img
-                        src={url}
-                        alt={t('headerMediaField.previewAlt')}
-                        className="max-h-40 rounded-md border object-contain"
-                    />
-                )}
-            </div>
-        );
-    };
+    const renderHeaderMediaField = () =>
+        waHeaderKind ? (
+            <WhatsAppHeaderMediaField
+                kind={waHeaderKind}
+                value={headerMediaUrl}
+                onChange={setHeaderMediaUrl}
+                disabled={isSending}
+                onUploadingChange={setHeaderUploading}
+            />
+        ) : null;
 
     const serverFilledNote =
         serverFilledKeys.length > 0 ? (
