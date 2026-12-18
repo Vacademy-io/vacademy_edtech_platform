@@ -2,7 +2,6 @@ import { noteServerTime } from '@/lib/auth/server-time';
 import { clientRenewsHeaders } from '@/lib/auth/client-renews';
 import {
     bodyMentionsUnsupportedClient,
-    deviceTrustBody,
     isSecondStepChallenge,
     parseSignInAnswer,
     signInAnswerSchema,
@@ -60,7 +59,6 @@ async function loginUser(
             password: password,
             client_name: 'ADMIN_PORTAL',
             institute_id: INSTITUTE_ID,
-            ...deviceTrustBody(),
         }),
     });
 

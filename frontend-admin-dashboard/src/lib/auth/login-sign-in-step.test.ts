@@ -55,7 +55,8 @@ describe('admin password sign-in', () => {
         setDeviceTrust('dt-9');
         fetchMock.mockResolvedValue(reply(200, { accessToken: 'a', refreshToken: 'r' }));
         await loginUser('u', 'p');
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body).device_trust).toBe('dt-9');
+        expect(fetchMock.mock.calls[0][1].headers['X-Sign-In-Device']).toBe('dt-9');
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('device_trust');
     });
 
     it('returns a challenge instead of tokens when asked', async () => {

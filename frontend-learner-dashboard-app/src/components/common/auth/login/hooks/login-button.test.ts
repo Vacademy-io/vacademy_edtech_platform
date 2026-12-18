@@ -68,7 +68,8 @@ describe("learner password sign-in", () => {
       reply(200, { accessToken: "a", refreshToken: "r", instituteId: "i" }),
     );
     await loginUser("u", "p");
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).device_trust).toBe("dt");
+    expect(fetchMock.mock.calls[0][1].headers["X-Sign-In-Device"]).toBe("dt");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty("device_trust");
   });
 
   it("stops at a challenge without storing anything, even with the lowercase retry", async () => {
