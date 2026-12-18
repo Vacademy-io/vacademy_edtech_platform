@@ -64,6 +64,23 @@ public class OTPService {
         reuseGraceSeconds = Math.max(0, seconds);
     }
 
+    /**
+     * A sign-in sent twice (a double tap, a retried request) reaches here after the first one has
+     * already used the code. For this many seconds from the first correct entry the repeat signs in
+     * as well, so the person never sees an error for a sign-in that worked. 0 turns it off.
+     */
+    static volatile int repeatGraceSeconds = 20;
+
+    @org.springframework.beans.factory.annotation.Value("${otp.single-use.repeat-grace-seconds:20}")
+    void setRepeatGraceSeconds(int seconds) {
+        repeatGraceSeconds = Math.max(0, Math.min(seconds, 60));
+    }
+
+    private static boolean usedMomentsAgo(OtpRepository otpRepository, String id) {
+        int seconds = repeatGraceSeconds;
+        return seconds > 0 && id != null && otpRepository.countUsedWithin(id, seconds) > 0;
+    }
+
     enum LimitMode { OFF, LOG, ENFORCE }
 
     /**
@@ -123,6 +140,17 @@ public class OTPService {
         String spent = isUsed(storedOtp.getIsVerified()) ? "used"
                 : isHeld(storedOtp.getIsVerified()) && otpRepository.countHeldLongerThan(id, reuseGraceSeconds) > 0
                         ? "grace_over" : null;
+        if ("used".equals(spent) && forLogin && usedMomentsAgo(otpRepository, id)) {
+            // The same sign-in sent again: still takes an attempt, so guesses stay limited.
+            if (otpRepository.takeVerifyAttempt(id, MAX_WRONG_ATTEMPTS) == 0) {
+                return false;
+            }
+            if (storedOtp.getOtp() == null || !storedOtp.getOtp().equals(enteredCode)) {
+                return false;
+            }
+            otpRepository.markVerified(id); // gives the attempt back
+            return true;
+        }
         if (spent != null && enforce) {
             logReuse(storedOtp, spent, true);
             return false;
@@ -195,7 +223,8 @@ public class OTPService {
             log.warn("OTP_USE_UNKNOWN_CODE");
             return !singleUseEnforced;
         }
-        if (otpRepository.consumeVerified(stored.get().getId()) > 0) {
+        if (otpRepository.consumeVerified(stored.get().getId()) > 0
+                || usedMomentsAgo(otpRepository, stored.get().getId())) {
             return true;
         }
         logReuse(stored.get(), "login_done", singleUseEnforced);

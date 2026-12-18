@@ -90,6 +90,14 @@ public interface OtpRepository extends JpaRepository<EmailOtp, String> {
             + "AND updated_at < now() - make_interval(secs => :seconds)", nativeQuery = true)
     long countHeldLongerThan(@Param("id") String id, @Param("seconds") int seconds);
 
+    /**
+     * 1 when the code is used and was first entered correctly less than {@code seconds} ago
+     * ({@code updated_at} keeps that moment once a sign-in holds the code).
+     */
+    @Query(value = "SELECT count(*) FROM email_otp WHERE id = :id AND " + USED + " "
+            + "AND updated_at > now() - make_interval(secs => :seconds)", nativeQuery = true)
+    long countUsedWithin(@Param("id") String id, @Param("seconds") int seconds);
+
     /** Wrong entries over all codes of this email address created in the last {@code minutes} minutes. */
     @Query(value = "SELECT COALESCE(SUM(" + WRONG + "), 0) FROM email_otp WHERE lower(email) = lower(:email) "
             + "AND created_at > now() - make_interval(mins => :minutes)", nativeQuery = true)
