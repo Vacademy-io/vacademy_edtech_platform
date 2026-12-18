@@ -22,6 +22,7 @@ import {
     Users,
 } from '@phosphor-icons/react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { ResetSecondStepButton } from '@/routes/dashboard/-components/SecondStepStaffTools';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import PhoneNumberInput from '@/components/design-system/phone-number-input';
@@ -805,6 +806,11 @@ export function MemberDetailsSheet({
                                 </MyButton>
                             </div>
                         )}
+                        <ResetSecondStepButton
+                            userId={member.id}
+                            name={firstName}
+                            className="mt-3"
+                        />
                     </section>
 
                     {/* Account */}

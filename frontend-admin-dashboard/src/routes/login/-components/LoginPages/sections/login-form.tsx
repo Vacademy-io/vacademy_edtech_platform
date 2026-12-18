@@ -9,7 +9,13 @@ import { Link } from '@tanstack/react-router';
 import { loginSchema } from '@/schemas/login/login';
 import { useEffect } from 'react';
 // Removed split-screen splash layout to center the login component
-import { loginUser, loginResponseSchema, SignInPausedError } from '@/hooks/login/login-button';
+import { loginUser, SignInPausedError, SignInUpdateNeededError } from '@/hooks/login/login-button';
+import {
+    isSecondStepChallenge,
+    type SecondStepChallenge,
+    type SignInAnswer,
+} from '@/lib/auth/sign-in-step';
+import { SecondStepCard } from './SecondStepForm';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAnimationStore } from '@/stores/login/animationStore';
 import { toast } from 'sonner';
@@ -107,6 +113,8 @@ export function LoginForm() {
     const [allowSignup, setAllowSignup] = useState(false);
     const [showInstituteSelection, setShowInstituteSelection] = useState(false);
     const [showSubOrgSelection, setShowSubOrgSelection] = useState(false);
+    // Set only when the server asks for the second sign-in step.
+    const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(loginSchema),
@@ -435,7 +443,11 @@ export function LoginForm() {
 
     const mutation = useMutation({
         mutationFn: (values: FormValues) => loginUser(values.username, values.password),
-        onSuccess: (response: z.infer<typeof loginResponseSchema>) => {
+        onSuccess: (response: SignInAnswer) => {
+            if (isSecondStepChallenge(response)) {
+                setSecondStep(response);
+                return;
+            }
             if (response) {
                 // Track successful login
                 amplitudeEvents.signIn('username_password');
@@ -468,6 +480,14 @@ export function LoginForm() {
                 timestamp: new Date().toISOString(),
             });
 
+            if (error instanceof SignInUpdateNeededError) {
+                toast.error(t('errors.loginErrorTitle'), {
+                    description: error.message,
+                    className: 'error-toast',
+                    duration: 6000,
+                });
+                return;
+            }
             toast.error(t('errors.loginErrorTitle'), {
                 description: t(
                     error instanceof SignInPausedError
@@ -617,6 +637,22 @@ export function LoginForm() {
     // Show institute selection if needed
     if (showInstituteSelection) {
         return <InstituteSelection onInstituteSelect={handleInstituteSelect} />;
+    }
+
+    if (secondStep) {
+        return (
+            <SecondStepCard
+                challenge={secondStep}
+                onBack={() => {
+                    setSecondStep(null);
+                    form.setValue('password', '');
+                }}
+                onSignedIn={(tokens) => {
+                    amplitudeEvents.signIn('username_password');
+                    return handlePostLoginRedirect(tokens.accessToken, tokens.refreshToken);
+                }}
+            />
+        );
     }
 
     return (

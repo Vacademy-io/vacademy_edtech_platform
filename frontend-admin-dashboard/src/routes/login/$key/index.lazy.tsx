@@ -5,7 +5,13 @@ import { setAuthorizationCookie } from '@/lib/auth/sessionUtility';
 import { handleLoginFlow, navigateFromLoginFlow } from '@/lib/auth/loginFlowHandler';
 import { loginSchema } from '@/schemas/login/login';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  isSecondStepChallenge,
+  type SecondStepChallenge,
+  type SignInTokens,
+} from '@/lib/auth/sign-in-step';
+import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepForm';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import CryptoJS from 'crypto-js';
@@ -36,24 +42,32 @@ function RouteComponent() {
   const { getPrimaryColorCode } = useTheme();
   const loaderColor = getCachedInstituteBranding()?.instituteThemeCode || getPrimaryColorCode();
 
+  const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
+
+  const finishSignIn = async (response: SignInTokens) => {
+    const result = await handleLoginFlow({
+      loginMethod: 'demo_account',
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+      queryClient
+    });
+
+    if (result.shouldShowInstituteSelection) {
+      window.location.href = '/login?showInstituteSelection=true';
+    } else {
+      navigateFromLoginFlow(result);
+    }
+  };
+
   const mutation = useMutation({
     mutationFn: (values: FormValues) => loginUser(values.username, values.password),
     onSuccess: async (response) => {
+      if (isSecondStepChallenge(response)) {
+        setSecondStep(response);
+        return;
+      }
       if (response) {
-        // Use centralized login flow
-        const result = await handleLoginFlow({
-          loginMethod: 'demo_account',
-          accessToken: response.accessToken,
-          refreshToken: response.refreshToken,
-          queryClient
-        });
-
-        if (result.shouldShowInstituteSelection) {
-          // For demo accounts, we'll redirect to institute selection page
-          window.location.href = '/login?showInstituteSelection=true';
-        } else {
-          navigateFromLoginFlow(result);
-        }
+        await finishSignIn(response);
       } else {
         toast.error(t('loginError'), {
           description: t('invalidCredentials'),
@@ -75,6 +89,16 @@ function RouteComponent() {
       });
     }, 10);
   }, []);
+
+  if (secondStep) {
+    return (
+      <SecondStepCard
+        challenge={secondStep}
+        onSignedIn={finishSignIn}
+        onBack={() => navigate({ to: '/login' })}
+      />
+    );
+  }
 
   return (
     <div className="flex h-screen w-screen flex-col items-center justify-center">

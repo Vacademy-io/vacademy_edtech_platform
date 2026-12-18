@@ -1,5 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { handleLoginFlow } from '@/lib/auth/loginFlowHandler';
+import { challengeFromAddress, type SignInTokens } from '@/lib/auth/sign-in-step';
+import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepForm';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { handleLoginOAuthCallback } from '@/hooks/login/oauth-login';
@@ -11,8 +14,28 @@ export const Route = createFileRoute('/login/oauth/redirect')({
 function OAuthRedirectHandler() {
     const { t } = useTranslation('loginOauthRedirect');
     const navigate = useNavigate();
+    // A social sign-in that needs the second step comes back with signInStep=<challenge>.
+    const [secondStep] = useState(() => challengeFromAddress(window.location.search));
+
+    const finishSecondStep = async (tokens: SignInTokens) => {
+        const result = await handleLoginFlow({
+            loginMethod: 'oauth',
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+        });
+        if (!result.success) {
+            window.location.href = '/login?error=student_access_denied';
+            return;
+        }
+        if (result.shouldShowInstituteSelection) {
+            window.location.href = '/login?showInstituteSelection=true';
+            return;
+        }
+        navigate({ to: result.redirectUrl || '/dashboard' });
+    };
 
     useEffect(() => {
+        if (secondStep) return;
                 const processOAuth = async () => {
             try {
                 const result = await handleLoginOAuthCallback();
@@ -49,7 +72,17 @@ function OAuthRedirectHandler() {
         };
 
         processOAuth();
-    }, [navigate]);
+    }, [navigate, secondStep]);
+
+    if (secondStep) {
+        return (
+            <SecondStepCard
+                challenge={secondStep}
+                onSignedIn={finishSecondStep}
+                onBack={() => navigate({ to: '/login' })}
+            />
+        );
+    }
 
     return (
         <div className="flex min-h-screen items-center justify-center">

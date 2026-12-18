@@ -11,6 +11,8 @@ import { Form } from '@/components/ui/form';
 import { loginOtp, loginPassword, requestOtp, type LoginResponse } from '../lib/api';
 import { completeSignIn } from '../lib/auth';
 import { PhoneApiError } from '../lib/http';
+import { isSecondStepChallenge, type SecondStepChallenge } from '@/lib/auth/sign-in-step';
+import { SecondStepForm } from '@/routes/login/-components/LoginPages/sections/SecondStepForm';
 import { fill, useStrings } from '../strings';
 import { TextField } from './fields';
 import { ActionButton } from './ui';
@@ -42,6 +44,7 @@ export function SignInForm({
     const [email, setEmail] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
 
     const passwordSchema = useMemo(
         () =>
@@ -80,6 +83,10 @@ export function SignInForm({
     });
 
     const finish = (response: LoginResponse): void => {
+        if (isSecondStepChallenge(response)) {
+            setSecondStep(response);
+            return;
+        }
         if (response.session_limit_exceeded) {
             window.location.assign(LOGIN_PATH);
             return;
@@ -129,6 +136,21 @@ export function SignInForm({
         setError(null);
         setMode(next);
     };
+
+    if (secondStep) {
+        return (
+            <section className="flex flex-col gap-4 rounded-lg border bg-card p-4" data-state="sign-in">
+                <SecondStepForm
+                    challenge={secondStep}
+                    onSignedIn={(tokens) => completeSignIn(tokens.accessToken, tokens.refreshToken)}
+                    onBack={() => {
+                        setSecondStep(null);
+                        passwordForm.setValue('password', '');
+                    }}
+                />
+            </section>
+        );
+    }
 
     return (
         <section className="flex flex-col gap-4 rounded-lg border bg-card p-4" data-state="sign-in">

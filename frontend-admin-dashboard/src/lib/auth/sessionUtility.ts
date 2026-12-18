@@ -336,7 +336,9 @@ const LOGOUT_PRESERVE_KEYS = [
 // Key PREFIXES whose entries also survive logout — per-surface layout choices
 // such as the leads "Manage Column" show/hide (crm-lead-columns:<surface>).
 // `crm-saved-views:` = a person's saved Recent Leads filter views, keyed by institute + user.
-const LOGOUT_PRESERVE_PREFIXES = ['crm-lead-columns:', 'crm-saved-views:'];
+// `vac_device_trust_` = "remember this device" from two-step sign-in (lib/auth/sign-in-step.ts):
+// it must outlive the session it was made in, or the next sign-in asks for a code again.
+const LOGOUT_PRESERVE_PREFIXES = ['crm-lead-columns:', 'crm-saved-views:', 'vac_device_trust_'];
 
 // Expire every cookie visible to this document on the current host AND every
 // parent domain (so legacy `.vacademy.io`-scoped cookies are removed too).

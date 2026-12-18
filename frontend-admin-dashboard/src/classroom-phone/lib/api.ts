@@ -28,6 +28,7 @@ import {
     isPanelApiError,
 } from '@/classroom-shared/apiTypes';
 import { expireSignIn, getAccessToken } from './auth';
+import { deviceTrustBody, signInStepHeaders } from '@/lib/auth/sign-in-step';
 import { isSignInFailure, PhoneApiError, request } from './http';
 
 const NAV_TIMEOUT_MS = 6000;
@@ -261,17 +262,21 @@ export interface LoginResponse {
     accessToken?: string | null;
     refreshToken?: string | null;
     session_limit_exceeded?: boolean;
+    /** Set (with no tokens) when the account must finish a second sign-in step. */
+    second_step_required?: boolean;
 }
 
 export const loginPassword = (username: string, password: string, instituteId?: string | null) =>
     data(
         request<LoginResponse>('/auth-service/v1/login-root', {
             method: 'POST',
+            headers: signInStepHeaders(),
             body: {
                 user_name: username,
                 password,
                 client_name: 'ADMIN_PORTAL',
                 ...(instituteId ? { institute_id: instituteId } : {}),
+                ...deviceTrustBody(),
             },
         })
     );
@@ -292,6 +297,7 @@ export const loginOtp = (email: string, otp: string, instituteId?: string | null
     data(
         request<LoginResponse>('/auth-service/v1/login-otp', {
             method: 'POST',
+            headers: signInStepHeaders(),
             body: {
                 user_name: email,
                 password: '',
