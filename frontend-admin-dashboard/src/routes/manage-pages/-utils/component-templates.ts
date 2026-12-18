@@ -1100,6 +1100,9 @@ export const buildComponentTemplates = (t: TFunction): Record<string, Omit<Compo
             columns: 3,
             limit: 6,
             days: 90,
+            openMode: 'popup', // or 'page': the class's own registration page
+            openInNewTab: false,
+            cardLabel: '', // empty = the visitor-language "View details"
             registerLabel: t('liveSessions.registerLabel'),
             showPrice: true,
         },

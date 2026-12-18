@@ -59,6 +59,9 @@ export const LiveSessionsPreview: React.FC<{ props: any }> = ({ props }) => {
                                         {s.is_paid ? `${s.currency ?? ''} ${s.price ?? ''}`.trim() : 'Free'}
                                     </span>
                                 )}
+                                <span className="text-xs font-medium text-primary-500">
+                                    {props.cardLabel?.trim() || 'View details'}
+                                </span>
                             </div>
                         </div>
                     ))}
