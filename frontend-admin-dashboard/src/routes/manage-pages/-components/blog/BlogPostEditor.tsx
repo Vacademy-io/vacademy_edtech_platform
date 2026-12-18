@@ -7,6 +7,7 @@ import {
     ArrowUp,
     Code,
     Eye,
+    Lightbulb,
     Plus,
     TextAa,
     Trash,
@@ -28,7 +29,6 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import type { BlogDraftPrefill } from '../../-stores/blog-manager-store';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -55,6 +55,8 @@ import {
     pickPreviewPlacement,
 } from './BlogPreviewDialog';
 import { getUserId } from '@/utils/userDetails';
+import { FindTopicsDialog } from './FindTopicsDialog';
+import { getTopicAgent, markTopicUsed, type BlogTopicSuggestion } from '../../-services/blog-topics-api';
 import {
     BLOG_MAX_RECOMMENDED_COURSES,
     createBlogPost,
@@ -509,17 +511,9 @@ interface BlogPostEditorProps {
     /** A brand-new post got its id — the host swaps to editing it. */
     onCreated: (postId: string) => void;
     onDirtyChange?: (dirty: boolean) => void;
-    /** A new post written from a suggested topic starts with these fields. */
-    prefill?: BlogDraftPrefill | null;
 }
 
-export const BlogPostEditor = ({
-    postId,
-    onBack,
-    onCreated,
-    onDirtyChange,
-    prefill,
-}: BlogPostEditorProps) => {
+export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: BlogPostEditorProps) => {
     const isNew = !postId || postId === 'new';
     const instituteId = getCurrentInstituteId();
     const { toast } = useToast();
@@ -537,20 +531,22 @@ export const BlogPostEditor = ({
         return (token && getTokenDecodedData(token)?.fullname) || '';
     }, []);
 
-    const [form, setForm] = useState<FormState>(() => {
-        const empty = emptyForm(authorDefault);
-        if (!isNew || !prefill) return empty;
-        return {
-            ...empty,
-            title: prefill.title,
-            category: prefill.category || '',
-            template: prefill.template || empty.template,
-            tagsText: (prefill.tags || []).join(', '),
-        };
-    });
+    const [form, setForm] = useState<FormState>(() => emptyForm(authorDefault));
     const [mode, setMode] = useState<Mode>('visual');
     const [dirty, setDirty] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
+    // "Find topics" (blog topic researcher): only for an institute Vacademy switched it on for;
+    // anywhere else the topics API answers 403 and the button stays hidden.
+    const [findTopicsOpen, setFindTopicsOpen] = useState(false);
+    const [pickedTopic, setPickedTopic] = useState<BlogTopicSuggestion | null>(null);
+    const topicsAccess = useQuery({
+        queryKey: ['blog-topics-agent'],
+        queryFn: getTopicAgent,
+        enabled: isNew,
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+    });
+    const canFindTopics = isNew && canWrite && topicsAccess.isSuccess;
     useEffect(() => {
         onDirtyChange?.(dirty);
     }, [dirty, onDirtyChange]);
@@ -588,6 +584,26 @@ export const BlogPostEditor = ({
             setMode(/<(iframe|figure|table|style|div)[\s>]/i.test(post.content_html || '') ? 'html' : 'visual');
         }
     }, [post]);
+
+    const pickTopic = (t: BlogTopicSuggestion) => {
+        const f = t.form;
+        setForm((prev) => {
+            const tags = prev.tagsText
+                .split(',')
+                .map((x) => x.trim())
+                .filter(Boolean);
+            if (!tags.some((x) => x.toLowerCase() === f.target_keyword.toLowerCase())) tags.push(f.target_keyword);
+            return {
+                ...prev,
+                title: f.title,
+                category: f.category || prev.category,
+                template: TEMPLATES.some((x) => x.key === f.layout) ? f.layout : prev.template,
+                tagsText: tags.join(', '),
+            };
+        });
+        setPickedTopic(t);
+        setDirty(true);
+    };
 
     const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
         setForm((f) => ({ ...f, [key]: value }));
@@ -690,6 +706,8 @@ export const BlogPostEditor = ({
                 description: thenPublish ? 'The post is live on every site with a Blog section.' : undefined,
             });
             if (isNew) {
+                // The topic leaves the suggestions once a post is written from it.
+                if (pickedTopic) markTopicUsed(pickedTopic.id, saved.id).catch(() => undefined);
                 onCreated(saved.id);
             }
         },
@@ -816,7 +834,18 @@ export const BlogPostEditor = ({
                 {/* Body */}
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="space-y-2">
-                        <Label>Title</Label>
+                        <div className="flex items-center justify-between gap-2">
+                            <Label>Title</Label>
+                            {canFindTopics && (
+                                <button
+                                    type="button"
+                                    onClick={() => setFindTopicsOpen(true)}
+                                    className="flex items-center gap-1 text-sm font-medium text-primary-500 hover:underline"
+                                >
+                                    <Lightbulb className="size-4" /> Find topics
+                                </button>
+                            )}
+                        </div>
                         <Input
                             value={form.title}
                             onChange={(e) => set('title', e.target.value)}
@@ -830,6 +859,70 @@ export const BlogPostEditor = ({
                             </span>
                         </p>
                     </div>
+
+                    {pickedTopic && (
+                        <div className="rounded-xl border border-primary-100 bg-primary-50/40 px-4 py-3 text-sm">
+                            <div className="flex items-start justify-between gap-2">
+                                <p className="font-medium text-neutral-800">
+                                    Writing brief · {pickedTopic.blog_type_label}
+                                </p>
+                                <button
+                                    type="button"
+                                    aria-label="Hide brief"
+                                    onClick={() => setPickedTopic(null)}
+                                    className="rounded p-0.5 text-neutral-400 hover:text-neutral-600"
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            </div>
+                            <dl className="mt-2 space-y-1.5 text-neutral-700">
+                                <div>
+                                    <dt className="inline font-medium">Target keyword: </dt>
+                                    <dd className="inline">{pickedTopic.form.target_keyword}</dd>
+                                </div>
+                                {pickedTopic.form.audience && (
+                                    <div>
+                                        <dt className="inline font-medium">Audience: </dt>
+                                        <dd className="inline">{pickedTopic.form.audience}</dd>
+                                    </div>
+                                )}
+                                {pickedTopic.form.competitors.length > 0 && (
+                                    <div>
+                                        <dt className="inline font-medium">Cover: </dt>
+                                        <dd className="inline">
+                                            {pickedTopic.form.competitors.join(', ')}
+                                        </dd>
+                                    </div>
+                                )}
+                                {pickedTopic.form.angle && (
+                                    <div>
+                                        <dt className="font-medium">Angle</dt>
+                                        <dd className="whitespace-pre-line">
+                                            {pickedTopic.form.angle}
+                                        </dd>
+                                    </div>
+                                )}
+                                {pickedTopic.form.sources.length > 0 && (
+                                    <div>
+                                        <dt className="font-medium">Sources to start from</dt>
+                                        <dd>
+                                            {pickedTopic.form.sources.map((src) => (
+                                                <a
+                                                    key={src.url}
+                                                    href={src.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer nofollow"
+                                                    className="block truncate text-primary-500 hover:underline"
+                                                >
+                                                    {src.title || src.url}
+                                                </a>
+                                            ))}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </div>
+                    )}
 
                     <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white">
                         <div className="space-y-3 border-b border-neutral-200 px-4 py-3">
@@ -1099,6 +1192,11 @@ export const BlogPostEditor = ({
                     </section>
                 </aside>
             </div>
+            <FindTopicsDialog
+                open={findTopicsOpen}
+                onOpenChange={setFindTopicsOpen}
+                onPick={pickTopic}
+            />
             {previewOpen && (
                 <BlogPreviewDialog
                     open

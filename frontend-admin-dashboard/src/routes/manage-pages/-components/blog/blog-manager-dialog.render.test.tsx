@@ -12,11 +12,6 @@ import { useBlogManagerStore } from '../../-stores/blog-manager-store';
 
 vi.mock('@/lib/auth/instituteUtils', () => ({ getCurrentInstituteId: () => 'inst-1' }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-const markTopicUsed = vi.fn(() => Promise.resolve());
-vi.mock('../../-services/blog-topics-api', async (orig) => ({
-    ...(await orig<Record<string, unknown>>()),
-    markTopicUsed: (...a: unknown[]) => markTopicUsed(...(a as [])),
-}));
 vi.mock('../../-hooks/use-catalogue-permissions', () => ({
     useCataloguePermissions: () => ({ canWrite: true, canPublish: true }),
 }));
@@ -69,9 +64,6 @@ vi.mock('./BlogPostEditor', () => ({
 
 beforeEach(() => {
     useBlogManagerStore.getState().close();
-    useBlogManagerStore.getState().setView('posts');
-    window.localStorage.removeItem('blogTopicsTab');
-    markTopicUsed.mockClear();
 });
 
 describe('BlogManagerDialog', () => {
@@ -98,28 +90,6 @@ describe('BlogManagerDialog', () => {
         act(() => useBlogManagerStore.getState().open('new'));
         expect(screen.getByTestId('editor-face').textContent).toBe('editor:new');
         fireEvent.click(screen.getByText('created'));
-        expect(screen.getByTestId('editor-face').textContent).toBe('editor:post-9');
-    });
-
-    it('keeps the Topics tab hidden until it is switched on', () => {
-        render(<BlogManagerDialog />);
-        act(() => useBlogManagerStore.getState().open());
-        expect(screen.queryByRole('button', { name: 'Topics' })).toBeNull();
-    });
-
-    it('shows the Topics tab when switched on, and links a draft saved from a topic', () => {
-        window.localStorage.setItem('blogTopicsTab', '1');
-        render(<BlogManagerDialog />);
-        act(() => useBlogManagerStore.getState().open());
-        fireEvent.click(screen.getByRole('button', { name: 'Topics' }));
-        expect(screen.queryByText('Results day')).toBeNull();
-        act(() =>
-            useBlogManagerStore
-                .getState()
-                .open('new', { title: 'Allen vs Aakash', topicId: 'topic-1' })
-        );
-        fireEvent.click(screen.getByText('created'));
-        expect(markTopicUsed).toHaveBeenCalledWith('topic-1', 'post-9');
         expect(screen.getByTestId('editor-face').textContent).toBe('editor:post-9');
     });
 });
