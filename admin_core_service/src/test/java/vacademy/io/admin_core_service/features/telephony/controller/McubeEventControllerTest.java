@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import vacademy.io.admin_core_service.features.telephony.core.CallEventBus;
 import vacademy.io.admin_core_service.features.telephony.core.CallLogService;
@@ -20,7 +21,9 @@ import vacademy.io.admin_core_service.features.telephony.persistence.entity.Inst
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.admin_core_service.features.telephony.providers.mcube.McubeCallRowFactory;
+import vacademy.io.admin_core_service.features.telephony.providers.mcube.McubeEventIngest;
 import vacademy.io.admin_core_service.features.telephony.providers.mcube.McubeProviderDescriptor;
+import vacademy.io.admin_core_service.features.telephony.providers.mcube.McubeStickyAgentService;
 import vacademy.io.admin_core_service.features.telephony.spi.dto.NormalizedCallEvent;
 import vacademy.io.admin_core_service.features.telephony.spi.dto.ProviderCredentials;
 
@@ -35,6 +38,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** MCUBE's account-wide push, sent over HTTP exactly as the cURL we hand MCUBE support. */
@@ -55,11 +59,16 @@ class McubeEventControllerTest {
     @Mock private CallLogService callLogService;
     @Mock private CallEventBus eventBus;
     @Mock private RecordingPersistenceService recordingService;
-    @InjectMocks private McubeEventController controller;
+    @Mock private McubeStickyAgentService stickyAgent;
+    @InjectMocks private McubeEventIngest ingest;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
+        McubeEventController controller = new McubeEventController();
+        ReflectionTestUtils.setField(controller, "configCache", configCache);
+        ReflectionTestUtils.setField(controller, "ingest", ingest);
+        ReflectionTestUtils.setField(controller, "stickyAgent", stickyAgent);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
         InstituteTelephonyConfig cfg = new InstituteTelephonyConfig();
         cfg.setProviderType("MCUBE");
@@ -96,5 +105,46 @@ class McubeEventControllerTest {
     @Test
     void crmCallsDoNotPromiseLiveProgress() {
         assertThat(new McubeProviderDescriptor().supports(ProviderCapability.REALTIME_EVENTS)).isFalse();
+    }
+
+    // ── sticky agent: the request MCUBE sends before connecting an incoming call ──
+
+    private static final String ROUTE = "/admin-core-service/v1/telephony/mcube/route/inst-1";
+
+    @Test
+    void routeAnswersTheAssignedCounsellorsAgentNumber() throws Exception {
+        when(stickyAgent.agentFor("inst-1", "9660584034"))
+                .thenReturn(new McubeStickyAgentService.Decision("9773313923", "Assigned counsellor"));
+
+        // MCUBE's sample: POST ?customerNo=, secret in a "token" header.
+        mvc.perform(post(ROUTE).queryParam("customerNo", "9660584034").header("token", "s3cret")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().json(
+                        "{\"status\":\"success\",\"message\":\"Assigned counsellor\",\"agentNo\":\"9773313923\"}"));
+    }
+
+    @Test
+    void routeWithoutAnOwnerLeavesTheCallToRoundRobin() throws Exception {
+        when(stickyAgent.agentFor("inst-1", "9660584034"))
+                .thenReturn(new McubeStickyAgentService.Decision(null, "Lead is discarded"));
+        mvc.perform(post(ROUTE).queryParam("customerNo", "9660584034").queryParam("key", "s3cret"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"status\":\"success\",\"agentNo\":\"\"}"));
+    }
+
+    @Test
+    void routeFaultStillAnswersSoTheCallIsNotBlocked() throws Exception {
+        when(stickyAgent.agentFor(any(), any())).thenThrow(new RuntimeException("db down"));
+        mvc.perform(post(ROUTE).queryParam("customerNo", "9660584034").queryParam("key", "s3cret"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"agentNo\":\"\"}"));
+    }
+
+    @Test
+    void routeRefusesAWrongSecret() throws Exception {
+        mvc.perform(post(ROUTE).queryParam("customerNo", "9660584034").header("token", "nope"))
+                .andExpect(status().isUnauthorized());
+        verify(stickyAgent, never()).agentFor(any(), any());
     }
 }
