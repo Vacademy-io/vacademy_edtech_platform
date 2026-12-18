@@ -27,6 +27,8 @@ import {
     type WhatsAppTemplateDTO,
 } from '@/routes/communication/whatsapp-templates/-services/template-api';
 import { getMessageTemplates, getMessageTemplate } from '@/services/message-template-service';
+import { useQuery } from '@tanstack/react-query';
+import { fetchMemberReferral, memberReferralQueryKey, type MemberReferral } from '@/services/member-referral';
 import type { MessageTemplate } from '@/types/message-template-types';
 import {
     TemplateSearchableSelect,
@@ -159,7 +161,7 @@ const buildSystemFields = (
 ): Array<{
     value: string;
     label: string;
-    resolve: (s: StudentTable, creds?: StudentCredentialsType | null) => string;
+    resolve: (s: StudentTable, creds?: StudentCredentialsType | null, referral?: MemberReferral | null) => string;
 }> => [
     { value: 'system:full_name', label: t('systemFields.fullName'), resolve: (s) => s.full_name || '' },
     {
@@ -206,9 +208,25 @@ const buildSystemFields = (
         label: t('systemFields.password'),
         resolve: (_s, creds) => creds?.password || '',
     },
+    {
+        value: 'referral:code',
+        label: 'Referral code',
+        resolve: (_s, _creds, referral) => referral?.referral_code || '',
+    },
+    {
+        value: 'referral:short_link',
+        label: 'Referral link (short)',
+        resolve: (_s, _creds, referral) => referral?.short_referral_link || '',
+    },
+    {
+        value: 'referral:link',
+        label: 'Referral link',
+        resolve: (_s, _creds, referral) => referral?.referral_link || '',
+    },
 ];
 
 const CREDENTIAL_MAPPINGS = ['system:username', 'system:password'];
+const REFERRAL_MAPPINGS = ['referral:code', 'referral:short_link', 'referral:link'];
 
 const buildStepTitlesEmail = (t: TFunction): string[] => [
     t('steps.selectTemplate'),
@@ -494,6 +512,21 @@ export function IndividualSendDialog({
     const credentials = credentialsQuery.data;
     const credentialsPending = needsCredentials && credentialsQuery.isFetching;
 
+    // Referral code/link are fetched only once a variable is mapped to one of them, mirroring
+    // credentials above. The endpoint mints a code for a member who has none, exactly as their
+    // referral profile does.
+    const needsReferral = Object.values(variableMapping).some((m) =>
+        REFERRAL_MAPPINGS.includes(m)
+    );
+    const referralStudentId = student?.user_id || student?.id || '';
+    const referralQuery = useQuery<MemberReferral>({
+        queryKey: memberReferralQueryKey(referralStudentId, instituteId),
+        queryFn: () => fetchMemberReferral(referralStudentId, instituteId),
+        enabled: open && needsReferral && !!referralStudentId && !!instituteId,
+    });
+    const referral = referralQuery.data;
+    const referralPending = needsReferral && referralQuery.isFetching;
+
     // Mapping options shown in dropdowns
     const mappingOptions = useMemo(() => {
         const customs = customFieldSetup
@@ -528,7 +561,7 @@ export function IndividualSendDialog({
             }
             if (mapping.startsWith('system:')) {
                 const sys = SYSTEM_FIELDS.find((f) => f.value === mapping);
-                return sys?.resolve(student, credentials) ?? '';
+                return sys?.resolve(student, credentials, referral) ?? '';
             }
             if (mapping.startsWith('custom:')) {
                 const fieldId = mapping.slice('custom:'.length);
@@ -536,7 +569,7 @@ export function IndividualSendDialog({
             }
             return '';
         },
-        [student, variableMapping, literalValues, SYSTEM_FIELDS, credentials]
+        [student, variableMapping, literalValues, SYSTEM_FIELDS, credentials, referral]
     );
 
     const resolvedVariables = useMemo(() => {
@@ -567,7 +600,7 @@ export function IndividualSendDialog({
                 case 2:
                     return subject.trim() !== '' && body.trim() !== '';
                 case 3:
-                    return !credentialsPending; // mapping optional
+                    return !credentialsPending && !referralPending; // mapping optional
                 default:
                     return false;
             }
@@ -582,7 +615,8 @@ export function IndividualSendDialog({
                 return (
                     !headerUploading &&
                     (!waHeaderKind || headerMediaUrl.trim() !== '') &&
-                    !credentialsPending
+                    !credentialsPending &&
+                    !referralPending
                 );
             default:
                 return false;
@@ -598,6 +632,7 @@ export function IndividualSendDialog({
         headerMediaUrl,
         headerUploading,
         credentialsPending,
+        referralPending,
     ]);
 
     const handleNext = useCallback(() => {
