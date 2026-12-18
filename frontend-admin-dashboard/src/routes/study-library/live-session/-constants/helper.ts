@@ -188,6 +188,8 @@ export interface LiveSessionStep2RequestDTO {
     // needs the institute's approved template). Always sent explicitly so
     // unchecking turns verification off server-side.
     require_email_verification?: boolean;
+    // Public class: list it in the course catalogue (website + Catalogue API).
+    publish_to_catalogue?: boolean;
     require_phone_verification?: boolean;
     // WhatsApp template for the phone OTP; empty string clears (institute default).
     whatsapp_otp_template_name?: string;
@@ -585,6 +587,7 @@ export function transformFormToDTOStep2(
         paymentVendor,
         requireEmailVerification,
         requirePhoneVerification,
+        publishToCatalogue,
         whatsappOtpTemplateName,
         recordingAutoLink,
         audiencePushEnabled,
@@ -722,6 +725,8 @@ export function transformFormToDTOStep2(
             vendor: paymentEnabled ? paymentVendor || null : null,
         },
         require_email_verification: !!requireEmailVerification,
+        // Only a public class can be in the catalogue.
+        publish_to_catalogue: accessType === AccessType.PUBLIC && !!publishToCatalogue,
         require_phone_verification: !!requirePhoneVerification,
         whatsapp_otp_template_name: requirePhoneVerification
             ? (whatsappOtpTemplateName ?? '')

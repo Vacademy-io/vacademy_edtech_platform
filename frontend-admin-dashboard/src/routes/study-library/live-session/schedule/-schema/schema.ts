@@ -329,6 +329,8 @@ export const addParticipantsSchema = z.object({
     // institute's approved template).
     requireEmailVerification: z.boolean().optional(),
     requirePhoneVerification: z.boolean().optional(),
+    // Public class: also list it in the course catalogue (website + Catalogue API).
+    publishToCatalogue: z.boolean().optional(),
     // WhatsApp template for the phone OTP; '' = institute default template.
     whatsappOtpTemplateName: z.string().optional(),
     // Public registration: also push each registrant as a lead into these

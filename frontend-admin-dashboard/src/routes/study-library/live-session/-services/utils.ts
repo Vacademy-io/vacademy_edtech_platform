@@ -326,6 +326,7 @@ export interface SessionBySessionIdResponse {
     // same as paymentConfig).
     requireEmailVerification?: boolean | null;
     requirePhoneVerification?: boolean | null;
+    publishToCatalogue?: boolean | null;
     whatsappOtpTemplateName?: string | null;
     // "Save registrants to audience list(s)" config (camelCase wrapper key;
     // inner keys snake via the DTO's snake_case naming).
