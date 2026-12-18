@@ -13,12 +13,16 @@ import java.util.Locale;
 /**
  * A product workspace's one-time setup and support charge (product settings, setup_fee_inr):
  * added to its first payment of any kind (a plan, or pay-as-you-go pages) and never again.
- * "First" = the workspace has no paid platform payment yet.
+ * "First" = the workspace has no paid platform payment yet and we have not marked it paid by hand
+ * (a customer who paid us outside the app has no platform payment, but did pay for the setup).
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProductSetupFeeService {
+
+    /** What we tag a workspace once it has paid us; sign-ups start as FREE_TRIAL or LEAD. */
+    private static final String LEAD_TAG_PAID = "PROD";
 
     private final JdbcTemplate jdbc;
     private final PlatformProductService products;
@@ -29,7 +33,7 @@ public class ProductSetupFeeService {
             String product = productOf(instituteId);
             if (product == null) return 0;
             Integer fee = products.find(product).map(ProductSettingsDTO::getSetupFeeInr).orElse(null);
-            if (fee == null || fee <= 0 || hasPaid(instituteId)) return 0;
+            if (fee == null || fee <= 0 || markedPaid(instituteId) || hasPaid(instituteId)) return 0;
             return fee * 100L;
         } catch (Exception e) {
             log.warn("[setup-fee] could not work out the setup charge for {}: {}", instituteId, e.getMessage());
@@ -48,6 +52,12 @@ public class ProductSetupFeeService {
         Boolean paid = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM platform_payment WHERE institute_id = ? "
                 + "AND payment_status IN ('PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'))", Boolean.class, instituteId);
         return Boolean.TRUE.equals(paid);
+    }
+
+    /** Paid outside the app (bank transfer, cash) and tagged paid by us. */
+    boolean markedPaid(String instituteId) {
+        return jdbc.query("SELECT lead_tag FROM institutes WHERE id = ?", (rs, n) -> rs.getString(1), instituteId)
+                .stream().anyMatch(LEAD_TAG_PAID::equalsIgnoreCase);
     }
 
     String productOf(String instituteId) {
