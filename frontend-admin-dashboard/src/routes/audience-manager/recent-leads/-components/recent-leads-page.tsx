@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RangeSegment } from './RangeSegment';
+import { DateRangeBar, type DateRangeChange } from '@/components/design-system/date-range-bar';
 import { RecentLeadsEnhancedHeader } from './RecentLeadsEnhancedHeader';
 import { LeadFilterSection, LeadFiltersPanel } from './LeadFiltersPanel';
 import { useUtmListFilters } from '@/components/shared/leads/use-utm-list-filters';
@@ -34,7 +34,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
 import {
     Select,
     SelectContent,
@@ -192,7 +191,11 @@ import {
     ALL_DATE_VALUE,
     CUSTOM_DATE_VALUE,
     DEFAULT_RANGE_DAYS,
+    LEAD_RANGE_PRESETS,
     UTM_SEARCH_PARAM,
+    leadRangeDates,
+    leadRangeParam,
+    submittedWindow,
 } from './recent-leads-search';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
@@ -245,32 +248,6 @@ const endOfDayIso = (date: string): string | undefined => {
     if (!date) return undefined;
     const d = new Date(`${date}T23:59:59.999`);
     return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-};
-const toDateInputValue = (d: Date) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-};
-// Date filter is a preset day-range select (no custom calendar) so a counsellor
-// can switch windows in one click. "ALL" disables the submitted-date filter.
-// (Preset sentinels live in ./recent-leads-search so URL deep-links share them.)
-const buildDateRangeOptions = (t: TFunction): { value: string; label: string }[] => [
-    { value: '1', label: t('dateRangeOptions.last24Hours') },
-    { value: '7', label: t('dateRangeOptions.last7Days') },
-    { value: '15', label: t('dateRangeOptions.last15Days') },
-    { value: '30', label: t('dateRangeOptions.last30Days') },
-    { value: ALL_DATE_VALUE, label: t('dateRangeOptions.allTime') },
-    { value: CUSTOM_DATE_VALUE, label: t('dateRangeOptions.customRange') },
-];
-const rangeForPreset = (preset: string): { from: string; to: string } => {
-    if (preset === ALL_DATE_VALUE) return { from: '', to: '' };
-    const n = Number(preset);
-    if (!Number.isFinite(n) || n <= 0) return { from: '', to: '' };
-    const now = new Date();
-    const start = new Date(now);
-    start.setDate(start.getDate() - (n - 1));
-    return { from: toDateInputValue(start), to: toDateInputValue(now) };
 };
 
 const displayAudience = (lead: RecentLeadDetail) =>
@@ -359,7 +336,7 @@ const RecentLeadsContent = ({
     // Built every render, not memoised: the first render runs before this page's
     // catalog has loaded, and a memo kept the raw keys (slaOptions.*) in dev.
     const slaOptions = buildSlaOptions(t);
-    const dateRangeOptions = buildDateRangeOptions(t);
+    const { t: tRange } = useTranslation('dateRangeBar');
     // Institute tier catalog (custom tiers + labels + colours) and the institute's
     // own names for "Tier" / "Lead status".
     const tierCatalog = useLeadTiers();
@@ -479,8 +456,6 @@ const RecentLeadsContent = ({
     // Custom-range state (only used when rangeDays === CUSTOM_DATE_VALUE).
     const [customFrom, setCustomFrom] = useState(urlSearch.from ?? '');
     const [customTo, setCustomTo] = useState(urlSearch.to ?? '');
-    // Which custom-range calendar is open: the start date's, the end date's, or none.
-    const [customOpen, setCustomOpen] = useState<'from' | 'to' | null>(null);
     // Summary header and the long filter list start closed so the leads table is in
     // view; the active-filter chips below always show what is applied.
     const [showSummary, setShowSummary] = useState(false);
@@ -542,7 +517,7 @@ const RecentLeadsContent = ({
         () =>
             rangeDays === CUSTOM_DATE_VALUE
                 ? { from: customFrom, to: customTo }
-                : rangeForPreset(rangeDays),
+                : leadRangeDates(rangeDays),
         [rangeDays, customFrom, customTo]
     );
     // Audience multi-select — campaign ids. Empty = all campaigns.
@@ -965,6 +940,7 @@ const RecentLeadsContent = ({
             instituteId,
             duplicateFilter,
             latestEnquiryDates,
+            rangeDays,
             appliedRange.from,
             appliedRange.to,
             (resolvedAudienceIds ?? []).join(','),
@@ -1010,8 +986,7 @@ const RecentLeadsContent = ({
             fetchRecentLeads({
                 institute_id: instituteId ?? '',
                 ...audienceParams,
-                submitted_from_local: startOfDayIso(appliedRange.from),
-                submitted_to_local: endOfDayIso(appliedRange.to),
+                ...submittedWindow(appliedRange, LEAD_RANGE_PRESETS[rangeDays]),
                 search_query: appliedSearch || undefined,
                 lead_tier: tierFilters.length > 0 ? tierFilters.join(',') : undefined,
                 lead_status_id: leadStatusId,
@@ -1259,8 +1234,7 @@ const RecentLeadsContent = ({
             const res = await fetchRecentLeads({
                 institute_id: instituteId ?? '',
                 ...audienceParams,
-                submitted_from_local: startOfDayIso(appliedRange.from),
-                submitted_to_local: endOfDayIso(appliedRange.to),
+                ...submittedWindow(appliedRange, LEAD_RANGE_PRESETS[rangeDays]),
                 search_query: appliedSearch || undefined,
                 lead_tier: tierFilters.length > 0 ? tierFilters.join(',') : undefined,
                 lead_status_id: leadStatusId,
@@ -1372,20 +1346,13 @@ const RecentLeadsContent = ({
         setMarkedWindow(value);
         if (value) widenDateRangeForMarked();
     };
-    const setDateRange = (value: string) => {
+    const setDateRange = ({ preset, start, end }: DateRangeChange) => {
         if (isLocked('range')) return;
         setPage(0);
-        setRangeDays(value);
-        if (value === CUSTOM_DATE_VALUE) {
-            // Seed the custom inputs with the last 30 days so a counsellor can
-            // tweak from a sensible starting point instead of empty fields.
-            if (!customFrom && !customTo) {
-                const seed = rangeForPreset(DEFAULT_RANGE_DAYS);
-                setCustomFrom(seed.from);
-                setCustomTo(seed.to);
-            }
-            setCustomOpen('from');
-        }
+        const range = leadRangeParam(preset);
+        setRangeDays(range);
+        setCustomFrom(range === CUSTOM_DATE_VALUE ? start : '');
+        setCustomTo(range === CUSTOM_DATE_VALUE ? end : '');
     };
     const setCounsellor = (values: string[]) => {
         setPage(0);
@@ -1710,12 +1677,13 @@ const RecentLeadsContent = ({
             const allLeads: RecentLeadDetail[] = [];
             let pageNo = 0;
             let last = false;
+            // One window for every page of the export, so none is skipped as the clock moves.
+            const submitted = submittedWindow(appliedRange, LEAD_RANGE_PRESETS[rangeDays]);
             while (!last) {
                 const resp = await fetchRecentLeads({
                     institute_id: instituteId,
                     ...audienceParams,
-                    submitted_from_local: startOfDayIso(appliedRange.from),
-                    submitted_to_local: endOfDayIso(appliedRange.to),
+                    ...submitted,
                     search_query: appliedSearch || undefined,
                     lead_tier: tierFilters.length > 0 ? tierFilters.join(',') : undefined,
                     lead_status_id: leadStatusId,
@@ -1997,8 +1965,9 @@ const RecentLeadsContent = ({
                     : t('chips.dateRangeCustomFallback');
         } else {
             label =
-                dateRangeOptions.find((o) => o.value === rangeDays)?.label ??
-                t('chips.dateRangeFallback');
+                LEAD_RANGE_PRESETS[rangeDays] !== undefined
+                    ? tRange(`presets.${LEAD_RANGE_PRESETS[rangeDays]}`)
+                    : t('chips.dateRangeFallback');
         }
         chips.push({
             label,
@@ -2163,37 +2132,16 @@ const RecentLeadsContent = ({
                             </span>
                         )}
                     </Button>
-                    <RangeSegment
-                        value={rangeDays}
-                        options={dateRangeOptions.map((o) => o.value)}
+                    <DateRangeBar
+                        value={{ start: appliedRange.from, end: appliedRange.to }}
+                        preset={LEAD_RANGE_PRESETS[rangeDays]}
                         onChange={setDateRange}
+                        extraPresets={['all']}
+                        openEnded
+                        exactHours
+                        disableFuture
                         disabled={isLocked('range')}
                     />
-                    {rangeDays === CUSTOM_DATE_VALUE && (
-                        <div className="flex items-center gap-1.5">
-                            <DatePickerButton
-                                label={t('filters.customDate.from')}
-                                value={customFrom}
-                                onChange={setCustomFrom}
-                                max={customTo || format(new Date(), 'yyyy-MM-dd')}
-                                placeholder={t('filters.customDate.setDates')}
-                                open={customOpen === 'from'}
-                                onOpenChange={(open) => setCustomOpen(open ? 'from' : null)}
-                                className="h-10"
-                            />
-                            <DatePickerButton
-                                label={t('filters.customDate.to')}
-                                value={customTo}
-                                onChange={setCustomTo}
-                                min={customFrom || undefined}
-                                max={format(new Date(), 'yyyy-MM-dd')}
-                                placeholder={t('filters.customDate.setDates')}
-                                open={customOpen === 'to'}
-                                onOpenChange={(open) => setCustomOpen(open ? 'to' : null)}
-                                className="h-10"
-                            />
-                        </div>
-                    )}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">

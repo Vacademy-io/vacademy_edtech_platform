@@ -1,3 +1,6 @@
+import { submittedWindow } from '@/routes/audience-manager/recent-leads/-components/recent-leads-search';
+import type { DateRangePreset } from '@/lib/date-range-presets';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useState, useMemo, useEffect } from 'react';
 import type { LeadResponseField } from './lead-form-response-card';
 import { useNavigate } from '@tanstack/react-router';
@@ -35,7 +38,6 @@ import { useLeadFilterCustomFields } from '@/components/shared/leads/use-lead-fi
 import { toast } from 'sonner';
 import {
     MagnifyingGlass,
-    Funnel,
     Flame,
     CheckCircle,
     UserPlus,
@@ -53,7 +55,6 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -61,7 +62,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { StudentSidebar } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-side-view';
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
@@ -253,12 +253,14 @@ const CampaignUsersContent = ({
     const { options: assignableCounsellorOptions } = useLeadCounsellorOptions({
         assignable: true,
     });
-    const [fromDate, setFromDate] = useState('');
     // Call-history filter — '' = no filter (NOT_CALLED / CALLED / CALLED_ONCE /
     // CALLED_TWICE_PLUS / AI_CALLED / MANUAL_CALLED).
     const [callHistoryFilter, setCallHistoryFilter] = useState<string>('');
-    const [toDate, setToDate] = useState('');
-    const [appliedRange, setAppliedRange] = useState<{ from: string; to: string }>({
+    const [appliedRange, setAppliedRange] = useState<{
+        from: string;
+        to: string;
+        preset?: DateRangePreset;
+    }>({
         from: '',
         to: '',
     });
@@ -339,8 +341,6 @@ const CampaignUsersContent = ({
         setLeadStatusFilters([]);
         setSlaFilters([]);
         setCounsellorFilters([]);
-        setFromDate('');
-        setToDate('');
         setAppliedRange({ from: '', to: '' });
         setCustomFieldFilters({});
     }, [campaignId]);
@@ -479,16 +479,6 @@ const CampaignUsersContent = ({
 
     // ── Server query ─────────────────────────────────────────
     const leadsPayload = useMemo(() => {
-        const startOfDayIso = (date: string): string | undefined => {
-            if (!date) return undefined;
-            const d = new Date(`${date}T00:00:00`);
-            return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-        };
-        const endOfDayIso = (date: string): string | undefined => {
-            if (!date) return undefined;
-            const d = new Date(`${date}T23:59:59.999`);
-            return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-        };
         const specialStatuses = new Set([ALL_VALUE, ALL_ACTIVE_VALUE, ALL_CONVERTED_VALUE]);
         const customStatusKeys = leadStatusFilters.filter((v) => !specialStatuses.has(v));
         const nonUnassignedCounsellorIds = counsellorFilters.filter(
@@ -503,8 +493,7 @@ const CampaignUsersContent = ({
             size: PAGE_SIZE,
             sort_by: sortBy,
             sort_direction: sortDirection,
-            submitted_from_local: startOfDayIso(appliedRange.from),
-            submitted_to_local: endOfDayIso(appliedRange.to),
+            ...submittedWindow(appliedRange, appliedRange.preset),
             search_query: appliedSearch || undefined,
             lead_tier: tierFilters.length > 0 ? tierFilters.join(',') : undefined,
             lead_status_id: customStatusKeys.length > 0 ? customStatusKeys.join(',') : undefined,
@@ -903,10 +892,6 @@ const CampaignUsersContent = ({
         setPage(0);
         setSlaFilters(values);
     };
-    const handleApplyDate = () => {
-        setPage(0);
-        setAppliedRange({ from: fromDate, to: toDate });
-    };
     const handleClearAllFilters = () => {
         setPage(0);
         setSearchInput('');
@@ -915,8 +900,6 @@ const CampaignUsersContent = ({
         setLeadStatusFilters([]);
         setSlaFilters([]);
         setCounsellorFilters([]);
-        setFromDate('');
-        setToDate('');
         setAppliedRange({ from: '', to: '' });
         setCustomFieldFilters({});
         setUtmFilters({});
@@ -950,8 +933,6 @@ const CampaignUsersContent = ({
                 to: appliedRange.to || t('chips.datePlaceholder'),
             }),
             onRemove: () => {
-                setFromDate('');
-                setToDate('');
                 setAppliedRange({ from: '', to: '' });
             },
         });
@@ -1443,46 +1424,18 @@ const CampaignUsersContent = ({
                             onChange={setUtmFilter}
                         />
                         <ManageListFiltersLink surface="LEADS" />
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" size="sm" className="h-10">
-                                    <Funnel className="mr-1.5 size-4" />
-                                    {t('filters.moreFilters')}
-                                    {isDateFilterActive && (
-                                        <span className="ml-1.5 size-1.5 rounded-full bg-primary-500" />
-                                    )}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 space-y-3">
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
-                                            {t('filters.dateFrom')}
-                                        </Label>
-                                        <Input
-                                            type="date"
-                                            value={fromDate}
-                                            onChange={(e) => setFromDate(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
-                                            {t('filters.dateTo')}
-                                        </Label>
-                                        <Input
-                                            type="date"
-                                            value={toDate}
-                                            onChange={(e) => setToDate(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
-                                </div>
-                                <Button size="sm" className="w-full" onClick={handleApplyDate}>
-                                    {t('filters.applyDates')}
-                                </Button>
-                            </PopoverContent>
-                        </Popover>
+                        <DateRangeBar
+                            value={{ start: appliedRange.from, end: appliedRange.to }}
+                            preset={appliedRange.preset}
+                            onChange={({ start, end, preset }) => {
+                                setPage(0);
+                                setAppliedRange({ from: start, to: end, preset });
+                            }}
+                            extraPresets={['all']}
+                            openEnded
+                            exactHours
+                            disableFuture
+                        />
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2">

@@ -17,8 +17,8 @@
  *
  * Every tab is read-only; this page never writes anything.
  */
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { LABEL_KEY, ReportsRail } from './ReportsRail';
-import { DatePickerButton } from '@/components/shared/crm-enhance/date-picker-button';
 import { ReportScope } from './ReportScope';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -86,14 +86,6 @@ const computeRange = (days: number) => {
     return { from: toDateInput(start), to: toDateInput(now) };
 };
 
-/** Quick presets — last N days (inclusive of today). Display label is built at
- *  render time via t('filters.presetLabel', { days }). */
-const PRESETS = [
-    { key: '7', days: 7 },
-    { key: '30', days: 30 },
-    { key: '90', days: 90 },
-] as const;
-
 // Sentinel for "no counsellor filter" — the backend keeps its default RBAC scoping.
 const ALL_COUNSELLORS_VALUE = '__ALL_COUNSELLORS__';
 // Sentinel for "no campaign filter" — reports span every campaign.
@@ -145,8 +137,6 @@ export function LeadReportsPage() {
 
     // ── Shared filters ─────────────────────────────────────────────────
     const defaults = useMemo(() => computeRange(DEFAULT_DAYS), []);
-    const [fromDate, setFromDate] = useState(defaults.from);
-    const [toDate, setToDate] = useState(defaults.to);
     const [applied, setApplied] = useState(defaults);
     const [teamId, setTeamId] = useState<string | undefined>(undefined);
     const [counsellorUserId, setCounsellorUserId] = useState<string | undefined>(undefined);
@@ -159,21 +149,7 @@ export function LeadReportsPage() {
     const [pickedCentres, setPickedCentres] = useState<SelectOption[]>([]);
     const { hasCentres, centreTerm } = useInstituteCentres();
 
-    const activePreset = PRESETS.find((p) => {
-        const r = computeRange(p.days);
-        return applied.from === r.from && applied.to === r.to;
-    })?.key;
-
-    const applyPreset = (days: number) => {
-        const r = computeRange(days);
-        setFromDate(r.from);
-        setToDate(r.to);
-        setApplied(r);
-    };
-    const apply = () => setApplied({ from: fromDate, to: toDate });
     const reset = () => {
-        setFromDate(defaults.from);
-        setToDate(defaults.to);
         setApplied(defaults);
         setTeamId(undefined);
         setCounsellorUserId(undefined);
@@ -268,38 +244,11 @@ export function LeadReportsPage() {
             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex h-9 items-center gap-1 rounded-md border border-neutral-200 bg-white p-1">
-                            {PRESETS.map((p) => (
-                                <button
-                                    key={p.key}
-                                    type="button"
-                                    onClick={() => applyPreset(p.days)}
-                                    className={cn(
-                                        'rounded px-3 py-1 text-sm transition-colors',
-                                        activePreset === p.key
-                                            ? 'bg-primary-500 text-white'
-                                            : 'text-neutral-600 hover:bg-neutral-50'
-                                    )}
-                                >
-                                    {t('filters.presetLabel', { days: p.days })}
-                                </button>
-                            ))}
-                        </div>
-                        <DatePickerButton
-                            label={t('filters.from')}
-                            value={fromDate}
-                            onChange={setFromDate}
-                            max={toDate || undefined}
+                        <DateRangeBar
+                            value={{ start: applied.from, end: applied.to }}
+                            onChange={({ start, end }) => setApplied({ from: start, to: end })}
+                            extraPresets={['last90']}
                         />
-                        <DatePickerButton
-                            label={t('filters.to')}
-                            value={toDate}
-                            onChange={setToDate}
-                            min={fromDate || undefined}
-                        />
-                        <Button onClick={apply} size="sm" className="h-9" disabled={!instituteId}>
-                            {t('filters.apply')}
-                        </Button>
                         <Button onClick={reset} size="sm" variant="ghost" className="h-9">
                             {t('filters.reset')}
                         </Button>

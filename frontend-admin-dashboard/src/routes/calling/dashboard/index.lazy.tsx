@@ -1,3 +1,5 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeLength, dayRangeToDates, resolveDateRange, type DayRange } from '@/lib/date-range-presets';
 import { useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -5,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { ChartBar, Clock, PhoneCall, PhoneIncoming, Robot, Timer } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import {
@@ -24,13 +25,11 @@ import {
 } from '@/routes/study-library/live-session/-components/dashboard/dashboard-charts';
 import { Avatar } from '@/routes/study-library/live-session/-components/dashboard/dashboard-highlights';
 import {
-    CRM_RANGE_OPTIONS,
     formatNumber,
     formatPercent,
     formatTalkTime,
     isoDay,
     pctChange,
-    type CrmRangeDays,
 } from '@/routes/dashboard/-utils/crm-dashboard';
 
 export const Route = createLazyFileRoute('/calling/dashboard/')({
@@ -58,21 +57,21 @@ function CallingDashboardPage() {
     }, [setNavHeading, t]);
 
     const instituteId = getCurrentInstituteId() || '';
-    const [days, setDays] = useState<CrmRangeDays>(30);
+    const [picked, setPicked] = useState<DayRange>(() => resolveDateRange('last30'));
     const range = useMemo(() => {
-        const today = new Date();
-        const from = dayShift(today, -(days - 1));
+        const { from = new Date() } = dayRangeToDates(picked);
+        const days = Math.max(1, dayRangeLength(picked));
         const prevTo = dayShift(from, -1);
         const prevFrom = dayShift(prevTo, -(days - 1));
         return {
-            cur: { instituteId, fromDate: isoDay(from), toDate: isoDay(today) } as CallLogScope,
+            cur: { instituteId, fromDate: picked.start, toDate: picked.end } as CallLogScope,
             prev: {
                 instituteId,
                 fromDate: isoDay(prevFrom),
                 toDate: isoDay(prevTo),
             } as CallLogScope,
         };
-    }, [days, instituteId]);
+    }, [picked, instituteId]);
     const enabled = !!instituteId;
     const opts = { enabled, staleTime: STALE, refetchOnWindowFocus: false } as const;
 
@@ -179,25 +178,12 @@ function CallingDashboardPage() {
                             <span className="text-body">{t('calling.subtitle')}</span>
                         </p>
                     </div>
-                    <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-                        {CRM_RANGE_OPTIONS.map((d) => (
-                            <button
-                                key={d}
-                                type="button"
-                                onClick={() => setDays(d)}
-                                className={cn(
-                                    'rounded-md px-3 py-1 font-medium transition-colors',
-                                    days === d
-                                        ? 'bg-primary-500 text-white'
-                                        : 'text-neutral-600 hover:bg-neutral-100'
-                                )}
-                            >
-                                <span className="text-caption">
-                                    {t('common.days', { count: d })}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
+                    <DateRangeBar
+                        value={picked}
+                        onChange={({ start, end }) => setPicked({ start, end })}
+                        extraPresets={['last90']}
+                        disableFuture
+                    />
                 </div>
 
                 <StatStrip
