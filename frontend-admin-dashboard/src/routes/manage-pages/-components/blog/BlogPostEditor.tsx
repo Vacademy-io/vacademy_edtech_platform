@@ -56,7 +56,7 @@ import {
 } from './BlogPreviewDialog';
 import { getUserId } from '@/utils/userDetails';
 import { FindTopicsDialog } from './FindTopicsDialog';
-import { getTopicAgent, markTopicUsed, type BlogTopicSuggestion } from '../../-services/blog-topics-api';
+import { getTopicAgent, markTopicUsed, type FoundTopic } from '../../-services/blog-topics-api';
 import {
     BLOG_MAX_RECOMMENDED_COURSES,
     createBlogPost,
@@ -535,10 +535,10 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     const [mode, setMode] = useState<Mode>('visual');
     const [dirty, setDirty] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
-    // "Find topics" (blog topic researcher): only once an admin turned on Blog topic
-    // suggestions in Settings -> AI Settings (its agent is ACTIVE).
+    // "Find topics" (blog topic researcher): new posts, for anyone who can write them, unless
+    // Vacademy has switched the feature off (the topics API answers 403 and the strip stays hidden).
     const [findTopicsOpen, setFindTopicsOpen] = useState(false);
-    const [pickedTopic, setPickedTopic] = useState<BlogTopicSuggestion | null>(null);
+    const [pickedTopic, setPickedTopic] = useState<FoundTopic | null>(null);
     const topicsAccess = useQuery({
         queryKey: ['blog-topics-agent'],
         queryFn: getTopicAgent,
@@ -546,7 +546,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         retry: false,
         staleTime: 5 * 60 * 1000,
     });
-    const canFindTopics = isNew && canWrite && topicsAccess.data?.agent?.status === 'ACTIVE';
+    const canFindTopics = isNew && canWrite && topicsAccess.isSuccess;
     useEffect(() => {
         onDirtyChange?.(dirty);
     }, [dirty, onDirtyChange]);
@@ -585,7 +585,7 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
         }
     }, [post]);
 
-    const pickTopic = (t: BlogTopicSuggestion) => {
+    const pickTopic = (t: FoundTopic) => {
         const f = t.form;
         setForm((prev) => {
             const tags = prev.tagsText
@@ -833,19 +833,26 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
             <div className="grid flex-1 grid-cols-1 gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:p-6">
                 {/* Body */}
                 <div className="flex min-w-0 flex-col gap-4">
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                            <Label>Title</Label>
-                            {canFindTopics && (
-                                <button
-                                    type="button"
-                                    onClick={() => setFindTopicsOpen(true)}
-                                    className="flex items-center gap-1 text-sm font-medium text-primary-500 hover:underline"
-                                >
-                                    <Lightbulb className="size-4" /> Find topics
-                                </button>
-                            )}
+                    {canFindTopics && !pickedTopic && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-100 bg-primary-50/40 px-4 py-3">
+                            <div className="flex items-center gap-2 text-sm text-neutral-700">
+                                <Lightbulb className="size-5 text-primary-500" />
+                                <span>
+                                    Not sure what to write about? Find the topic your learners are
+                                    searching for.
+                                </span>
+                            </div>
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={() => setFindTopicsOpen(true)}
+                            >
+                                Find topics
+                            </MyButton>
                         </div>
+                    )}
+                    <div className="space-y-2">
+                        <Label>Title</Label>
                         <Input
                             value={form.title}
                             onChange={(e) => set('title', e.target.value)}

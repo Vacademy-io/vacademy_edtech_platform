@@ -19,6 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from . import db as btdb
 from . import flags, store
+from .cost import RunCost
 
 logger = logging.getLogger(__name__)
 M = TypeVar("M", bound=BaseModel)
@@ -141,6 +142,7 @@ class CallContext:
     institute_id: Optional[str] = None
     agent_id: Optional[str] = None
     day: Optional[date] = None
+    run: Optional[RunCost] = None  # a Find topics run: what it spent, for its credit charge
 
 
 def _account(ctx: Optional[CallContext], model: str, usage: dict, purpose: str) -> None:
@@ -151,20 +153,10 @@ def _account(ctx: Optional[CallContext], model: str, usage: dict, purpose: str) 
                 store.bump_day(db, ctx.agent_id, ctx.day, llm_calls=1, cost_usd=round(usd, 6))
         except Exception:  # noqa: BLE001
             logger.warning("blog topics: could not add LLM cost", exc_info=True)
-    try:
-        from ...models.ai_token_usage import RequestType
-        from ..ai_billing import provider_for_model
-        from ..usage_record_only import record_usage_only
-
-        record_usage_only(
-            api_provider=provider_for_model(model), request_type=RequestType.AGENT, model=model,
-            prompt_tokens=int((usage or {}).get("prompt_tokens") or 0),
-            completion_tokens=int((usage or {}).get("completion_tokens") or 0),
-            institute_id=ctx.institute_id if ctx else None, request_id=ctx.agent_id if ctx else None,
-            metadata={"feature": "blog_topics", "purpose": purpose, "cost_usd": round(usd, 6)}, use_case=USE_CASE,
-        )
-    except Exception:  # noqa: BLE001
-        logger.debug("blog topics: record-only usage skipped", exc_info=True)
+    # No usage row per call: a Find topics run is charged to the institute's AI credits as one row
+    # (finder.charge), which carries the tokens and the cost of every call in it.
+    if ctx and ctx.run is not None:
+        ctx.run.add_llm(usd, model, usage or {})
 
 
 async def _chat(messages: list, max_tokens: int, purpose: str):

@@ -14,8 +14,7 @@
         "video": "Video",
         "usage": "Usage",
         "limits": "Limits",
-        "plan": "Plan",
-        "blogTopics": "Blog topics"
+        "plan": "Plan"
     },
     "common": {
         "saving": "Saving...",
@@ -166,23 +165,5 @@
         "noteLabel": "Note:",
         "noteText": "Your API keys are stored securely and only used for AI-powered course generation. Never share your keys with anyone.",
         "gotIt": "Got it"
-    },
-    "blogTopics": {
-        "title": "Blog topic suggestions",
-        "description": "Finds what your future learners are searching for: Google searches, forums, news, competitors' blogs and the questions your leads ask. The best blog topics then appear under Find topics when you write a new blog post.",
-        "toggle": {
-            "label": "Suggest blog topics",
-            "hint": "Researched every day and ranked by how likely they are to bring enquiries. Turning this off pauses it; topics found so far are kept."
-        },
-        "status": {
-            "updated": "Last updated {{date}} · {{count}} topics waiting in Find topics.",
-            "first": "Researching now. The first topics appear within an hour."
-        },
-        "adminOnly": "Only an institute admin can change this.",
-        "toasts": {
-            "on": "Blog topic suggestions are on",
-            "off": "Blog topic suggestions are paused",
-            "error": "Could not change blog topic suggestions"
-        }
     }
 }
