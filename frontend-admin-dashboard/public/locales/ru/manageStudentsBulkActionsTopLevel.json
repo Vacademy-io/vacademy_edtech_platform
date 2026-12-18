@@ -4,5 +4,10 @@
     "selectedCount_many": "Выбрано",
     "selectedCount_other": "Выбрано",
     "reset": "Сбросить",
-    "bulkActions": "Массовые действия"
+    "bulkActions": "Массовые действия",
+    "selectAllMatching": "Выбрать всех ({{count}})",
+    "selecting": "Выбор…",
+    "selectingProgress": "Выбрано {{loaded}} из {{total}}…",
+    "allSelected": "Выбраны все ({{count}})",
+    "selectAllError": "Не удалось выбрать всех — повторите попытку."
 }

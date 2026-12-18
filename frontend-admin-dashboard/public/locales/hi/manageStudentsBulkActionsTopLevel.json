@@ -2,5 +2,10 @@
     "selectedCount_one": "चयनित",
     "selectedCount_other": "चयनित",
     "reset": "रीसेट करें",
-    "bulkActions": "बल्क कार्रवाइयाँ"
+    "bulkActions": "बल्क कार्रवाइयाँ",
+    "selectAllMatching": "सभी {{count}} चुनें",
+    "selecting": "चुना जा रहा है…",
+    "selectingProgress": "{{total}} में से {{loaded}} चुने जा रहे हैं…",
+    "allSelected": "सभी {{count}} चयनित",
+    "selectAllError": "सभी को चुना नहीं जा सका — फिर से प्रयास करें।"
 }
