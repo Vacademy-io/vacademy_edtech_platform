@@ -15,11 +15,16 @@ import {
     type SignInTokens,
 } from '@/lib/auth/sign-in-step';
 
+/** Used when the server does not say how long to wait before another code. */
 export const RESEND_WAIT_SECONDS = 30;
 const CODE_LENGTH = 6;
 
 export const SECOND_STEP_TEXT = {
     title: 'Check it is you',
+    sendingEmail: (hint?: string | null) =>
+        hint ? `Sending a code to ${hint}…` : 'Sending a code to your email…',
+    sendingWhatsApp: (hint?: string | null) =>
+        hint ? `Sending a code to ${hint} on WhatsApp…` : 'Sending a code to your WhatsApp…',
     sentEmail: (hint?: string | null) =>
         hint ? `We sent a code to ${hint}` : 'We sent a code to your email',
     sentWhatsApp: (hint?: string | null) =>
@@ -30,31 +35,27 @@ export const SECOND_STEP_TEXT = {
     recoveryLabel: 'Recovery code',
     verify: 'Continue',
     verifying: 'Checking…',
+    send: 'Send the code',
     resend: 'Send a new code',
     resendIn: (seconds: number) => `Send a new code in ${seconds}s`,
-    useEmail: 'Send the code by email instead',
-    useWhatsApp: 'Send by WhatsApp instead',
+    useEmail: 'Get a code by email',
+    useWhatsApp: 'Get a code on WhatsApp',
     useTotp: 'Use authenticator app',
     useRecovery: 'Use a recovery code',
     remember: 'Remember this device for 30 days',
     back: 'Back',
     signInAgain: 'Sign in again',
-    wrongCode: "That code didn't work",
-    triesLeft: (count: number) => (count === 1 ? '1 try left' : `${count} tries left`),
-    expired: 'This sign-in has timed out. Please sign in again.',
-    held: (wait: string) => `Too many tries. Try again in ${wait}.`,
-    heldNoTime: 'Too many tries. Please wait a few minutes and try again.',
-    tooSoon: 'Please wait before asking for another code.',
+    wrongCode: "That code didn't work. Please try again.",
+    expired: 'This sign-in has ended. Please sign in again.',
+    held: 'Too many wrong codes. Please wait a few minutes, then sign in again.',
+    tooSoon: 'Please wait a little before asking for another code.',
+    sendFirst: 'Ask for a code first, or choose another way to verify.',
+    sessionLimit:
+        'You are signed in on too many devices. Sign out on one of them, then sign in again.',
     unsupported: 'This version cannot finish sign-in. Please refresh the page, or update the app.',
     noConnection: 'No connection. Check your internet and try again.',
     failed: 'Something went wrong. Please try again.',
     notSent: 'We could not send the code. Please try again.',
-};
-
-const formatWait = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const rest = seconds % 60;
-    return minutes > 0 ? `${minutes}:${String(rest).padStart(2, '0')}` : `${rest}s`;
 };
 
 const isChannel = (method: SecondStepMethod): method is SecondStepChannel =>
@@ -73,6 +74,11 @@ export interface SecondStepFormProps {
     onSignedIn: (tokens: SignInTokens) => void | Promise<void>;
     /** Back to the password (or other) sign-in. */
     onBack: () => void;
+    /**
+     * The code was right but the account is on too many devices (no tokens were given). Without
+     * this the form explains it and offers to sign in again.
+     */
+    onSessionLimit?: (activeSessions: unknown[]) => void;
     /** Defaults to the app's backend. */
     baseUrl?: string;
     /** For tests. */
@@ -84,6 +90,7 @@ export function SecondStepForm({
     challenge,
     onSignedIn,
     onBack,
+    onSessionLimit,
     baseUrl,
     api = DEFAULT_API,
     className,
@@ -92,90 +99,93 @@ export function SecondStepForm({
         () => (challenge.methods.length ? challenge.methods : ['EMAIL']),
         [challenge.methods]
     );
-    // The server lists its preferred method first; a code by email or WhatsApp is already sent.
+    // The server lists the authenticator app first when there is one. A code by email or WhatsApp
+    // is not sent with the challenge: the form asks for it.
     const [method, setMethod] = useState<SecondStepMethod>(methods[0] ?? 'EMAIL');
     const [code, setCode] = useState('');
     const [remember, setRemember] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [expired, setExpired] = useState(false);
-    const [resendIn, setResendIn] = useState(
-        isChannel(methods[0] ?? 'EMAIL') ? RESEND_WAIT_SECONDS : 0
-    );
-    const [heldFor, setHeldFor] = useState(0);
+    // The sign-in cannot go on (ended, held, too many devices): only "sign in again" is left.
+    const [ended, setEnded] = useState(false);
+    const [sent, setSent] = useState<Partial<Record<SecondStepChannel, true>>>({});
+    const [hints, setHints] = useState({
+        email: challenge.email_hint ?? null,
+        phone: challenge.phone_hint ?? null,
+    });
+    const [resendIn, setResendIn] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
     const submitting = useRef(false);
+    const autoSent = useRef(false);
 
-    const ticking = resendIn > 0 || heldFor > 0;
     useEffect(() => {
-        if (!ticking) return;
-        const timer = setInterval(() => {
-            setResendIn((left) => Math.max(0, left - 1));
-            setHeldFor((left) => Math.max(0, left - 1));
-        }, 1000);
+        if (resendIn <= 0) return;
+        const timer = setInterval(() => setResendIn((left) => Math.max(0, left - 1)), 1000);
         return () => clearInterval(timer);
-    }, [ticking]);
-
-    useEffect(() => {
-        if (heldFor === 0 && error?.startsWith('Too many tries. Try again in')) setError(null);
-    }, [heldFor, error]);
+    }, [resendIn > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         inputRef.current?.focus();
     }, [method]);
 
-    const showFailure = useCallback((failure: unknown) => {
-        if (!(failure instanceof SignInStepError)) {
-            setError(SECOND_STEP_TEXT.failed);
-            return;
-        }
-        switch (failure.kind) {
-            case 'WRONG_CODE':
-                setError(
-                    failure.attemptsLeft !== null
-                        ? `${SECOND_STEP_TEXT.wrongCode}. ${SECOND_STEP_TEXT.triesLeft(failure.attemptsLeft)}.`
-                        : SECOND_STEP_TEXT.wrongCode
-                );
-                break;
-            case 'EXPIRED':
-                setExpired(true);
-                setError(SECOND_STEP_TEXT.expired);
-                break;
-            case 'HELD':
-                if (failure.retryAfter) {
-                    const wait = Math.ceil(failure.retryAfter);
-                    setHeldFor(wait);
-                    setError(SECOND_STEP_TEXT.held(formatWait(wait)));
-                } else {
-                    setError(SECOND_STEP_TEXT.heldNoTime);
-                }
-                break;
-            case 'TOO_SOON':
-                setResendIn(Math.ceil(failure.retryAfter ?? RESEND_WAIT_SECONDS));
-                setError(SECOND_STEP_TEXT.tooSoon);
-                break;
-            case 'UNSUPPORTED_CLIENT':
-                setError(SECOND_STEP_TEXT.unsupported);
-                break;
-            case 'NETWORK':
-                setError(SECOND_STEP_TEXT.noConnection);
-                break;
-            default:
+    const showFailure = useCallback(
+        (failure: unknown) => {
+            if (!(failure instanceof SignInStepError)) {
                 setError(SECOND_STEP_TEXT.failed);
-        }
-    }, []);
-
-    // Keep the "held" message counting down with the timer.
-    useEffect(() => {
-        if (heldFor > 0) setError(SECOND_STEP_TEXT.held(formatWait(heldFor)));
-    }, [heldFor]);
+                return;
+            }
+            switch (failure.kind) {
+                case 'WRONG_CODE':
+                case 'FRESH_CODE_REQUIRED':
+                    setError(SECOND_STEP_TEXT.wrongCode);
+                    break;
+                case 'EXPIRED':
+                    setEnded(true);
+                    setError(SECOND_STEP_TEXT.expired);
+                    break;
+                case 'HELD':
+                    setEnded(true);
+                    setError(SECOND_STEP_TEXT.held);
+                    break;
+                case 'SESSION_LIMIT':
+                    if (onSessionLimit) {
+                        onSessionLimit(failure.activeSessions);
+                        return;
+                    }
+                    setEnded(true);
+                    setError(SECOND_STEP_TEXT.sessionLimit);
+                    break;
+                case 'TOO_SOON':
+                    setResendIn(Math.ceil(failure.retryAfter ?? RESEND_WAIT_SECONDS));
+                    setError(SECOND_STEP_TEXT.tooSoon);
+                    break;
+                case 'METHOD_UNAVAILABLE':
+                    setError(SECOND_STEP_TEXT.sendFirst);
+                    break;
+                case 'UNSUPPORTED_CLIENT':
+                    setError(SECOND_STEP_TEXT.unsupported);
+                    break;
+                case 'NETWORK':
+                    setError(SECOND_STEP_TEXT.noConnection);
+                    break;
+                default:
+                    setError(SECOND_STEP_TEXT.failed);
+            }
+        },
+        [onSessionLimit]
+    );
 
     const sendCode = async (channel: SecondStepChannel) => {
         setError(null);
         setBusy(true);
         try {
-            await api.send(challenge.challenge, channel, baseUrl);
-            setResendIn(RESEND_WAIT_SECONDS);
+            const answer = await api.send(challenge.challenge, channel, baseUrl);
+            setSent((before) => ({ ...before, [channel]: true }));
+            setHints((before) => ({
+                email: answer?.emailHint ?? before.email,
+                phone: answer?.phoneHint ?? before.phone,
+            }));
+            setResendIn(Math.ceil(answer?.resendAfter ?? RESEND_WAIT_SECONDS));
         } catch (failure) {
             if (failure instanceof SignInStepError && failure.kind !== 'NETWORK') {
                 showFailure(failure);
@@ -187,15 +197,23 @@ export function SecondStepForm({
         }
     };
 
+    // The first way offered is email or WhatsApp: ask for that code once, straight away.
+    useEffect(() => {
+        if (autoSent.current) return;
+        autoSent.current = true;
+        if (isChannel(method)) void sendCode(method);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const switchTo = (next: SecondStepMethod) => {
         setMethod(next);
         setCode('');
         setError(null);
-        if (isChannel(next)) void sendCode(next);
+        if (isChannel(next) && !sent[next]) void sendCode(next);
     };
 
     const verify = async (value: string) => {
-        if (submitting.current || expired || heldFor > 0) return;
+        if (submitting.current || ended) return;
         submitting.current = true;
         setBusy(true);
         setError(null);
@@ -241,9 +259,13 @@ export function SecondStepForm({
     const prompt = (() => {
         switch (method) {
             case 'EMAIL':
-                return SECOND_STEP_TEXT.sentEmail(challenge.email_hint);
+                return sent.EMAIL
+                    ? SECOND_STEP_TEXT.sentEmail(hints.email)
+                    : SECOND_STEP_TEXT.sendingEmail(hints.email);
             case 'WHATSAPP':
-                return SECOND_STEP_TEXT.sentWhatsApp(challenge.phone_hint);
+                return sent.WHATSAPP
+                    ? SECOND_STEP_TEXT.sentWhatsApp(hints.phone)
+                    : SECOND_STEP_TEXT.sendingWhatsApp(hints.phone);
             case 'TOTP':
                 return SECOND_STEP_TEXT.totp;
             default:
@@ -267,7 +289,7 @@ export function SecondStepForm({
 
     const linkClass =
         'text-left text-sm font-medium text-primary-500 hover:underline disabled:cursor-not-allowed disabled:text-neutral-400 disabled:no-underline';
-    const locked = busy || expired || heldFor > 0;
+    const locked = busy || ended;
 
     return (
         <section
@@ -281,7 +303,7 @@ export function SecondStepForm({
                 </p>
             </header>
 
-            {expired ? (
+            {ended ? (
                 <>
                     <p role="alert" className="text-sm text-danger-600">
                         {error}
@@ -357,7 +379,9 @@ export function SecondStepForm({
                             >
                                 {resendIn > 0
                                     ? SECOND_STEP_TEXT.resendIn(resendIn)
-                                    : SECOND_STEP_TEXT.resend}
+                                    : sent[method]
+                                      ? SECOND_STEP_TEXT.resend
+                                      : SECOND_STEP_TEXT.send}
                             </button>
                         )}
                         {switches.map((option) => (

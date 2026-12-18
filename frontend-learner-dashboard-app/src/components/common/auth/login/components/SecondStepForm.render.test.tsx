@@ -34,19 +34,26 @@ describe("SecondStepForm (learner app)", () => {
   let host: HTMLDivElement;
   let root: Root;
   const api = {
-    send: vi.fn(async (..._args: unknown[]) => {}),
+    send: vi.fn(async (..._args: unknown[]) => ({
+      channel: "EMAIL" as const,
+      resendAfter: 30,
+      emailHint: "s•••@x.com",
+      phoneHint: null,
+    })),
     verify: vi.fn(async (..._args: unknown[]) => ({ accessToken: "a", refreshToken: "r" })),
   };
   const onSignedIn = vi.fn();
+  const onSessionLimit = vi.fn();
 
-  const open = async () => {
+  const open = async (over: Partial<SecondStepChallenge> = {}) => {
     await act(async () =>
       root.render(
         <SecondStepForm
-          challenge={challenge}
+          challenge={{ ...challenge, ...over }}
           api={api}
           onSignedIn={onSignedIn}
           onBack={() => {}}
+          onSessionLimit={onSessionLimit}
         />,
       ),
     );
@@ -61,6 +68,7 @@ describe("SecondStepForm (learner app)", () => {
     api.verify.mockReset();
     api.verify.mockResolvedValue({ accessToken: "a", refreshToken: "r" });
     onSignedIn.mockClear();
+    onSessionLimit.mockClear();
   });
 
   afterEach(async () => {
@@ -69,8 +77,10 @@ describe("SecondStepForm (learner app)", () => {
     vi.useRealTimers();
   });
 
-  it("sends the code on the sixth digit with the remember choice", async () => {
+  it("asks for the email code once, then takes it on the sixth digit with the remember choice", async () => {
     await open();
+    expect(api.send).toHaveBeenCalledTimes(1);
+    expect(api.send).toHaveBeenCalledWith("ch", "EMAIL", undefined);
     expect(host.textContent).toContain("We sent a code to s•••@x.com");
     const remember = host.querySelector('input[type="checkbox"]') as HTMLInputElement;
     await act(async () => remember.click());
@@ -82,6 +92,12 @@ describe("SecondStepForm (learner app)", () => {
     expect(onSignedIn).toHaveBeenCalledWith({ accessToken: "a", refreshToken: "r" });
   });
 
+  it("sends nothing when the authenticator app comes first", async () => {
+    await open({ methods: ["TOTP", "EMAIL"] });
+    expect(api.send).not.toHaveBeenCalled();
+    expect(host.textContent).toContain(SECOND_STEP_TEXT.totp);
+  });
+
   it("counts down before a new code", async () => {
     await open();
     expect(button(host, SECOND_STEP_TEXT.resendIn(RESEND_WAIT_SECONDS))?.disabled).toBe(true);
@@ -91,16 +107,22 @@ describe("SecondStepForm (learner app)", () => {
     const resend = button(host, SECOND_STEP_TEXT.resend)!;
     expect(resend.disabled).toBe(false);
     await act(async () => resend.click());
-    expect(api.send).toHaveBeenCalledWith("ch", "EMAIL", undefined);
+    expect(api.send).toHaveBeenCalledTimes(2);
   });
 
   it("shows a wrong code", async () => {
-    api.verify.mockRejectedValueOnce(new SignInStepError("WRONG_CODE", null, 4));
+    api.verify.mockRejectedValueOnce(new SignInStepError("WRONG_CODE"));
     await open();
     await act(async () => typeInto(input(), "000000"));
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe(
-      "That code didn't work. 4 tries left.",
-    );
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(SECOND_STEP_TEXT.wrongCode);
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it("hands a session limit to the page", async () => {
+    api.verify.mockRejectedValueOnce(new SignInStepError("SESSION_LIMIT", null, [{ session_id: "s" }]));
+    await open({ methods: ["TOTP"] });
+    await act(async () => typeInto(input(), "000000"));
+    expect(onSessionLimit).toHaveBeenCalledWith([{ session_id: "s" }]);
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 });

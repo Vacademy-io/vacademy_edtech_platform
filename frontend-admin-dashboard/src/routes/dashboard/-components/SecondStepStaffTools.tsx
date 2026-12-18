@@ -1,6 +1,8 @@
 /**
- * Platform staff actions for two-step sign-in. Shown only to platform staff (the server refuses
- * everyone else anyway): reset a person's second step, or pause it for an institute for a while.
+ * Platform staff actions for two-step sign-in: reset a person's second step, or pause it for an
+ * institute for a while. Shown only while the server has the step on (mode LOG or ENFORCE) and
+ * only to platform staff (the server refuses everyone else anyway). With the server off, nothing
+ * here renders and the staff check is not even made.
  */
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -20,18 +22,32 @@ import {
     MAX_PAUSE_HOURS,
     pauseInstituteSecondStep,
     probePlatformStaff,
+    reasonIsValid,
+    REASON_MAX,
+    REASON_MIN,
     resetUserSecondStep,
+    showSecondStepStaffTools,
 } from '@/lib/auth/second-step-settings';
+import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { TokenKey } from '@/constants/auth/tokens';
+import { useSecondStepStatus } from './SignInSecuritySection';
 
+/** True only while the server has the step on and the signed-in person is platform staff. */
 export function usePlatformStaff(): boolean {
+    const status = useSecondStepStatus();
+    const on = showSecondStepStaffTools(status.data);
     const probe = useQuery({
         queryKey: ['platform-staff', 'probe'],
         queryFn: probePlatformStaff,
         retry: false,
         staleTime: Infinity,
+        enabled: on,
     });
-    return probe.data === true;
+    return on && probe.data === true;
 }
+
+const signedInUserId = (): string | undefined =>
+    getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken))?.user;
 
 const inputClass =
     'w-full rounded-md border border-neutral-300 px-3 py-2 text-body outline-none focus:border-primary-500';
@@ -54,7 +70,9 @@ function ReasonField({ value, onChange }: { value: string; onChange: (next: stri
                 rows={3}
                 className={inputClass}
                 placeholder="Why, and who asked"
+                maxLength={REASON_MAX}
             />
+            <span className="text-neutral-500">At least {REASON_MIN} characters.</span>
         </label>
     );
 }
@@ -81,7 +99,8 @@ export function ResetSecondStepButton({
         onError: () => toast.error('Could not reset it. Please try again.'),
     });
 
-    if (!isStaff) return null;
+    // The server does not let anyone reset their own second step.
+    if (!isStaff || userId === signedInUserId()) return null;
 
     return (
         <>
@@ -99,7 +118,7 @@ export function ResetSecondStepButton({
                         <DialogTitle>Reset two-step sign-in</DialogTitle>
                         <DialogDescription>
                             {name ? `${name}'s` : 'Their'} authenticator app, recovery codes and
-                            remembered devices are removed. They sign in with an email code next
+                            remembered devices are removed. They are asked for a code by email or WhatsApp next
                             time.
                         </DialogDescription>
                     </DialogHeader>
@@ -110,7 +129,7 @@ export function ResetSecondStepButton({
                         </MyButton>
                         <MyButton
                             buttonType="primary"
-                            disable={!reason.trim() || reset.isPending}
+                            disable={!reasonIsValid(reason) || reset.isPending}
                             onClick={() => reset.mutate()}
                         >
                             Reset
@@ -135,16 +154,21 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
     const pause = useMutation({
         mutationFn: () =>
             pauseInstituteSecondStep(instituteId ?? '', new Date(until), reason.trim()),
-        onSuccess: () => {
-            toast.success('Two-step sign-in paused');
+        onSuccess: (answer) => {
+            const until = answer.paused_until ? new Date(answer.paused_until) : null;
+            toast.success(
+                until && !Number.isNaN(until.getTime())
+                    ? `Two-step sign-in paused until ${until.toLocaleString()}`
+                    : 'Two-step sign-in paused'
+            );
             close();
         },
         onError: () => toast.error('Could not pause it. Please try again.'),
     });
     const end = useMutation({
         mutationFn: () => endInstituteSecondStepPause(instituteId ?? '', reason.trim()),
-        onSuccess: () => {
-            toast.success('Pause ended');
+        onSuccess: (answer) => {
+            toast.success(answer.was_paused ? 'Pause ended' : 'There was no pause to end');
             close();
         },
         onError: () => toast.error('Could not end the pause. Please try again.'),
@@ -211,14 +235,14 @@ export function SecondStepPauseCard({ instituteId }: { instituteId?: string | nu
                     <DialogFooter className="gap-2">
                         <MyButton
                             buttonType="secondary"
-                            disable={!reason.trim() || busy}
+                            disable={busy}
                             onClick={() => end.mutate()}
                         >
                             End pause now
                         </MyButton>
                         <MyButton
                             buttonType="primary"
-                            disable={!reason.trim() || !untilValid || busy}
+                            disable={!reasonIsValid(reason) || !untilValid || busy}
                             onClick={() => pause.mutate()}
                         >
                             Pause

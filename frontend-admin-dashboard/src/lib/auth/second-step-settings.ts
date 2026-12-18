@@ -1,63 +1,190 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
+import {
+    kindOfRefusal,
+    SECOND_STEP_METHODS,
+    SignInStepError,
+    type SecondStepChannel,
+    type SecondStepMethod,
+} from '@/lib/auth/sign-in-step';
 
 /** A signed-in person's own two-step sign-in settings. */
 const SELF_BASE = `${BASE_URL}/auth-service/v1/second-step`;
 /** Platform staff only; the server checks. */
 const STAFF_BASE = `${BASE_URL}/auth-service/super-admin/v1`;
 
+export type SecondStepMode = 'OFF' | 'LOG' | 'ENFORCE';
+
+/** GET /second-step/status. */
+export interface SecondStepStatus {
+    /** The server's switch. OFF: nothing about the step is shown anywhere. */
+    mode: SecondStepMode;
+    /** True for staff (the only people ever asked). */
+    applies: boolean;
+    totp_enabled: boolean;
+    recovery_codes_left: number;
+    /** How many remembered devices; the list is GET /second-step/devices. */
+    remembered_devices: number;
+    /** The ways this person can prove a change (and meet the step), server order. */
+    methods: SecondStepMethod[];
+    email_hint: string | null;
+    phone_hint: string | null;
+}
+
+/** GET /second-step/devices rows. */
 export interface RememberedDevice {
     id: string;
     label: string | null;
     created_at: string | null;
-    last_used_at: string | null;
     expires_at: string | null;
+    last_used_at: string | null;
 }
 
-export interface SecondStepStatus {
-    totp_enrolled: boolean;
-    recovery_codes_left: number;
-    devices: RememberedDevice[];
-}
-
+/** POST /second-step/totp/setup. The secret is shown once. */
 export interface TotpSetup {
-    otpauth_url: string;
     secret: string;
+    otpauth_uri: string;
+    /** Seconds the set-up stays open. */
+    expires_in: number | null;
 }
+
+/** A fresh code proving a change to one's own settings. */
+export interface SecondStepProof {
+    method: SecondStepMethod;
+    code: string;
+}
+
+const MODES: readonly SecondStepMode[] = ['OFF', 'LOG', 'ENFORCE'];
+
+const text = (value: unknown): string | null =>
+    typeof value === 'string' && value ? value : null;
+
+/** Reads the status answer; anything unexpected reads as OFF, so nothing shows. */
+export function readSecondStepStatus(data: unknown): SecondStepStatus {
+    const body = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    const mode = MODES.includes(body.mode as SecondStepMode) ? (body.mode as SecondStepMode) : 'OFF';
+    const methods = Array.isArray(body.methods)
+        ? (body.methods.filter((m) =>
+              (SECOND_STEP_METHODS as readonly unknown[]).includes(m)
+          ) as SecondStepMethod[])
+        : [];
+    return {
+        mode,
+        applies: body.applies === true,
+        totp_enabled: body.totp_enabled === true,
+        recovery_codes_left: Number(body.recovery_codes_left ?? 0) || 0,
+        remembered_devices: Number(body.remembered_devices ?? 0) || 0,
+        methods,
+        email_hint: text(body.email_hint),
+        phone_hint: text(body.phone_hint),
+    };
+}
+
+/** The profile panel shows only while the server has the step on (LOG or ENFORCE) for this person. */
+export const showSignInSecurity = (status: SecondStepStatus | null | undefined): boolean =>
+    !!status && status.mode !== 'OFF' && status.applies;
+
+/** Platform staff tools show only while the server has the step on. */
+export const showSecondStepStaffTools = (status: SecondStepStatus | null | undefined): boolean =>
+    !!status && status.mode !== 'OFF';
+
+/** An axios failure from these routes, as a SignInStepError (its `code` decides the kind). */
+export function settingsError(failure: unknown): SignInStepError {
+    const response = (failure as { response?: { status?: number; data?: unknown } })?.response;
+    if (!response) return new SignInStepError('NETWORK');
+    const body = response.data as Record<string, unknown> | null | undefined;
+    return new SignInStepError(kindOfRefusal(body?.code, response.status ?? 0));
+}
+
+const call = async <T>(run: () => Promise<T>): Promise<T> => {
+    try {
+        return await run();
+    } catch (failure) {
+        throw settingsError(failure);
+    }
+};
 
 export const getSecondStepStatus = async (): Promise<SecondStepStatus> => {
-    const { data } = await authenticatedAxiosInstance.get<SecondStepStatus>(`${SELF_BASE}/status`);
-    return {
-        totp_enrolled: !!data?.totp_enrolled,
-        recovery_codes_left: Number(data?.recovery_codes_left ?? 0),
-        devices: Array.isArray(data?.devices) ? data.devices : [],
-    };
+    const { data } = await authenticatedAxiosInstance.get(`${SELF_BASE}/status`);
+    return readSecondStepStatus(data);
 };
 
-export const startTotpSetup = async (): Promise<TotpSetup> =>
-    (await authenticatedAxiosInstance.post<TotpSetup>(`${SELF_BASE}/totp/setup`)).data;
-
-export const confirmTotp = async (code: string): Promise<void> => {
-    await authenticatedAxiosInstance.post(`${SELF_BASE}/totp/confirm`, { code });
+export const getRememberedDevices = async (): Promise<RememberedDevice[]> => {
+    const { data } = await authenticatedAxiosInstance.get(`${SELF_BASE}/devices`);
+    return Array.isArray(data)
+        ? data
+              .filter((row) => row && typeof row.id === 'string')
+              .map((row) => ({
+                  id: row.id,
+                  label: text(row.label),
+                  created_at: text(row.created_at),
+                  expires_at: text(row.expires_at),
+                  last_used_at: text(row.last_used_at),
+              }))
+        : [];
 };
 
-export const removeTotp = async (): Promise<void> => {
-    await authenticatedAxiosInstance.delete(`${SELF_BASE}/totp`);
-};
+/** Sends a code to one's own email or WhatsApp, to prove a change. WhatsApp needs an institute. */
+export const sendOwnCode = (channel: SecondStepChannel, instituteId?: string | null) =>
+    call(async () => {
+        const { data } = await authenticatedAxiosInstance.post(`${SELF_BASE}/code`, {
+            channel,
+            ...(instituteId ? { institute_id: instituteId } : {}),
+        });
+        return { sent: data?.sent === true, channel: (text(data?.channel) ?? channel) as string };
+    });
 
-export const makeRecoveryCodes = async (): Promise<string[]> => {
-    const { data } = await authenticatedAxiosInstance.post<{ codes?: string[] }>(
-        `${SELF_BASE}/recovery-codes`
+export const startTotpSetup = (proof: SecondStepProof) =>
+    call(async (): Promise<TotpSetup> => {
+        const { data } = await authenticatedAxiosInstance.post(`${SELF_BASE}/totp/setup`, proof);
+        const expiresIn = Number(data?.expires_in);
+        return {
+            secret: String(data?.secret ?? ''),
+            otpauth_uri: String(data?.otpauth_uri ?? ''),
+            expires_in: Number.isFinite(expiresIn) ? expiresIn : null,
+        };
+    });
+
+/** Finishes set-up with a code from the app. New recovery codes come back when there were none. */
+export const confirmTotp = (code: string) =>
+    call(async () => {
+        const { data } = await authenticatedAxiosInstance.post(`${SELF_BASE}/totp/confirm`, {
+            code,
+        });
+        return {
+            totp_enabled: data?.totp_enabled === true,
+            recovery_codes: Array.isArray(data?.recovery_codes)
+                ? (data.recovery_codes as string[])
+                : null,
+        };
+    });
+
+export const removeTotp = (proof: SecondStepProof) =>
+    call(async () => {
+        await authenticatedAxiosInstance.delete(`${SELF_BASE}/totp`, { data: proof });
+    });
+
+/** New recovery codes; the old ones stop working. */
+export const makeRecoveryCodes = (proof: SecondStepProof) =>
+    call(async (): Promise<string[]> => {
+        const { data } = await authenticatedAxiosInstance.post(
+            `${SELF_BASE}/recovery-codes`,
+            proof
+        );
+        return Array.isArray(data?.recovery_codes) ? data.recovery_codes : [];
+    });
+
+/** Returns how many were forgotten. */
+export const forgetDevice = async (id: string): Promise<number> => {
+    const { data } = await authenticatedAxiosInstance.delete(
+        `${SELF_BASE}/devices/${encodeURIComponent(id)}`
     );
-    return Array.isArray(data?.codes) ? data.codes : [];
+    return Number(data?.forgotten ?? 0) || 0;
 };
 
-export const forgetDevice = async (id: string): Promise<void> => {
-    await authenticatedAxiosInstance.delete(`${SELF_BASE}/devices/${encodeURIComponent(id)}`);
-};
-
-export const forgetAllDevices = async (): Promise<void> => {
-    await authenticatedAxiosInstance.delete(`${SELF_BASE}/devices`);
+export const forgetAllDevices = async (): Promise<number> => {
+    const { data } = await authenticatedAxiosInstance.delete(`${SELF_BASE}/devices`);
+    return Number(data?.forgotten ?? 0) || 0;
 };
 
 // ------------------------------------------------------------------ platform staff ---
@@ -75,11 +202,27 @@ export const probePlatformStaff = async (): Promise<boolean> => {
     }
 };
 
-export const resetUserSecondStep = async (userId: string, reason: string): Promise<void> => {
-    await authenticatedAxiosInstance.post(
+/** The server asks for a reason of 5 to 500 characters for a reset or a pause. */
+export const REASON_MIN = 5;
+export const REASON_MAX = 500;
+export const reasonIsValid = (reason: string): boolean => {
+    const trimmed = reason.trim();
+    return trimmed.length >= REASON_MIN && reason.length <= REASON_MAX;
+};
+
+/** Clears the person's authenticator, recovery codes and remembered devices. Not for oneself. */
+export const resetUserSecondStep = async (
+    userId: string,
+    reason: string
+): Promise<{ user_id: string; devices_forgotten: number }> => {
+    const { data } = await authenticatedAxiosInstance.post(
         `${STAFF_BASE}/users/${encodeURIComponent(userId)}/second-step/reset`,
         { reason }
     );
+    return {
+        user_id: String(data?.user_id ?? userId),
+        devices_forgotten: Number(data?.devices_forgotten ?? 0) || 0,
+    };
 };
 
 export const MAX_PAUSE_HOURS = 72;
@@ -88,21 +231,24 @@ export const pauseInstituteSecondStep = async (
     instituteId: string,
     until: Date,
     reason: string
-): Promise<void> => {
-    await authenticatedAxiosInstance.put(
+): Promise<{ institute_id: string; paused_until: string | null }> => {
+    const { data } = await authenticatedAxiosInstance.put(
         `${STAFF_BASE}/institutes/${encodeURIComponent(instituteId)}/second-step-pause`,
         { until: until.toISOString(), reason }
     );
+    return { institute_id: String(data?.institute_id ?? instituteId), paused_until: text(data?.paused_until) };
 };
 
+/** Ends a pause. `was_paused` is false when there was none. */
 export const endInstituteSecondStepPause = async (
     instituteId: string,
     reason: string
-): Promise<void> => {
-    await authenticatedAxiosInstance.delete(
+): Promise<{ institute_id: string; was_paused: boolean }> => {
+    const { data } = await authenticatedAxiosInstance.delete(
         `${STAFF_BASE}/institutes/${encodeURIComponent(instituteId)}/second-step-pause`,
-        { data: { reason } }
+        { data: reason.trim() ? { reason } : {} }
     );
+    return { institute_id: String(data?.institute_id ?? instituteId), was_paused: data?.was_paused === true };
 };
 
 /** The latest allowed end of a pause, from now. */

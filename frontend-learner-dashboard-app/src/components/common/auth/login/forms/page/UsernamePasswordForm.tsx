@@ -348,6 +348,14 @@ export function UsernameLogin({
             setSecondStep(null);
             form.setValue("password", "");
           }}
+          onSessionLimit={(sessions) => {
+            // The code was right but no tokens were given: after a device is signed out, the
+            // sign-in starts again (and asks for a new code).
+            setSecondStep(null);
+            setActiveSessions(sessions);
+            setPendingLoginValues(form.getValues());
+            setSessionLimitOpen(true);
+          }}
         />
       </div>
     );
