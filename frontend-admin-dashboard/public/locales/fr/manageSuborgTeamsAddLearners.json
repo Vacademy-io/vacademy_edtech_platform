@@ -10,6 +10,8 @@
     "allBatchesHint": "Ce {{term}} n'a pas encore de cours propres ; tous les lots de l'établissement sont donc listés.",
     "hint": "Les apprenants déjà inscrits dans le lot choisi sont déplacés dans ce {{term}} au lieu d'être inscrits deux fois. Les nouveaux apprenants reçoivent un compte et sont inscrits via ce {{term}}, dans la limite de ses places.",
     "running": "Ajout… {{done}} sur {{total}}",
+    "runningCourse": "{{course}} ({{index}} sur {{count}})",
+    "multiHint": "Choisissez plusieurs {{term}} pour inscrire les mêmes apprenants dans chacun.",
     "buttons": {
         "cancel": "Annuler",
         "add_one": "Ajouter 1 apprenant",
