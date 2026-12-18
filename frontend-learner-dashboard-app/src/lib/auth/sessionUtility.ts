@@ -197,6 +197,9 @@ async function refreshTokens(
 
 // Non-sensitive UI preferences that should survive logout.
 const LOGOUT_PRESERVE_KEYS = ["theme-code", "theme-custom-color", "vite-ui-theme"];
+// "Remember this device" from two-step sign-in (lib/auth/sign-in-step.ts) must outlive the
+// session it was made in, or the next sign-in asks for a code again.
+const LOGOUT_PRESERVE_PREFIXES = ["vac_device_trust_"];
 
 // Expire every cookie on the current host AND every parent domain (so legacy
 // `.vacademy.io`-scoped cookies are removed too).
@@ -231,6 +234,12 @@ const clearWebStorage = (): void => {
     const preserved = LOGOUT_PRESERVE_KEYS.map(
       (key) => [key, localStorage.getItem(key)] as const
     );
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && LOGOUT_PRESERVE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        preserved.push([key, localStorage.getItem(key)] as const);
+      }
+    }
     localStorage.clear();
     for (const [key, value] of preserved) {
       if (value !== null) localStorage.setItem(key, value);
