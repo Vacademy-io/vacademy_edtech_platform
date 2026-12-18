@@ -46,6 +46,7 @@ import { USERS_CREDENTIALS } from '@/constants/urls';
 import type { StudentCredentialsType } from '@/services/student-list-section/getStudentCredentails';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { WhatsAppHeaderMediaField } from '@/components/messaging/WhatsAppHeaderMediaField';
 import { useDialogStore } from '../../../../-hooks/useDialogStore';
 
 // Multi-step compose flow modelled on the side-view IndividualSendDialog (WhatsApp
@@ -198,6 +199,10 @@ export const SendWhatsAppDialog = ({
     const [loadingTemplates, setLoadingTemplates] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState<WhatsAppTemplateDTO | null>(null);
     const [languageCode, setLanguageCode] = useState('en');
+    // Media URL for templates whose header is IMAGE/VIDEO/DOCUMENT. Meta requires the header
+    // component on every send of such a template, and the same media goes to every recipient.
+    const [headerMediaUrl, setHeaderMediaUrl] = useState('');
+    const [headerUploading, setHeaderUploading] = useState(false);
 
     // Custom field setup (to offer named custom-field mappings)
     const [customFieldSetup, setCustomFieldSetup] = useState<CustomFieldSetupItem[]>([]);
@@ -236,6 +241,8 @@ export const SendWhatsAppDialog = ({
             setStep(1);
             setSelectedTemplate(null);
             setLanguageCode('en');
+            setHeaderMediaUrl('');
+            setHeaderUploading(false);
             setVariableMapping({});
             setCredentialsByUser({});
             setCredentialsFailed(false);
@@ -293,9 +300,24 @@ export const SendWhatsAppDialog = ({
             setSelectedTemplate(tpl);
             if (tpl?.language) setLanguageCode(tpl.language);
             setVariableMapping({});
+            // Pre-fill with the media approved alongside the template so the common case
+            // needs no extra input; still editable before sending.
+            setHeaderMediaUrl(tpl?.headerSampleUrl ?? '');
         },
         [approvedTemplates]
     );
+
+    /**
+     * Lowercased media header kind ('image' | 'video' | 'document') when the selected
+     * template carries a media header, else null. TEXT/NONE headers need no media.
+     */
+    const waHeaderKind = useMemo<'image' | 'video' | 'document' | null>(() => {
+        const raw = selectedTemplate?.headerType?.toUpperCase();
+        if (raw === 'IMAGE') return 'image';
+        if (raw === 'VIDEO') return 'video';
+        if (raw === 'DOCUMENT') return 'document';
+        return null;
+    }, [selectedTemplate]);
 
     // -----------------------------------------------------------------------
     // Variables to map (template-declared names first, else body placeholders)
@@ -439,6 +461,8 @@ export const SendWhatsAppDialog = ({
                 // A "Static value…" row left empty would send an empty WhatsApp
                 // variable, which the provider rejects — block until filled.
                 return (
+                    !headerUploading &&
+                    (!waHeaderKind || headerMediaUrl.trim() !== '') &&
                     !Object.values(variableMapping).some((v) => v === 'static:') &&
                     credentialsReady &&
                     sendableRecipients.length > 0
@@ -450,6 +474,9 @@ export const SendWhatsAppDialog = ({
         step,
         selectedTemplate,
         recipients.length,
+        waHeaderKind,
+        headerMediaUrl,
+        headerUploading,
         variableMapping,
         credentialsReady,
         sendableRecipients.length,
@@ -501,6 +528,11 @@ export const SendWhatsAppDialog = ({
                 options: {
                     source: 'STUDENT_MANAGEMENT_BULK_WHATSAPP',
                     sourceId: uuidv4(),
+                    // Meta rejects the whole send if a media-header template arrives
+                    // without its header component, so always thread it through.
+                    ...(waHeaderKind && headerMediaUrl.trim()
+                        ? { headerType: waHeaderKind, headerUrl: headerMediaUrl.trim() }
+                        : {}),
                 },
             });
 
@@ -546,6 +578,8 @@ export const SendWhatsAppDialog = ({
         sendableRecipients,
         instituteId,
         languageCode,
+        waHeaderKind,
+        headerMediaUrl,
         variableKeys,
         resolveValue,
         t,
@@ -660,18 +694,35 @@ export const SendWhatsAppDialog = ({
     // -----------------------------------------------------------------------
     // Step 2: variable mapping
     // -----------------------------------------------------------------------
+    // Media header input — rendered for any template whose header is IMAGE/VIDEO/DOCUMENT.
+    // Without it the provider rejects the send outright, so it is a required field.
+    const renderHeaderMediaField = () =>
+        waHeaderKind ? (
+            <WhatsAppHeaderMediaField
+                kind={waHeaderKind}
+                value={headerMediaUrl}
+                onChange={setHeaderMediaUrl}
+                disabled={isSending}
+                onUploadingChange={setHeaderUploading}
+            />
+        ) : null;
+
     const renderVariableMapping = () => {
         if (variableKeys.length === 0) {
             return (
-                <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
-                    <CheckCircle className="size-8" />
-                    <p className="text-sm">{t('variableMappingStep.noVariables')}</p>
+                <div className="space-y-4">
+                    {renderHeaderMediaField()}
+                    <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
+                        <CheckCircle className="size-8" />
+                        <p className="text-sm">{t('variableMappingStep.noVariables')}</p>
+                    </div>
                 </div>
             );
         }
 
         return (
             <div className="space-y-1">
+                {renderHeaderMediaField()}
                 <p className="mb-3 text-sm text-muted-foreground">
                     {t('variableMappingStep.mapHint')}
                 </p>
