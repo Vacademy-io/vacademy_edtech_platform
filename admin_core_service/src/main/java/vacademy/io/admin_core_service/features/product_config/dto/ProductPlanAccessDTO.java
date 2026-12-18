@@ -47,6 +47,8 @@ public class ProductPlanAccessDTO {
 
     private String trialEndsAt;
     private boolean trialExpired;
+    /** No plan, but it bought pages in the app: shown as "Pay as you go", not as a trial. Status stays TRIAL. */
+    private boolean payAsYouGo;
 
     /** The product's plans, in order, so the app can offer the next one. */
     private List<ProductPlanDTO> plans;
