@@ -80,7 +80,7 @@ jobs:
           cache-to:   type=gha,mode=max
 
       - name: Connect to k3s
-        uses: Azure/k8s-set-context@v4.0.0
+        uses: Azure/k8s-set-context@v5.0.2
         with:
           method: kubeconfig
           kubeconfig: ${{ secrets.VACADEMY_PROD_KUBECONFIG }}
