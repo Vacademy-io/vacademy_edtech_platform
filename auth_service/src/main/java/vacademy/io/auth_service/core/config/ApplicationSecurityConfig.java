@@ -54,6 +54,9 @@ public class ApplicationSecurityConfig {
             "/auth-service/v1/signup-root",
             "/auth-service/v1/refresh-token",
             "/auth-service/v1/login-root",
+            // Second sign-in step: authenticated by the challenge the first step returned
+            "/auth-service/v1/sign-in-step/send",
+            "/auth-service/v1/sign-in-step/verify",
             "/auth-service/learner/v1/**",
             "/auth-service/actuator/**",
             "/auth-service/v1/report/alert/**",

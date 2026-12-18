@@ -1,5 +1,8 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -91,6 +94,10 @@ public class VimotionAuthManager {
     @Value("${vimotion.invite-only.enabled:false}")
     private boolean inviteOnlyEnabled;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     public JwtResponseDto login(VimotionLoginRequest request) {
         if (request == null
                 || !StringUtils.hasText(request.getEmail())
@@ -125,9 +132,12 @@ public class VimotionAuthManager {
                     "This account has no studio attached");
         }
 
+        // Recorded only (TWO_STEP_WOULD_ASK for staff); this route never asks.
+        String level = SignInStepGate.decide(signInStepGate, user, SignInRoute.VIMOTION_PASSWORD,
+                SignInContext.builder().clientName("VIMOTION-WEB").build()).level();
         refreshTokenService.beforeNewLogin(user);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(
-                user.getUsername(), "VIMOTION-WEB");
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                user.getUsername(), "VIMOTION-WEB", level);
 
         return authService.generateJwtTokenForUser(user, refreshToken, userRoles);
     }

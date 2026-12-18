@@ -19,6 +19,10 @@ import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
 import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.auth_service.feature.user.util.RandomCredentialGenerator;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
@@ -63,17 +67,41 @@ public class AdminOAuth2Manager {
     @Autowired
     private InstituteInternalService instituteInternalService;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     public JwtResponseDto loginUserByEmail(String email) {
+        return loginUserByEmail(email, null);
+    }
+
+    /**
+     * @param provider the OAuth provider ("google", "github"). Google proves the e-mail, so it is a
+     *                 one-time proof; GitHub does not, so a staff member is asked for the second step.
+     */
+    public JwtResponseDto loginUserByEmail(String email, String provider) {
         Optional<User> userOptional = userRepository.findMostRecentUserByEmailAndRoleStatusAndRoleNames(email,
                 List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
                 AuthConstants.VALID_ROLES_FOR_ADMIN_PORTAL);
         if (userOptional.isEmpty()) {
             throw new UsernameNotFoundException("invalid user request..!!");
         }
-
-        refreshTokenService.beforeNewLogin(userOptional.get());
-
         User user = userOptional.get();
+        String level = SignInStepGate.oneTime(signInStepGate);
+        if ("github".equalsIgnoreCase(provider)) {
+            SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.OAUTH_GITHUB,
+                    SignInContext.builder().clientName("oauth2-client").userType("admin").build());
+            if (!step.proceeds()) {
+                return step.challenge();
+            }
+            level = step.level();
+        }
+        return finishLogin(user, level);
+    }
+
+    /** Issues the session of an OAuth sign-in. @param level how the second step was met; null = not recorded */
+    public JwtResponseDto finishLogin(User user, String level) {
+        refreshTokenService.beforeNewLogin(user);
 
         List<UserRole> userRoles = userRoleRepository.findByUser(user);
 
@@ -88,7 +116,8 @@ public class AdminOAuth2Manager {
                         role.getInstituteId(), List.of(user.getId())));
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(), "oauth2-client");
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, user.getUsername(),
+                "oauth2-client", level);
         return JwtResponseDto.builder().accessToken(jwtService.generateToken(user, userRoles, userPermissions, refreshToken.getLoginKey()))
                 .refreshToken(refreshToken.getToken()).build();
     }
