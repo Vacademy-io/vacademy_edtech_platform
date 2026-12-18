@@ -145,6 +145,12 @@ public class LiveSessionStep2RequestDTO {
     private Boolean requirePhoneVerification;
 
     /**
+     * Publish this PUBLIC session to the course catalogue. Null = request doesn't touch it
+     * (older clients); a PRIVATE session is never published, whatever is sent.
+     */
+    private Boolean publishToCatalogue;
+
+    /**
      * WhatsApp template for the phone-verification OTP. Null = don't touch
      * (older clients); empty string clears back to the institute default.
      */
