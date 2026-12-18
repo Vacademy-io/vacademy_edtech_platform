@@ -13,7 +13,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCataloguePermissions } from '../../-hooks/use-catalogue-permissions';
 import {
-    createTopicAgent,
     getTopicAgent,
     listTopicSuggestions,
     rejectTopic,
@@ -235,7 +234,6 @@ interface FindTopicsDialogProps {
 }
 
 export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialogProps) => {
-    const { toast } = useToast();
     const queryClient = useQueryClient();
     const { canWrite } = useCataloguePermissions();
 
@@ -259,23 +257,6 @@ export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialo
         queryClient.invalidateQueries({ queryKey: ['blog-topics-suggestions'] });
     };
 
-    const setup = useMutation({
-        mutationFn: createTopicAgent,
-        onSuccess: () => {
-            toast({
-                title: 'Finding topics',
-                description: 'The first topics appear within an hour.',
-            });
-            refresh();
-        },
-        onError: (err) =>
-            toast({
-                title: 'Error',
-                description: errorMessage(err, 'Could not start finding topics'),
-                variant: 'destructive',
-            }),
-    });
-
     const suggestions = suggestionsQuery.data?.suggestions ?? [];
     const updated = formatDate(agent?.last_daily_sweep);
 
@@ -284,23 +265,11 @@ export const FindTopicsDialog = ({ open, onOpenChange, onPick }: FindTopicsDialo
         body = <p className="py-10 text-center text-sm text-neutral-500">Finding topics…</p>;
     } else if (agentQuery.isError || suggestionsQuery.isError) {
         body = <Empty title="Topics could not be loaded" body="Please try again in a moment." />;
-    } else if (!agent) {
+    } else if (agent?.status !== 'ACTIVE') {
         body = (
             <Empty
-                title="Find out what your learners search for"
-                body="Topics come from Google searches, forums, news, competitors' blogs and the questions your leads ask, ranked by how likely they are to bring enquiries. They refresh every day."
-                action={
-                    canWrite && (
-                        <MyButton
-                            buttonType="primary"
-                            scale="medium"
-                            disable={setup.isPending}
-                            onClick={() => setup.mutate()}
-                        >
-                            Start finding topics
-                        </MyButton>
-                    )
-                }
+                title="Blog topic suggestions are off"
+                body="An admin can turn them on in Settings → AI Settings → Blog topics."
             />
         );
     } else if (suggestions.length === 0) {
