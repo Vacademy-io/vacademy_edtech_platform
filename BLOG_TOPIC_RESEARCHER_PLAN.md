@@ -104,7 +104,7 @@ Scheduler (`scheduler.py`):
 AI calls are system work: they are written as record-only usage rows under use case `blog_topics`, and
 never charged to the institute per call.
 
-## Tables (V850)
+## Tables (V851)
 
 - `blog_topic_agent`: one live agent per institute.
 - `blog_topic_signal`: the signals.
