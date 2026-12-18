@@ -105,6 +105,13 @@ public class LiveSession {
     private Boolean requirePhoneVerification;
 
     /**
+     * Opt-in (V850): a PUBLIC session with this on is listed in the institute's course
+     * catalogue (website and Catalogue API /live-sessions). Null/false = not listed.
+     */
+    @Column(name = "publish_to_catalogue")
+    private Boolean publishToCatalogue;
+
+    /**
      * WhatsApp template used for the phone-verification OTP (V403). NULL falls
      * back to the institute/platform default OTP template.
      */

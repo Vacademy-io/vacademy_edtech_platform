@@ -46,6 +46,7 @@ import type {
 import { LoadingState } from "@/components/design-system/states";
 import { requireListPage, type RequestStatus } from "@/lib/list-status";
 import { CustomTabProductPages } from "./CustomTabProductPages";
+import { CatalogueLiveSessions } from "./CatalogueLiveSessions";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { FunLearnHeader, FunLearnSearch, FunLearnSort } from "../-components/fun/FunLearn";
 import { tabForInitialTag } from "./initial-tag";
@@ -994,6 +995,9 @@ const CourseCatalougePage: React.FC<{
       ) : (
         <HeroSection allowLeanersToCreateCourses={allowLeanersToCreateCourses} />
       )}
+
+      {/* Public live classes / webinars published to the catalogue (renders nothing when none). */}
+      <CatalogueLiveSessions />
 
       {/* Main Content Container */}
       <div className="mx-auto">
