@@ -3034,7 +3034,12 @@ const EnrollByInvite = ({
                   ? authAmount // free trial: only the mandate authorization is charged now
                   : Math.max(
                       0,
-                      getSelectedPaymentPrice(enrollmentData.selectedPayment) -
+                      // Referral first-charge discount (apply_for_cycles=1) is applied on the
+                      // backend order, so the "Amount to Pay" must show it too — otherwise the
+                      // screen reads full price while Razorpay charges the discounted amount.
+                      (refereeFirstCharge
+                        ? refereeFirstCharge.first
+                        : getSelectedPaymentPrice(enrollmentData.selectedPayment)) -
                         (appliedCouponCode ? couponDiscount : 0),
                     )
             }
