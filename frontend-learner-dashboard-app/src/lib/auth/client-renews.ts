@@ -1,7 +1,7 @@
 import axios from "axios";
 import { Capacitor } from "@capacitor/core";
 import { noteServerTime } from "./server-time";
-import { signInStepHeaders } from "./sign-in-step";
+import { signInDeviceHeaders } from "./sign-in-step";
 
 /**
  * Tells auth-service that this build renews its access token by itself, so it can be given a
@@ -13,7 +13,7 @@ export const clientRenewsHeaders = (): Record<string, string> =>
 
 axios.interceptors.request.use((config) => {
   if (String(config.url ?? "").includes("/auth-service/")) {
-    Object.entries({ ...clientRenewsHeaders(), ...signInStepHeaders() }).forEach(
+    Object.entries({ ...clientRenewsHeaders(), ...signInDeviceHeaders() }).forEach(
       ([name, value]) => config.headers.set(name, value),
     );
   }

@@ -28,7 +28,7 @@ import {
     isPanelApiError,
 } from '@/classroom-shared/apiTypes';
 import { expireSignIn, getAccessToken } from './auth';
-import { signInStepHeaders } from '@/lib/auth/sign-in-step';
+import { signInDeviceHeaders, signInStepHeaders } from '@/lib/auth/sign-in-step';
 import { isSignInFailure, PhoneApiError, request } from './http';
 
 const NAV_TIMEOUT_MS = 6000;
@@ -296,7 +296,7 @@ export const loginOtp = (email: string, otp: string, instituteId?: string | null
     data(
         request<LoginResponse>('/auth-service/v1/login-otp', {
             method: 'POST',
-            headers: signInStepHeaders(),
+            headers: signInDeviceHeaders(),
             body: {
                 user_name: email,
                 password: '',

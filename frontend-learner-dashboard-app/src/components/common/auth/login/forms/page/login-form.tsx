@@ -1,4 +1,5 @@
 import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
+import { SIGN_IN_STEP_OAUTH_STATE } from "@/lib/auth/sign-in-step";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { isIOSNative, shouldHideThirdPartyLogin } from "@/utils/ios-iap-compliance";
@@ -998,6 +999,12 @@ export function LoginForm({
         // One-time code instead of tokens on the return URL; not in Electron,
         // whose shell reads the tokens off the redirect itself.
         ...(Capacitor.getPlatform() === "electron" ? {} : OAUTH_CODE_HANDOFF),
+        // In a browser tab this sign-in comes back to /login/oauth/learner, which can show the
+        // second step (GitHub sign-ins of staff may need it). The installed apps read the return
+        // elsewhere and cannot, so they do not say so.
+        ...(isNativeOAuthRequired() || Capacitor.getPlatform() === "electron"
+          ? {}
+          : SIGN_IN_STEP_OAUTH_STATE),
       };
 
       // Include institute_id if resolved from domain routing

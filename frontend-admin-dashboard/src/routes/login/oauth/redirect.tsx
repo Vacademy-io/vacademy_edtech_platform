@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { handleLoginFlow } from '@/lib/auth/loginFlowHandler';
-import { challengeFromAddress, type SignInTokens } from '@/lib/auth/sign-in-step';
+import {
+    addressWithoutChallenge,
+    challengeFromAddress,
+    type SignInTokens,
+} from '@/lib/auth/sign-in-step';
 import { SecondStepCard } from '../-components/LoginPages/sections/SecondStepForm';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
@@ -14,8 +18,15 @@ export const Route = createFileRoute('/login/oauth/redirect')({
 function OAuthRedirectHandler() {
     const { t } = useTranslation('loginOauthRedirect');
     const navigate = useNavigate();
-    // A social sign-in that needs the second step comes back with signInStep=<challenge>.
-    const [secondStep] = useState(() => challengeFromAddress(window.location.search));
+    // A social sign-in that needs the second step comes back with the challenge in the fragment
+    // (no tokens). Read it once, then take it off the address.
+    const [secondStep] = useState(() => {
+        const found = challengeFromAddress(window.location);
+        if (found) {
+            window.history.replaceState(window.history.state, '', addressWithoutChallenge(window.location));
+        }
+        return found;
+    });
 
     const finishSecondStep = async (tokens: SignInTokens) => {
         const result = await handleLoginFlow({

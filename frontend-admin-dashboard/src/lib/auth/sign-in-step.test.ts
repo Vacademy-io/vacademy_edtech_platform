@@ -3,12 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/config/baseUrl', () => ({ BACKEND_BASE_URL: 'https://api.test' }));
 
 import {
+    addressWithoutChallenge,
     challengeFromAddress,
+    deviceLabel,
     getDeviceTrust,
     isSecondStepChallenge,
     parseSignInAnswer,
     sendSignInCode,
+    setDeviceTrust,
     signInAnswerSchema,
+    signInDeviceHeaders,
+    signInStepHeaders,
     SignInStepError,
     verifySignInStep,
 } from './sign-in-step';
@@ -81,25 +86,68 @@ describe('sign-in answer', () => {
 });
 
 describe('social sign-in return', () => {
-    it('reads signInStep from the address', () => {
-        const challenge = challengeFromAddress('?signInStep=abc&methods=TOTP,EMAIL&email_hint=x');
-        expect(challenge).toMatchObject({
-            challenge: 'abc',
-            methods: ['TOTP', 'EMAIL'],
-            email_hint: 'x',
+    const at = (search: string, hash = '') => ({ pathname: '/login/oauth/redirect', search, hash });
+
+    it('reads the challenge the server puts in the fragment', () => {
+        const challenge = challengeFromAddress(
+            at(
+                '?assess=false&lms=false',
+                '#second_step_required=true&challenge=abc%2B1&methods=TOTP%2CEMAIL%2CRECOVERY&expires_in=600&email_hint=ad***%40e***.com'
+            )
+        );
+        expect(challenge).toEqual({
+            second_step_required: true,
+            challenge: 'abc+1',
+            methods: ['TOTP', 'EMAIL', 'RECOVERY'],
+            email_hint: 'ad***@e***.com',
+            phone_hint: null,
+            expires_in: 600,
         });
     });
 
-    it('defaults the methods when none are given', () => {
-        expect(challengeFromAddress('?signInStep=abc')?.methods).toEqual([
-            'EMAIL',
-            'TOTP',
-            'RECOVERY',
-        ]);
+    it('reads it after a fragment the return address already had', () => {
+        expect(
+            challengeFromAddress(at('', '#/x?second_step_required=true&challenge=c&methods=EMAIL'))
+                ?.challenge
+        ).toBe('c');
     });
 
-    it('is null without the parameter', () => {
-        expect(challengeFromAddress('?accessToken=a')).toBeNull();
+    it('defaults the methods to email when none are given', () => {
+        expect(
+            challengeFromAddress(at('?second_step_required=true&challenge=abc'))?.methods
+        ).toEqual(['EMAIL']);
+    });
+
+    it('is null without a challenge', () => {
+        expect(challengeFromAddress(at('?accessToken=a'))).toBeNull();
+        expect(challengeFromAddress(at('', '#challenge=c'))).toBeNull();
+    });
+
+    it('takes the challenge off the address and keeps the rest', () => {
+        expect(
+            addressWithoutChallenge(
+                at(
+                    '?assess=false&lms=true',
+                    '#second_step_required=true&challenge=c&methods=EMAIL&expires_in=600&email_hint=x'
+                )
+            )
+        ).toBe('/login/oauth/redirect?assess=false&lms=true');
+    });
+});
+
+describe('device label', () => {
+    it('names the browser and system', () => {
+        expect(
+            deviceLabel(
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
+            )
+        ).toBe('Chrome on Windows');
+        expect(
+            deviceLabel(
+                'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+            )
+        ).toBe('Safari on iOS');
+        expect(deviceLabel('')).toBe('Browser');
     });
 });
 
@@ -112,6 +160,17 @@ describe('sign-in step requests', () => {
     });
     afterEach(() => {
         vi.unstubAllGlobals();
+    });
+
+    it('sends the step marker only where asked, and the device mark everywhere', () => {
+        expect(signInStepHeaders()).toEqual({ 'X-Client-Sign-In-Step': '1' });
+        expect(signInDeviceHeaders()).toEqual({});
+        setDeviceTrust('dt-1');
+        expect(signInStepHeaders()).toEqual({
+            'X-Client-Sign-In-Step': '1',
+            'X-Sign-In-Device': 'dt-1',
+        });
+        expect(signInDeviceHeaders()).toEqual({ 'X-Sign-In-Device': 'dt-1' });
     });
 
     it('verifies with the header and keeps the device mark', async () => {
@@ -128,23 +187,40 @@ describe('sign-in step requests', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('https://api.test/auth-service/v1/sign-in-step/verify');
         expect(init.headers['X-Client-Sign-In-Step']).toBe('1');
-        expect(JSON.parse(init.body)).toEqual({
+        const body = JSON.parse(init.body);
+        expect(body).toMatchObject({
             challenge: 'c',
             method: 'EMAIL',
             code: '123456',
             remember_device: true,
         });
+        expect(typeof body.device_label).toBe('string');
         expect(getDeviceTrust()).toBe('dt-1');
     });
 
+    it('sends no device label when the device is not remembered', async () => {
+        fetchMock.mockResolvedValue(json(200, { accessToken: 'a', refreshToken: 'r' }));
+        await verifySignInStep({ challenge: 'c', method: 'TOTP', code: '1', rememberDevice: false });
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+            challenge: 'c',
+            method: 'TOTP',
+            code: '1',
+            remember_device: false,
+        });
+        expect(getDeviceTrust()).toBeNull();
+    });
+
     it.each([
-        [400, 'WRONG_CODE'],
-        [401, 'WRONG_CODE'],
-        [410, 'EXPIRED'],
-        [429, 'HELD'],
-        [500, 'FAILED'],
-    ])('maps %s to %s', async (status, kind) => {
-        fetchMock.mockResolvedValue(json(status, { attempts_left: 2, retry_after: 90 }));
+        [401, 'SIGN_IN_STEP_WRONG_CODE', 'WRONG_CODE'],
+        [401, 'SIGN_IN_STEP_INVALID_CHALLENGE', 'EXPIRED'],
+        [429, 'SIGN_IN_STEP_HELD', 'HELD'],
+        [429, 'SIGN_IN_STEP_TOO_MANY_SENDS', 'TOO_SOON'],
+        [400, 'SIGN_IN_STEP_METHOD_UNAVAILABLE', 'METHOD_UNAVAILABLE'],
+        [401, 'SIGN_IN_STEP_UNSUPPORTED_CLIENT', 'UNSUPPORTED_CLIENT'],
+        [401, undefined, 'FAILED'],
+        [500, undefined, 'FAILED'],
+    ])('maps %s %s to %s', async (status, code, kind) => {
+        fetchMock.mockResolvedValue(json(status, { code, message: 'x' }));
         const failure = await verifySignInStep({
             challenge: 'c',
             method: 'TOTP',
@@ -153,29 +229,46 @@ describe('sign-in step requests', () => {
         }).catch((e) => e);
         expect(failure).toBeInstanceOf(SignInStepError);
         expect(failure.kind).toBe(kind);
-        if (kind === 'WRONG_CODE') expect(failure.attemptsLeft).toBe(2);
-        if (kind === 'HELD') expect(failure.retryAfter).toBe(90);
     });
 
-    it('reads the old-client refusal', async () => {
-        fetchMock.mockResolvedValue(json(401, { code: 'SIGN_IN_STEP_UNSUPPORTED_CLIENT' }));
+    it('reports a session limit instead of tokens', async () => {
+        fetchMock.mockResolvedValue(
+            json(200, { session_limit_exceeded: true, active_sessions: [{ session_id: 's1' }] })
+        );
         const failure = await verifySignInStep({
             challenge: 'c',
-            method: 'EMAIL',
-            code: '1',
-            rememberDevice: false,
+            method: 'TOTP',
+            code: '123456',
+            rememberDevice: true,
         }).catch((e) => e);
-        expect(failure.kind).toBe('UNSUPPORTED_CLIENT');
+        expect(failure.kind).toBe('SESSION_LIMIT');
+        expect(failure.activeSessions).toEqual([{ session_id: 's1' }]);
+        expect(getDeviceTrust()).toBeNull();
     });
 
-    it('says too soon on a 429 resend, with the wait', async () => {
-        fetchMock.mockResolvedValue(json(429, undefined, { 'Retry-After': '17' }));
-        const failure = await sendSignInCode('c', 'WHATSAPP').catch((e) => e);
-        expect(failure.kind).toBe('TOO_SOON');
-        expect(failure.retryAfter).toBe(17);
+    it('reads where the code went and when another may be asked for', async () => {
+        fetchMock.mockResolvedValue(
+            json(200, { sent: true, channel: 'WHATSAPP', resend_after: 30, phone_hint: '******1234' })
+        );
+        const sent = await sendSignInCode('c', 'WHATSAPP');
+        expect(sent).toEqual({
+            channel: 'WHATSAPP',
+            resendAfter: 30,
+            emailHint: null,
+            phoneHint: '******1234',
+        });
         expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
             challenge: 'c',
             channel: 'WHATSAPP',
         });
+    });
+
+    it('says too soon when codes are asked for too often', async () => {
+        fetchMock.mockResolvedValue(
+            json(429, { code: 'SIGN_IN_STEP_TOO_MANY_SENDS' }, { 'Retry-After': '17' })
+        );
+        const failure = await sendSignInCode('c', 'EMAIL').catch((e) => e);
+        expect(failure.kind).toBe('TOO_SOON');
+        expect(failure.retryAfter).toBe(17);
     });
 });
