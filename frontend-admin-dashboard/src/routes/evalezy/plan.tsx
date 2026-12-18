@@ -100,7 +100,8 @@ function PlanPage() {
 const CurrentPlanCard = ({ access }: { access: PlanAccess }) => {
     const { t } = useTranslation('evalezy');
     const onPlan = access.status === 'PLAN';
-    const onTrial = access.status === 'TRIAL';
+    const payAsYouGo = !!access.pay_as_you_go;
+    const onTrial = access.status === 'TRIAL' && !payAsYouGo;
     const pending = access.status === 'PAYMENT_PENDING';
     return (
         <section className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-4">
@@ -125,11 +126,13 @@ const CurrentPlanCard = ({ access }: { access: PlanAccess }) => {
                 {onPlan && <Crown size={20} weight="fill" className="text-warning-500" />}
                 {onPlan
                     ? access.plan_name
-                    : onTrial
-                      ? t('plan.freeTrial')
-                      : pending
-                        ? t('plan.pendingTitle')
-                        : t('plan.managed')}
+                    : payAsYouGo
+                      ? t('plan.paygTitle')
+                      : onTrial
+                        ? t('plan.freeTrial')
+                        : pending
+                          ? t('plan.pendingTitle')
+                          : t('plan.managed')}
             </p>
             {pending && (
                 <p className="flex items-start gap-1 rounded-md bg-warning-50 p-2 text-body text-warning-700">
@@ -149,6 +152,7 @@ const CurrentPlanCard = ({ access }: { access: PlanAccess }) => {
                 {onPlan && access.plan_ends_at && (
                     <li>{t('plan.validTill', { date: shortDate(access.plan_ends_at) })}</li>
                 )}
+                {payAsYouGo && <li>{t('plan.paygLine2')}</li>}
                 {onTrial && access.trial_ends_at && (
                     <li>
                         {access.trial_expired

@@ -67,6 +67,9 @@ public class ProductPlanAccessService {
         }
         ProductPlanAccessDTO out = decide(product, institute.get(), livePlan(instituteId).orElse(null), plans, months,
                 settings.get().getExtraCreditPriceInr(), Instant.now());
+        if (withoutPlan(out) && boughtPages(instituteId)) {
+            payAsYouGo(out);
+        }
         Integer fee = settings.get().getSetupFeeInr();
         if (fee != null && fee > 0) {
             out.setSetupFeeInr(fee);
@@ -125,6 +128,35 @@ public class ProductPlanAccessService {
         }
         // Paid by hand, or a plan we granted outside the product's list: we manage it, no limit here.
         return out.status(ProductPlanAccessDTO.STATUS_MANAGED).build();
+    }
+
+    private static boolean withoutPlan(ProductPlanAccessDTO access) {
+        return ProductPlanAccessDTO.STATUS_TRIAL.equals(access.getStatus())
+                || ProductPlanAccessDTO.STATUS_PAYMENT_PENDING.equals(access.getStatus());
+    }
+
+    /**
+     * A workspace that bought pages is not on a trial any more (ai_service already ends it), and a
+     * "Buy <plan>" sign-up that chose pages instead has paid, so it is not held on the plan screen.
+     * Still one user: more teachers come with a plan.
+     */
+    static void payAsYouGo(ProductPlanAccessDTO access) {
+        access.setStatus(ProductPlanAccessDTO.STATUS_TRIAL);
+        access.setPayAsYouGo(true);
+        access.setTrialExpired(false);
+        access.setTrialEndsAt(null);
+    }
+
+    private boolean boughtPages(String instituteId) {
+        try {
+            return Boolean.TRUE.equals(jdbcTemplate.queryForObject("SELECT EXISTS (SELECT 1 FROM platform_payment p "
+                    + "JOIN platform_payment_item i ON i.platform_payment_id = p.id "
+                    + "WHERE p.institute_id = ? AND p.payment_status IN ('PAID', 'PARTIALLY_REFUNDED') "
+                    + "AND i.item_kind = 'PRODUCT_PAGES')", Boolean.class, instituteId));
+        } catch (Exception e) {
+            log.warn("[product-plan] bought-pages lookup failed for {}: {}", instituteId, e.getMessage());
+            return false;
+        }
     }
 
     private Optional<LivePlan> livePlan(String instituteId) {
