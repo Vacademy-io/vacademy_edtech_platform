@@ -7,9 +7,9 @@
     "selectedCount_other": "محدد",
     "reset": "إعادة تعيين",
     "bulkActions": "إجراءات جماعية",
-    "selectAllMatching": "تحديد الكل ({{count}})",
+    "selectAllMatching": "تحديد الكل ({{count, number}})",
     "selecting": "جارٍ التحديد…",
     "selectingProgress": "جارٍ تحديد {{loaded}} من {{total}}…",
-    "allSelected": "تم تحديد الكل ({{count}})",
+    "allSelected": "تم تحديد الكل ({{count, number}})",
     "selectAllError": "تعذّر تحديد الجميع — حاول مرة أخرى."
 }

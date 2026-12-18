@@ -3,9 +3,9 @@
     "selectedCount_other": "Selected",
     "reset": "Reset",
     "bulkActions": "Bulk Actions",
-    "selectAllMatching": "Select all {{count}}",
+    "selectAllMatching": "Select all {{count, number}}",
     "selecting": "Selecting…",
     "selectingProgress": "Selecting {{loaded}} of {{total}}…",
-    "allSelected": "All {{count}} selected",
+    "allSelected": "All {{count, number}} selected",
     "selectAllError": "Could not select everyone — try again."
 }
