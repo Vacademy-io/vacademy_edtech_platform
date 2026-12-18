@@ -398,6 +398,7 @@ export default function ScheduleStep2() {
             paymentVendor: '',
             requireEmailVerification: false,
             requirePhoneVerification: false,
+            publishToCatalogue: false,
             whatsappOtpTemplateName: '',
             audiencePushEnabled: false,
             audiencePushAudienceIds: [],
@@ -432,6 +433,7 @@ export default function ScheduleStep2() {
         // Prefill registration verification toggles (edit mode)
         form.setValue('requireEmailVerification', !!sessionDetails.requireEmailVerification);
         form.setValue('requirePhoneVerification', !!sessionDetails.requirePhoneVerification);
+        form.setValue('publishToCatalogue', !!sessionDetails.publishToCatalogue);
         form.setValue('whatsappOtpTemplateName', sessionDetails.whatsappOtpTemplateName ?? '');
 
         // Prefill instructors (edit mode). The backend already applies the
@@ -1578,6 +1580,40 @@ export default function ScheduleStep2() {
                                     />
                                 )}
                             />
+                            {/* Same opt-in a course has ("Publish to Course Catalogue"): a public
+                                class ticked here is listed on the institute's website catalogue
+                                and in the Catalogue API. Private classes are never listed. */}
+                            {accessType === AccessType.PUBLIC && (
+                                <FormField
+                                    control={control}
+                                    name="publishToCatalogue"
+                                    render={({ field }) => (
+                                        <div className="space-y-2 rounded-md border bg-neutral-50 p-3">
+                                            <div className="flex items-center space-x-3">
+                                                <Checkbox
+                                                    id="publish-live-session-catalogue"
+                                                    checked={!!field.value}
+                                                    onCheckedChange={(checked) =>
+                                                        field.onChange(checked === true)
+                                                    }
+                                                    className="data-[state=checked]:border-[#3B82F6] data-[state=checked]:bg-[#3B82F6]"
+                                                />
+                                                <label
+                                                    htmlFor="publish-live-session-catalogue"
+                                                    className="cursor-pointer text-sm font-medium text-gray-900"
+                                                >
+                                                    Publish to Course Catalogue
+                                                </label>
+                                            </div>
+                                            <p className="ml-7 text-sm font-normal text-gray-600">
+                                                This class will be listed in the course catalogue on
+                                                your website, and returned by the catalogue API, so
+                                                visitors can find it and register.
+                                            </p>
+                                        </div>
+                                    )}
+                                />
+                            )}
                         </div>
                     </SectionCard>
 
