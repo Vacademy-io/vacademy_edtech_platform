@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { MyButton } from '@/components/design-system/button';
-import DateRangeFilter from '@/components/design-system/date-range-filter';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { resolveDateRange } from '@/lib/date-range-presets';
 import { usePacageDetails } from '../../-store/usePacageDetails';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -30,14 +31,11 @@ import {
     Sparkle,
     Eye,
     ArrowClockwise,
-    CalendarBlank,
-    CaretDown,
     FileCsv,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { AiEstimateNote } from '@/components/common/report-visuals/ai-estimate';
 import { getInstituteId } from '@/constants/helper';
-import dayjs from 'dayjs';
 
 // All v2 report modules — batch runs always include everything.
 const ALL_MODULES = [
@@ -113,7 +111,6 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
     const [running, setRunning] = useState(false);
     const [preparing, setPreparing] = useState(false);
     // Fixed-batch mode: keep the date filter collapsed behind a one-line summary.
-    const [showDateFilter, setShowDateFilter] = useState(false);
     const stopRef = useRef(false);
 
     // Report viewer
@@ -139,8 +136,9 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
             // In fixed-batch mode the picker is hidden; seed the batch so the
             // schema's "required" check passes — only the date range is user-supplied.
             batches: fixedPackageSessionId ? [fixedPackageSessionId] : [],
-            startDate: '',
-            endDate: '',
+            // Batch-scoped reports open on the last 7 days.
+            startDate: fixedPackageSessionId ? resolveDateRange('last7').start : '',
+            endDate: fixedPackageSessionId ? resolveDateRange('last7').end : '',
         },
     });
 
@@ -148,18 +146,10 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
     const startDate = watch('startDate');
     const endDate = watch('endDate');
 
-    const handleDateRangeChange = (res: { startDate: string; endDate: string } | null) => {
-        if (res) {
-            const [sDay, sMonth, sYear] = res.startDate.split('/');
-            const [eDay, eMonth, eYear] = res.endDate.split('/');
-            setValue('startDate', `${sYear}-${sMonth}-${sDay}`);
-            setValue('endDate', `${eYear}-${eMonth}-${eDay}`);
-            clearErrors('startDate');
-            clearErrors('endDate');
-        } else {
-            setValue('startDate', '');
-            setValue('endDate', '');
-        }
+    const handleDateRangeChange = ({ start, end }: { start: string; end: string }) => {
+        setValue('startDate', start);
+        setValue('endDate', end);
+        clearErrors(['startDate', 'endDate']);
     };
 
     const completedCount = rows.filter((r) => r.status === 'completed').length;
@@ -422,76 +412,29 @@ export default function BatchAiAnalysis({ fixedPackageSessionId }: BatchAiAnalys
                         />
                     )}
 
-                    {isBatchFixed ? (
-                        <div className="space-y-3">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <CalendarBlank className="size-4 text-neutral-400" />
-                                    <span className="text-caption text-neutral-500">
-                                        {t('range.label')}
-                                    </span>
-                                    <span className="text-body font-medium text-neutral-700">
-                                        {startDate && endDate
-                                            ? `${dayjs(startDate).format('DD MMM YYYY')} — ${dayjs(endDate).format('DD MMM YYYY')}`
-                                            : t('range.last7Days')}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowDateFilter((open) => !open)}
-                                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption font-medium text-primary-500 hover:bg-primary-50"
-                                    >
-                                        {showDateFilter ? t('range.hide') : t('range.change')}
-                                        <CaretDown
-                                            className={cn(
-                                                'size-3 transition-transform',
-                                                showDateFilter && 'rotate-180'
-                                            )}
-                                        />
-                                    </button>
-                                </div>
-                                <MyButton
-                                    type="submit"
-                                    buttonType="primary"
-                                    className="h-9 px-4 text-body font-medium"
-                                    disabled={running || preparing}
-                                >
-                                    {preparing
-                                        ? t('actions.loadingLearners')
-                                        : running
-                                          ? t('actions.generating')
-                                          : t('actions.generateReports')}
-                                </MyButton>
-                            </div>
-                            {/* Kept mounted (only visually hidden) so DateRangeFilter's
-                                "7 Days" default still seeds the form on first render. */}
-                            <div className={cn(!showDateFilter && 'hidden')}>
-                                <DateRangeFilter
-                                    defaultFilter="7 Days"
-                                    onChange={handleDateRangeChange}
-                                />
-                            </div>
+                    <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-end">
+                        <div className="min-w-0 flex-1">
+                            <DateRangeBar
+                                value={{ start: startDate, end: endDate }}
+                                onChange={handleDateRangeChange}
+                                disableFuture
+                            />
                         </div>
-                    ) : (
-                        <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-end">
-                            <div className="flex-1">
-                                <DateRangeFilter onChange={handleDateRangeChange} />
-                            </div>
-                            <div className="sm:mb-1">
-                                <MyButton
-                                    type="submit"
-                                    buttonType="primary"
-                                    className="h-9 px-4 text-sm font-medium"
-                                    disabled={running || preparing}
-                                >
-                                    {preparing
-                                        ? t('actions.loadingLearners')
-                                        : running
-                                          ? t('actions.generating')
-                                          : t('actions.generateReports')}
-                                </MyButton>
-                            </div>
+                        <div className="sm:mb-1">
+                            <MyButton
+                                type="submit"
+                                buttonType="primary"
+                                className="h-9 px-4 text-sm font-medium"
+                                disabled={running || preparing}
+                            >
+                                {preparing
+                                    ? t('actions.loadingLearners')
+                                    : running
+                                      ? t('actions.generating')
+                                      : t('actions.generateReports')}
+                            </MyButton>
                         </div>
-                    )}
+                    </div>
 
                     <AiEstimateNote
                         instituteId={getInstituteId()}

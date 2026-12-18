@@ -30,7 +30,7 @@ import {
     utmValueLabel,
 } from '@/components/shared/leads/utm-filter-encoding';
 import { CustomFieldRangeFilter } from '@/components/shared/leads/custom-field-range-filter';
-import { DateRangeFilter } from '@/components/design-system/date-range-filter';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { sentinelLabel } from '@/components/shared/leads/custom-field-filter-encoding';
 import { useTranslation } from 'react-i18next';
 import { useDataPrivacy } from '@/lib/privacy/data-privacy';
@@ -288,25 +288,35 @@ export const StudentFilters = ({
                                                     </ChipsWrapper>
                                                 </button>
                                             </PopoverTrigger>
-                                            <PopoverContent align="start" className="w-auto">
-                                                <DateRangeFilter
-                                                    onChange={(result) =>
+                                            <PopoverContent
+                                                align="start"
+                                                className="w-auto"
+                                                // design-lint-ignore: the width left on screen is only known at runtime
+                                                style={{
+                                                    maxWidth:
+                                                        'var(--radix-popover-content-available-width)',
+                                                }}
+                                            >
+                                                <DateRangeBar
+                                                    value={joinedRange(columnFilters, filter.id)}
+                                                    onChange={({ start, end }) =>
                                                         onFilterChange(
                                                             filter.id,
-                                                            result
+                                                            start && end
                                                                 ? [
                                                                       {
-                                                                          id: `from:${result.startDate}`,
-                                                                          label: result.startDate,
+                                                                          id: `from:${flipDay(start)}`,
+                                                                          label: flipDay(start),
                                                                       },
                                                                       {
-                                                                          id: `to:${result.endDate}`,
-                                                                          label: result.endDate,
+                                                                          id: `to:${flipDay(end)}`,
+                                                                          label: flipDay(end),
                                                                       },
                                                                   ]
                                                                 : []
                                                         )
                                                     }
+                                                    extraPresets={['all']}
                                                 />
                                             </PopoverContent>
                                         </Popover>
@@ -428,6 +438,20 @@ export const StudentFilters = ({
 };
 
 /** "03/10/2026 - 17/10/2026" for the chip label, or '' when nothing is picked. */
+/** The filter keeps dd/MM/yyyy; the date range bar works in yyyy-MM-dd. Flips either way. */
+const flipDay = (day: string): string =>
+    day.includes('/') ? day.split('/').reverse().join('-') : day.split('-').reverse().join('/');
+
+function joinedRange(
+    columnFilters: { id: string; value: { id: string; label: string }[] }[],
+    filterId: string
+): { start: string; end: string } {
+    const values = columnFilters.find((f) => f.id === filterId)?.value ?? [];
+    const pick = (side: string) =>
+        flipDay(values.find((v) => v.id.startsWith(side))?.id.slice(side.length) ?? '');
+    return { start: pick('from:'), end: pick('to:') };
+}
+
 function dateRangeLabel(
     columnFilters: { id: string; value: { id: string; label: string }[] }[],
     filterId: string

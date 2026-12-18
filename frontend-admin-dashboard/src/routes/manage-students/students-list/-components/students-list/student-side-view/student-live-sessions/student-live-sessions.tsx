@@ -1,6 +1,8 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { resolveDateRange, type DayRange } from '@/lib/date-range-presets';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, subDays } from 'date-fns';
+import { format } from 'date-fns';
 import {
     Books,
     Brain,
@@ -14,8 +16,6 @@ import {
 import { MyButton } from '@/components/design-system/button';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { useBrandColor } from '@/components/common/report-visuals/palette';
-import { MyDropdown } from '@/components/design-system/dropdown';
-import { MyInput } from '@/components/design-system/input';
 import { InputChips } from '@/components/design-system/chips';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -48,30 +48,8 @@ import {
     SubjectBreakdown,
     type TrendMetric,
 } from './live-session-charts';
-import { formatMinutes, fromYmd, toYmd } from './live-session-helpers';
+import { formatMinutes, fromYmd } from './live-session-helpers';
 import { LiveSessionsReportDialog, summarizeClasses } from './live-sessions-report';
-
-// ── Date filter ───────────────────────────────────────────────────────────────
-
-const PRESETS = ['Last 7 days', 'Last 30 days', 'Last 90 days', 'This month', 'Custom range'] as const;
-type Preset = (typeof PRESETS)[number];
-const DEFAULT_PRESET: Preset = 'Last 30 days';
-
-const presetRange = (preset: Exclude<Preset, 'Custom range'>): { start: string; end: string } => {
-    const today = new Date();
-    const end = toYmd(today);
-    switch (preset) {
-        case 'Last 7 days':
-            return { start: toYmd(subDays(today, 6)), end };
-        case 'Last 90 days':
-            return { start: toYmd(subDays(today, 89)), end };
-        case 'This month':
-            return { start: toYmd(startOfMonth(today)), end };
-        case 'Last 30 days':
-        default:
-            return { start: toYmd(subDays(today, 29)), end };
-    }
-};
 
 // ── Presentation ──────────────────────────────────────────────────────────────
 
@@ -196,9 +174,7 @@ export const StudentLiveSessions = ({
     const [batch, setBatch] = useState<string>(ALL_BATCHES);
     const batchId = batch === ALL_BATCHES ? undefined : batch;
 
-    const [preset, setPreset] = useState<Preset>(DEFAULT_PRESET);
-    const [customStart, setCustomStart] = useState('');
-    const [customEnd, setCustomEnd] = useState('');
+    const [picked, setPicked] = useState<DayRange>(() => resolveDateRange('last30'));
     /** A single day picked on the streak calendar — overrides the preset until cleared. */
     const [day, setDay] = useState<string | null>(null);
 
@@ -224,28 +200,19 @@ export const StudentLiveSessions = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [userId]);
 
-    const range = useMemo(() => {
-        if (day) return { start: day, end: day };
-        if (preset !== 'Custom range') return presetRange(preset);
-        if (customStart && customEnd && customStart <= customEnd) {
-            return { start: customStart, end: customEnd };
-        }
-        return null;
-    }, [day, preset, customStart, customEnd]);
-
-    const customInvalid =
-        !day && preset === 'Custom range' && !!customStart && !!customEnd && customStart > customEnd;
+    // A day clicked on the calendar wins until a range is picked again.
+    const range = useMemo(() => (day ? { start: day, end: day } : picked), [day, picked]);
 
     const { data, isLoading, error, refetch } = useQuery({
-        ...getLearnerLiveSessionsQuery(userId, range?.start ?? '', range?.end ?? '', batchId),
-        enabled: !!userId && !!range,
+        ...getLearnerLiveSessionsQuery(userId, range.start, range.end, batchId),
+        enabled: !!userId,
     });
 
     // Live session filter: options from the classes in range; a new range or batch starts from all.
     const [sessionIds, setSessionIds] = useState<string[]>([]);
     useEffect(() => {
         setSessionIds([]);
-    }, [userId, batchId, range?.start, range?.end]);
+    }, [userId, batchId, range.start, range.end]);
     const sessionOptions = useMemo(() => {
         const by = new Map<string, { title: string; classes: number }>();
         for (const c of data?.classes ?? []) {
@@ -327,58 +294,23 @@ export const StudentLiveSessions = ({
 
             {/* ── Class history: date range drives everything below ── */}
             <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                    <span className="text-caption font-semibold text-card-foreground">
-                        Class history
-                    </span>
-                    <MyDropdown
-                        currentValue={day ? format(fromYmd(day), 'd MMM yyyy') : preset}
-                        dropdownList={[...PRESETS]}
-                        handleChange={(v) => {
-                            setDay(null);
-                            setPreset(v as Preset);
-                            clearListFilters();
-                        }}
-                        className="h-8 text-caption"
-                    />
-                </div>
-                {!day && preset === 'Custom range' && (
-                    <div className="flex flex-col gap-1">
-                        <div className="grid grid-cols-2 gap-2">
-                            <MyInput
-                                label="From"
-                                inputType="date"
-                                size="small"
-                                input={customStart}
-                                max={customEnd || toYmd(new Date())}
-                                onChangeFunction={(e) => setCustomStart(e.target.value)}
-                                className="h-8 sm:w-full"
-                            />
-                            <MyInput
-                                label="To"
-                                inputType="date"
-                                size="small"
-                                input={customEnd}
-                                min={customStart || undefined}
-                                max={toYmd(new Date())}
-                                onChangeFunction={(e) => setCustomEnd(e.target.value)}
-                                className="h-8 sm:w-full"
-                            />
-                        </div>
-                        {customInvalid && (
-                            <p className="text-2xs text-danger-600">
-                                The start date has to be on or before the end date.
-                            </p>
-                        )}
-                    </div>
-                )}
+                <span className="text-caption font-semibold text-card-foreground">
+                    Class history
+                </span>
+                <DateRangeBar
+                    value={range}
+                    onChange={({ start, end }) => {
+                        setDay(null);
+                        setPicked({ start, end });
+                        clearListFilters();
+                    }}
+                    extraPresets={['last90', 'thisMonth']}
+                    maxDays={400}
+                    disableFuture
+                />
             </div>
 
-            {!range ? (
-                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-2xs text-muted-foreground">
-                    Pick a start and end date to see this learner's classes.
-                </p>
-            ) : isLoading ? (
+            {isLoading ? (
                 <div className="flex flex-col gap-2">
                     <div className="grid grid-cols-2 gap-2">
                         <Skeleton className="h-20 rounded-lg" />

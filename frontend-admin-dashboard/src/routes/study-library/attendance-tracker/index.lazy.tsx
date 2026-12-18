@@ -11,8 +11,9 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { StudentSidebar } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-side-view';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import type { StudentTable } from '@/types/student-table-types';
-import { Calendar } from '@/components/ui/calendar';
-import { format, subDays, startOfDay } from 'date-fns';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, toDay } from '@/lib/date-range-presets';
+import { format, subDays } from 'date-fns';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getStudentAttendanceReport, StudentSchedule } from '../live-session/-services/utils';
@@ -30,7 +31,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 type ExportScope = 'both' | 'present' | 'absent';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon } from 'lucide-react'; // design-lint-ignore: existing icon, swapping would change the look
 
 import { CaretUpDown, CaretDownIcon } from '@phosphor-icons/react';
 import { MyDropdown } from '@/components/common/students/enroll-manually/dropdownForPackageItems';
@@ -41,7 +41,6 @@ import {
     BatchType,
     batchWithStudentDetails,
 } from '@/routes/manage-institute/batches/-types/manage-batches-types';
-import { DateRange } from 'react-day-picker';
 import { Search } from 'lucide-react'; // design-lint-ignore: existing icon, swapping would change the look
 import { Input } from '@/components/ui/input';
 import Papa from 'papaparse';
@@ -395,14 +394,14 @@ function RouteComponent() {
 
 function AttendanceTrackerContent() {
     const { t } = useTranslation('studyLibraryAttendanceTrackerIndexLazy');
-    const [startDate, setStartDate] = useState<Date | undefined>(subDays(new Date(), 7));
+    const [startDate, setStartDate] = useState<Date | undefined>(subDays(new Date(), 6));
     const [endDate, setEndDate] = useState<Date | undefined>(new Date());
     const [searchInput, setSearchInput] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLiveSessions, setSelectedLiveSessions] = useState<string[]>([]);
     const [attendanceFilter, setAttendanceFilter] = useState('All');
     const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
-        from: subDays(new Date(), 7),
+        from: subDays(new Date(), 6),
         to: new Date(),
     });
     const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
@@ -1163,7 +1162,14 @@ function AttendanceTrackerContent() {
 
                             {/* Quick date presets (chips) + global clear share one line */}
                             <div className="flex flex-wrap items-end justify-between gap-3">
-                                <RangeDateFilter range={dateRange} onChange={setDateRange} />
+                                <DateRangeBar
+                                    value={{
+                                        start: dateRange.from ? toDay(dateRange.from) : '',
+                                        end: dateRange.to ? toDay(dateRange.to) : '',
+                                    }}
+                                    onChange={(next) => setDateRange(dayRangeToDates(next))}
+                                    openEnded
+                                />
 
                                 {(searchInput ||
                                     startDate ||
@@ -1409,101 +1415,6 @@ function AttendanceTrackerContent() {
                     <StudentSidebar isStudentList />
                 </SidebarProvider>
         </>
-    );
-}
-
-interface RangeDateFilterProps {
-    range: { from?: Date; to?: Date };
-    onChange: (r: { from?: Date; to?: Date }) => void;
-}
-
-type DatePresetKey = '1' | '3' | '5' | '7' | '15' | '30' | 'custom';
-
-const buildDatePresets = (
-    t: TFunction
-): Array<{ key: DatePresetKey; label: string; days: number }> => [
-    { key: '1', label: t('dateFilter.days', { count: 1 }), days: 1 },
-    { key: '3', label: t('dateFilter.days', { count: 3 }), days: 3 },
-    { key: '5', label: t('dateFilter.days', { count: 5 }), days: 5 },
-    { key: '7', label: t('dateFilter.days', { count: 7 }), days: 7 },
-    { key: '15', label: t('dateFilter.days', { count: 15 }), days: 15 },
-    { key: '30', label: t('dateFilter.days', { count: 30 }), days: 30 },
-];
-
-function RangeDateFilter({ range, onChange }: RangeDateFilterProps) {
-    const { t } = useTranslation('studyLibraryAttendanceTrackerIndexLazy');
-    const { from, to } = range;
-    const [open, setOpen] = useState(false);
-    const DATE_PRESETS = useMemo(() => buildDatePresets(t), [t]);
-
-    const activePreset: DatePresetKey = useMemo(() => {
-        if (!from || !to) return 'custom';
-        const today = startOfDay(new Date());
-        if (startOfDay(to).getTime() !== today.getTime()) return 'custom';
-        const diffDays = Math.round(
-            (today.getTime() - startOfDay(from).getTime()) / (1000 * 60 * 60 * 24)
-        );
-        return DATE_PRESETS.find((p) => p.days === diffDays)?.key ?? 'custom';
-    }, [from, to, DATE_PRESETS]);
-
-    const hasCustomRange = activePreset === 'custom' && !!(from || to);
-
-    const applyPreset = (days: number) => {
-        onChange({ from: startOfDay(subDays(new Date(), days)), to: new Date() });
-    };
-
-    const chipBase =
-        'rounded-full border px-3 py-1 text-xs font-medium transition whitespace-nowrap';
-    const chipActive = 'border-primary-500 bg-primary-50 text-primary-600';
-    const chipIdle =
-        'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50';
-
-    return (
-        <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-neutral-600">{t('dateFilter.label')}</span>
-            <div className="flex flex-wrap items-center gap-2">
-                {DATE_PRESETS.map((preset) => (
-                    <button
-                        key={preset.key}
-                        onClick={() => applyPreset(preset.days)}
-                        className={`${chipBase} ${
-                            activePreset === preset.key ? chipActive : chipIdle
-                        }`}
-                    >
-                        {preset.label}
-                    </button>
-                ))}
-
-                {/* Custom range — opens a calendar for arbitrary from/to selection */}
-                <Popover open={open} onOpenChange={setOpen}>
-                    <PopoverTrigger asChild>
-                        <button
-                            className={`${chipBase} inline-flex items-center gap-1 ${
-                                hasCustomRange ? chipActive : chipIdle
-                            }`}
-                        >
-                            <CalendarIcon className="size-3.5" />
-                            {hasCustomRange && from && to
-                                ? `${format(from, 'dd MMM')} – ${format(to, 'dd MMM')}`
-                                : t('dateFilter.custom')}
-                            <CaretDownIcon className="size-3" />
-                        </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-3" align="start">
-                        <h4 className="mb-2 text-xs font-medium text-neutral-500">
-                            {t('dateFilter.pickCustomRange')}
-                        </h4>
-                        <Calendar
-                            mode="range"
-                            selected={range as DateRange}
-                            onSelect={(sel: { from?: Date; to?: Date } | undefined) =>
-                                onChange(sel || {})
-                            }
-                        />
-                    </PopoverContent>
-                </Popover>
-            </div>
-        </div>
     );
 }
 

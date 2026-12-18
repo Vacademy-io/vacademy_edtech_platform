@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { rangeForPreset } from '../-utils/dashboard-format';
+import { resolveDateRange } from '@/lib/date-range-presets';
 
 /**
  * In-memory filters of the Live Session Dashboard page, so opening a class from
@@ -17,7 +17,7 @@ interface LiveClassDashboardState {
     setTeacherIds: (ids: string[]) => void;
 }
 
-const defaultRange = () => rangeForPreset('last7');
+const defaultRange = () => resolveDateRange('last7');
 
 export const useLiveClassDashboardStore = create<LiveClassDashboardState>((set) => ({
     startDate: defaultRange().start,

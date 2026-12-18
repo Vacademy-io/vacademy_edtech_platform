@@ -13,10 +13,8 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { cn } from '@/lib/utils';
 import {
-    DEFAULT_TIMELINE,
+    defaultTimeline,
     ReportTimelineFilter,
-    resolveTimeline,
-    type TimelineValue,
 } from '@/components/common/report-timeline-filter';
 import {
     getTerminology,
@@ -604,9 +602,8 @@ export default function BatchOverviewReport({
     const brand = useBrandColor();
     // No batch picked means all batches; one is the single-batch report; more are combined.
     const [picked, setPicked] = useState<string[]>([]);
-    const [timeline, setTimeline] = useState<TimelineValue>(DEFAULT_TIMELINE);
+    const [range, setRange] = useState(defaultTimeline);
     const [assessmentIds, setAssessmentIds] = useState<string[]>([]);
-    const range = resolveTimeline(timeline);
     const batchId = fixedPackageSessionId ?? (picked.length === 1 ? picked[0] : undefined);
     const several = !fixedPackageSessionId && picked.length > 1 ? picked : [];
     // A new batch or window has its own assessments: start again from all of them.
@@ -697,7 +694,7 @@ export default function BatchOverviewReport({
                 )}
                 <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
                     Timeline
-                    <ReportTimelineFilter value={timeline} onChange={setTimeline} />
+                    <ReportTimelineFilter value={range} onChange={setRange} />
                 </div>
                 <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
                     Assessments

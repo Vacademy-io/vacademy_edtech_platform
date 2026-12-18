@@ -1,3 +1,4 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
@@ -22,7 +23,6 @@ import { cn } from '@/lib/utils';
 import { ChatTranscriptDialog } from './ChatTranscriptDialog';
 import {
     CONTEXT_TYPE_LABELS,
-    DAY_RANGE_OPTIONS,
     SESSION_MODE_LABELS,
     formatDateTime,
     prettifyLabel,
@@ -36,26 +36,11 @@ import {
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
 
-/** Maps the fixed day-window values from chatbot-analytics.ts to translation keys. */
-const DAY_RANGE_KEY_BY_VALUE: Record<string, string> = {
-    '7': 'dayRange.last7',
-    '30': 'dayRange.last30',
-    '90': 'dayRange.last90',
-    '365': 'dayRange.last365',
-};
-
 /**
  * MyDropdown highlights the selected row by matching `currentValue` against the
  * list entries, so the lists are plain translated-label arrays and the label is
  * translated back to the API value here.
  */
-function buildDayRangeOptions(t: TFunction) {
-    return DAY_RANGE_OPTIONS.map((o) => ({
-        label: t(DAY_RANGE_KEY_BY_VALUE[o.value] ?? o.label),
-        value: o.value,
-    }));
-}
-
 function buildStatusOptions(t: TFunction): { label: string; value: string | undefined }[] {
     return [
         { label: t('filters.status.all'), value: undefined },
@@ -188,14 +173,8 @@ function ActivityStrip({ rows, t }: { rows: DailyActivityRow[]; t: TFunction }) 
 export const ChatbotAnalysis = () => {
     const { t } = useTranslation('studyLibraryChatbotAnalysis');
 
-    const dayRangeOptions = useMemo(() => buildDayRangeOptions(t), [t]);
     const statusOptions = useMemo(() => buildStatusOptions(t), [t]);
     const modeOptions = useMemo(() => buildModeOptions(t), [t]);
-    const dayRangeLabels = useMemo(() => dayRangeOptions.map((o) => o.label), [dayRangeOptions]);
-    const daysByLabel = useMemo(
-        () => new Map(dayRangeOptions.map((o) => [o.label, o.value])),
-        [dayRangeOptions]
-    );
     const statusLabels = useMemo(() => statusOptions.map((o) => o.label), [statusOptions]);
     const statusByLabel = useMemo(
         () => new Map(statusOptions.map((o) => [o.label, o.value])),
@@ -207,7 +186,7 @@ export const ChatbotAnalysis = () => {
         [modeOptions]
     );
 
-    const [dayLabel, setDayLabel] = useState(dayRangeOptions[1]?.label ?? '');
+    const [windowDays, setWindowDays] = useState(30);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [statusLabel, setStatusLabel] = useState(statusOptions[0]?.label ?? '');
@@ -224,7 +203,6 @@ export const ChatbotAnalysis = () => {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const windowDays = Number(daysByLabel.get(dayLabel) ?? '30');
     const statusFilter = statusByLabel.get(statusLabel);
     const modeFilter = modeByLabel.get(modeLabel);
     const hasFilters = !!debouncedSearch || !!statusFilter || !!modeFilter;
@@ -349,13 +327,14 @@ export const ChatbotAnalysis = () => {
             {/* Window selector */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-body text-neutral-500">{t('description')}</p>
-                <MyDropdown
-                    currentValue={dayLabel}
-                    dropdownList={dayRangeLabels}
-                    handleChange={(value) => {
-                        setDayLabel(value);
+                <DaysRangeBar
+                    days={windowDays}
+                    onDaysChange={(days) => {
+                        setWindowDays(days);
                         setPage(0);
                     }}
+                    extraPresets={['last90', 'last365']}
+                    exactHours
                 />
             </div>
 

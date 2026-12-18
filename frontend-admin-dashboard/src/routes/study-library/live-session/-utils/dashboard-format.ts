@@ -1,9 +1,4 @@
-import { addDays, format, parse, subDays } from 'date-fns';
-
-/** Quick ranges on the dashboard. Past ranges end today; `next7` starts today. */
-export type DashboardPreset = 'today' | 'last5' | 'last7' | 'last30' | 'next7';
-
-export const DASHBOARD_PRESETS: DashboardPreset[] = ['today', 'last5', 'last7', 'last30', 'next7'];
+import { format, parse } from 'date-fns';
 
 /** Same ceiling the backend enforces (366 days, inclusive). */
 export const MAX_DASHBOARD_RANGE_DAYS = 366;
@@ -11,35 +6,6 @@ export const MAX_DASHBOARD_RANGE_DAYS = 366;
 const ISO = 'yyyy-MM-dd';
 
 export const toIsoDate = (date: Date): string => format(date, ISO);
-
-export const rangeForPreset = (
-    preset: DashboardPreset,
-    today: Date = new Date()
-): { start: string; end: string } => {
-    switch (preset) {
-        case 'today':
-            return { start: toIsoDate(today), end: toIsoDate(today) };
-        case 'last5':
-            return { start: toIsoDate(subDays(today, 4)), end: toIsoDate(today) };
-        case 'last7':
-            return { start: toIsoDate(subDays(today, 6)), end: toIsoDate(today) };
-        case 'last30':
-            return { start: toIsoDate(subDays(today, 29)), end: toIsoDate(today) };
-        case 'next7':
-            return { start: toIsoDate(today), end: toIsoDate(addDays(today, 6)) };
-    }
-};
-
-/** The preset a range corresponds to, or null for a custom range. */
-export const presetForRange = (
-    start: string,
-    end: string,
-    today: Date = new Date()
-): DashboardPreset | null =>
-    DASHBOARD_PRESETS.find((p) => {
-        const r = rangeForPreset(p, today);
-        return r.start === start && r.end === end;
-    }) ?? null;
 
 /** Inclusive day count of a yyyy-MM-dd range; 0 when unparseable or reversed. */
 export const rangeLengthDays = (start: string, end: string): number => {

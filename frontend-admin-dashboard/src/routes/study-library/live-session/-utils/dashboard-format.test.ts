@@ -5,28 +5,14 @@ import {
     formatRating,
     platformKey,
     platformLabelKey,
-    presetForRange,
-    rangeForPreset,
     rangeLengthDays,
     rateTone,
     ratingTone,
 } from './dashboard-format';
 
-const TODAY = new Date(2026, 8, 27); // 27 Sep 2026, local time
-
-describe('dashboard date presets', () => {
-    it('"last 5 days" is today and the four days before it', () => {
-        expect(rangeForPreset('last5', TODAY)).toEqual({ start: '2026-09-23', end: '2026-09-27' });
+describe('dashboard date range', () => {
+    it('counts both end days', () => {
         expect(rangeLengthDays('2026-09-23', '2026-09-27')).toBe(5);
-    });
-
-    it('"next 7 days" starts today', () => {
-        expect(rangeForPreset('next7', TODAY)).toEqual({ start: '2026-09-27', end: '2026-10-03' });
-    });
-
-    it('recognises a preset range and reports a custom one as null', () => {
-        expect(presetForRange('2026-08-29', '2026-09-27', TODAY)).toBe('last30');
-        expect(presetForRange('2026-09-01', '2026-09-27', TODAY)).toBeNull();
     });
 
     it('a reversed or unparseable range has no length', () => {

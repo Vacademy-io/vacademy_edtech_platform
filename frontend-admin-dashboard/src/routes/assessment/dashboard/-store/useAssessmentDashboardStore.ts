@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { rangeForPreset } from '@/routes/study-library/live-session/-utils/dashboard-format';
+import { resolveDateRange } from '@/lib/date-range-presets';
 
 /**
  * In-memory filters of the Assessment Dashboard page, so opening a test from
@@ -18,7 +18,7 @@ interface AssessmentDashboardState {
 }
 
 // A month by default: most institutes run a handful of tests a week.
-const defaultRange = () => rangeForPreset('last30');
+const defaultRange = () => resolveDateRange('last30');
 
 export const useAssessmentDashboardStore = create<AssessmentDashboardState>((set) => ({
     startDate: defaultRange().start,

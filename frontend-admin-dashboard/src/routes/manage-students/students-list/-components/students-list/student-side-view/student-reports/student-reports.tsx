@@ -52,10 +52,8 @@ import { LearnerReportDialog } from './LearnerReportDocument';
 import { StudentReportSnapshot } from './StudentReportSnapshot';
 import { ALL_BATCHES, BatchPicker } from '../BatchPicker';
 import {
-    DEFAULT_TIMELINE,
+    defaultTimeline,
     ReportTimelineFilter,
-    resolveTimeline,
-    type TimelineValue,
 } from '@/components/common/report-timeline-filter';
 
 export const StudentReports = () => {
@@ -98,8 +96,7 @@ export const StudentReports = () => {
         [selectedStudent?.all_package_session_ids, selectedStudent?.package_session_id]
     );
     const [batch, setBatch] = useState<string>(ALL_BATCHES);
-    const [timeline, setTimeline] = useState<TimelineValue>(DEFAULT_TIMELINE);
-    const range = resolveTimeline(timeline);
+    const [range, setRange] = useState(defaultTimeline);
     // One batch: the picker is hidden, so scope to it rather than to "all".
     const batchId =
         batch !== ALL_BATCHES
@@ -403,7 +400,7 @@ export const StudentReports = () => {
                             onChange={setBatch}
                             allLabel={`All ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()}`}
                         />
-                        <ReportTimelineFilter value={timeline} onChange={setTimeline} />
+                        <ReportTimelineFilter value={range} onChange={setRange} />
                         {(assessmentOptions.length > 0 || liveSessionOptions.length > 0) && (
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 {assessmentOptions.length > 0 && (
