@@ -1,3 +1,6 @@
+import { format } from 'date-fns';
+import { dayRangeToDates, hourPresetBetween } from '@/lib/date-range-presets';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { AnnouncementCounts } from './-components/AnnouncementCounts';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
@@ -563,44 +566,21 @@ function AnnouncementHistoryPage() {
                             </Select>
                         </div>
                     ) : (
-                        <>
-                            <div className="flex w-full items-center gap-2 sm:w-auto">
-                                <Label
-                                    htmlFor="announcement-history-from"
-                                    className="shrink-0 text-caption text-neutral-600"
-                                >
-                                    {t('toolbar.fromLabel')}
-                                </Label>
-                                <Input
-                                    id="announcement-history-from"
-                                    type="datetime-local"
-                                    className="bg-white sm:w-56"
-                                    value={from}
-                                    onChange={(e) => {
-                                        setFrom(e.target.value);
-                                        setPage(0);
-                                    }}
-                                />
-                            </div>
-                            <div className="flex w-full items-center gap-2 sm:w-auto">
-                                <Label
-                                    htmlFor="announcement-history-to"
-                                    className="shrink-0 text-caption text-neutral-600"
-                                >
-                                    {t('toolbar.toLabel')}
-                                </Label>
-                                <Input
-                                    id="announcement-history-to"
-                                    type="datetime-local"
-                                    className="bg-white sm:w-56"
-                                    value={to}
-                                    onChange={(e) => {
-                                        setTo(e.target.value);
-                                        setPage(0);
-                                    }}
-                                />
-                            </div>
-                        </>
+                        <DateRangeBar
+                            value={{ start: from.slice(0, 10), end: to.slice(0, 10) }}
+                            preset={hourPresetBetween(from, to)}
+                            exactHours={view === 'past'}
+                            onChange={(next) => {
+                                const range = dayRangeToDates(next);
+                                setFrom(range.from ? format(range.from, "yyyy-MM-dd'T'HH:mm") : '');
+                                setTo(range.to ? format(range.to, "yyyy-MM-dd'T'HH:mm") : '');
+                                setPage(0);
+                            }}
+                            direction={view === 'planned' ? 'future' : 'past'}
+                            extraPresets={['all']}
+                            openEnded
+                            disableFuture={view === 'past'}
+                        />
                     )}
                 </div>
 

@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/lib/formatters';
@@ -60,6 +61,15 @@ export function ReportFilters({
 
     return (
         <div className="flex flex-col gap-2">
+            {has('range') && (
+                <DateRangeBar
+                    value={{ start: filters.from ?? '', end: filters.to ?? '' }}
+                    onChange={({ start, end }) => onChange({ from: start, to: end })}
+                    extraPresets={['thisMonth', 'lastMonth']}
+                    maxDays={entry.maxDays}
+                    disableFuture
+                />
+            )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="report-filters">
                 {has('asOf') && (
                     <DateBox
@@ -69,24 +79,6 @@ export function ReportFilters({
                         onChange={(asOf) => onChange({ asOf: asOf || undefined })}
                         testId="report-asof"
                     />
-                )}
-                {has('range') && (
-                    <>
-                        <DateBox
-                            label={t('reports.filters.from')}
-                            value={filters.from ?? ''}
-                            max={today}
-                            onChange={(from) => onChange({ from: from || undefined })}
-                            testId="report-from"
-                        />
-                        <DateBox
-                            label={t('reports.filters.to')}
-                            value={filters.to ?? ''}
-                            max={today}
-                            onChange={(to) => onChange({ to: to || undefined })}
-                            testId="report-to"
-                        />
-                    </>
                 )}
                 {has('month') && (
                     <PlainSelect

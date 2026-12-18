@@ -1,12 +1,11 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MagnifyingGlass } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { PlainSelect } from '@/routes/commerce/-components/CatalogueBits';
-import { todayIso } from '@/routes/commerce/orders/-shared/order-format';
 import { ORDER_CHANNELS, PAYMENT_METHODS } from '@/routes/commerce/orders/-shared/order-types';
-import { Field, inputClass } from './order-ui';
 
 export const SEARCH_DELAY_MS = 300;
 export const SEARCH_MAX_LENGTH = 64;
@@ -57,7 +56,6 @@ export function OrderFilters({
         return () => clearTimeout(timer);
     }, [search, onChange]);
 
-    const today = todayIso();
     return (
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
             <div className="relative">
@@ -75,28 +73,14 @@ export function OrderFilters({
                     className="ps-9 sm:w-full"
                 />
             </div>
+            <DateRangeBar
+                value={{ start: value.from, end: value.to }}
+                onChange={({ start, end }) => onChange({ from: start, to: end })}
+                extraPresets={['all']}
+                openEnded
+                disableFuture
+            />
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Field label={t('orders.filters.from')} htmlFor="orders-from">
-                    <input
-                        id="orders-from"
-                        type="date"
-                        className={inputClass}
-                        value={value.from}
-                        max={value.to || today}
-                        onChange={(event) => onChange({ from: event.target.value })}
-                    />
-                </Field>
-                <Field label={t('orders.filters.to')} htmlFor="orders-to">
-                    <input
-                        id="orders-to"
-                        type="date"
-                        className={inputClass}
-                        value={value.to}
-                        min={value.from || undefined}
-                        max={today}
-                        onChange={(event) => onChange({ to: event.target.value })}
-                    />
-                </Field>
                 <PlainSelect
                     label={t('orders.filters.channel')}
                     value={value.channel}

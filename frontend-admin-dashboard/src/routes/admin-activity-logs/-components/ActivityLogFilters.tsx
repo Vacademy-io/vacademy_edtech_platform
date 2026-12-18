@@ -1,6 +1,7 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, hourPresetBetween } from '@/lib/date-range-presets';
 import { useMemo } from 'react';
 import { MyButton } from '@/components/design-system/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -259,24 +260,6 @@ const ACTIVITY_LABELS: Record<string, string> = Object.fromEntries(
     ACTIVITY_OPTIONS.map((option) => [option.value, option.label])
 );
 
-/**
- * Local, not UTC. The table prints timestamps in the reader's own timezone, so
- * a range picked here has to mean the same days they can see — and the "To"
- * day is inclusive, which is what "logs up to today" plainly means. Sending
- * midnight would silently drop everything that happened on the last day.
- */
-const startOfDay = (value: string): number | undefined => {
-    if (!value) return undefined;
-    const parsed = new Date(`${value}T00:00:00`);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed.getTime();
-};
-
-const endOfDay = (value: string): number | undefined => {
-    if (!value) return undefined;
-    const parsed = new Date(`${value}T23:59:59.999`);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed.getTime();
-};
-
 const toDateInput = (epochMs: number | undefined): string => {
     if (!epochMs) return '';
     const date = new Date(epochMs);
@@ -285,21 +268,6 @@ const toDateInput = (epochMs: number | undefined): string => {
     const day = `${date.getDate()}`.padStart(2, '0');
     return `${date.getFullYear()}-${month}-${day}`;
 };
-
-const daysAgoRange = (days: number): { startDate: number; endDate: number } => {
-    const end = new Date();
-    end.setHours(23, 59, 59, 999);
-    const start = new Date();
-    start.setDate(start.getDate() - (days - 1));
-    start.setHours(0, 0, 0, 0);
-    return { startDate: start.getTime(), endDate: end.getTime() };
-};
-
-const DATE_PRESETS: { label: string; range: () => { startDate: number; endDate: number } }[] = [
-    { label: 'Today', range: () => daysAgoRange(1) },
-    { label: 'Last 7 days', range: () => daysAgoRange(7) },
-    { label: 'Last 30 days', range: () => daysAgoRange(30) },
-];
 
 /** Drops one value from a multi-select, collapsing an emptied list to undefined
  *  so the query param disappears instead of being sent empty. */
@@ -339,14 +307,6 @@ export function ActivityLogFilters({ value, onChange, onClear, onRefresh, isFetc
         () => Object.fromEntries(actorOptions.map((option) => [option.value, option.label])),
         [actorOptions]
     );
-
-    // Presets compare against the exact range they would produce, so the pill
-    // lights up only while the filter still matches it.
-    const activePreset = DATE_PRESETS.find((preset) => {
-        if (!value.startDate || !value.endDate) return false;
-        const range = preset.range();
-        return range.startDate === value.startDate && range.endDate === value.endDate;
-    });
 
     // MyButton's onAsyncClick owns the spinner and the double-submit guard, so
     // this only has to do the work and report the outcome.
@@ -456,54 +416,23 @@ export function ActivityLogFilters({ value, onChange, onClear, onRefresh, isFetc
                         showSelectedLabel
                     />
 
-                    <div className="flex items-center gap-1 rounded-md border border-gray-200 p-0.5">
-                        {DATE_PRESETS.map((preset) => {
-                            const isActive = activePreset?.label === preset.label;
-                            return (
-                                <button
-                                    key={preset.label}
-                                    type="button"
-                                    onClick={() =>
-                                        isActive
-                                            ? onChange({
-                                                  startDate: undefined,
-                                                  endDate: undefined,
-                                              })
-                                            : onChange(preset.range())
-                                    }
-                                    className={cn(
-                                        'rounded px-2 py-1.5 text-xs font-medium transition-colors',
-                                        isActive
-                                            ? 'bg-primary-50 text-primary-500'
-                                            : 'text-gray-600 hover:bg-gray-100'
-                                    )}
-                                >
-                                    {preset.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <div className="flex items-end gap-2">
-                        <Field label="From">
-                            <Input
-                                type="date"
-                                className="h-10 w-40"
-                                value={toDateInput(value.startDate)}
-                                onChange={(e) =>
-                                    onChange({ startDate: startOfDay(e.target.value) })
-                                }
-                            />
-                        </Field>
-                        <Field label="To">
-                            <Input
-                                type="date"
-                                className="h-10 w-40"
-                                value={toDateInput(value.endDate)}
-                                onChange={(e) => onChange({ endDate: endOfDay(e.target.value) })}
-                            />
-                        </Field>
-                    </div>
+                    {/* Exact hours, or local days with the last one whole: the table prints timestamps in the
+                        reader's own timezone, so the range has to mean the days they can see. */}
+                    <DateRangeBar
+                        value={{
+                            start: toDateInput(value.startDate),
+                            end: toDateInput(value.endDate),
+                        }}
+                        onChange={(next) => {
+                            const { from, to } = dayRangeToDates(next);
+                            onChange({ startDate: from?.getTime(), endDate: to?.getTime() });
+                        }}
+                        preset={hourPresetBetween(value.startDate, value.endDate)}
+                        extraPresets={['today', 'all']}
+                        openEnded
+                        exactHours
+                        disableFuture
+                    />
                 </div>
 
                 {activeCount > 0 && (
@@ -568,14 +497,5 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
                 <X className="size-3" />
             </button>
         </ChipsWrapper>
-    );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
-            {label}
-            {children}
-        </label>
     );
 }

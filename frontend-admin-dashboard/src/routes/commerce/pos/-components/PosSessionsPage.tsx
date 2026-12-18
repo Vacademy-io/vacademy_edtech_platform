@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -15,7 +16,6 @@ import {
     CommerceNoAccessCard,
     CommerceStatusChip,
 } from '@/routes/commerce/-components/CommerceStates';
-import { inputClass } from '@/routes/commerce/orders/-components/order-ui';
 import { useRegisters, useSessions } from '../-shared/pos-hooks';
 import type { SessionRow } from '../-shared/pos-types';
 import { PosErrorNotice } from './pos-ui';
@@ -141,24 +141,16 @@ function SessionsList() {
                     noneLabel={t('pos.sessions.allStatuses')}
                     options={(['OPEN', 'CLOSED'] as const).map((s) => ({ value: s, label: t(`status.posSession.${s}`) }))}
                 />
-                <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
-                    {t('orders.filters.from')}
-                    <input
-                        type="date"
-                        className={inputClass}
-                        value={search.from ?? ''}
-                        onChange={(event) => setSearch({ from: event.target.value || undefined, page: undefined })}
-                    />
-                </label>
-                <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
-                    {t('orders.filters.to')}
-                    <input
-                        type="date"
-                        className={inputClass}
-                        value={search.to ?? ''}
-                        onChange={(event) => setSearch({ to: event.target.value || undefined, page: undefined })}
-                    />
-                </label>
+                <DateRangeBar
+                    value={{ start: search.from ?? '', end: search.to ?? '' }}
+                    onChange={({ start, end }) =>
+                        setSearch({ from: start || undefined, to: end || undefined, page: undefined })
+                    }
+                    extraPresets={['all']}
+                    openEnded
+                    disableFuture
+                    className="col-span-full"
+                />
             </div>
             {query.isLoading && <CommerceLoadingRows rows={5} />}
             {query.isError && <PosErrorNotice error={query.error} />}

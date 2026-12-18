@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -21,7 +22,7 @@ import { readOrderError } from '@/routes/commerce/orders/-shared/order-errors';
 import { useRemittances } from '@/routes/commerce/orders/-shared/order-hooks';
 import type { RemittanceView } from '@/routes/commerce/orders/-shared/order-types';
 import { RemittanceDialog } from './dialogs/RemittanceDialog';
-import { Field, inputClass, useOrderErrorText } from './order-ui';
+import { useOrderErrorText } from './order-ui';
 
 const PAGE_SIZE = 20;
 const { STORE_MANAGER: M, ACCOUNTANT: AC } = COMMERCE_ROLE;
@@ -146,26 +147,15 @@ function RemittancesList() {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-3 sm:max-w-md">
-                <Field label={t('orders.filters.from')} htmlFor="remit-from">
-                    <input
-                        id="remit-from"
-                        type="date"
-                        className={inputClass}
-                        value={search.from ?? ''}
-                        onChange={(event) => setSearch({ from: event.target.value || undefined, page: undefined })}
-                    />
-                </Field>
-                <Field label={t('orders.filters.to')} htmlFor="remit-to">
-                    <input
-                        id="remit-to"
-                        type="date"
-                        className={inputClass}
-                        value={search.to ?? ''}
-                        onChange={(event) => setSearch({ to: event.target.value || undefined, page: undefined })}
-                    />
-                </Field>
-            </div>
+            <DateRangeBar
+                value={{ start: search.from ?? '', end: search.to ?? '' }}
+                onChange={({ start, end }) =>
+                    setSearch({ from: start || undefined, to: end || undefined, page: undefined })
+                }
+                extraPresets={['all']}
+                openEnded
+                disableFuture
+            />
             {query.isLoading && <CommerceLoadingRows rows={5} />}
             {query.isError && (
                 <CommerceErrorState

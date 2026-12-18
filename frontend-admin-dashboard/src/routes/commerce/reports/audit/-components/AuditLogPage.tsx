@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -173,32 +174,16 @@ function AuditFilters({
         const next = reference.trim() || undefined;
         if (next !== search.reference) onSearch({ reference: next });
     };
-    const today = indiaToday();
-
     return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="audit-filters">
-            <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
-                {t('reports.filters.from')}
-                <input
-                    type="date"
-                    className={inputClass}
-                    value={filters.from ?? ''}
-                    max={today}
-                    onChange={(e) => onSearch({ from: e.target.value || undefined })}
-                    data-testid="audit-from"
-                />
-            </label>
-            <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
-                {t('reports.filters.to')}
-                <input
-                    type="date"
-                    className={inputClass}
-                    value={filters.to ?? ''}
-                    max={today}
-                    onChange={(e) => onSearch({ to: e.target.value || undefined })}
-                    data-testid="audit-to"
-                />
-            </label>
+            <DateRangeBar
+                value={{ start: filters.from ?? '', end: filters.to ?? '' }}
+                onChange={({ start, end }) => onSearch({ from: start, to: end })}
+                extraPresets={['thisMonth', 'lastMonth']}
+                maxDays={AUDIT_ENTRY?.maxDays}
+                disableFuture
+                className="sm:col-span-2 lg:col-span-3"
+            />
             <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
                 {t('reports.audit.reference')}
                 <input
