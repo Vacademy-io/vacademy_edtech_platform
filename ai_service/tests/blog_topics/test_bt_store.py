@@ -1,4 +1,4 @@
-"""Blog topic researcher store against real Postgres: the REAL V850 file plus stubs of the admin_core
+"""Blog topic researcher store against real Postgres: the REAL V851 file plus stubs of the admin_core
 tables it reads. Uses the Lead Agent tests' server (AI_LIMITS_PG_URL or pgserver); skips without one."""
 from __future__ import annotations
 
@@ -57,10 +57,10 @@ def factory():
     engine = create_engine(_db_url(base, name), future=True)
     with engine.begin() as c:
         c.exec_driver_sql(STUBS)
-    with engine.begin() as c:  # V850 as Flyway runs it, twice: it must be idempotent
-        c.exec_driver_sql(migration_sql("V850"))
+    with engine.begin() as c:  # V851 as Flyway runs it, twice: it must be idempotent
+        c.exec_driver_sql(migration_sql("V851"))
     with engine.begin() as c:
-        c.exec_driver_sql(migration_sql("V850"))
+        c.exec_driver_sql(migration_sql("V851"))
     f = sessionmaker(bind=engine, future=True, expire_on_commit=False)
     from app.services.blog_topics import db as btdb
     btdb.use_sessionmaker(f)

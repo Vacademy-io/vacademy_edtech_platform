@@ -1,5 +1,5 @@
 -- ================================================================================
--- V850: Blog topic researcher: tables + use-case catalog row
+-- V851: Blog topic researcher: tables + use-case catalog row
 --
 -- Contract: BLOG_TOPIC_RESEARCHER_PLAN.md. admin_core only OWNS the schema;
 -- ai_service (app/services/blog_topics/) reads and writes these tables with raw SQL.
@@ -185,5 +185,5 @@ INSERT INTO ai_use_case_catalog
      plan_eligible, limit_eligible, reserve_on_authorize, intentionally_separate, display_order, updated_by)
 VALUES ('blog_topics', 'content', 'Blog topic researcher', NULL, 'topics', NULL,
         '{}', '{}', NULL, 'SCHEDULED', 'SYSTEM', 'TOKENS',
-        FALSE, FALSE, FALSE, FALSE, 85, 'V850')
+        FALSE, FALSE, FALSE, FALSE, 85, 'V851')
 ON CONFLICT (use_case) DO NOTHING;

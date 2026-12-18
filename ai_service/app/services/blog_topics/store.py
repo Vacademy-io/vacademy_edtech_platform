@@ -1,4 +1,4 @@
-"""SQL for the blog topic researcher (tables from V850). Every function takes an open session.
+"""SQL for the blog topic researcher (tables from V851). Every function takes an open session.
 
 Raw SQL through SQLAlchemy text(), like the Lead Agent's store: admin_core owns the schema,
 ai_service reads and writes it.
