@@ -339,7 +339,7 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
                         {everyoneMatchingSelected ? (
                             <span className="text-caption text-neutral-500">
                                 {tBulk('allSelected', {
-                                    count: lastSelectAll?.ids.length.toLocaleString(i18n.language),
+                                    count: lastSelectAll?.ids.length ?? 0,
                                 })}
                             </span>
                         ) : (
@@ -362,7 +362,7 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
                                           })
                                         : tBulk('selecting')
                                     : tBulk('selectAllMatching', {
-                                          count: totalElements.toLocaleString(i18n.language),
+                                          count: totalElements,
                                       })}
                             </MyButton>
                         )}
