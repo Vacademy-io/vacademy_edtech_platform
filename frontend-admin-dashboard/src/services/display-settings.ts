@@ -26,8 +26,9 @@ import {
 const CACHE_EXPIRY_HOURS = 24;
 // Bump to discard every cached blob on the next load. 2: the sidebar started
 // honouring adminOnly entries for non-admin roles, and caches written before then
-// still carry the old seeded `visible: true` on them.
-const CACHE_VERSION = 2;
+// still carry the old seeded `visible: true` on them. 3: same again for Teacher
+// Report, which became adminOnly after its defaults had seeded it visible.
+const CACHE_VERSION = 3;
 const LEGACY_ADMIN_KEY = StorageKey.ADMIN_DISPLAY_SETTINGS;
 const LEGACY_TEACHER_KEY = StorageKey.TEACHER_DISPLAY_SETTINGS;
 
