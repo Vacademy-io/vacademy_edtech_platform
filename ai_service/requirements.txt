@@ -7,7 +7,7 @@ pydantic-settings==2.6.1
 python-dotenv==1.0.1
 httpx==0.27.2
 boto3==1.34.0
-sse-starlette>=3.0.0
+sse-starlette>=3.7.1
 edge-tts
 moviepy==1.0.3
 playwright==1.49.1
@@ -69,7 +69,7 @@ nh3==0.2.*
 json-repair==0.*
 
 # MCP server (Model Context Protocol) — app/mcp/. Brings its own starlette/uvicorn
-# floors: uvicorn>=0.31.1 and sse-starlette>=3.0.0 (bumped above; sse_starlette is
+# floors: uvicorn>=0.31.1 and sse-starlette>=3.7.1 (bumped above; sse_starlette is
 # not imported anywhere in app/, so the major bump is inert here). cryptography is
 # already present transitively via python-jose[cryptography]; pinned explicitly
 # because app/mcp/crypto.py imports Fernet directly.
