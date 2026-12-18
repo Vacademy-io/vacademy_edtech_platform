@@ -24,13 +24,15 @@ interface Props {
     result: SubOrgBulkResult;
     /** Label for a learner whose name and email are unknown (e.g. a row with no account). */
     unknownLabel?: string;
+    /** Batch names by package session id; when given, each row shows the batch it is for. */
+    batchLabels?: Record<string, string>;
 }
 
 /**
  * Totals and the per-learner outcome of a bulk add or move into a sub-org. Shared by the
  * sub-org page's "Add learners" dialog and the students list's "Move to sub-org" action.
  */
-export function SubOrgBulkResults({ result, unknownLabel }: Props) {
+export function SubOrgBulkResults({ result, unknownLabel, batchLabels }: Props) {
     const { t } = useTranslation('manageCustomTeamsSubOrgBulkResults');
     const rows = [...result.results].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
     const tiles: { key: string; label: string; value: number; tone: string }[] = [
@@ -69,6 +71,12 @@ export function SubOrgBulkResults({ result, unknownLabel }: Props) {
                                 {row.name && row.email && (
                                     <p className="truncate text-caption text-neutral-500">
                                         {row.email}
+                                    </p>
+                                )}
+                                {batchLabels && row.package_session_id && (
+                                    <p className="truncate text-caption text-neutral-600">
+                                        {batchLabels[row.package_session_id] ??
+                                            row.package_session_id}
                                     </p>
                                 )}
                                 {row.message && (
