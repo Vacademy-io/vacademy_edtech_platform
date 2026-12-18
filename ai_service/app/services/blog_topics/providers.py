@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from ..web_search_service import _DEFAULT_MODEL as _WEB_SEARCH_MODEL
 from . import db as btdb
 from . import store
 
@@ -38,7 +39,8 @@ SUGGEST_URL = "https://suggestqueries.google.com/complete/search"
 SERPER_BASE = "https://google.serper.dev"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 PLANNER_ROUTE = "/admin-core-service/internal/marketing/v1/keyword-planner"
-SONAR_MODEL = "perplexity/sonar"
+# the platform's Perplexity Sonar model, the same one web search uses (no new model literal here)
+SONAR_MODEL = _WEB_SEARCH_MODEL
 
 TIMEOUT_S = 20.0
 SERPER_USD_PER_CREDIT = 0.001
