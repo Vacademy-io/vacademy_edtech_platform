@@ -559,7 +559,9 @@ export function IndividualSendDialog({
             if (mapping.startsWith('literal:')) {
                 return literalValues[varKey] ?? '';
             }
-            if (mapping.startsWith('system:')) {
+            // 'referral:*' options live in SYSTEM_FIELDS too, so they resolve the same way —
+            // look the field up by value and let its resolve() read the fetched referral details.
+            if (mapping.startsWith('system:') || mapping.startsWith('referral:')) {
                 const sys = SYSTEM_FIELDS.find((f) => f.value === mapping);
                 return sys?.resolve(student, credentials, referral) ?? '';
             }
