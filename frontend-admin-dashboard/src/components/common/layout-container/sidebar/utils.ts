@@ -1275,6 +1275,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:teacherReport'),
                 subItemLink: '/study-library/live-session/teacher-report',
                 subItemId: 'teacher-report',
+                adminOnly: true,
             },
             {
                 subItem: sidebarT('sidebar:createNew'),

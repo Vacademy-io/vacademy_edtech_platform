@@ -1927,11 +1927,11 @@
           "label": "Teacher report",
           "route": "/study-library/live-session/teacher-report",
           "order": 4,
-          "admin_only": false,
+          "admin_only": true,
           "also_in": [],
           "default_visible": {
             "ADMIN": true,
-            "TEACHER": true
+            "TEACHER": false
           }
         },
         {
