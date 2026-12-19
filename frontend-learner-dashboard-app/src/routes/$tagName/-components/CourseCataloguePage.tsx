@@ -64,6 +64,7 @@ import {
 } from "../-utils/preview-bridge";
 import { isBlogPreviewSearch, setBlogPreviewPost, toBlogPreviewPost } from "../-utils/blog-preview";
 import { useCatalogueSkinIsolation } from "../-utils/catalogue-skin-isolation";
+import { useWebsitePinchZoom } from "../-utils/website-pinch-zoom";
 
 interface CourseCataloguePageProps {
   tagName: string;
@@ -81,6 +82,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
 }) => {
   // The site has its own theme: no learner app skin on it (see the hook).
   useCatalogueSkinIsolation();
+  useWebsitePinchZoom();
   const { t } = useTranslation("coursePlayerA");
   // Institute terminology must be in localStorage before the first paint —
   // see institute-naming-seed.ts. Read the terms only after it settles.

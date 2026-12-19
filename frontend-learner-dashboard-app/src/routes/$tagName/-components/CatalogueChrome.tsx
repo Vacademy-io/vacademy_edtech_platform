@@ -11,6 +11,7 @@ import { collectConfigFontFamilies, ensureFontsLoaded } from "../-utils/catalogu
 import { buildSiteThemeVars } from "../-utils/catalogue-palette";
 import { headerOffsetClass } from "./header/header-chrome";
 import { useCatalogueSkinIsolation } from "../-utils/catalogue-skin-isolation";
+import { useWebsitePinchZoom } from "../-utils/website-pinch-zoom";
 import { categoryBarOffsetFor } from "./commerce/lazy";
 import { DEVANAGARI_FALLBACK_FAMILY, withArabicFallback, withDevanagariFallback } from "@/utils/branding";
 
@@ -62,6 +63,7 @@ export const CatalogueChrome: React.FC<CatalogueChromeProps> = ({
   // Dressed as the site (a tagName came along): no learner app skin on it,
   // from the first paint, like the site's own pages. No tagName, no change.
   useCatalogueSkinIsolation(!!tagName);
+  useWebsitePinchZoom(!!tagName);
 
   // The catalogue pages fetch this through useEffect + service rather than
   // react-query, so this is its own request (cached here for repeat visits
