@@ -125,6 +125,42 @@ def _breakdown_contradicts_total(payload: dict[str, Any]) -> bool:
     return awarded > 0 and bsum <= 0
 
 
+_STATED_CUT = re.compile(r"(\d+(?:\.\d+)?)\s+marks?\s+(?:is |are |was |were )?(?:deducted|cut|lost)", re.I)
+
+
+def reason_mark_conflicts(payload: dict[str, Any], rubric: Optional[dict[str, Any]]) -> list[str]:
+    """Criteria whose reason states another cut than their mark shows: "1 mark
+    deducted because ..." on 2.5 out of 3. About one long answer in seven came back
+    like that, and the teacher reads the reason as the explanation of the mark.
+    Reasons with no figure, and criteria not found in the rubric, say nothing."""
+    items = payload.get("criteria_breakdown") if isinstance(payload, dict) else None
+    maxima: dict[str, float] = {}
+    for c in (rubric or {}).get("rubric") or []:
+        try:
+            maxima.setdefault(str(c.get("criteria_name") or "").strip().lower(), float(c.get("max_marks")))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    out: list[str] = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("criteria_name") or "").strip()
+        ceiling = maxima.get(name.lower())
+        stated = [float(v) for v in _STATED_CUT.findall(str(item.get("reason") or ""))]
+        try:
+            marks = float(item.get("marks"))
+        except (TypeError, ValueError):
+            continue
+        if ceiling is None or not stated:
+            continue
+        cut = ceiling - marks
+        # A quarter mark apart is rounding: shares such as 1.2 are marked in half steps.
+        if abs(sum(stated) - cut) > 0.26 and abs(stated[0] - cut) > 0.26:
+            out.append(f'"{name}": {marks:g} out of {ceiling:g} is a cut of {cut:g}, '
+                       f"but its reason says {sum(stated):g}")
+    return out
+
+
 # Which step of the copy-check a grading-side call belongs to. A contextvar,
 # not an attribute: questions are graded concurrently, and an escalation on one
 # question must not relabel another question's first call.
@@ -349,7 +385,7 @@ class CopyCheckGrader:
             {"role": "system", "content": self._system_for(question, typed=False)},
             {"role": "user", "content": prompt},
         ]
-        return await self._complete(messages, question, model)
+        return await self._complete(messages, question, model, rubric)
 
     async def grade_typed_question(
         self,
@@ -382,9 +418,49 @@ class CopyCheckGrader:
             {"role": "system", "content": self._system_for(question, typed=True)},
             {"role": "user", "content": build_typed_grading_prompt(question, rubric)},
         ]
-        return await self._complete(messages, question, model)
+        return await self._complete(messages, question, model, rubric)
 
-    async def _complete(self, messages: list[dict[str, str]], question: dict[str, Any], model: str) -> dict[str, Any]:
+    async def _settle_reasons(self, messages: list[dict[str, str]], content: str, parsed: dict[str, Any],
+                              conflicts: list[str], question: dict[str, Any], rubric: Optional[dict[str, Any]],
+                              model: str) -> dict[str, Any]:
+        """Ask once which is right, the mark or the reason. Best effort: the first
+        verdict stands unless the reply settles every conflict."""
+        logger.info("Q%s: reason and mark disagree (%s); re-asking once",
+                    question.get("question_id"), "; ".join(conflicts))
+        try:
+            fix = await self.llm.chat_completion(
+                messages=messages + [
+                    {"role": "assistant", "content": content},
+                    {"role": "user", "content": (
+                        "In your criteria_breakdown the mark and the reason disagree:\n- "
+                        + "\n- ".join(conflicts)
+                        + "\nFor each of these, look at the answer and the criterion's guidelines again and decide "
+                        "what it really earns - the mark may be wrong, or the reason. Then re-send the whole "
+                        "verdict with marks, reasons, marks_awarded and the `score` annotation all agreeing. "
+                        "Change nothing else. Return ONLY the JSON object."
+                    )},
+                ],
+                temperature=0.0,
+                max_tokens=8000,
+                institute_id=self.institute_id,
+                user_id=self.user_id,
+                model=model,
+            )
+            self.add_usage(fix.get("usage"), stage="grade_repair")
+            settled = _parse_json_or_retry_payload(fix.get("content") or "")
+            lines = settled.get("criteria_breakdown") if isinstance(settled, dict) else None
+            if (isinstance(lines, list) and len(lines) == len(parsed.get("criteria_breakdown") or [])
+                    and settled.get("marks_awarded") is not None
+                    and not _breakdown_contradicts_total(settled)
+                    and not reason_mark_conflicts(settled, rubric)
+                    and (settled.get("annotations") or not parsed.get("annotations"))):
+                return settled
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"reason/mark re-check failed, keeping original verdict: {e}")
+        return parsed
+
+    async def _complete(self, messages: list[dict[str, str]], question: dict[str, Any], model: str,
+                        rubric: Optional[dict[str, Any]] = None) -> dict[str, Any]:
         try:
             response = await self.llm.chat_completion(
                 messages=messages,
@@ -408,7 +484,10 @@ class CopyCheckGrader:
             parsed = None
         if parsed is not None:
             if not _breakdown_contradicts_total(parsed):
-                return parsed
+                conflicts = reason_mark_conflicts(parsed, rubric)
+                if not conflicts or self._tokens_used >= self.token_budget:
+                    return parsed
+                return await self._settle_reasons(messages, content, parsed, conflicts, question, rubric, model)
             logger.warning(
                 "Q%s: criteria_breakdown sums to 0 against %s marks awarded; re-asking once",
                 question.get("question_id"), parsed.get("marks_awarded"),
