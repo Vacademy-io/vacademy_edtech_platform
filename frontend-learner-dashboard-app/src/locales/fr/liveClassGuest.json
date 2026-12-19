@@ -11,6 +11,10 @@
         "timezoneLabel": "Fuseau horaire : {{tz}}",
         "joinMeetingLink": "Rejoindre le lien de la réunion"
     },
+    "classEnded": {
+        "title": "Ce cours est terminé",
+        "description": "Aucun cours à venir sur ce lien. Demandez à votre établissement le lien du prochain cours."
+    },
     "waitingRoom": {
         "getReady": "Préparez-vous ! La session commencera dans :",
         "thumbnailAlt": "Miniature de la session",

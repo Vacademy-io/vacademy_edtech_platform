@@ -11,6 +11,10 @@
     "timezoneLabel": "Zona horaria: {{tz}}",
     "joinMeetingLink": "Enlace para unirse a la reunión"
   },
+  "classEnded": {
+    "title": "Esta clase ha terminado",
+    "description": "No hay ninguna clase próxima en este enlace. Pide a tu institución el enlace de la siguiente clase."
+  },
   "waitingRoom": {
     "getReady": "¡Prepárese! La sesión comenzará en:",
     "thumbnailAlt": "Miniatura de la sesión",

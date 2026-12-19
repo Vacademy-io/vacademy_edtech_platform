@@ -81,6 +81,9 @@ export default function SessionStatusCard({
   }, []);
 
   useEffect(() => {
+    // While the next date's details load, the card still holds the previous
+    // date's: they must not open the next class early.
+    if (sessionDetails?.scheduleId !== earliestScheduleId) return;
     if (sessionDetails && registrationResponse) {
       const now = currentTime;
       const { sessionDate, waitingRoomStart } = getSessionTimes();
