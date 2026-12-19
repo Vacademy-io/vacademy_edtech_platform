@@ -946,6 +946,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             Document doc = parseXml(xmlResponse);
             String returnCode = getXmlText(doc, "returncode");
             if (!"SUCCESS".equals(returnCode)) {
+                // BBB answers SUCCESS/running=false for an ended or unknown meeting, so a failure
+                // here means our request was refused (e.g. checksumError = wrong secret).
+                log.error("[BBB] isMeetingRunning refused for meetingId={} serverId={}: {}",
+                        meetingId, bbbServerId, getXmlText(doc, "messageKey"));
                 return false;
             }
             String running = getXmlText(doc, "running");

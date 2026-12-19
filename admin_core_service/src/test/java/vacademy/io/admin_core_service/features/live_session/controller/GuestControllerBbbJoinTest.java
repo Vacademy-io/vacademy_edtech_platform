@@ -43,6 +43,7 @@ class GuestControllerBbbJoinTest {
     private static final String SCHEDULE = "sched-1";
     private static final String MEETING = "bbb-meeting-1";
     private static final String REGISTRATION = "reg-1";
+    private static final String SERVER = "bbb-server-1";
 
     private GuestController controller;
     private SessionScheduleRepository scheduleRepository;
@@ -72,11 +73,12 @@ class GuestControllerBbbJoinTest {
                 new vacademy.io.admin_core_service.core.security.OpenRouteGuard("log"));
 
         when(scheduleRepository.findById(SCHEDULE)).thenReturn(Optional.of(
-                SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).providerMeetingId(MEETING).build()));
+                SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).providerMeetingId(MEETING)
+                        .bbbServerId(SERVER).build()));
         when(paymentService.isRegistrationCleared(anyString(), any())).thenReturn(true);
-        when(bbbMeetingManager.isMeetingRunning(MEETING, null)).thenReturn(true);
+        when(bbbMeetingManager.isMeetingRunning(MEETING, null, SERVER)).thenReturn(true);
         when(bbbMeetingManager.buildJoinUrlForUser(eq(MEETING), anyString(), anyString(), eq("VIEWER"), isNull(),
-                isNull(), isNull(), isNull(), anyBoolean()))
+                eq(SERVER), isNull(), isNull(), anyBoolean()))
                 .thenAnswer(inv -> "https://bbb/join?name=" + inv.getArgument(1) + "&userID=" + inv.getArgument(2)
                         + ((boolean) inv.getArgument(8) ? "&hideWhiteboard" : ""));
     }
@@ -86,6 +88,17 @@ class GuestControllerBbbJoinTest {
                 SessionGuestRegistration.builder().id(REGISTRATION).sessionId(sessionId).email("a@b.c").build()));
         when(registrationRepository.findRegistrantNameByRegistrationId(REGISTRATION))
                 .thenReturn(Optional.ofNullable(name));
+    }
+
+    @Test
+    @DisplayName("running check and join link both use the server the class was created on")
+    void usesTheServerOfTheClass() {
+        ResponseEntity<Map<String, String>> response = controller.guestBbbJoin(SCHEDULE, "Walk-in", null);
+
+        assertEquals(200, response.getStatusCode().value());
+        verify(bbbMeetingManager).isMeetingRunning(MEETING, null, SERVER);
+        verify(bbbMeetingManager).buildJoinUrlForUser(eq(MEETING), eq("Walk-in"), anyString(), eq("VIEWER"),
+                isNull(), eq(SERVER), isNull(), isNull(), anyBoolean());
     }
 
     @Test
