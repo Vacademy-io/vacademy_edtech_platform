@@ -26,7 +26,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import unquote, urlparse
 
 import httpx
@@ -681,6 +681,91 @@ def _scheme_point_marks(raw: Dict[str, Any], count: int) -> Optional[List[float]
     return [float(v) for v in values if v is not None]
 
 
+# What every rubric built from a paper's marking points tells the checker.
+POINTS_INSTRUCTIONS = (
+    "Mark against the points below. Award a point's marks when the student's answer "
+    "covers it correctly, in any wording; half marks for a partially correct point."
+)
+# The same for a rubric whose criteria are not marking points (a paper's
+# "Content - 3 | Expression - 2 | Accuracy - 1", or criteria a teacher wrote).
+CRITERIA_INSTRUCTIONS = (
+    "Mark each criterion on its own, by its guidelines. Give it the share of its marks this "
+    "answer earns, from 0 to full; the right points count in any wording."
+)
+
+_SPLIT_PAIR = re.compile(
+    r"([A-Za-z][A-Za-z &/]{2,40}?)\s*[-\u2013\u2014:=(]+\s*(\d+(?:\.\d+)?)\s*(?:marks?|m)?\s*\)?", re.I)
+_SPLIT_HEADING = re.compile(r"^\s*(?:marking|assessment|evaluation)?\s*(?:rubrics?|scheme|criteria)\s*[:\-\u2013]\s*", re.I)
+_SPLIT_CONTENT = re.compile(r"\b(content|ideas?|matter|relevance|substance)\b", re.I)
+_SPLIT_EXPRESSION = re.compile(r"\b(expression|fluency|organi[sz]ation|coherence|style)\b", re.I)
+_SPLIT_LANGUAGE = re.compile(r"\b(accuracy|language|grammar|spellings?|punctuation|vocabulary)\b", re.I)
+
+
+def _quality_split(point: str) -> List[Tuple[str, float]]:
+    """[("Content", 3), ("Expression", 2), ("Accuracy", 1)] when the whole line is a
+    split of the marks by quality; [] for an ordinary marking point. It must name the
+    student's content AND expression/language: "Formula - 1 | Answer - 1" is a list of
+    steps, not a split."""
+    text = _SPLIT_HEADING.sub("", re.sub(r"<[^>]+>", " ", point)).strip()
+    pairs = [(re.sub(r"^and\s+|\s+(?=\s)", "", m.group(1).strip(), flags=re.I), float(m.group(2))) for m in _SPLIT_PAIR.finditer(text)]
+    if len(pairs) < 2 or re.sub(r"[\s|,;/&.+]|\band\b", "", _SPLIT_PAIR.sub("", text)):
+        return []
+    names = [n for n, _m in pairs]
+    if not any(_SPLIT_CONTENT.search(n) for n in names) or not any(
+            _SPLIT_EXPRESSION.search(n) or _SPLIT_LANGUAGE.search(n) for n in names):
+        return []
+    return pairs if all(m > 0 for _n, m in pairs) else []
+
+
+def _take_quality_split(points: List[str], max_marks: float) -> Tuple[List[str], List[Tuple[str, float]]]:
+    """(the points without the split line, the split). The split is used only when it
+    adds up to the question's marks; otherwise the points come back as they were."""
+    for i, point in enumerate(points):
+        split = _quality_split(point)
+        if split and abs(sum(m for _n, m in split) - max_marks) < 0.01:
+            return points[:i] + points[i + 1:], split
+    return points, []
+
+
+def _quality_rubric(split: List[Tuple[str, float]], expected: str, tags: List[str],
+                    max_marks: float, choice: bool = False) -> Dict[str, Any]:
+    """The rubric a paper asks for when it splits a question's marks by quality. The
+    marking points say what the content must hold; each criterion says what full, half
+    and low marks look like, so a weak answer and a strong one do not end up level."""
+    rubric = []
+    content_done = False
+    for name, marks in split:
+        if _SPLIT_CONTENT.search(name) and not content_done:
+            content_done = True
+            guidelines = (f"Points expected: {expected} " if expected else "") + (
+                "Full: the points are covered and the question itself is answered, with the comparison, "
+                "argument or explanation it asks for. About half: the facts or story are retold but that "
+                "comparison, argument or explanation is missing or only named. Low: only one or two points.")
+            keywords = tags
+        elif _SPLIT_EXPRESSION.search(name):
+            guidelines = ("How clearly the answer is expressed and organised. Full: clear, fluent and well "
+                          "organised. About half: understandable, but one long run-on or weakly organised. "
+                          "Little or none: most sentences are broken and the reader has to guess the meaning.")
+            keywords = []
+        elif _SPLIT_LANGUAGE.search(name):
+            guidelines = ("Accuracy of the student's language: grammar, spelling, tense and punctuation. Full: "
+                          "only a few slips. Half: several errors. None: errors in most sentences.")
+            keywords = []
+        else:
+            guidelines = (f"Judge only the answer's {name.lower()}. Full: as the question expects. About half: "
+                          "partly there. None: missing or wrong.")
+            keywords = []
+        rubric.append({"criteria_name": name, "max_marks": marks, "keywords": keywords,
+                       "evaluation_guidelines": guidelines})
+    instructions = CRITERIA_INSTRUCTIONS
+    if choice:
+        instructions = (
+            "This question offers a choice (OR). The student answers ONE alternative: mark the one they "
+            "attempted. The alternative they did not attempt is never a deduction. " + instructions)
+    return {"max_marks": max_marks, "partial_marking_enabled": True,
+            "evaluation_instructions": instructions, "rubric": rubric}
+
+
 def _alternative_rubric(alternatives: List[Dict[str, Any]], tags: List[str], max_marks: float) -> Dict[str, Any]:
     """One rubric for a question that offers a choice (Either ... OR ...).
 
@@ -733,8 +818,20 @@ def marking_rubric(raw: Dict[str, Any]) -> Dict[str, Any]:
     points = [str(p).strip() for p in (raw.get("marking_points") or []) if str(p or "").strip()]
     tags = [str(t) for t in (raw.get("tags") or []) if str(t or "").strip()]
     alternatives = _coerce_alternatives(raw.get("marking_alternatives"))
-    if len(alternatives) >= 2 and qtype not in ANSWER_TYPES_WITH_KEY:
-        return _alternative_rubric(alternatives, tags, max_marks)
+    if qtype not in ANSWER_TYPES_WITH_KEY:
+        # "Content - 3 | Expression - 2 | Accuracy - 1" is how the marks are split, not
+        # something the answer must say. Read as one more point it gave expression no
+        # marks of its own, and weak and strong writers scored the same.
+        if len(alternatives) >= 2:
+            taken = [_take_quality_split(a["marking_points"], max_marks) for a in alternatives]
+            split = next((s for _p, s in taken if s), []) or _take_quality_split(points, max_marks)[1]
+            if split:
+                expected = " | ".join(f"Alternative {k + 1}: {' '.join(p)}" for k, (p, _s) in enumerate(taken) if p)
+                return _quality_rubric(split, expected, tags, max_marks, choice=True)
+            return _alternative_rubric(alternatives, tags, max_marks)
+        rest, split = _take_quality_split(points, max_marks)
+        if split:
+            return _quality_rubric(split, " ".join(rest), tags, max_marks)
     if qtype in ANSWER_TYPES_WITH_KEY or not points:
         source = raw.get("answer_source")
         if qtype in ANSWER_TYPES_WITH_KEY and source == "none":
@@ -781,10 +878,7 @@ def marking_rubric(raw: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "max_marks": max_marks,
         "partial_marking_enabled": len(rubric) > 1,
-        "evaluation_instructions": (
-            "Mark against the points below. Award a point's marks when the student's answer "
-            "covers it correctly, in any wording; half marks for a partially correct point."
-        ),
+        "evaluation_instructions": POINTS_INSTRUCTIONS,
         "rubric": rubric,
     }
 
