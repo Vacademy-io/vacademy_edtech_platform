@@ -1,3 +1,4 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { isInEvalezyShell } from '@/lib/evalezy-mode';
 import { useState, useMemo, useEffect } from 'react';
 import {
@@ -467,22 +468,7 @@ export function AnalyticsTab() {
     return (
         <div className="space-y-3">
             {/* Period selector */}
-            <div className="flex items-center gap-1.5">
-                {[7, 14, 30].map((d) => (
-                    <button
-                        key={d}
-                        onClick={() => setDays(d)}
-                        className={cn(
-                            'rounded-full px-2.5 py-1 text-[10px] font-medium transition-all',
-                            days === d
-                                ? 'bg-purple-600 text-white shadow-sm'
-                                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                        )}
-                    >
-                        {d}d
-                    </button>
-                ))}
-            </div>
+            <DaysRangeBar days={days} onDaysChange={setDays} extraPresets={[]} exactHours />
 
             {/* Usage by type */}
             {analytics.by_request_type && analytics.by_request_type.length > 0 && (

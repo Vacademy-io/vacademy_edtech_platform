@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { format } from 'date-fns';
+import { dayRangeToDates, hourPresetBetween } from '@/lib/date-range-presets';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import {
     Select,
     SelectContent,
@@ -10,10 +10,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { CalendarBlank, ArrowsClockwise, FacebookLogo, MapPin } from '@phosphor-icons/react';
-import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
+import { ArrowsClockwise, FacebookLogo, MapPin } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import type { DayTemplates } from '@/types/challenge-analytics';
 
 type LeadSource = 'zoho' | 'facebook';
@@ -33,13 +31,6 @@ interface AnalyticsFiltersProps {
     onSourceChange?: (source: LeadSource) => void;
 }
 
-const buildQuickFilterOptions = (t: TFunction) => [
-    { label: t('last7Days'), days: 7 },
-    { label: t('last14Days'), days: 14 },
-    { label: t('last30Days'), days: 30 },
-    { label: t('last90Days'), days: 90 },
-];
-
 export function AnalyticsFilters({
     startDate,
     endDate,
@@ -51,29 +42,6 @@ export function AnalyticsFilters({
     onSourceChange,
 }: AnalyticsFiltersProps) {
     const { t } = useTranslation('challengeAnalyticsAnalyticsFilters');
-    const [startOpen, setStartOpen] = useState(false);
-    const [endOpen, setEndOpen] = useState(false);
-    const quickFilterOptions = buildQuickFilterOptions(t);
-
-    const handleQuickFilter = (days: number) => {
-        const end = new Date();
-        const start = subDays(end, days);
-        onStartDateChange(format(start, "yyyy-MM-dd'T'HH:mm:ss"));
-        onEndDateChange(format(end, "yyyy-MM-dd'T'HH:mm:ss"));
-    };
-
-    const handleThisMonth = () => {
-        const now = new Date();
-        onStartDateChange(format(startOfMonth(now), "yyyy-MM-dd'T'HH:mm:ss"));
-        onEndDateChange(format(endOfMonth(now), "yyyy-MM-dd'T'HH:mm:ss"));
-    };
-
-    const handleLastMonth = () => {
-        const lastMonth = subMonths(new Date(), 1);
-        onStartDateChange(format(startOfMonth(lastMonth), "yyyy-MM-dd'T'HH:mm:ss"));
-        onEndDateChange(format(endOfMonth(lastMonth), "yyyy-MM-dd'T'HH:mm:ss"));
-    };
-
     return (
         <Card className="mb-4 border border-gray-200 bg-white p-4 shadow-sm">
             <div className="flex flex-col gap-4">
@@ -108,92 +76,18 @@ export function AnalyticsFilters({
                         </div>
                     )}
 
-                    {/* Date Filters */}
-                    <div className="flex items-center gap-2">
-                        <Popover open={startOpen} onOpenChange={setStartOpen}>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" className="gap-2 text-sm">
-                                    <CalendarBlank className="size-4" />
-                                    {startDate
-                                        ? format(new Date(startDate), 'MMM dd, yyyy')
-                                        : t('startDate')}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                    mode="single"
-                                    selected={startDate ? new Date(startDate) : undefined}
-                                    onSelect={(date) => {
-                                        if (date) {
-                                            onStartDateChange(
-                                                format(date, "yyyy-MM-dd'T'HH:mm:ss")
-                                            );
-                                            setStartOpen(false);
-                                        }
-                                    }}
-                                    initialFocus
-                                />
-                            </PopoverContent>
-                        </Popover>
-
-                        <span className="text-gray-400">{t('to')}</span>
-
-                        <Popover open={endOpen} onOpenChange={setEndOpen}>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" className="gap-2 text-sm">
-                                    <CalendarBlank className="size-4" />
-                                    {endDate
-                                        ? format(new Date(endDate), 'MMM dd, yyyy')
-                                        : t('endDate')}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                    mode="single"
-                                    selected={endDate ? new Date(endDate) : undefined}
-                                    onSelect={(date) => {
-                                        if (date) {
-                                            onEndDateChange(format(date, "yyyy-MM-dd'T'HH:mm:ss"));
-                                            setEndOpen(false);
-                                        }
-                                    }}
-                                    initialFocus
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-
-                    {/* Quick Filter Buttons */}
-                    <div className="hidden items-center gap-2 lg:flex">
-                        <span className="text-xs text-gray-500">{t('quick')}</span>
-                        {quickFilterOptions.map((option) => (
-                            <Button
-                                key={option.days}
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 px-2 text-xs"
-                                onClick={() => handleQuickFilter(option.days)}
-                            >
-                                {option.label}
-                            </Button>
-                        ))}
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2 text-xs"
-                            onClick={handleThisMonth}
-                        >
-                            {t('thisMonth')}
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2 text-xs"
-                            onClick={handleLastMonth}
-                        >
-                            {t('lastMonth')}
-                        </Button>
-                    </div>
+                    <DateRangeBar
+                        value={{ start: startDate.slice(0, 10), end: endDate.slice(0, 10) }}
+                        preset={hourPresetBetween(startDate, endDate)}
+                        onChange={(next) => {
+                            const { from, to } = dayRangeToDates(next);
+                            if (from) onStartDateChange(format(from, "yyyy-MM-dd'T'HH:mm:ss"));
+                            if (to) onEndDateChange(format(to, "yyyy-MM-dd'T'HH:mm:ss"));
+                        }}
+                        exactHours
+                        extraPresets={['last90', 'thisMonth', 'lastMonth']}
+                        disableFuture
+                    />
 
                     {/* Refresh Button */}
                     <Button

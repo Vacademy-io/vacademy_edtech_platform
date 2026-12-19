@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+    dayRangeToIso,
+    presetForDays,
+    resolveDateRange,
+    type DateRangePreset,
+} from '@/lib/date-range-presets';
 
 /**
  * URL search-param contract for /audience-manager/recent-leads.
@@ -31,6 +37,37 @@ export const UNASSIGNED_COUNSELLOR_VALUE = '__UNASSIGNED__';
 export const ALL_DATE_VALUE = 'ALL';
 export const CUSTOM_DATE_VALUE = 'CUSTOM';
 export const DEFAULT_RANGE_DAYS = '30';
+
+/** The `range` param for each choice in the date range bar, shared by the lead pages. */
+export const LEAD_RANGE_PRESETS: Record<string, DateRangePreset> = {
+    '1': 'hour24',
+    '7': 'last7',
+    '15': 'last15',
+    '30': 'last30',
+    [ALL_DATE_VALUE]: 'all',
+    [CUSTOM_DATE_VALUE]: 'custom',
+};
+
+export const leadRangeParam = (preset: DateRangePreset): string =>
+    Object.keys(LEAD_RANGE_PRESETS).find((key) => LEAD_RANGE_PRESETS[key] === preset) ??
+    CUSTOM_DATE_VALUE;
+
+/** The days a `range` param covers. Any other day count from an old link still works. */
+export const leadRangeDates = (range: string): { from: string; to: string } => {
+    const preset = LEAD_RANGE_PRESETS[range] ?? presetForDays(Number(range));
+    if (!preset || preset === 'custom') return { from: '', to: '' };
+    const { start, end } = resolveDateRange(preset);
+    return { from: start, to: end };
+};
+
+/** The submitted-date window the leads API takes: exact for 24 hours, whole days otherwise. */
+export const submittedWindow = (
+    { from, to }: { from: string; to: string },
+    preset?: DateRangePreset
+): { submitted_from_local?: string; submitted_to_local?: string } => {
+    const { start, end } = dayRangeToIso({ start: from, end: to, preset });
+    return { submitted_from_local: start || undefined, submitted_to_local: end || undefined };
+};
 
 /**
  * A search param that is conceptually a string but must survive arriving as a number.

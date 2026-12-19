@@ -47,7 +47,7 @@ import { Route } from '@/routes/study-library/reports';
 import { toast } from 'sonner';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
-import DateRangeFilter from '@/components/design-system/date-range-filter';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import BatchMultiSelect, { useBatchLookup, type BatchOption } from '../batchMultiSelect';
 import { buildReportCsv, csvFileName, downloadCsv, num, csvDate } from '../../-utils/reportCsv';
 
@@ -503,20 +503,14 @@ export default function TimelineReports() {
                     {/* Date Selection and Generate Button Row */}
                     <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-end">
                         <div className="flex-1">
-                            <DateRangeFilter
-                                onChange={(res) => {
-                                    if (res) {
-                                        const [sDay, sMonth, sYear] = res.startDate.split('/');
-                                        const [eDay, eMonth, eYear] = res.endDate.split('/');
-                                        setValue('startDate', `${sYear}-${sMonth}-${sDay}`);
-                                        setValue('endDate', `${eYear}-${eMonth}-${eDay}`);
-                                        clearErrors('startDate');
-                                        clearErrors('endDate');
-                                    } else {
-                                        setValue('startDate', '');
-                                        setValue('endDate', '');
-                                    }
+                            <DateRangeBar
+                                value={{ start: watch('startDate'), end: watch('endDate') }}
+                                onChange={({ start, end }) => {
+                                    setValue('startDate', start);
+                                    setValue('endDate', end);
+                                    clearErrors(['startDate', 'endDate']);
                                 }}
+                                disableFuture
                             />
                         </div>
                         <div className="sm:mb-1">

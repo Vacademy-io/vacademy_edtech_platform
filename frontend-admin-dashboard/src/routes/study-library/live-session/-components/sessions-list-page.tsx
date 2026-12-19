@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, toDay } from '@/lib/date-range-presets';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useQueries } from '@tanstack/react-query';
@@ -24,7 +26,6 @@ import {
     ALL_BATCHES_OPTION,
 } from '../-store/useLiveSessionListStateStore';
 import { useLiveSessionStore } from '../schedule/-store/sessionIdstore';
-import { Calendar as CalendarIcon } from 'lucide-react';
 import { CaretDown, VideoCameraSlash, Clock, FunnelSimple, X } from '@phosphor-icons/react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -90,7 +91,6 @@ export default function SessionListPage() {
     const clearAllFilters = useLiveSessionListStateStore((s) => s.clearFilters);
 
     // Purely transient UI state — never worth restoring on back navigation.
-    const [datePopoverOpen, setDatePopoverOpen] = useState(false);
 
     const { data: instituteDetails } = useQuery(useInstituteQuery());
     // Read once here rather than per card — one settings fetch for the whole list.
@@ -438,7 +438,6 @@ export default function SessionListPage() {
     const clearFilters = () => {
         clearAllFilters();
         setBatchSearch('');
-        setDatePopoverOpen(false);
     };
 
     // Human-readable label for the active platform value (used in the chip strip).
@@ -591,185 +590,23 @@ export default function SessionListPage() {
                 </div>
 
                 {/* Date range */}
-                <div className="w-[calc(50%-4px)] sm:w-[220px]">
-                    <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
-                        <PopoverTrigger asChild>
-                            <button
-                                className={`flex h-9 w-full items-center justify-between rounded-md border px-3 ${startDate || endDate ? 'border-primary-500' : 'border-neutral-300'} focus:border-primary-500 focus:ring-1 focus:ring-primary-500`}
-                            >
-                                {startDate && endDate
-                                    ? `${format(startDate, 'dd/MM/yy')} - ${format(endDate, 'dd/MM/yy')}`
-                                    : startDate
-                                        ? t('dateRange.from', { date: format(startDate, 'dd/MM/yy') })
-                                        : endDate
-                                            ? t('dateRange.to', { date: format(endDate, 'dd/MM/yy') })
-                                            : t('dateRange.selectRange')}
-                                <CalendarIcon className="text-neutral-500" />
-                            </button>
-                        </PopoverTrigger>
-                        <PopoverContent align="start" className="w-[280px] p-0">
-                            {(() => {
-                                // Forward-looking presets make sense for Upcoming /
-                                // Live tabs; everything else (Past, Drafts) is
-                                // historical. Same numbers, opposite direction.
-                                const isForward =
-                                    selectedTab === SessionStatus.UPCOMING ||
-                                    selectedTab === SessionStatus.LIVE;
-                                const directionLabel = isForward ? t('dateRange.next') : t('dateRange.past');
-                                const applyDays = (days: number) => {
-                                    const today = new Date();
-                                    today.setHours(0, 0, 0, 0);
-                                    if (days === 1) {
-                                        setStartDate(today);
-                                        setEndDate(today);
-                                    } else if (isForward) {
-                                        const end = new Date(today);
-                                        end.setDate(end.getDate() + (days - 1));
-                                        setStartDate(today);
-                                        setEndDate(end);
-                                    } else {
-                                        const start = new Date(today);
-                                        start.setDate(start.getDate() - (days - 1));
-                                        setStartDate(start);
-                                        setEndDate(today);
-                                    }
-                                    setDatePopoverOpen(false);
-                                };
-                                const presets: Array<{ label: string; days: number }> = [
-                                    { label: t('dateRange.today'), days: 1 },
-                                    { label: t('dateRange.daysPreset', { direction: directionLabel, count: 3 }), days: 3 },
-                                    { label: t('dateRange.daysPreset', { direction: directionLabel, count: 7 }), days: 7 },
-                                    { label: t('dateRange.daysPreset', { direction: directionLabel, count: 10 }), days: 10 },
-                                    { label: t('dateRange.daysPreset', { direction: directionLabel, count: 15 }), days: 15 },
-                                ];
-                                // Highlight a preset only if the current range
-                                // exactly matches its computed window.
-                                const presetMatchesDays = (days: number): boolean => {
-                                    if (!startDate || !endDate) return false;
-                                    const today = new Date();
-                                    today.setHours(0, 0, 0, 0);
-                                    let expectedStart: Date;
-                                    let expectedEnd: Date;
-                                    if (days === 1) {
-                                        expectedStart = today;
-                                        expectedEnd = today;
-                                    } else if (isForward) {
-                                        expectedStart = today;
-                                        expectedEnd = new Date(today);
-                                        expectedEnd.setDate(today.getDate() + (days - 1));
-                                    } else {
-                                        expectedEnd = today;
-                                        expectedStart = new Date(today);
-                                        expectedStart.setDate(today.getDate() - (days - 1));
-                                    }
-                                    const sameDay = (a: Date, b: Date) =>
-                                        format(a, 'yyyy-MM-dd') === format(b, 'yyyy-MM-dd');
-                                    return (
-                                        sameDay(startDate, expectedStart) &&
-                                        sameDay(endDate, expectedEnd)
-                                    );
-                                };
-                                return (
-                                    <>
-                                        <div className="border-b border-neutral-100 px-4 py-3">
-                                            <h4 className="text-xs font-medium text-neutral-700">
-                                                {t('dateRange.quickSelect')}
-                                            </h4>
-                                            <div className="mt-2 flex flex-wrap gap-1.5">
-                                                {presets.map((p) => {
-                                                    const active = presetMatchesDays(p.days);
-                                                    return (
-                                                        <button
-                                                            key={p.label}
-                                                            type="button"
-                                                            onClick={() => applyDays(p.days)}
-                                                            className={`rounded-full border px-3 py-1 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-primary-300 ${
-                                                                active
-                                                                    ? 'border-primary-500 bg-primary-50 text-primary-600'
-                                                                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
-                                                            }`}
-                                                        >
-                                                            {p.label}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                        <div className="px-4 py-3">
-                                            <h4 className="text-xs font-medium text-neutral-700">
-                                                {t('dateRange.customRange')}
-                                            </h4>
-                                            <div className="mt-2 flex flex-col gap-2">
-                                                <label className="flex flex-col gap-1">
-                                                    <span className="text-[11px] text-neutral-500">
-                                                        {t('dateRange.startDate')}
-                                                    </span>
-                                                    <input
-                                                        type="date"
-                                                        value={
-                                                            startDate
-                                                                ? format(startDate, 'yyyy-MM-dd')
-                                                                : ''
-                                                        }
-                                                        onChange={(e) =>
-                                                            setStartDate(
-                                                                e.target.value
-                                                                    ? new Date(e.target.value)
-                                                                    : undefined
-                                                            )
-                                                        }
-                                                        className="h-8 rounded-md border border-neutral-300 px-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                                                    />
-                                                </label>
-                                                <label className="flex flex-col gap-1">
-                                                    <span className="text-[11px] text-neutral-500">
-                                                        {t('dateRange.endDate')}
-                                                    </span>
-                                                    <input
-                                                        type="date"
-                                                        value={
-                                                            endDate
-                                                                ? format(endDate, 'yyyy-MM-dd')
-                                                                : ''
-                                                        }
-                                                        onChange={(e) =>
-                                                            setEndDate(
-                                                                e.target.value
-                                                                    ? new Date(e.target.value)
-                                                                    : undefined
-                                                            )
-                                                        }
-                                                        className="h-8 rounded-md border border-neutral-300 px-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                                                    />
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center justify-between border-t border-neutral-100 px-4 py-2.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setStartDate(undefined);
-                                                    setEndDate(undefined);
-                                                }}
-                                                disabled={!startDate && !endDate}
-                                                className="text-xs text-neutral-500 hover:text-neutral-800 hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
-                                            >
-                                                {t('dateRange.clear')}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setDatePopoverOpen(false)}
-                                                className="rounded-md bg-primary-500 px-3 py-1 text-xs text-white hover:bg-primary-600"
-                                            >
-                                                {t('dateRange.done')}
-                                            </button>
-                                        </div>
-                                    </>
-                                );
-                            })()}
-                        </PopoverContent>
-                    </Popover>
-                </div>
+                <DateRangeBar
+                    value={{
+                        start: startDate ? toDay(startDate) : '',
+                        end: endDate ? toDay(endDate) : '',
+                    }}
+                    onChange={(next) => {
+                        const { from, to } = dayRangeToDates(next);
+                        setStartDate(from);
+                        setEndDate(to);
+                    }}
+                    direction={
+                        selectedTab === SessionStatus.UPCOMING || selectedTab === SessionStatus.LIVE
+                            ? 'future'
+                            : 'past'
+                    }
+                    openEnded
+                />
 
                 {/* Filters popover — Time of Day, Meeting Type, Subject,
                     Access Type, Platform, Batches collapsed into one place.

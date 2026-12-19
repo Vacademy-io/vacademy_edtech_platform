@@ -33,6 +33,8 @@
     },
     "hero": {
         "eyebrow": "लीड · पिछले {{days}} दिन",
+        "eyebrowRange": "लीड्स · {{range}}",
+        "compareDay": "उससे पहले के 24 घंटे: {{total}} लीड्स",
         "unit": "नई लीड",
         "sub": "{{converted}} कन्वर्ट · {{rate}} कन्वर्ज़न",
         "compare": "पिछले {{days}} दिन: {{total}} लीड",

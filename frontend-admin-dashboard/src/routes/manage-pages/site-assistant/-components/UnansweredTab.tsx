@@ -1,3 +1,4 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChatCircleDots, Plus } from '@phosphor-icons/react';
@@ -11,8 +12,6 @@ import {
 } from '../-services/site-assistant-service';
 import { KnowledgeDialog, emptyKnowledgeInput } from './KnowledgeDialog';
 import { EmptyState, ErrorState } from './TabStates';
-
-export const UNANSWERED_DAY_OPTIONS = [7, 30, 90] as const;
 
 /**
  * Questions the assistant could not answer, grouped by similar wording, most
@@ -37,19 +36,7 @@ export const UnansweredTab = ({ siteTag, siteLabel }: { siteTag: string; siteLab
                     Questions the assistant didn&rsquo;t have an answer for. Add the common ones as
                     FAQs and it will answer them next time.
                 </p>
-                <div className="flex gap-1" role="group" aria-label="Period">
-                    {UNANSWERED_DAY_OPTIONS.map((d) => (
-                        <MyButton
-                            key={d}
-                            buttonType={d === days ? 'primary' : 'secondary'}
-                            scale="small"
-                            aria-pressed={d === days}
-                            onClick={() => setDays(d)}
-                        >
-                            {d} days
-                        </MyButton>
-                    ))}
-                </div>
+                <DaysRangeBar days={days} onDaysChange={setDays} exactHours />
             </div>
 
             {query.isLoading && (

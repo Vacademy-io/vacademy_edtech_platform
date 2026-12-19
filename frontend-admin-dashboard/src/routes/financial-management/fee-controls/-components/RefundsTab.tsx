@@ -4,6 +4,7 @@
  * same footing as day close, and the list of refunds with the steps each still needs: a
  * decision from an approver, then the payout that reopens the bills.
  */
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,7 +12,6 @@ import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowUUpLeft, Check, CurrencyCircleDollar, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -411,20 +411,13 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                        <MyInput
-                            inputType="date"
-                            label={t('filters.from')}
-                            input={from}
-                            max={to || today}
-                            onChangeFunction={(e) => setFrom(e.target.value)}
-                        />
-                        <MyInput
-                            inputType="date"
-                            label={t('filters.to')}
-                            input={to}
-                            min={from}
-                            max={today}
-                            onChangeFunction={(e) => setTo(e.target.value)}
+                        <DateRangeBar
+                            value={{ start: from, end: to }}
+                            onChange={({ start, end }) => {
+                                setFrom(start);
+                                setTo(end);
+                            }}
+                            disableFuture
                         />
                         {hasCentres &&
                             filter('refund-centre', centreTerm, centre, setCentre, centreChoices)}

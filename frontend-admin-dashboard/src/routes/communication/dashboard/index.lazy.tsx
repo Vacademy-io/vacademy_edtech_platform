@@ -1,3 +1,4 @@
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -13,7 +14,6 @@ import {
 } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { getCurrentInstituteId, getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
-import { cn } from '@/lib/utils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { InsightStrip, StatStrip, type Insight } from '@/components/shared/crm-enhance';
 import { Meter } from '@/routes/dashboard/-components/crm/crm-cards';
@@ -28,7 +28,6 @@ export const Route = createLazyFileRoute('/communication/dashboard/')({
     component: MessagingDashboardPage,
 });
 
-const WINDOWS = [7, 30, 90] as const;
 
 /**
  * Messaging Dashboard: email delivery and engagement plus WhatsApp volume, from the
@@ -44,7 +43,7 @@ function MessagingDashboardPage() {
 
     const instituteId = getCurrentInstituteId() || '';
     const isAdmin = useMemo(() => getRolesForCurrentInstitute().includes('ADMIN'), []);
-    const [days, setDays] = useState<(typeof WINDOWS)[number]>(30);
+    const [days, setDays] = useState(30);
     const { data, isLoading } = useQuery({
         queryKey: ['messaging-dashboard', instituteId, days],
         queryFn: () => getHubOverview(instituteId, days),
@@ -123,25 +122,7 @@ function MessagingDashboardPage() {
                         </p>
                     </div>
                     {isAdmin && (
-                        <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-                            {WINDOWS.map((d) => (
-                                <button
-                                    key={d}
-                                    type="button"
-                                    onClick={() => setDays(d)}
-                                    className={cn(
-                                        'rounded-md px-3 py-1 font-medium transition-colors',
-                                        days === d
-                                            ? 'bg-primary-500 text-white'
-                                            : 'text-neutral-600 hover:bg-neutral-100'
-                                    )}
-                                >
-                                    <span className="text-caption">
-                                        {t('common.days', { count: d })}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
+                        <DaysRangeBar days={days} onDaysChange={setDays} exactHours />
                     )}
                 </div>
                 {!isAdmin ? (

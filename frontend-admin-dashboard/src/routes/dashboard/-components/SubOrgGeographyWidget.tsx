@@ -1,3 +1,5 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, type PickedRange } from '@/lib/date-range-presets';
 import { useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -33,14 +35,6 @@ const nfmt = (n: number) => n.toLocaleString('en-IN');
 const norm = (s: string | null | undefined): string => (s ?? '').trim();
 
 // Registration-date filter for the VLE list (by created_at). 'all' = no filter.
-type GeoRange = 'all' | '24h' | '3d' | '7d' | 'custom';
-const buildGeoRanges = (t: TFunction): { key: GeoRange; label: string; days: number | null }[] => [
-    { key: 'all', label: t('dateRange.all'), days: null },
-    { key: '24h', label: t('dateRange.last24h'), days: 1 },
-    { key: '3d', label: t('dateRange.last3d'), days: 3 },
-    { key: '7d', label: t('dateRange.last7d'), days: 7 },
-    { key: 'custom', label: t('dateRange.custom'), days: null },
-];
 
 /** Parse a created_at that may be an ISO string or an epoch (s or ms) → millis. */
 const toTime = (v: string | number | null | undefined): number | null => {
@@ -114,12 +108,9 @@ export default function SubOrgGeographyWidget() {
     const navigate = useNavigate();
     const instituteId = getCurrentInstituteId();
     const [dim, setDim] = useState<GeoDim>('state');
-    const [range, setRange] = useState<GeoRange>('all');
-    const [customFrom, setCustomFrom] = useState('');
-    const [customTo, setCustomTo] = useState('');
+    const [range, setRange] = useState<PickedRange>({ start: '', end: '' });
 
     const DIMS = useMemo(() => buildDims(t), [t]);
-    const GEO_RANGES = useMemo(() => buildGeoRanges(t), [t]);
     const topLocationsLabels: Record<GeoDim, string> = useMemo(
         () => ({
             state: t('topLocations.state'),
@@ -139,23 +130,17 @@ export default function SubOrgGeographyWidget() {
 
     const items = useMemo<SubOrgListItem[]>(() => data?.content ?? [], [data]);
 
-    // Apply the registration-date filter. 'all' passes everything through.
+    // Apply the registration-date filter. No dates = all time.
     const filteredItems = useMemo(() => {
-        if (range === 'all') return items;
-        let start = -Infinity;
-        let end = Infinity;
-        if (range === 'custom') {
-            if (customFrom) start = new Date(`${customFrom}T00:00:00`).getTime();
-            if (customTo) end = new Date(`${customTo}T23:59:59`).getTime();
-        } else {
-            const days = GEO_RANGES.find((r) => r.key === range)?.days ?? 1;
-            start = Date.now() - days * 86_400_000;
-        }
+        const { from, to } = dayRangeToDates(range);
+        if (!from && !to) return items;
+        const start = from?.getTime() ?? -Infinity;
+        const end = to?.getTime() ?? Infinity;
         return items.filter((it) => {
             const ts = toTime(it.created_at);
             return ts != null && ts >= start && ts <= end;
         });
-    }, [items, range, customFrom, customTo, GEO_RANGES]);
+    }, [items, range]);
 
     const groups = useMemo(() => aggregate(filteredItems, dim, t), [filteredItems, dim, t]);
     // Sub-org count per (normalized) state — drives the India choropleth.
@@ -243,49 +228,15 @@ export default function SubOrgGeographyWidget() {
             {/* Registration-date filter */}
             <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-neutral-500">{t('registered')}</span>
-                <div
-                    role="group"
-                    aria-label={t('dateRange.ariaLabel')}
-                    className="flex shrink-0 items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
-                >
-                    {GEO_RANGES.map((r) => (
-                        <button
-                            key={r.key}
-                            type="button"
-                            onClick={() => setRange(r.key)}
-                            aria-pressed={range === r.key}
-                            className={cn(
-                                'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                                range === r.key
-                                    ? 'bg-primary-500 text-white shadow-sm'
-                                    : 'text-neutral-600 hover:bg-neutral-100'
-                            )}
-                        >
-                            {r.label}
-                        </button>
-                    ))}
-                </div>
-                {range === 'custom' && (
-                    <div className="flex items-center gap-1.5">
-                        <input
-                            type="date"
-                            value={customFrom}
-                            max={customTo || undefined}
-                            onChange={(e) => setCustomFrom(e.target.value)}
-                            aria-label={t('dateRange.fromDate')}
-                            className="rounded-md border border-neutral-200 px-2 py-1 text-xs text-neutral-700 focus:border-primary-400 focus:outline-none"
-                        />
-                        <span className="text-xs text-neutral-400">{t('dateRange.to')}</span>
-                        <input
-                            type="date"
-                            value={customTo}
-                            min={customFrom || undefined}
-                            onChange={(e) => setCustomTo(e.target.value)}
-                            aria-label={t('dateRange.toDate')}
-                            className="rounded-md border border-neutral-200 px-2 py-1 text-xs text-neutral-700 focus:border-primary-400 focus:outline-none"
-                        />
-                    </div>
-                )}
+                <DateRangeBar
+                    value={range}
+                    preset={range.preset}
+                    onChange={setRange}
+                    exactHours
+                    extraPresets={['all']}
+                    openEnded
+                    disableFuture
+                />
             </div>
 
             {/* KPI mini-stats */}

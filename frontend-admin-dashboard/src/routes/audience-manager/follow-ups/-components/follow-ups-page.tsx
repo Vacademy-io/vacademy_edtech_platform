@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { FollowUpsAgenda } from './FollowUpsAgenda';
 import { FollowUpsEnhancedHeader } from './FollowUpsEnhancedHeader';
@@ -85,20 +86,14 @@ import {
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { LeadPagination } from '@/components/shared/leads';
 import { FollowUpStatTiles } from './follow-up-stat-tiles';
 import { CompletedFollowUpsTable } from './completed-follow-ups-table';
 import {
     COMPLETED_CUSTOM_RANGE,
     COMPLETED_DEFAULT_RANGE,
-    COMPLETED_RANGE_PRESETS,
+    COMPLETED_PRESETS,
+    completedParam,
     completedRangeForPreset,
     completedWindow,
 } from './completed-range';
@@ -164,8 +159,6 @@ const toWindowParams = (
     const w = intersectWindows(bucketWindow(b, now, byDate), b === 'today' ? {} : due);
     return { follow_up_from: w.from, follow_up_to: w.to };
 };
-/** "All time" on the Completed range — completedWindow() reads it as no window. */
-const COMPLETED_ALL_TIME = 'ALL';
 // Hidden on this surface to keep triage focused.
 const HIDDEN_COLUMNS = new Set(['score']);
 
@@ -1221,25 +1214,15 @@ const FollowUpsContent = () => {
                     was closed, this one on when it is due. Today is one day already. */}
                 {bucket !== 'completed' && bucket !== 'today' && (
                     <div className="flex items-center gap-1.5">
-                        <CalendarBlank className="size-4 shrink-0 text-neutral-400" />
-                        <Input
-                            type="date"
-                            value={dueFrom}
-                            max={dueTo || undefined}
-                            onChange={(e) => setDueFrom(e.target.value)}
-                            className="h-10 w-40"
-                            aria-label={t('dueRange.from')}
-                            title={t('dueRange.from')}
-                        />
-                        <span className="text-caption text-muted-foreground">→</span>
-                        <Input
-                            type="date"
-                            value={dueTo}
-                            min={dueFrom || undefined}
-                            onChange={(e) => setDueTo(e.target.value)}
-                            className="h-10 w-40"
-                            aria-label={t('dueRange.to')}
-                            title={t('dueRange.to')}
+                        <DateRangeBar
+                            value={{ start: dueFrom, end: dueTo }}
+                            onChange={({ start, end }) => {
+                                setDueFrom(start);
+                                setDueTo(end);
+                            }}
+                            direction={bucket === 'upcoming' ? 'future' : 'past'}
+                            extraPresets={bucket === 'all' ? ['next7'] : []}
+                            openEnded
                         />
                         {(dueFrom || dueTo) && (
                             <MyButton
@@ -1279,44 +1262,25 @@ const FollowUpsContent = () => {
                                 aria-label={t('search.placeholder')}
                             />
                         </div>
-                        <Select value={completedRange} onValueChange={setCompletedRange}>
-                            <SelectTrigger className="h-10 w-44">
-                                <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {COMPLETED_RANGE_PRESETS.map((p) => (
-                                    <SelectItem key={p} value={p}>
-                                        {t('completedRange.preset', { count: Number(p) })}
-                                    </SelectItem>
-                                ))}
-                                <SelectItem value={COMPLETED_ALL_TIME}>
-                                    {t('completedRange.allTime')}
-                                </SelectItem>
-                                <SelectItem value={COMPLETED_CUSTOM_RANGE}>
-                                    {t('completedRange.custom')}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                        {completedRange === COMPLETED_CUSTOM_RANGE && (
-                            <div className="flex items-center gap-1.5">
-                                <Input
-                                    type="date"
-                                    value={completedFrom}
-                                    onChange={(e) => setCompletedFrom(e.target.value)}
-                                    className="h-10 w-40"
-                                    aria-label={t('completedRange.from')}
-                                />
-                                <span className="text-caption text-muted-foreground">→</span>
-                                <Input
-                                    type="date"
-                                    value={completedTo}
-                                    onChange={(e) => setCompletedTo(e.target.value)}
-                                    className="h-10 w-40"
-                                    aria-label={t('completedRange.to')}
-                                />
-                            </div>
-                        )}
+                        <DateRangeBar
+                            value={
+                                completedRange === COMPLETED_CUSTOM_RANGE
+                                    ? { start: completedFrom, end: completedTo }
+                                    : {
+                                          start: completedRangeForPreset(completedRange).from,
+                                          end: completedRangeForPreset(completedRange).to,
+                                      }
+                            }
+                            preset={COMPLETED_PRESETS[completedRange]}
+                            onChange={({ preset, start, end }) => {
+                                setCompletedRange(completedParam(preset));
+                                setCompletedFrom(preset === 'custom' ? start : '');
+                                setCompletedTo(preset === 'custom' ? end : '');
+                            }}
+                            extraPresets={['today', 'all']}
+                            exactHours
+                            disableFuture
+                        />
                     </div>
                     <p className="text-body text-muted-foreground">
                         {t('showing.prefix')}{' '}

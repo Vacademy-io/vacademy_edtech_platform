@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToIso, resolveDateRange, type PickedRange } from '@/lib/date-range-presets';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
@@ -45,17 +47,8 @@ export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }
     const [page, setPage] = useState(0);
     const pageSize = 10;
 
-    // Date range: default last 7 days
-    // Use date-only inputs (YYYY-MM-DD) and append UTC boundaries when sending to API
-    const todayStr = new Date().toISOString().slice(0, 10); // "2026-04-20"
-    const weekAgoStr = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10); // "2026-04-13"
-
-    const [startDate, setStartDate] = useState(weekAgoStr);
-    const [endDate, setEndDate] = useState(todayStr);
-
-    // Append UTC boundaries: start at 00:00:00Z, end at 23:59:59Z
-    const startIso = startDate ? `${startDate}T00:00:00.000Z` : undefined;
-    const endIso = endDate ? `${endDate}T23:59:59.999Z` : undefined;
+    const [range, setRange] = useState<PickedRange>(() => resolveDateRange('last7'));
+    const { start: startIso, end: endIso } = useMemo(() => dayRangeToIso(range), [range]);
 
     // Fetch execution list
     const { data: executionData, isLoading } = useQuery({
@@ -94,7 +87,7 @@ export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     // Reset page when filter changes
-    useEffect(() => setPage(0), [statusFilter, startDate, endDate]);
+    useEffect(() => setPage(0), [statusFilter, range]);
 
     const executions = executionData?.content ?? [];
     const totalPages = executionData?.total_pages ?? 0;
@@ -127,18 +120,13 @@ export function ExecutionHistoryTab({ workflowId, instituteId, onViewOnDiagram }
                     </Button>
                 ))}
                 <div className="flex-1" />
-                <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="h-7 text-xs border rounded px-2"
-                />
-                <span className="text-xs text-muted-foreground">{t('to')}</span>
-                <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="h-7 text-xs border rounded px-2"
+                <DateRangeBar
+                    value={range}
+                    preset={range.preset}
+                    onChange={setRange}
+                    exactHours
+                    openEnded
+                    disableFuture
                 />
             </div>
 

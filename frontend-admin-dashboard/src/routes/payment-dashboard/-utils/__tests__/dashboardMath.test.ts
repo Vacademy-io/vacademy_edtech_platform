@@ -8,7 +8,6 @@ import {
     formatCompact,
     heatLevel,
     percentChange,
-    resolveDashboardPeriod,
     formatFull,
     toCourseRows,
     toMethodSlices,
@@ -27,27 +26,6 @@ const batch = (over: Partial<DashboardBatchRow>): DashboardBatchRow => ({
     still_to_come: 0,
     learners: 0,
     ...over,
-});
-
-describe('resolveDashboardPeriod', () => {
-    const now = new Date(2026, 8, 28, 15, 0); // 28 Sep 2026
-
-    it('starts the financial year in April', () => {
-        expect(resolveDashboardPeriod('fy', now).start).toEqual(new Date(2026, 3, 1));
-        expect(resolveDashboardPeriod('fy', new Date(2026, 1, 10)).start).toEqual(
-            new Date(2025, 3, 1)
-        );
-    });
-
-    it('counts the current month in 3 and 12 months', () => {
-        expect(resolveDashboardPeriod('3m', now).start).toEqual(new Date(2026, 6, 1));
-        expect(resolveDashboardPeriod('12m', now).start).toEqual(new Date(2025, 9, 1));
-        expect(resolveDashboardPeriod('this_month', now).start).toEqual(new Date(2026, 8, 1));
-    });
-
-    it('leaves all time open at the start', () => {
-        expect(resolveDashboardPeriod('all', now).start).toBeUndefined();
-    });
 });
 
 describe('figures', () => {

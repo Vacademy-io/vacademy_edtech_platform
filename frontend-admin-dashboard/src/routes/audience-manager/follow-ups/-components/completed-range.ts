@@ -1,31 +1,30 @@
+import { dayRangeToDates, resolveDateRange, type DateRangePreset } from '@/lib/date-range-presets';
+import {
+    LEAD_RANGE_PRESETS,
+    leadRangeDates,
+    leadRangeParam,
+} from '@/routes/audience-manager/recent-leads/-components/recent-leads-search';
+
 /**
- * Date-range presets for the Completed tile.
- *
- * Same shape the leads pages use (a day-count string, or CUSTOM reading from/to),
- * so the dropdown behaves identically — but a different default: completed work
- * is reviewed day by day, so this opens on today rather than the last 30 days.
+ * The date range of the Completed tile. Same values the leads pages use, plus Today, which is
+ * the default: completed work is reviewed day by day.
  */
 export const COMPLETED_CUSTOM_RANGE = 'CUSTOM';
-/** '1' = today only. */
-export const COMPLETED_DEFAULT_RANGE = '1';
+export const COMPLETED_DEFAULT_RANGE = 'TODAY';
 
-export const COMPLETED_RANGE_PRESETS = ['1', '3', '7', '15'] as const;
-
-const toDateInputValue = (d: Date) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+export const COMPLETED_PRESETS: Record<string, DateRangePreset> = {
+    ...LEAD_RANGE_PRESETS,
+    [COMPLETED_DEFAULT_RANGE]: 'today',
 };
 
-/** yyyy-MM-dd bounds for a preset; '1' is today, '7' is today and the six before it. */
-export const completedRangeForPreset = (preset: string): { from: string; to: string } => {
-    const n = Number(preset);
-    if (!Number.isFinite(n) || n <= 0) return { from: '', to: '' };
-    const now = new Date();
-    const start = new Date(now);
-    start.setDate(start.getDate() - (n - 1));
-    return { from: toDateInputValue(start), to: toDateInputValue(now) };
+export const completedParam = (preset: DateRangePreset): string =>
+    preset === 'today' ? COMPLETED_DEFAULT_RANGE : leadRangeParam(preset);
+
+/** yyyy-MM-dd bounds for a choice; '7' is today and the six days before it. */
+export const completedRangeForPreset = (range: string): { from: string; to: string } => {
+    if (range !== COMPLETED_DEFAULT_RANGE) return leadRangeDates(range);
+    const { start, end } = resolveDateRange('today');
+    return { from: start, to: end };
 };
 
 /** The window as instants. `to` is exclusive — the backend compares closed_at < to. */
@@ -34,16 +33,15 @@ export const completedWindow = (
     customFrom: string,
     customTo: string
 ): { closedFrom?: string; closedTo?: string } => {
-    const { from, to } =
+    const { from: start, to: end } =
         range === COMPLETED_CUSTOM_RANGE
             ? { from: customFrom, to: customTo }
             : completedRangeForPreset(range);
+    if (!start || !end) return {};
+    const preset = COMPLETED_PRESETS[range];
+    const { from, to } = dayRangeToDates({ start, end, preset });
     if (!from || !to) return {};
-    const start = new Date(`${from}T00:00:00`);
-    // Midnight the morning after `to`, so the last day is included whole.
-    const end = new Date(`${to}T00:00:00`);
-    end.setDate(end.getDate() + 1);
-    return Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())
-        ? {}
-        : { closedFrom: start.toISOString(), closedTo: end.toISOString() };
+    // Whole days end a millisecond before midnight; step past it so the last day is complete.
+    const closedTo = preset === 'hour24' ? to : new Date(to.getTime() + 1);
+    return { closedFrom: from.toISOString(), closedTo: closedTo.toISOString() };
 };

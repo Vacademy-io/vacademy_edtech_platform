@@ -1,3 +1,4 @@
+import { dayRangeToIso, resolveDateRange } from '@/lib/date-range-presets';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
@@ -101,11 +102,9 @@ function MembershipStatsLayoutPage() {
 
     useEffect(() => {
         if (!startDate || !endDate) {
-            const end = new Date();
-            const start = new Date();
-            start.setDate(end.getDate() - 30);
-            setStartDate(start.toISOString());
-            setEndDate(end.toISOString());
+            const { start, end } = dayRangeToIso(resolveDateRange('last30'));
+            setStartDate(start);
+            setEndDate(end);
         }
     }, []);
 
@@ -149,12 +148,9 @@ function MembershipStatsLayoutPage() {
 
     // Handle clear all filters
     const handleClearFilters = () => {
-        const end = new Date();
-        const start = new Date();
-        start.setDate(end.getDate() - 30);
-
-        setStartDate(start.toISOString());
-        setEndDate(end.toISOString());
+        const { start, end } = dayRangeToIso(resolveDateRange('last30'));
+        setStartDate(start);
+        setEndDate(end);
         setSelectedUserTypes([]);
         setPackageSessionFilter({});
         setCurrentPage(0);
@@ -222,14 +218,6 @@ function MembershipStatsLayoutPage() {
                     <MembershipStatsFilters
                         startDate={startDate}
                         endDate={endDate}
-                        onStartDateChange={(date) => {
-                            setStartDate(date);
-                            setCurrentPage(0);
-                        }}
-                        onEndDateChange={(date) => {
-                            setEndDate(date);
-                            setCurrentPage(0);
-                        }}
                         packageSessionFilter={packageSessionFilter}
                         onPackageSessionFilterChange={(filter) => {
                             setPackageSessionFilter(filter);

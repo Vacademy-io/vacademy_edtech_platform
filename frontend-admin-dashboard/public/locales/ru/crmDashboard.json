@@ -37,6 +37,8 @@
     },
     "hero": {
         "eyebrow": "Лиды · последние {{days}} дн.",
+        "eyebrowRange": "Лиды · {{range}}",
+        "compareDay": "Предыдущие 24 часа: {{total}} лидов",
         "unit": "новых лидов",
         "sub": "{{converted}} конвертировано · конверсия {{rate}}",
         "compare": "Предыдущие {{days}} дн.: лидов {{total}}",

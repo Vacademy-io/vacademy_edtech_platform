@@ -40,15 +40,6 @@ export const SESSIONS_MAX_PAGE_SIZE = 200;
 export const MULTI_MAX_INSTITUTES = 50;
 
 export type UsagePreset = 'last7' | 'thisWeek' | 'lastWeek' | 'last30' | 'term';
-export type UsageRangeChoice = UsagePreset | 'custom';
-
-export const USAGE_PRESETS: readonly UsagePreset[] = [
-    'last7',
-    'thisWeek',
-    'lastWeek',
-    'last30',
-    'term',
-];
 
 /** Inclusive local dates, yyyy-MM-dd. */
 export interface UsageRange {

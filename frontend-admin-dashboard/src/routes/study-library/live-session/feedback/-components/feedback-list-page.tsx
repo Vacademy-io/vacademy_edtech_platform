@@ -23,7 +23,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { StudentSidebar } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-side-view';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import type { StudentTable } from '@/types/student-table-types';
-import { DateRangePresets } from './date-range-presets';
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getInstituteId } from '@/constants/helper';
 import {
@@ -143,7 +143,6 @@ export default function FeedbackListPage() {
     const [page, setPage] = useState(0);
     // Bumped to force-remount the DateRangeFilter (it owns its own state) back to
     // its "30 Days" default when the user clears all filters.
-    const [dateFilterKey, setDateFilterKey] = useState(0);
     // 'detailed' = one column per feedback question; 'simple' = all answers
     // collapsed into a single Feedback column.
     const [viewMode, setViewMode] = useState<'detailed' | 'simple'>('detailed');
@@ -268,7 +267,6 @@ export default function FeedbackListPage() {
         setSearchQuery('');
         setStartDate(defaultStartDate);
         setEndDate(defaultEndDate);
-        setDateFilterKey((k) => k + 1);
         setPage(0);
     };
 
@@ -686,11 +684,11 @@ export default function FeedbackListPage() {
                         </button>
                     )}
                 </div>
-                <DateRangePresets
-                    key={dateFilterKey}
-                    startDate={startDate}
-                    endDate={endDate}
-                    onChange={(start, end) => {
+                <DateRangeBar
+                    value={{ start: startDate, end: endDate }}
+                    disableFuture
+                    showDates
+                    onChange={({ start, end }) => {
                         setStartDate(start);
                         setEndDate(end);
                         setPage(0);

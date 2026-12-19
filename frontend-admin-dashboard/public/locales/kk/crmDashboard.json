@@ -33,6 +33,8 @@
     },
     "hero": {
         "eyebrow": "Лидтер · соңғы {{days}} күн",
+        "eyebrowRange": "Лидтер · {{range}}",
+        "compareDay": "Алдыңғы 24 сағат: {{total}} лид",
         "unit": "жаңа лид",
         "sub": "{{converted}} түрлендірілді · {{rate}} түрлендіру",
         "compare": "Алдыңғы {{days}} күн: {{total}} лид",

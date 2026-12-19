@@ -1,3 +1,4 @@
+import { startOfDay, subDays } from 'date-fns';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import i18n from '@/i18n';
@@ -5,7 +6,7 @@ import { BASE_URL } from '@/constants/urls';
 import type { TableData } from '@/components/design-system/table';
 
 /** Namespace for this module's user-visible copy (see studyLibraryChatbotAnalytics.json).
- *  SESSION_MODE_LABELS / CONTEXT_TYPE_LABELS / DAY_RANGE_OPTIONS below are read
+ *  SESSION_MODE_LABELS / CONTEXT_TYPE_LABELS below are read
  *  by table cells and dropdown builders with no React context of their own, so
  *  they resolve their labels through the i18next singleton at module load
  *  rather than useTranslation() — same tradeoff as a Yoopta plugin's
@@ -127,8 +128,10 @@ export interface ChatbotFilters {
 }
 
 const dateRange = (days: number) => {
-    const endDate = Date.now();
-    return { startDate: endDate - days * 24 * 60 * 60 * 1000, endDate };
+    const now = new Date();
+    // 1 is the last 24 hours; more are whole days, today included.
+    const start = days === 1 ? subDays(now, 1) : startOfDay(subDays(now, days - 1));
+    return { startDate: start.getTime(), endDate: now.getTime() };
 };
 
 // ── Fetchers ───────────────────────────────────────────────────────────────
@@ -208,13 +211,6 @@ export const CONTEXT_TYPE_LABELS: Record<string, string> = {
     course_details: i18n.t(`${NS}:contextType.coursePage`),
     general: i18n.t(`${NS}:contextType.general`),
 };
-
-export const DAY_RANGE_OPTIONS = [
-    { label: i18n.t(`${NS}:dayRange.last7`), value: '7' },
-    { label: i18n.t(`${NS}:dayRange.last30`), value: '30' },
-    { label: i18n.t(`${NS}:dayRange.last90`), value: '90' },
-    { label: i18n.t(`${NS}:dayRange.last365`), value: '365' },
-];
 
 export const prettifyLabel = (value: string | null | undefined): string =>
     value ? value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '—';

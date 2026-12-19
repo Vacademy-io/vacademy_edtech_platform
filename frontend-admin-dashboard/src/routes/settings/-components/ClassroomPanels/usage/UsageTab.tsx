@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { DownloadSimple } from '@phosphor-icons/react';
@@ -34,15 +33,12 @@ import {
     type SessionsTarget,
 } from './UsageTables';
 import {
-    DEFAULT_PRESET,
     MULTI_MAX_INSTITUTES,
     defaultUsageRange,
     durationLabel,
-    presetRange,
     rangeProblem,
     useUsageQuery,
     type UsageRange,
-    type UsageRangeChoice,
 } from './usageApi';
 
 /**
@@ -66,7 +62,6 @@ export interface UsageTabProps {
 export function UsageTab({ instituteId }: UsageTabProps) {
     const { t } = useTranslation('settingsClassroomPanels');
     const [tz] = useState(() => getBrowserTimezone());
-    const [choice, setChoice] = useState<UsageRangeChoice>(DEFAULT_PRESET);
     const [range, setRange] = useState<UsageRange>(defaultUsageRange);
     const [comparing, setComparing] = useState(false);
     const [target, setTarget] = useState<SessionsTarget | null>(null);
@@ -86,11 +81,6 @@ export function UsageTab({ instituteId }: UsageTabProps) {
     const endReason = useEndReasonLabel();
     const startedVia = useStartedViaLabel();
 
-    const onPreset = useCallback((option: UsageRangeChoice) => {
-        setChoice(option);
-        // Custom keeps the dates on screen as the starting point.
-        if (option !== 'custom') setRange(presetRange(option));
-    }, []);
     const openSessions = useCallback((next: SessionsTarget) => setTarget(next), []);
 
     const exportCsv = async () => {
@@ -188,11 +178,8 @@ export function UsageTab({ instituteId }: UsageTabProps) {
                 </CardHeader>
                 <CardContent>
                     <RangeControls
-                        choice={choice}
                         range={range}
-                        today={format(new Date(), 'yyyy-MM-dd')}
-                        onPreset={onPreset}
-                        onCustom={setRange}
+                        onRange={setRange}
                         canCompare={canCompare}
                         comparing={comparing}
                         onCompare={setComparing}

@@ -19,6 +19,7 @@ under its own `src`).
 | Multi-select (form) | `MultiSelectField` | `@/components/design-system/multi-select-field` |
 | Multi-select (standalone) | `MultiSelect` | `@/components/design-system/multi-select` |
 | Searchable select | `SearchableSelect` | `@/components/design-system/searchable-select` |
+| Date range filter | `DateRangeBar` (`DaysRangeBar` when the API takes only a day count) | `@/components/design-system/date-range-bar` |
 | Data table | `MyTable` | `@/components/design-system/table` |
 | Pagination | `MyPagination` | `@/components/design-system/pagination` |
 | Dialog / modal | `MyDialog` | `@/components/design-system/dialog` |
@@ -100,6 +101,37 @@ Don't use a bare `<input>`.
 
 Rules: long lists must be searchable; show a clear placeholder; never leave a dropdown with no empty
 state. Don't build a custom dropdown with raw Radix unless extending these.
+
+---
+
+## Date filters — `DateRangeBar`
+
+The one date filter in the admin portal. Every page that filters by date uses it, so the choices,
+look and meaning never differ between pages.
+
+```tsx
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToIso, resolveDateRange, type PickedRange } from '@/lib/date-range-presets';
+
+const [range, setRange] = useState<PickedRange>(() => resolveDateRange('last7'));
+const window = useMemo(() => dayRangeToIso(range), [range]); // exact instants for the API
+
+<DateRangeBar value={range} preset={range.preset} onChange={setRange} exactHours disableFuture />
+```
+
+- **Quick choices, the same everywhere:** 24h, 7d, 15d, 30d, Custom. The bar is 40px high, like the
+  buttons beside it; the dates show on hover, and on Custom once picked.
+- **`exactHours`:** set it when the API takes a date with a time. If the API takes only dates, leave it
+  out and the first choice is Today; calling a date-only filter "24 hours" would show wrong numbers.
+- **"Last 7 days" is today and the 6 days before it**, in the user's timezone. Use the helpers in
+  `@/lib/date-range-presets`; don't do your own date maths.
+- **`extraPresets`:** choices only this page needs (90 days, This FY, All time). More than two go under
+  "More".
+- **`openEnded`:** set it where a start or an end alone makes sense ("due before 10 Dec").
+- **`maxDays`:** set it when the server limits how long a range can be.
+- **`direction="future"`** for lists of what is coming up. **`DaysRangeBar`** when the API takes only a
+  number of days.
+- Not for a single date in a form: use `MyInput inputType="date"`.
 
 ---
 

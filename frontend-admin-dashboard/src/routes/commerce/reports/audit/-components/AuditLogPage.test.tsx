@@ -119,8 +119,12 @@ describe('AuditLog', () => {
         fireEvent.change(box, { target: { value: ' INV/2627-00003 ' } });
         fireEvent.keyDown(box, { key: 'Enter' });
         expect(onSearch).toHaveBeenCalledWith({ reference: 'INV/2627-00003' });
-        fireEvent.change(screen.getByTestId('audit-from'), { target: { value: '2026-11-05' } });
-        expect(onSearch).toHaveBeenCalledWith({ from: '2026-11-05' });
+        fireEvent.click(screen.getByRole('button', { name: 'presets.custom' }));
+        const [start, end] = screen.getAllByPlaceholderText('DD/MM/YYYY');
+        fireEvent.change(start!, { target: { value: '05/11/2026' } });
+        fireEvent.change(end!, { target: { value: '07/11/2026' } });
+        fireEvent.click(screen.getByRole('button', { name: 'apply' }));
+        expect(onSearch).toHaveBeenCalledWith({ from: '2026-11-05', to: '2026-11-07' });
     });
 
     it('each change reads old → new, with who, the document and the reason', async () => {

@@ -9,10 +9,8 @@ import { ReportBlock, StatTile } from '@/components/common/report-visuals/blocks
 import { HorizontalBars, PeriodChart } from '@/components/common/report-visuals/charts';
 import { minutesLabel, useBrandColor } from '@/components/common/report-visuals/palette';
 import {
-    DEFAULT_TIMELINE,
+    defaultTimeline,
     ReportTimelineFilter,
-    resolveTimeline,
-    type TimelineValue,
 } from '@/components/common/report-timeline-filter';
 import {
     getTerminology,
@@ -391,9 +389,8 @@ export const GamificationOverview = () => {
     const batchTerm = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
     const batchesTerm = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
     const [picked, setPicked] = useState<string[]>([]);
-    const [timeline, setTimeline] = useState<TimelineValue>(DEFAULT_TIMELINE);
+    const [range, setRange] = useState(defaultTimeline);
     const [learner, setLearner] = useState<{ userId: string; name: string } | null>(null);
-    const range = resolveTimeline(timeline);
     const sortedPicked = useMemo(() => [...picked].sort(), [picked]);
 
     const { data: config, isLoading: configLoading } = useQuery({
@@ -439,7 +436,7 @@ export const GamificationOverview = () => {
                 </div>
                 <div className="flex flex-1 flex-col gap-1 text-xs font-medium text-neutral-600">
                     Timeline
-                    <ReportTimelineFilter value={timeline} onChange={setTimeline} />
+                    <ReportTimelineFilter value={range} onChange={setRange} />
                 </div>
             </div>
 

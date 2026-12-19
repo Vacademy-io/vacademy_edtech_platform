@@ -1,3 +1,4 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Link } from '@tanstack/react-router';
@@ -10,7 +11,6 @@ import { formatDateTime } from '@/lib/formatters';
 import { PlainSelect, useAdminLanguage } from '@/routes/commerce/-components/CatalogueBits';
 import { CommerceEmptyState, CommerceLoadingRows, CommerceStatusChip } from '@/routes/commerce/-components/CommerceStates';
 import { formatCost } from '@/routes/commerce/-shared/units';
-import { inputClass } from '@/routes/commerce/orders/-components/order-ui';
 import { exportMovements } from '../-shared/inventory-api';
 import { useInventoryAccess, useMovements } from '../-shared/inventory-hooks';
 import { MOVEMENT_REASONS, MOVEMENT_TYPES, type MovementRow } from '../-shared/inventory-types';
@@ -196,30 +196,18 @@ export function MovementsTab({
                     }}
                     options={MOVEMENT_TYPES.map((value) => ({ value, label: t(`status.movementType.${value}`) }))}
                 />
-                <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
-                    {t('inventory.movements.from')}
-                    <input
-                        type="date"
-                        className={inputClass}
-                        value={from}
-                        onChange={(event) => {
-                            setFrom(event.target.value);
-                            setPage(0);
-                        }}
-                    />
-                </label>
-                <label className="flex flex-col gap-1.5 text-caption text-muted-foreground">
-                    {t('inventory.movements.to')}
-                    <input
-                        type="date"
-                        className={inputClass}
-                        value={to}
-                        onChange={(event) => {
-                            setTo(event.target.value);
-                            setPage(0);
-                        }}
-                    />
-                </label>
+                <DateRangeBar
+                    value={{ start: from, end: to }}
+                    onChange={({ start, end }) => {
+                        setFrom(start);
+                        setTo(end);
+                        setPage(0);
+                    }}
+                    extraPresets={['all']}
+                    openEnded
+                    disableFuture
+                    className="col-span-full"
+                />
                 <ItemPicker
                     label={t('inventory.columns.item')}
                     locationId={locationId}

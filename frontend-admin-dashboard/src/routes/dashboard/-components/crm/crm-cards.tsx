@@ -210,6 +210,7 @@ export function CrmHero({
     summary,
     window,
     rangeDays,
+    rangeLabel,
     rangeControl,
     actions,
     showContacted = false,
@@ -217,6 +218,8 @@ export function CrmHero({
     summary: CrmSummaryBlock;
     window: CrmWindow;
     rangeDays: number;
+    /** The period in words ("Last 24 hours", or its dates). Default: "last N days". */
+    rangeLabel?: string;
     rangeControl: React.ReactNode;
     actions: React.ReactNode;
     /** Draw the "contacted" line (leads of that day already reached). */
@@ -244,7 +247,9 @@ export function CrmHero({
                     <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-primary-600">
                         <Fire size={14} weight="fill" />
                         <span className="text-caption">
-                            {t('hero.eyebrow', { days: rangeDays })}
+                            {rangeLabel
+                                ? t('hero.eyebrowRange', { range: rangeLabel })
+                                : t('hero.eyebrow', { days: rangeDays })}
                         </span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-baseline gap-2">
@@ -267,7 +272,7 @@ export function CrmHero({
                     {summary.previous_new_leads !== undefined && (
                         <p className="mt-1 text-neutral-500">
                             <span className="text-caption">
-                                {t('hero.compare', {
+                                {t(rangeDays === 1 ? 'hero.compareDay' : 'hero.compare', {
                                     days: rangeDays,
                                     total: formatNumber(summary.previous_new_leads),
                                 })}

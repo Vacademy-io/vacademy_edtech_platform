@@ -26,6 +26,11 @@ for substantial UI work; for small inline edits, apply its rules directly.
 - **Reuse canonical components** — never hand-roll a button/input/dropdown/modal/table. Use
   `MyButton`, `MyInput`, `MyDropdown`, `SelectField`, `MyTable`, `MyDialog`, `StatusChip`, etc. from
   `@/components/design-system/*` and primitives from `@/components/ui/*`. (`02-components.md`)
+- **Date filters: always `DateRangeBar`** (`@/components/design-system/date-range-bar`), on every page,
+  new or old. Never build another one, and never lay out your own quick buttons or From/To boxes. The
+  quick choices are the same everywhere: Last 24 hours, 7, 15 and 30 days, then Custom. Pass
+  `exactHours` when the API takes a time; without it the first choice is Today. A choice only your page
+  needs goes in `extraPresets`. (`02-components.md`)
 - **Tokens only** — no raw hex, no arbitrary Tailwind values (`bg-[#fff]`, `text-[13px]`, `p-[7px]`),
   no inline `style` for color/spacing/type. Use `primary-*`, `danger/warning/success/info-*`,
   semantic surfaces, `text-h1…caption`, the 4px spacing scale, `rounded-sm/md/lg`. (`01-foundations.md`)

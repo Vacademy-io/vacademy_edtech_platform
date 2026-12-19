@@ -8,13 +8,14 @@
  * to {@link CallLogTab}, which renders the KPIs, worklist chips, table and
  * disposition flow.
  */
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { presetHours, type DateRangePreset } from '@/lib/date-range-presets';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise, User } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -52,19 +53,10 @@ const computeRange = (days: number) => {
     return { from: toDateInput(start), to: toDateInput(now) };
 };
 
-const PRESETS = [
-    { key: '7', days: 7 },
-    { key: '30', days: 30 },
-    { key: '90', days: 90 },
-] as const;
-
-/** Wall-clock presets ("last 1 hour"): an instant window the server honours over dates. */
-const HOUR_PRESETS = [1, 3, 6, 24] as const;
-
 interface AppliedRange {
     from: string;
     to: string;
-    /** Set for hour presets; absent for day presets / manual dates. */
+    /** Set for hour choices ("last 1 hour"): an exact start the server honours over the dates. */
     fromTs?: number;
     toTs?: number;
     hours?: number;
@@ -74,6 +66,8 @@ const hourRange = (hours: number): AppliedRange => {
     const start = new Date(now.getTime() - hours * 3600 * 1000);
     return { from: toDateInput(start), to: toDateInput(now), fromTs: start.getTime(), hours };
 };
+
+const HOUR_PRESETS: DateRangePreset[] = ['hour1', 'hour3', 'hour6'];
 
 const ALL_COUNSELLORS_VALUE = '__ALL_COUNSELLORS__';
 
@@ -93,38 +87,18 @@ export function CallLogPage() {
     const callIntelligenceEnabled = useCallIntelligenceEnabled();
 
     const defaults = useMemo(() => computeRange(DEFAULT_DAYS), []);
-    const [fromDate, setFromDate] = useState(defaults.from);
-    const [toDate, setToDate] = useState(defaults.to);
     const [applied, setApplied] = useState<AppliedRange>(defaults);
     const [customHours, setCustomHours] = useState('');
     const [teamId, setTeamId] = useState<string | undefined>(undefined);
     const [counsellorUserId, setCounsellorUserId] = useState<string | undefined>(undefined);
 
-    const activePreset = applied.hours
-        ? undefined
-        : PRESETS.find((p) => {
-              const r = computeRange(p.days);
-              return applied.from === r.from && applied.to === r.to;
-          })?.key;
-    const activeHours = applied.hours;
+    const hourPreset = [...HOUR_PRESETS, 'hour24' as const].find((p) => presetHours(p) === applied.hours);
 
-    const applyPreset = (days: number) => {
-        const r = computeRange(days);
-        setFromDate(r.from);
-        setToDate(r.to);
-        setApplied(r);
-    };
     const applyHours = (hours: number) => {
         if (!Number.isFinite(hours) || hours <= 0) return;
-        const r = hourRange(Math.min(hours, 24 * 90));
-        setFromDate(r.from);
-        setToDate(r.to);
-        setApplied(r);
+        setApplied(hourRange(Math.min(hours, 24 * 90)));
     };
-    const apply = () => setApplied({ from: fromDate, to: toDate });
     const reset = () => {
-        setFromDate(defaults.from);
-        setToDate(defaults.to);
         setApplied(defaults);
         setTeamId(undefined);
         setCounsellorUserId(undefined);
@@ -187,86 +161,32 @@ export function CallLogPage() {
 
             {/* Shared filter bar */}
             <div className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center gap-1 self-end rounded-md border border-neutral-200 bg-white p-1">
-                    {HOUR_PRESETS.map((h) => (
-                        <button
-                            key={`h${h}`}
-                            type="button"
-                            onClick={() => applyHours(h)}
-                            className={cn(
-                                'rounded px-2.5 py-1 text-xs',
-                                activeHours === h
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            {t('filters.presetHours', { hours: h })}
-                        </button>
-                    ))}
-                    <span className="mx-0.5 h-4 w-px bg-neutral-200" aria-hidden />
-                    {PRESETS.map((p) => (
-                        <button
-                            key={p.key}
-                            type="button"
-                            onClick={() => applyPreset(p.days)}
-                            className={cn(
-                                'rounded px-2.5 py-1 text-xs',
-                                activePreset === p.key
-                                    ? 'bg-primary-500 text-white'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            {t('filters.presetLabel', { days: p.days })}
-                        </button>
-                    ))}
-                    <span className="mx-0.5 h-4 w-px bg-neutral-200" aria-hidden />
-                    <Input
-                        type="number"
-                        min={1}
-                        max={2160}
-                        value={customHours}
-                        onChange={(e) => setCustomHours(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') applyHours(Number(customHours));
-                        }}
-                        onBlur={() => customHours && applyHours(Number(customHours))}
-                        placeholder={t('filters.customHoursPlaceholder')}
-                        aria-label={t('filters.customHoursLabel')}
-                        className={cn(
-                            'h-7 w-24 text-xs',
-                            activeHours && !HOUR_PRESETS.includes(activeHours as 1 | 3 | 6 | 24)
-                                ? 'border-primary-500'
-                                : ''
-                        )}
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <Label htmlFor="cl-from" className="text-xs text-neutral-600">
-                        {t('filters.from')}
-                    </Label>
-                    <Input
-                        id="cl-from"
-                        type="date"
-                        value={fromDate}
-                        onChange={(e) => setFromDate(e.target.value)}
-                        className="w-40"
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <Label htmlFor="cl-to" className="text-xs text-neutral-600">
-                        {t('filters.to')}
-                    </Label>
-                    <Input
-                        id="cl-to"
-                        type="date"
-                        value={toDate}
-                        onChange={(e) => setToDate(e.target.value)}
-                        className="w-40"
-                    />
-                </div>
-                <Button onClick={apply} size="sm" disabled={!instituteId}>
-                    {t('filters.apply')}
-                </Button>
+                <DateRangeBar
+                    value={{ start: applied.from, end: applied.to }}
+                    preset={applied.hours ? hourPreset ?? 'custom' : undefined}
+                    extraPresets={['last90', ...HOUR_PRESETS]}
+                    exactHours
+                    onChange={({ preset, start, end }) => {
+                        const hours = presetHours(preset);
+                        if (hours) applyHours(hours);
+                        else setApplied({ from: start, to: end });
+                        setCustomHours('');
+                    }}
+                />
+                <Input
+                    type="number"
+                    min={1}
+                    max={2160}
+                    value={customHours}
+                    onChange={(e) => setCustomHours(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') applyHours(Number(customHours));
+                    }}
+                    onBlur={() => customHours && applyHours(Number(customHours))}
+                    placeholder={t('filters.customHoursPlaceholder')}
+                    aria-label={t('filters.customHoursLabel')}
+                    className={cn('h-9 w-28', applied.hours && !hourPreset && 'border-primary-500')}
+                />
                 <Button onClick={reset} size="sm" variant="ghost">
                     {t('filters.reset')}
                 </Button>

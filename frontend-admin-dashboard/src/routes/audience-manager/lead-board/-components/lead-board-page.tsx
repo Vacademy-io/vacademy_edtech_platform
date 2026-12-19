@@ -1,3 +1,4 @@
+import { DateRangeBar, type DateRangeChange } from '@/components/design-system/date-range-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LeadBoardEnhancedStrip } from './LeadBoardEnhancedStrip';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -5,7 +6,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
-    CalendarBlank,
     CircleNotch,
     Clock,
     Flame,
@@ -14,9 +14,7 @@ import {
     Phone,
     X,
 } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -24,7 +22,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -84,9 +81,12 @@ import {
 
 import {
     UNASSIGNED_COUNSELLOR_VALUE,
-    ALL_DATE_VALUE,
     CUSTOM_DATE_VALUE,
     DEFAULT_RANGE_DAYS,
+    LEAD_RANGE_PRESETS,
+    leadRangeDates,
+    leadRangeParam,
+    submittedWindow,
 } from '../../recent-leads/-components/recent-leads-search';
 
 /**
@@ -115,40 +115,6 @@ const buildSlaOptions = (t: TFunction): { value: string; label: string }[] => [
 ];
 const SEARCH_DEBOUNCE_MS = 500;
 
-const startOfDayIso = (date: string): string | undefined => {
-    if (!date) return undefined;
-    const d = new Date(`${date}T00:00:00`);
-    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-};
-const endOfDayIso = (date: string): string | undefined => {
-    if (!date) return undefined;
-    const d = new Date(`${date}T23:59:59.999`);
-    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-};
-const toDateInputValue = (d: Date) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-};
-const buildDateRangeOptions = (t: TFunction): { value: string; label: string }[] => [
-    { value: '1', label: t('dateRangeOptions.last24Hours') },
-    { value: '7', label: t('dateRangeOptions.last7Days') },
-    { value: '15', label: t('dateRangeOptions.last15Days') },
-    { value: '30', label: t('dateRangeOptions.last30Days') },
-    { value: ALL_DATE_VALUE, label: t('dateRangeOptions.allTime') },
-    { value: CUSTOM_DATE_VALUE, label: t('dateRangeOptions.customRange') },
-];
-const rangeForPreset = (preset: string): { from: string; to: string } => {
-    if (preset === ALL_DATE_VALUE) return { from: '', to: '' };
-    const n = Number(preset);
-    if (!Number.isFinite(n) || n <= 0) return { from: '', to: '' };
-    const now = new Date();
-    const start = new Date(now);
-    start.setDate(start.getDate() - (n - 1));
-    return { from: toDateInputValue(start), to: toDateInputValue(now) };
-};
-
 export const LeadBoardPage = () => {
     const { t } = useTranslation('audienceManagerLeadBoardPage');
     const { setNavHeading } = useNavHeadingStore();
@@ -166,7 +132,7 @@ const LeadBoardContent = () => {
     const { t } = useTranslation('audienceManagerLeadBoardPage');
     // Built every render (cheap): a memo could keep raw keys from before the catalog loaded.
     const slaOptions = buildSlaOptions(t);
-    const dateRangeOptions = buildDateRangeOptions(t);
+    const { t: tRange } = useTranslation('dateRangeBar');
     // Institute tier catalog (custom tiers + labels) and its own name for "Tier".
     const tierCatalog = useLeadTiers();
     const terminology = useLeadTerminology();
@@ -191,12 +157,11 @@ const LeadBoardContent = () => {
     );
     const [customFrom, setCustomFrom] = useState(urlSearch.from ?? '');
     const [customTo, setCustomTo] = useState(urlSearch.to ?? '');
-    const [customOpen, setCustomOpen] = useState(false);
     const appliedRange = useMemo(
         () =>
             rangeDays === CUSTOM_DATE_VALUE
                 ? { from: customFrom, to: customTo }
-                : rangeForPreset(rangeDays),
+                : leadRangeDates(rangeDays),
         [rangeDays, customFrom, customTo]
     );
     const [audienceFilters, setAudienceFilters] = useState<string[]>(() =>
@@ -382,8 +347,7 @@ const LeadBoardContent = () => {
         () => ({
             institute_id: instituteId ?? '',
             audience_id: audienceFilters.length === 1 ? audienceFilters[0] : undefined,
-            submitted_from_local: startOfDayIso(appliedRange.from),
-            submitted_to_local: endOfDayIso(appliedRange.to),
+            ...submittedWindow(appliedRange, LEAD_RANGE_PRESETS[rangeDays]),
             search_query: appliedSearch || undefined,
             lead_tier: tierFilters.length > 0 ? tierFilters.join(',') : undefined,
             conversion_status_filter: 'ALL',
@@ -400,8 +364,8 @@ const LeadBoardContent = () => {
         [
             instituteId,
             audienceFilters,
-            appliedRange.from,
-            appliedRange.to,
+            rangeDays,
+            appliedRange,
             appliedSearch,
             tierFilters,
             slaFilters,
@@ -498,16 +462,11 @@ const LeadBoardContent = () => {
         setCustomFrom('');
         setCustomTo('');
     };
-    const setDateRange = (value: string) => {
-        setRangeDays(value);
-        if (value === CUSTOM_DATE_VALUE) {
-            if (!customFrom && !customTo) {
-                const seed = rangeForPreset(DEFAULT_RANGE_DAYS);
-                setCustomFrom(seed.from);
-                setCustomTo(seed.to);
-            }
-            setCustomOpen(true);
-        }
+    const setDateRange = ({ preset, start, end }: DateRangeChange) => {
+        const range = leadRangeParam(preset);
+        setRangeDays(range);
+        setCustomFrom(range === CUSTOM_DATE_VALUE ? start : '');
+        setCustomTo(range === CUSTOM_DATE_VALUE ? end : '');
     };
 
     // Active filter chips (same content as Recent Leads, minus status).
@@ -603,8 +562,9 @@ const LeadBoardContent = () => {
                     : t('chips.dateRangeCustomFallback');
         } else {
             label =
-                dateRangeOptions.find((o) => o.value === rangeDays)?.label ??
-                t('chips.dateRangeFallback');
+                LEAD_RANGE_PRESETS[rangeDays] !== undefined
+                    ? tRange(`presets.${LEAD_RANGE_PRESETS[rangeDays]}`)
+                    : t('chips.dateRangeFallback');
         }
         chips.push({
             label,
@@ -731,67 +691,15 @@ const LeadBoardContent = () => {
                         onChange={setUtmFilter}
                     />
                     <ManageListFiltersLink surface="LEADS" />
-                    <Select value={rangeDays} onValueChange={setDateRange}>
-                        <SelectTrigger className="h-10 w-40">
-                            <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {dateRangeOptions.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    {rangeDays === CUSTOM_DATE_VALUE && (
-                        <Popover open={customOpen} onOpenChange={setCustomOpen}>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" size="sm" className="h-10">
-                                    <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                                    {customFrom && customTo
-                                        ? t('filters.customDate.rangeDisplay', {
-                                              from: customFrom,
-                                              to: customTo,
-                                          })
-                                        : t('filters.customDate.setDates')}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 space-y-3">
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
-                                            {t('filters.customDate.from')}
-                                        </Label>
-                                        <Input
-                                            type="date"
-                                            value={customFrom}
-                                            onChange={(e) => setCustomFrom(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">
-                                            {t('filters.customDate.to')}
-                                        </Label>
-                                        <Input
-                                            type="date"
-                                            value={customTo}
-                                            onChange={(e) => setCustomTo(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
-                                </div>
-                                <Button
-                                    size="sm"
-                                    className="w-full"
-                                    onClick={() => setCustomOpen(false)}
-                                >
-                                    {t('filters.customDate.done')}
-                                </Button>
-                            </PopoverContent>
-                        </Popover>
-                    )}
+                    <DateRangeBar
+                        value={{ start: appliedRange.from, end: appliedRange.to }}
+                        preset={LEAD_RANGE_PRESETS[rangeDays]}
+                        onChange={setDateRange}
+                        extraPresets={['all']}
+                        openEnded
+                        exactHours
+                        disableFuture
+                    />
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">

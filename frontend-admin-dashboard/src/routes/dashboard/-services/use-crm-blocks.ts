@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { buildCrmWindow, type CrmRangeDays } from '../-utils/crm-dashboard';
+import { buildCrmWindow } from '../-utils/crm-dashboard';
 import {
     fetchCrmDashboard,
     isEmptyBlock,
@@ -28,7 +28,7 @@ export function useCrmDashboardBlocks(
         leadStatusExcludeId?: string;
         /** Duplicate leads, as the list's duplicates= (AUTO = the list's default). */
         duplicateFilter?: CrmDuplicateFilter;
-        rangeDays?: CrmRangeDays;
+        rangeDays?: number;
     } = {}
 ) {
     const instituteId = getCurrentInstituteId() || '';

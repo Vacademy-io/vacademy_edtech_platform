@@ -71,8 +71,6 @@ export interface PublicPagesFilter {
     entityId?: string;
 }
 
-export const PUBLIC_PAGES_RANGES = [7, 30, 90] as const;
-export type PublicPagesRange = (typeof PUBLIC_PAGES_RANGES)[number];
 
 /**
  * First-party traffic, funnel and enrolments for the institute's public pages.
@@ -80,7 +78,7 @@ export type PublicPagesRange = (typeof PUBLIC_PAGES_RANGES)[number];
  */
 export const fetchPublicPagesAnalytics = async (
     instituteId: string,
-    days: PublicPagesRange,
+    days: number,
     filter: PublicPagesFilter = {}
 ): Promise<PublicPagesAnalytics> => {
     const { data } = await authenticatedAxiosInstance.get<PublicPagesAnalytics>(

@@ -1,3 +1,5 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { presetDays, resolveDateRange, type PickedRange } from '@/lib/date-range-presets';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -21,8 +23,9 @@ import { formatInZone } from '../-utils/schedule';
 import { useInstituteZone } from '../-hooks/usePickerOptions';
 import { BLOCK_TYPE_ICON, blockName } from './block-display';
 
-const RANGES = [7, 30, 90] as const;
 const ACKS_PAGE = 50;
+/** The longest range the server answers. */
+const MAX_RANGE_DAYS = 92;
 /** The server's largest page (spec 5.2: size ≤ 100). */
 const DOWNLOAD_PAGE = 100;
 
@@ -30,10 +33,17 @@ const DOWNLOAD_PAGE = 100;
 export function ResultsTab({ instituteId, blocks }: { instituteId: string; blocks: HomeBlock[] }) {
     const { t } = useTranslation('learnerHome');
     const zone = useInstituteZone();
-    const [days, setDays] = useState<(typeof RANGES)[number]>(30);
+    const [picked, setPicked] = useState<PickedRange>(() => ({
+        ...resolveDateRange('last30'),
+        preset: 'last30',
+    }));
     const [open, setOpen] = useState<Set<string>>(new Set());
     const [acksFor, setAcksFor] = useState<{ key: string; name: string } | null>(null);
-    const range = useMemo(() => resultsRange(days, zone), [days, zone]);
+    // "Last N days" counts in the institute's zone, which may not be this admin's.
+    const range = useMemo(() => {
+        const days = picked.preset && presetDays(picked.preset);
+        return days ? resultsRange(days, zone) : { from: picked.start, to: picked.end };
+    }, [picked, zone]);
     const byKey = useMemo(() => new Map(blocks.map((b) => [b.block_key, b])), [blocks]);
     const analytics = useQuery({
         queryKey: ['learner-home', 'analytics', instituteId, range.from, range.to],
@@ -69,20 +79,14 @@ export function ResultsTab({ instituteId, blocks }: { instituteId: string; block
     const rows = analytics.data?.blocks ?? [];
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap gap-2" role="group">
-                {RANGES.map((d) => (
-                    <MyButton
-                        key={d}
-                        type="button"
-                        buttonType={d === days ? 'primary' : 'secondary'}
-                        scale="small"
-                        aria-pressed={d === days}
-                        onClick={() => setDays(d)}
-                    >
-                        {t(`results.range.${d}`)}
-                    </MyButton>
-                ))}
-            </div>
+            <DateRangeBar
+                value={{ start: range.from, end: range.to }}
+                preset={picked.preset}
+                onChange={setPicked}
+                extraPresets={['last90']}
+                maxDays={MAX_RANGE_DAYS}
+                disableFuture
+            />
             {analytics.isLoading && <Skeleton className="h-48 w-full" />}
             {analytics.isError && (
                 <p className="text-body text-danger-600">{t('results.failed')}</p>

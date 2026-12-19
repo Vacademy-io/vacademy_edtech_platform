@@ -9,9 +9,8 @@ import type {
 } from '../-services/crm-dashboard';
 // Type-only: keeps this pure-utils module free of the hook's runtime (axios) imports.
 import type { StatusRollupRow } from '@/hooks/use-lead-statuses';
+import { dayRangeToDates, type PickedRange } from '@/lib/date-range-presets';
 
-export type CrmRangeDays = 7 | 30 | 90;
-export const CRM_RANGE_OPTIONS: CrmRangeDays[] = [7, 30, 90];
 
 export interface CrmWindow {
     from: string;
@@ -29,26 +28,33 @@ export const isoDay = (d: Date) =>
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /**
- * The last N days in the user's clock, ending now. "now" is rounded down to the
- * minute so repeated loads hit the server cache; today's end matches the
+ * The last N days, or a picked range, in the user's clock, never ending after now. "now" is
+ * rounded down to the minute so repeated loads hit the server cache; today's end matches the
  * Follow-ups page bucket window, so the follow-up tiles equal that page's tiles.
  */
-export const buildCrmWindow = (days: CrmRangeDays, at: Date = new Date()): CrmWindow => {
+export const buildCrmWindow = (range: number | PickedRange, at: Date = new Date()): CrmWindow => {
     const now = new Date(at);
     now.setSeconds(0, 0);
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - (days - 1));
+    let start = new Date(now);
+    let end = now;
+    if (typeof range === 'number') {
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - (range - 1));
+    } else {
+        const { from, to } = dayRangeToDates(range, now);
+        if (from) start = from;
+        if (to && to < now) end = to;
+    }
     const todayEnd = new Date(now);
     todayEnd.setHours(23, 59, 59, 999);
     return {
         from: start.toISOString(),
-        to: now.toISOString(),
+        to: end.toISOString(),
         now: now.toISOString(),
         todayEnd: todayEnd.toISOString(),
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
         fromDay: isoDay(start),
-        toDay: isoDay(now),
+        toDay: isoDay(end),
     };
 };
 

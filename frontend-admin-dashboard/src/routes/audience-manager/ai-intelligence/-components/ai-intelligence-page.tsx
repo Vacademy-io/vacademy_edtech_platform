@@ -18,6 +18,8 @@
  * Read-only. No new endpoints: current + previous windows are two calls each and
  * the deltas are computed here.
  */
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeToDates, resolveDateRange, type PickedRange } from '@/lib/date-range-presets';
 import { SkillRadarCard } from './SkillRadarCard';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -75,10 +77,6 @@ interface Win {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PRESETS = [7, 30, 90] as const;
-
-/** The selected period — a rolling preset, or an explicit custom range. */
-type Period = { kind: 'preset'; days: number } | { kind: 'custom'; fromMs: number; toMs: number };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toDateStr = (ms: number) => {
@@ -96,19 +94,15 @@ const mkWin = (from: number, to: number): Win => ({
  * The current window plus the immediately-preceding equal-length window we
  * compare it against — this is what makes "improved vs previous" meaningful.
  */
-function windowsFor(period: Period): { current: Win; previous: Win } {
-    if (period.kind === 'preset') {
-        const now = Date.now();
-        const curFrom = now - period.days * DAY_MS;
-        return {
-            current: mkWin(curFrom, now),
-            previous: mkWin(curFrom - period.days * DAY_MS, curFrom),
-        };
-    }
-    const len = Math.max(DAY_MS, period.toMs - period.fromMs);
+function windowsFor(period: PickedRange): { current: Win; previous: Win } {
+    const { from, to } = dayRangeToDates(period);
+    const fromMs = from?.getTime() ?? 0;
+    // Today is not over yet, so the window closes now.
+    const toMs = Math.min(to?.getTime() ?? Date.now(), Date.now());
+    const len = Math.max(DAY_MS, toMs - fromMs);
     return {
-        current: mkWin(period.fromMs, period.toMs),
-        previous: mkWin(period.fromMs - len, period.fromMs),
+        current: mkWin(fromMs, toMs),
+        previous: mkWin(fromMs - len, fromMs),
     };
 }
 
@@ -1088,93 +1082,6 @@ function CounsellorBreakdown({
     );
 }
 
-// ── Period control (preset pills + custom range) ─────────────────────────────
-function PeriodControl({
-    period,
-    current,
-    onChange,
-}: {
-    period: Period;
-    current: Win;
-    onChange: (p: Period) => void;
-}) {
-    const { t } = useTranslation('audienceManagerAiIntelligencePage');
-    const isCustom = period.kind === 'custom';
-    const activeDays = period.kind === 'preset' ? period.days : null;
-    const [from, setFrom] = useState('');
-    const [to, setTo] = useState('');
-
-    const applyCustom = (f: string, toStr: string) => {
-        if (!f || !toStr) return;
-        const fromMs = new Date(f).getTime();
-        const toMs = new Date(`${toStr}T23:59:59`).getTime();
-        if (Number.isNaN(fromMs) || Number.isNaN(toMs) || toMs < fromMs) return;
-        onChange({ kind: 'custom', fromMs, toMs });
-    };
-
-    const pill = (active: boolean) =>
-        cn(
-            'rounded-full border px-3 py-1.5 text-caption font-medium transition-colors',
-            active
-                ? 'border-primary-500 bg-primary-500 text-white'
-                : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
-        );
-
-    return (
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-            <div className="flex flex-wrap items-center gap-1.5">
-                {PRESETS.map((days) => (
-                    <button
-                        key={days}
-                        type="button"
-                        onClick={() => onChange({ kind: 'preset', days })}
-                        className={pill(activeDays === days)}
-                    >
-                        {t('period.days', { count: days })}
-                    </button>
-                ))}
-                <button
-                    type="button"
-                    onClick={() => {
-                        setFrom(current.fromDate);
-                        setTo(current.toDate);
-                        onChange({ kind: 'custom', fromMs: current.from, toMs: current.to });
-                    }}
-                    className={pill(isCustom)}
-                >
-                    {t('period.custom')}
-                </button>
-            </div>
-            {isCustom && (
-                <div className="flex items-center gap-2">
-                    <input
-                        type="date"
-                        value={from}
-                        onChange={(e) => {
-                            setFrom(e.target.value);
-                            applyCustom(e.target.value, to);
-                        }}
-                        className="h-9 rounded-md border border-neutral-300 bg-white px-2 text-body text-neutral-800 focus:border-primary-500 focus:outline-none"
-                        aria-label={t('period.startDateLabel')}
-                    />
-                    <span className="text-caption text-neutral-400">{t('period.to')}</span>
-                    <input
-                        type="date"
-                        value={to}
-                        min={from}
-                        onChange={(e) => {
-                            setTo(e.target.value);
-                            applyCustom(from, e.target.value);
-                        }}
-                        className="h-9 rounded-md border border-neutral-300 bg-white px-2 text-body text-neutral-800 focus:border-primary-500 focus:outline-none"
-                        aria-label={t('period.endDateLabel')}
-                    />
-                </div>
-            )}
-        </div>
-    );
-}
-
 // ── Page ──────────────────────────────────────────────────────────────────────
 export function AiIntelligencePage() {
     const { t } = useTranslation('audienceManagerAiIntelligencePage');
@@ -1185,7 +1092,7 @@ export function AiIntelligencePage() {
     // still show the historical insights (read-only) with an "off" banner.
     const hasData = useHasCallIntelligenceData(!enabled);
     const showContent = enabled || hasData;
-    const [period, setPeriod] = useState<Period>({ kind: 'preset', days: 30 });
+    const [period, setPeriod] = useState<PickedRange>(() => resolveDateRange('last30'));
 
     const { current, previous } = useMemo(() => windowsFor(period), [period]);
 
@@ -1206,7 +1113,14 @@ export function AiIntelligencePage() {
                     </div>
                 </div>
                 <div className="flex items-start gap-2">
-                    <PeriodControl period={period} current={current} onChange={setPeriod} />
+                    <DateRangeBar
+                        value={period}
+                        preset={period.preset}
+                        onChange={setPeriod}
+                        exactHours
+                        extraPresets={['last90']}
+                        disableFuture
+                    />
                     <SettingsQuickAccessButton
                         settingsKey={SettingsTabs.CrmIntelligence}
                         label={t('header.settings')}

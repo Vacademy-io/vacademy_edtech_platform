@@ -1,3 +1,5 @@
+import { startOfDay, subDays } from 'date-fns';
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
 import { useEffect, useState } from 'react';
 import { Lightning, Warning, ArrowClockwise } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +10,6 @@ import {
     FlowAiUsageLogRow,
 } from '../-services/chatbot-flow-api';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WINDOWS = [7, 30, 90];
 
 const fmtCredits = (n: number) => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
 const fmtWhen = (ms: number | null, lang: string, fallback: string) =>
@@ -35,7 +35,11 @@ export function FlowAiUsagePanel({ flowId }: { flowId?: string }) {
     const load = async (windowDays: number) => {
         setLoading(true);
         setFailed(false);
-        const startDate = Date.now() - windowDays * DAY_MS;
+        // 1 is the last 24 hours; more are whole days, today included.
+        const now = new Date();
+        const startDate = (
+            windowDays === 1 ? subDays(now, 1) : startOfDay(subDays(now, windowDays - 1))
+        ).getTime();
         try {
             const [usage, page] = await Promise.all([
                 fetchChatbotFlowAiUsage(startDate),
@@ -75,25 +79,13 @@ export function FlowAiUsagePanel({ flowId }: { flowId?: string }) {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
                     <Lightning size={16} className="text-amber-500" />
                     {t('heading')}
                 </div>
-                <div className="flex items-center gap-1">
-                    {WINDOWS.map((w) => (
-                        <button
-                            key={w}
-                            onClick={() => setDays(w)}
-                            className={`rounded px-2 py-1 text-xs ${
-                                days === w
-                                    ? 'bg-blue-50 font-medium text-blue-700'
-                                    : 'text-gray-500 hover:bg-gray-100'
-                            }`}
-                        >
-                            {t('windows.days', { count: w })}
-                        </button>
-                    ))}
+                <div className="flex min-w-0 items-center gap-1">
+                    <DaysRangeBar days={days} onDaysChange={setDays} exactHours />
                     <button
                         onClick={() => load(days)}
                         className="rounded p-1 text-gray-400 hover:bg-gray-100"

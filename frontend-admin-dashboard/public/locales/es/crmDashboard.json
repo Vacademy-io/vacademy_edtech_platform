@@ -35,6 +35,8 @@
     },
     "hero": {
         "eyebrow": "Leads · últimos {{days}} días",
+        "eyebrowRange": "Leads · {{range}}",
+        "compareDay": "24 horas anteriores: {{total}} leads",
         "unit": "leads nuevos",
         "sub": "{{converted}} convertidos · {{rate}} de conversión",
         "compare": "{{days}} días anteriores: {{total}} leads",

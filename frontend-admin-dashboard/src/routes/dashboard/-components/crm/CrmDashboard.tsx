@@ -1,3 +1,5 @@
+import { DateRangeBar } from '@/components/design-system/date-range-bar';
+import { dayRangeLength, formatDay, resolveDateRange, type PickedRange } from '@/lib/date-range-presets';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -41,9 +43,7 @@ import {
 import {
     buildCrmWindow,
     buildInsights,
-    CRM_RANGE_OPTIONS,
     pipelineStages,
-    type CrmRangeDays,
     type CrmWindow,
 } from '../../-utils/crm-dashboard';
 import {
@@ -183,7 +183,11 @@ export function CrmDashboard({
     fallback?: React.ReactNode;
 }) {
     const { t } = useTranslation(NS);
-    const [rangeDays, setRangeDays] = useState<CrmRangeDays>(30);
+    const [range, setRange] = useState<PickedRange>(() => ({
+        ...resolveDateRange('last30'),
+        preset: 'last30',
+    }));
+    const { t: tRange, i18n } = useTranslation('dateRangeBar');
     // Recomputed only when the range changes or Refresh is pressed, so the query key is stable.
     const [stamp, setStamp] = useState(() => Date.now());
     const [refreshCount, setRefreshCount] = useState(0);
@@ -191,7 +195,7 @@ export function CrmDashboard({
         setStamp(Date.now());
         setRefreshCount((n) => n + 1);
     };
-    const window = useMemo(() => buildCrmWindow(rangeDays, new Date(stamp)), [rangeDays, stamp]);
+    const window = useMemo(() => buildCrmWindow(range, new Date(stamp)), [range, stamp]);
 
     const visible = CRM_DASHBOARD_WIDGET_IDS;
 
@@ -234,23 +238,15 @@ export function CrmDashboard({
     const blockFailed = (id: CrmBlockId) => !!errors[id];
 
     const rangeControl = (
-        <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-            {CRM_RANGE_OPTIONS.map((d) => (
-                <button
-                    key={d}
-                    type="button"
-                    onClick={() => setRangeDays(d)}
-                    className={cn(
-                        'rounded-md px-3 py-1 font-medium transition-colors',
-                        rangeDays === d
-                            ? 'bg-primary-500 text-white'
-                            : 'text-neutral-600 hover:bg-neutral-100'
-                    )}
-                >
-                    <span className="text-caption">{t('range.days', { count: d })}</span>
-                </button>
-            ))}
-        </div>
+        <DateRangeBar
+            value={range}
+            preset={range.preset}
+            onChange={setRange}
+            exactHours
+            extraPresets={['last90']}
+            maxDays={366}
+            disableFuture
+        />
     );
 
     // Only shortcuts this person's sidebar offers (unlocked), so none lands on a locked page.
@@ -302,7 +298,12 @@ export function CrmDashboard({
             <CrmHero
                 summary={summary}
                 window={window}
-                rangeDays={rangeDays}
+                rangeDays={range.preset === 'hour24' ? 1 : dayRangeLength(range)}
+                rangeLabel={
+                    !range.preset || range.preset === 'custom'
+                        ? `${formatDay(range.start, i18n.language)} – ${formatDay(range.end, i18n.language)}`
+                        : tRange(`presets.${range.preset}`)
+                }
                 rangeControl={rangeControl}
                 actions={
                     <MyButton buttonType="secondary" scale="small" onClick={refresh}>

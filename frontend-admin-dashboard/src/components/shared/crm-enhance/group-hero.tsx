@@ -12,7 +12,8 @@ import {
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { DeltaChip, type Tint } from '@/routes/dashboard/-components/crm/crm-cards';
-import { GROUP_RANGE_OPTIONS, type GroupRangeDays } from '@/services/group-dashboard';
+import { DaysRangeBar } from '@/components/design-system/date-range-bar';
+import type { GroupRangeDays } from '@/services/group-dashboard';
 
 const STROKE: Record<Tint, string> = {
     primary: 'hsl(var(--primary-500))',
@@ -177,44 +178,13 @@ export function GroupHero({
                     </div>
                 </div>
                 <div className="flex flex-col items-start gap-2 lg:col-span-2 lg:items-end">
-                    <RangeSegment value={range} onChange={onRange} />
-                    {fromDay && toDay && (
-                        <span className="text-neutral-500">
-                            <span className="text-caption">
-                                {fromDay} → {toDay}
-                            </span>
-                        </span>
-                    )}
+                    <DaysRangeBar
+                        days={range}
+                        onDaysChange={(d) => onRange(d as GroupRangeDays)}
+                        className="lg:justify-end"
+                    />
                 </div>
             </div>
         </Card>
-    );
-}
-
-export function RangeSegment({
-    value,
-    onChange,
-}: {
-    value: GroupRangeDays;
-    onChange: (d: GroupRangeDays) => void;
-}) {
-    return (
-        <div className="flex rounded-lg border border-neutral-200 bg-white p-0.5">
-            {GROUP_RANGE_OPTIONS.map((d) => (
-                <button
-                    key={d}
-                    type="button"
-                    onClick={() => onChange(d)}
-                    className={cn(
-                        'rounded-md px-3 py-1 font-medium transition-colors',
-                        value === d
-                            ? 'bg-primary-500 text-white'
-                            : 'text-neutral-600 hover:bg-neutral-100'
-                    )}
-                >
-                    <span className="text-caption">{d}d</span>
-                </button>
-            ))}
-        </div>
     );
 }
