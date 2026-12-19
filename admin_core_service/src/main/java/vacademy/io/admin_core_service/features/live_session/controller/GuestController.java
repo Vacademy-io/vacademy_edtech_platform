@@ -169,8 +169,11 @@ public class GuestController {
                     "error", "Meeting has not started yet. Please wait for the host to start the class."));
         }
 
-        // Check if meeting is running — guests can only join running meetings
-        boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null);
+        // Check if meeting is running — guests can only join running meetings. Ask the server the
+        // class was created on, as the signed-in join does: the platform-level config holds its own
+        // copy of the BBB secret, and a stale copy makes every running class look ended.
+        String bbbServerId = schedule.getBbbServerId();
+        boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, bbbServerId);
         if (!isRunning) {
             return ResponseEntity.badRequest().body(Map.of(
                     "error", "Meeting has not started yet or has ended",
@@ -188,7 +191,7 @@ public class GuestController {
                 .orElseGet(() -> "guest-" + UUID.randomUUID().toString().substring(0, 8));
 
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
-                providerMeetingId, displayName, guestId, "VIEWER", null, null, null, null,
+                providerMeetingId, displayName, guestId, "VIEWER", null, bbbServerId, null, null,
                 hidesWhiteboardOnJoin(schedule.getSessionId()));
 
         markGuestBbbAttendance(schedule.getSessionId(), scheduleId, userSourceType, guestId,
