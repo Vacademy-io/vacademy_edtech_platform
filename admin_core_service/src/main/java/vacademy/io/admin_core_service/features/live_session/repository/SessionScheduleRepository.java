@@ -260,6 +260,38 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
             """, nativeQuery = true)
     String findEarliestScheduleIdBySessionId(@Param("sessionId") String sessionId);
 
+    /**
+     * The date of this class that ended most recently, within the last {@code withinMinutes}, as
+     * long as no other date is on right now. Only a candidate: the caller checks whether it is in
+     * fact still running. Same wall-clock rules as {@link #findEarliestScheduleIdBySessionId}.
+     */
+    @Query(value = """
+                WITH dates AS (
+                    SELECT ss.id AS id,
+                           CAST((ss.meeting_date + ss.start_time) AS TIMESTAMP) AS starts_at,
+                           CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                               + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END AS ends_at,
+                           CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP) AS local_now
+                    FROM session_schedules ss
+                    JOIN live_session s ON ss.session_id = s.id
+                    WHERE ss.session_id = :sessionId
+                      AND ss.status != 'DELETED'
+                )
+                SELECT d.id
+                FROM dates d
+                WHERE d.ends_at < d.local_now
+                  AND d.ends_at >= d.local_now - (INTERVAL '1 minute' * :withinMinutes)
+                  AND NOT EXISTS (
+                      SELECT 1 FROM dates c
+                      WHERE c.starts_at <= c.local_now
+                        AND (c.ends_at IS NULL OR c.ends_at >= c.local_now)
+                  )
+                ORDER BY d.ends_at DESC
+                LIMIT 1
+            """, nativeQuery = true)
+    String findJustEndedScheduleIdBySessionId(@Param("sessionId") String sessionId,
+                                              @Param("withinMinutes") int withinMinutes);
+
     @Modifying
     @Transactional
     @Query(value = "UPDATE session_schedules SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE id IN (:ids)", nativeQuery = true)
