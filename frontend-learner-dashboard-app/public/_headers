@@ -59,7 +59,18 @@
 # players need that origin: YouTube answers Error 153 when there is no Referer.
 # Do not use no-referrer on login paths: a policy lasts for the life of the
 # document, and login moves into the app without a reload.
+#
+# Strict-Transport-Security: browsers remember for 180 days to open this host over
+# https only. No includeSubDomains and no preload: these are institutes' own domains,
+# and their other subdomains are not ours to decide about.
+#
+# Permissions-Policy turns off only what nothing here uses. A feature left out keeps
+# the browser default, so camera, microphone, screen share, fullscreen, payment and
+# the players' motion sensors work as before. Do not add those here: live classes,
+# proctoring, checkout and the video players need them.
 /*
+  Strict-Transport-Security: max-age=15552000
+  Permissions-Policy: bluetooth=(), browsing-topics=(), hid=(), magnetometer=(), midi=(), serial=(), usb=()
   X-Content-Type-Options: nosniff
   X-XSS-Protection: 1; mode=block
   Referrer-Policy: strict-origin
