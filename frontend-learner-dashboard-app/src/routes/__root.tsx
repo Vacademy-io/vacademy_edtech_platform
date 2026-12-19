@@ -255,11 +255,17 @@ const isPublicRoute = (pathname: string): boolean => {
  * fetched once the page has loaded and gone idle instead of with the first bundle — or at
  * once if anything opens the chat before then. Its state lives in ChatbotProvider, which
  * stays in the main bundle, so an early "open chat" is not lost while the chunk loads.
+ *
+ * Where the chat cannot show (a public website, an institute without it) the widget draws
+ * nothing, so its code is not fetched at all. Once mounted it stays mounted, so moving
+ * through such a page does not lose a half-typed message.
  */
 const DeferredChatbot = ({ showButton }: { showButton: boolean }) => {
-  const { isOpen } = useChatbotContext();
+  const { isOpen, shouldShowChatbot } = useChatbotContext();
   const idle = useAfterIdle();
-  if (!idle && !isOpen) return null;
+  const mounted = useRef(false);
+  if ((idle || isOpen) && shouldShowChatbot()) mounted.current = true;
+  if (!mounted.current) return null;
   return (
     <Suspense fallback={null}>
       <LazyChatbotPanel />
