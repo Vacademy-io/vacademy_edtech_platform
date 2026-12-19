@@ -64,6 +64,37 @@ def _key(question: str) -> str:
     return re.sub(r"[^a-z0-9 ]+", "", " ".join(question.lower().split()))[:300]
 
 
+_QUOTED = re.compile(r'["“]([^"“”\n]{3,60})["”]')
+_SCREEN_TEXT = ("frontend-admin-dashboard/src", "frontend-admin-dashboard/public/locales/en")
+
+
+def missing_names(code: Any, answer: str, question: str = "") -> list:
+    """Quoted names in the answer that appear nowhere in the admin screens or their English text
+    (the admin's own words, quoted back from the question, are not names)."""
+    import subprocess
+
+    names = []
+    for n in _QUOTED.findall(answer or ""):
+        n = n.strip()
+        if (n and not n.startswith("/") and n.lower() not in question.lower()
+                and n.lower() not in {x.lower() for x in names}):
+            names.append(n)
+    if not names:
+        return []
+    roots = [str(code / r) for r in _SCREEN_TEXT if (code / r).exists()]
+    if not roots:
+        return []
+    cmd = ["grep", "-rhoiIF", "--exclude-dir=node_modules"]
+    for n in names:
+        cmd += ["-e", n]
+    try:
+        out = subprocess.run(cmd + roots, capture_output=True, text=True, timeout=30, errors="replace").stdout
+    except subprocess.TimeoutExpired:
+        return []
+    seen = {line.strip().lower() for line in out.splitlines()}
+    return [n for n in names if n.lower() not in seen]
+
+
 def _run(question: str, page: Optional[str]) -> Dict[str, Any]:
     from ..institute_agent import code_store, code_tools, loop
 
@@ -75,6 +106,7 @@ def _run(question: str, page: Optional[str]) -> Dict[str, Any]:
             return {**hit[1], "cached": True}
     tools = code_tools.build(code, code_store.MAP_DIR)
     prompt = f"Admin page they are on: {page or 'not given'}\n\nQuestion: {question}"
+    t0 = time.time()
     out = loop.run(SYSTEM, prompt, RESULT_SCHEMA, tools, code_tools.TOOL_DEFS,
                    effort=EFFORT, max_turns=MAX_TURNS, deadline_seconds=DEADLINE_SECONDS)
     logger.info("find_in_code: %ss, %s turns, $%s, error=%s", out.get("seconds"), out.get("turns"),
@@ -82,11 +114,29 @@ def _run(question: str, page: Optional[str]) -> Dict[str, Any]:
     res = out.get("result")
     if not isinstance(res, dict) or not str(res.get("answer") or "").strip():
         return {"error": "no_answer", "message": "Reading the code did not give an answer this time."}
+    # A name the admin will look for on screen must be on the screen: names that are not in the code
+    # send the answer back once to be corrected; any still missing are flagged to the chat model.
+    wrong = missing_names(code, str(res.get("answer")) + " " + str(res.get("setting") or ""), question)
+    left = DEADLINE_SECONDS - (time.time() - t0)
+    if wrong and left > 30:
+        fix = loop.run(SYSTEM, prompt + "\n\nYour previous answer:\n" + json.dumps(res, ensure_ascii=False)
+                       + "\n\nThese quoted names appear nowhere in the admin portal's screens or their English text: "
+                       + "; ".join(wrong) + ". Grep the code for the real on-screen names, correct the answer and "
+                       "submit it again (drop a name you cannot find).",
+                       RESULT_SCHEMA, tools, code_tools.TOOL_DEFS, effort=EFFORT, max_turns=10,
+                       deadline_seconds=left)
+        better = fix.get("result")
+        if isinstance(better, dict) and str(better.get("answer") or "").strip():
+            res = better
+            wrong = missing_names(code, str(res.get("answer")) + " " + str(res.get("setting") or ""), question)
+        logger.info("find_in_code: corrected names, still missing %s", wrong)
     page_out = str(res.get("page") or "").strip()
     if page_out and not _real_route(page_out):
         page_out = ""
     clean = {"found": res.get("found") or "partly", "answer": str(res["answer"])[:4000],
              "page": page_out or None, "setting": (str(res.get("setting") or "")[:800] or None)}
+    if wrong:
+        clean["names_not_on_screen"] = wrong
     with _lock:
         _cache[ck] = (time.time(), clean)
         if len(_cache) > 500:
@@ -124,7 +174,8 @@ async def find_in_code(args: Dict[str, Any], ctx: Any) -> str:
                              "Do not say it is impossible or undocumented.")
     else:
         res["how_to_use"] = (
-            "This comes from the portal's own code, so it is current. Give the admin these steps in your own "
-            "short words, end with the page as a link when there is one, and do not mention code. If found is "
-            "'no', say plainly it is not possible today.")
+            "This comes from the portal's own code, so it is current. Give the admin these steps briefly, keeping "
+            "page, tab, button and option names exactly as written here (never rename them), end with the page as "
+            "a link when there is one, and do not mention code. Never use a name listed in names_not_on_screen. "
+            "If found is 'no', say plainly it is not possible today.")
     return json.dumps(res, ensure_ascii=False)

@@ -50,7 +50,9 @@ _refreshing = False
 
 def _wanted(rel: str, size: int) -> bool:
     parts = rel.split("/")
-    if any(p in SKIP_DIRS for p in parts[:-1]) or parts[-1] in SKIP_NAMES:
+    # The one part of "public" that matters: the English text of every label on the admin screens.
+    screen_text = "/public/locales/en/" in "/" + rel and parts[-1].endswith(".json")
+    if (not screen_text and any(p in SKIP_DIRS for p in parts[:-1])) or parts[-1] in SKIP_NAMES:
         return False
     ext = os.path.splitext(parts[-1])[1].lower()
     if ext in (".json", ".jsonl") and size > MAX_JSON_BYTES and "capabilit" not in rel and "help_knowledge" not in rel:

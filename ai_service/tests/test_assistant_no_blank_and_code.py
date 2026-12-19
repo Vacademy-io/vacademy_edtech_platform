@@ -100,3 +100,28 @@ async def test_find_in_code_without_an_answer_says_so(monkeypatch, tmp_path):
     code_answer._cache.clear()
     out = json.loads(await code_answer.find_in_code({"question": "how do bundles work"}, None))
     assert out["error"] == "no_answer"
+
+
+def test_names_not_on_any_admin_screen_are_caught():
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[2]
+    answer = ('Open the "Starting layout" dropdown, pick "Video focus", and turn off "Only host can share webcam" '
+              'and "Restrict webcams to host".')
+    assert code_answer.missing_names(repo, answer) == ["Video focus", "Restrict webcams to host"]
+
+
+def test_the_code_copy_keeps_the_english_screen_text_but_not_other_public_files():
+    from app.services.institute_agent.code_store import _wanted
+
+    assert _wanted("repo/frontend-admin-dashboard/public/locales/en/settings.json", 5000)
+    assert not _wanted("repo/frontend-admin-dashboard/public/locales/hi/settings.json", 5000)
+    assert not _wanted("repo/frontend-admin-dashboard/public/animations/a.json", 5000)
+
+
+def test_the_admins_own_words_quoted_back_are_not_flagged():
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[2]
+    q = "in recordings only host video is showing"
+    assert code_answer.missing_names(repo, 'About "only host video is showing": use "Starting layout".', q) == []
