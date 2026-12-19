@@ -34,9 +34,11 @@ import {
   type EdgeShop,
 } from "../src/routes/$tagName/-components/commerce/edge/commerce-edge";
 import {
+  embedFonts,
   firstScreenSource,
   googleFontsCssUrl,
   injectFirstScreen,
+  lettersOf,
   pickFontFaces,
   renderFirstScreen,
 } from "../src/routes/$tagName/-utils/catalogue-first-screen";
@@ -1410,18 +1412,31 @@ async function buildFirstScreen(url: URL, signal: AbortSignal): Promise<{ head: 
     source.bodyFont,
     source.css.includes("--catalogue-heading-font") ? source.headingFont : null,
   ].filter((f): f is string => !!f);
-  const sheets = await Promise.all(
-    families.map((family) =>
-      fetch(googleFontsCssUrl(family), {
-        headers: { "user-agent": FONT_UA },
-        signal,
-        cf: { cacheTtl: 86400, cacheEverything: true },
-      } as RequestInit).then((r) => (r.ok ? r.text() : ""))
-    )
-  );
-  const fonts = pickFontFaces(sheets.join(""), source.text);
+  const googleFont = (url: string) =>
+    fetch(url, {
+      headers: { "user-agent": FONT_UA },
+      signal,
+      cf: { cacheTtl: 86400, cacheEverything: true },
+    } as RequestInit);
+  const facesFor = async (letters: string) => {
+    const sheets = await Promise.all(
+      families.map((family) => googleFont(googleFontsCssUrl(family, letters)).then((r) => (r.ok ? r.text() : "")))
+    );
+    return pickFontFaces(sheets.join(""), source.text);
+  };
+  // First choice: just the letters this screen uses, small enough to travel in the page.
+  const letters = lettersOf(source.text);
+  const embedded =
+    families.length && letters
+      ? await facesFor(letters)
+          .then(({ css }) =>
+            embedFonts(css, (url) => googleFont(url).then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : null)))
+          )
+          .catch(() => null)
+      : null;
+  const fonts = embedded ?? (await facesFor(""));
   // Painted in a fallback face, the app's later copy would be the "largest" paint: worse than nothing.
-  if (families.length && !fonts.preload.length) return null;
+  if (families.length && !fonts.embedded && !fonts.preload.length) return null;
   return renderFirstScreen(source, fonts);
 }
 
