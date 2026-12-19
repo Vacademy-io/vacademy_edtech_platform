@@ -40,6 +40,7 @@ import {
   pickFontFaces,
   renderFirstScreen,
 } from "../src/routes/$tagName/-utils/catalogue-first-screen";
+import { isMissingPage, type Lookup, type SitePage } from "../src/routes/$tagName/-utils/edge-missing-page";
 import { IMAGE_SIZES } from "../src/routes/$tagName/-components/commerce/logic/media";
 import { isCommerceReservedSegment } from "../src/routes/$tagName/-components/commerce/routes";
 import type { Category, ProductDetail, ProductList } from "../src/routes/$tagName/-components/commerce/api/types";
@@ -1447,6 +1448,109 @@ async function serveWithFirstScreen(context: Parameters<PagesFunction>[0], url: 
   return new Response(html, { status: response.status, statusText: response.statusText, headers });
 }
 
+// ── A real "not found" for addresses that lead nowhere ──────────────────────
+
+/** Past this a visitor gets the page as before: a slow backend must not delay it. */
+const MISSING_PAGE_DEADLINE_MS = 800;
+/** Search engines and link previews can wait longer for the right answer. */
+const MISSING_PAGE_CRAWLER_DEADLINE_MS = 3000;
+/** App routes APP_ROUTE_SEGMENTS does not list (the crawler branch reads that set too). */
+const MORE_APP_SEGMENTS = new Set([
+  "apply", "class-feedback", "companion", "didac", "embed", "engagement", "fees", "go", "notebook",
+  "review-queue", "studio", "survey-response", "surveys", "syllabus-progress",
+  "badge-library", "pdfjs", "cdn-cgi", "apple-app-site-association",
+]);
+
+/**
+ * One backend record. "missing" needs the application's own 404: no body, or its JSON error.
+ * A gateway's 404 page while a service restarts is HTML, and says nothing about the record.
+ */
+async function lookupRecord<T>(
+  url: string,
+  signal: AbortSignal,
+  read: (body: unknown) => T | null
+): Promise<Lookup<T>> {
+  try {
+    const res = await fetch(url, {
+      headers: { accept: "application/json" },
+      signal,
+      // A short memory for "missing", so a page or post published just now is not hidden.
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 300, "404": 30, "500-599": 0 } },
+    } as RequestInit);
+    const text = await res.text();
+    if (res.status === 404) return !text.trim() || text.trim().startsWith("{") ? "missing" : "unknown";
+    if (!res.ok) return "unknown";
+    const found = read(JSON.parse(text));
+    return found ? { found } : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+async function addressLeadsNowhere(url: URL, segs: string[], signal: AbortSignal): Promise<boolean> {
+  const backendBase = getBackendBase(url.hostname);
+  const { domain, subdomain } = parseDomainParts(url.hostname);
+  const branding = await fetchBranding(domain, subdomain, backendBase, signal);
+  const rootTag = nonEmpty(branding?.rootCatalogueTag);
+  // Only a domain that serves a website at "/". A learner portal is left alone.
+  if (!branding?.instituteId || !rootTag) return false;
+  const base = `${backendBase}/admin-core-service/public`;
+  const institute = `?instituteId=${encodeURIComponent(branding.instituteId)}`;
+  return isMissingPage(segs, rootTag, {
+    site: (tag) =>
+      lookupRecord(
+        `${base}/course-catalogue/v1/institute/get/by-tag${institute}&tagName=${encodeURIComponent(tag)}`,
+        signal,
+        (body) => {
+          const json = (body as { catalogue_json?: string } | null)?.catalogue_json;
+          const pages = json ? (JSON.parse(json) as { pages?: SitePage[] }).pages : undefined;
+          return Array.isArray(pages) ? pages : null;
+        }
+      ),
+    post: (slug) =>
+      lookupRecord(`${base}/catalogue-blog/v1/post${institute}&slug=${encodeURIComponent(slug)}`, signal, (body) =>
+        (body as BlogPost | null)?.slug ? (true as const) : null
+      ),
+  });
+}
+
+/**
+ * The path's parts when it could be a website page, or null when it cannot: app screens,
+ * a shop's own addresses ("/p/…", "/cart"), files, and the page editor's preview, which
+ * shows pages that are not published yet.
+ */
+function websiteSegments(request: Request, url: URL): string[] | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const segs = url.pathname.split("/").filter(Boolean);
+  const first = (segs[0] || "").toLowerCase();
+  if (!first || first.startsWith(".") || APP_ROUTE_SEGMENTS.has(first) || MORE_APP_SEGMENTS.has(first)) return null;
+  if (isCommerceReservedSegment(first) || /\.[a-z0-9]{2,12}$/i.test(segs[segs.length - 1])) return null;
+  return url.searchParams.get("preview") === "true" ? null : segs;
+}
+
+async function leadsNowhere(url: URL, segs: string[], deadlineMs: number): Promise<boolean> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), deadlineMs);
+  try {
+    return await addressLeadsNowhere(url, segs, abort.signal);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The app's shell, which draws "Page Not Found" itself, with status 404 and noindex. */
+async function asNotFound(response: Response): Promise<Response> {
+  if (response.status !== 200 || !(response.headers.get("content-type") || "").includes("text/html")) return response;
+  const html = (await response.text()).replace("</head>", () => `    <meta name="robots" content="noindex" />\n  </head>`);
+  const headers = new Headers(response.headers);
+  // index.html's validators would let a later visit be answered 304 from this copy.
+  for (const name of ["content-length", "content-encoding", "etag", "last-modified"]) headers.delete(name);
+  headers.set("cache-control", "no-store");
+  return new Response(html, { status: 404, headers });
+}
+
 export const onRequest: PagesFunction = async (context) => {
   // An uncaught fault or a CPU-limit kill in this worker serves the static asset instead of
   // an error page. (Absent in tests and in older runtimes, hence the guard.)
@@ -1495,6 +1599,8 @@ export const onRequest: PagesFunction = async (context) => {
     if (commerce) return commerce;
   }
 
+  const siteSegs = websiteSegments(request, url);
+
   // Only intercept for crawlers
   if (!CRAWLER_UA_REGEX.test(ua)) {
     if (request.method === "GET" && AUDIENCE_FORM_PATH.test(url.pathname)) {
@@ -1503,7 +1609,21 @@ export const onRequest: PagesFunction = async (context) => {
     if (isFirstScreenRequest(request, url, context.env)) {
       return serveWithFirstScreen(context, url);
     }
+    // Search engines get a real 404 on every website. A visitor's browser shows the same
+    // "Page Not Found" either way, so only the hosts that already opted in to a lookup on
+    // visitors' requests pay for one here.
+    if (siteSegs && prerenderHosts(context.env).has(url.hostname.toLowerCase().replace(/^www\./, ""))) {
+      // Side by side, so a real page waits for the lookup only where that is the slower one.
+      const [page, nowhere] = await Promise.all([
+        context.next(),
+        leadsNowhere(url, siteSegs, MISSING_PAGE_DEADLINE_MS),
+      ]);
+      return nowhere ? asNotFound(page) : page;
+    }
     return context.next();
+  }
+  if (siteSegs && (await leadsNowhere(url, siteSegs, MISSING_PAGE_CRAWLER_DEADLINE_MS))) {
+    return asNotFound(await context.next());
   }
 
   // Only intercept HTML page requests, not assets

@@ -218,7 +218,7 @@ describe("the edge handler", () => {
     it.each([
         ["no host is listed", "https://main.example/", {}],
         ["another host is listed", "https://main.example/", { PRERENDER_HOSTS: "other.example" }],
-        ["the address is not the home page", "https://main.example/pdf", { PRERENDER_HOSTS: "main.example" }],
+        ["the address is an app screen", "https://main.example/dashboard", { PRERENDER_HOSTS: "main.example" }],
         ["the address carries another parameter", "https://main.example/?preview=true", { PRERENDER_HOSTS: "main.example" }],
     ])("serves the page as before, with no backend call, when %s", async (_name, url, env) => {
         const { html, calls, asked, response } = await visit(url, { env });
