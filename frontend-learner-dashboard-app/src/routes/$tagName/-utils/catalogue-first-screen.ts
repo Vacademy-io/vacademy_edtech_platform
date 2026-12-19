@@ -199,8 +199,21 @@ export const firstScreenSource = (catalogue: any): FirstScreenSource | null => {
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-export const googleFontsCssUrl = (family: string): string =>
-    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@300;400;500;600;700&display=block`;
+export const googleFontsCssUrl = (family: string, text = ""): string =>
+    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@300;400;500;600;700&display=block` +
+    (text ? `&text=${encodeURIComponent(text)}` : "");
+
+/**
+ * The distinct characters of the text, for a font cut down to just those, or "" when the
+ * full font is the safer choice: scripts whose letters join or reorder (Arabic, the Indian
+ * scripts, Thai…) need shapes that a list of characters does not name, and a long list
+ * (Chinese, Japanese, Korean) is no saving.
+ */
+export const lettersOf = (text: string): string => {
+    const letters = [...new Set(text.replace(/\s+/g, " "))].sort();
+    if (letters.length > 200 || letters.some((c) => /[\u0590-\u109f\u1780-\u17ff]/.test(c))) return "";
+    return letters.join("");
+};
 
 const inRange = (range: string, codePoints: number[]): boolean =>
     range.split(",").some((part) => {
@@ -213,7 +226,56 @@ const inRange = (range: string, codePoints: number[]): boolean =>
 export interface FontFaces {
     css: string;
     preload: string[];
+    /** The fonts are inside `css`, so the copy can be painted without any other file. */
+    embedded?: boolean;
 }
+
+/** Past this the fonts would hold the page up more than they help it. */
+const EMBED_LIMIT_BYTES = 48 * 1024;
+
+const toBase64 = (bytes: Uint8Array): string => {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(binary);
+};
+
+/**
+ * Google lists a variable font once per weight, with one file behind all of them. As one
+ * rule with a weight range, that file is written into the page once instead of five times.
+ */
+const mergeWeights = (css: string): string => {
+    const WEIGHT = /font-weight:\s*(\d+)\s*;/;
+    const groups = new Map<string, number[]>();
+    for (const [face] of css.matchAll(/@font-face\s*\{[^}]*\}/g)) {
+        const weight = WEIGHT.exec(face)?.[1];
+        const key = weight ? face.replace(WEIGHT, "font-weight: *;") : face;
+        groups.set(key, [...(groups.get(key) ?? []), ...(weight ? [Number(weight)] : [])]);
+    }
+    return [...groups]
+        .map(([face, weights]) => {
+            const lo = Math.min(...weights);
+            const hi = Math.max(...weights);
+            return weights.length ? face.replace("font-weight: *;", `font-weight: ${lo === hi ? lo : `${lo} ${hi}`};`) : face;
+        })
+        .join("");
+};
+
+/** Puts the font files into the rules. null when one cannot be read or they are too large. */
+export const embedFonts = async (
+    css: string,
+    load: (url: string) => Promise<Uint8Array | null>,
+): Promise<FontFaces | null> => {
+    const urls = [...new Set([...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)\s"']+)\)/g)].map((m) => m[1]))];
+    if (!urls.length || urls.length > 4) return null;
+    const files = await Promise.all(urls.map(load));
+    if (files.some((file) => !file?.length)) return null;
+    if (files.reduce((sum, file) => sum + file!.length, 0) > EMBED_LIMIT_BYTES) return null;
+    let out = mergeWeights(css);
+    urls.forEach((url, i) => {
+        out = out.split(`url(${url})`).join(`url(data:font/woff2;base64,${toBase64(files[i]!)})`);
+    });
+    return { css: out, preload: [], embedded: true };
+};
 
 const PRELOAD_SHARE = 0.2;
 
@@ -243,12 +305,27 @@ export const pickFontFaces = (stylesheet: string, text: string): FontFaces => {
 /**
  * Runs right after the copy is parsed. Drops it at once for a signed-in visitor (the app
  * sends them elsewhere) or a browser without declarative shadow DOM; otherwise when the
- * app has drawn the real block, when the route changes, or after 10 s whatever happens.
+ * app has drawn the real block (and its stylesheet is in, see unblockPaint), when the route
+ * changes, or after 10 s whatever happens.
  */
-const REMOVE_SCRIPT = `(function(){var o=document.getElementById('vac-first-screen'),t;if(!o)return;function bye(){clearInterval(t);if(o){o.remove();o=null}}var s=null;try{s=localStorage.getItem('accessToken')||localStorage.getItem('CapacitorStorage.accessToken')}catch(e){}if(s||!('shadowRootMode' in HTMLTemplateElement.prototype)||/accessToken|refreshToken/.test(location.hash))return bye();var p=location.pathname,n=0;t=setInterval(function(){var h=document.querySelector('#root .catalogue-html-section');if(location.pathname!==p||++n>100)bye();else if(h&&h.shadowRoot&&h.shadowRoot.childElementCount>1){clearInterval(t);requestAnimationFrame(function(){requestAnimationFrame(bye)})}},100)})();`;
+const REMOVE_SCRIPT = `(function(){var o=document.getElementById('vac-first-screen'),t;if(!o)return;function bye(){clearInterval(t);if(o){o.remove();o=null}}var s=null;try{s=localStorage.getItem('accessToken')||localStorage.getItem('CapacitorStorage.accessToken')}catch(e){}if(s||!('shadowRootMode' in HTMLTemplateElement.prototype)||/accessToken|refreshToken/.test(location.hash))return bye();var p=location.pathname,n=0;t=setInterval(function(){var h=document.querySelector('#root .catalogue-html-section');if(location.pathname!==p||++n>100)bye();else if(h&&h.shadowRoot&&h.shadowRoot.childElementCount>1&&!document.documentElement.hasAttribute('data-vac-css')){clearInterval(t);requestAnimationFrame(function(){requestAnimationFrame(bye)})}},100)})();`;
+
+/**
+ * For a copy with its fonts inside. Even those are ready a frame or two late, and the text
+ * would be laid out twice; so the copy is shown once, when they are (or after a second,
+ * whatever happens). The title waits for the logo, which would push it aside.
+ */
+const REVEAL_SCRIPT = `(function(){var o=document.getElementById('vac-first-screen');if(!o)return;var i=o.querySelector('.vac-fs-bar img'),s=o.querySelector('.vac-fs-bar span');if(i&&!i.complete){s.style.visibility='hidden';i.onload=i.onerror=function(){s.style.visibility=''}}function show(){if(o){o.style.visibility='';o=null}}if(!document.fonts||!window.Promise)return;var f=[];document.fonts.forEach(function(x){f.push(x.load())});o.style.visibility='hidden';Promise.all(f).then(show,show);setTimeout(show,1000)})();`;
+
+export interface FirstScreen {
+    head: string;
+    body: string;
+    /** The copy needs no other file, so nothing else may hold up the first paint. */
+    selfContained?: boolean;
+}
 
 /** The two strings to put into index.html. */
-export const renderFirstScreen = (source: FirstScreenSource, fonts: FontFaces): { head: string; body: string } => {
+export const renderFirstScreen = (source: FirstScreenSource, fonts: FontFaces): FirstScreen => {
     const fontVar = (name: string, family: string | null, fallback: string) =>
         family ? `${name}:'${family}',${fallback};` : "";
     const head =
@@ -271,13 +348,43 @@ export const renderFirstScreen = (source: FirstScreenSource, fonts: FontFaces): 
         (source.logo ? `<img src="${escapeAttr(source.logo)}" alt="">` : "") +
         `<span>${escapeText(source.title)}</span></div>` +
         `<div><template shadowrootmode="open"><style>:host{display:block;font-family:inherit;color:inherit;}${source.css}</style>${source.html}</template></div>` +
-        `</div><script>${REMOVE_SCRIPT}</script>`;
-    return { head, body };
+        `</div><script>${fonts.embedded ? REVEAL_SCRIPT : ""}${REMOVE_SCRIPT}</script>`;
+    return { head, body, ...(fonts.embedded ? { selfContained: true } : {}) };
+};
+
+/**
+ * Lets the copy paint before the app's stylesheets and jQuery have arrived; on a phone they
+ * held it back by seconds. They still load at once and at full priority, jQuery still runs
+ * before the app (both wait for the end of the document, in order), and the app itself stays
+ * hidden until its own stylesheet is in, so it is never seen unstyled.
+ */
+const unblockPaint = (head: string): string => {
+    const STYLESHEET = /<link\b[^>]*\brel="stylesheet"[^>]*>/g;
+    const isApp = (tag: string) => /\bhref="\/assets\//.test(tag);
+    if ((head.match(STYLESHEET) ?? []).filter(isApp).length !== 1) return head;
+    const shown = "document.documentElement.removeAttribute('data-vac-css')";
+    const out = head
+        .replace(STYLESHEET, (tag) => {
+            // The tag becomes a stylesheet once its file is here, then fires "load" again.
+            const ready = isApp(tag) ? `else{${shown}}` : "";
+            const failed = isApp(tag) ? ` onerror="this.rel==='preload'?this.rel='stylesheet':${shown}"` : "";
+            return tag.replace(
+                'rel="stylesheet"',
+                `rel="preload" as="style" onload="if(this.rel==='preload'){this.rel='stylesheet'}${ready}"${failed}`,
+            );
+        })
+        .replace(/<script src="\/vendor\/jquery\.min\.js">/, '<script defer src="/vendor/jquery.min.js">');
+    return (
+        `${out}<style>html[data-vac-css] #root{visibility:hidden}</style>` +
+        `<script>document.documentElement.setAttribute('data-vac-css','');setTimeout(function(){${shown}},10000)</script>`
+    );
 };
 
 /** Puts the two strings into the document; returns it unchanged if either anchor is missing. */
-export const injectFirstScreen = (document: string, screen: { head: string; body: string }): string => {
-    if (!document.includes("</head>") || !/<body[^>]*>/.test(document)) return document;
+export const injectFirstScreen = (html: string, screen: FirstScreen): string => {
+    if (!html.includes("</head>") || !/<body[^>]*>/.test(html)) return html;
+    const end = html.indexOf("</head>");
+    const document = screen.selfContained ? unblockPaint(html.slice(0, end)) + html.slice(end) : html;
     // Function replacements: the block's own text may contain "$&" and friends.
     return document
         .replace("</head>", () => `${screen.head}</head>`)

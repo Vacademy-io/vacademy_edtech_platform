@@ -5,9 +5,11 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
+    embedFonts,
     firstScreenSource,
     injectFirstScreen,
     isSafeUrl,
+    lettersOf,
     pickFontFaces,
     toStrictCss,
     toStrictHtml,
@@ -154,6 +156,45 @@ describe("injectFirstScreen", () => {
     });
 });
 
+describe("lettersOf", () => {
+    it("lists each character once", () => {
+        expect(lettersOf("Best  best\n₹10")).toBe(" 01Bbest₹");
+    });
+
+    it("leaves joining and reordering scripts, and long lists, to the full font", () => {
+        expect(lettersOf("Free कक्षा")).toBe("");
+        expect(lettersOf("درس")).toBe("");
+        expect(lettersOf(Array.from({ length: 201 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join(""))).toBe("");
+    });
+});
+
+describe("embedFonts", () => {
+    const url = (name: string) => `https://fonts.gstatic.com/l/font?kit=${name}`;
+    const face = (name: string, weight: number) =>
+        `@font-face {font-family: 'Inter';font-weight: ${weight};src: url(${url(name)}) format('woff2');unicode-range: U+0-FF;}`;
+
+    it("writes a variable font once, for its whole weight range", async () => {
+        const fonts = await embedFonts(face("a", 300) + face("a", 400) + face("a", 700), async () => new Uint8Array([1, 2, 3]));
+        expect(fonts).toEqual({
+            css: "@font-face {font-family: 'Inter';font-weight: 300 700;src: url(data:font/woff2;base64,AQID) format('woff2');unicode-range: U+0-FF;}",
+            preload: [],
+            embedded: true,
+        });
+    });
+
+    it("keeps separate files apart", async () => {
+        const fonts = await embedFonts(face("a", 400) + face("b", 700), async (u) => new Uint8Array([u.endsWith("a") ? 1 : 2]));
+        expect(fonts!.css).toContain("font-weight: 400;src: url(data:font/woff2;base64,AQ==)");
+        expect(fonts!.css).toContain("font-weight: 700;src: url(data:font/woff2;base64,Ag==)");
+    });
+
+    it("gives up on a file that cannot be read, on large files, and on no files", async () => {
+        expect(await embedFonts(face("a", 400), async () => null)).toBeNull();
+        expect(await embedFonts(face("a", 400), async () => new Uint8Array(50 * 1024))).toBeNull();
+        expect(await embedFonts("", async () => new Uint8Array([1]))).toBeNull();
+    });
+});
+
 /* ── The handler ──────────────────────────────────────────────────────────── */
 
 type OnRequest = (context: {
@@ -176,7 +217,7 @@ const BROWSER = "Mozilla/5.0 (Linux; Android 11) Chrome/124.0 Mobile Safari/537.
 
 const visit = async (
     url: string,
-    { env = { PRERENDER_HOSTS: "main.example" } as object, config = catalogue() as object, rootTag = "main" as string | null, fontCss = FONT_CSS, userAgent = BROWSER } = {},
+    { env = { PRERENDER_HOSTS: "main.example" } as object, config = catalogue() as object, rootTag = "main" as string | null, fontCss = FONT_CSS, userAgent = BROWSER, fontFile = (() => new Response("", { status: 404 })) as (target: string) => Response } = {},
 ) => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
@@ -187,6 +228,7 @@ const visit = async (
         }
         if (target.includes("/course-catalogue/v1/institute/get/by-tag")) return Response.json({ catalogue_json: JSON.stringify(config) });
         if (target.startsWith("https://fonts.googleapis.com/")) return new Response(fontCss);
+        if (target.startsWith("https://fonts.gstatic.com/")) return fontFile(target);
         return new Response("", { status: 404 });
     });
     let asked: Request | undefined;
@@ -213,6 +255,20 @@ describe("the edge handler", () => {
         expect(html).toContain('<div id="root"></div>');
         expect(response.headers.get("etag")).toBeNull();
         expect(asked?.headers.get("if-none-match")).toBeNull();
+    });
+
+    it("embeds the letters it uses when Google serves them, and then needs no font or stylesheet first", async () => {
+        const seen: string[] = [];
+        const { html } = await visit("https://main.example/", {
+            fontFile: (target: string) => {
+                seen.push(target);
+                return new Response(new Uint8Array([1, 2, 3]));
+            },
+        });
+        expect(seen.length).toBeGreaterThan(0);
+        expect(html).toContain("data:font/woff2;base64,AQID");
+        expect(html).not.toContain('rel="preload" as="font"');
+        expect(html).toContain('id="vac-first-screen"');
     });
 
     it.each([
