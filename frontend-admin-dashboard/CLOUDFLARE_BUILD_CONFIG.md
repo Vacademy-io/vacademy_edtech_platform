@@ -105,3 +105,6 @@ The build logs showed a warning about Excalidraw's `percentages.json` being both
 - [Node.js Memory Management](https://nodejs.org/api/cli.html#cli_max_old_space_size_size_in_megabytes)
 - [Vite Build Optimizations](https://vitejs.dev/guide/build.html)
 
+
+## Retriggering a Build
+If a merge to `main` did not start a build, use **Retry deployment** on the latest `main` deployment in Cloudflare Pages, or merge a small commit to `main`.
