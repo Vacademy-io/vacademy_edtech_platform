@@ -899,6 +899,9 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     // Check if meeting is running
     // -----------------------------------------------------------------------
 
+    /** What BBB says about a meeting. UNKNOWN = it refused the request or did not answer. */
+    public enum MeetingState { RUNNING, NOT_RUNNING, UNKNOWN }
+
     /**
      * Calls BBB's isMeetingRunning API to check if the meeting is still active.
      * Returns false if the meeting was force-ended or never started.
@@ -909,8 +912,14 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
 
     /**
      * Check if meeting is running. Uses the schedule's assigned server if available.
+     * False also when BBB could not be asked; use {@link #getMeetingState} to tell them apart.
      */
     public boolean isMeetingRunning(String meetingId, String instituteId, String bbbServerId) {
+        return getMeetingState(meetingId, instituteId, bbbServerId) == MeetingState.RUNNING;
+    }
+
+    /** Asks the schedule's assigned server (or the platform default) whether the meeting is running. */
+    public MeetingState getMeetingState(String meetingId, String instituteId, String bbbServerId) {
         try {
             String apiUrl;
             String secret;
@@ -950,13 +959,13 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                 // here means our request was refused (e.g. checksumError = wrong secret).
                 log.error("[BBB] isMeetingRunning refused for meetingId={} serverId={}: {}",
                         meetingId, bbbServerId, getXmlText(doc, "messageKey"));
-                return false;
+                return MeetingState.UNKNOWN;
             }
-            String running = getXmlText(doc, "running");
-            return "true".equalsIgnoreCase(running);
+            return "true".equalsIgnoreCase(getXmlText(doc, "running"))
+                    ? MeetingState.RUNNING : MeetingState.NOT_RUNNING;
         } catch (Exception e) {
             log.warn("[BBB] isMeetingRunning check failed for meetingId={}: {}", meetingId, e.getMessage());
-            return false;
+            return MeetingState.UNKNOWN;
         }
     }
 
@@ -1416,20 +1425,20 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     }
 
     /**
-     * Load BBB config. For BBB, config is Vacademy-level (instituteId may be null).
+     * API URL and secret for a call that names no server: the institute's own BBB config if it
+     * has one, otherwise the primary pool server. The platform-level config row is read only
+     * when the pool is empty, so a secret changed in the pool cannot leave a second copy behind.
      */
     Map<String, Object> getConfigMap(String instituteId) {
-        Optional<LiveSessionProviderConfig> config;
         String provider = MeetingProvider.BBB_MEETING.name();
 
-        // Try institute-specific first, then fall back to Vacademy-level (null
-        // instituteId)
-        if (instituteId != null) {
-            config = configRepository.findByInstituteIdAndProviderAndStatusIn(instituteId, provider, ACTIVE);
-            if (config.isEmpty()) {
-                config = configRepository.findByProviderAndStatusIn(provider, ACTIVE);
+        Optional<LiveSessionProviderConfig> config = instituteId == null ? Optional.empty()
+                : configRepository.findByInstituteIdAndProviderAndStatusIn(instituteId, provider, ACTIVE);
+        if (config.isEmpty()) {
+            List<BbbServerPool> pool = serverRouter.getAllEnabledServers();
+            if (!pool.isEmpty()) {
+                return serverRouter.getServerConfigMap(pool.get(0));
             }
-        } else {
             config = configRepository.findByProviderAndStatusIn(provider, ACTIVE);
         }
 
@@ -1448,8 +1457,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
 
     /**
      * Validates a BBB secret sent by the post-publish script.
-     * Checks against ALL pool server secrets (any match = valid)
-     * and falls back to legacy provider config if pool is empty.
+     * Checks against ALL enabled pool server secrets (any match = valid).
+     * The platform-level config row counts only when the pool is empty.
      */
     public boolean validateBbbSecret(String secret) {
         if (secret == null || secret.isBlank())
@@ -1462,7 +1471,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     return true;
                 }
             }
-            // Fallback: check legacy provider config
+            if (!servers.isEmpty()) {
+                return false;
+            }
+            // No pool: check the platform-level provider config
             var config = configRepository.findByProviderAndStatusIn(
                     MeetingProvider.BBB_MEETING.name(), ACTIVE);
             if (config.isEmpty())

@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionGuestRegistration;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
+import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager.MeetingState;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionGuestRegistrationRepository;
@@ -76,7 +77,7 @@ class GuestControllerBbbJoinTest {
                 SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).providerMeetingId(MEETING)
                         .bbbServerId(SERVER).build()));
         when(paymentService.isRegistrationCleared(anyString(), any())).thenReturn(true);
-        when(bbbMeetingManager.isMeetingRunning(MEETING, null, SERVER)).thenReturn(true);
+        when(bbbMeetingManager.getMeetingState(MEETING, null, SERVER)).thenReturn(MeetingState.RUNNING);
         when(bbbMeetingManager.buildJoinUrlForUser(eq(MEETING), anyString(), anyString(), eq("VIEWER"), isNull(),
                 eq(SERVER), isNull(), isNull(), anyBoolean()))
                 .thenAnswer(inv -> "https://bbb/join?name=" + inv.getArgument(1) + "&userID=" + inv.getArgument(2)
@@ -96,9 +97,74 @@ class GuestControllerBbbJoinTest {
         ResponseEntity<Map<String, String>> response = controller.guestBbbJoin(SCHEDULE, "Walk-in", null);
 
         assertEquals(200, response.getStatusCode().value());
-        verify(bbbMeetingManager).isMeetingRunning(MEETING, null, SERVER);
+        verify(bbbMeetingManager).getMeetingState(MEETING, null, SERVER);
         verify(bbbMeetingManager).buildJoinUrlForUser(eq(MEETING), eq("Walk-in"), anyString(), eq("VIEWER"),
                 isNull(), eq(SERVER), isNull(), isNull(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("server refused or did not answer: guest is asked to retry, not told the class ended")
+    void unknownStateAsksToRetry() {
+        when(bbbMeetingManager.getMeetingState(MEETING, null, SERVER)).thenReturn(MeetingState.UNKNOWN);
+
+        ResponseEntity<Map<String, String>> response = controller.guestBbbJoin(SCHEDULE, "Walk-in", null);
+
+        assertEquals(503, response.getStatusCode().value());
+        // The learner app picks its message from these words.
+        String error = response.getBody().get("error").toLowerCase();
+        assertTrue(!error.contains("ended") && !error.contains("not started"));
+    }
+
+    private SessionSchedule schedule() {
+        return SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).bbbServerId(SERVER).build();
+    }
+
+    @Test
+    @DisplayName("blocked guest report names the institute, class and registered guest, without contact details")
+    void blockedGuestReport() {
+        registered(SESSION, "Riya Jain");
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(LiveSession.builder().id(SESSION)
+                .instituteId("inst-1").title("Winter\nFest " + "x".repeat(300)).build()));
+
+        Map<String, String> tags = controller.blockedGuestTags(schedule(), REGISTRATION, "Guest");
+
+        assertEquals("inst-1", tags.get("institute.id"));
+        assertEquals("Riya Jain", tags.get("guest.name"));
+        assertEquals(REGISTRATION, tags.get("registration.id"));
+        assertEquals(SCHEDULE, tags.get("schedule.id"));
+        assertTrue(tags.get("class.title").startsWith("Winter Fest x"));
+        assertEquals(200, tags.get("class.title").length());
+        assertTrue(tags.values().stream().noneMatch(v -> v.contains("a@b.c")));
+    }
+
+    @Test
+    @DisplayName("blocked visitor without a registration: request name, no empty tags")
+    void blockedVisitorReport() {
+        Map<String, String> tags = controller.blockedGuestTags(schedule(), null, "Walk-in");
+
+        assertEquals("Walk-in", tags.get("guest.name"));
+        assertTrue(!tags.containsKey("registration.id") && !tags.containsKey("institute.id"));
+    }
+
+    @Test
+    @DisplayName("a failing report does not change the guest's answer")
+    void reportFailureDoesNotReachTheGuest() {
+        when(bbbMeetingManager.getMeetingState(MEETING, null, SERVER)).thenReturn(MeetingState.UNKNOWN);
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.empty())
+                .thenThrow(new RuntimeException("db hiccup"));
+
+        assertEquals(503, controller.guestBbbJoin(SCHEDULE, "Walk-in", null).getStatusCode().value());
+    }
+
+    @Test
+    @DisplayName("class not running: same answer as before")
+    void notRunningKeepsItsMessage() {
+        when(bbbMeetingManager.getMeetingState(MEETING, null, SERVER)).thenReturn(MeetingState.NOT_RUNNING);
+
+        ResponseEntity<Map<String, String>> response = controller.guestBbbJoin(SCHEDULE, "Walk-in", null);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("Meeting has not started yet or has ended", response.getBody().get("error"));
     }
 
     @Test
