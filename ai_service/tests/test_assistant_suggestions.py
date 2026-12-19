@@ -329,10 +329,11 @@ async def test_an_error_turn_gets_no_suggestions(monkeypatch):
     assert "suggestions" not in _Turn.final(events) and not turn.saved().meta_data
 
 
-async def test_a_block_only_answer_saves_nothing(monkeypatch):
+async def test_a_block_only_answer_is_never_left_blank(monkeypatch):
     turn = _Turn(monkeypatch, script=[BLOCK])
     events = await turn.ask("Hi")
-    assert _Turn.shown(events) == "" and not [m for m in turn.store if m.message_type == "assistant"]
+    assert _Turn.shown(events) == asv.EMPTY_ANSWER
+    assert turn.saved().content == asv.EMPTY_ANSWER and not turn.saved().meta_data
 
 
 async def test_suggestions_for_tools_the_caller_lacks_are_dropped(monkeypatch):

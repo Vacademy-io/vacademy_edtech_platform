@@ -217,6 +217,29 @@ ASSISTANT_TOOLS["search_capabilities"] = ToolSpec(
     phase=1,
 )
 
+async def _find_in_code(args: Dict[str, Any], ctx: ToolContext) -> str:
+    from .code_answer import find_in_code
+
+    return await find_in_code(args, ctx)
+
+
+ASSISTANT_TOOLS["find_in_code"] = ToolSpec(
+    name="find_in_code",
+    schema=_fn("find_in_code",
+               "Answer a how-to, where-is or why-does-it question by reading the portal's own code (latest version), "
+               "when the help articles have nothing that matches the exact task. Returns the steps with the real "
+               "page, tab and button names, the page to open, and whether it is possible at all. Takes up to a "
+               "minute; call it once per question, before ever saying something is not documented or not possible.",
+               {"question": {"type": "string", "description": "The admin's question, complete and in plain words, "
+                                                              "e.g. 'how do I attach a payment plan to a course'."},
+                "page": {"type": "string", "description": "The admin page they are on, when known."}},
+               ["question"]),
+    executor=_find_in_code,
+    setting_key="search_help_knowledge",
+    default_enabled=True,
+    phase=1,
+)
+
 ASSISTANT_TOOLS["read_attachment"] = ToolSpec(
     name="read_attachment",
     schema=_fn("read_attachment",

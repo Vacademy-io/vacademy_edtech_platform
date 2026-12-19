@@ -99,6 +99,10 @@ def _quiet(fn: Callable[[], Any]) -> None:
     except Exception:  # noqa: BLE001
         logger.warning("portal map warm-up failed", exc_info=True)
 
+#: Shown when the model ends a turn with no words at all, so the chat is never left blank.
+EMPTY_ANSWER = ("Sorry, I couldn't put an answer together for that. Could you ask it again, a little more "
+                "specifically (for example with the course, batch or page name)?")
+
 ASSISTANT_OFF_LOOP_TOOLS = frozenset({"learners", "learner_report", "platform_action", "read_attachment",
                                       "plan_platform_change", "propose_platform_change", "find_page"})
 
@@ -950,12 +954,13 @@ class AssistantAgentService:
         max_iterations = _MAX_ITERATIONS
         while iteration < max_iterations:
             iteration += 1
-            last_step = iteration >= max_iterations and max_iterations == _MAX_SCREEN_ITERATIONS
+            last_step = iteration >= max_iterations
             if last_step:
-                # Out of steps on the screen: answer now with what was found instead of stopping silently.
+                # Out of steps: answer now with what was found instead of stopping silently.
                 messages.append({"role": "system", "content": (
-                    "You are out of steps. Do not use tools. Tell the user in two or three lines what you found "
-                    "or did on the screen, and what is left for them to do.")})
+                    "You are out of steps. Do not use tools. Answer the user now from what your tools returned: "
+                    "what you found (or did on the screen), plainly say what you could not check, and what they "
+                    "can do next.")})
 
             full_content = ""
             tool_calls_result = None
@@ -1007,9 +1012,16 @@ class AssistantAgentService:
             if usage_data:
                 self._record_token_usage(usage_data, principal)
 
+            if last_step and tool_calls_result:
+                tool_calls_result = None  # tools were not offered; a call anyway is dropped, never run
             # No tool calls -> final answer (tokens already streamed).
             if not tool_calls_result:
                 content, raw_suggestions = sugg.split_suggestions(full_content)
+                if not content.strip():
+                    # Never leave the admin with a blank: say so, and they can ask again.
+                    content = EMPTY_ANSWER
+                    turn_blocked = True  # no follow-up questions under an apology
+                    yield {"event": "token", "data": {"content": content}}
                 if content:
                     suggestions: List[str] = []
                     if not turn_blocked and not sugg.answer_points_to_settings(content):
@@ -1461,10 +1473,14 @@ class AssistantAgentService:
             "isn't available yet.\n"
             "- Help articles must MATCH the exact task. If the closest article is about a "
             "different task (e.g. asked to RESCHEDULE a class but the article is about CREATING "
-            "one), say there's no documented procedure — never adapt an adjacent article.\n\n"
+            "one), it does not answer the question — never adapt an adjacent article.\n\n"
             "HOW-TO QUESTIONS:\n"
-            "- FIRST call `search_help_knowledge`; answer only from what it returns — never "
-            "invent menu names, buttons, or routes. Nothing relevant → say it isn't documented.\n"
+            "- FIRST call `search_help_knowledge`; answer only from what your tools return — never "
+            "invent menu names, buttons, or routes.\n"
+            "- No article matches the exact task, or the question is why the portal behaves some way → "
+            "call `find_in_code` (when you have it) with the full question before answering. Its steps come "
+            "from the portal's own code: give them, with its page as a link. Only if it says found 'no' (or "
+            "you do not have it) say the portal cannot do that today. Never answer 'it isn't documented'.\n"
             "- Answer with concise numbered steps and END with the article's route_path as a "
             "clickable link, e.g. `[Open Courses](/study-library/courses)` (never invent paths).\n\n"
             "LEARNER DATA (when those tools are enabled):\n"

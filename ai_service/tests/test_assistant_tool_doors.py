@@ -57,6 +57,7 @@ ASSISTANT_ONLY = {
     "setup_status": "the set-up checklist the dashboard chat walks the admin through (pilot)",
     "setup_apply": "one set-up change confirmed on the assistant's card (pilot)",
     "search_capabilities": "searches the capability map for the dashboard chat (MCP apps get the help search)",
+    "find_in_code": "reads the portal's code for the dashboard chat (up to a minute, billed to us); MCP apps get the help search",
     "trigger_full_report": (
         "starts the dashboard's written progress report in the background, which spends AI credits and emails the "
         "report; no MCP tool starts it (over MCP the AI app writes the report itself from learner_report)"

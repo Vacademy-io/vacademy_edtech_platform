@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from typing import Any, Callable, Dict, List, Optional
 
@@ -31,18 +32,23 @@ def _chat_url() -> str:
     return os.getenv("ISOQUANT_BASE_URL", "https://api.isoquant.ai/v1").rstrip("/") + "/chat/completions"
 
 
-def _post(client: httpx.Client, body: Dict[str, Any], key: str) -> Dict[str, Any]:
+def _post(client: httpx.Client, body: Dict[str, Any], key: str, until: Optional[float] = None) -> Dict[str, Any]:
     last = ""
     for attempt in range(5):
+        left = None if until is None else until - time.time()
+        if left is not None and left < 5:
+            last = last or "out of time"
+            break
         try:
             r = client.post(_chat_url(), json=body, headers={
-                "Authorization": f"Bearer {key}", "Isoquant-ZDR": "required"})
+                "Authorization": f"Bearer {key}", "Isoquant-ZDR": "required"},
+                **({} if left is None else {"timeout": httpx.Timeout(min(300.0, left), connect=15.0)}))
             if r.status_code == 200:
                 return r.json()
             last = f"HTTP {r.status_code}: {r.text[:300]}"
             if r.status_code not in RETRY_STATUS:
                 break
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, RuntimeError) as e:  # RuntimeError: the watchdog closed the client
             last = f"{type(e).__name__}: {e}"
         time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"model gateway failed: {last}")
@@ -58,7 +64,9 @@ def run(
     effort: Optional[str] = None,
     max_turns: int = MAX_TURNS,
     on_step: Optional[Callable[[str, Dict[str, Any]], None]] = None,
+    deadline_seconds: Optional[float] = None,
 ) -> Dict[str, Any]:
+    """deadline_seconds: past 70% of it the model must submit; at the end the run stops."""
     key = get_settings().isoquant_api_key
     if not key:
         return {"result": None, "error": "ISOQUANT_API_KEY is not set on this service", "cost_usd": 0, "seconds": 0, "turns": 0, "trace": []}
@@ -73,13 +81,21 @@ def run(
     trace: List[Dict[str, Any]] = []
     t0, result, err, turn = time.time(), None, None, 0
     with httpx.Client(timeout=httpx.Timeout(300.0, connect=15.0)) as client:
+        # A gateway that keeps the connection open without answering never trips a read timeout:
+        # at the deadline the client is closed, which ends the call in flight.
+        watchdog = None
+        if deadline_seconds is not None:
+            watchdog = threading.Timer(deadline_seconds + 5, client.close)
+            watchdog.daemon = True
+            watchdog.start()
         for turn in range(1, max_turns + 1):
             body: Dict[str, Any] = {"model": model, "messages": msgs, "tools": tool_defs + [submit],
                                     "reasoning_effort": effort or DEFAULT_EFFORT, "parallel_tool_calls": True}
-            if turn >= max_turns - 1:
+            late = deadline_seconds is not None and time.time() - t0 > 0.7 * deadline_seconds
+            if turn >= max_turns - 1 or late:
                 body["tool_choice"] = {"type": "function", "function": {"name": "submit"}}
             try:
-                o = _post(client, body, key)
+                o = _post(client, body, key, None if deadline_seconds is None else t0 + deadline_seconds)
             except RuntimeError as e:
                 err = str(e)
                 break
@@ -120,6 +136,8 @@ def run(
                 msgs.append({"role": "tool", "tool_call_id": tc.get("id"), "content": out})
             if result is not None:
                 break
+        if watchdog is not None:
+            watchdog.cancel()
     pi, pc, po = PRICES.get(model, (0.0, 0.0, 0.0))
     cost = (tok["in"] * pi + tok["cached"] * pc + tok["out"] * po) / 1e6
     if result is None and not err:

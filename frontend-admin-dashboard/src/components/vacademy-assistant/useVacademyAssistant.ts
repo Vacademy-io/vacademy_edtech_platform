@@ -74,6 +74,7 @@ const GENERIC_ERROR_MSG = 'Could not reach the assistant. Please try again in a 
 /** Friendly one-liners shown while a tool runs, so waits feel purposeful. */
 const TOOL_ACTIVITY_LABELS: Record<string, string> = {
     search_help_knowledge: 'Searching help articles…',
+    find_in_code: 'Reading how the portal works (up to a minute)…',
     learners: 'Searching learners…',
     learner_report: 'Fetching learner data…',
     get_payment_history: 'Fetching payment history…',
