@@ -11,6 +11,10 @@
     "timezoneLabel": "Timezone: {{tz}}",
     "joinMeetingLink": "Join meeting link"
   },
+  "classEnded": {
+    "title": "This class has ended",
+    "description": "There is no upcoming class on this link. Please ask your institute for the link to the next class."
+  },
   "waitingRoom": {
     "getReady": "Get ready! The session will begin in:",
     "thumbnailAlt": "Session Thumbnail",

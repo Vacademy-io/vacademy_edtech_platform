@@ -24,6 +24,8 @@ interface SessionInfoProps {
   hideInstituteName?: boolean | null;
   /** Admin-uploaded session cover, shown whole in this column. */
   coverImageUrl?: string;
+  /** No date left on this link: the countdown would read "Live now". */
+  hasEnded?: boolean;
 }
 
 export default function SessionInfo({
@@ -37,6 +39,7 @@ export default function SessionInfo({
   logoHeightPx,
   hideInstituteName,
   coverImageUrl,
+  hasEnded = false,
 }: SessionInfoProps) {
   const { t } = useTranslation("registrationA");
   // Remember which URL failed, so a new cover URL gets its own attempt.
@@ -141,7 +144,7 @@ export default function SessionInfo({
       </div>
 
       {/* Countdown */}
-      {convertedStartTime && (
+      {convertedStartTime && !hasEnded && (
         <CountdownTimer startTime={convertedStartTime} />
       )}
 

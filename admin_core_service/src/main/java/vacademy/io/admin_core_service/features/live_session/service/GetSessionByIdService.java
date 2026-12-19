@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import vacademy.io.admin_core_service.features.class_timetable.service.ClassPlaceService;
+import vacademy.io.admin_core_service.features.institute_pulse.service.BbbLiveMeetingCache;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionListDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -52,6 +53,9 @@ public class GetSessionByIdService {
 
     @Autowired
     private final ClassPlaceService classPlaceService;
+
+    @Autowired
+    private final BbbLiveMeetingCache bbbLiveMeetingCache;
 
     @Autowired
     private final vacademy.io.admin_core_service.features.live_session.repository.LiveSessionNotificationConfigRepository notificationConfigRepository;
@@ -444,7 +448,20 @@ public class GetSessionByIdService {
         return details;
     }
 
+    /** How long after its end time a date may still count as running over. */
+    static final int OVERRUN_MINUTES = 180;
+
+    /**
+     * The date the public class link opens: the one on now or, failing that, a Vacademy Meet class
+     * still running past its end time, else the next one. Null when the class has no date left.
+     *
+     * <p>Running is read from the in-memory BBB poll, so this open endpoint never calls BBB.
+     */
     public String findEarliestSchedule(String sessionId) {
+        String justEnded = scheduleRepository.findJustEndedScheduleIdBySessionId(sessionId, OVERRUN_MINUTES);
+        if (justEnded != null && bbbLiveMeetingCache.forSchedule(justEnded).isPresent()) {
+            return justEnded;
+        }
         return scheduleRepository.findEarliestScheduleIdBySessionId(sessionId);
     }
 

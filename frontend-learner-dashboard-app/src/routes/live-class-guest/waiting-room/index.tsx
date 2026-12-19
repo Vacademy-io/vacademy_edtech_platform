@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionDetails } from "../-hooks/useSessionDetails";
 import { useGuestAccessRecovery } from "../-hooks/useGuestAccessRecovery";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
+import { ClassEndedPage } from "@/components/common/live-class/ClassEndedNotice";
 import { CountdownTimer } from "@/routes/study-library/live-class/waiting-room/-components/CountdownTimer";
 // No-login variant: guests have no auth token, so the authenticated
 // getPublicUrl silently 401s and the thumbnail/hero never render.
@@ -184,6 +185,9 @@ function GuestWaitingRoomComponent() {
     sessionId,
     guestId,
   ]);
+
+  // Opened without a class date: the public page had none left to open.
+  if (!sessionId) return <ClassEndedPage />;
 
   if (isLoading) {
     return <DashboardLoader />;

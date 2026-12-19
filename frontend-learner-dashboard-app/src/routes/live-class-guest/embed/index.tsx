@@ -18,6 +18,7 @@ import { BASE_URL } from "@/constants/urls";
 import axios from "axios";
 
 import { useState } from "react";
+import { ClassEndedPage } from "@/components/common/live-class/ClassEndedNotice";
 import { SafetyWarningModal } from "@/components/common/safety/safety-warning-modal";
 
 export const Route = createFileRoute("/live-class-guest/embed/")({
@@ -240,6 +241,9 @@ function GuestEmbedComponent() {
     // TODO: handle Google Meet etc.
     return null;
   };
+
+  // Opened without a class date: the public page had none left to open.
+  if (!sessionId) return <ClassEndedPage />;
 
   if (isLoading) return <DashboardLoader />;
 

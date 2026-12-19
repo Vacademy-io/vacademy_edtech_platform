@@ -51,6 +51,7 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
 import { isInPersonOnly } from "@/lib/live-class/class-place";
+import { ClassEndedNotice } from "@/components/common/live-class/ClassEndedNotice";
 import { useNameSplit } from "@/hooks/use-name-split";
 import SessionTemplateView from "../-templates/SessionTemplateView";
 import BackgroundMusic from "../-templates/BackgroundMusic";
@@ -86,7 +87,14 @@ export default function LiveClassRegistrationPage() {
   // Separate first and last name: load the institute setting so the name
   // helpers on submit know whether to build "First Last".
   useNameSplit(data?.instituteId);
-  const { data: earliestScheduleId } = useEarliestScheduleId(sessionId || "");
+  const {
+    data: earliestScheduleId,
+    isLoading: loadingClassDate,
+    isSuccess: classDateKnown,
+  } = useEarliestScheduleId(sessionId || "");
+  // The server answers with an empty id once the link has no class date left.
+  // A failed lookup is not an answer: the page then behaves as before.
+  const classHasEnded = classDateKnown && !earliestScheduleId;
   const navigate = useNavigate();
   // Logo box / name suppression come from institute_domain_routing, the same
   // source the sidebar, login page and invite form use — the branding fetched
@@ -796,10 +804,13 @@ export default function LiveClassRegistrationPage() {
     hideInstituteName: domainRouting.hideInstituteName === true,
   });
 
-  if (isLoading || resolvingRegistration || templateLoading) return <DashboardLoader />;
+  if (isLoading || loadingClassDate || resolvingRegistration || templateLoading)
+    return <DashboardLoader />;
 
   // Price banner + payment / registered / registration form. Both layouts show exactly this.
-  const registrationPanel = (
+  const registrationPanel = classHasEnded ? (
+    <ClassEndedNotice />
+  ) : (
     <>
             {data?.paymentRequired && !isUserAlreadyRegistered && (
               <div className="mb-3 flex items-center justify-between rounded-xl border border-primary-200 bg-primary-50 px-4 py-3">
@@ -882,7 +893,7 @@ export default function LiveClassRegistrationPage() {
             tokens={tokens}
             form={registrationPanel}
             countdown={
-              startIso ? (
+              startIso && !classHasEnded ? (
                 <CountdownTimer startTime={startIso} showCaption={false} />
               ) : null
             }
@@ -909,6 +920,7 @@ export default function LiveClassRegistrationPage() {
             logoHeightPx={domainRouting.logoHeightPx}
             hideInstituteName={domainRouting.hideInstituteName}
             coverImageUrl={coverFileUrl}
+            hasEnded={classHasEnded}
           />
 
           <div className="w-full max-w-reg-420 lg:w-blob-sm flex-shrink-0">
