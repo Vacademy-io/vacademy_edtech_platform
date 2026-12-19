@@ -7,6 +7,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.admin_core_service.features.user_subscription.dto.BillingSummaryResponseDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.DashboardBatchBalanceProjection;
 import vacademy.io.admin_core_service.features.user_subscription.dto.DashboardBreakdownProjection;
+import vacademy.io.admin_core_service.features.user_subscription.dto.DashboardFigureProjection;
 import vacademy.io.admin_core_service.features.user_subscription.dto.DashboardPackageSessionProjection;
 import vacademy.io.admin_core_service.features.user_subscription.dto.DashboardSeriesProjection;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentDashboardRequestDTO;
@@ -33,6 +34,8 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -227,5 +230,112 @@ class PaymentDashboardServiceTest {
         assertEquals(30d, rows.get("ps-2").getStillToCome());
         assertEquals(2L, rows.get("ps-2").getLearners());
         verify(repo).packageSessionNames(List.of("ps-1", "ps-2"));
+    }
+
+    // ---- combined queries ----
+
+    private static DashboardFigureProjection figure(String figure, String dimension, String key, Double amount,
+            Double second, Long payments, Long payers, Integer days) {
+        DashboardFigureProjection p = mock(DashboardFigureProjection.class);
+        when(p.getFigure()).thenReturn(figure);
+        when(p.getDimension()).thenReturn(dimension);
+        when(p.getBucketKey()).thenReturn(key);
+        when(p.getAmount()).thenReturn(amount);
+        when(p.getSecondAmount()).thenReturn(second);
+        when(p.getPayments()).thenReturn(payments);
+        when(p.getPayers()).thenReturn(payers);
+        when(p.getDays()).thenReturn(days);
+        return p;
+    }
+
+    @Test
+    @DisplayName("combined: every figure lands where the single-figure queries put it, in two queries")
+    void combinedQueriesFillTheSameResponse() {
+        ReflectionTestUtils.setField(service, "combinedQueries", true);
+        List<DashboardFigureProjection> collections = List.of(
+                figure("PERIOD", "TOTAL", null, 150d, null, 3L, 2L, null),
+                figure("PERIOD", "SOURCE", "ONLINE", 150d, null, 3L, 2L, null),
+                figure("PERIOD", "METHOD", "RAZORPAY", 150d, null, 3L, 2L, null),
+                figure("PERIOD", "BATCH", "ps-1", 150d, null, null, null, null),
+                figure("PREVIOUS", "TOTAL", null, 90d, null, 1L, 1L, null),
+                figure("ALL_TIME", "BATCH", "ps-1", 300d, null, null, null, null),
+                figure("MONTH", null, "2026-09", 150d, null, 3L, 2L, null),
+                figure("NEW_MONTH", null, "2026-09", 0d, null, 0L, 1L, null),
+                figure("DAY", null, "2026-09-28", 50d, null, 1L, 1L, null),
+                figure("NEW_PAYERS", null, null, 0d, null, 7L, 6L, null),
+                figure("COLLECTED", null, null, 5000d, null, 0L, 0L, null));
+        List<DashboardFigureProjection> balances = List.of(
+                figure("DUE", null, null, 300d, null, null, 3L, null),
+                figure("UPCOMING", null, null, 200d, null, null, 2L, null),
+                figure("UPCOMING_ALL", null, null, 900d, null, null, 4L, null),
+                figure("OUTSTANDING", null, null, 1200d, null, null, 5L, null),
+                figure("CURRENCY", null, "INR", null, null, null, null, null),
+                figure("BATCH", null, "ps-2", 70d, 30d, null, 2L, null),
+                figure("AGEING", null, "D0_30", 70d, null, null, 1L, 12),
+                figure("FORECAST", null, "2026-10", 800d, null, null, 3L, null),
+                figure("FORECAST", null, null, 100d, null, null, 1L, null));
+        when(repo.collectionFigures(anyString(), any(), any(), anyBoolean(), anyList(), anyBoolean(), anyList(),
+                anyBoolean(), anyString(), any(), any(), any(), any(), any(), any(), any())).thenReturn(collections);
+        when(repo.balanceFigures(anyString(), any(), any(), anyBoolean(), anyList(), anyBoolean(), anyList(),
+                anyBoolean(), anyInt())).thenReturn(balances);
+
+        PaymentDashboardResponseDTO d = service.getDashboard(request(START, END, "Asia/Calcutta"));
+
+        PaymentDashboardResponseDTO.Kpis k = d.getKpis();
+        assertEquals(150d, k.getCollected());
+        assertEquals(90d, k.getPreviousCollected());
+        assertEquals(3L, k.getPayments());
+        assertEquals(2L, k.getPayingLearners());
+        assertEquals(7L, k.getNewPayingLearners());
+        assertEquals(6L, k.getPreviousNewPayingLearners());
+        assertEquals(5000d, k.getCollectedAllTime());
+        assertEquals(300d, k.getOverdue());
+        assertEquals(3L, k.getLearnersOverdue());
+        assertEquals(200d, k.getDueSoon());
+        assertEquals(2L, k.getLearnersDueSoon());
+        assertEquals(30, k.getUpcomingDays());
+        assertEquals(900d, k.getStillToCome());
+        assertEquals(4L, k.getLearnersStillToCome());
+        assertEquals(1200d, k.getOutstanding());
+        assertEquals("INR", d.getCurrency());
+        assertEquals("ONLINE", d.getSources().get(0).getKey());
+        assertEquals("RAZORPAY", d.getMethods().get(0).getKey());
+        assertEquals(150d, d.getMonths().get(23).getCollected());
+        assertEquals(1L, d.getMonths().get(23).getNewPayers());
+        assertEquals(50d, d.getDays().get(181).getCollected());
+        Map<String, PaymentDashboardResponseDTO.BatchRow> rows = d.getBatches().stream()
+                .collect(Collectors.toMap(PaymentDashboardResponseDTO.BatchRow::getPackageSessionId, Function.identity()));
+        assertEquals(150d, rows.get("ps-1").getCollected());
+        assertEquals(300d, rows.get("ps-1").getCollectedAllTime());
+        assertEquals(70d, rows.get("ps-2").getOverdue());
+        assertEquals(30d, rows.get("ps-2").getStillToCome());
+        assertEquals(12, d.getAgeing().get(0).getOldestDays());
+        assertEquals("2026-10", d.getForecast().get(0).getMonth());
+        assertNull(d.getForecast().get(1).getMonth());
+
+        // Two queries plus the batch names; none of the single-figure ones.
+        verify(repo).collectionFigures(eq(INSTITUTE), eq(LocalDateTime.of(1970, 1, 1, 0, 0)), any(), eq(true),
+                eq(List.of("__none__")), eq(true), anyList(), eq(false), eq("Asia/Kolkata"), any(), eq(START), eq(END),
+                eq(START.minusYears(1)), eq(END.minusYears(1)), eq(LocalDateTime.of(2023, 3, 31, 18, 30)),
+                eq(LocalDateTime.of(2026, 3, 30, 18, 30)));
+        verify(repo, never()).collectedBreakdown(anyString(), any(), any(), anyBoolean(), anyList());
+        verify(repo, never()).collectedByMonth(anyString(), any(), any(), anyBoolean(), anyList(), anyString());
+        verifyNoInteractions(paymentLogService, userPlanRepository);
+    }
+
+    @Test
+    @DisplayName("combined: an institute with no rows still gets a full response of zeros")
+    void combinedQueriesWithNoRows() {
+        ReflectionTestUtils.setField(service, "combinedQueries", true);
+
+        PaymentDashboardResponseDTO d = service.getDashboard(request(null, END, "Asia/Kolkata"));
+
+        assertEquals(0d, d.getKpis().getCollected());
+        assertEquals(0L, d.getKpis().getNewPayingLearners());
+        assertNull(d.getKpis().getPreviousCollected());
+        assertEquals(0d, d.getKpis().getOverdue());
+        assertNull(d.getCurrency());
+        assertEquals(24, d.getMonths().size());
+        assertTrue(d.getBatches().isEmpty());
     }
 }

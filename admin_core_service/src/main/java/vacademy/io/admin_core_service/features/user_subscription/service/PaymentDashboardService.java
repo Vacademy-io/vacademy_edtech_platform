@@ -71,6 +71,13 @@ public class PaymentDashboardService {
     @Value("${payments.due.upcoming-days:30}")
     private int upcomingDays;
 
+    /**
+     * Reads the dashboard with two combined queries instead of eleven single-figure ones. The
+     * figures are the same; false goes back to the single-figure queries.
+     */
+    @Value("${payments.dashboard.combined-queries:true}")
+    private boolean combinedQueries;
+
     /** Field-injected and null in tests that build this service by hand; every use checks. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.fee_control.service.FeeRefundService feeRefundService;
@@ -108,72 +115,112 @@ public class PaymentDashboardService {
         List<String> sessionIds = noSessions ? NO_SESSIONS : request.getPackageSessionIds();
         vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(request.getSubOrgIds());
 
-        // ---- Flows: money that came in during the period ----
-        List<DashboardBreakdownProjection> periodSlices =
-                (centres.isOff()
-                ? dashboardRepository.collectedBreakdown(instituteId, start, end, noSessions, sessionIds)
-                : dashboardRepository.collectedBreakdown(instituteId, start, end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre()));
-        List<DashboardBreakdownProjection> previousSlices = allTime
-                ? List.of()
-                : (centres.isOff()
-                ? dashboardRepository.collectedBreakdown(instituteId, previousStart, previousEnd, noSessions, sessionIds)
-                : dashboardRepository.collectedBreakdown(instituteId, previousStart, previousEnd, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre()));
-        List<DashboardBreakdownProjection> allTimeSlices = allTime
-                ? periodSlices
-                : (centres.isOff()
-                ? dashboardRepository.collectedBreakdown(instituteId, EPOCH, now, noSessions, sessionIds)
-                : dashboardRepository.collectedBreakdown(instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre()));
-        DashboardNewPayersProjection newPayers = (centres.isOff()
-                ? dashboardRepository.countNewPayers(
-                instituteId, EPOCH, now, noSessions, sessionIds,
-                start, end, allTime ? start : previousStart, allTime ? end : previousEnd)
-                : dashboardRepository.countNewPayers(
-                instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(),
-                start, end, allTime ? start : previousStart, allTime ? end : previousEnd));
-
-        // ---- Series: months (24 + four financial years) and days, cut in the admin's zone ----
+        // Months (24 + four financial years) and days are cut in the admin's zone.
         YearMonth endMonth = YearMonth.from(toZone(end, zone));
         YearMonth firstChartMonth = endMonth.minusMonths(MONTHS - 1L);
         YearMonth firstFyMonth = financialYearStart(endMonth).minusYears(YEARS - 1L);
         YearMonth firstSeriesMonth = firstChartMonth.isBefore(firstFyMonth) ? firstChartMonth : firstFyMonth;
         LocalDateTime seriesFrom = toUtc(firstSeriesMonth.atDay(1), zone);
-        Map<String, DashboardSeriesProjection> byMonth = index(
-                (centres.isOff()
-                ? dashboardRepository.collectedByMonth(instituteId, seriesFrom, end, noSessions, sessionIds, zoneId)
-                : dashboardRepository.collectedByMonth(instituteId, seriesFrom, end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), zoneId)));
-        Map<String, DashboardSeriesProjection> newByMonth = index(
-                (centres.isOff()
-                ? dashboardRepository.newPayersByMonth(instituteId, EPOCH, end, noSessions, sessionIds, zoneId, seriesFrom)
-                : dashboardRepository.newPayersByMonth(instituteId, EPOCH, end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), zoneId, seriesFrom)));
         LocalDate endDay = toZone(end, zone).toLocalDate();
         LocalDate firstDay = endDay.minusDays(DAYS - 1L);
-        Map<String, DashboardSeriesProjection> byDay = index((centres.isOff()
-                ? dashboardRepository.collectedByDay(
-                instituteId, toUtc(firstDay, zone), end, noSessions, sessionIds, zoneId)
-                : dashboardRepository.collectedByDay(
-                instituteId, toUtc(firstDay, zone), end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), zoneId)));
 
-        // ---- Balances: owed as of today on every live enrolment ----
-        BillingSummaryRequestDTO balanceRequest = new BillingSummaryRequestDTO();
-        balanceRequest.setInstituteId(instituteId);
-        balanceRequest.setPackageSessionIds(noSessions ? null : request.getPackageSessionIds());
-        balanceRequest.setSubOrgIds(request.getSubOrgIds());
-        BillingSummaryResponseDTO balances = paymentLogService.getBillingSummary(balanceRequest);
-        List<DashboardBatchBalanceProjection> batchBalances = (centres.isOff()
-                ? dashboardRepository.balancesByBatch(
-                instituteId, EPOCH, now, noSessions, sessionIds, upcomingDays)
-                : dashboardRepository.balancesByBatch(
-                instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays));
-        List<DashboardAgeingProjection> ageing = (centres.isOff()
-                ? dashboardRepository.overdueAgeing(
-                instituteId, EPOCH, now, noSessions, sessionIds, upcomingDays)
-                : dashboardRepository.overdueAgeing(
-                instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays));
-        List<UpcomingMonthProjection> forecast = (centres.isOff()
-                ? userPlanRepository.getUpcomingByMonth(
-                instituteId, EPOCH, now, noSessions, sessionIds, upcomingDays)
-                : userPlanRepository.getUpcomingByMonth(
-                instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays));
+        List<DashboardBreakdownProjection> periodSlices;
+        List<DashboardBreakdownProjection> previousSlices;
+        List<DashboardBreakdownProjection> allTimeSlices;
+        DashboardNewPayersProjection newPayers;
+        Map<String, DashboardSeriesProjection> byMonth;
+        Map<String, DashboardSeriesProjection> newByMonth;
+        Map<String, DashboardSeriesProjection> byDay;
+        BillingSummaryResponseDTO balances;
+        List<DashboardBatchBalanceProjection> batchBalances;
+        List<DashboardAgeingProjection> ageing;
+        List<UpcomingMonthProjection> forecast;
+
+        if (combinedQueries) {
+            boolean noCentreFilter = centres.isOff();
+            List<String> centreIds = noCentreFilter
+                    ? List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH)
+                    : centres.idsOrNoMatch();
+            boolean includesNoCentre = !noCentreFilter && centres.includesNoCentre();
+            PaymentDashboardFigures figures = new PaymentDashboardFigures(
+                    dashboardRepository.collectionFigures(instituteId, EPOCH, end.isAfter(now) ? end : now,
+                            noSessions, sessionIds, noCentreFilter, centreIds, includesNoCentre, zoneId, now,
+                            start, end, allTime ? start : previousStart, allTime ? end : previousEnd,
+                            seriesFrom, toUtc(firstDay, zone)),
+                    dashboardRepository.balanceFigures(instituteId, EPOCH, now,
+                            noSessions, sessionIds, noCentreFilter, centreIds, includesNoCentre, upcomingDays));
+            periodSlices = figures.breakdown("PERIOD");
+            previousSlices = allTime ? List.of() : figures.breakdown("PREVIOUS");
+            allTimeSlices = allTime ? periodSlices : figures.breakdown("ALL_TIME");
+            newPayers = figures.newPayers();
+            byMonth = index(figures.series("MONTH"));
+            newByMonth = index(figures.series("NEW_MONTH"));
+            byDay = index(figures.series("DAY"));
+            balances = figures.summary(upcomingDays);
+            batchBalances = figures.batchBalances();
+            ageing = figures.ageing();
+            forecast = figures.forecast();
+        } else {
+            // ---- Flows: money that came in during the period ----
+            periodSlices =
+                    (centres.isOff()
+                    ? dashboardRepository.collectedBreakdown(instituteId, start, end, noSessions, sessionIds)
+                    : dashboardRepository.collectedBreakdown(instituteId, start, end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre()));
+            previousSlices = allTime
+                    ? List.of()
+                    : (centres.isOff()
+                    ? dashboardRepository.collectedBreakdown(instituteId, previousStart, previousEnd, noSessions, sessionIds)
+                    : dashboardRepository.collectedBreakdown(instituteId, previousStart, previousEnd, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre()));
+            allTimeSlices = allTime
+                    ? periodSlices
+                    : (centres.isOff()
+                    ? dashboardRepository.collectedBreakdown(instituteId, EPOCH, now, noSessions, sessionIds)
+                    : dashboardRepository.collectedBreakdown(instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre()));
+            newPayers = (centres.isOff()
+                    ? dashboardRepository.countNewPayers(
+                    instituteId, EPOCH, now, noSessions, sessionIds,
+                    start, end, allTime ? start : previousStart, allTime ? end : previousEnd)
+                    : dashboardRepository.countNewPayers(
+                    instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(),
+                    start, end, allTime ? start : previousStart, allTime ? end : previousEnd));
+
+            // ---- Series ----
+            byMonth = index(
+                    (centres.isOff()
+                    ? dashboardRepository.collectedByMonth(instituteId, seriesFrom, end, noSessions, sessionIds, zoneId)
+                    : dashboardRepository.collectedByMonth(instituteId, seriesFrom, end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), zoneId)));
+            newByMonth = index(
+                    (centres.isOff()
+                    ? dashboardRepository.newPayersByMonth(instituteId, EPOCH, end, noSessions, sessionIds, zoneId, seriesFrom)
+                    : dashboardRepository.newPayersByMonth(instituteId, EPOCH, end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), zoneId, seriesFrom)));
+            byDay = index((centres.isOff()
+                    ? dashboardRepository.collectedByDay(
+                    instituteId, toUtc(firstDay, zone), end, noSessions, sessionIds, zoneId)
+                    : dashboardRepository.collectedByDay(
+                    instituteId, toUtc(firstDay, zone), end, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), zoneId)));
+
+            // ---- Balances: owed as of today on every live enrolment ----
+            BillingSummaryRequestDTO balanceRequest = new BillingSummaryRequestDTO();
+            balanceRequest.setInstituteId(instituteId);
+            balanceRequest.setPackageSessionIds(noSessions ? null : request.getPackageSessionIds());
+            balanceRequest.setSubOrgIds(request.getSubOrgIds());
+            balances = paymentLogService.getBillingSummary(balanceRequest);
+            batchBalances = (centres.isOff()
+                    ? dashboardRepository.balancesByBatch(
+                    instituteId, EPOCH, now, noSessions, sessionIds, upcomingDays)
+                    : dashboardRepository.balancesByBatch(
+                    instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays));
+            ageing = (centres.isOff()
+                    ? dashboardRepository.overdueAgeing(
+                    instituteId, EPOCH, now, noSessions, sessionIds, upcomingDays)
+                    : dashboardRepository.overdueAgeing(
+                    instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays));
+            forecast = (centres.isOff()
+                    ? userPlanRepository.getUpcomingByMonth(
+                    instituteId, EPOCH, now, noSessions, sessionIds, upcomingDays)
+                    : userPlanRepository.getUpcomingByMonth(
+                    instituteId, EPOCH, now, noSessions, sessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays));
+        }
 
         DashboardBreakdownProjection total = firstOf(periodSlices, "TOTAL");
         DashboardBreakdownProjection previousTotal = allTime ? null : firstOf(previousSlices, "TOTAL");
