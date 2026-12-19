@@ -21,7 +21,9 @@ import vacademy.io.admin_core_service.features.live_session.repository.SessionSc
 import vacademy.io.admin_core_service.features.live_session.service.GetSessionByIdService;
 import vacademy.io.admin_core_service.features.live_session.service.LIveSessionAttendanceService;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.logging.SentryLogger;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -179,6 +181,7 @@ public class GuestController {
         if (state == BbbMeetingManager.MeetingState.UNKNOWN) {
             // The class may well be running. The learner app shows "Failed to join, please try
             // again" for any error that does not say "not started" or "ended".
+            reportBlockedGuest(schedule, registrationId, guestName);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
                     "error", "We could not connect you to the class. Please try again.",
                     "meetingId", providerMeetingId));
@@ -209,6 +212,43 @@ public class GuestController {
         return ResponseEntity.ok(Map.of(
                 "joinUrl", joinUrl,
                 "meetingId", providerMeetingId));
+    }
+
+    /** Sentry error naming the guest, class and institute. Never throws: the guest is waiting for an answer. */
+    private void reportBlockedGuest(SessionSchedule schedule, String registrationId, String guestName) {
+        try {
+            SentryLogger.SentryEventBuilder.error()
+                    .withMessage("Guest could not join live class: meeting server refused the check or did not answer")
+                    .withTags(blockedGuestTags(schedule, registrationId, guestName))
+                    .send();
+        } catch (Exception e) {
+            log.warn("[BBB Guest] Could not report a blocked guest for schedule {}: {}",
+                    schedule.getId(), e.getMessage());
+        }
+    }
+
+    /** Only the name is sent, not the guest's email or phone; the registration id leads to those. */
+    Map<String, String> blockedGuestTags(SessionSchedule schedule, String registrationId, String guestName) {
+        Map<String, String> tags = new LinkedHashMap<>();
+        Optional<LiveSession> session = liveSessionRepository.findById(schedule.getSessionId());
+        putTag(tags, "institute.id", session.map(LiveSession::getInstituteId).orElse(null));
+        putTag(tags, "class.title", session.map(LiveSession::getTitle).orElse(null));
+        putTag(tags, "session.id", schedule.getSessionId());
+        putTag(tags, "schedule.id", schedule.getId());
+        putTag(tags, "bbb.server.id", schedule.getBbbServerId());
+        Optional<SessionGuestRegistration> registration = findRegistration(schedule.getSessionId(), registrationId);
+        putTag(tags, "registration.id", registration.map(SessionGuestRegistration::getId).orElse(null));
+        putTag(tags, "guest.name", registration.flatMap(reg -> registrantName(reg.getId())).orElse(guestName));
+        return tags;
+    }
+
+    /** Sentry drops a tag that is empty, has a line break or is over 200 characters. */
+    private static void putTag(Map<String, String> tags, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        String oneLine = value.replaceAll("\\s+", " ").trim();
+        tags.put(key, oneLine.length() > 200 ? oneLine.substring(0, 200) : oneLine);
     }
 
     /**

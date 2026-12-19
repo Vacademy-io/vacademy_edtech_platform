@@ -115,6 +115,47 @@ class GuestControllerBbbJoinTest {
         assertTrue(!error.contains("ended") && !error.contains("not started"));
     }
 
+    private SessionSchedule schedule() {
+        return SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).bbbServerId(SERVER).build();
+    }
+
+    @Test
+    @DisplayName("blocked guest report names the institute, class and registered guest, without contact details")
+    void blockedGuestReport() {
+        registered(SESSION, "Riya Jain");
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(LiveSession.builder().id(SESSION)
+                .instituteId("inst-1").title("Winter\nFest " + "x".repeat(300)).build()));
+
+        Map<String, String> tags = controller.blockedGuestTags(schedule(), REGISTRATION, "Guest");
+
+        assertEquals("inst-1", tags.get("institute.id"));
+        assertEquals("Riya Jain", tags.get("guest.name"));
+        assertEquals(REGISTRATION, tags.get("registration.id"));
+        assertEquals(SCHEDULE, tags.get("schedule.id"));
+        assertTrue(tags.get("class.title").startsWith("Winter Fest x"));
+        assertEquals(200, tags.get("class.title").length());
+        assertTrue(tags.values().stream().noneMatch(v -> v.contains("a@b.c")));
+    }
+
+    @Test
+    @DisplayName("blocked visitor without a registration: request name, no empty tags")
+    void blockedVisitorReport() {
+        Map<String, String> tags = controller.blockedGuestTags(schedule(), null, "Walk-in");
+
+        assertEquals("Walk-in", tags.get("guest.name"));
+        assertTrue(!tags.containsKey("registration.id") && !tags.containsKey("institute.id"));
+    }
+
+    @Test
+    @DisplayName("a failing report does not change the guest's answer")
+    void reportFailureDoesNotReachTheGuest() {
+        when(bbbMeetingManager.getMeetingState(MEETING, null, SERVER)).thenReturn(MeetingState.UNKNOWN);
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.empty())
+                .thenThrow(new RuntimeException("db hiccup"));
+
+        assertEquals(503, controller.guestBbbJoin(SCHEDULE, "Walk-in", null).getStatusCode().value());
+    }
+
     @Test
     @DisplayName("class not running: same answer as before")
     void notRunningKeepsItsMessage() {
