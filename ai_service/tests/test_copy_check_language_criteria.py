@@ -1,9 +1,12 @@
 """Weak and strong writers scored the same on long English answers (2026-12-19).
 
   * a criterion on the student's language is marked on their language;
+  * a paper's "Content - 3 | Expression - 2 | Accuracy - 1" is its criteria, not one
+    more point the answer must make;
 """
 import pytest
 
+from app.services import paper_digitise as pd
 from app.services.copy_check import prompt_builder as pb
 
 SPELLING_FREE = "Spelling/OCR errors do NOT reduce marks."
@@ -42,3 +45,46 @@ def test_a_language_criterion_is_marked_on_the_language(criterion):
 def test_other_papers_keep_the_rule_that_spelling_costs_nothing(criterion):
     prompt = pb.build_grading_prompt(_question(), _rubric(("Content", 3, "Points"), criterion), LAYOUT)
     assert SPELLING_FREE in prompt
+
+
+# ── the paper's split of marks ──────────────────────────────────────────────
+
+def _raw(points, marks=6, **over):
+    return {"question_type": "LONG_ANSWER", "marks": marks, "marking_points": points, "tags": ["Bholi"], **over}
+
+
+@pytest.mark.parametrize("line", [
+    "Marking Rubrics: Content - 3 | Expression - 2 | Accuracy - 1",
+    "Content: 3 marks, Expression: 2 marks, Accuracy: 1 mark",
+    "Content (3), Expression (2) and Accuracy (1)",
+])
+def test_a_split_by_quality_becomes_the_criteria(line):
+    rubric = pd.marking_rubric(_raw(["The teacher is patient.", "Bholi refuses Bishamber.", line]))
+    assert [(c["criteria_name"], c["max_marks"]) for c in rubric["rubric"]] == [
+        ("Content", 3.0), ("Expression", 2.0), ("Accuracy", 1.0)]
+    content = rubric["rubric"][0]
+    assert "The teacher is patient. Bholi refuses Bishamber." in content["evaluation_guidelines"]
+    assert content["keywords"] == ["Bholi"]
+    assert rubric["evaluation_instructions"] == pd.CRITERIA_INSTRUCTIONS
+    assert pb.has_language_criterion(rubric)
+
+
+@pytest.mark.parametrize("points,marks", [
+    (["Definition - 1 | Formula - 2 | Answer - 1"], 4),                # steps, not qualities
+    (["Content - 3 | Expression - 2 | Accuracy - 1"], 5),              # does not add up to the question
+    (["Content is matched with expression in 3 ways", "Second"], 6),   # an ordinary sentence
+    (["Faith: 2 incidents; content of the letter: 1 line of expression"], 3),
+])
+def test_anything_else_stays_a_marking_point(points, marks):
+    rubric = pd.marking_rubric(_raw(points, marks=marks))
+    assert [c["criteria_name"] for c in rubric["rubric"]] == [f"Point {i + 1}" for i in range(len(points))]
+    assert rubric["evaluation_instructions"] == pd.POINTS_INSTRUCTIONS
+
+
+def test_a_split_on_a_question_with_a_choice_serves_either_alternative():
+    split = "Content - 3 | Expression - 2 | Accuracy - 1"
+    rubric = pd.marking_rubric(_raw(["a1"], marking_alternatives=[
+        {"marking_points": ["a1", "a2", split]}, {"marking_points": ["b1", split]}]))
+    assert [c["max_marks"] for c in rubric["rubric"]] == [3.0, 2.0, 1.0]
+    assert "Alternative 1: a1 a2 | Alternative 2: b1" in rubric["rubric"][0]["evaluation_guidelines"]
+    assert "never a deduction" in rubric["evaluation_instructions"]
